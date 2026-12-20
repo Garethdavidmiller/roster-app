@@ -179,8 +179,6 @@ const ANY_CEILINGS = {
     'sw-register.js':                     2,
     'text-scale.js':                      1,
     'tips-lightbox.js':                   2,
-    'trains-app.js':                      2,
-    'trains-render.js':                   2,
     'two-tap.js':                         2,
     'unsaved-draft.js':                   4,
     'functions/account-lifecycle.js':     3,

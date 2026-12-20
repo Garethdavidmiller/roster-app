@@ -64,7 +64,7 @@ import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
 
 /**
- * Admin's sign-in card (login-overlay.js → `about`; owner, 11 Nov 2026): Pay's arrangement, with Pay's
+ * Admin's sign-in card (login-overlay.js → `about`; owner decision): Pay's arrangement, with Pay's
  * own-name clause word for word. The footnote is a shared screen's way out: a sign-in here stays
  * until undone.
  * @type {Readonly<{ lines: readonly string[], footnote: string }>}
@@ -470,7 +470,7 @@ export function init() {
     function refreshLeaveViews() {
         updateALBanner(); updateALBookedBox(); updateSickBookedBox();
         _refreshAlPreview?.(); _refreshSickPreview?.();
-        // A question already up was asked on the records as they WERE: asked again on these (owner, 16 Dec 2026).
+        // A question already up was asked on the records as they WERE: asked again on these (owner decision).
         _confirmBar.recheck('records');
     }
 
@@ -592,7 +592,7 @@ export function init() {
         saveAnywayBtn: /** @type {HTMLButtonElement} */ (document.getElementById('alConfirmSaveBtn')),
         cancelBtn:     /** @type {HTMLElement} */ (document.getElementById('alConfirmCancelBtn')),
         activeElement: () => document.activeElement, body: document.body,
-        // Keyed on the ASKER, not on whether it handed a resume: a delete hands one too (shell audit B2).
+        // Keyed on the ASKER, not on whether it handed a resume: a delete hands one too.
         fallbackOpener: ({ owner }) => document.getElementById({ week: 'saveBtn', al: 'alSaveBtn', sick: 'sickSaveBtn', saved: 'listFeedback' }[owner]),
         beforeShow:    holdLine,   // an earlier success line's fade must not take the question down
         isSaveInFlight, onBusy: showError,
@@ -623,7 +623,7 @@ export function init() {
     /** That form for one card, its question marked as THAT card's. @param {'sick'|'saved'} owner
      *  @returns {(m: string, sub: string, p: any[]|null, d?: any[], r?: (() => void)|null, rc?: (() => ({ headline: string, detail: string }|null))|null) => void} */
     const askAs = (owner) => (m, sub, p, d, r, rc) => showALConfirm(m, sub, p, d, r, owner, rc);
-    /** A range card's success: the bottom toast ONLY (owner, 16 Dec 2026) — Change a Shift's line would replace its receipt, and its fade take the week's question down. */
+    /** A range card's success: the bottom toast ONLY (owner decision) — Change a Shift's line would replace its receipt, and its fade take the week's question down. */
     const rangeSuccess = (/** @type {string} */ m) => showToast('✓ ' + m);
     // The clerks' allowances landing (or failing) late: a question already up is asked again on them.
     onAllowanceFiguresSettled(() => _confirmBar.recheck());
@@ -809,7 +809,7 @@ export function init() {
      *  @param {string|null} member */
     function refuseThisLogin(member) {
         currentUser = member;   // the drawer and About name whoever this page refused, not the nobody it loaded for
-        // NOT FOR THIS LOGIN (owner, 24 Nov 2026): the page says why, as Pay's role card does. The card
+        // NOT FOR THIS LOGIN (owner decision): the page says why, as Pay's role card does. The card
         // replaces the page (admin.css → `body.role-unsupported`), with the drawer and About as a way out. Its
         // session is the start-up's (`refusalKeepsSession`) — `sessionReady` must not go unfulfilled here.
         document.body.classList.add('auth-ready', 'role-unsupported');
@@ -861,9 +861,9 @@ export function init() {
             currentIsManager,
             showSuccess,
             showError,
-            onAfterSave: () => {   // does NOT touch userMadeChanges: loads call this too (review A4)
+            onAfterSave: () => {   // does NOT touch userMadeChanges: loads call this too
                 // …the previews too: a range already picked, drawn while this member's records were
-                // still loading, asked about rest days its records answer.
+                // still loading, must be redrawn on the records that answer it.
                 refreshLeaveViews();
                 if (!hasUnsavedChanges()) _draft.forget();   // saved: the kept copy is not work any more
             },
@@ -962,7 +962,7 @@ export function init() {
     // user" (the admin/manager split gates ACTIONS, in applyPermissions). 'login' iff no local session:
     // nothing loads until a confirmed sign-in runs initAuthorised() in place, and NOTHING may be awaited on
     // that path (AUTH_AND_SESSIONS.md → "The login freeze"). 'forbidden' only for an "Other Staff" login
-    // (owner, 23 Nov 2026), who has no roster to record leave against. The drawer is wired by
+    // (owner decision), who has no roster to record leave against. The drawer is wired by
     // initAuthorised() and by the refusal, so it renders once, with the signed-in identity.
     // Ctrl+P / ⌘P says what the printed note says, rather than previewing it (print-notice.js).
     refusePrintKey({ confirmDialog });

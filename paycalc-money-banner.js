@@ -5,7 +5,7 @@
  * Owns: what the back-pay and Holiday Pay Premium banners SAY, the three states each can be in, and their
  * controls — the opt-in ticks and the "view … card" links, with the HPP card's link to the back-pay card
  * (`wireBannerTicks`). And the green-note slot's other tenant, the "Coming up" rows (`paintComing`), with every
- * way between the three cards that the evolution plan's §2 adds: a row to its card, the premium's rough source to
+ * way between the three cards: a row to its card, the premium's rough source to
  * the Year to Date box, and the Year to Date card's "For the premium" back to the premium card.
  * Does NOT own: the amounts (paycalc-backpay.js / paycalc-hpp.js), whether the lump is added to the
  * estimate (`takeHomeInputs`, paycalc-calc.js — the rule the ticks below feed), or which rows show and what they
@@ -43,8 +43,8 @@ import { paySet, payDel } from './paycalc-store.js';
  *
  * The note says how to make a lump WORKED OUT from hours closer, so it is empty for one the member typed from the
  * payslip (`fromPayslip`): hours change nothing there. And it shows only while the back-pay card NAMES payslips
- * counted at the basic-rate arrears only (`missing`, evolution plan C11): with every payslip's hours in, "fill in
- * your hours" asked for something already done.
+ * counted at the basic-rate arrears only (`missing`): with every payslip's hours in, "fill in
+ * your hours" would ask for something already done.
  *
  * A confirmed award's lump "will land" only until its payslip arrives: from the payslip's cut-off it may be
  * in the member's hand (`inHand`, paycalc-periods.js → payslipMayBeInHand), and the lump IS on it.
@@ -160,7 +160,7 @@ const CARDS = /** @type {const} */ ({
     hpp: ['hppCard', 'hppCardBody', 'hppCardToggle', 'hppWhen'],
     bp: ['backPayCard', 'backPayBody', 'backPayCardToggle', 'bpAwardScope'],
     ytd: ['payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdPay'],
-    // "From which payslip?" (call 8): the picker's trigger, which select-sheet.js puts in the select's place.
+    // "From which payslip?": the picker's trigger, which select-sheet.js puts in the select's place.
     ytdSrc: ['payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdSrcSelectTrigger'],
 });
 /** Open a card, scroll to it and move focus into it. @param {keyof typeof CARDS} which */
@@ -188,9 +188,9 @@ function wireCrossLinks() {
 
 /**
  * "For the premium" speaks of the payslip's OWN tax year ("your 2026/27 Holiday Pay Premium …"), so its link opens
- * THAT year's block — never simply the card's lead: from 18 Dec 2026 the card leads with 2025/26, and 2026/27 is "the
- * one after", which is opened and focused (its toggle names the year). Where the payslip's year is the lead, the card
- * opens at part 1 as a row's link does. (Review of Release 4.)
+ * THAT year's block — never simply the card's lead: while the card leads with 2025/26, 2026/27 is "the one after",
+ * which is opened and focused (its toggle names the year). Where the payslip's year is the lead, the card opens at
+ * part 1 as a row's link does.
  */
 function toOwnYearsPremium() {
     // Each element carries the year it is about, stamped where it is painted: the link by updateYtdNote (the

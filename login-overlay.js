@@ -46,7 +46,7 @@ import { setStatus, speakAfterMount } from './status-text.js';
 import { warmSignInConnections } from './warm-connections.js';
 // Full grade order — Management last. The login lists every grade; per-page ACCESS control
 // (admin-only Operations, designer-only Link Designer) is enforced by the caller after sign-in, not here.
-/** What the card says once a sign-in has been out for 8 seconds (owner's wording, 24 Nov 2026): slow, not
+/** What the card says once a sign-in has been out for 8 seconds (owner's wording): slow, not
  *  failed — the attempt runs on to its answer or to `SIGN_IN_GIVE_UP_MS` (login-core.js). */
 const SIGN_IN_SLOW_LINE = 'Sign-in is taking longer than usual…';
 const GRADE_ORDER = CONFIG.GRADE_ORDER;   // single source (roster-data CONFIG) — shared with admin-app's selector
@@ -272,7 +272,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // `createLightbox` is INJECTED, not imported by select-sheet.js — without it `openOptionSheet` returns
     // null and the trigger silently does nothing. Every caller must pass it.
     const refreshGrade = enhanceSelect(gradeSelect, { title: 'Select your grade', createLightbox });
-    // ── THE PASSWORD BOX IS FOCUSED INSIDE THE TAP ON A NAME (iPhone audit) ──────────────────────
+    // ── THE PASSWORD BOX IS FOCUSED INSIDE THE TAP ON A NAME ──────────────────────
     //
     // The `change` handler below fires only after the sheet's close has LANDED (select-sheet.js →
     // `openOptionSheet`), and iOS raises its keyboard only for a focus made synchronously inside the tap.

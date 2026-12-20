@@ -5,7 +5,7 @@
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
 import { readFileSync } from 'node:fs';
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, openGuideLink, scaleText, seedMemberSession, seedSession } from './helpers.js';
 import { GUIDE_PAGES, cardGuides } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
@@ -2750,10 +2750,11 @@ test('guides: every guide starts its first line the same space below the header 
 // Rangers guides' ("check the retail system"), which a FIP traveller cannot follow: the page says to ask
 // Rail Staff Travel. A Rangers conflict keeps its own words.
 test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its cards, with that guide\'s advice, and the count is whole', async ({ page }) => {
-    // The drawer is the same on every page; Trains admits any named member, so an invented one serves.
-    await seedMemberSession(page, 'A. Person');
-    await page.goto('/trains.html');
-    await expect(page.locator('#trControls')).toBeVisible();
+    // The drawer is the same on every page; Settings admits any named member, so an invented one serves (Trains did,
+    // until it was retired, 20 Dec 2026).
+    await seedMemberSession(page, await withInventedMember(page));
+    await page.goto('/settings.html');
+    await expect(page.locator('#settingsSummary')).toBeVisible();
     if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail shows the drawer already
     const input = page.locator('#navGuideSearchInput');
     await expect(input).toBeVisible();
@@ -2789,9 +2790,9 @@ test('guide search: the FIP guide\'s Vilnius–Riga conflict is flagged on its c
 // read twice: "🇪🇺 📋 Can International Rail book it?", "🇪🇺 🇱🇹 Lithuania". guide-search.js leaves the heading's
 // out (guide-search.test.mjs runs every one in the index); this reads the row as drawn.
 test('guide search: a result row shows its guide\'s emoji and not its heading\'s as well', async ({ page }) => {
-    await seedMemberSession(page, 'A. Person');
-    await page.goto('/trains.html');
-    await expect(page.locator('#trControls')).toBeVisible();
+    await seedMemberSession(page, await withInventedMember(page));
+    await page.goto('/settings.html');
+    await expect(page.locator('#settingsSummary')).toBeVisible();
     if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail shows the drawer already
     const input = page.locator('#navGuideSearchInput');
     await input.click();
@@ -2807,9 +2808,9 @@ test('guide search: a result row shows its guide\'s emoji and not its heading\'s
 // how long a Jobcentre Plus card lasts — was read at its source, which does not say, and its page says "not
 // established"; the flag said "source not yet verified", the Rangers guide's meaning of a draft: nobody has looked.
 test('guide search: the Railcard guide\'s draft is flagged as the source not saying, not as unread', async ({ page }) => {
-    await seedMemberSession(page, 'A. Person');
-    await page.goto('/trains.html');
-    await expect(page.locator('#trControls')).toBeVisible();
+    await seedMemberSession(page, await withInventedMember(page));
+    await page.goto('/settings.html');
+    await expect(page.locator('#settingsSummary')).toBeVisible();
     if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // a computer's rail shows the drawer already
     const input = page.locator('#navGuideSearchInput');
     await expect(input).toBeVisible();

@@ -3049,8 +3049,9 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), VALID_PV()));
     });
 
-    test('auth can write the Trains page-view counter (v24.71)', async () => {
-        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
+    // The Trains page retired on 20 Dec 2026: a device still on an older release writes its page view, and is refused.
+    test('auth can no longer write the retired Trains page-view counter', async () => {
+        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId()), {
             month: monthAt(), counts: { trains: 1 },
         }));
     });
@@ -3070,6 +3071,15 @@ describe('analytics', () => {
             month: monthAt(),
             counts: { huddle: 1, circular: 2, newsletter: 3,
                       'guide-staff': 4, 'guide-paycalc': 5, 'guide-railcard': 6, 'guide-fip': 7, 'guide-rangers': 8 },
+        }));
+    });
+
+    test('auth can write the four Trains link counters, and only as whole numbers (20 Dec 2026)', async () => {
+        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
+            month: monthAt(), counts: { 'train-board': 1, 'train-rtt': 2, 'train-planner': 3, 'train-signals': 4 },
+        }));
+        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(1)), {
+            month: monthAt(1), counts: { 'train-board': 'one' },
         }));
     });
 

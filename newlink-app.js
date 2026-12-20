@@ -14,23 +14,23 @@
  * ── WHY THE PAGE EXISTS ────────────────────────────────────────────────────────────────────────
  *
  * A slide deck shown once cannot answer "what does it mean for ME?" a week later, and three decks cannot be compared on
- * a phone. Since 8 Nov 2026 the shortlist is Balanced V6, Level Crossing and Middle Ground, and since 10 Dec 2026 Balanced V6
+ * a phone. The shortlist is Balanced V6, Level Crossing and Middle Ground, and Balanced V6
  * is the one chosen (newlink-config.js → CHOSEN). The page leads with the three, the chosen one named; then what the new
  * link gives and costs everyone; then what sets each apart; then lets each colleague pick the way they work and read the
  * three against today for exactly that — the pack's one-page sheet, made into a choice.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
- * Every colleague on a normal CEA contract and the managers (owner, 9 Nov 2026), with the admin and the named previewers
+ * Every colleague on a normal CEA contract and the managers (owner decision), with the admin and the named previewers
  * (CONFIG.NEWLINK_PREVIEW) (auth-policy.js `newlink`, nav-destinations.js
  * `newlinkAudienceOnly`, both through `canOpenNewlink`). The sign-in is the ordinary front door,
- * not a protection — the proposals are public files — and the retired station PIN never read this page (owner: "No,
- * signed-in only").
+ * not a protection — the proposals are public files — and the retired station PIN never read this page (owner decision:
+ * signed-in only).
  *
  * ── AND WHO IT IS NOT FOR IS TOLD, NOT SENT AWAY ────────────────────────────────────────────────
  *
  * A link travels in group chats, so colleagues it is not for open it: a bilingual contract (keeps its own links —
- * owner, 8 Nov 2026), a CES, a Dispatcher. A silent jump to the Calendar told them nothing, so the sign-in card says
+ * owner decision), a CES, a Dispatcher. A silent jump to the Calendar tells them nothing, so the sign-in card says
  * what the page is and who it is for (`ABOUT`, as Admin, Pay and Trains do), and a signed-in colleague outside the
  * audience gets the page's chrome round one card saying the same, with the way back (`showNotForYou`, role-card.js).
  * Those are the only words not from newlink-render.js: they belong to the gate.
@@ -61,7 +61,7 @@ import { renderStatus, renderList, renderCommon, renderDiffers, renderPersonas, 
     linkStarted, weeksHint, FOR_ALL_THREE } from './newlink-render.js';
 
 /**
- * The proposal chosen as the new link. IT LEADS (owner, 6 Dec 2026: "Winner leads"): the top card names it
+ * The proposal chosen as the new link. IT LEADS (owner decision: "Winner leads"): the top card names it
  * (`renderStatus`), its weeks open first and its grid says it is the new link. The other two stay, A to Z as they were,
  * as the record of what was shortlisted.
  */
@@ -74,9 +74,9 @@ const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlPack', 'nlHow'];
  * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and, without the invitation to
  * read the chosen one "beside the other two", on the card a colleague outside the audience sees (`NOT_FOR_YOU`), so the
  * two "not for you" answers read as one door (the Pay Calculator's arrangement). The first line follows the vote
- * (newlink-config.js → pageLine), so the second says "the page" rather than "they", which had nothing to point back to
- * once that line named one design. The audience is auth-policy.js `newlinkAudience`; the bilingual exclusion the owner's
- * of 8 Nov 2026 (newlink-config.js → AUDIENCE). It names nobody as deciding anything (newlink-config.js → WHO IS IN
+ * (newlink-config.js → pageLine), so the second says "the page" rather than "they", which would have nothing to point
+ * back to. The audience is auth-policy.js `newlinkAudience`; the bilingual exclusion an owner decision (newlink-config.js →
+ * AUDIENCE). It names nobody as deciding anything (newlink-config.js → WHO IS IN
  * CHARGE).
  */
 const ABOUT = Object.freeze({ lines: Object.freeze([pageLine(), ...FOR_WHOM]) });
@@ -125,8 +125,8 @@ function start(member, admitted) {
         onLogoClick: () => openAboutLightbox?.(),
         onSignOut: () => signOutAndLeave({ to: './' }),
     });
-    // initAboutLightbox returns `{ open, close }`, not a function. Taking the object whole — as this page first did, copying
-    // Trains — made the drawer's logo throw instead of opening About (found 2 Nov 2026).
+    // initAboutLightbox returns `{ open, close }`, not a function: taking the object whole makes the drawer's logo throw
+    // instead of opening About.
     openAboutLightbox = initAboutLightbox({ appLabel: 'Marylebone Roster — New CEA Link', getUserName: () => member })?.open ?? null;
     wireHeaderLogo();   // the header logo goes back to the calendar (about-lightbox.js — the one wiring)
     // The cards' ? panels, and the panel the drawer's "Glossary" opens — for a refused visitor too, whose
@@ -149,7 +149,7 @@ function start(member, admitted) {
     wirePack();
     markPageReady();
     // The status speaks of TODAY — which dates have come — and an installed app is not reloaded when it is reopened:
-    // iOS keeps it resident for days (iPhone audit, Nov 2026). So it is drawn again whenever the page comes back…
+    // iOS keeps it resident for days. So it is drawn again whenever the page comes back…
     onReturnToPage(0, drawStatus);
     // …and on a page LEFT OPEN past midnight (a station computer), as the Links Selector's month is
     // (links-selector-app.js → armMidnight): one second past it, so the date has turned; re-aimed each night, and the
@@ -174,8 +174,8 @@ function showNotForYou(member) {
     // of, and Admin refuses it too.
     const row = teamMembers.find(m => m.name === member);
     const other = !!row && isOtherStaff(row);
-    // The page's head stays (the card hides it, the end of shared-cards.css), as the dress used to put it back: the sheet's top
-    // padding is set by whether the head is there, so without it the card drew 4px lower than it always has.
+    // The page's head stays (the card hides it, the end of shared-cards.css): the sheet's top padding is set by whether
+    // the head is there, so without it the card draws 4px lower.
     const main = el('newlinkMain');
     const head = main?.querySelector(':scope > .sp-page-head');
     main?.replaceChildren(...(head ? [head] : []), roleCard('nlNotForYou', {
@@ -185,13 +185,13 @@ function showNotForYou(member) {
             ? 'It is the new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
             : 'It is the new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
         about: NOT_FOR_YOU,
-        help: other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.',
+        help: other ? 'The Calendar and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
 }
 
 /**
- * Everything that does not depend on a choice: the status, the lists, the pack, the notes. NO PREVIEW BANNER (owner, 8
- * Nov 2026: "Remove the preview banner as it will be going live soon"): previewers see exactly what colleagues will;
+ * Everything that does not depend on a choice: the status, the lists, the pack, the notes. NO PREVIEW BANNER (owner
+ * decision): previewers see exactly what colleagues will;
  * who it reaches is newlink-config.js → AUDIENCE, held to the roster by its test.
  */
 function renderStatic() {

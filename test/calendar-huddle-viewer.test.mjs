@@ -3,7 +3,7 @@
  * calendar-huddle-viewer.test.mjs — the Daily Huddle viewer obeys the document gate (CALENDAR_DATA.md 15).
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-huddle-viewer.test.mjs
  *
- * WHY THIS FILE EXISTS (test audit, 7 Nov 2026). The viewer is the one document surface that holds
+ * WHY THIS FILE EXISTS. The viewer is the one document surface that holds
  * a LIVE subscription, so it is the one that has to be taken down when access goes: the listener
  * detached, what it delivered dropped, and an open viewer told why it no longer shows the Huddle.
  * Its sibling, calendar-doc-viewer.js, had 24 Node tests; this module had none, and its lock
@@ -75,7 +75,7 @@ mock.module('../overlay.js', {
         whenHistorySettled: (/** @type {() => void} */ fn) => fn(),
     },
 });
-/** Every open the viewer counted — one per tap, never two (v18.22), a carried tap included. */
+/** Every open the viewer counted — one per tap, never two, a carried tap included. */
 /** @type {any[][]} */ let opens = [];
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {any[]} */ ...a) => { opens.push(a); } } });
 // The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
@@ -101,6 +101,12 @@ mock.module('../purify.es.mjs', {
 let _instance = 0;
 /** A fresh module instance — see the header. @returns {Promise<typeof import('./calendar-huddle-viewer.js')>} */
 const freshViewer = () => import(`../calendar-huddle-viewer.js?case=${++_instance}`);
+/** A fresh module instance, started with `authReady` already resolved and `opts` (the document gate, and when the
+ *  access decision lands). @param {Record<string, any>} opts */
+async function startViewer(opts) {
+    const { initHuddleViewer } = await freshViewer();
+    initHuddleViewer({ authReady: Promise.resolve(), ...opts });
+}
 
 // ── A DOM just rich enough for the viewer ───────────────────────────────────────────────────────
 
@@ -288,7 +294,7 @@ describe('shutting the gate takes the Huddle down', () => {
 // ── THE GENERATION GUARD ────────────────────────────────────────────────────────────────────────
 
 describe('a subscription waiting for a session cannot attach late', () => {
-    test('a lock that lands during the wait stops it attaching (v24.56)', async (t) => {
+    test('a lock that lands during the wait stops it attaching', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const { initHuddleViewer } = await freshViewer();
         const gate = makeGate(true);
@@ -318,7 +324,7 @@ describe('a subscription waiting for a session cannot attach late', () => {
     });
 });
 
-// ── THE WHOLE-APP REVIEW'S FINDINGS (10 Nov 2026) ───────────────────────────────────────────────────
+// ── THE WHOLE-APP REVIEW'S FINDINGS ───────────────────────────────────────────────────
 // Each block below is one finding, driven through the real `initHuddleViewer` and its own seams.
 
 /** A DOCX Huddle: `htmlContent`, so the viewer renders it INLINE, through the sanitiser. */
@@ -349,8 +355,7 @@ describe('cal-docs-2 · a render that waited for the sanitiser draws only if it 
     test('a newer Huddle that lands while the older one waits is the one drawn — once, and counted once', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';                       // a cold notification tap
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('YESTERDAY'), true);            // the local cache answers first…
         t.mock.timers.tick(8000);                                // …the server does not, so the saved copy is drawn…
@@ -383,8 +388,7 @@ describe('cal-docs-2 · a render that waited for the sanitiser draws only if it 
 
     test('a close while it waits is final: the viewer is not re-opened behind the member', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onError(new Error('boom'));                 // could not read
         tapHuddle();
@@ -403,8 +407,7 @@ describe('cal-docs-2 · a render that waited for the sanitiser draws only if it 
         // Chromium on a second Huddle tap while reading one, 10 Nov 2026).
         t.mock.timers.enable({ apis: ['setTimeout'] });
         fadeCloses = true;
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), false);
         tapHuddle();
@@ -420,8 +423,7 @@ describe('cal-docs-2 · a render that waited for the sanitiser draws only if it 
 describe('cal-docs-10 · a tap made before the first answer is answered, and the wait has an end', () => {
     test('it says "Loading…", and the offline cache\'s empty answer then answers it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         tapHuddle();                                             // ☰ → Daily Huddle, before any answer
         await settle();
@@ -454,8 +456,7 @@ describe('cal-docs-10 · a tap made before the first answer is answered, and the
     test('a COLD tap the offline cache answered empty is answered at the deadline, and once closed it stays closed', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(null, true);                         // a cold tap does not show the cache's "none"…
         await settle();
@@ -499,8 +500,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
 
     test('only a tap the LOCK holds is written down: an answered tap, or one on an open Calendar, leaves nothing', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         tapHuddle();                                             // waiting on an open Calendar
         winListeners.pagehide.forEach(fn => fn());
@@ -515,8 +515,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
     test('a record more than a minute old is not carried', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         tabStore.set(HELD, `${Date.now() - 61_000}|1`);
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), false);
         await settle();
@@ -526,8 +525,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
 
     test('back from the back/forward cache, the page\'s own memory is current, so the record is dropped', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(false) });
+        await startViewer({ docAccess: makeGate(false) });
         await settle();
         tapHuddle();
         winListeners.pagehide.forEach(fn => fn());
@@ -540,8 +538,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
 describe('cal-docs-8 · a tap leaves no dead history entry, and is not a Back press', () => {
     test('a tap on an open page takes its own entry back off the history — it does not rewrite it', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         historyCalls = [];
         tapHuddle();
@@ -551,15 +548,13 @@ describe('cal-docs-8 · a tap leaves no dead history entry, and is not a Back pr
     test('a COLD deep link\'s entry is the page\'s own: rewritten in place, never stepped back from', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         assert.deepEqual(historyCalls, ['replace'], 'stepping back from a cold open would leave the app');
     });
 
     test('the tap\'s own popstate is claimed, so it closes nothing — and nothing else is claimed', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         assert.equal(interceptors.length, 1);
         for (const [hash, claimed] of /** @type {const} */ ([['#huddle', true], ['', false], ['#circular', false], ['#staff-pin', false]])) {
             window.location.hash = hash;
@@ -593,8 +588,7 @@ describe('the lock while the Huddle is on screen', () => {
 describe('cal-docs-13 · a picture the in-app view leaves out is named, with the route to the file', () => {
     test('a Huddle with a picture says so, and its button opens the file', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('PICS', '<p><img src="data:image/png;base64,AAAA"></p>'), false);
         tapHuddle();
@@ -609,8 +603,7 @@ describe('cal-docs-13 · a picture the in-app view leaves out is named, with the
 
     test('a Huddle with no picture carries no such note', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('PLAIN'), false);
         tapHuddle();
@@ -631,8 +624,7 @@ describe('cal-docs-14 · a Huddle this device could not check is labelled a save
         test(`offline, ${kind} answered by the cache alone says so, in the Calendar's own words`, async (t) => {
             t.mock.timers.enable({ apis: ['setTimeout'] });
             setOnline(false);
-            const { initHuddleViewer } = await freshViewer();
-            initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+            await startViewer({ docAccess: makeGate(true) });
             await settle();
             listeners[0].onData(make('SAVED'), true);
             tapHuddle();
@@ -644,8 +636,7 @@ describe('cal-docs-14 · a Huddle this device could not check is labelled a save
     test('online, a tap on a cached answer waits for the server, and its agreeing is shown unlabelled', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         setOnline(true);
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), true);
         tapHuddle();
@@ -660,8 +651,7 @@ describe('cal-docs-14 · a Huddle this device could not check is labelled a save
     test('online, a server that never answers: at the deadline the saved copy, labelled — and the label goes when it answers', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         setOnline(true);
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), true);
         tapHuddle();
@@ -725,8 +715,7 @@ describe('cal-docs-14 · a Huddle this device could not check is labelled a save
     test('a server answer is never labelled, whatever the device says', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         setOnline(false);
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), false);
         tapHuddle();
@@ -741,8 +730,7 @@ describe('cal-docs-7 · the keyboard can scroll the Huddle', () => {
         const wide = el(); wide.scrollWidth = 640; wide.clientWidth = 360;
         const fits = el(); fits.scrollWidth = 360; fits.clientWidth = 360;
         body._q['.huddle-table-wrap'] = [wide, fits];
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('TABLES'), false);
         tapHuddle();
@@ -752,7 +740,7 @@ describe('cal-docs-7 · the keyboard can scroll the Huddle', () => {
         assert.equal(fits.tabIndex, -1, 'a table that fits needs no stop of its own');
     });
 
-    // MEASURED AGAIN ON A CHANGE OF SIZE (calendar audit D8, 16 Dec 2026): measured only at the open, a rotation that made
+    // MEASURED AGAIN ON A CHANGE OF SIZE: measured only at the open, a rotation that made
     // a table overflow left it out of the keyboard's reach, and one that made it fit kept a stop that scrolled nothing.
     test('a phone turned under an open Huddle: the table that now overflows becomes a stop, the one that now fits stops being one — and the close ends the watch', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -765,8 +753,7 @@ describe('cal-docs-7 · the keyboard can scroll the Huddle', () => {
             const b = el(); b.scrollWidth = 640; b.clientWidth = 360;   // …this one does not
             const aTable = el(); a._q.table = [aTable];
             body._q['.huddle-table-wrap'] = [a, b];
-            const { initHuddleViewer } = await freshViewer();
-            initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+            await startViewer({ docAccess: makeGate(true) });
             await settle();
             listeners[0].onData(docx('TABLES'), false);
             tapHuddle();
@@ -806,8 +793,7 @@ describe('cal-docs-17 · the sanitiser passes only the two table attributes, as 
         // DOMPurify passes data-* and aria-* BEFORE consulting ALLOWED_ATTR unless told not to — read in
         // purify.es.mjs (`_isValidAttribute`). The browser suite drives the real sanitiser on them.
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('ATTRS'), false);
         tapHuddle();
@@ -841,7 +827,7 @@ describe('cal-docs-16 · what replaces "Loading…" is spoken', () => {
     });
 });
 
-// ── A CLOSE BEFORE THE FIRST FRAME (15 Nov 2026) ─────────────────────────────────────────────────────
+// ── A CLOSE BEFORE THE FIRST FRAME ─────────────────────────────────────────────────────
 // `openViewer` fades the viewer in on the next frame, and a close can come first: an Escape before a
 // slow engine draws, or a tab that runs no frames while hidden. Run late, that frame faded the viewer
 // back in over the page it had just been closed off. The frames are HELD so each test says when they run.
@@ -856,8 +842,7 @@ describe('a close before the first frame keeps the viewer closed', () => {
     test('the late frame does not fade a closed viewer back in', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const frames = holdFrames();
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), false);
         tapHuddle();
@@ -873,8 +858,7 @@ describe('a close before the first frame keeps the viewer closed', () => {
     test('a frame nothing closed still fades the viewer in', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         const frames = holdFrames();
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('monday'), false);
         tapHuddle();
@@ -884,7 +868,7 @@ describe('a close before the first frame keeps the viewer closed', () => {
     });
 });
 
-// ── A NOTIFICATION TAP OPENS THE NEW HUDDLE, NOT YESTERDAY'S (review, 22 Nov 2026) ─────────────────────
+// ── A NOTIFICATION TAP OPENS THE NEW HUDDLE, NOT YESTERDAY'S ─────────────────────
 // A notification says a new Huddle has arrived, and on a cold start the local cache — which cannot hold it
 // yet — answers first. The viewer opened on that answer under "The latest Huddle is ready.", unlabelled,
 // and an Open tap before the server answered opened yesterday's file. Online, a waiting tap now waits for
@@ -903,8 +887,7 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
         setOnline(true);
         resolveOpen = (a) => ({ url: a.stored });
         window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('YESTERDAY'), true);          // the cache answers first; the server has not
         await settle();
@@ -922,8 +905,7 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
         t.mock.timers.enable({ apis: ['setTimeout'] });
         setOnline(true);
         window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('YESTERDAY'), true);
         t.mock.timers.tick(7999);
@@ -939,8 +921,7 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
         t.mock.timers.enable({ apis: ['setTimeout'] });
         setOnline(true);
         window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('YESTERDAY'), true);
         t.mock.timers.tick(8000);
@@ -956,8 +937,7 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
         t.mock.timers.enable({ apis: ['setTimeout'] });
         setOnline(false);
         window.location.hash = '#huddle';
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('YESTERDAY'), true);
         await settle();
@@ -985,15 +965,14 @@ describe('a waiting tap opens on the server\'s answer, not on the cache\'s', () 
     });
 });
 
-// ── DOCUMENT LINKS → REPLACE IS NOT A NEW HUDDLE (review, 22 Nov 2026) ─────────────────────────────────────
+// ── DOCUMENT LINKS → REPLACE IS NOT A NEW HUDDLE ─────────────────────────────────────
 // Replace gives the same file a new url. The viewer compared urls, so an open Huddle was drawn again under
 // its reader — scrolled to the top, focus back on ✕. It compares the file's path now; and the Open button
 // drawn before the Replace opens the NEW url, because the old one no longer opens anything.
 describe('a new link to the same file does not redraw the Huddle', () => {
     test('an inline Huddle: not re-sanitised, not redrawn', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('MON'), false);
         tapHuddle();
@@ -1008,8 +987,7 @@ describe('a new link to the same file does not redraw the Huddle', () => {
     test('a PDF Huddle: the Open button drawn before the Replace opens the new link', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         resolveOpen = (a) => ({ url: a.stored });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('MON'), false);
         tapHuddle();
@@ -1025,8 +1003,7 @@ describe('a new link to the same file does not redraw the Huddle', () => {
 
     test('a DIFFERENT file is still a new Huddle, and is drawn', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(docx('MON'), false);
         tapHuddle();
@@ -1040,8 +1017,7 @@ describe('a new link to the same file does not redraw the Huddle', () => {
 describe('the file opens in a tab of its own, with no way back to this page', () => {
     test('the Open button passes noopener', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData(huddle('MON'), false);
         tapHuddle();
@@ -1062,7 +1038,7 @@ describe('a long unbroken line in a Word Huddle does not drag the plan sideways'
     });
 });
 
-// ── THE CALENDAR AUDIT (16 Dec 2026) ─────────────────────────────────────────────────────────────────
+// ── THE CALENDAR AUDIT ─────────────────────────────────────────────────────────────────
 // B1 and B3 are the two tap bugs; T6–T10 the guards that survived their mutations in every suite.
 
 describe('calendar audit B1 · a COLD tap on a locked Calendar says what unlocks it, at the access decision', () => {
@@ -1235,8 +1211,7 @@ describe('calendar audit T6–T10 · the guards that survived their mutations', 
 
     test('T8 · only the SERVER may tell the ☰ menu there is no Huddle — an empty offline cache keeps its date', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
-        const { initHuddleViewer } = await freshViewer();
-        initHuddleViewer({ authReady: Promise.resolve(), docAccess: makeGate(true) });
+        await startViewer({ docAccess: makeGate(true) });
         await settle();
         listeners[0].onData({ ...huddle('monday'), date: '2026-12-16' }, false);
         assert.deepEqual(docDates, [['huddle', '2026-12-16']]);

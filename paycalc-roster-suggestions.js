@@ -33,7 +33,7 @@ const _byPayslip = new Map();
 const _NO_CHANGES = new Map();
 /** Test-only: the changes a unit test injects (`_setOverridesForTest`), standing for every payslip with no
  *  fetch of its own back since the reset. Never set in production, where such a payslip has no changes in
- *  hand at all — a shared "last fetched" map used to sit here, and answered for whichever payslip it was. */
+ *  hand at all — never a shared "last fetched" map, which would answer for whichever payslip it was. */
 let _testChanges = _NO_CHANGES;
 /** A payslip's key in `_byPayslip`: the window its changes are fetched for. @param {{ start: Date, cutoff: Date }} p */
 const _payslipKey = p => `${formatISO(p.start)}..${formatISO(p.cutoff)}`;
@@ -280,7 +280,7 @@ export function getRosterSuggestion(p, member) {
     //             existing base-cap + excess→overtime split applies unchanged below.
     //   as-base → no times: pay exactly as the base shift (weekday → contracted basic,
     //             Sat/BH/Boxing → that day's premium bucket; never less than the shift).
-    // ABSENCE = FULL PAY (owner, Jul 2026): a sick/absent day (incl. HA hospital appointments
+    // ABSENCE = FULL PAY (owner decision): a sick/absent day (incl. HA hospital appointments
     // and OD long-term-sick markings) pays exactly as the day underneath — a rostered Saturday/
     // BH keeps its premium at base hours; a weekday contributes nothing extra (basic pay already
     // covers it); a BASE REST DAY contributes nothing at all (the overpay guard for blanket
@@ -290,11 +290,11 @@ export function getRosterSuggestion(p, member) {
     // TIMES were never kept (only its type is), so it contributes nothing rather than a guessed
     // figure (paycalc.md invariant 1). A weekday is exact either way: basic pay covers it.
     //
-    // PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner, 16 Dec 2026). A record the Calendar does not draw is priced
+    // PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner decision). A record the Calendar does not draw is priced
     // as the day underneath, by the Calendar's own rule — `isOverrideDisplaySuppressed`, asked here rather
     // than restated: leave or an Other day on a Sunday, an Other day or a Spare on 25 or 26 December. Every
     // write path refuses those (CLAUDE.md, the Sunday layers), so only legacy data reaches this; restated
-    // inline, the leave case was missing, and a rostered Sunday the Calendar drew as worked paid nothing.
+    // inline, a case goes missing, and a rostered Sunday the Calendar draws as worked pays nothing.
     // (Skipping the whole day would silently DROP a worked base Sunday's 1.5× hours while the calendar
     // still showed them.) Absence always pays as the day underneath, whether or not the Calendar draws it.
     const _underneath = !!ov && (ov.type === 'sick'
@@ -330,7 +330,7 @@ export function getRosterSuggestion(p, member) {
 
     // A TRAINING DAY FROM THE PATTERN HAS NO TIMES (fixed pattern 3, a trainee's weeks), so the timed branch
     // below would price it as nothing, and on a bank holiday the member would lose their "Bank Holiday
-    // Rostered" hours. It is the contracted 7-hour day there (owner, 7 Nov 2026: "Yes", like the
+    // Rostered" hours. It is the contracted 7-hour day there (owner decision, like the
     // Monday-to-Friday 09:00-16:00 line), flagged as a default the member checks (paycalc.md, invariant 1).
     // Only a bank holiday: a weekday is contracted basic pay, a Sunday or Boxing Day cannot be a training
     // day, and no pattern has a bare Training Saturday. Absence and an untimed Other day on top pay as the
@@ -417,8 +417,8 @@ export function getRosterSuggestion(p, member) {
           }
         } else {
           // The base roster's own bank holiday shift, or a SHIFT RECORDED ON A REST-DAY BANK HOLIDAY — a
-          // working day moved there, priced as the Saturday rule below prices one on a Saturday off (owner,
-          // 20 Nov 2026): "Bank Holiday Rostered 1.25", inside the contracted hours, not Bank Holiday
+          // working day moved there, priced as the Saturday rule below prices one on a Saturday off (owner
+          // decision): "Bank Holiday Rostered 1.25", inside the contracted hours, not Bank Holiday
           // Overtime on top (about a day's basic pay too much). A bank holiday worked as rest day working is
           // recorded as RDW and took the effType === 'rdw' branch above ("Bank Holiday Overtime 1.25"). With
           // no rostered shift to cap against (a rest day, or SPARE), every hour is the bank holiday's.
@@ -432,7 +432,7 @@ export function getRosterSuggestion(p, member) {
         days.push({ date: new Date(cur), shift: effValue, type: 'rdw', source: 'override' });
 
       } else if (dow === 6) {
-        // A SHIFT RECORDED ON A REST-DAY SATURDAY IS A WORKING DAY MOVED THERE (owner, 19 Nov 2026) — a
+        // A SHIFT RECORDED ON A REST-DAY SATURDAY IS A WORKING DAY MOVED THERE (owner decision) — a
         // weekday swapped for the Saturday — and pays as a rostered Saturday ("Ord Basic Pay @1.25", inside
         // the contracted hours), never Rest Day Working on top (about a day's basic pay too much). A Saturday
         // that IS rest-day working is recorded as RDW (Admin's RDW pill, or the roster's RDW marker on an

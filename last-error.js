@@ -5,7 +5,7 @@
  * error-reporter.js notes every error it catches that its noise filter keeps, whether or not it reaches the
  * Error Log (a repeated, held or over-the-limit one is still the last thing that went wrong), and the About
  * panel's "Report a bug" email quotes it (about-lightbox.js). Matching that line to an Error Log entry is how a
- * colleague's email and the admin's log are read together (owner, 11 Dec 2026).
+ * colleague's email and the admin's log are read together (owner decision).
  *
  * ITS OWN MODULE, WITH NO IMPORTS, because the two that share it must not share their dependencies: the
  * reporter needs Firebase, and the About panel must open, and its email work, on a page whose Firebase never

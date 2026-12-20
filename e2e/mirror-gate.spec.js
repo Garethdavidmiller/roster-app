@@ -51,9 +51,9 @@ test.describe('a computer at the Pages mirror', () => {
         await page.goto('/moved.html?p=settings.html');   // not the mirror: sent straight back to Settings
         await page.waitForURL(/\/settings\.html$/);
         await asMirrorGate(page);
-        await page.goto('/trains.html');
-        await page.waitForURL(/\/moved\.html\?p=trains\.html$/);
-        // Back lands on the entry BEFORE Trains — Settings, itself sent here now this is the mirror — never on Trains.
+        await page.goto('/admin.html');
+        await page.waitForURL(/\/moved\.html\?p=admin\.html$/);
+        // Back lands on the entry BEFORE Admin — Settings, itself sent here now this is the mirror — never on Admin.
         await page.goBack();
         await expect(page).toHaveURL(/\/moved\.html\?p=settings\.html$/);
     });

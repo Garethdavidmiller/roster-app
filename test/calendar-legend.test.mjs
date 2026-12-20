@@ -111,7 +111,7 @@ describe('a symbol with no explanation', () => {
         assert.equal(at({ isDispatcher: false })['legend-night'], false);
     });
 
-    // The Calendar audit's drawing D5 (16 Dec 2026): a CEA's changed shift of 22:00-06:30 drew a dark Night cell, and
+    // The Calendar audit's drawing D5: a CEA's changed shift of 22:00-06:30 drew a dark Night cell, and
     // neither the month's key nor the printed one said what it was. The key follows the days shown.
     test('a night in the month shows the Night key whatever the grade, and it is not one of row 2\'s', () => {
         const on = at({ types: new Set(['NIGHT']), isDispatcher: false });

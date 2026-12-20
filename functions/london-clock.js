@@ -7,7 +7,7 @@
  *
  * A feature USES the London clock; it does not own it. A deadline or a purge date is policy this depot
  * chose. "What is the UTC offset in London at this instant" is not — it is the same answer for anybody
- * who asks. (Overtime, its first user, was archived on 4 December 2026, and the clock stayed.)
+ * who asks.
  *
  * ── THE PROPERTY THAT MAKES THIS TESTABLE, AND HOW IT DECAYS ────────────────────────────────────
  *
@@ -60,7 +60,7 @@ function londonOffsetMinutes(utcMs) {
 /**
  * The epoch-ms instant of `hour:00:00` Europe/London on an ISO calendar date.
  *
- * NO PRODUCTION CALLER since the Overtime page was archived (4 Dec 2026): it and `londonOffsetMinutes`
+ * NO PRODUCTION CALLER since the Overtime page was archived: it and `londonOffsetMinutes`
  * are kept, tested, because restoring Overtime is a revert of the archive commit
  * (docs/archive/OVERTIME_AVAILABILITY.md), and its deadlines need them back as they were.
  *

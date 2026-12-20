@@ -50,8 +50,8 @@ export function paintPayslipHeader({ p, pNum, ty, defaultPeriodNum: _defaultPeri
 
   // The payday is NOT repeated here (the select already reads "Paid 31 July 2026 · P20"): the meta
   // row carries the shift window, LABELLED "Hours worked", and the tax year; the P-badge cross-checks.
-  // Its months short, as the payslip's title above it: "Hours worked 15 November – 12 December 2026" left "2026"
-  // alone on a line (Satin; written here since the page's move to Satin only, docs/SATIN_ONLY_PLAN.md 2.8).
+  // Its months short, as the payslip's title above it: in full, "Hours worked 15 November – 12 December 2026" leaves
+  // "2026" alone on a line.
   /** @type {HTMLElement} */ (document.getElementById('pmRange')).textContent   = shortMonths(`Hours worked ${fdRange(p.start, p.cutoff)}`);
   /** @type {HTMLElement} */ (document.getElementById('pmSub')).textContent     = `Tax year ${ty.label}`;
   /** @type {HTMLElement} */ (document.getElementById('periodBadge')).textContent = `P${payslipPeriodNum(p)}`;
@@ -137,14 +137,13 @@ const shortMonths = s => s.replace(MONTH_SHORT, m => m.slice(0, 3));
 
 /**
  * THE PAYSLIP'S TITLE between the arrows (the period picker's face; select-sheet.js → `face`): the payday, its month
- * short, without its number or its ● — "● Paid 20 November 2026 · P36" shows "Paid 20 Nov 2026". In full it took two
- * lines between the arrows on a 352px phone (owner's screenshot, 9 Dec 2026); the grey chip under it already says
+ * short, without its number or its ● — "● Paid 20 November 2026 · P36" shows "Paid 20 Nov 2026". In full it takes two
+ * lines between the arrows on a 352px phone; the grey chip under it already says
  * "P36"; and Admin's week says "now" on the line beneath it ("● This week"), so the payslip does too, "● This pay
- * period" (owner, 10 Dec 2026: "The date reads differently in admin to pay"). Only the face: the list and the search
+ * period" (owner decision). Only the face: the list and the search
  * keep the option's whole words, where the ● picks one payslip out of thirteen.
- * ITS SPOKEN NAME FOLLOWS ITS FACE (WCAG 2.5.3, the review of 10 Dec 2026): a voice-control user saying "Paid 20 Nov
+ * ITS SPOKEN NAME FOLLOWS ITS FACE (WCAG 2.5.3): a voice-control user saying "Paid 20 Nov
  * 2026" must match it, so the name is the face, then the period's number the chip shows ("Paid 20 Nov 2026, P36").
- * Written by the page since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.8); Satin's dress did it before.
  * @param {string} label the chosen option's whole words
  * @returns {{ shown: string, spoken: string }}
  */

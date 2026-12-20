@@ -1,9 +1,9 @@
 // @ts-check
 /**
  * link-designer-design-header.js — the design MASTHEAD on link-designer.html: which design is open, whose it
- * is, whether it is saved, and the one Save button (owner request) — the document-editor shape: name as
- * heading, the saver beside it, a coloured saved dot, one primary Save, everything else behind "More". (A row
- * of pills was "really not user friendly or obvious", owner.)
+ * is, whether it is saved, and the one Save button (owner decision) — the document-editor shape: name as
+ * heading, the saver beside it, a coloured saved dot, one primary Save, everything else behind "More". (Not a row
+ * of pills: "really not user friendly or obvious", owner decision.)
  *
  * FOUR RULES AN EDIT CAN SILENTLY BREAK:
  * 1. **The picker is a SHEET of buttons, not a `<select>`.** A select's popup is drawn by the OS: on Android
@@ -13,9 +13,9 @@
  *    marks the open design; the aria-hidden face needs an `aria-label`. The sheet holds no value (it reports
  *    an id and closes), so a DECLINED switch cannot leave it naming a design nobody opened.
  * 2. **Grouped by designer, your own first, newest first within a group** — newest by `lastSaveTime`, the time each
- *    row SHOWS (16 Dec 2026: sorted on the server stamp alone, a row reading "Saved 10 Dec" sat above one reading
- *    "Saved 16 Dec" whose newer save had no stamp yet). `groupDesigns` is the one
- *    ordering. It groups by `updatedBy` — LAST SAVED BY, not creator (owner accepted the wobble rather than a
+ *    row SHOWS (sorted on the server stamp alone, an older row would sit above a newer save with no stamp yet).
+ *    `groupDesigns` is the one
+ *    ordering. It groups by `updatedBy` — LAST SAVED BY, not creator (owner decision: the wobble rather than a
  *    `createdBy` field, a backend-first rules change) — so **the LABELS say so**: "Last saved by you" / "Last
  *    saved by S. Silva", never an ownership claim the grouping cannot support. No filter-by-designer step: a
  *    tap on every switch for nothing.
@@ -138,9 +138,9 @@ function shortDate(when, now) {
  */
 export function statusCopy({ saved, dirty, saving = false, updatedAt = null, now = new Date(), proposal = false, queued = false }) {
     if (saving) return { tone: 'saving', long: 'Saving…', short: 'Saving…' };
-    // A built-in proposal, untouched (v24.47): it is not "not saved" — there is nothing of yours to
-    // lose. Once edited it is an unsaved working copy, and says so like any other. Not "Read-only"
-    // (Nov 2026): an untouched proposal is editable, and its edits save as a copy.
+    // A built-in proposal, untouched: it is not "not saved" — there is nothing of yours to
+    // lose. Once edited it is an unsaved working copy, and says so like any other. Not "Read-only":
+    // an untouched proposal is editable, and its edits save as a copy.
     if (proposal) return dirty ? { tone: 'dirty', long: 'Unsaved changes — save a copy to keep them', short: 'Unsaved' }
                                : { tone: 'proposal', long: 'Built in — edits save as a copy', short: 'Built in' };
     if (!saved)  return { tone: 'new', long: 'Not saved yet', short: 'Not saved' };
@@ -221,8 +221,8 @@ export function proposeNewDesignName(currentUser, existing = [], now = new Date(
  * @property {boolean} [queued]  the open design's last write is only in this browser's queue (`statusCopy`)
  * @property {boolean} [pickerLocked]  the designs' read is LOADING or has FAILED: the picker face stays shut whatever
  *   else is true (`LOAD_FAILED_NO_MAKE`). It is part of the state, not a caller's afterthought, because `render` runs
- *   after every edit and once re-enabled the face the coordinator had shut — a proposal then opened over the failed
- *   card and took its Try again with it.
+ *   after every edit and would re-enable a face the coordinator had shut — a proposal opened over the failed card
+ *   takes its Try again with it.
  */
 
 /**
@@ -306,8 +306,8 @@ export function createDesignHeader(els, handlers, extra = {}) {
     for (const [el, run] of extra.sheetActions || []) el?.addEventListener('click', () => viaSheet(run));
 
     // NOTE the button comes from `els`, not `extra`: `render` has to disable it, so it belongs with
-    // the other rendered handles. Reading it from `extra` here is what shipped first, and the face
-    // then had no listener at all while every unit test still passed.
+    // the other rendered handles. Read from `extra`, the face would have no listener at all while
+    // every unit test still passed.
     els.pickerButton?.addEventListener('click', () => openSheet(picker));
     // ONE delegated handler on the list, so a rebuild never leaves listeners behind or drops them.
     els.pickList?.addEventListener('click', (/** @type {any} */ ev) => {
@@ -337,7 +337,7 @@ export function createDesignHeader(els, handlers, extra = {}) {
                 if (!saved && open && !isProposal) {
                     els.pickList.appendChild(pickRow({ name: 'Untitled design', meta: 'Not saved yet', current: true }));
                 }
-                // THE SHORTLIST FIRST (v24.47): the designs everything is measured against,
+                // THE SHORTLIST FIRST: the designs everything is measured against,
                 // built in and read-only. A group of their own, so they cannot be mistaken for
                 // somebody's saved work — "Last saved by" would be a claim about nobody.
                 if (proposals.length) {
@@ -391,7 +391,7 @@ export function createDesignHeader(els, handlers, extra = {}) {
         }
         // With the shortlist above them, "0 saved designs" over rows you can open reads as wrong. And while the designs'
         // read is LOADING or has FAILED (`pickerLocked`), there is no count to state: "0 saved" above "Couldn't load your
-        // designs" read as the empty list a failure is not (link-designer.md → Empty and failed states; 16 Dec 2026).
+        // designs" reads as the empty list a failure is not (link-designer.md → Empty and failed states).
         const savedCount = pickerLocked ? '' : designs.length === 1 ? '1 saved design' : `${designs.length} saved designs`;
         if (els.pickerSub) els.pickerSub.textContent = [proposals.length ? `${proposals.length} shortlisted` : '', savedCount]
             .filter(Boolean).join(' · ');
@@ -441,8 +441,8 @@ export function createDesignHeader(els, handlers, extra = {}) {
             // The LAST SAVE, read with dirty/saving off — the pill's own words ("Unsaved changes",
             // "Saving…") describe the working copy and read as nonsense after "Saved by".
             const lastSave = statusCopy({ saved, dirty: false, saving: false, updatedAt: lastSaveTime(entry), now, queued });
-            // "today at 14:20" and "in this browser" read on after the name; a DATE needs its "on", or the line read
-            // "Saved by G. Miller 3 Dec at 14:20" (5 Dec 2026). The pill keeps its shorter "Saved 3 Dec at 14:20".
+            // "today at 14:20" and "in this browser" read on after the name; a DATE needs its "on", or the line reads
+            // "Saved by G. Miller 3 Dec at 14:20". The pill keeps its shorter "Saved 3 Dec at 14:20".
             const lastWhen = lastSave.long.replace(/^Saved\s*/, '');
             els.sheetSub.textContent = !open ? 'Start a new design, import one, or restore one from Recently deleted.'
                 : isProposal ? 'A shortlisted proposal, built in. Change anything — saving makes your own copy.'
@@ -459,7 +459,7 @@ export function createDesignHeader(els, handlers, extra = {}) {
         }
         // Rename needs a saved design, and it is offered TWICE — the pencil and the sheet's row.
         // Both are disabled from the one condition: a control that is live in one place and
-        // greyed in another reads as a bug in whichever the reader found first (v23.33).
+        // greyed in another reads as a bug in whichever the reader found first.
         for (const b of els.renameButtons || []) if (b) b.disabled = !saved;
         if (els.renameMenuButton) els.renameMenuButton.disabled = !saved;
         // Delete needs a saved design, and nothing else: the last one may go too (links-app-23).

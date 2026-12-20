@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * update-ratchets.mjs — `npm run ratchets:update` — lowers the five ratchet tests' figures to what each
+ * update-ratchets.mjs — `npm run ratchets:update` — lowers the six ratchet tests' figures to what each
  * test's own rule allows, and NEVER raises one.
  *
  * ── WHAT IT WRITES ─────────────────────────────────────────────────────────────────────────────
@@ -18,9 +18,11 @@
  *                                            generous (past DOC_SLACK — the test lets a document shrink a
  *                                            sentence without touching its cap); a NEW document is given
  *                                            its cap by the rule, as the test asks; a gone one's is deleted.
+ *   test-size-ratchet    CAPS                lowered to `suiteCapFor(lines)` when above it.
+ *   comment-size-ratchet CAPS                lowered to `commentCapFor(lines)` when above it.
  *
  * How a file is measured, which files each test covers and each rounding rule come from
- * scripts/ratchet-rules.mjs, which the five tests import too — so this and they cannot disagree.
+ * scripts/ratchet-rules.mjs, which the six tests import too — so this and they cannot disagree.
  *
  * ── WHAT IT REFUSES ────────────────────────────────────────────────────────────────────────────
  *
@@ -49,7 +51,7 @@ import { resolve } from 'node:path';
 import {
     REPO_ROOT_URL, readRepoFile, countLines, LARGE_THRESHOLD, lineCapFor, coordinatorModules, stylesheets,
     servedScripts, countAny, countOptOuts, countChars, docCapFor, docCapTooGenerous, cappedDocuments,
-    TEST_SUITES, suiteLines, suiteCapFor,
+    TEST_SUITES, suiteLines, suiteCapFor, COMMENT_SCOPES, scopeCommentLines, commentCapFor,
 } from './ratchet-rules.mjs';
 
 /**
@@ -195,6 +197,27 @@ const suitePlan = () => (entries, root) => {
     return plan;
 };
 
+/**
+ * The comment ratchet: the suite ratchet's rule over `COMMENT_SCOPES` — lowered to `commentCapFor(n)`, refused over
+ * its figure, and the table holds exactly the scopes named.
+ * @returns {Table['plan']}
+ */
+const commentPlan = () => (entries, root) => {
+    /** @type {Plan} */ const plan = { changes: [], errors: [] };
+    const capped = new Set(entries.map(e => e.key));
+    for (const { key, value: cap } of entries) {
+        if (!(key in COMMENT_SCOPES)) { plan.changes.push({ type: 'remove', key, why: 'it is no longer a comment scope' }); continue; }
+        const n = scopeCommentLines(key, root);
+        if (n > cap) { plan.errors.push(`${key} has ${n} comment lines, over its figure of ${cap}`); continue; }
+        const to = Math.min(cap, commentCapFor(n));
+        if (to < cap) plan.changes.push({ type: 'lower', key, from: cap, to, measured: n });
+    }
+    for (const scope of Object.keys(COMMENT_SCOPES)) {
+        if (!capped.has(scope)) { const n = scopeCommentLines(scope, root); plan.changes.push({ type: 'add', key: scope, to: commentCapFor(n), measured: n }); }
+    }
+    return plan;
+};
+
 /** The ratchet tests' tables, and the rule each is held to. @type {Table[]} */
 export const TABLES = [
     { test: 'test/coordinator-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'lines',
@@ -209,6 +232,8 @@ export const TABLES = [
         plan: docPlan() },
     { test: 'test/test-size-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'lines',
         plan: suitePlan() },
+    { test: 'test/comment-size-ratchet.test.mjs', table: 'CAPS', align: 'left', unit: 'comment lines',
+        plan: commentPlan() },
 ];
 
 // ── WRITING A TABLE ──────────────────────────────────────────────────────────────────────────────

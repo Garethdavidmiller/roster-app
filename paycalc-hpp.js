@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * paycalc-hpp.js — the Holiday Pay Premium: ONE FIGURE PER TAX YEAR, ONE WRITER, ONE YEAR PER BLOCK (Release 1 of
- *   the Pay Calculator evolution plan; owner's call 11, approved 19 Dec 2026).
+ * paycalc-hpp.js — the Holiday Pay Premium: ONE FIGURE PER TAX YEAR, ONE WRITER, ONE YEAR PER BLOCK (owner
+ *   decision).
  *
  * Owns: hppFigureFor (the only place a year's premium is worked out — from storage, never the DOM), keepYearFigure
  *   (the only writer of a year's stored estimate), hppLeadYear (which year the card leads with), calcHPP (the
@@ -12,12 +12,11 @@
  *   payslip carries a year's premium and the lead rule's arithmetic (paycalc-hpp-schedule.js, invariant 4),
  *   period arithmetic (paycalc-periods.js), settings (paycalc-settings.js), back pay (paycalc-backpay.js).
  *
- * WHY ONE FIGURE PER YEAR. Before Release 1 only the VIEWED payslip's year was worked out — from the radio on
- * screen and the `#ytdPay` box, which holds the viewed year's figures — and "Last year" showed whatever an older
- * visit had stored. So the same member's January premium depended on which payslip they opened first, and a
- * 2026/27 payslip could not set 2025/26's source at all. Now every reader — the lead block, the block after it
- * and the one writer — asks hppFigureFor, and the January tick still adds exactly what it added: the STORED
- * clean figure (readPayslipHpp), which keepYearFigure writes only from a clean, read figure.
+ * WHY ONE FIGURE PER YEAR. Worked out only for the VIEWED payslip's year (from the radio on screen and the `#ytdPay`
+ * box, which holds the viewed year's figures), the same member's January premium would depend on which payslip they
+ * opened first, and a 2026/27 payslip could not set 2025/26's source at all. So every reader — the lead block, the
+ * block after it and the one writer — asks hppFigureFor, and the January tick adds the STORED clean figure
+ * (readPayslipHpp), which keepYearFigure writes only from a clean, read figure.
  * Edit here for: how a year's figure is chosen and stored, the amount source, the Year to Date route.
  * Do not edit here for: the card's words (paycalc-hpp-card.js), tax/NI, period navigation.
  */
@@ -71,7 +70,7 @@ export function hppFromYtdTaxable(taxablePayYtd, nonPremiumYtd) {
  * year's January payslip (`hppCarrier`); and the pay award's back-pay lump (`awardCarrier`). Each
  * of the two lumps is inside the figure only once the payslip carrying it is covered.
  *
- * THE BACK-PAY LUMP COMES OUT ONLY IN PART (owner, 10 Nov 2026). Its PREMIUM arrears are premium pay
+ * THE BACK-PAY LUMP COMES OUT ONLY IN PART (owner decision). Its PREMIUM arrears are premium pay
  * and stay in; its basic and London arrears come out. That split depends only on the record — the
  * award's rates, the London step and the award window — so it is computed, never guessed:
  * `awardLumpNonPremium` (paycalc-backpay-accrual.js) reuses the card's own accrual. Where a rate it
@@ -91,7 +90,7 @@ export function knownYtdLumps({ covered, readSaved, rateFor, hppCarrier, priorHp
     // "Any other payslip adjustment": added to pay and taxed, so it is inside Taxable Pay — and it is not
     // premium pay (the card's own explainer: "expenses and bonuses are not included"; the hours route never
     // counts it). A POSITIVE one comes out, or 7.69% was paid on a bonus or a refund; a NEGATIVE one stays
-    // in, because taking it out would ADD premium pay nobody earned (owner, 16 Dec 2026; extras audit O1).
+    // in, because taking it out would ADD premium pay nobody earned (owner decision).
     const adj = Number(data?.otherAdj) || 0;
     if (adj > 0) sum += adj;
   }
@@ -211,7 +210,7 @@ function _awardLumpInYear(ty, grade) {
 
 /** The rough Year to Date figure for a tax year and its ingredients, read from STORAGE — the year's own Year to
  *  Date pair (`ytdPayKey`, `ytdSrcKey`), never the `#ytdPay` box, which holds the VIEWED payslip's year and so
- *  priced 2025/26's premium from 2026/27's pay on a 2026/27 payslip (Release 1). Both reads are CHECKED: `read`
+ *  would price 2025/26's premium from 2026/27's pay on a 2026/27 payslip. Both reads are CHECKED: `read`
  *  false is a figure nobody could read, which is never stored over the one on record. hpp is 0 when the source
  *  can't estimate (no Taxable Pay, figures typed before the year's first payslip, no covered payslip, or one
  *  under a role with no rates — the card says which). @param {TaxYear} ty
@@ -223,7 +222,7 @@ function _ytdRoughHpp(ty) {
   const { nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early, priorRead } = _expectedNonPremiumYtd(ty, src.value);
   return {
     read: pay.ok && src.ok && priorRead,
-    // Nothing in either box, both read: the only pair the premium card may type into (call 8, paycalc-ytd-in-place.js).
+    // Nothing in either box, both read: the only pair the premium card may type into (paycalc-ytd-in-place.js).
     empty: ytdPairFor(ty).empty,
     taxable, nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early,
     extra: Math.max(0, taxable - nonPremium),
@@ -244,10 +243,9 @@ function _ytdRoughHpp(ty) {
  */
 
 /**
- * hppFigureFor(ty) — THE ONE PLACE A TAX YEAR'S HOLIDAY PAY PREMIUM IS WORKED OUT (Release 1; owner's call 11,
- * approved 19 Dec 2026). The card's lead block, its "one after" block and the one writer all ask it, so a year's
- * figure no longer depends on which payslip the member happened to open: before, only the VIEWED year was worked
- * out, from the DOM's radio and the `#ytdPay` box, and last year's block trusted whatever an older visit stored.
+ * hppFigureFor(ty) — THE ONE PLACE A TAX YEAR'S HOLIDAY PAY PREMIUM IS WORKED OUT (owner decision). The card's
+ * lead block, its "one after" block and the one writer all ask it, so a year's figure never depends on which payslip
+ * the member happened to open.
  *
  * ITS INPUTS ARE STORAGE ONLY, every read CHECKED: the year's saved payslips (`_hoursEstimate`), its choice
  * (`readHppState` — hours when never chosen), the figure typed for it, its confirmed figure (`hppActualKey`), and
@@ -257,8 +255,8 @@ function _ytdRoughHpp(ty) {
  * `partial` — the figure must not be STORED: a payslip of the year could not be read (hours chosen), the choice is
  * unreadable (the hours shown are a fallback nobody chose, and the stored figure may be the member's own), or the
  * Year to Date pair could not be read (rough chosen). `ok` false — the confirmed figure could not be read, so which
- * figure wins is unknown. `storeValue` is what the year's own payslip stored before Release 1, so a stored figure
- * that differs moves ONCE (call 11) and a typed or confirmed one never moves.
+ * figure wins is unknown. `storeValue` is what the year's own payslip stored under the older per-payslip rule, so a
+ * stored figure that differs moves ONCE (owner decision) and a typed or confirmed one never moves.
  * Reads only; writes nothing. @param {TaxYear} ty @param {{ ytdUnread?: boolean }} [o]  the page's own read of
  * this year's Year to Date pair failed (`ytdRead`, the coordinator's) @returns {HppFigure}
  */

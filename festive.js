@@ -2,7 +2,7 @@
 /**
  * festive.js — Christmas 2026's background pattern: TEMPORARY, and gone by itself after 31 December.
  *
- * ── WHAT IT IS (owner, 1 Dec 2026) ───────────────────────────────────────────────────────────────
+ * ── WHAT IT IS (owner decision) ───────────────────────────────────────────────────────────────
  *
  * A faint pattern of Christmas emoji over the navy behind every app page, "on a temporary basis until
  * December 31st". The picture is one CSS rule in shared.css (`html.festive body`); this module only says

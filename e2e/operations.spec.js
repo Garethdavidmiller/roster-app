@@ -1054,7 +1054,7 @@ test('operations usage: every section is a heading one rank under the card, at A
     const h3 = await card.locator('h3').allTextContents();
     expect(h3.map(t => t.replace(/^\P{L}+/u, ''))).toEqual([
         'People using the app', 'Member-devices in use', 'Page popularity — November 2026']);
-    await expect(card.locator('h4')).toHaveText([/Notifications on/, /Documents & guides — opens/]);
+    await expect(card.locator('h4')).toHaveText([/Notifications on/, /Documents, guides & links — opens/]);
     await expect(card.locator('p.usage-section-label')).toHaveCount(0);
     const size = (/** @type {string} */ sel) => card.locator(sel).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
     // Satin's ranks (only, since 2.5): a section at the body's size, a sub-section at the label's — App Speed's own.

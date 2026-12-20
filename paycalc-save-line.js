@@ -50,10 +50,10 @@ import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
  *     is named for what it is: the figures typed from the real payslip (the comparison — they compare the
  *     estimate with the payslip and do not change it), or a pension of the payslip's own (more than half a
  *     penny off its default) beside no entries — saved, and priced on screen, but not "entered" (owner
- *     decision, 18 Dec 2026).
+ *     decision).
  *   - Figures from the calendar on screen but not in storage (`unsavedShown`, paycalc-calendar-figures.js →
  *     `markUnsavedCalendarFigures`) are counted in the estimate and kept nowhere, so the line says how many and how
- *     to keep them (owner's call 1, 19 Dec 2026), never "saved" over them. With nothing of the member's saved, the
+ *     to keep them (owner decision), never "saved" over them. With nothing of the member's saved, the
  *     hint card's button reads "Fill from calendar" and typing anything saves them too; with entries saved it reads
  *     "Replace with calendar values", which would overwrite the member's own, so the act named is the figure's own
  *     row, whose tap saves it — and, as any save does, every calendar figure beside it. Figures on a payslip nothing
@@ -110,7 +110,7 @@ function unsavedWords(n, entriesSaved, counted) {
  * watches (a setting, or this year's Year to Date figures or their payslip; `null` is another tab's
  * `clear()`), and NEVER while anything is unread — Try again is then the only read — NOR while this line
  * holds text: the reload re-reads the whole payslip, and a write that failed keeps the typed figures on
- * screen only, so they were thrown away, line and all (5 Dec 2026). paycalc-app.js's `storage` listener asks.
+ * screen only, so they would be thrown away, line and all. paycalc-app.js's `storage` listener asks.
  * @param {{ key: string|null, watched: string[], unread: boolean, lineText: string|null }} a
  * @returns {boolean}
  */

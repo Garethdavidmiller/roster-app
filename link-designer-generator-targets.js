@@ -202,13 +202,13 @@ export function createTargetPanel(deps) {
         slots: genSlots.map((/** @type {import('./link-designer-target-hours.js').TargetSlot} */ sl) => ({ ...sl })), spareLines: genSpareLines,
     });
     /**
-     * The table is now the setup a save just wrote — AS SENT, not as it stands when the write lands (slow-save audit,
-     * 14 Dec 2026). The table stays editable while a save is out; copying it at the landing marked an edit made
-     * meanwhile as saved, so "changed since" went quiet over numbers nobody had saved. Edited meanwhile, it keeps the
+     * The table is now the setup a save just wrote — AS SENT, not as it stands when the write lands. The table
+     * stays editable while a save is out; copying it at the landing would mark an edit made meanwhile as saved, so
+     * "changed since" goes quiet over numbers nobody had saved. Edited meanwhile, it keeps the
      * setup's id and drops its name, as any edit does (header rule 2).
-     * AND OF THE DESIGN IT WAS SENT FROM (generator audit, 16 Dec 2026): nothing holds the picker while a save is out,
-     * so the table on screen at the landing can be ANOTHER design's. Stamping that one gave it a setup it never loaded,
-     * restamped its default as `edited`, and made its row say "you have changed the table since loading it" — the
+     * AND OF THE DESIGN IT WAS SENT FROM: nothing holds the picker while a save is out, so the table on screen at the
+     * landing can be ANOTHER design's. Stamping that one would give it a setup it never loaded, restamp its default as
+     * `edited`, and make its row say "you have changed the table since loading it" — the
      * premise for pushing an unrelated design's numbers over a shared setup. So a landing on another key touches
      * nothing on screen; the sending design's stored table is stamped instead, and only if it is still what was sent.
      * @param {{ slots: any[], spareLines: any }} sent  `_copyTable()` taken just before the write
@@ -374,7 +374,7 @@ export function createTargetPanel(deps) {
             saveGenTargets();
         });
 
-        // THE BOX SHOWS WHAT THE TABLE HOLDS once typing is over — otherwise -3 or 2.7 stood over a table holding 0 or
+        // THE BOX SHOWS WHAT THE TABLE HOLDS once typing is over — otherwise -3 or 2.7 stands over a table holding 0 or
         // 2. Written back on `change`, never `input`, which would fight the typing.
         tbody.addEventListener('change', e => {
             const input = /** @type {HTMLInputElement|null} */ (/** @type {Element} */ (e.target).closest('.gen-slot-count'));
@@ -451,7 +451,7 @@ export function createTargetPanel(deps) {
         };
         /**
          * Ask before replacing a table somebody has CHANGED: all three buttons overwrite it outright, and a mis-tap on
-         * Load once discarded an afternoon of tuning with no trace. It asks ONLY when the table differs from what was
+         * Load would discard an afternoon of tuning with no trace. It asks ONLY when the table differs from what was
          * loaded, so open-and-Load stays one press — a guard that fires when nothing is at stake is one people learn to
          * dismiss.
          */
@@ -666,7 +666,7 @@ export function createTargetPanel(deps) {
             if (!set || setWriteInFlight || !describeSetState(set, { userName: currentUser, isAdmin: isAdmin }).canWrite) return;
             if (_offline()) { if (_setHint) _setHint.textContent = _offlineLine(`overwriting “${set.name}”`); return; }
             // A refusal known before the question is given before it, as offline is: asking "Overwrite?" and then
-            // refusing for a reason the page already had wastes the yes (generator audit, 16 Dec 2026).
+            // refusing for a reason the page already had wastes the yes.
             const _problem = targetSetProblem({ slots: genSlots, spareLines: genSpareLines });
             if (_problem) { if (_setHint) _setHint.textContent = _problem; return; }
             const sure = await confirmDialog({
@@ -730,7 +730,7 @@ export function createTargetPanel(deps) {
             if (!setCheck.ok) { if (_setHint) _setHint.textContent = setCheck.message || ''; return; }
             // withSlowSaveNotice: past SLOW_SAVE_MS the page says the setup is held and waiting (slow-save.js). The
             // buttons stay held: the create can still land, so freeing them invites a second setup of the same name
-            // (owner, 24 Nov 2026).
+            // (owner decision).
             const sent = _copyTable(), sentKey = _genTargetsKey();   // as Save changes: as written, not as at the landing
             const r = await _heldWrite(`Saving “${name.trim()}”…`, () => withSlowSaveNotice(writeWithClaimRetry(() => addDoc(SETS_COL,
                 targetSetPayload({ name, slots: sent.slots, spareLines: sent.spareLines },
@@ -756,7 +756,7 @@ export function createTargetPanel(deps) {
          * The working copy has changed key — a FIRST save gave it an id, or a build on a proposal or saved design made
          * a new unsaved one. The table tuned under `fromId` (null: the `unsaved` key) comes with it, stamp and all — or
          * none, so another session's tuning under the new key is not shown in its place. The `unsaved` key is cleared
-         * once moved; a proposal's or design's own stays theirs. Without this the saved design reopened on the default.
+         * once moved; a proposal's or design's own stays theirs. Without this the saved design reopens on the default.
          *  @param {string|null} [fromId]
          */
         adopt(fromId = null) {

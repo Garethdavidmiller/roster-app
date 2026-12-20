@@ -76,7 +76,7 @@ export function loneActs(root = document.body) {
     /** @type {Array<{ el: string, text: string, width: number, row: number }>} */
     const out = [];
     for (const b of root.querySelectorAll('.card button, .card a.btn-action, .sp-sheet button, main button')) {
-        if (!shown(b) || b.closest('.card-header, .sp-page-head, .lb-overlay, nav, [role="dialog"], table, .tr-tabs, [role="group"] [role="group"]')) continue;
+        if (!shown(b) || b.closest('.card-header, .sp-page-head, .lb-overlay, nav, [role="dialog"], table, [role="group"] [role="group"]')) continue;
         const r = b.getBoundingClientRect();
         // The row it stands in: its nearest ancestor wider than it by a margin.
         let box = b.parentElement;

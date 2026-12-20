@@ -17,7 +17,7 @@ const { NAV_PAGES } = await import('../nav-destinations.js');
 test('the Links Selector is listed — and every other page open to staff with it', () => {
     const ids = staffPageIds();
     assert.ok(ids.includes('selector'));
-    for (const id of ['calendar', 'admin', 'paycalc', 'trains', 'newlink', 'settings']) assert.ok(ids.includes(id), `${id} is open to staff`);
+    for (const id of ['calendar', 'admin', 'paycalc', 'newlink', 'settings']) assert.ok(ids.includes(id), `${id} is open to staff`);
 });
 
 test('never the admin\'s own page, nor a paused one — read from its switch', () => {

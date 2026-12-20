@@ -221,45 +221,33 @@ describe('the position a manager reads', () => {
  */
 describe('the swapped day — a day the base roster gets wrong', () => {
     // Deliberately NO replacedValue field: no write path has ever produced one and the rules
-    // would refuse it — a fixture carrying it certifies behaviour production data can never have
-    // (the v21.56 sweep found the first cut of these tests doing exactly that).
+    // would refuse it — a fixture carrying it certifies behaviour production data can never have.
     const withUnder = (date, replacedType) => new Map([[date, {
         memberName: MEMBER.name, type: 'annual_leave', value: 'AL', date, replacedType,
     }]]);
 
-    test('a swapped-IN day costs a day, though the base roster calls it rest', () => {
-        // The shipped bug: AL written, nothing charged.
-        assert.equal(consumesEntitlement(MEMBER, RESTED[0], withUnder(RESTED[0], 'shift')), true);
+    test('what the AL replaced decides the cost, whatever the base roster says', () => {
+        for (const [date, replacedType, want, why] of /** @type {[string, string, boolean, string][]} */ ([
+            // The shipped bug: AL written, nothing charged.
+            [RESTED[0], 'shift', true, 'a swapped-IN day costs a day, though the base roster calls it rest'],
+            // The opposite direction, and the reason `rdw` is not in CONTRACTED_WORK_TYPES: declining
+            // overtime you volunteered for is not taking leave. Owner-confirmed as a path that does not
+            // arise in practice — which makes this a guard, not a workflow.
+            [RESTED[0], 'rdw', false, 'but OVERTIME on the same rest day still costs nothing'],
+            // From the TYPE alone — a correction's value is pinned to 'RD' by the rules, and no write
+            // path preserves the replaced VALUE, so the type must be enough or this rule is dead code.
+            [WORKED[0], 'correction', false, 'a swapped-OUT day costs nothing, though the base roster calls it worked'],
+            // `sick` says nothing about the contract, so it must answer "unknown" and let the base
+            // roster decide. Returning false for it would be this same bug in a new place.
+            [WORKED[0], 'sick', true, 'leave recorded over an ABSENCE still costs a day on a working date'],
+            // A re-save: nextReplacedType inherits when the type is unchanged ('shift', above), so a day
+            // cannot stop costing on the second Save. An AL that lost its context falls back to the
+            // base roster, not to true.
+            [RESTED[0], 'annual_leave', false, 'an AL that lost its context falls back to the base roster'],
+        ])) assert.equal(consumesEntitlement(MEMBER, date, withUnder(date, replacedType)), want, why);
     });
 
-    test('but OVERTIME on the same rest day still costs nothing', () => {
-        // The opposite direction, and the reason `rdw` is not in CONTRACTED_WORK_TYPES: declining
-        // overtime you volunteered for is not taking leave. Owner-confirmed as a path that does not
-        // arise in practice (see the block header) — which makes this a guard, not a workflow.
-        assert.equal(consumesEntitlement(MEMBER, RESTED[0], withUnder(RESTED[0], 'rdw')), false);
-    });
-
-    test('a swapped-OUT day costs nothing, though the base roster calls it worked', () => {
-        // From the TYPE alone — a correction's value is pinned to 'RD' by the rules, and no write
-        // path preserves the replaced VALUE, so the type must be enough or this rule is dead code.
-        assert.equal(
-            consumesEntitlement(MEMBER, WORKED[0], withUnder(WORKED[0], 'correction')), false);
-    });
-
-    test('leave recorded over an ABSENCE still costs a day on a working date', () => {
-        // `sick` says nothing about the contract, so it must answer "unknown" and let the base
-        // roster decide. Returning false for it would be this same bug in a new place.
-        assert.equal(consumesEntitlement(MEMBER, WORKED[0], withUnder(WORKED[0], 'sick')), true);
-    });
-
-    test('a re-save keeps the original context, so a day cannot stop costing on the second Save', () => {
-        // nextReplacedType inherits when the type is unchanged; this pins the read side of that.
-        assert.equal(consumesEntitlement(MEMBER, RESTED[0], withUnder(RESTED[0], 'shift')), true);
-        assert.equal(consumesEntitlement(MEMBER, RESTED[0], withUnder(RESTED[0], 'annual_leave')),
-            false, 'and an AL that lost its context falls back to the base roster, not to true');
-    });
-
-    test('EVERY AL written before v21.55 counts exactly as it did', () => {
+    test('EVERY AL written with no replacedType counts by the base roster, as it always did', () => {
         // The fallback is what makes this shippable without a migration: no replacedType anywhere
         // ⇒ the base roster decides ⇒ every existing balance is unchanged on the day it deploys.
         const noInfo = (d) => new Map([[d, { memberName: MEMBER.name, type: 'annual_leave', value: 'AL', date: d }]]);
@@ -284,7 +272,7 @@ describe('the swapped day — a day the base roster gets wrong', () => {
     });
 });
 
-describe('the chain survives passing through an absence (v21.56)', () => {
+describe('the chain survives passing through an absence', () => {
     test('swap → sick → AL still costs a day', () => {
         // Two routine operations: the member swapped in, went off sick, and the day was later
         // reclassified as leave. Recording `sick` as what the AL replaced would discard the
@@ -300,7 +288,7 @@ describe('the chain survives passing through an absence (v21.56)', () => {
     });
 });
 
-describe('leave about to replace an ABSENCE reads through it (review A2)', () => {
+describe('leave about to replace an ABSENCE reads through it', () => {
     // The booking is being PROJECTED, so the day still holds the absence, not the AL. An absence that
     // itself replaced something carries that fact in `replacedType`, and the AL written over it will
     // inherit it (nextReplacedType chains through an absence) — so the projection must read it too,
@@ -309,19 +297,17 @@ describe('leave about to replace an ABSENCE reads through it (review A2)', () =>
         memberName: MEMBER.name, type: 'sick', value: 'SICK', date, ...(replacedType ? { replacedType } : {}),
     }]]);
 
-    test('an absence on a SWAPPED-IN rest day: leave over it costs a day', () => {
-        assert.equal(consumesEntitlement(MEMBER, RESTED[0], sickOver(RESTED[0], 'shift')), true);
-    });
-    test('an absence on a SWAPPED-OUT working day: leave over it costs nothing', () => {
-        assert.equal(consumesEntitlement(MEMBER, WORKED[0], sickOver(WORKED[0], 'correction')), false);
-    });
-    test('an absence with no chain still lets the base roster decide', () => {
-        assert.equal(consumesEntitlement(MEMBER, WORKED[0], sickOver(WORKED[0])), true);
-        assert.equal(consumesEntitlement(MEMBER, RESTED[0], sickOver(RESTED[0])), false);
+    test('swapped in, swapped out, or no chain at all', () => {
+        for (const [date, replacedType, want, why] of /** @type {[string, string | undefined, boolean, string][]} */ ([
+            [RESTED[0], 'shift', true, 'an absence on a SWAPPED-IN rest day: leave over it costs a day'],
+            [WORKED[0], 'correction', false, 'an absence on a SWAPPED-OUT working day: leave over it costs nothing'],
+            [WORKED[0], undefined, true, 'an absence with no chain still lets the base roster decide (worked)'],
+            [RESTED[0], undefined, false, 'an absence with no chain still lets the base roster decide (rest)'],
+        ])) assert.equal(consumesEntitlement(MEMBER, date, sickOver(date, replacedType)), want, why);
     });
 });
 
-describe('one winner per date (v21.56)', () => {
+describe('one winner per date', () => {
     test('an orphan AL beside a NEWER non-AL winner does not count', () => {
         // Two-device / offline-retry duplicates are a real population (the v16.23 lightbox fix
         // names them). The date's WINNER is the correction, so the day is not leave at all —
@@ -1252,9 +1238,7 @@ describe('balanceFace — the figure, its words and its tone', () => {
     });
 
     test('one to five days is low, six and up is ok', () => {
-        assert.equal(balanceFace(1).tone, 'low');
-        assert.equal(balanceFace(5).tone, 'low');
-        assert.equal(balanceFace(6).tone, 'ok');
+        for (const [days, tone] of /** @type {[number, string][]} */ ([[1, 'low'], [5, 'low'], [6, 'ok']])) assert.equal(balanceFace(days).tone, tone, String(days));
         assert.deepEqual(balanceFace(12), { tone: 'ok', over: false, figure: '12', label: 'Remaining', short: 'left' });
     });
 });

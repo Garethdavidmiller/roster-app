@@ -30,10 +30,10 @@ mock.module('../newsletter-recency.js', { namedExports: { recordLatestNewsletter
 const _circularDates = [];
 mock.module('../doc-dates.js', { namedExports: { recordDocDate: (k, d) => { if (k === 'circular') _circularDates.push(d); } } });
 
-// The stub must honour onClose — that callback is what invalidates an in-flight open (v19.13),
+// The stub must honour onClose — that callback is what invalidates an in-flight open,
 // so a stub that swallows it would make the close tests below pass against broken code.
 let _lbClose = () => {};
-/** How many times the viewer was opened — a re-open nobody asked for is the thing counted (17 Nov 2026). */
+/** How many times the viewer was opened — a re-open nobody asked for is the thing counted. */
 let _lbOpens = 0;
 /** Every history step the viewer took, and the pop interceptors it registered (cal-docs-8). */
 let _historyCalls = [];
@@ -51,7 +51,7 @@ mock.module('../overlay.js', {
         whenHistorySettled: (fn) => fn(),
     },
 });
-// The short-lived-url fetch (v24.19). Swapped per test; `null` is the state the app SHIPS in
+// The short-lived-url fetch. Swapped per test; `null` is the state the app SHIPS in
 // (no IAM grant yet), so it is the default here too.
 let _signedImpl = () => Promise.resolve(null);
 /** Whether the stored link passes the app's allowlist — a document with one that does not is not "none uploaded". */
@@ -69,7 +69,7 @@ mock.module('../firebase-client.js', {
         resolveDocumentOpenUrl: realResolveDocumentOpenUrl,
     },
 });
-/** @type {any[][]} every recordOpen call, so the open counter's IDENTITY can be asserted (v25.00) */
+/** @type {any[][]} every recordOpen call, so the open counter's IDENTITY can be asserted */
 const _opens = [];
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (...a) => { _opens.push(a); } } });
 // The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
@@ -78,7 +78,7 @@ const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel()
 /** What each open asked to be timed from — the WIRING of `fromLoad`, which the timer's own tests cannot see. @type {{ key: string, fromLoad: boolean }[]} */
 const _timed = [];
 mock.module('../perf-reporter.js', { namedExports: { startDocTiming: (key, _id, { fromLoad = false } = {}) => { _timed.push({ key, fromLoad }); return _noTiming; }, NO_DOC_TIMING: _noTiming } });
-// The SESSION, not the Calendar's selected member, is the open counter's identity (v25.00): on the
+// The SESSION, not the Calendar's selected member, is the open counter's identity: on the
 // station PC the selection is whichever row was picked last, and excluding on it dropped staff opens.
 let _session = null;
 mock.module('../session.js', { namedExports: { getSession: () => _session } });
@@ -145,7 +145,7 @@ beforeEach(() => {
     setupDOM();
 });
 
-describe('doc viewer — THE DOCUMENT GATE (v23.17): a locked tap reads nothing, and the unlock finishes it', () => {
+describe('doc viewer — THE DOCUMENT GATE: a locked tap reads nothing, and the unlock finishes it', () => {
     test('while locked: the message, and NO fetch — cached or live', async () => {
         let fetched = 0;
         _circularImpl = () => { fetched++; return Promise.resolve(null); };
@@ -192,7 +192,7 @@ describe('doc viewer — THE DOCUMENT GATE (v23.17): a locked tap reads nothing,
     });
 });
 
-describe('doc viewer — a LOCK while a document is loading takes it down (v24.56)', () => {
+describe('doc viewer — a LOCK while a document is loading takes it down', () => {
     test('the read in flight renders nothing, and the viewer says what unlocks it', async () => {
         /** @type {(v: any) => void} */ let land = () => {};
         _circularImpl = () => new Promise(r => { land = r; });
@@ -505,13 +505,13 @@ describe('doc viewer — the open must always reach a terminal state', () => {
     });
 });
 
-// ── THE WIRING, NOT THE RULE (v24.19) ──────────────────────────────────────────────────────────
+// ── THE WIRING, NOT THE RULE ──────────────────────────────────────────────────────────
 //
 // `storage-utils.test.mjs` proves resolveDocumentOpenUrl chooses correctly. That is not the same
 // as this viewer opening what it chose — the coordinator could fetch nothing, pass the wrong
 // argument, or discard the result, and every one of those leaves that file green. This block drives
 // the real module and asserts what a member's browser is actually handed.
-describe('doc viewer — which URL the member actually opens (v24.19)', () => {
+describe('doc viewer — which URL the member actually opens', () => {
 
     const SIGNED = 'https://storage.googleapis.com/myb-roster.appspot.com/circulars/x.pdf?X-Goog-Expires=900';
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/circulars%2Fx.pdf?token=perm';
@@ -553,7 +553,7 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
         assert.equal(await openedUrl(), STORED);
     });
 
-    test('the open is counted against the SIGNED-IN member, never the selected one (v25.00)', async () => {
+    test('the open is counted against the SIGNED-IN member, never the selected one', async () => {
         // Nobody signed in (as on the station PC under the retired staff PIN): counted, whatever row is selected — an
         // admin's included, which is exactly the case that used to drop every staff open there.
         _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
@@ -577,7 +577,7 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
             + 'hands the member a url for somebody else\'s document');
     });
 
-    test('a signed url that LAPSED before the tap is passed over for the stored one (v24.23)', async () => {
+    test('a signed url that LAPSED before the tap is passed over for the stored one', async () => {
         // Minted when the viewer opened; the member locked the phone and came back. The click must
         // decide at the TAP, or it hands over a link that no longer works.
         _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf' });
@@ -591,7 +591,7 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
         assert.equal(await openedUrl(), STORED);
     });
 
-    test('a signed url for a DIFFERENT upload is passed over — the viewer passes its own path (v24.33)', async () => {
+    test('a signed url for a DIFFERENT upload is passed over — the viewer passes its own path', async () => {
         // The entry point, not the helper: deleting `storagePath: doc.storagePath` from the viewer's
         // call leaves every storage-utils test green, so the wiring is pinned here.
         _circularImpl = () => Promise.resolve({ storageUrl: STORED, fileType: 'pdf', storagePath: 'circulars/2026-09-25-a.pdf' });
@@ -635,7 +635,7 @@ describe('doc viewer — which URL the member actually opens (v24.19)', () => {
     });
 });
 
-// ── THE WHOLE-APP REVIEW'S FINDINGS (10 Nov 2026) ───────────────────────────────────────────────────
+// ── THE WHOLE-APP REVIEW'S FINDINGS ───────────────────────────────────────────────────
 const HELD = 'myb_held_doc_tap';
 /** The document gate, as calendar-doc-access.js presents it, with a lever to move it. */
 function gateOf(open) {
@@ -669,7 +669,7 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.match(bodyText(), /No Weekly Retail Circular has been uploaded yet/);
     });
 
-    // FOR THE SIGN-IN'S RELOAD ALONE (calendar audit B3, 16 Dec 2026). The record is written on every unload while the
+    // FOR THE SIGN-IN'S RELOAD ALONE. The record is written on every unload while the
     // lock holds a tap, so a manual reload — or leaving and coming back inside the minute — carried it too, and met the
     // reader with a "Sign in" message for a tap made on an earlier load. Still locked when decided, it is dropped quietly.
     test('a carried tap the next load decides LOCKED opens nothing, says nothing, and a later sign-in opens nothing', async () => {
@@ -830,7 +830,7 @@ describe('cal-docs-16 · the dialog is named for its document, and its outcome i
     });
 });
 
-// ── THE ☰ MENU LEARNS OF A NEWSLETTER THE VIEWER READ (review, 22 Nov 2026) ─────────────────────────────
+// ── THE ☰ MENU LEARNS OF A NEWSLETTER THE VIEWER READ ─────────────────────────────
 // The menu's Newsletter row follows the latest issue's date, which the Calendar asks once a load — and asks
 // nothing before access, so a page a Newsletter notification opened on a lock card left the row hidden
 // after the unlock had opened the very issue it was hiding.
@@ -910,7 +910,7 @@ describe('a Circular or Newsletter answered by this device\'s cache alone is lab
     });
 });
 
-// ── THE CALENDAR AUDIT'S TEST GAPS (16 Dec 2026) ───────────────────────────────────────────────────────
+// ── THE CALENDAR AUDIT'S TEST GAPS ───────────────────────────────────────────────────────
 // Each guard below survived its mutation in every suite; each test is the order of events it is there for.
 describe('the guards no test held (calendar audit T3–T5)', () => {
     test('T3 · a close during the SHORT-LIVED URL\'s wait adds no Open button to the closed dialog, and moves no focus', async () => {
@@ -970,7 +970,7 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
     });
 });
 
-// ── ONE COPY OF WHAT THE TWO VIEWERS SHARE (calendar audit D6, 16 Dec 2026) ─────────────────────────────
+// ── ONE COPY OF WHAT THE TWO VIEWERS SHARE ─────────────────────────────
 // The saved-copy pill and its words, the held-tap carry and the hash consumer were written twice, once per viewer.
 describe('the two document viewers share one doc-viewer-common.js', () => {
     test('neither viewer keeps its own copy of the saved-copy words, the carry or the history step', async () => {

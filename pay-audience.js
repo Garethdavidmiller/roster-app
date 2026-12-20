@@ -2,7 +2,7 @@
 /**
  * pay-audience.js — WHO the Pay Calculator is for: the one answer to "would it price this member?"
  *
- * THE ROLE AT THE TIME (owner decision, 16 Nov 2026). The calculator prices each payslip at the grade held on
+ * THE ROLE AT THE TIME (owner decision). The calculator prices each payslip at the grade held on
  * its days (`roleHistory`, roster-roles.js), so whether a member is its audience is a question about DATES,
  * not about `role` — the grade NOW. A member promoted into management keeps their priced payslips, the
  * premiums and back pay those earned, and the January Holiday Pay Premium built on them;
@@ -87,7 +87,7 @@ export function payCalculatorPrices(member, { periods = [], today = new Date() }
  * rightly asks): a CES whose move into management is released keeps reminders until the move's first day, and
  * a hidden leaver gets none.
  *
- * ONE RULE, EVERY SURFACE THAT PROMISES IT (owner, 26 Nov 2026): the Calendar's notification strip and the
+ * ONE RULE, EVERY SURFACE THAT PROMISES IT (owner decision): the Calendar's notification strip and the
  * Settings Notifications card both ask this, so no member is promised a reminder the server never sends.
  * `pay-audience.test.mjs` holds it equal to the generator's lists for every row on the roster.
  * @param {TeamMember|null|undefined} member  teamMembers entry, or null

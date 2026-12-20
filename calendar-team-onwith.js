@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * calendar-team-onwith.js — Team Week View's "On with" card: the colleagues whose duties overlap one member's
- * shift on one date, by role, above the week grid (owner, 27 Nov 2026: "Who's on with me?"). Opened from the
+ * shift on one date, by role, above the week grid (owner decision: "Who's on with me?"). Opened from the
  * day panel's "Who’s on with me" through `showWhoIsOn` (calendar-team-view.js).
  *
  * Owns: who counts as a colleague for the card, the card's words and markup, which months it reads, and which
@@ -12,7 +12,7 @@
  * words), fetching (Team View's SHARED month fetch, never one of its own: CALENDAR_DATA.md 6), or when the
  * card is shown (Team View's state).
  *
- * THE REDESIGN (owner, 28 Nov 2026: "very ugly and clunky. It also needs to be by role. I do not need to see
+ * THE REDESIGN (owner decision: "very ugly and clunky. It also needs to be by role. I do not need to see
  * who I am on in the past with either"). Three rules came of it, each easy to undo:
  *   · BY ROLE — one section per Team View grade tab (CEA, CES, Dispatcher), the member's own role first and
  *     the rest in the tabs' order (`rolesInOrder`), organised as the grid beneath it is — never one mixed
@@ -92,7 +92,7 @@ export function lastOfferedDay(today) {
 
 /**
  * Is the card offered for `iso`? Today and later (`isPastDay`), up to `lastOfferedDay` — and Boxing Day whenever
- * it is still to come, however far ahead (owner, 28 Nov 2026). The day panel's button, the card and Team View's
+ * it is still to come, however far ahead (owner decision). The day panel's button, the card and Team View's
  * redraw all ask this, so the three never disagree.
  * @param {string} iso @param {Date} today @returns {boolean}
  */
@@ -219,8 +219,8 @@ export function buildOnWithCard({ onWith, effectiveDay, cellDisplay, monthKey, t
         const unknown = timesUnknown.filter(m => m.role === role).map(m => row(m, shiftChip(cellDisplay, m, date), 1));
         const id = `tvOnWithRole-${escapeHtml(role)}`;
         // Each role's count beside it (index-loading.css): the colleagues CONFIRMED on with you, the list the heading
-        // names. A colleague whose times are not recorded is listed under "Also working" and is not counted (the Satin
-        // check, 11 Dec 2026): counted, "CEA 2" stood over "No confirmed overlap".
+        // names. A colleague whose times are not recorded is listed under "Also working" and is not counted: counted,
+        // "CEA 2" would stand over "No confirmed overlap".
         const count = on.length ? ` data-count="${on.length}"` : '';
         return `<div class="tv-onwith-group"><h3 class="tv-onwith-role" id="${id}"${count}>${escapeHtml(role)}</h3>`
             + (on.length ? `<ul class="tv-onwith-list" aria-labelledby="${id}">${on.join('')}</ul>`

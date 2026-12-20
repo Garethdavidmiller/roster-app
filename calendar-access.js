@@ -14,7 +14,7 @@
  * grid emptied; and `calendar-overrides.js` independently refuses the cache. Two gates: a call-order property
  * an edit could break, and a hard refusal it could not.
  *
- * ONLY A NAMED SIGN-IN OPENS IT: THE STAFF PIN IS RETIRED (owner, 23 Nov 2026). Nothing held → the member
+ * ONLY A NAMED SIGN-IN OPENS IT: THE STAFF PIN IS RETIRED (owner decision). Nothing held → the member
  * SIGN-IN card (`showSignInPanel`, login-overlay.js inline); a session whose identity did not restore → that
  * member's way back (`showMemberPanel`) — or, when its silent sign-in got NO ANSWER, the card that says the connection
  * is the problem and asks for no password (`showHeldCard`). No second door; a leftover `#staff-pin` means nothing. The cards
@@ -54,9 +54,9 @@ let _onEveryGrant = null;
 /** Told when a lock card that needs somebody to type is up, or the no-connection card (calendar-app.js → the speed
  *  recorder, which this module does not import). @type {(() => void)|null} */
 let _onAwaitingInput = null;
-/** Told when the answer is NO, never for NO ANSWER (audit O1): the page deletes the stored roster. @type {(() => void)|null} */
+/** Told when the answer is NO, never for NO ANSWER: the page deletes the stored roster. @type {(() => void)|null} */
 let _onRefused = null;
-/** Stops the late-identity watcher; ANY grant does (audit debt 7). @type {(() => void)|null} */
+/** Stops the late-identity watcher; ANY grant does. @type {(() => void)|null} */
 let _stopWatcher = null;
 /** Runs when a sign-in on a card is granted IN PLACE, before the grant (`finishSignIn`): the page's
  *  own things built at load for nobody. @type {(() => void)|null} */
@@ -287,7 +287,7 @@ function tellRefused() { try { _onRefused?.(); } catch (e) { console.error('[Cal
 
 /**
  * The card for a held session the silent attempt did not open: the member's own come-back card on a REFUSAL, the
- * no-connection card when NO ANSWER came (owner, 12 Dec 2026: a dropped signal asked for a password).
+ * no-connection card when NO ANSWER came (owner decision: a dropped signal asked for a password).
  * @param {string} name @param {number} lock  The lock the card stands under; a retry may grant under it only.
  */
 function showHeldCard(name, lock) {

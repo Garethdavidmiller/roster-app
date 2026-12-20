@@ -130,7 +130,6 @@ describe('no lane lets the service worker past the routes by accident', () => {
 test('every spec opens a second tab of the app through appTab or freshBrowser, never a bare newPage()', () => {
     const MAY_USE_NEW_PAGE = {
         'calendar-day-detail.spec.js': 'a blank page that decodes a screenshot',
-        'trains.spec.js': 'a blank page that decodes a screenshot',
         'live.spec.js': 'the real site, on purpose',
         'signed-in.spec.js': 'the emulator lane, wired by wireToEmulators',
     };

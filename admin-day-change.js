@@ -1,8 +1,7 @@
 // @ts-check
 /**
  * admin-day-change.js — what each staged day of Change a Shift becomes, before → after, beside Save and in
- * the receipt (owner, 27 Nov 2026: "show the consequence of a change beside Save … use the same wording in
- * the receipt afterwards").
+ * the receipt, in the same words (owner decision).
  *
  * The "before" is what the row's day shows NOW and the "after" what the staged change will make it, both
  * asked of the Calendar's own resolver (`resolveDayShift`), so the line says what a member would see; the
@@ -124,7 +123,7 @@ export function previewChanges(rows, memberName, grid, ovByDate = null) {
         const out = stagedDayChanges(grid, toSave);
         for (const d of free) out.set(d, leftAloneWords(d, kept.has(d)));   // the save writes no leave there
         for (const d of changed) out.set(d, CHANGED_SINCE);                  // nor here: Save refuses the day
-        // …and a rest day whose warning is not accepted yet (owner, 30 Nov 2026), which Save refuses: said now, in
+        // …and a rest day whose warning is not accepted yet (owner decision), which Save refuses: said now, in
         // the refusal's words, rather than listed as nothing — the collector leaves it out of `toSave`.
         const waiting = [];
         for (const r of rows) {

@@ -41,8 +41,8 @@ function repinOnSheetFlip(content) {
 }
 
 let _lbScrollY = 0;
-// Depth-counted so nesting is safe (the v15.69 history stack made nested overlays a
-// supported case). Once `.lb-open` is applied (position:fixed) window.scrollY reads 0, so a
+// Depth-counted so nesting is safe (nested overlays are a supported case, through the
+// history stack). Once `.lb-open` is applied (position:fixed) window.scrollY reads 0, so a
 // naive second lock would capture 0 and the inner unlock would strip the lock (background
 // jumps to top) while the outer overlay is still open. Capture only on 0→1, restore on 1→0.
 let _lbDepth = 0;

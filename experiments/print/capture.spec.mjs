@@ -193,13 +193,6 @@ test('guide — FIP filtered search (Belgium)', async ({ page }) => {
     await save(page, 'guide-fip-belgium');
 });
 
-test('trains — ordinary browser Print', async ({ page }) => {
-    await prepDevice(page, { width: 1280, height: 900 });
-    await page.goto('/trains.html' + Q);
-    await settle(page, 'main');
-    await page.waitForTimeout(800);
-    await save(page, 'trains-browser-print', { margin: DEFAULT_MARGINS });
-});
 test('new CEA link — ordinary browser Print', async ({ page }) => {
     await prepDevice(page, { width: 1280, height: 900 });
     await page.goto('/newlink.html' + Q);

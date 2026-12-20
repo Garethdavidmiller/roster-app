@@ -169,32 +169,32 @@
             </div>
 
             <h2 id="sg-the-menu">The menu</h2>
-            <p>The <strong>☰</strong> button top-left opens the menu<span class="no-print"> (on a wide computer screen it is always open, on the left)</span>, which has three parts:</p>
+            <p>The <strong>☰</strong> button top-left opens the menu<span class="no-print"> (on a wide computer screen it is always open, on the left)</span>, which has these parts:</p>
             <div class="nav-grid">
-                <div class="nav-tip"><span class="nav-tip-icon">📄</span> <span data-menu-pages><strong>Pages</strong> — Calendar, Admin, Pay, Trains (old and new timetables), Settings and any others you have access to</span></div>
+                <div class="nav-tip"><span class="nav-tip-icon">📄</span> <span data-menu-pages><strong>Pages</strong> — Calendar, Admin, Pay, Settings and any others you have access to</span></div>
                 <div class="nav-tip"><span class="nav-tip-icon">📋</span> <span data-menu-latest><strong>Latest</strong> — Daily Huddle, Weekly Retail Circular, Marylebone Newsletter (for six weeks after each issue)</span></div>
+                <div class="nav-tip no-print"><span class="nav-tip-icon">🚉</span> <span data-menu-trains><strong>Trains</strong> — Marylebone Board, Realtime Trains, Journey Planner, Signal Map (other websites, each in a new tab, marked ↗)</span></div>
                 <div class="nav-tip"><span class="nav-tip-icon">🔎</span> <span data-menu-reference><strong>Reference</strong> — a search box, every guide, <strong>📖 Glossary</strong> and <strong>📣 App Notices</strong></span></div>
             </div>
             <div class="info tip" data-gs-example><strong>Search the guides.</strong> Type &ldquo;boxing day&rdquo; in the box under <strong>Reference</strong> and it lists every guide section that mentions it.</div>
             <p>At the bottom of the menu: your name, a 🔔 bell where your phone allows notifications, and <strong>Sign out</strong>.</p>
             <!-- NEW LINK (the 22 Nov 2026 review): once the Calendar's notice ends (5 December 2026) nothing else says what the
-                 menu's 🔁 New CEA Link is. Screen-only, as the Trains section below: the printed guide has no room to spare. -->
+                 menu's 🔁 New CEA Link is. Screen-only, as the Trains section below is: the printed guide has no room to spare. -->
             <p class="no-print"><strong>☰ → 🔁 New CEA Link</strong>, for colleagues on a normal CEA contract and the managers: the new link from January 2027, Balanced V6, week by week, beside the two other proposals that were shortlisted. <strong>☰ → 🗓️ Links Selector</strong> shows it as a calendar. Nothing on either changes your roster.</p>
 
-            <!-- TRAINS (words review, Nov 2026). The menu tile named the page and nothing said what it held.
-                 SCREEN-ONLY, as the Christmas note is: the printed Staff Guide has no room to spare
-                 (e2e/print.spec.js), and a section here printed a third sheet. Live running has ONE source, named as the
-                 page names it: Next out's "Live departures on Realtime Trains" (trains-tips.js; owner, 15 Dec 2026). -->
+            <!-- TRAINS (owner, 20 Dec 2026). The four websites the menu's Trains group opens, linked here too: a guide
+                 has no menu. They replaced the Trains page, retired that day. SCREEN-ONLY: the printed Staff Guide has no
+                 room to spare (e2e/print.spec.js). Each opens in a new tab; the ↗ says so. -->
             <div class="no-print">
             <h2 id="sg-trains">Trains</h2>
-            <p><strong>☰ → 🚆 Trains</strong> opens on <strong>🕒 Next out of Marylebone</strong>: the next trains to leave, from the timetable. For delays, platforms and cancellations, use its <strong>📡 Live departures on Realtime Trains</strong>.</p>
-            <p>Below it, Chiltern’s timetable from before its December 2026 change sits beside the one after it, as Marylebone sees them &mdash; for the customer who asks about &ldquo;the 17:15&rdquo;. <strong>Find a train</strong> (the <strong>🔎</strong> button at the top takes you there) takes a station and a time &mdash; &ldquo;Aylesbury, after 17:15&rdquo; &mdash; and gives the first train there and the next two; a time alone says what happens to that train. It understands the way customers ask, too: &ldquo;Banbury tomorrow after 9am&rdquo;, &ldquo;on Saturday&rdquo;, &ldquo;last train to Aylesbury&rdquo;, &ldquo;arrive by 17:15&rdquo; or &ldquo;half five&rdquo;, and it says how it read the time. For a town with two stations, such as Bicester or Birmingham, it asks which one. Then choose <strong>Weekdays</strong>, <strong>Saturdays</strong> or <strong>Sundays</strong>, and one of three views:</p>
+            <p><strong>☰ → Trains</strong> opens other websites that show the trains as they are running now, so they can see what the printed timetable cannot: delays, cancellations and today’s platforms. Each opens in a new tab; close it, or press Back, to come back to the roster.</p>
             <div class="nav-grid">
-                <div class="nav-tip"><span class="nav-tip-icon">🔔</span> <span><strong>What changed</strong> &mdash; the biggest changes, one line per station</span></div>
-                <div class="nav-tip"><span class="nav-tip-icon">🚉</span> <span><strong>Stations</strong> &mdash; one station, going there or coming back: the answer in a sentence, then the figures and every train that changes</span></div>
-                <div class="nav-tip"><span class="nav-tip-icon">🕰️</span> <span><strong>Where they stop</strong> &mdash; a daytime hour as a grid of which train stops where</span></div>
+                <div class="nav-tip"><span class="nav-tip-icon">🚉</span> <span><a href="https://www.nationalrail.co.uk/live-trains/departures/myb/" target="_blank" rel="noopener noreferrer"><strong>Marylebone Board</strong> ↗</a> &mdash; what passengers see on the departure boards, from National Rail</span></div>
+                <div class="nav-tip"><span class="nav-tip-icon">🔎</span> <span><a href="https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB" target="_blank" rel="noopener noreferrer"><strong>Realtime Trains</strong> ↗</a> &mdash; each train’s platform, how late it is, and often why</span></div>
+                <div class="nav-tip"><span class="nav-tip-icon">🧭</span> <span><a href="https://www.nationalrail.co.uk/journey-planner/" target="_blank" rel="noopener noreferrer"><strong>Journey Planner</strong> ↗</a> &mdash; any route on any day, with engineering work included, from National Rail</span></div>
+                <div class="nav-tip"><span class="nav-tip-icon">📡</span> <span><a href="https://www.opentraintimes.com/maps/signalling/me_1#T_MARYLBN" target="_blank" rel="noopener noreferrer"><strong>Signal Map</strong> ↗</a> &mdash; the signalling diagram, with the trains on their way in to Marylebone; it is wider than a phone, so it scrolls sideways</span></div>
             </div>
-            <p>Every card&rsquo;s <strong>?</strong> explains its words.</p>
+            <p>The first time, each site asks about cookies. National Rail’s pages carry advertising.</p>
             </div>
 
             <h2 id="sg-install-as-an-app">Install as an app</h2>

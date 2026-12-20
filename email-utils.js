@@ -1,9 +1,8 @@
 // @ts-check
 /**
  * email-utils.js — what a work email address may be: its shape, the Chiltern domain, the Other Staff exception (any
- * domain, owner, 12 Dec 2026), and the short form the account card types. Moved out of roster-data.js with its
- * importers (an outside audit of v29.65, 17 Dec 2026). It reads the domain and the member table FROM roster-data.js,
- * one way only: roster-data.js imports nothing from here.
+ * domain, owner decision), and the short form the account card types. It reads the domain and the member table FROM
+ * roster-data.js, one way only: roster-data.js imports nothing from here.
  */
 import { CONFIG, teamMembers, isOtherStaff } from './roster-data.js';
 
@@ -12,7 +11,7 @@ import { CONFIG, teamMembers, isOtherStaff } from './roster-data.js';
  * firestore.rules builds from `emailLocal()` and `emailDomain()` (firestore-contract-parity.test.mjs holds them equal).
  * A local part of letters, digits and . _ % + ' - that never starts, ends or doubles a dot; an @; then labels of letters,
  * digits and inner hyphens, one dot apart, ending in a run of two or more letters. So no spaces, commas, brackets or
- * `domain..com` (an outside review, 12 Dec 2026: the looser `[^\s@]+@[^\s@]+\.…` took all three).
+ * `domain..com` (a looser `[^\s@]+@[^\s@]+\.…` takes all three).
  * @param {string} v
  * @returns {boolean}
  */
@@ -37,7 +36,7 @@ export function isChilternWorkEmail(v) {
 }
 
 /**
- * MAY THIS MEMBER'S EMAIL BE ON ANY DOMAIN? Only an Other Staff login's (owner, 12 Dec 2026): somebody with no
+ * MAY THIS MEMBER'S EMAIL BE ON ANY DOMAIN? Only an Other Staff login's (owner decision): somebody with no
  * roster need not have a Chiltern mailbox, so their work email may be their own employer's. Everyone else is held
  * to `CONFIG.WORK_EMAIL_DOMAIN`. The client copy of `otherStaffNames()` in firestore.rules, which
  * generate:copies writes from the same rows — that copy is the protection, this one drives the screens.
@@ -50,7 +49,7 @@ export function emailMayBeAnyDomain(memberName) {
 
 /**
  * WHAT IS WRONG WITH THIS ADDRESS FOR THIS RECORD, if anything — the ONE decision Settings and Operations both ask
- * (an outside review, 12 Dec 2026: each screen made it for itself, which is how two screens drift), and exactly what the
+ * (so the two screens cannot drift), and exactly what the
  * staffContact rule in firestore.rules accepts: no more than CONTACT_EMAIL_MAX characters, the shape `isValidEmail`
  * checks, and Chiltern's domain unless the record is an Other Staff login's (`emailMayBeAnyDomain`). Each screen words
  * the answer in its own voice; none decides it.

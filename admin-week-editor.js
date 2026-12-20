@@ -96,9 +96,9 @@ export function resetStagedRows() {
     });
 }
 
-/** The week grid's line on a Boxing Day worked when due at work: where its day in lieu goes (owner, 25 Nov 2026 — it
+/** The week grid's line on a Boxing Day worked when due at work: where its day in lieu goes (owner decision — it
  *  can be taken from 27 December, and is spent where it is needed: boxingDayLieuYear, al-entitlement.js). Every grade
- *  alike, a Dispatcher included (owner, 29 Nov 2026). @param {number} lieuYear @param {number} boxingYear */
+ *  alike, a Dispatcher included (owner decision). @param {number} lieuYear @param {number} boxingYear */
 function boxingLieuNote(lieuYear, boxingYear) {
     return lieuYear === boxingYear
         ? `Boxing Day worked when due at work: one day of annual leave in lieu is added to the ${lieuYear} allowance`
@@ -106,9 +106,9 @@ function boxingLieuNote(lieuYear, boxingYear) {
 }
 
 /**
- * Bring a row's Other choices into view once its Other pill is picked (device audit, Dec 2026). They open BELOW the
- * row's time boxes, so on a phone, on a lower row, the flavour chips — the decision the pill has just asked for —
- * opened under the Unsaved bar with nothing to say they were there. `nearest` moves the page no further than it must;
+ * Bring a row's Other choices into view once its Other pill is picked. They open BELOW the row's time boxes, so on a
+ * phone, on a lower row, the flavour chips — the decision the pill has just asked for — can open under the Unsaved
+ * bar with nothing to say they are there. `nearest` moves the page no further than it must;
  * the root's scroll padding (admin.css → `#stagedBar`) keeps them clear of the bar. Two frames late, because the pick
  * may be the change that raises the bar, and the bar's height (`--staged-bar-h`, admin-app.js) is only measured at the
  * next frame's layout: scrolled at once, the padding would still read a hidden bar's. Instant under reduced motion.
@@ -136,21 +136,19 @@ function getSundayOfWeek(dateStr) {
  * The week navigator's words — "19–25 Jul 2026", "30 Aug–5 Sep 2026", "27 Dec 2026–2 Jan".
  *
  * A DELIBERATE SHORT HELPER, the one surface date-format.js → `formatDayMonthYear` names as unable to fit the
- * full month (owner, 22 Nov 2026): measured over 2026–2030, the full form ellipsised 260 weeks of 261 at
- * 320px and 70 at 375px. The short form fits every week at 375px, and takes a second line at 320px rather
- * than an ellipsis (owner, 23 Nov 2026 — admin.css `.week-nav-label`; `e2e/responsive.spec.js`).
+ * full month (owner decision): the full form ellipsises almost every week at 320px and many at 375px. The short
+ * form fits every week at 375px, and takes a second line at 320px rather than an ellipsis (owner decision —
+ * admin.css `.week-nav-label`; `e2e/responsive.spec.js`).
  *
  * Same-month ranges collapse and the en-dash is tight (a few pixels more cut the 📅 at 375px). Across New
- * Year it names the year it STARTS in, "27 Dec 2026–2 Jan" ("…2 Jan 2027" put 27 December in 2027).
+ * Year it names the year it STARTS in, "27 Dec 2026–2 Jan" ("…2 Jan 2027" would put 27 December in 2027).
  *
- * EVERY WEEK NAMES ITS YEAR (owner, 10 Dec 2026: "The year is missing from the admin date picker"): "6–12 Dec 2026",
- * as Pay's payslip reads "Paid 18 Dec 2026" a hand's width away and the picker it opens reads "December 2026". From
- * 29 Nov 2026 a week in this year named none ("29 Nov–5 Dec", as a colleague says it); the week across New Year keeps
- * the year it starts in, as above.
+ * EVERY WEEK NAMES ITS YEAR (owner decision): "6–12 Dec 2026", as Pay's payslip and the picker it opens name
+ * theirs; the week across New Year keeps the year it starts in, as above.
  * @param {Date} sunday @param {Date} saturday
  */
 export function shortWeekLabel(sunday, saturday) {
-    // THE RANGE STAYS WHOLE (owner, 29 Nov 2026): no-break spaces and word joiners, so a second line takes the
+    // THE RANGE STAYS WHOLE (owner decision): no-break spaces and word joiners, so a second line takes the
     // YEAR ("29 Nov–5 Dec" over "2026"), never half a date; across New Year the break is after the dash.
     const whole = (/** @type {string} */ s) => s.replace(/ /g, '\u00a0');
     const to = '\u2060–\u2060';
@@ -232,13 +230,13 @@ export function buildWeekGridInto(container, dateStr) {
         // before the start date, and an Other day or Spare turn on 25 or 26 December (owner; admin-day-pills.js).
         const beforeStart = isBeforeMemberStart(member, date);
         // CHRISTMAS LEAVE — the Base roster column shows AL, as the Calendar does (christmas-leave.js, the
-        // SAME resolver), never the REST `getBaseShift` makes it (owner, 18 Nov 2026). Only the badge
+        // SAME resolver), never the REST `getBaseShift` makes it (owner decision). Only the badge
         // changes: every rule below reads `baseShift` (work there is RDW).
         const xmasDue   = isChristmasLeaveDay(member, date);
         const xmasShows = xmasDue ? resolveDayShift(existing ?? null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : '';
         const baseShown = xmasDue ? resolveDayShift(null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : baseShift;
         const xmasDay   = christmasDayName(dateISO);
-        // A Spare or an Other day saved here before they were refused is not drawn on the Calendar
+        // A Spare or an Other day saved on such a day is not drawn on the Calendar
         // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one
         // act.
         const hiddenKind = !isChristmasOrBoxingDay(dateISO) ? '' : existing?.type === 'spare_shift' ? 'Spare' : existing?.type === 'other' ? 'Other day' : '';
@@ -251,11 +249,11 @@ export function buildWeekGridInto(container, dateStr) {
                 ? boxingLieuNote(allowanceForBoxingDay(date.getFullYear()), date.getFullYear())
             : '';
 
-        // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner, 30 Nov 2026): the Base roster column
+        // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner decision): the Base roster column
         // shows the PATTERN, so such leave would read as leave on that shift, contradicting the leave sheet's
         // "costs nothing". The record's own evidence (`contractEvidence`) is what `consumesEntitlement`
         // reads, so the row says so too. The pattern day is named as the Base roster column names it (`rosteredWords`):
-        // a time, Spare, or an Other day such as the training pattern's (5 Dec 2026: every non-time day read "Spare day").
+        // a time, Spare, or an Other day such as the training pattern's — never "Spare day" for every non-time day.
         const patternWords = rosteredWords(baseShift).replace('-', '–');
         const freeLeaveNote = existing?.type === 'annual_leave' && !isRestShift(baseShift) && !xmasDue && !isSunday(dateISO)
             && isContractedWorkOverride(contractEvidence(existing), baseShift) === false
@@ -270,7 +268,7 @@ export function buildWeekGridInto(container, dateStr) {
         row.className   = 'day-row' + (existing ? ' has-override' : '') + (isToday ? ' today' : '');
         row.dataset.date = dateISO;
         row.dataset.baseIsRd = isRestShift(baseShift) ? '1' : '';
-        // LEAVE ON A DAY THE CALENDAR SHOWS AS REST IS WARNED ABOUT (owner, 30 Nov 2026): a base rest day with
+        // LEAVE ON A DAY THE CALENDAR SHOWS AS REST IS WARNED ABOUT (owner decision): a base rest day with
         // nothing settling it, or a rest day recorded on the day. Accepted, it uses a leave day (al-swapped-days.js).
         row.dataset.alSwapAsk = restDayLeaveDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '';
         if (existing) row.dataset.existingId = existing.id;
@@ -378,7 +376,7 @@ export function buildWeekGridInto(container, dateStr) {
                     if (!row.dataset.type) row.classList.add('selected');
                     // Ticking stages nothing (the collector keys off dataset.type), so it is not a change.
                 } else {
-                    // UNTICKING NEVER DELETES A SAVED CHANGE (owner, 10 Nov 2026): a saved day goes back to its
+                    // UNTICKING NEVER DELETES A SAVED CHANGE (owner decision): a saved day goes back to its
                     // record; any other is cleared. Removal is its type selected again, or ✕ in Saved Changes.
                     const hadStaged = isStagedRow(row);
                     if (existing) prefillRow(row, existing); else _deactivateRow(row, checkbox, pills, startEl, endEl);
@@ -402,7 +400,7 @@ export function buildWeekGridInto(container, dateStr) {
         // Other-family sub-controls (the flavour toggle, the RDW tick) mark the grid changed like any edit.
         // The rest-day warning's ONE answer, a toggle: pressed accepts (the leave uses a leave day), pressed
         // again takes it back, and the day is refused at Save once more. There is no "no" — an unaccepted
-        // warning is the day not saved (owner, 30 Nov 2026).
+        // warning is the day not saved (owner decision).
         row.querySelectorAll('.al-swap-btn').forEach(btnEl => {
             btnEl.addEventListener('click', () => {
                 const accepted = row.dataset.alSwap !== 'yes';
@@ -482,9 +480,9 @@ export function renderWeekGrid() {
                 weekGrid.innerHTML = '<div class="week-empty" role="status">Loading this member’s saved changes…</div>';
             }
         }
-        // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS (the speed audit, 10 Dec 2026). Hidden while
-        // loading and shown when the week arrived, it pushed the week and everything under it down by its own height
-        // (~320px on a phone) as the admin reached for it — a layout shift of 0.55, both designs. So while this
+        // THE MANY-DAYS PANEL KEEPS ITS PLACE WHILE THE WEEK LOADS: hidden while loading and shown on arrival, it
+        // would push the week and everything under it down by its own height (~320px on a phone) as the admin
+        // reaches for it — a large layout shift. So while this
         // member is being read it is there but INERT: on screen, unreachable by tap, Tab or a screen reader, as a
         // panel that cannot act yet. A load that FAILED hides it: there is no week to act on.
         if (bulkBar) {

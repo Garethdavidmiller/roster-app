@@ -23,7 +23,7 @@
 // before it still follow the roster. A manual grade is for what the roster cannot know — acting up, or a
 // roster row not yet corrected — and it applies to WHOLE payslips: only the roster's own dates split one.
 //
-// BY DAYS, NOT BY SHIFTS (owner decision, 13 Nov 2026). A payslip that spans a change of grade is priced at
+// BY DAYS, NOT BY SHIFTS (owner decision). A payslip that spans a change of grade is priced at
 // each grade's rate weighted by the days on each side: 7 days as a CEA and 21 as a CES is (7 × £21.49 + 21 ×
 // £22.60) / 28 = £22.3225 an hour. For the contracted hours that is exactly what paying each day at its own
 // grade gives (35h + 105h of the 140); for premium hours it is an estimate, because hours are stored per

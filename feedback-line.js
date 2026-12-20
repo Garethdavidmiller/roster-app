@@ -10,12 +10,11 @@
  *
  * ── WHY ONE FADE PER LINE ───────────────────────────────────────────────────────────────────────
  *
- * The range cards write the same feedback line the Recorded-dates list's deletes report on, and each
- * writer used to start its own timer: a fade started for an earlier message took a later one down —
- * an error three seconds after a delete, or a receipt meant never to time out (whole-app check,
- * 10 Nov 2026). So the pending fade is kept per element, here, and every writer of a shared line
- * holds it before writing. It left admin-booked-periods.js on 25 Nov 2026, as two-tap.js did: its
- * subject is the line, not the list.
+ * The range cards write the same feedback line the Recorded-dates list's deletes report on. With a timer
+ * per writer, a fade started for an earlier message takes a later one down — an error three seconds after
+ * a delete, or a receipt meant never to time out. So the pending fade is kept per element, here, and every
+ * writer of a shared line holds it before writing. Its own module, as two-tap.js is: its subject is the
+ * line, not the list.
  */
 
 /** Each feedback line's pending fade. ONE per line, cancelled by every later write to it. */
@@ -23,8 +22,7 @@ const _fades = new WeakMap();
 
 /**
  * Stop a feedback line's pending fade. Every writer of a shared line calls this before it writes:
- * a fade started for an earlier message took a later one down — an error three seconds after a
- * delete, or a receipt meant never to time out (whole-app check, 10 Nov 2026).
+ * else a fade started for an earlier message takes a later one down.
  * @param {Element|null|undefined} el
  */
 export function holdFeedback(el) {

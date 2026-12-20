@@ -14,7 +14,7 @@
 // Phone: 390×844 at 2× (an iPhone 14-sized screen, touch). Desk: 1366×900 at 1×, a mouse. One light theme — the app has
 // no dark one. The clock is fixed per page, as the state photos fix it.
 import { test } from '../../e2e/fixtures.js';
-import { on, wait, calendar, admin, settings, pay, trains, ops, selector, newlink, ADMIN, ME } from './openers.mjs';
+import { on, wait, calendar, admin, settings, pay, ops, selector, newlink, ADMIN, ME } from './openers.mjs';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const DESK = !!process.env.DESK;
@@ -52,7 +52,6 @@ const ITEMS = [
     ['tips-admin', 'Admin: Change a Shift ?', async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); }],
     ['tips-pay', 'Pay: Your Hours ?', async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); }],
     ['tips-settings', 'Settings: a section ?', async p => { await settings(p); await tap(p, '.btn-card-tips'); }],
-    ['tips-trains', 'Trains: Changes ?', async p => { await trains(p); await tap(p, '#trChangesTips'); }],
     ['tips-ops', 'Operations: Daily Huddle ?', async p => { await ops(p); await tap(p, '.btn-card-tips[data-card="daily-huddle"]'); }],
     ['tips-newlink', 'New CEA Link: status ?', async p => { await newlink(p); await tap(p, '#nlStatusCard .btn-card-tips'); }],
     ['tips-selector', 'Links Selector: help', async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); }],
@@ -90,7 +89,6 @@ const ITEMS = [
     ['pay-prompt', 'The app\'s prompt (Link Designer\'s naming, on Pay)', async p => { await pay(p);
         await dialog(p, 'promptDialog', { title: 'Save a copy as…', message: 'Name for the copy:', defaultValue: 'Option A (copy)', confirmLabel: 'Save' }); await wait(p); }],
     // ── Trains ──
-    ['trains-lookup', 'Trains: a journey asked', async p => { await trains(p); await p.locator('#trLookupInput').fill('Aylesbury 17:15'); await p.locator('.tr-jr-first').waitFor(); await wait(p); }],
     // ── Operations ──
     ['ops-date-picker', 'Operations: the Huddle date (date picker)', async p => { await ops(p); await p.evaluate(() => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById('huddleDate'))))); await wait(p); }],
     ['ops-grade-filter', 'Operations: Account Status → grade filter', async p => { await ops(p); await openSection(p, 'accountStatusCard'); await wait(p); await tap(p, '#acctGradeFilterTrigger'); }],

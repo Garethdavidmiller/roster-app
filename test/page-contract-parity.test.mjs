@@ -593,21 +593,6 @@ test('every app page has a nav pill, so the drawer is a complete map', () => {
 // The retired PIN's words in the coordinators and its PAGE_POLICIES key are calendar-viewer-parity's
 // Contract D (folded there 20 Dec 2026, where every served file is scanned rather than the coordinators).
 
-// ── TRAINS SIGNS A LEFTOVER PIN SESSION OUT BEFORE ITS SIGN-IN (owner, 23 Nov 2026) ──────────────────────
-// Until the retirement a browser with no member was asked `holdsStaffPin` here and kept a PIN session. Now
-// the teardown runs as the page starts and the start-up's `beforeCard` WAITS for it — within a budget — so the
-// sign-in is offered only after it.
-// That the card waits for a promise `beforeCard` returns is page-start.test.mjs's.
-test('Trains: the signed-out branch tears a leftover PIN session down, then offers the sign-in', () => {
-    const code = codeOf('trains-app.js');
-    assert.match(code, /const teardown = reconcileExpiredIdentity\(\)/, 'trains-app.js no longer starts the teardown where this test looks');
-    const before = optionsObjectAfter(code, 'startPage({').match(/beforeCard:[\s\S]*?\.then\(/)?.[0] ?? '';
-    assert.ok(before, 'a signed-out visitor to Trains is offered a sign-in with nothing waited for first');
-    assert.match(before, /\bteardown\b/, 'the sign-in is offered before the teardown has finished');
-    assert.match(before, /ACCESS_DECISION_BUDGET_MS/, 'the wait is no longer bounded — a wedged auth store would leave no way to sign in');
-    assert.doesNotMatch(code, /holdsStaffPin|preserveCalendarViewer|start\(null\)/, 'Trains keeps the staff PIN again');
-});
-
 test('a role-gated pill is gated from EVERY coordinator, not just its own page', () => {
     // The bug this exists for, found by the owner rather than by this suite. `NAV_PAGES` filters the
     // Overtime pill on an option — and exactly one of the seven coordinators that call `initNavPanel`
@@ -636,7 +621,7 @@ test('a role-gated pill is gated from EVERY coordinator, not just its own page',
         literal.forEach((opts, i) => drawers.push({ file: i ? `${file} (call ${i + 1})` : file, opts }));
         if (built) drawers.push({ file: `${file} (calendarDrawerOptions)`, opts: optionsObjectAfter(src, 'return {', src.indexOf('export function calendarDrawerOptions')) });
     }
-    assert.ok(new Set(drawers.map(d => d.file.split(' ')[0])).size >= 9, `expected every page's drawer, found ${drawers.map(d => d.file)}`);
+    assert.ok(new Set(drawers.map(d => d.file.split(' ')[0])).size >= 8, `expected every page's drawer, found ${drawers.map(d => d.file)}`);
 
     /** @type {string[]} */
     const holes = [];
@@ -1043,7 +1028,7 @@ test('every page reloads when Back restores it for a different member', () => {
 // is public, and its lock cards sign in through `finishSignIn`, which rebuilds the month.
 test('every page that opens the sign-in card starts through startPage — and decides nothing by hand', () => {
     const opening = APP_PAGE_ENTRIES.filter(p => PAGE_POLICIES[/** @type {keyof typeof PAGE_POLICIES} */ (p.id)]?.requireNamed);
-    assert.ok(opening.length >= 8, `expected the eight card-opening pages, found ${opening.map(p => p.coordinator).join(', ')}`);
+    assert.ok(opening.length >= 7, `expected the seven card-opening pages, found ${opening.map(p => p.coordinator).join(', ')}`);
     for (const p of opening) {
         const f = p.coordinator;
         const code = codeOf(f);
@@ -1155,7 +1140,7 @@ test('every page iOS may run from the Home Screen links the app manifest, under 
     const label = titleOf(read('./index.html'));
     assert.ok(label, 'the Calendar has no home-screen label to compare against');
     const pages = servedFiles().filter(f => /<meta name="apple-mobile-web-app-capable" content="yes">/.test(read(`./${f}`)));
-    assert.ok(pages.length >= 14, `only ${pages.length} pages ask to run from the Home Screen — the app pages and the five guides do`);
+    assert.ok(pages.length >= 13, `only ${pages.length} pages ask to run from the Home Screen — the app pages and the five guides do`);
     for (const f of pages) {
         const html = read(`./${f}`).replace(/<!--[\s\S]*?-->/g, ' ');
         assert.match(html, /<link rel="manifest" href="(\.\/)?manifest\.json">/,

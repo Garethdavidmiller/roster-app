@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.27';
+const APP_VERSION = '30.28';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -81,7 +81,6 @@ const APP_FILES = [
     'operations.html',
     'settings.html',
     'link-designer.html',
-    'trains.html',
     'newlink.html',
     'links-selector.html',
     'admin-bulk.css',
@@ -125,7 +124,6 @@ const APP_FILES = [
     'shared-nav.css',
     'shared-overlays.css',
     'shared.css',
-    'trains.css',
     'about-lightbox.js',
     'account-calls.js',
     'admin-al-banner.js',
@@ -422,27 +420,6 @@ const APP_FILES = [
     'text-scale.js',
     'timetable-notice-words.js',
     'tips-lightbox.js',
-    'trains-app.js',
-    'trains-boot.js',
-    'trains-cards.js',
-    'trains-change.js',
-    'trains-data.js',
-    'trains-grid-mirror.js',
-    'trains-headlines.js',
-    'trains-journey.js',
-    'trains-next-card.js',
-    'trains-next.js',
-    'trains-question.js',
-    'trains-render-journey.js',
-    'trains-render.js',
-    'trains-routes.js',
-    'trains-service-day.js',
-    'trains-station-search.js',
-    'trains-stations.js',
-    'trains-status.js',
-    'trains-tips.js',
-    'trains-verdict.js',
-    'trains-weekdays.js',
     'two-tap.js',
     'typed-since.js',
     'unsaved-draft.js',
@@ -483,18 +460,19 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // The legacy URLs (since v27.10 the old address of the Link Designer, and since v28.16 the archived
-    // Overtime page), cached so an old bookmark lands offline. The two old guide addresses lost their stubs
-    // on 18 Dec 2026 (RETIRED_REDIRECTS, scripts/app-pages.mjs): a 301 answers them online, and offline
+    // The legacy URLs (the old address of the Link Designer, and the archived Overtime and Trains pages), cached so an
+    // old bookmark lands offline. The two old guide addresses have no stubs (RETIRED_REDIRECTS,
+    // scripts/app-pages.mjs): a 301 answers them online, and offline
     // PAGE_FALLBACKS still gives them their guide. WHAT is cached differs by origin: on
     // the Pages mirror, which serves no redirect rules, it is the ~3 KB stub itself; on Firebase Hosting the
     // fetch follows the 301, so it is the DESTINATION page, re-wrapped (unredirect) under the old address —
-    // the right page, shown at the old URL. The Overtime one also stops an update falling back to the
+    // the right page, shown at the old URL. The Overtime and Trains ones also stop an update falling back to the
     // previous release's cached page, whose modules no longer link against this release's.
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./links.html",
     "./overtime.html",
-    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
+    "./trains.html",
+    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js).
     "./moved.html",
     "./mirror-moved.css",
     "./legacy-redirect.js",
@@ -518,8 +496,8 @@ const FONT_ASSETS = [
     "./fonts/inter-latin.woff2",
 ];
 
-// The photos a page shows, from `images/`, so a notice opened for the first time offline still shows its picture (owner,
-// 4 Dec 2026). Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be
+// The photos a page shows, from `images/`, so a notice opened for the first time offline still shows its picture (owner
+// decision). Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be
 // stale. A notice's photo goes when its notice does — the ghost-entry check fails on a listed file that has gone, and
 // sw-asset-check.test.mjs on a page showing an `images/` file that is not listed.
 const IMAGE_ASSETS = [
@@ -704,8 +682,7 @@ self.addEventListener("activate", event => {
 });
 
 // ============================================
-// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner, 19 Dec 2026: "turn notifications off on the old github
-// pages mirror … left on the firebase main version")
+// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner decision; the main address keeps them)
 // ============================================
 // A push subscription belongs to the address it was made at, and the server cannot tell the mirror's from
 // the main address's: a record holds an endpoint and keys, nothing more. So the mirror's own worker gives
@@ -789,12 +766,11 @@ self.addEventListener("fetch", event => {
             ['operations', './operations.html', 'Operations'],
             ['settings',   './settings.html',   'Settings'],
             ['link-designer', './link-designer.html', 'The Link Designer'],
-            ['trains',     './trains.html',     'Trains'],
             ['newlink',    './newlink.html',    'New CEA Link'],
             ['links-selector', './links-selector.html', 'The Links Selector'],
             ['admin',      './admin.html',       'Admin'],
-            // The guides fall back to THEMSELVES (Nov 2026, owner): through the default, a guide the warm-up
-            // had not reached was answered with the Calendar at the race. A stub falls back to its page.
+            // The guides fall back to THEMSELVES (owner decision), not to the default Calendar, when the warm-up
+            // has not reached them. A stub falls back to its page.
             ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide'],
             ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide'],
             ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],
@@ -805,6 +781,7 @@ self.addEventListener("fetch", event => {
             ['links',          './link-designer.html',  'The Link Designer'],
             ['moved',          './moved.html',          'This page'],
             ['overtime',       './index.html',          'The Calendar'],
+            ['trains',         './index.html',          'The Calendar'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
@@ -1039,7 +1016,7 @@ const APP_SCOPE = self.registration.scope;
 // and each page runs its own gate (operations.html, the admin's reset-request queue, is only ever
 // SENT to the admin's own devices). It matches notifications.md → "Deep link" entry for entry
 // (sw-asset-check.test.mjs).
-const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'settings.html', 'trains.html', 'newlink.html'];
+const SAFE_NOTIFICATION_PAGES = ['', 'paycalc.html', 'operations.html', 'settings.html', 'newlink.html'];
 
 self.addEventListener("notificationclick", event => {
     event.notification.close();

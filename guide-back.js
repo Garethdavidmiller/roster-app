@@ -15,28 +15,25 @@
  * can't turn the back arrow into an off-site link. No `from` (a direct visit, a bookmark, a shared link)
  * leaves the authored href as written (and may still step back to it, below).
  *
- * THE FOOTER LINK FOLLOWS IT TOO (owner, Nov 2026). The Railcard, Rangers and FIP guides end with a "← Back
+ * THE FOOTER LINK FOLLOWS IT TOO (owner decision). The Railcard, Rangers and FIP guides end with a "← Back
  * to calendar" link (`.guide-back-link`); it goes where the arrow goes and names that page as the arrow's
  * label does ("← Back to Admin") — one page, one way back. With no or an unknown `from` it stays "← Back to
  * calendar" to `./`.
  *
  * GOING BACK IS GOING BACK, WHERE THE PAGE BEFORE IS THE ONE NAMED. A link to Admin is a NEW visit pushed on
  * top of the guide, and the drawer opens a guide by REPLACING its own entry (nav-panel.js), so Admin → drawer
- * → guide → ← would leave Admin, guide, Admin, and the phone's Back from Admin landed on the guide again. So
+ * → guide → ← would leave Admin, guide, Admin, and the phone's Back from Admin land on the guide again. So
  * when the page this guide was opened from IS the destination — same origin and path, from
- * `document.referrer` — the back links call `history.back()`. THAT HOLDS WITH NO `from` TOO (guides check, 16 Dec
- * 2026): a page's own link to its guide — the Pay Calculator's footer and About links, the Calendar's About — adds
- * no `from`, and the guide's AUTHORED href is that very page, so Pay → guide → ‹ pushed a second Pay and the
- * phone's Back from it landed on the guide again. The authored href is written in the page, never read from the
+ * `document.referrer` — the back links call `history.back()`. THAT HOLDS WITH NO `from` TOO: a page's own link to its guide — the Pay Calculator's footer and About links, the Calendar's About — adds
+ * no `from`, and the guide's AUTHORED href is that very page, so Pay → guide → ‹ would push a second Pay. The authored href is written in the page, never read from the
  * address, so stepping back to it needs no allowlist. The href stays as the fallback, followed
  * whenever that is not certain: no referrer, another origin, a tab with no history, or a reader who has since
  * moved within the guide (the FIP guide's country links push a `#fragment` entry each). The entry the guide
  * LOADED on is marked in `history.state`, so the links know.
  *
  * ⚠ THE ALLOWLIST IS WRITTEN BY `npm run generate:copies`, from scripts/app-pages.mjs and the drawer's page
- * names — hand-kept, it fell a page behind (`?from=overtime.html` dropped a reviewer on the calendar), and
- * nothing errors on an unrecognised `from`, which is right for a hostile value and exactly what hid a
- * legitimate one. It stays a FIXED list in this file, because the allowlist is what stops
+ * names — hand-kept, it falls behind, and nothing errors on an unrecognised `from` (right for a hostile value,
+ * and exactly what hides a legitimate one). It stays a FIXED list in this file, because the allowlist is what stops
  * `?from=https://elsewhere` becoming the back arrow. Never edit its rows by hand.
  */
 (function () {
@@ -52,7 +49,6 @@
         'operations.html': { href: './operations.html', label: 'Back to Operations' },
         'settings.html':   { href: './settings.html',   label: 'Back to Settings' },
         'link-designer.html': { href: './link-designer.html', label: 'Back to Link Designer' },
-        'trains.html':     { href: './trains.html',     label: 'Back to Trains' },
         'newlink.html':    { href: './newlink.html',    label: 'Back to New CEA Link' },
         'links-selector.html': { href: './links-selector.html', label: 'Back to Links Selector' },
     };

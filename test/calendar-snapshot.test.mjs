@@ -1,7 +1,7 @@
 // @ts-check
 // @lane hygiene
 /**
- * calendar-snapshot.test.mjs — the member's own stored roster (v24.59): every rule that decides
+ * calendar-snapshot.test.mjs — the member's own stored roster: every rule that decides
  * whether a copy may be READ, and that a write keeps only what it should.
  * Run with: node scripts/run-tests.mjs test/calendar-snapshot.test.mjs
  *
@@ -91,7 +91,7 @@ describe('writing the copy', () => {
         assert.equal(stored().months['2026-10'].savedAt, NOW + 2 * DAY, 'so it does not age out while used');
     });
 
-    // D4 (data audit, 16 Dec 2026): the page hands in when the SERVER answered each month, and that is what
+    // D4: the page hands in when the SERVER answered each month, and that is what
     // MAX_AGE_MS counts from — never the render that saved it.
     test('given the answer times, each month is stamped with its own, and re-stamped only by a newer answer', () => {
         const months = { '2026-10': [rec('G. Miller', '2026-10-06')], '2026-11': [] };
@@ -133,7 +133,7 @@ describe('reading the copy — each refusal', () => {
 
     test('a month that has left the window is not shown, however fresh it is', () => {
         // Saved on its last day in the window and read the next morning: a few hours old, so only the
-        // WINDOW can refuse it (test audit, 7 Nov 2026). This used to read in February 2027, when the
+        // WINDOW can refuse it. This used to read in February 2027, when the
         // 14-day limit refused the copy as well, and deleting the window check left the file green.
         const lastDay     = new Date(2026, 10, 30, 22).getTime();   // 30 Nov — October is last month
         const nextMorning = new Date(2026, 11, 1, 7).getTime();     // 1 Dec — October is two months back
@@ -145,7 +145,7 @@ describe('reading the copy — each refusal', () => {
     });
 
     test('a copy stamped in the FUTURE is refused — a clock set back cannot stretch its 14 days', () => {
-        // Untested until the test audit (7 Nov 2026). The age limit is measured FROM `savedAt`, so a
+        // Untested until the test audit. The age limit is measured FROM `savedAt`, so a
         // copy written while the device clock ran ahead would outlive 14 days by however far the clock
         // was wrong. A minute's difference is allowed, because phones correct their clocks.
         assert.ok(snap.snapshotMonth('G. Miller', 2026, 9, NOW - 30_000), 'half a minute behind is ordinary clock drift');
@@ -162,7 +162,7 @@ describe('reading the copy — each refusal', () => {
     });
 });
 
-// ── THE LEAVE BALANCE (16 Nov 2026) ─────────────────────────────────────────────────────────────
+// ── THE LEAVE BALANCE ─────────────────────────────────────────────────────────────
 // The Annual Leave panel's saved balance was `myb_al_stats_<name>|<year>`, one key per member and year,
 // and nothing deleted one: a shared phone kept every balance anybody had opened on it. It rides in the
 // member's own copy now, so each rule above is the balance's too. Invented members throughout.
@@ -235,7 +235,7 @@ describe('the leave balance — the same copy, the same rules', () => {
         assert.equal(snap.snapshotMonth(OWN, 2026, 9, NOW)?.get('2026-10-06')?.value, 'AL');
     });
 
-    // T6 (data audit, 16 Dec 2026): a months write copied the balance across unfiltered, so an aged-out
+    // T6: a months write copied the balance across unfiltered, so an aged-out
     // balance kept an otherwise empty copy written until the next read deleted it.
     test('a months write carries only a balance still fresh — an aged-out one does not keep an empty copy alive', () => {
         snap.saveLeaveBalance(OWN, 2026, STATS, NOW);

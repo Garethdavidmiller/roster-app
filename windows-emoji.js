@@ -1,14 +1,13 @@
 // @ts-check
 /**
- * windows-emoji.js — the app's own emoji on a Windows computer (owner, 9 Dec 2026: "on Windows the default looks very
+ * windows-emoji.js — the app's own emoji on a Windows computer (owner decision: "on Windows the default looks very
  * poor"). Every app page (satin-common.js → railWhenWide) and every guide (guide-print.js) asks it once at start-up.
  *
  * Owns: whether this is a Windows computer, the `html.sp-win` class that puts Noto Color Emoji in front of the system's
  * (the end of shared-cards.css; guide-shell.css for the guides), and fetching the whole set for offline.
  *
- * ITS OWN MODULE SINCE 16 Dec 2026, the first step of docs/SATIN_ONLY_PLAN.md Part 3. It lived in satin-flag.js, which
- * Part 3 deletes with the rest of the Satin machinery; the guides import nothing else of it, so deleting the flag first
- * would have broken every guide. Nothing here asks whether a page wears Satin: Windows' emoji are a question of the
+ * ITS OWN MODULE, apart from satin-flag.js, which docs/SATIN_ONLY_PLAN.md Part 3 deletes: the guides need this and
+ * nothing else of Satin. Nothing here asks whether a page wears Satin: Windows' emoji are a question of the
  * platform, whatever the design.
  */
 
@@ -25,7 +24,7 @@ export function isWindows(nav = globalThis.navigator) {
 }
 
 /**
- * Draw the app's emoji in Noto Color Emoji on Windows (owner, 9 Dec 2026: "on Windows the default looks very poor").
+ * Draw the app's emoji in Noto Color Emoji on Windows (owner decision).
  * The class puts the family in front of the system's; the font files download only for an emoji a page draws.
  * @param {Document} [doc]
  * @param {Parameters<typeof isWindows>[0]} [nav]
@@ -50,7 +49,7 @@ export function notoEmojiUrls() {
 }
 
 /**
- * Fetch every piece of the Noto set once the page is idle, so it works OFFLINE (owner, 10 Dec 2026: "work offline").
+ * Fetch every piece of the Noto set once the page is idle, so it works OFFLINE (owner decision).
  * The browser fetches a piece only when a page draws one of ITS emoji, and the service worker keeps a font only once
  * something has asked for it — so without this, a Windows computer that went offline drew any emoji it had not yet met
  * in Segoe, the look the set exists to replace. Asking for each piece puts it in THIS release's cache, through the
@@ -68,7 +67,7 @@ export function notoEmojiUrls() {
 export function warmEmojiFont(nav = globalThis.navigator, whenIdle = idle, get = url => fetch(url)) {
     if (nav?.onLine === false || nav?.connection?.saveData) return;
     // Each piece is READ THROUGH, not only asked for: a response whose body is never read stays open, so the page never
-    // reached "nothing loading" (the visual tests' settle waited 30s on Settings, 13 Dec 2026), and a half-read font
+    // reaches "nothing loading", and a half-read font
     // need not be kept by the HTTP cache. 208 KB, once, on Windows only.
     whenIdle(() => { for (const url of notoEmojiUrls()) get(url).then(r => /** @type {Response|undefined} */ (r)?.arrayBuffer?.()).catch(() => {}); });
 }

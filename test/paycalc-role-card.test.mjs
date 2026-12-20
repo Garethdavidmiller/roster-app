@@ -133,8 +133,8 @@ test('the footer says what still works: for an Other Staff login, the pages it c
     const els = { unsupportedGradeHelp: { textContent: 'stale', hidden: false } };
     const doc = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
     paintRoleCard({ role: 'Other Staff' }, doc);
-    assert.equal(els.unsupportedGradeHelp.textContent, 'The Calendar, Trains and Settings work as normal.');
-    assert.match(readFileSync(new URL('admin.html', REPO_ROOT_URL), 'utf8'), /The Calendar, Trains and Settings work as normal\./,
+    assert.equal(els.unsupportedGradeHelp.textContent, 'The Calendar and Settings work as normal.');
+    assert.match(readFileSync(new URL('admin.html', REPO_ROOT_URL), 'utf8'), /The Calendar and Settings work as normal\./,
         'the same line as Admin\'s own card for this login');
     for (const role of ['Dispatcher', 'Management', 'Something new']) {
         paintRoleCard({ role }, doc);

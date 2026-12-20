@@ -106,7 +106,7 @@ function _readActual(id) {
  * @param {{ adjNegative?: boolean, periodDefaultPension?: number|null, savedPension?: number|null }} [opts]
  *   adjNegative — the coordinator's current ± state for `otherAdj`.
  *   periodDefaultPension — this period's default pension (default × pro-rate, 2dp). Omit or pass
- *   null to skip the self-heal, which is what the old inline code did when no period was found.
+ *   null to skip the self-heal (as when no period was found).
  *   savedPension — what this payslip's saved entries hold for the pension (null for none), stored
  *   again unchanged while the box is locked. Every caller that SAVES passes it.
  * @returns {Record<string, any>}
@@ -131,11 +131,11 @@ export function readFormData({ adjNegative = false, periodDefaultPension = null,
         // Blank/garbage → null, a typed "0" kept, the period default → null: `pensionToStore` above.
         // A locked box (an opt-out spell) keeps the payslip's own saved figure — see the header.
         pension: _pa?.disabled ? (savedPension ?? null) : pensionToStore(_pa?.value ?? '', periodDefaultPension),
-        // Real take-home from the payslip (v18.42 — review item 3): null when blank/garbage, like
+        // Real take-home from the payslip: null when blank/garbage, like
         // pension — mid-edit autosaves must not store a phantom £0 "actual". Deliberately NOT in
         // isDataEmpty: a period with only this figure has no hours to compute from.
         actualNet: _readActual('actualNetInput'),
-        // The other payslip lines (v22.07 — the estimate-vs-payslip comparison). Same null-when-
+        // The other payslip lines (the estimate-vs-payslip comparison). Same null-when-
         // blank rule as actualNet, for the same reason: a mid-edit autosave storing £0 "actual
         // tax" would render a confident, wrong difference row. None of them joins isDataEmpty —
         // a period holding only payslip actuals has no hours to compute from.

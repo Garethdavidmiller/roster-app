@@ -1,16 +1,14 @@
 // @ts-check
 /**
- * operations-status-chips.js — each folded Operations section says where it stands on its own row, in Satin (owner,
- * 10 Dec 2026: "What can we do to make it easier to scan at a glance", then "Only do A and B" — B being "show each
- * section's status on its folded row, so you don't have to open it").
+ * operations-status-chips.js — each folded Operations section says where it stands on its own row, in Satin, so
+ * the admin need not open it to know (owner decision).
  *
  * WHAT GETS A CHIP, AND WHERE ITS WORDS COME FROM
  *  - The Daily Huddle, the Weekly Retail Circular and the Marylebone Newsletter: the latest one's date, in the ☰ menu's
  *    own words (`docDateLabel`, doc-dates.js — "for Fri 11 Dec", "Mon 8 Dec"). The Huddle's is GREEN when it is for
  *    today or later, which is the one question the admin opens the page with. The Weekly Retail Circular's is GREEN
- *    from its Friday until the next Friday, when the next one is due (owner, 10 Dec 2026: "The weekly retail circular
- *    comes out every Friday so the chip should read green until the following Friday when the next one is due") — so on
- *    a Friday last week's goes grey until this week's is uploaded. The Newsletter's has no rhythm: a plain fact, grey.
+ *    from its Friday until the next Friday, when the next one is due (owner decision) — so on a Friday last week's
+ *    goes grey until this week's is uploaded. The Newsletter's has no rhythm: a plain fact, grey.
  *  - Staff Login Accounts: the audit's own counts (operations-account-setup.js), the ones the Needs-attention strip
  *    shows — green "All set up", or orange with what is outstanding.
  *  - Password Reset Requests and the Error Log already carry their counts (operations-accounts.js, operations-errors.js).
@@ -28,10 +26,10 @@
  * reads keep what they learn exactly as the Calendar's do (`recordDocDate`, `recordLatestNewsletter`), so the ☰ menu
  * on this page agrees with the chips.
  *
- * A CHIP IS TRUE OF NOW, NOT OF THE LOAD (an audit, 16 Dec 2026). A chip's green is a question about today — the
- * Huddle for today, the circular for this Friday's week — so a chip painted once went on saying yesterday's Huddle was
- * current the next morning on a page left open, which the installed app resumes without a reload; and a Huddle the
- * flow delivered overnight was never shown. `refresh()` repaints every chip against the clock at once and reads the
+ * A CHIP IS TRUE OF NOW, NOT OF THE LOAD. A chip's green is a question about today — the Huddle for today, the
+ * circular for this Friday's week — so a chip painted once would go on saying yesterday's Huddle was current the
+ * next morning on a page left open, which the installed app resumes without a reload, and a Huddle the flow
+ * delivered overnight would never be shown. `refresh()` repaints every chip against the clock at once and reads the
  * three again (a cached answer refused, as at load); the page calls it on a return to the tab. Only the read asked
  * LAST for a kind — or this page's own upload, after it — may record, so an earlier answer landing late cannot step a
  * date back.

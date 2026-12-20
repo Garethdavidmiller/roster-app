@@ -16,13 +16,13 @@
  *
  * ── A COVER WEEK IS AN UNKNOWN, NOT A NO ────────────────────────────────────────────────────────
  *
- * A plain run scan ENDS a run at a spare day (no times), so FF15 once showed a green tick on a run of 3 whose worst
- * case was 6 over a threshold of 4. FF10, FF15 and the 8h rule use `runLengthsWhere` (link-designer-design.js) —
+ * A plain run scan ENDS a run at a spare day (no times), so it would tick a run whose worst case is over the
+ * threshold. FF10, FF15 and the 8h rule use `runLengthsWhere` (link-designer-design.js) —
  * `workedRunLengths`'s spare-week budget with the question as a parameter. Two boundaries keep it honest rather than
  * merely louder:
  *
- *   · **four, never seven.** Counting a whole cover week fuses the blocks either side (the live roster read 15 against
- *   a true 9).
+ *   · **four, never seven.** Counting a whole cover week fuses the blocks either side (the live roster would read 15
+ *   against a true 9).
  *   · **extend, never create** (`requireMatch`): otherwise FF10 reports a run made entirely of unknowns on a design
  *   with no duty over twelve hours.
  *
@@ -45,7 +45,7 @@
  *    ignored, so it is counted and marked `standing`.
  *
  * 4. **A rule whose reading is not ORR's own is marked `confirm: true`** so the UI says so. The owner checked MRSF's
- *    7×8h, FF17, FF18 and FF19 against ORR's Managing rail staff fatigue (Aug 2024) on 28 Sep 2026; only FF19 keeps it
+ *    7×8h, FF17, FF18 and FF19 against ORR's Managing rail staff fatigue (Aug 2024); only FF19 keeps it
  *    — its reading is the owner's and more lenient than ORR's wording (see the row).
  *
  * Hours caveat: SPARE days carry no times, so they add nothing to a count of long duties or to the fixed-duty hours.
@@ -394,7 +394,7 @@ export function startTimeJumps(seq, thresholdMinutes = GENTLE_THRESHOLD_MINUTES)
 
 /**
  * FF17 — backward rotation: steps within a working block where the next duty starts EARLIER — ORR's own definition
- * (Managing rail staff fatigue, Aug 2024, 7.68), settled by the owner on 28 Sep 2026. Reported as backward against
+ * (Managing rail staff fatigue, Aug 2024, 7.68), settled by the owner. Reported as backward against
  * forward steps, so the overall direction is visible rather than asserted.
  * @param {Array<{shift:any, line:number, day:string}>} seq
  */
@@ -570,13 +570,13 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     // ── THE ORR SHEET'S OTHER TWO MRSF ROWS (see the header) ────────────────
 
     // "More than 7 consecutive 8h shifts" — read as EIGHT HOURS OR MORE, the direction that reports rather than stays
-    // quiet ("exactly 8h" would silence the row on this link). Settled by the owner on 28 Sep 2026, so no `confirm`.
-    // `runLengthsWhere`, NOT `longestRunOf`: a plain scan treats a cover week as a BREAK, and the default design read 5
-    // with a green tick against a worst case of 8 over a threshold of 7.
+    // quiet ("exactly 8h" would silence the row on this link). Settled by the owner, so no `confirm`.
+    // `runLengthsWhere`, NOT `longestRunOf`: a plain scan treats a cover week as a BREAK, and would tick a run whose
+    // worst case is over the threshold.
     const runs8 = runLengthsWhere(seq, s => (dutyMinutes(s) ?? 0) >= 8 * 60, { requireMatch: true });
     const eightPlus = runs8.length ? Math.max(...runs8) : 0;
     const certain8 = longestRunOf(seq, s => (dutyMinutes(s) ?? 0) >= 8 * 60);
-    // SETTLED 28 Sep 2026 (owner): "8h shifts" means eight hours or more — the reading this row already took.
+    // SETTLED (owner decision): "8h shifts" means eight hours or more — the reading this row already took.
     add({ code: 'MRSF', family: 'Cumulative', title: 'More than 7 consecutive 8h shifts',
         status: eightPlus > 7 ? 'present' : 'clear', value: eightPlus, threshold: 7,
         detail: `Longest run of duties of 8 hours or more is ${eightPlus}`
@@ -596,7 +596,7 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
             + 'FF15 above is the rotating equivalent, and its threshold is lower (4).' });
 
     // ── Circadian phase shift ────────────────────────────────────────────────
-    // FF17 SETTLED 28 Sep 2026: ORR (Managing rail staff fatigue, Aug 2024, 7.68) defines backward rotation as starting
+    // FF17 SETTLED (owner decision): ORR (Managing rail staff fatigue, Aug 2024, 7.68) defines backward rotation as starting
     // earlier than the previous shift and forward as later, and asks for forward rotation (7.67) — the step count is
     // that definition, applied per step.
     const rot = rotationDirection(seq);
@@ -607,7 +607,7 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
 
     // FF18 — THE CADENCE IS STANDING, THE STEP IS EXTRA INFORMATION.
     //
-    // NEVER HARDCODE THIS STATUS (it was, twice). The row reports THIS design's week-to-week step — typical, worst, and
+    // NEVER HARDCODE THIS STATUS. The row reports THIS design's week-to-week step — typical, worst, and
     // boundaries over 2h (ORR's FF19 threshold) — by the same `scoreOrder` the line-order switches optimise. It stays
     // `standing` when measurable, never `present` above a figure: ORR gives no FF18 threshold, and inventing one is the
     // pass/fail rendering this panel must never produce. No timed line: no measurable step, `n/a`.
@@ -621,7 +621,7 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     // NOT-APPLICABLE only when no line carries a time at all: a part-built design whose drawn lines are
     // not NEIGHBOURS (1, 3, 5) measures no boundary but stays `standing`, saying why.
     const anyTimed = timed.length > 0;
-    // FF18 SETTLED 28 Sep 2026 (owner, on ORR's text): ORR's concern is how OFTEN shift type changes — rapid (about two
+    // FF18 SETTLED (owner decision, on ORR's text): ORR's concern is how OFTEN shift type changes — rapid (about two
     // days) or slow (about 21) rotation "may be preferable to a rotating shift pattern that changes about once a week"
     // (7.68). A weekly link changes about once a week by construction, so the row is `standing` for every link; the
     // step above is extra information, not the definition.
@@ -639,7 +639,7 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
                 ? `No two neighbouring lines both carry start times yet, so the week-to-week step cannot be measured. The ${lines}-line weekly cadence still applies.`
                 : `No line carries a start time, so the week-to-week step cannot be measured. The ${lines}-line weekly cadence still applies.` });
 
-    // FF19 keeps `confirm` deliberately (28 Sep 2026). The owner chose this reading (a rest day resets it) because
+    // FF19 keeps `confirm` deliberately (owner decision). The owner chose this reading (a rest day resets it) because
     // ORR's literal wording ("avoid consecutive duties with large variations in start times", 7.71) counts across rest
     // days, and then every link with early and late weeks has the factor, so it stops telling designs apart. The
     // reading is the owner's, not ORR's, and an assessing manager should see that.

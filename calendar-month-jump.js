@@ -9,12 +9,12 @@
  * calendar-access.js decides).
  * Edit here for: the picker's behaviour. Its markup is in index.html.
  *
- * THE LINKS SELECTOR'S MONTH HEADING TOO (owner, 28 Nov 2026). That page draws the Calendar's month and
+ * THE LINKS SELECTOR'S MONTH HEADING TOO (owner decision). That page draws the Calendar's month and
  * heading but keeps its own month: it hands in `month` — what is shown, how to move it, and the years it may
  * reach — and the picker reads and writes that instead of calendar-state.js. Without `month`, the Calendar's
  * own state and CONFIG's years.
  *
- * ON A PHONE A BOTTOM SHEET (owner, 29 Nov 2026), as the day and leave panels are: the markup's `lb-sheet`
+ * ON A PHONE A BOTTOM SHEET (owner decision), as the day and leave panels are: the markup's `lb-sheet`
  * shapes it (shared.css) and its handle, `#monthJumpGrab`, closes it by a press or a drag down through the
  * picker's own close (sheet-drag.js) — so a month dragged away is a Cancel, never a Go. The Links Selector's
  * copy of the markup is the same sheet, with the same handle.
@@ -64,8 +64,8 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         selMonth.appendChild(opt);
     });
 
-    // Shared canonical lifecycle — adds the focus restore this picker
-    // never had (closing used to drop keyboard focus to <body>).
+    // Shared canonical lifecycle — gives this picker its focus restore
+    // (closing would otherwise drop keyboard focus to <body>).
     // No .lb-close button here: Cancel is the close control.
     const picker = createLightbox({
         overlay,
@@ -104,7 +104,7 @@ export function initMonthJump({ renderCalendar, announceMonthChange, getAccessTy
         announceMonthChange();
         // renderCalendar() rebuilt the heading the focus restore pointed
         // at — move focus onto the freshly rendered equivalent.
-        // The heading of the month ON SCREEN (the audit's D3): never a parked neighbour's, nor the stored copy's.
+        // The heading of the month ON SCREEN: never a parked neighbour's, nor the stored copy's.
         /** @type {HTMLElement} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .month-year'))?.focus();
     });
 

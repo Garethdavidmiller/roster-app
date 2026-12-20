@@ -865,7 +865,7 @@ test('a trigger with a display rule still honours `hidden`', () => {
 //
 // "A search box" is every `type="search"` input, plus the boxes that are searches in all but their
 // type — named, because nothing in the markup can say so for them.
-const SEARCH_LIKE_IDS = ['trStationInput', 'trLookupInput'];   // Trains: type to find a station (Enter opens the first), and Find a train's box, which finds one too
+const SEARCH_LIKE_IDS = /** @type {string[]} */ ([]);   // none today: the Trains page's two (its station box and Find a train) retired with it, 20 Dec 2026
 
 test('every search box turns autocorrect off and does not capitalise', () => {
     const misses = /** @type {string[]} */ ([]);
@@ -899,8 +899,8 @@ test('every search box turns autocorrect off and does not capitalise', () => {
                 || new RegExp(`\\b${ident}\\.${a}\\s*=\\s*['"]${v}['"]`).test(after));
         }
     }
-    // Guard the guard: the four boxes this was written for. A scan that found fewer has gone blind.
-    assert.ok(seen >= 4, `found ${seen} search boxes — expected the picker's, the drawer's, the FIP guide's and Trains' at least`);
+    // Guard the guard: the three boxes left of the four this was written for. A scan that found fewer has gone blind.
+    assert.ok(seen >= 3, `found ${seen} search boxes — expected the picker's, the drawer's and the FIP guide's at least`);
     assert.deepEqual(misses.sort(), [],
         'an iPhone autocorrects a search box\'s half-typed word at the space and capitalises its first\n'
         + 'letter unless told not to. Add autocorrect="off" autocapitalize="none" (in JS, setAttribute):\n  '

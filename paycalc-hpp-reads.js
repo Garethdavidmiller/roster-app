@@ -175,7 +175,7 @@ export function _hoursEstimate(ty, allPeriods) {
 
   let totalVar     = 0;
   let pCount       = 0;
-  let paidCount    = 0;   // entered periods whose payday has passed (v18.51 — the "N paid + M upcoming" split)
+  let paidCount    = 0;   // entered periods whose payday has passed (the "N paid + M upcoming" split)
   let usingActuals = false;
   const skipped = /** @type {number[]} */ ([]);   // periods whose saved data couldn't be read — surfaced, never dropped silently
   let unread = 0;   // of those, the reads storage refused: their entries are intact (skippedAdvice)
@@ -224,9 +224,8 @@ export function _hoursEstimate(ty, allPeriods) {
 /**
  * What an ESTIMATE of a year's premium (`hppEstKey`) is stored as: its 2dp figure, or null when it rounds to
  * nothing — and a null means "store nothing" (this year's card deletes the key; last year's block keeps what
- * it has). ONE test for "is there a premium", for every writer: this year's card asked `> 0` in its hours
- * route and `Math.round(× 100) > 0` in its Year to Date route, so an estimate of £0.004 was stored as
- * "0.00" by one and not the other (extras audit D5). @param {number} hpp @returns {string|null}
+ * it has). ONE test for "is there a premium", for every writer — two tests (`> 0` and `Math.round(× 100) > 0`)
+ * would store an estimate of £0.004 as "0.00" by one route and not the other. @param {number} hpp @returns {string|null}
  */
 export function estimateToStore(hpp) {
   return Math.round(hpp * 100) > 0 ? hpp.toFixed(2) : null;

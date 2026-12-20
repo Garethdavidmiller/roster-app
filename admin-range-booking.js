@@ -13,7 +13,7 @@
 // Does NOT own: the AL entitlement maths, the AL confirm-bar flag, the spare-shift warning or which
 //   rest days are skipped — admin-al.js injects them via the preSave / renderReady / project hooks (the
 //   rules themselves are admin-al-projection.js, admin-al-spare-note.js and al-swapped-days.js).
-//   NEITHER CARD ASKS ABOUT A REST DAY (owner, 30 Nov 2026): the leave card skips each one and its
+//   NEITHER CARD ASKS ABOUT A REST DAY (owner decision): the leave card skips each one and its
 //   preview and receipt name them.
 //
 // ── ONE PICTURE OF THE MEMBER, AND THE SAVE ACTS ON THE ONE ON SCREEN NOW ──────────────────────
@@ -62,9 +62,8 @@ function unreadLine(member, { preview = false } = {}) {
  */
 function rangeFailureLine(err) {
     const e = /** @type {{ partialCommit?: boolean, code?: string, message?: string }} */ (err ?? {});
-    // Signed out while a chunk waited (claim-retry.js): held for that account, and earlier chunks may have landed —
-    // the same check either way, said of THIS BOOKING, or of the rest of it once a part landed. Or refused because an
-    // earlier write on this page is unconfirmed, said as it is whether a part landed or not.
+    // Signed out while a chunk waited (claim-retry.js), said of THIS BOOKING, or of the rest of it once a part
+    // landed; or refused because an earlier write on this page is unconfirmed, said as it is either way.
     const unsure = unconfirmedWriteLine(err, 'this booking', 'Saved Changes');
     if (unsure) return '⚠ ' + (e.partialCommit && e.code === SIGNED_OUT_CODE ? signedOutLine('the rest of this booking', 'Saved Changes') : unsure);
     // A long range failed mid-way after earlier chunks committed. recordRangeOverrides has already resynced the Saved
@@ -77,15 +76,15 @@ function rangeFailureLine(err) {
     // (it would duplicate records or erase a worked Sunday).
     if (e.message === 'cache/load-failed') return `⚠ ${RETRY_LINE}`;
     if (e.message === 'auth/session-expired') return "⚠ You’ve been signed out — please sign in again.";
-    // Everything else is the week grid's own wording (whole-app check): a refused write (`permission-denied`) is a
+    // Everything else is the week grid's own wording: a refused write (`permission-denied`) is a
     // sign-in problem, not the connection.
     return '⚠ ' + saveFailureMessage(err);
 }
 
 /**
  * Bring `el` into view inside the desktop side column, ONLY where that column scrolls inside itself (admin.css →
- * `.col-side`, from 1024px). At 1366×768, with a range picked, the Record button sat under the column's foot with
- * nothing to say the next step was there (laptop audit, Dec 2026). `nearest` moves the column no further than it
+ * `.col-side`, from 1024px), else on a laptop the Record button can sit under the column's foot with nothing to
+ * say the next step is there. `nearest` moves the column no further than it
  * must, and its scroll padding keeps the button clear of the fades at both edges. On a phone the column does not
  * scroll and nothing moves: the window is the member's own to scroll, and a calendar pushed up under a thumb that
  * has just picked a day is worse than a button one swipe below. Instant under reduced motion.
@@ -131,12 +130,12 @@ function revealInSideColumn(el) {
  * @param {(year:number)=>void} [cfg.onViewYearChange] Called with the YEAR when the picker's displayed month crosses into a new one.
  * @param {Function}          [cfg.afterSave]     Runs after a successful save (refresh banner/boxes).
  * @param {Function}          [cfg.onClick]       Runs at the very top of the save click, before the member/dates
- *   guard (AL: captures + resets the over-limit-confirmed flag, exactly as the old top-of-handler code did).
+ *   guard (AL: captures + resets the over-limit-confirmed flag, even on an early return).
  * @param {(ctx: { member: string, dates: string[], memberObj: any, ovByDate: Map<string, any>|null })
  *   => any} [cfg.project]  WHAT THIS SAVE WILL DO — given the stored state. Its result is handed to `renderReady`
  *   as `projection` so the preview can describe the save truthfully rather than describing the roster,
  *   and its `counts.writing` decides whether Save has anything to record. Both cards supply one (the
- *   Absence card since Nov 2026, so a range whose days are all left as they are cannot be saved);
+ *   Absence card's means a range whose days are all left as they are cannot be saved);
  *   omitted, `projection` is null and the rest-day count decides.
  * @param {(ctx: { projection: any, memberObj: any, ovByDate: Map<string, any>|null, sundays: string[] })
  *   => { skipped: string[], keptLeave: string[] }} [cfg.skippedDays]  The days this card's save leaves alone that
@@ -160,14 +159,15 @@ export function createRangeBookingSection(cfg) {
     const feedbackEl = /** @type {HTMLElement} */ (document.getElementById(cfg.prefix + 'Feedback'));
 
     cfg.populateMemberDropdown(cfg.memberSelect);
-    // Through the options, not `.value`: a remembered member no longer listed leaves the dropdown as it was, where `.value` would empty it. (WebKit honours `.value` with <optgroup>s — measured 10 Nov 2026.)
+    // Through the options, not `.value`: a remembered member no longer listed leaves the dropdown as it was, where
+    // `.value` would empty it.
     if (cfg.lastMember) {
         for (const o of cfg.memberSelect.options) if (o.value === cfg.lastMember) { o.selected = true; break; }
     }
     cfg.syncMemberDisplay();
 
-    // The member dropdown is kept in sync by the fieldMember change handler in admin-app.js.
-    // No separate change handler here — it was never reachable because the dropdown is hidden.
+    // The member dropdown is kept in sync by the fieldMember change handler in admin-app.js; it is hidden,
+    // so it needs no change handler of its own.
 
     /** The raw range; validation (incl. too-long) happens in updatePreview. @returns {string[]|null} */
     function getDates() {
@@ -216,7 +216,7 @@ export function createRangeBookingSection(cfg) {
         const workDays = dates.length - restCount;
         const projection = cfg.project ? cfg.project({ member, dates, memberObj, ovByDate }) : null;
         // With a projection, "anything to write?" is ITS answer: a rest day holding an absence passes
-        // `isWorkingDate` but is skipped, so writes nothing (review A2).
+        // `isWorkingDate` but is skipped, so writes nothing.
         const toWrite = projection ? projection.counts.writing : workDays;
         // The worked Sundays the writer sets as rest days — only ever alongside a day of the booking.
         const sundays = toWrite > 0 ? rangeSundayCorrections({ dates, memberObj, ovByDate }) : [];
@@ -329,11 +329,11 @@ export function createRangeBookingSection(cfg) {
     // the day included), so a design can colour it — Satin's register (SATIN_DESIGN_LANGUAGE.md §3.4): a rest day,
     // which never uses a leave day, reads as one before it is picked. None while nobody is chosen — AND NONE FROM
     // RECORDS THAT HAVE NOT BEEN READ, the preview's own rule (updatePreview): an unread slice is empty, so a day
-    // already holding leave was painted as the roster's shift until the read landed (Admin audit, 16 Dec 2026).
+    // already holding leave would be painted as the roster's shift until the read landed.
     // `refreshLeaveViews` repaints the month once it has.
     //
     // THE MEMBER'S DAY MAP IS BUILT ONCE PER CACHE, NOT PER HOVER: a mouse over a half-drawn range redraws the month
-    // on every day it crosses, and each redraw passed over the whole override cache. The store replaces its array
+    // on every day it crosses, and each redraw would pass over the whole override cache. The store replaces its array
     // on every change (admin-override-store.js `mutateCache`, `setAllOverrides`, a read), so the array's identity
     // says when the map is stale.
     /** @type {{ member: string, rows: any[], onDay: Map<string, any> }|null} */ let kindsFrom = null;
@@ -359,7 +359,7 @@ export function createRangeBookingSection(cfg) {
         // keyboard, or "Save anyway" handing focus back here (admin-confirm-bar.js), is handed on at the end.
         const hadFocus = globalThis.document?.activeElement === saveBtn;
         // onClick runs before the guard so a section (AL) can capture + reset per-click state
-        // even on an early return, exactly as the old top-of-handler code did.
+        // even on an early return.
         cfg.onClick?.();
 
         const member = cfg.memberSelect.value;
@@ -397,8 +397,8 @@ export function createRangeBookingSection(cfg) {
         saving = true;
         setSaveInFlight(true);
         saveBtn.disabled    = true;
-        // No count on the button: the range's length was neither the days charged nor
-        // the days written — "Saving 7 days…" under a preview of "4 days" over a Spare week.
+        // No count on the button: the range's length is neither the days charged nor
+        // the days written ("Saving 7 days…" under a preview of "4 days" over a Spare week).
         saveBtn.textContent = 'Saving…';
 
         // Before the write: see `_receipt`.
@@ -449,11 +449,10 @@ export function createRangeBookingSection(cfg) {
             // was for — only while the card is still on them; otherwise the dates being picked for the next
             // person would be cleared, and the page pulled back. And only while the card still shows THIS
             // range: the picker stays live during a save, so an admin can already be picking the same member's
-            // next range when a slow one lands — clearing it then, and pulling Change a Shift to the old week,
-            // threw that work away (slow-save audit, 14 Dec 2026).
+            // next range when a slow one lands, and clearing it would throw that work away.
             const stillHere = cfg.memberSelect.value === member && String(getDates()) === String(dates);
             if (stillHere) {
-                // The range clears; the MONTH stays (owner's decided default, 10 Nov 2026): moving the picker
+                // The range clears; the MONTH stays (owner decision): moving the picker
                 // back to today would cross a year after a next-year booking, and switch the banner above to
                 // this year's figures beside "✓ Recorded".
                 // Its `change` redraws the preview (`onDateChange`); the `finally` below draws it once more for both outcomes.

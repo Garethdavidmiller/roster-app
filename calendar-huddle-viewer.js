@@ -13,7 +13,7 @@
  *     for a manual upload, huddle.js) → render inline in viewer.
  *   No htmlContent (PDF, or DOCX where conversion failed) → an in-overlay "📄 Open Huddle" button.
  *     The viewer is reached only via the #huddle hash (a notification tap; the drawer's row, except for a FILE Huddle,
- *     which the drawer opens in one tap itself — nav-panel.js → `huddleOpensAsFile`, 11 Dec 2026). A
+ *     which the drawer opens in one tap itself — nav-panel.js → `huddleOpensAsFile`). A
  *     notification tap carries no user activation, so window.open would be pop-up-blocked, and
  *     location.href to the cross-origin file would break standalone mode; tapping the button IS a
  *     real gesture.
@@ -167,9 +167,9 @@ export function wrapTables(root) {
  * A table too wide for the viewer scrolls inside its own box, and a box the keyboard cannot reach cannot be
  * scrolled (WCAG 2.1.1; axe's scrollable-region-focusable). The sanitised Huddle holds nothing focusable, so
  * such a box is made a Tab stop itself — measured AFTER the viewer is on screen, since a hidden viewer has no widths.
- * AND MEASURED AGAIN WHENEVER A BOX OR ITS TABLE CHANGES SIZE (calendar audit D8, 16 Dec 2026): measured only at the
- * open, a phone turned upright under an open Huddle left a table that now overflowed out of the keyboard's reach,
- * and one turned on its side kept a stop that scrolled nothing. The watch is overflow-hint.js's: a ResizeObserver,
+ * AND MEASURED AGAIN WHENEVER A BOX OR ITS TABLE CHANGES SIZE: measured only at the open, a phone turned upright
+ * under an open Huddle would leave a table overflowing out of the keyboard's reach, and one turned on its side a
+ * stop that scrolls nothing. The watch is overflow-hint.js's: a ResizeObserver,
  * re-measuring a frame later (a change made inside its callback is reported as a loop). Returned so the viewer
  * can end it when the Huddle it watches is replaced or closed.
  * @param {HTMLElement} root
@@ -213,9 +213,9 @@ function _watchWideTables(root) {
  *   Defaults to always-open, which is what every page other than the Calendar means.
  *   accessDecided — settles at the Calendar's first ANSWER on access, a grant or a refusal (the Circular viewer takes
  *   the same promise). A COLD `#huddle` tap finds the gate shut only because nothing is answered yet, so it is answered
- *   then: granted, the subscription opens it; refused, "Sign in to read the Daily Huddle" — it was silent here before,
- *   the sign-in card and nothing else (calendar audit B1). NO ANSWER never settles it, and this viewer sets no time
- *   limit of its own: the no-connection card is the message, and the grant finishes the tap (calendar audit 1-1).
+ *   then: granted, the subscription opens it; refused, "Sign in to read the Daily Huddle", never the
+ *   sign-in card alone. NO ANSWER never settles it, and this viewer sets no time limit of its own: the no-connection
+ *   card is the message, and the grant finishes the tap.
  *   Defaults to already-settled.
  */
 export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided = /** @type {Promise<any>} */ (Promise.resolve()), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
@@ -750,12 +750,12 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         }
     });
 
-    // ── A COLD TAP ON A LOCKED CALENDAR IS ANSWERED AT THE ANSWER (calendar audit B1, 16 Dec 2026) ──────────────
+    // ── A COLD TAP ON A LOCKED CALENDAR IS ANSWERED AT THE ANSWER ────────────────────────────────────────────────
     // The viewer is wired before the Calendar decides access, so a cold `#huddle` link finds the gate shut whatever
     // the answer will be; it waits for it, as the Circular viewer does (`accessDecided`). Granted, the subscription
-    // the grant starts opens the Huddle. Refused, the viewer says what unlocks it — before this it said nothing, and
-    // the sign-in card stood alone, unlike a Circular or Newsletter link. No answer: it keeps waiting, unbounded.
-    // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE (calendar audit B3). `pagehide` cannot tell `finishSignIn`'s
+    // the grant starts opens the Huddle. Refused, the viewer says what unlocks it, as a Circular or Newsletter
+    // link does — never the sign-in card alone. No answer: it keeps waiting, unbounded.
+    // A CARRIED TAP IS FOR THE SIGN-IN'S RELOAD ALONE. `pagehide` cannot tell `finishSignIn`'s
     // reload from a manual one, or from leaving and coming back inside the minute; the next load can — after a
     // sign-in it is granted. So a carried tap still refused at the answer is DROPPED without a word, never met by a
     // "Sign in" message for a tap made on an earlier load.

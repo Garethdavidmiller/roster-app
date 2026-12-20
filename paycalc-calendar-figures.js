@@ -12,7 +12,7 @@
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
  *
- * 1. GOLD IS WHERE A FIGURE CAME FROM; THE DASHED EDGE IS WHETHER IT IS KEPT (owner's call 1, 19 Dec 2026). A box is
+ * 1. GOLD IS WHERE A FIGURE CAME FROM; THE DASHED EDGE IS WHETHER IT IS KEPT (owner decision). A box is
  *    unsaved when it is gold (`.roster-suggested`), holds something, and differs from what storage holds for this
  *    payslip (`readSavedPeriod`). Viewing a payslip saves nothing (paycalc.md invariant 11), so the background refresh's
  *    figures are counted in the £ and kept nowhere — this is how the member can tell.
@@ -28,7 +28,7 @@
  *    keeps nothing on screen, so every gold box with something in it is unsaved; the save line's own warning ("Couldn't
  *    read this payslip's saved entries") outranks the count there (`saveStatusWords`).
  * 6. THE RECEIPT READS THE RESULT, IT DOES NOT ASSERT IT. The take-home before and after a fill are the result card's own
- *    figure, read either side of the fill; it says what changed, never why (the Pay plan's review 2, 11a).
+ *    figure, read either side of the fill; it says what changed, never why.
  */
 
 import { HM_PAIRS } from './paycalc-format.js';

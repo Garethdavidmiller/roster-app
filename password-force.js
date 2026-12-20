@@ -19,7 +19,7 @@
  *
  * ── WHEN IT ASKS: AFTER A SIGN-IN, AND ON AN ORDINARY OPEN ── The installed app now stays signed in
  * (`renewInstalledSession`), and the owner's condition was "you should still be made to reset the surname
- * password" (26 Nov 2026). So it also asks once a page has loaded, for a member this device has not seen
+ * password" (owner decision). So it also asks once a page has loaded, for a member this device has not seen
  * confirmed as having their own password (`PW_OWN_KNOWN_PREFIX`, sparing a read every open), asking for the
  * current password from the start (`askCurrent`).
  *
@@ -251,7 +251,7 @@ function _show(member, { askCurrent = false } = {}) {
                 // updatePassword was then already refused for staleness (credentialCandidatesFor pads an
                 // un-migrated short surname as sign-in does, so "C. Reen" typing "reen" can complete this).
                 // The WRITE is timed alone and may come back PENDING — "we don't know", never "it failed" —
-                // and it is COUNTED while it runs (audit E5), so a release's reload waits for it on every
+                // and it is COUNTED while it runs, so a release's reload waits for it on every
                 // page (sw-register.js reads the count).
                 const res = await runPasswordSave({ member, current: curWrap.hidden ? null : curEl.value, next,
                     reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite });
@@ -269,14 +269,14 @@ function _show(member, { askCurrent = false } = {}) {
                     setError('For your security, confirm your current password as well.');
                     refocus = curEl;
                 } else {
-                    // The ladder Settings → Password reads too (auth-identity.js — the two had drifted).
+                    // The ladder Settings → Password reads too (auth-identity.js), so the two cannot drift.
                     // An empty current-password box is named rather than spent on "try again shortly".
                     const f = passwordChangeFailure(code, reauthed);
                     setError(f.message);
                     refocus = f.focus === 'current' ? curEl : f.focus === 'new' ? newEl : null;
                     // A rate limit or a hang cannot be typed past (a hang is indistinguishable from
-                    // being offline — FIX, v18.94): the member must not be trapped behind either. The
-                    // ladder says which (review, 11 Nov 2026: a list here had restated its causes).
+                    // being offline): the member must not be trapped behind either. The ladder
+                    // (`passwordChangeFailure`'s `escape`) says which.
                     if (f.escape) offerEscape();
                 }
                 if (failures >= ESCAPE_AFTER_FAILURES) offerEscape();
@@ -299,8 +299,8 @@ function _show(member, { askCurrent = false } = {}) {
             }
         });
 
-        /** The three boxes are held while a save is out (a slow-save audit, 14 Dec 2026), as Settings' card holds
-         *  them: the password SET is the one read at the press, and a correction typed meanwhile was then filed by
+        /** The three boxes are held while a save is out, as Settings' card holds
+         *  them: the password SET is the one read at the press, and a correction typed meanwhile would be filed by
          *  the password manager (`onWriteConfirmed` → `requestSubmit`) as one the account never had. Read-only,
          *  not disabled, so the boxes still go with that submit. @param {boolean} on */
         function holdFields(on) { for (const el of [curEl, newEl, confEl]) if (el) el.readOnly = on; }
@@ -378,7 +378,7 @@ function _show(member, { askCurrent = false } = {}) {
 
 /**
  * Compel a member still on the surname to set their own password: after a confirmed sign-in, and on an
- * ordinary open unless this device has seen the server confirm their own (owner, 26 Nov 2026).
+ * ordinary open unless this device has seen the server confirm their own (owner decision).
  * Fire-and-forget; never awaited on the login path.
  * @param {string|null|undefined} member
  * @param {{ ready?: Promise<any> }} [opts]  `ready` is a barrier that resolves once the Firebase session is
@@ -405,7 +405,7 @@ export async function initPasswordForce(member, { ready } = {}) {
     // would leave markers in localStorage, and the day the flag went on every one of those members would be
     // ambushed on an ordinary page load rather than at their next sign-in.
     if (!CONFIG.FORCE_PASSWORD_SET) return false;
-    // An ORDINARY open asks too (owner, 26 Nov 2026), except where this device has already seen the
+    // An ORDINARY open asks too (owner decision), except where this device has already seen the
     // server say the member has their own password — so only a member still on the surname pays a read.
     if (!afterSignIn && lsGet(knownKey)) return false;
 

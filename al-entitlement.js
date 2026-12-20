@@ -53,9 +53,8 @@ export function entitlementFor(member, year, overrides = []) {
 
 /**
  * WHERE A YEAR'S ALLOWANCE COMES FROM — one answer, decided here, that this module's captions read
- * (`dispatcherBreakdown`, `entitlementNote`; an outside audit of v29.65 asked for the source to be a property of
- * the calculation). A sheet figure in a joining year is still a joining year, so those two also read
- * `proRatedAL` themselves. The answers:
+ * (`dispatcherBreakdown`, `entitlementNote`), so the source is a property of the calculation. A sheet figure in a
+ * joining year is still a joining year, so those two also read `proRatedAL` themselves. The answers:
  *   'sheet'    — the clerks' leave sheet, confirmed on Operations (`alAllowances`), replaces the code's figure;
  *   'joining'  — the member table's own figure for a joining year (`proRatedAL`), typed by hand;
  *   'contract' — the grade's figure, with a Dispatcher's credited `lieuDays`;
@@ -75,13 +74,13 @@ export function allowanceSource(member, year) {
 
 /**
  * WHICH ALLOWANCE HOLDS THE DAY IN LIEU FOR WORKING BOXING DAY `boxingYear` — that year's, the next, or
- * `null` (owner, 25 Nov 2026). Valid for a year from 27 December and SPENT WHERE IT IS NEEDED: its own year
+ * `null` (owner decision). Valid for a year from 27 December and SPENT WHERE IT IS NEEDED: its own year
  * when leave from 27 December on (a January day charged back included) is more than the year's allowance
  * covers without it; otherwise the next year, to 31 December. The year's own leave goes FIRST (unused leave
  * is lost; the day in lieu keeps). Derived, never stored.
  * THE COST IS A CHAIN, AND EVERY SURFACE MUST READ IT WHOLE: each year depends on the day carried from the
  * Boxing Day before, back to the first Christmas these rules apply to, so a surface needs the member's
- * records from then on. Every grade alike, Dispatchers included (owner, 29 Nov 2026).
+ * records from then on. Every grade alike, Dispatchers included (owner decision).
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} boxingYear  the Boxing Day's year
  * @param {Array<any>} [overrides] the member's overrides
@@ -126,7 +125,7 @@ export function boxingDayLieuIn(member, year, overrides = []) {
 
 /**
  * EVERY YEAR WHOSE ALLOWANCE A CHANGE TO RECORDS ON `dates` CAN MOVE, ascending — `allowanceYearsOf` and the
- * rest of the Boxing Day chain after it (admin audit, 16 Dec 2026). `allowanceYearsOf` names the date's year and
+ * rest of the Boxing Day chain after it. `allowanceYearsOf` names the date's year and
  * the next, but the chain does not stop there: December leave that moves year Y's day in lieu back into Y takes
  * Y+1's carried day, so Y+1 may spend its own Boxing Day's day in lieu itself, and Y+2 loses that one — on, a
  * year at a time, while each Boxing Day was WORKED. So a year is added while the Boxing Day before it earned a
@@ -184,15 +183,15 @@ export function lowersAllowance(member, date, ovByDate, written = { type: 'annua
  */
 export function consumesEntitlement(member, date, ovByDate = null) {
     if (!costsWithoutSpareCap(member, date, ovByDate)) return false;
-    // …AND A SPARE WEEK NEVER COSTS MORE THAN FOUR (owner, 21 Nov 2026), its days as rostered
-    // (owner, 22 Nov 2026): `pastSpareWeekCap`.
+    // …AND A SPARE WEEK NEVER COSTS MORE THAN FOUR (owner decision), its days as rostered
+    // (owner decision): `pastSpareWeekCap`.
     return !pastSpareWeekCap(member, date, ovByDate);
 }
 
 /**
- * The most leave one Spare week costs (owner, 21 Nov 2026): four days' work of 35 hours, rostered Monday to
- * Saturday, so a whole week off was charged six. Each day costs one; the week stops at four.
- * THE CAP FOLLOWS THE WEEK AS ROSTERED (owner, 22 Nov 2026), however many days a roster upload has since
+ * The most leave one Spare week costs (owner decision): four days' work of 35 hours, rostered Monday to
+ * Saturday, so a whole week off would otherwise be charged six. Each day costs one; the week stops at four.
+ * THE CAP FOLLOWS THE WEEK AS ROSTERED (owner decision), however many days a roster upload has since
  * named (`rosteredSpareDay`).
  */
 export const SPARE_WEEK_MAX_DAYS = 4;
@@ -205,7 +204,7 @@ export const SPARE_WEEK_MAX_DAYS = 4;
  * @returns {boolean}
  */
 export function spareUnderneath(member, date, ovByDate) {
-    // CEA AND CES ONLY (owner, 21 Nov 2026). Their Spare week is four days' work of 35 hours, which is
+    // CEA AND CES ONLY (owner decision). Their Spare week is four days' work of 35 hours, which is
     // what the cap is for; a Dispatcher's Spare days each cost one day, as they always did.
     const role = roleOn(member, parseISODate(date));
     if (role !== 'CEA' && role !== 'CES') return false;
@@ -218,12 +217,12 @@ export function spareUnderneath(member, date, ovByDate) {
 }
 
 /**
- * Is `date` in a SPARE WEEK as the base roster has it — the days the cap of four counts (owner, 22 Nov 2026)?
+ * Is `date` in a SPARE WEEK as the base roster has it — the days the cap of four counts (owner decision)?
  * THE BASE ROSTER, NOT THE RECORD: leave over an assigned Spare day keeps only `replacedType: 'shift'`, like
  * any swapped-in day; the member's line knows the week was Spare. Read a day at a time, so partial Spare
  * lines, mid-week `rosterChanges` and 25/26 December (rest) behave. A Spare turn saved over a base working
  * day is NOT a Spare week.
- * CEA AND CES ONLY, BY THE GRADE HELD ON THE DAY (owner, 21 Nov 2026); a Dispatcher's Spare days each cost
+ * CEA AND CES ONLY, BY THE GRADE HELD ON THE DAY (owner decision); a Dispatcher's Spare days each cost
  * one. Exported for the booking preview's Spare line.
  * @param {TeamMember|null|undefined} member @param {string} date
  * @returns {boolean}
@@ -248,7 +247,7 @@ export function spareWeekDays(date) {
 
 /**
  * Has this Spare week spent its four days BEFORE `date`? The first four leave days in date order cost one
- * each, the rest nothing (owner, 21 Nov 2026: "1 a day, at most 4"); only days that would cost on their own
+ * each, the rest nothing (owner decision); only days that would cost on their own
  * count.
  * @param {TeamMember|null|undefined} member @param {string} date @param {Map<string, any>|null|undefined} ovByDate
  * @returns {boolean}
@@ -275,7 +274,7 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
     if (isSunday(date)) return false;
     // Before the member joined, nothing costs a day — a record's own evidence included (header).
     if (isBeforeMemberStart(member, parseISODate(date))) return false;
-    // CHRISTMAS DAY AND BOXING DAY NEVER COST A DAY, FROM 2026 (owner, 5 Nov 2026): the station is closed.
+    // CHRISTMAS DAY AND BOXING DAY NEVER COST A DAY, FROM 2026 (owner decision): the station is closed.
     // For a DOCUMENT recorded there, including one over a swapped working day; derived Christmas leave never
     // reaches this. Earlier years keep their counts.
     if (isChristmasClosureDate(date)) return false;
@@ -286,7 +285,7 @@ export function costsWithoutSpareCap(member, date, ovByDate) {
     // AL has replaced what it covered, so `replacedType` is the only record of it — as for an ABSENCE
     // carrying a chain; any other override answers directly. Type alone classifies (no path keeps the
     // replaced VALUE; `correction` is always 'RD'). The BASE goes in too: Other/Spare on a base rest day is
-    // rest-day working, free like RDW (owner, 10 Nov 2026).
+    // rest-day working, free like RDW (owner decision).
     const contracted = isContractedWorkOverride(contractEvidence(ov), base);
     if (contracted !== null) return contracted;
 
@@ -367,7 +366,7 @@ export function alPosition({ overrides, member, year, todayStr }) {
 
 /**
  * How a `remaining` figure is SHOWN on every surface. OVER, NOT MINUS (owner): past the allowance the figure
- * loses its minus and the words say "over" ("-16 REMAINING" read as an error code), same red. Tones: 0 or
+ * loses its minus and the words say "over" ("-16 REMAINING" reads as an error code), same red. Tones: 0 or
  * over `none`, 1–5 `low`, more `ok`. Give it a number — null means no entitlement and the caller shows no
  * figure.
  * @param {number} remaining entitlement less taken and booked — may be negative
@@ -426,13 +425,12 @@ export function leaveYearChoices({ overrides, member, todayStr }) {
 }
 
 /**
- * With the earlier year's figure at 0 (or under), can one more January day still move back (admin audit,
- * 16 Dec 2026, B2)? It can when the move itself brings that year's Boxing Day day in lieu in: a day charged
- * back is leave after 27 December in the earlier year's allowance, so it can spend the day in lieu there
- * (`boxingDayLieuYear`; owner, 25 Nov 2026: "a January day charged back included"). Asked by TRYING the move
- * — the first day still on its own year, `leaveYear` set on its winning record — and allowed when the earlier
- * year stays at 0 or above (owner's call taken as recommended). The later year loses that carried day and
- * the day's cost together, so its figure does not move. No day left to move → nothing to allow.
+ * With the earlier year's figure at 0 (or under), can one more January day still move back? It can when the move itself
+ * brings that year's Boxing Day day in lieu in: a day charged back is leave after 27 December in the earlier year's
+ * allowance, so it can spend the day in lieu there (`boxingDayLieuYear`; owner decision: "a January day charged back
+ * included"). Asked by TRYING the move — the first day still on its own year, `leaveYear` set on its winning record —
+ * and allowed when the earlier year stays at 0 or above (owner decision). The later year loses that carried day and the
+ * day's cost together, so its figure does not move. No day left to move → nothing to allow.
  * @param {any[]} overrides @param {TeamMember} member @param {any[]} inJanuary the January's winning leave records
  * @param {Array<{date: string, from: number}>} days the days listed @param {number} prev @param {string} todayStr
  * @returns {boolean}
@@ -449,10 +447,10 @@ function movesBackWithin(overrides, member, inJanuary, days, prev, todayStr) {
 /**
  * A Dispatcher's entitlement as `{ base, lieu, boxingDay }`, or `null` for anybody else or no entitlement.
  * `lieu` is the clerks' bank-holiday days in lieu (`dispatcherLieuDays`).
- * NOT `entitlement - 22`: that gave a mid-year joiner "22 base + -8 BH lieu". The parts are DERIVED from
+ * NOT `entitlement - 22`: that gives a mid-year joiner "22 base + -8 BH lieu". The parts are DERIVED from
  * `entitlementFor`; `al-entitlement.test.mjs` pins `base + lieu + boxingDay === entitlement`. `proRated` lets
  * the caption explain a "12 base".
- * A FIGURE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) splits the same way (lieu = what it exceeds the base
+ * A FIGURE FROM THE CLERKS' SHEET (owner decision) splits the same way (lieu = what it exceeds the base
  * by; below the base, all base, `fromSheet`) — except in a JOINING year, where it is never split: the gap to
  * the code's pro-rating is the clerks' arithmetic, not a bank holiday worked.
  * @param {{ member: any, year: number|string, overrides: any[] }} args
@@ -460,7 +458,7 @@ function movesBackWithin(overrides, member, inJanuary, days, prev, todayStr) {
  */
 export function dispatcherBreakdown({ member, year, overrides }) {
     const y = parseInt(String(year), 10);
-    // The grade that decides the YEAR (al-contract.js, owner 16 Nov 2026), not `role` today: the caption
+    // The grade that decides the YEAR (al-contract.js, owner decision), not `role` today: the caption
     // must split the figure `entitlementFor` returns, and that figure is a Dispatcher's only then.
     if (!member || allowanceRole(member, y) !== 'Dispatcher') return null;
     const entitlement = entitlementFor(member, y, overrides);
@@ -474,7 +472,7 @@ export function dispatcherBreakdown({ member, year, overrides }) {
     const boxingDay = split.carried + split.late;
     const proRated = member.proRatedAL?.[y] !== undefined;
     const fromSheet = allowanceSource(member, y) === 'sheet';
-    // A JOINING YEAR'S STORED FIGURE IS ALL BASE (30 Nov 2026): a sheet 13 beside the code's 12 is the
+    // A JOINING YEAR'S STORED FIGURE IS ALL BASE: a sheet 13 beside the code's 12 is the
     // clerks' joiner figure, not a day in lieu nobody credited.
     if (fromSheet && proRated) {
         return { base: entitlement - boxingDay, lieu: 0, boxingDay, boxingDayYears: boxingDayYearsOf(y, split), proRated: true, fromSheet };
@@ -492,7 +490,7 @@ export function dispatcherBreakdown({ member, year, overrides }) {
  * joining year, `+ 1 for working Boxing Day 2026` when earned — words, not abbreviations. Anybody else: a
  * line only when the figure differs from the grade's (a joining year, a Boxing Day earned). Never "+ 0 for
  * bank holidays worked": the app counts none (al-contract.js).
- * A FIGURE FROM THE CLERKS' SHEET that differs says so ("From the clerks’ leave sheet"; owner, 30 Nov 2026).
+ * A FIGURE FROM THE CLERKS' SHEET that differs says so ("From the clerks’ leave sheet"; owner decision).
  * One the page could not REFRESH (`sheetLastChecked`) says "…when last checked" — the plain words claim the
  * sheet's figure NOW.
  * THE LINE NAMES THE BOXING DAY'S YEAR: under 2027, "for working Boxing Day" alone reads as one yet to happen
@@ -507,8 +505,8 @@ export function entitlementNote({ member, year, overrides, sheetLastChecked = fa
         const parts = [`${split.base}${split.proRated ? ' (pro-rated)' : ''}`,
             `${split.lieu} ${split.lieu === 1 ? 'day' : 'days'} in lieu for bank holidays worked`];
         for (const by of split.boxingDayYears) parts.push(`1 for working Boxing Day ${by}${lateWords(by, year)}`);
-        // The sheet's figure the page could not refresh says so here too (review, 1 Dec 2026): this branch returned
-        // before the words below, so a Dispatcher's line claimed the sheet's figure NOW.
+        // The sheet's figure the page could not refresh says so here too: this branch returns before the words
+        // below, so without it a Dispatcher's line would claim the sheet's figure NOW.
         return parts.join(' + ') + (split.fromSheet && sheetLastChecked ? ', from the clerks’ leave sheet when last checked' : '');
     }
     if (entitlementFor(member, year, overrides) === null) return null;
@@ -572,7 +570,7 @@ export function isWorkingDate(memberObj, dateStr, ovByDate = null) {
     if (isSunday(dateStr)) return false;
     const ov = ovByDate && typeof ovByDate.get === 'function' ? ovByDate.get(dateStr) : null;
     // A Spare turn saved on 25 or 26 December is not work: the two days can never be spare days, in
-    // any year (owner, 19 Nov 2026), so it is the rest day underneath.
+    // any year (owner decision), so it is the rest day underneath.
     if (ov) return !isRestShift(ov.value) && !(ov.value === 'SPARE' && isChristmasRD(parseISODate(dateStr)));
     return !isRestShift(getBaseShift(memberObj, parseISODate(dateStr)));
 }

@@ -9,11 +9,11 @@
  *    the same load the card paints from — a parallel query set here could disagree with the card
  *    it points at, and an index that contradicts its target is worse than none.
  *  - IT IS QUIET WHEN CLEAN, AND ONLY WHEN IT KNOWS. Once EVERY item has reported a definite zero, one
- *    green band says nothing needs attention (owner, 27 Nov 2026: the admin should not have to open
+ *    green band says nothing needs attention (owner decision: the admin should not have to open
  *    the cards to learn there is no job). Until every item has answered — a card still loading, one
  *    that failed and reports nothing, a withdrawn count — the strip is absent: it only ever claims
  *    what it has been told, and a failed load is never a reassuring zero (`allClear`). ONE exception,
- *    the owner's: a reset queue that could not be read says "couldn't check" (`unchecked()`). Its
+ *    the owner's decision: a reset queue that could not be read says "couldn't check" (`unchecked()`). Its
  *    card stays closed, so an absent item reads exactly like "nothing outstanding" — and a member
  *    waiting on a reset is the one backlog the admin cannot infer from anywhere else.
  *  - IT OWNS NO NAVIGATION. Items are plain hash anchors into the page's existing deep-link
@@ -77,7 +77,7 @@ export const ATTENTION_CATALOGUE = /** @type {const} */ ({
  * says "+" — the count of real errors, never the cap: the cap is shared with slow-save diagnostics, which are
  * listed and never counted (client-errors.js).
  *
- * NONE SEEN, MORE NOT LOADED, IS SAID IN WORDS: "more to load" (owner, 16 Dec 2026 — O2). "0+" was honest and
+ * NONE SEEN, MORE NOT LOADED, IS SAID IN WORDS: "more to load" (owner decision). Never "0+", honest but
  * unreadable: a zero with a plus reads as a typo, not as "none of the entries shown is an error, and the ones
  * not loaded may be". It stays an item, because absence would read as nothing to do. The Error Log's chip
  * shows nothing then (`errorChipText`, operations-errors.js): a count chip is for counts, and the card's own
@@ -292,7 +292,7 @@ export function createAttentionStrip({ container, onJump }) {
         },
         /**
          * A load that FAILED, said out loud: the item stays on the strip and reads "couldn't
-         * check". Only the reset queue uses it (owner, 10 Nov 2026 — see the header); every other
+         * check". Only the reset queue uses it (owner decision — see the header); every other
          * card's failure still withdraws.
          * @param {string} id
          */

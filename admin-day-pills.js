@@ -6,9 +6,8 @@
  *   reason in each one's accessible name — for the three kinds of day that refuse something:
  *     · a SUNDAY: leave, absence and a plain shift are refused (layer 1 of the Sunday rule —
  *       CLAUDE.md "Sundays are non-contracted"; the save-side layers are numbered in their own code);
- *     · CHRISTMAS DAY AND BOXING DAY: no Other day (owner: Boxing Day, Jul 2026; Christmas Day, 21 Nov
- *       2026 — "There cannot be training or meeting on December 25th or 26th") and no Spare turn
- *       (owner, 19 Nov 2026), so no Other pill at all;
+ *     · CHRISTMAS DAY AND BOXING DAY: no Other day and no Spare turn (owner decision), so no Other
+ *       pill at all;
  *     · a day BEFORE THE MEMBER'S START DATE: nothing at all — the Calendar never shows one.
  *   A record SAVED before a day refused its type keeps its own pill usable for one act, removing it
  *   (`_onToRemove`, admin-week-row-state.js, after these rules run): never for a new choice.
@@ -19,9 +18,9 @@
  * the editor. It works out the day's three facts ITSELF (Sunday, 25 or 26 December, before the start date) from
  * the date and the member, so a caller hands it what the row IS and cannot hand it a fact worked out wrong.
  *
- * ── SPARE ON A SUNDAY: THE OTHER PILL OFFERS SPARE ALONE (owner decision, Nov 2026) ──────────────
- *    (except where the Sunday is ALSO Christmas Day or Boxing Day — never a Spare turn, owner 19 Nov
- *    2026 — so it has no Other pill at all: the branch above it)
+ * ── SPARE ON A SUNDAY: THE OTHER PILL OFFERS SPARE ALONE (owner decision) ────────────────────────
+ *    (except where the Sunday is ALSO Christmas Day or Boxing Day — never a Spare turn, owner
+ *    decision — so it has no Other pill at all: the branch above it)
  *
  * Spare lives in the Other submenu (`PILL_TYPES`, admin-shift-types.js) but is its OWN type, `spare_shift` —
  * a standby turn, not an Other day. Neither Sunday rule forbids it (`SUNDAY_FORBIDDEN_TYPES` leaves it out;
@@ -30,7 +29,7 @@
  * (`_activateRow`, admin-week-row-state.js) — one choice is not a decision to ask for. Training, Induction,
  * Assessment, Team Day, Union and Meeting stay refused (confirmed by the owner).
  *
- * ── 25 AND 26 DECEMBER, ANY WEEKDAY: NO OTHER PILL (owner, 19 and 21 Nov 2026) ─────────────────────
+ * ── 25 AND 26 DECEMBER, ANY WEEKDAY: NO OTHER PILL (owner decision) ───────────────────────────────
  *
  * Neither day can be a Spare day or an Other day, so nothing is left under Other on either, weekday or
  * Sunday, and the pill itself is turned off with the reason. The day is named by `christmasDayName`, asked for
@@ -53,9 +52,8 @@ export function restrictDayPills(row, { dateISO, member }) {
     /**
      * Disabled buttons drop out of the tab order, so the reason goes in the accessible name — and in a line
      * in the row, for sighted readers (never a `title`, a hover surface no phone shows). THE NAME STARTS WITH
-     * WHAT THE PILL SHOWS (WCAG 2.5.3 Label in Name; drawing audit, 16 Dec 2026): `pillName`, as an enabled
-     * pill is named — "AL, Annual Leave — unavailable…", never "Annual Leave — …", which dropped the "AL" a
-     * voice user says.
+     * WHAT THE PILL SHOWS (WCAG 2.5.3 Label in Name): `pillName`, as an enabled pill is named — "AL, Annual
+     * Leave — unavailable…", never "Annual Leave — …", which drops the "AL" a voice user says.
      *  @param {Element|null} el @param {string} label
      */
     const off = (el, label) => {

@@ -66,18 +66,20 @@ describe('fileSignatureMatches', () => {
     const pdf  = Buffer.from('%PDF-1.7\n%âãÏÓ\n', 'binary');
     const docx = Buffer.from([0x50, 0x4B, 0x03, 0x04, 0x14, 0x00]); // ZIP local-file header
 
-    test('accepts real PDF bytes claimed as pdf', () => assert.equal(fileSignatureMatches(pdf, 'pdf'), true));
-    test('accepts real DOCX (ZIP) bytes claimed as docx', () => assert.equal(fileSignatureMatches(docx, 'docx'), true));
-    test('rejects PDF bytes claimed as docx', () => assert.equal(fileSignatureMatches(pdf, 'docx'), false));
-    test('rejects DOCX bytes claimed as pdf', () => assert.equal(fileSignatureMatches(docx, 'pdf'), false));
-    test('rejects an empty buffer', () => assert.equal(fileSignatureMatches(Buffer.alloc(0), 'pdf'), false));
-    test('rejects a too-short buffer', () => assert.equal(fileSignatureMatches(Buffer.from([0x25, 0x50]), 'pdf'), false));
-    test('rejects random bytes', () => assert.equal(fileSignatureMatches(Buffer.from([0, 1, 2, 3, 4]), 'pdf'), false));
-    test('rejects null / undefined', () => {
-        assert.equal(fileSignatureMatches(null, 'pdf'), false);
-        assert.equal(fileSignatureMatches(undefined, 'docx'), false);
+    test('accepts only real bytes of the type claimed', () => {
+        for (const [bytes, type, want, why] of /** @type {[any, string, boolean, string][]} */ ([
+            [pdf, 'pdf', true, 'real PDF bytes claimed as pdf'],
+            [docx, 'docx', true, 'real DOCX (ZIP) bytes claimed as docx'],
+            [pdf, 'docx', false, 'PDF bytes claimed as docx'],
+            [docx, 'pdf', false, 'DOCX bytes claimed as pdf'],
+            [Buffer.alloc(0), 'pdf', false, 'an empty buffer'],
+            [Buffer.from([0x25, 0x50]), 'pdf', false, 'a too-short buffer'],
+            [Buffer.from([0, 1, 2, 3, 4]), 'pdf', false, 'random bytes'],
+            [null, 'pdf', false, 'null'],
+            [undefined, 'docx', false, 'undefined'],
+            [pdf, 'txt', false, 'an unknown fileType'],
+        ])) assert.equal(fileSignatureMatches(bytes, type), want, why);
     });
-    test('rejects an unknown fileType', () => assert.equal(fileSignatureMatches(pdf, 'txt'), false));
 });
 
 // ── normaliseShift ────────────────────────────────────────────────────────────
@@ -433,16 +435,10 @@ describe('roster-other-days.js — the server reads the flavours the client draw
 // ── buildWeekDates ────────────────────────────────────────────────────────────
 
 describe('buildWeekDates', () => {
-    test('returns 7 dates', () => {
-        const dates = buildWeekDates('2026-04-04');
-        assert.equal(dates.length, 7);
-    });
-    test('first date is the Sunday before weekEnding', () => {
+    test('7 consecutive dates, the first the Sunday before weekEnding', () => {
         const dates = buildWeekDates('2026-04-04'); // Saturday
+        assert.equal(dates.length, 7);
         assert.equal(dates[0], '2026-03-29'); // Sunday
-    });
-    test('dates are consecutive', () => {
-        const dates = buildWeekDates('2026-04-04');
         for (let i = 1; i < 7; i++) {
             const prev = new Date(dates[i - 1] + 'T12:00:00Z');
             const curr = new Date(dates[i]     + 'T12:00:00Z');
@@ -576,21 +572,17 @@ describe('HEADER_TO_INDEX', () => {
 // ── headerToDayIndex (shared header→index resolver for the 3 parse layers) ──────
 
 describe('headerToDayIndex', () => {
-    test('trims and lowercases before lookup', () => {
-        assert.equal(headerToDayIndex('  Sun '), 0);
-        assert.equal(headerToDayIndex('TUESDAY'), 2);
-    });
-    test('3-char fallback resolves a long form not in the alias map', () => {
-        // "thursd" isn't a key; slice(0,3) = "thu" → 4.
-        assert.equal(headerToDayIndex('Thursd'), 4);
-    });
-    test('exact alias keys resolve directly', () => {
-        assert.equal(headerToDayIndex('weds'), 3);
-        assert.equal(headerToDayIndex('saturday'), 6);
-    });
-    test('unrecognised header → undefined', () => {
-        assert.equal(headerToDayIndex('Payday'), undefined);
-        assert.equal(headerToDayIndex(''), undefined);
+    test('trimmed, lowercased, by alias or 3-char fallback — and undefined when unrecognised', () => {
+        for (const [header, want, why] of /** @type {[string, number | undefined, string][]} */ ([
+            ['  Sun ', 0, 'trims and lowercases before lookup'],
+            ['TUESDAY', 2, 'trims and lowercases before lookup'],
+            // "thursd" isn't a key; slice(0,3) = "thu" → 4.
+            ['Thursd', 4, '3-char fallback resolves a long form not in the alias map'],
+            ['weds', 3, 'exact alias keys resolve directly'],
+            ['saturday', 6, 'exact alias keys resolve directly'],
+            ['Payday', undefined, 'unrecognised header'],
+            ['', undefined, 'unrecognised header'],
+        ])) assert.equal(headerToDayIndex(header), want, `${JSON.stringify(header)}: ${why}`);
     });
 });
 
@@ -607,47 +599,28 @@ describe('mapColumnHeadersToDates', () => {
         '2026-04-04', // Sat
     ];
 
-    test('full week maps correctly', () => {
-        const { columnDates, error } = mapColumnHeadersToDates(
-            ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DATES,
-        );
-        assert.equal(error, null);
-        assert.deepEqual(columnDates, DATES);
+    test('a full week, Mon–Sat only, long forms and mixed abbreviations all map', () => {
+        for (const [headers, want, why] of /** @type {[string[], string[], string][]} */ ([
+            [['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DATES, 'full week'],
+            [['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DATES.slice(1), 'Mon–Sat only (no Sunday)'],
+            [['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DATES, 'long-form header names'],
+            [['Sun', 'Mon', 'Tues', 'Weds', 'Thurs', 'Fri', 'Sat'], DATES, 'mixed abbreviations'],
+        ])) {
+            const { columnDates, error } = mapColumnHeadersToDates(headers, DATES);
+            assert.equal(error, null, why);
+            assert.deepEqual(columnDates, want, why);
+        }
     });
-    test('Mon–Sat only (no Sunday)', () => {
-        const { columnDates, error } = mapColumnHeadersToDates(
-            ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DATES,
-        );
-        assert.equal(error, null);
-        assert.deepEqual(columnDates, DATES.slice(1));
-    });
-    test('long-form header names', () => {
-        const { columnDates, error } = mapColumnHeadersToDates(
-            ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], DATES,
-        );
-        assert.equal(error, null);
-        assert.deepEqual(columnDates, DATES);
-    });
-    test('mixed abbreviations', () => {
-        const { columnDates, error } = mapColumnHeadersToDates(
-            ['Sun', 'Mon', 'Tues', 'Weds', 'Thurs', 'Fri', 'Sat'], DATES,
-        );
-        assert.equal(error, null);
-        assert.deepEqual(columnDates, DATES);
-    });
-    test('unrecognised header returns error', () => {
-        const { columnDates, error } = mapColumnHeadersToDates(['Sun', 'Xyz'], DATES);
-        assert.notEqual(error, null);
-        assert.equal(columnDates, null);
-        assert.match(error, /unrecognised/i);
-    });
-    test('duplicate headers return error', () => {
-        const { columnDates, error } = mapColumnHeadersToDates(
-            ['Mon', 'Mon', 'Wed', 'Thu', 'Fri', 'Sat'], DATES,
-        );
-        assert.notEqual(error, null);
-        assert.equal(columnDates, null);
-        assert.match(error, /duplicate/i);
+    test('an unrecognised or a duplicate header returns an error, and no dates', () => {
+        for (const [headers, said] of /** @type {[string[], RegExp][]} */ ([
+            [['Sun', 'Xyz'], /unrecognised/i],
+            [['Mon', 'Mon', 'Wed', 'Thu', 'Fri', 'Sat'], /duplicate/i],
+        ])) {
+            const { columnDates, error } = mapColumnHeadersToDates(headers, DATES);
+            assert.notEqual(error, null, String(said));
+            assert.equal(columnDates, null, String(said));
+            assert.match(error, said);
+        }
     });
 });
 
@@ -885,13 +858,9 @@ describe('applySundayScanCorrections', () => {
         assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': 'blank' }, true, DATES), ['G. Miller']);
         assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
     });
-    test('Case A: sundayScan=RD also triggers it', () => {
-        const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
-        assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': 'RD' }, true, DATES), ['G. Miller']);
-    });
-    test('Case A: sundayScan=OFF — the rest code the CES and bilingual sheets print — triggers it too', () => {
-        // Left out of the rest codes until v25.06, so a slid CES or bilingual week was taken at face value here.
-        for (const off of ['OFF', 'Off']) {
+    test('Case A: sundayScan=RD, and OFF — the rest code the CES and bilingual sheets print — trigger it too', () => {
+        // Without OFF among the rest codes, a slid CES or bilingual week is taken at face value here.
+        for (const off of ['RD', 'OFF', 'Off']) {
             const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
             assert.deepEqual(applySundayScanCorrections(entries, { 'G. Miller': off }, true, DATES), ['G. Miller'], off);
         }
@@ -901,20 +870,16 @@ describe('applySundayScanCorrections', () => {
         applySundayScanCorrections(entries, { 'G. Miller': 'RDW 06:00-14:00' }, true, DATES);
         assert.equal(entries[0].shifts[SUN_DATE], 'RDW|06:00-14:00');
     });
-    test('no change when sundayScan and parsed agree (plain time)', () => {
-        const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
-        applySundayScanCorrections(entries, { 'G. Miller': '06:00-14:00' }, true, DATES);
-        assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
-    });
-    test('no change when no Sunday column', () => {
-        const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
-        applySundayScanCorrections(entries, { 'G. Miller': 'blank' }, false, DATES);
-        assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
-    });
-    test('no change when member not in sundayScan', () => {
-        const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
-        applySundayScanCorrections(entries, { 'L. Spexample': 'blank' }, true, DATES);
-        assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00');
+    test('no change when the scan and parsed agree, with no Sunday column, or for a member not in sundayScan', () => {
+        for (const [scan, hasSunday, why] of /** @type {[any, boolean, string][]} */ ([
+            [{ 'G. Miller': '06:00-14:00' }, true, 'sundayScan and parsed agree (plain time)'],
+            [{ 'G. Miller': 'blank' }, false, 'no Sunday column'],
+            [{ 'L. Spexample': 'blank' }, true, 'member not in sundayScan'],
+        ])) {
+            const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
+            applySundayScanCorrections(entries, scan, hasSunday, DATES);
+            assert.equal(entries[0].shifts[SUN_DATE], '06:00-14:00', why);
+        }
     });
     test('null sundayScan is handled gracefully', () => {
         const entries = [{ memberName: 'G. Miller', shifts: { [SUN_DATE]: '06:00-14:00' } }];
@@ -1484,22 +1449,13 @@ describe('parseStrictIsoDate', () => {
         assert.equal(d.getUTCDate(), 11);
         assert.equal(d.getUTCHours(), 12);
     });
-    test('rejects bad format', () => {
-        for (const bad of ['2026/04/11', '11-04-2026', '2026-4-11', 'x', '', '2026-04-11T00:00'])
-            assert.equal(parseStrictIsoDate(bad), null, bad);
-    });
-    test('rejects JS-normalised impossible dates', () => {
-        assert.equal(parseStrictIsoDate('2026-02-30'), null); // would normalise to 2026-03-02
-        assert.equal(parseStrictIsoDate('2025-02-29'), null); // 2025 not a leap year
-        assert.equal(parseStrictIsoDate('2026-13-01'), null);
-        assert.equal(parseStrictIsoDate('2026-00-10'), null);
-    });
-    test('accepts a valid leap day', () => {
-        assert.ok(parseStrictIsoDate('2028-02-29') instanceof Date);
-    });
-    test('non-string input → null', () => {
-        assert.equal(parseStrictIsoDate(null), null);
-        assert.equal(parseStrictIsoDate(20260411), null);
+    test('rejects a bad format, a JS-normalised impossible date and a non-string; accepts a valid leap day', () => {
+        for (const bad of ['2026/04/11', '11-04-2026', '2026-4-11', 'x', '', '2026-04-11T00:00',
+            '2026-02-30',   // would normalise to 2026-03-02
+            '2025-02-29',   // 2025 not a leap year
+            '2026-13-01', '2026-00-10', null, 20260411])
+            assert.equal(parseStrictIsoDate(/** @type {any} */ (bad)), null, String(bad));
+        assert.ok(parseStrictIsoDate('2028-02-29') instanceof Date, 'a valid leap day');
     });
 });
 
@@ -1635,14 +1591,12 @@ describe('resolveRosterAuthConfig', () => {
 
 describe('claimsForTier', () => {
     const sets = (a, m, d) => ({ adminSet: new Set(a), managerSet: new Set(m), designerSet: new Set(d) });
-    test('plain member → { name, member } only', () => {
-        assert.deepEqual(claimsForTier('A. Staff', sets([], [], [])), { name: 'A. Staff', member: 'A. Staff' });
-    });
-    test('admin → { name, member, admin }', () => {
-        assert.deepEqual(claimsForTier('G. Miller', sets(['G. Miller'], [], [])), { name: 'G. Miller', member: 'G. Miller', admin: true });
-    });
-    test('manager → { name, member, manager }', () => {
-        assert.deepEqual(claimsForTier('S. Stewart', sets([], ['S. Stewart'], [])), { name: 'S. Stewart', member: 'S. Stewart', manager: true });
+    test('each tier gets exactly its claims: member, admin, manager', () => {
+        for (const [name, tierSets, want, why] of /** @type {[string, any, object, string][]} */ ([
+            ['A. Staff', sets([], [], []), { name: 'A. Staff', member: 'A. Staff' }, 'plain member → { name, member } only'],
+            ['G. Miller', sets(['G. Miller'], [], []), { name: 'G. Miller', member: 'G. Miller', admin: true }, 'admin → { name, member, admin }'],
+            ['S. Stewart', sets([], ['S. Stewart'], []), { name: 'S. Stewart', member: 'S. Stewart', manager: true }, 'manager → { name, member, manager }'],
+        ])) assert.deepEqual(claimsForTier(name, tierSets), want, why);
     });
     test('admin OUTRANKS manager — a member in both gets admin only, never manager', () => {
         const c = claimsForTier('G. Miller', sets(['G. Miller'], ['G. Miller'], []));
@@ -2392,24 +2346,20 @@ describe('shouldNotifyAdmin', () => {
     const FIVE_MIN = 5 * 60 * 1000;
     const NOW = 1_700_000_000_000;
 
-    test('notifies when nobody else has been notified at all', () => {
-        assert.equal(shouldNotifyAdmin([], NOW, FIVE_MIN), true);
-    });
-
-    test('notifies when every other notification is older than the window', () => {
-        assert.equal(shouldNotifyAdmin([NOW - FIVE_MIN, NOW - 86_400_000], NOW, FIVE_MIN), true);
-    });
-
     // The burst case: the roster is public, so fifty valid names can be filed in seconds. The first
     // rings; the rest ride on it — and because the feature shares one notification tag carrying the
     // queue depth, that first push stays an accurate summary of the whole queue.
-    test('stays silent when another push was accepted inside the window', () => {
-        assert.equal(shouldNotifyAdmin([NOW - 1000], NOW, FIVE_MIN), false);
-        assert.equal(shouldNotifyAdmin([NOW - (FIVE_MIN - 1)], NOW, FIVE_MIN), false);
-    });
-
-    test('one recent notification among many old ones is enough to coalesce', () => {
-        assert.equal(shouldNotifyAdmin([NOW - 86_400_000, NOW - 2000, NOW - 90_000_000], NOW, FIVE_MIN), false);
+    test('notifies unless another push was accepted inside the window', () => {
+        for (const [sent, want, why] of /** @type {[number[], boolean, string][]} */ ([
+            [[], true, 'nobody else has been notified at all'],
+            [[NOW - FIVE_MIN, NOW - 86_400_000], true, 'every other notification is older than the window'],
+            [[NOW - 1000], false, 'another push was accepted inside the window'],
+            [[NOW - (FIVE_MIN - 1)], false, 'another push was accepted just inside the window'],
+            [[NOW - 86_400_000, NOW - 2000, NOW - 90_000_000], false, 'one recent notification among many old ones is enough to coalesce'],
+            // A device clock ahead of the server must not silence the admin indefinitely.
+            [[NOW + 600_000], true, 'a future timestamp never suppresses the notification'],
+            [[NOW - FIVE_MIN], true, 'the window boundary is exclusive — exactly one window old notifies again'],
+        ])) assert.equal(shouldNotifyAdmin(sent, NOW, FIVE_MIN), want, why);
     });
 
     // Fail OPEN throughout: a missed doorbell is worse than a duplicate one, and this must never be
@@ -2425,15 +2375,6 @@ describe('shouldNotifyAdmin', () => {
         for (const bad of [null, undefined, 'nope', {}, 42]) {
             assert.equal(shouldNotifyAdmin(/** @type {any} */ (bad), NOW, FIVE_MIN), true);
         }
-    });
-
-    // A device clock ahead of the server must not silence the admin indefinitely.
-    test('a future timestamp never suppresses the notification', () => {
-        assert.equal(shouldNotifyAdmin([NOW + 600_000], NOW, FIVE_MIN), true);
-    });
-
-    test('the window boundary is exclusive — exactly one window old notifies again', () => {
-        assert.equal(shouldNotifyAdmin([NOW - FIVE_MIN], NOW, FIVE_MIN), true);
     });
 });
 

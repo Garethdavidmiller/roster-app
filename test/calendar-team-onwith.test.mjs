@@ -186,7 +186,7 @@ describe('the card', () => {
         assert.equal(sections(card()).filter(s => /Nobody on at the same time/.test(s.html)).length, 3);
     });
 
-    // THE CARD MUST NOT CONTRADICT ITSELF (review, 30 Nov 2026): "Nobody on at the same time" read immediately above
+    // THE CARD MUST NOT CONTRADICT ITSELF: "Nobody on at the same time" read immediately above
     // "Also working, times not recorded". With even one colleague of the role working at unknown times, the line says
     // only what is known; with every colleague's hours known, it keeps its plain claim.
     test('the line\'s choice: "No confirmed overlap" with any unknown hours, "Nobody on at the same time" with none', () => {
@@ -244,7 +244,7 @@ describe('the card', () => {
 
     test('a month only the card reads that could not be read offers the card\'s own Try again, as an alert', () => {
         // 30 November: the day after is 1 December, outside the week's months, so the grid's Try again
-        // is not on screen. Without its own the card was a dead end (28 Nov 2026).
+        // is not on screen. Without its own the card was a dead end.
         noteKnowledge(['2026-11'], 'error');
         const { html, months } = build(me.name, '2026-11-30');
         assert.match(html, /Couldn’t check who is on/);
@@ -279,7 +279,7 @@ describe('today and later only', () => {
         assert.match(build(me.name, ISO, new Date(2026, 10, 20, 12, 0)).html, /tv-onwith-row/);
     });
 
-    // TO THE SATURDAY ENDING THE WEEK THREE WEEKS ON, AND BOXING DAY (owner, 28 Nov 2026).
+    // TO THE SATURDAY ENDING THE WEEK THREE WEEKS ON, AND BOXING DAY (owner decision).
     test('the last day offered is the Saturday that ends the week three weeks on', () => {
         assert.equal(ONWITH_WEEKS_AHEAD, 3);
         const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -313,7 +313,7 @@ describe('today and later only', () => {
     });
 });
 
-// ── THE PANELS AUDIT (16 Dec 2026) ───────────────────────────────────────────────────────────────────────────────
+// ── THE PANELS AUDIT ───────────────────────────────────────────────────────────────────────────────
 describe('panels audit G13: a colleague not yet started is nobody’s colleague', () => {
     test('colleaguesOf leaves out a member before their start date, and lists them from it', () => {
         const joiner = teamMembers.find(m => !m.hidden && TEAM_GRADES.includes(m.role) && m.startDate instanceof Date);
@@ -327,7 +327,7 @@ describe('panels audit G13: a colleague not yet started is nobody’s colleague'
     });
 });
 
-// Panels audit O1 (owner, 16 Dec 2026): the ? panel's words for the card named three of the four forms the card says,
+// Panels audit O1 (owner decision): the ? panel's words for the card named three of the four forms the card says,
 // left out Boxing Day, and said "overlap yours" of a card that can be a colleague's ("Who’s on with Q. Example").
 describe('panels audit O1: the Team View tips say what the card says', async () => {
     const { CARD_TIPS } = await import('../calendar-tips.js');

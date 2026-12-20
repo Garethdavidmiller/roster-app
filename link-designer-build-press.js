@@ -15,7 +15,7 @@
  * 3. **The line names the construction.** Settled weeks keep a line inside one wave of start times; the fallback walks
  *    it across the day. A designer not told which cannot account for it.
  * 4. **A target the build missed is said** (the run cap): a box naming a target the design silently misses is a phantom
- *    guarantee this generator once shipped.
+ *    guarantee.
  * 5. **Pressing again EXPLORES, and the numbering means the same design on every device.** Same inputs: the next
  *    attempt (the reorder is seeded on it, never the clock). Any change: attempt 0. An order already seen is said to be
  *    that design again — never renumbered — and the best so far on the ticked objectives is tracked, with how to get it
@@ -148,7 +148,7 @@ export function builtStatusLine(built, ord, { attempt, maxRunOn, maxRunTarget, e
     const b = ord.before, a = ord.after;
     const moved = ord.changed
         ? ` — same shift type in a row ${b.longestBlock} → ${a.longestBlock} weeks, shifts in a row ${b.longestRun} → ${a.longestRun}, `
-          // In hours and minutes, as the FF18 row states the same move (whole-app review, 24 Nov 2026).
+          // In hours and minutes, as the FF18 row states the same move.
           + `average week-to-week move ${hmFromHours(b.gentleMean / 60)} → ${hmFromHours(a.gentleMean / 60)}, full weekends off ${b.weekends} → ${a.weekends}, `
           + `long weekends ${b.longWeekends} → ${a.longWeekends}.`
         : '. Review and save when ready.';

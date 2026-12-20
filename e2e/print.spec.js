@@ -533,18 +533,10 @@ test('printing with a lightbox open prints the whole page, and not the lightbox 
     await seedSession(page, 'G. Miller');
     for (const [url, ready, open, panel] of /** @type {Array<[string, string, string, string]>} */ ([
         ['/paycalc.html', '.ty-tab.active', '.btn-card-tips[data-card]', '#tipsLightbox'],
-        ['/trains.html', '.btn-card-tips', '.btn-card-tips', '#tipsLightbox'],
     ])) {
         await page.goto(url);
         await page.locator(ready).first().waitFor();
         await page.evaluate(() => document.fonts.ready);
-        // On A4 (v28.97) Trains' page fits one sheet, and a lock that cut the print to one sheet would
-        // then pass unseen. A tall block in the page's own column gives it a second sheet to lose.
-        if (url === '/trains.html') await page.evaluate(() => {
-            const tall = document.createElement('div');
-            tall.style.height = '1400px';
-            document.getElementById('trainsMain')?.append(tall);
-        });
         const closed = sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
         expect(closed, `premise: ${url} prints on more than one sheet`).toBeGreaterThan(1);
         await page.evaluate(() => window.scrollTo(0, 600));
@@ -640,7 +632,7 @@ async function expectCardAlone(page) {
 
 // Pay is the set-password test above: it signs in through its own chain and does not lay a sheet over a lost session.
 for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
-    ['/trains.html', '.btn-card-tips'], ['/newlink.html', 'main h2'], ['/link-designer.html', '#linksGridCard'],
+    ['/newlink.html', 'main h2'], ['/link-designer.html', '#linksGridCard'],
 ])) {
     test(`a session lost on ${url} prints the sign-in card alone, its page in no part of the PDF @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
@@ -887,25 +879,13 @@ test('New link: the best figure prints in the green pill its key promises @print
     expect(look.best.colour, 'and unlike a figure that is not the best').not.toBe(look.plain.colour);
 });
 
-// A ROUTE'S TAGS ARE THE SCREEN'S, NEVER THE PAPER'S (2.4). Satin draws them on screen only; the rules that hid them for
-// today's design went with Trains' move and had been keeping them off paper too, so the sheet printed "Birmingham line"
-// as loose words beside each change until trains.css's print block said so itself.
-test('trains: a route\'s tags show on screen and stay off paper @print', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));   // before the new timetable: "What's changing" lists them
-    await seedSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    const tags = page.locator('.tr-route-tags');
-    await expect(tags.first()).toBeVisible();
-    const printed = await inPrint(page, () => [...document.querySelectorAll('.tr-route-tags, .tr-pick-lines')].filter(e => e.checkVisibility()).length);
-    expect(printed, 'no route tag or line dot prints').toBe(0);
-});
-
 // ── THE PAGE'S NAME IS ON THE SHEET (whole-app review, 10 Nov 2026) ─────────────────────────────
 // The header's title and badge were white, for the navy canvas, and print gives the page a white body: on Trains and New
 // CEA Link both printed white on white, so the sheet was headed by a lone logo. Since their moves to Satin only (2.3, 2.4)
 // the header does not print, and Satin's paper masthead names the page in navy on white instead (satin-common.js →
-// startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these.
-for (const [pg, ready, name] of [['newlink', '.nl-name-title', 'New CEA Link'], ['trains', '#trControls', 'Trains']]) {
+// startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these. (Trains
+// was the second case until its page was retired, 20 Dec 2026.)
+for (const [pg, ready, name] of [['newlink', '.nl-name-title', 'New CEA Link']]) {
     test(`${pg}: Satin's paper masthead names the page, not white on white @print`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto(`/${pg}.html`);
@@ -1222,33 +1202,6 @@ test('a FIP search prints its cards and the key rules, not the book @print', asy
         'with no search the general chapters print').toBeGreaterThan(0);
 });
 
-// ── TRAINS: AN IN-CARD CHOICE PRINTS AS THE ONE CHOSEN (Trains review, 22 Nov 2026) ─────────────────
-// "Now / From 13 Dec" over the grid, "Going there / Coming back" on a station: the chosen tab's words are white
-// for a raspberry fill that paper drops, so the sheet showed the CHOSEN one faint and the other in full navy —
-// read the wrong way round. Printed, only the chosen one is drawn, in the body's dark ink.
-test('trains: an in-card choice prints as the one chosen, in dark ink @print', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-    await seedSession(page, 'A. Person');
-    await page.goto('/trains.html');
-    await page.locator('[data-view="grid"]').click();
-    await page.locator('[data-grid="dec"]').click();
-    const read = () => inPrint(page, () => {
-        const shown = [...document.querySelectorAll('#trGridMode .tr-tab')].filter(t => t.getBoundingClientRect().height > 0);
-        const probe = document.body.appendChild(document.createElement('div'));
-        probe.style.color = 'var(--text-dark)';
-        const ink = getComputedStyle(probe).color;
-        probe.remove();
-        return { shown: shown.map(t => /** @type {HTMLElement} */ (t).dataset.grid), ink,
-                 colour: shown[0] && getComputedStyle(shown[0]).color, fill: shown[0] && getComputedStyle(shown[0]).backgroundColor };
-    });
-    const dec = await read();
-    expect(dec.shown, 'only the chosen timetable prints').toEqual(['dec']);
-    expect(dec.colour, 'its words print in the body\'s ink, not white for a fill paper drops').toBe(dec.ink);
-    expect(dec.fill, 'and it carries no fill of its own').toBe('rgba(0, 0, 0, 0)');
-    await page.locator('[data-grid="now"]').click();
-    expect((await read()).shown, 'the other choice prints in its place').toEqual(['now']);
-});
-
 // ══ SATIN ON PAPER (owner, 11 Dec 2026: the print prototype approved — SATIN_DESIGN_LANGUAGE.md §6.12) ════════════════
 // Every page is Satin only since the Calendar's move (SATIN_ONLY_PLAN.md 2.11), so nothing here switches Satin on. What is
 // held: every Satin printout opens with the ONE masthead and its page's own printed header steps aside for it; the sheets
@@ -1354,26 +1307,6 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
         .toEqual({ takeHomeFirst: true, earningsBeforeTotal: true, takeHomeLast: true, minusKept: true });
     await page.evaluate(() => document.fonts.ready);
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'two sheets (today\'s printed four)').toBe(2);
-});
-
-test('satin paper: Trains prints no "Show more" and no empty Find box, under the masthead @print', async ({ page }) => {
-    // A WEEKDAY, PINNED (12 Dec 2026): on a Saturday the day's changes all fit, so there is no "Show N more" to
-    // print — and `.tr-more` first then found the hidden "Change station", which failed on every Saturday.
-    await page.clock.setFixedTime(new Date('2026-10-07T09:00:00Z'));   // a Wednesday, as trains.spec.js uses
-    await seedSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await expect(page.locator('#trHeadsMore')).toBeVisible();
-    const mast = await readMast(page);
-    expect({ shown: mast.shown, tool: mast.tool, title: mast.title, printed: mast.printed }).toEqual({ shown: true, tool: 'Trains', title: 'Trains', printed: true });
-    const paper = await inPrint(page, () => ({
-        more: getComputedStyle(/** @type {Element} */ (document.getElementById('trHeadsMore'))).display,
-        find: getComputedStyle(/** @type {Element} */ (document.getElementById('trLookupCard'))).display,
-        stations: getComputedStyle(/** @type {Element} */ (document.getElementById('trStationsCard'))).display,
-    }));
-    expect(paper.more, '"Show 4 more" is a press').toBe('none');
-    expect(paper.find, 'an unasked Find box is a blank form field on paper').toBe('none');
-    expect(paper.stations, 'the Stations card prints whatever its search box holds').not.toBe('none');
 });
 
 // THE STAFF GUIDE IS TWO SHEETS: ONE STAFF, ONE ADMIN (polish round 2). It is two pages by design and printed as FOUR,
@@ -1501,9 +1434,9 @@ for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today b
     });
 }
 
-// A4 everywhere a page prints (the same review): Trains and the three pages that print a note stated no paper size, so
-// the browser chose — Letter, on the reviewer's. Every other printout already states A4.
-for (const file of ['trains.html', 'admin.html', 'settings.html', 'operations.html']) {
+// A4 everywhere a page prints (the same review): Trains (retired since) and the three pages that print a note stated no
+// paper size, so the browser chose — Letter, on the reviewer's. Every other printout already states A4.
+for (const file of ['admin.html', 'settings.html', 'operations.html']) {
     test(`${file} prints on A4 @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
         await page.setViewportSize({ width: 1280, height: 900 });

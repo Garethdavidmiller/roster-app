@@ -38,37 +38,33 @@ const d = (year, month, day) => new Date(year, month - 1, day, 12, 0, 0);
 // Bank holidays
 // ---------------------------------------------------------------------------
 
-test('getBankHolidays: New Year\'s Day 2026 is 1 Jan (weekday — no substitute)', () => {
-    // 1 Jan 2026 is a Thursday.
-    const bhs = getBankHolidays(2026);
-    const newYear = bhs.find(h => h.getMonth() === 0);
-    assert.ok(newYear, 'New Year\'s Day not found');
-    assert.equal(newYear.getDate(), 1);
-});
-
-test('getBankHolidays: Good Friday 2026 is 3 Apr', () => {
-    // Easter Sunday 2026 = 5 Apr → Good Friday = 3 Apr.
-    const bhs = getBankHolidays(2026);
-    const gf = bhs.find(h => h.getMonth() === 3 && h.getDate() === 3);
-    assert.ok(gf, 'Good Friday 3 Apr 2026 not found in bank holidays');
-});
-
-test('getBankHolidays: Easter Monday 2026 is 6 Apr', () => {
-    const bhs = getBankHolidays(2026);
-    const em = bhs.find(h => h.getMonth() === 3 && h.getDate() === 6);
-    assert.ok(em, 'Easter Monday 6 Apr 2026 not found in bank holidays');
-});
-
+// Every 2026 date (New Year 1 Jan, Good Friday 3 Apr, Easter Monday 6 Apr …) is pinned by the full
+// England & Wales table below.
 test('getBankHolidays: returns empty array for year below MIN_YEAR', () => {
     assert.deepEqual(getBankHolidays(2023), []);
 });
 
-test('isBankHoliday: 3 Apr 2026 (Good Friday) is a bank holiday', () => {
-    assert.ok(isBankHoliday(d(2026, 4, 3)));
-});
-
-test('isBankHoliday: 4 Apr 2026 (Saturday before Easter) is not a bank holiday', () => {
-    assert.equal(isBankHoliday(d(2026, 4, 4)), false);
+// The one-day predicates: each row is [predicate, date, expected, label].
+test('the day predicates — bank holiday, Christmas, Easter, payday, cut-off, Christmas rest day', () => {
+    for (const [fn, date, want, label] of /** @type {[(d: Date) => boolean, Date, boolean, string][]} */ ([
+        [isBankHoliday, d(2026, 4, 3), true, 'isBankHoliday: 3 Apr 2026 (Good Friday)'],
+        [isBankHoliday, d(2026, 4, 4), false, 'isBankHoliday: 4 Apr 2026 (Saturday before Easter)'],
+        [isChristmasDay, d(2026, 12, 25), true, 'isChristmasDay: 25 Dec'],
+        [isChristmasDay, d(2026, 12, 26), false, 'isChristmasDay: 26 Dec'],
+        [isEasterSunday, d(2026, 4, 5), true, 'isEasterSunday: 5 Apr 2026'],
+        [isEasterSunday, d(2026, 4, 6), false, 'isEasterSunday: 6 Apr 2026 (Easter Monday)'],
+        // CONFIG.FIRST_PAYDAY = 13 Feb 2026, a Friday; its cut-off is 6 days back, Saturday 7 Feb.
+        [isPayday, d(2026, 2, 13), true, 'isPayday: 13 Feb 2026 (known reference date)'],
+        [isPayday, d(2026, 2, 14), false, 'isPayday: 14 Feb 2026'],
+        [isCutoffDate, d(2026, 2, 7), true, 'isCutoffDate: 7 Feb 2026 (the Saturday before the 13 Feb payday)'],
+        [isCutoffDate, d(2026, 2, 8), false, 'isCutoffDate: 8 Feb 2026'],
+        [isChristmasRD, d(2026, 12, 25), true, 'isChristmasRD: 25 Dec is always a rest day'],
+        [isChristmasRD, d(2026, 12, 26), true, 'isChristmasRD: 26 Dec (can be overridden to RDW via Firestore)'],
+        [isChristmasRD, d(2026, 12, 24), false, 'isChristmasRD: 24 Dec'],
+    ])) {
+        if (want) assert.ok(fn(date), label);
+        else assert.equal(fn(date), false, label);
+    }
 });
 
 // ── EVERY YEAR THE APP SHOWS, NOT ONLY 2026 (whole-app review, 10 Nov 2026) ───────────────────────
@@ -106,46 +102,8 @@ test('getBankHolidays: nothing past MAX_YEAR, where no year has been checked', (
 });
 
 // ---------------------------------------------------------------------------
-// Christmas and Easter
-// ---------------------------------------------------------------------------
-
-test('isChristmasDay: 25 Dec returns true', () => {
-    assert.ok(isChristmasDay(d(2026, 12, 25)));
-});
-
-test('isChristmasDay: 26 Dec returns false', () => {
-    assert.equal(isChristmasDay(d(2026, 12, 26)), false);
-});
-
-test('isEasterSunday: 5 Apr 2026 is Easter Sunday', () => {
-    assert.ok(isEasterSunday(d(2026, 4, 5)));
-});
-
-test('isEasterSunday: 6 Apr 2026 (Easter Monday) is not Easter Sunday', () => {
-    assert.equal(isEasterSunday(d(2026, 4, 6)), false);
-});
-
-// ---------------------------------------------------------------------------
 // Paydays and cutoffs
 // ---------------------------------------------------------------------------
-
-test('getPaydaysAndCutoffs: 13 Feb 2026 is a payday (known reference date)', () => {
-    // CONFIG.FIRST_PAYDAY = 13 Feb 2026.
-    assert.ok(isPayday(d(2026, 2, 13)));
-});
-
-test('getPaydaysAndCutoffs: 14 Feb 2026 is not a payday', () => {
-    assert.equal(isPayday(d(2026, 2, 14)), false);
-});
-
-test('getPaydaysAndCutoffs: cutoff for 13 Feb 2026 payday is 7 Feb (previous Saturday)', () => {
-    // 13 Feb is Friday → 6 days back = 7 Feb (Saturday).
-    assert.ok(isCutoffDate(d(2026, 2, 7)));
-});
-
-test('getPaydaysAndCutoffs: 8 Feb 2026 is not a cutoff date', () => {
-    assert.equal(isCutoffDate(d(2026, 2, 8)), false);
-});
 
 // THE YEAR SPLIT (review, 16 Nov 2026). Every navigable year's paydays and cut-offs fall in that year,
 // which is what isCutoffDate and paydayForCutoff assume. The first that does not is beyond MAX_YEAR:
@@ -279,12 +237,15 @@ test('getALEntitlement: an unresolved member is refused, not defaulted', () => {
 const _proj = (existing, newDates, entitlement, name = 'A. Example', year = '2026') =>
     projectAnnualLeaveOverage({ name, year, existingALDates: new Set(existing), newALDates: newDates, entitlement });
 
-test('projectAnnualLeaveOverage: within entitlement → null', () => {
-    assert.equal(_proj(['2026-01-05', '2026-01-06'], ['2026-02-10'], 32), null);
-});
-
-test('projectAnnualLeaveOverage: exactly at the cap → null (not over)', () => {
-    assert.equal(_proj([], ['2026-02-10', '2026-02-11'], 2), null);
+test('projectAnnualLeaveOverage: not over the cap → null', () => {
+    for (const [existing, added, cap, label] of /** @type {[string[], string[], number, string][]} */ ([
+        [['2026-01-05', '2026-01-06'], ['2026-02-10'], 32, 'within entitlement'],
+        [[], ['2026-02-10', '2026-02-11'], 2, 'exactly at the cap (not over)'],
+        // Re-booking a day already marked AL must not consume a second entitlement day:
+        // existing 2 + new (only 04-03 is genuinely new) 1 = 3, within a 3-day cap.
+        [['2026-04-01', '2026-04-02'], ['2026-04-02', '2026-04-03'], 3, 'a new date already in existing is NOT double-counted'],
+        [['2026-05-01', '2026-05-02'], ['2026-05-01', '2026-05-02'], 2, 'full overlap adds nothing'],
+    ])) assert.equal(_proj(existing, added, cap), null, label);
 });
 
 test('projectAnnualLeaveOverage: one over the cap → over:1 with the confirm strings', () => {
@@ -299,17 +260,6 @@ test('projectAnnualLeaveOverage: pluralises "days" when 2+ over', () => {
     const r = _proj([], ['2026-03-01', '2026-03-02', '2026-03-03'], 1);
     assert.equal(r.over, 2);
     assert.match(r.headline, /will be 2 days over/);
-});
-
-test('projectAnnualLeaveOverage: a new date already in existing is NOT double-counted', () => {
-    // Re-booking a day already marked AL must not consume a second entitlement day.
-    const r = _proj(['2026-04-01', '2026-04-02'], ['2026-04-02', '2026-04-03'], 3);
-    // existing 2 + new (only 04-03 is genuinely new) 1 = 3 → within a 3-day cap → null.
-    assert.equal(r, null);
-});
-
-test('projectAnnualLeaveOverage: full overlap adds nothing (all new dates already existing)', () => {
-    assert.equal(_proj(['2026-05-01', '2026-05-02'], ['2026-05-01', '2026-05-02'], 2), null);
 });
 
 // ---------------------------------------------------------------------------
@@ -439,39 +389,14 @@ describe('a pattern in force is never edited in place', () => {
 
 
 // ---------------------------------------------------------------------------
-// isChristmasRD
-// ---------------------------------------------------------------------------
-
-test('isChristmasRD: 25 Dec is always a rest day', () => {
-    assert.ok(isChristmasRD(d(2026, 12, 25)));
-});
-
-test('isChristmasRD: 26 Dec is a rest day (can be overridden to RDW via Firestore)', () => {
-    assert.ok(isChristmasRD(d(2026, 12, 26)));
-});
-
-test('isChristmasRD: 24 Dec is not a Christmas rest day', () => {
-    assert.equal(isChristmasRD(d(2026, 12, 24)), false);
-});
-
-// ---------------------------------------------------------------------------
 // Shift classification — isEarlyShift, isNightShift, getShiftClass
 // ---------------------------------------------------------------------------
 
-test('isEarlyShift: 04:00-12:00 is an early shift', () => {
-    assert.ok(isEarlyShift('04:00-12:00'));
-});
-
-test('isEarlyShift: 11:00-19:00 is not an early shift (starts at threshold)', () => {
-    assert.equal(isEarlyShift('11:00-19:00'), false);
-});
-
-test('isNightShift: 21:00-05:00 is a night shift', () => {
-    assert.ok(isNightShift('21:00-05:00'));
-});
-
-test('isNightShift: 14:00-22:00 is not a night shift', () => {
-    assert.equal(isNightShift('14:00-22:00'), false);
+test('isEarlyShift / isNightShift: each side of the threshold', () => {
+    assert.ok(isEarlyShift('04:00-12:00'), '04:00-12:00 is an early shift');
+    assert.equal(isEarlyShift('11:00-19:00'), false, '11:00-19:00 is not an early shift (starts at threshold)');
+    assert.ok(isNightShift('21:00-05:00'), '21:00-05:00 is a night shift');
+    assert.equal(isNightShift('14:00-22:00'), false, '14:00-22:00 is not a night shift');
 });
 
 test('getShiftClass: an early, night and late shift each return their class', () => {
@@ -678,16 +603,10 @@ test('getShiftKind: each boundary of the early, late and night bands', () => {
     ]) assert.equal(getShiftKind(shift), kind, title);
 });
 
-test('getShiftKind: permanentShift early wins over a late time', () => {
-    assert.equal(getShiftKind('14:30-22:30', { permanentShift: 'early' }), 'early');
-});
-
-test('getShiftKind: permanentShift late wins over an early time', () => {
-    assert.equal(getShiftKind('06:00-14:00', { permanentShift: 'late' }), 'late');
-});
-
-test('getShiftKind: member without permanentShift falls back to time-based', () => {
-    assert.equal(getShiftKind('06:00-14:00', { name: 'X' }), 'early');
+test('getShiftKind: permanentShift wins over the time; without it, the time decides', () => {
+    assert.equal(getShiftKind('14:30-22:30', { permanentShift: 'early' }), 'early', 'permanentShift early wins over a late time');
+    assert.equal(getShiftKind('06:00-14:00', { permanentShift: 'late' }), 'late', 'permanentShift late wins over an early time');
+    assert.equal(getShiftKind('06:00-14:00', { name: 'X' }), 'early', 'member without permanentShift falls back to time-based');
 });
 
 // ---------------------------------------------------------------------------
@@ -787,24 +706,15 @@ test('resolveMemberRoster: returns member unchanged when no rosterChanges', () =
     assert.strictEqual(resolveMemberRoster(member, d(2026, 7, 1)), member);
 });
 
-test('resolveMemberRoster: keeps base fields before the first change date', () => {
+test('resolveMemberRoster: one change — base fields before it, the change from its from date (inclusive)', () => {
     const member = {
         name: 'X', rosterType: 'fixed', currentWeek: 1,
         rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 4 }],
     };
-    const eff = resolveMemberRoster(member, d(2026, 6, 30)); // 30 Jun — before 1 Jul
-    assert.equal(eff.rosterType, 'fixed');
-    assert.equal(eff.currentWeek, 1);
-});
-
-test('resolveMemberRoster: applies the change on the from date (inclusive)', () => {
-    const member = {
-        name: 'X', rosterType: 'fixed', currentWeek: 1,
-        rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 4 }],
-    };
-    const eff = resolveMemberRoster(member, d(2026, 7, 1)); // 1 Jul — on the boundary
-    assert.equal(eff.rosterType, 'ces');
-    assert.equal(eff.currentWeek, 4);
+    const before = resolveMemberRoster(member, d(2026, 6, 30)); // 30 Jun — before 1 Jul
+    assert.deepEqual([before.rosterType, before.currentWeek], ['fixed', 1]);
+    const on = resolveMemberRoster(member, d(2026, 7, 1)); // 1 Jul — on the boundary
+    assert.deepEqual([on.rosterType, on.currentWeek], ['ces', 4]);
 });
 
 // ── TWO OR MORE CHANGES: WHICH ONE WINS ───────────────────────────────────────────────────────
@@ -815,42 +725,26 @@ test('resolveMemberRoster: applies the change on the from date (inclusive)', () 
 // existed, because when they were written no member carried two entries; the live roster cannot be
 // relied on to (two members do today), so the rule is pinned on fixtures.
 
-test('resolveMemberRoster: with TWO changes past, the LATER one wins', () => {
-    const member = {
-        name: 'X', rosterType: 'main', currentWeek: 3,
-        rosterChanges: [
-            { from: new Date(2026, 5, 1), rosterType: 'fixed', currentWeek: 2 },  // 1 Jun
-            { from: new Date(2026, 6, 1), rosterType: 'ces',   currentWeek: 4 },  // 1 Jul
-        ],
-    };
-    const eff = resolveMemberRoster(member, d(2026, 9, 15)); // well after both
-    assert.equal(eff.rosterType, 'ces');
-    assert.equal(eff.currentWeek, 4);
+/** Two changes: fixed week 2 from 1 Jun, then CES week 4 from 1 Jul. */
+const twoChanges = () => ({
+    name: 'X', rosterType: 'main', currentWeek: 3,
+    rosterChanges: [
+        { from: new Date(2026, 5, 1), rosterType: 'fixed', currentWeek: 2 },  // 1 Jun
+        { from: new Date(2026, 6, 1), rosterType: 'ces',   currentWeek: 4 },  // 1 Jul
+    ],
 });
 
-test('resolveMemberRoster: between two changes, only the FIRST applies', () => {
-    const member = {
-        name: 'X', rosterType: 'main', currentWeek: 3,
-        rosterChanges: [
-            { from: new Date(2026, 5, 1), rosterType: 'fixed', currentWeek: 2 },
-            { from: new Date(2026, 6, 1), rosterType: 'ces',   currentWeek: 4 },
-        ],
-    };
-    const eff = resolveMemberRoster(member, d(2026, 6, 30)); // 30 Jun — after the first, before the second
-    assert.equal(eff.rosterType, 'fixed');
-    assert.equal(eff.currentWeek, 2);
+test('resolveMemberRoster: with TWO changes past, the LATER one wins; between them, only the FIRST applies', () => {
+    const after = resolveMemberRoster(twoChanges(), d(2026, 9, 15)); // well after both
+    assert.deepEqual([after.rosterType, after.currentWeek], ['ces', 4]);
+    const between = resolveMemberRoster(twoChanges(), d(2026, 6, 30)); // 30 Jun — after the first, before the second
+    assert.deepEqual([between.rosterType, between.currentWeek], ['fixed', 2]);
 });
 
 test('resolveMemberRoster: the SECOND change is inclusive on its own from date', () => {
     // The boundary the first-change test already pins, asserted where it can be got wrong a
     // second way: on 1 Jul the later entry must take over, not merely become eligible.
-    const member = {
-        name: 'X', rosterType: 'main', currentWeek: 3,
-        rosterChanges: [
-            { from: new Date(2026, 5, 1), rosterType: 'fixed', currentWeek: 2 },
-            { from: new Date(2026, 6, 1), rosterType: 'ces',   currentWeek: 4 },
-        ],
-    };
+    const member = twoChanges();
     assert.equal(resolveMemberRoster(member, d(2026, 7, 1)).rosterType, 'ces');
     // A midnight date object, not the noon one `d` builds — `from` is compared at midnight.
     assert.equal(resolveMemberRoster(member, new Date(2026, 6, 1)).rosterType, 'ces');
@@ -910,31 +804,25 @@ test('getBaseShift follows the LATER of two changes, not the first', () => {
 // (no bespoke fixed induction line — corrected June 2026)
 // ---------------------------------------------------------------------------
 
-test('B. Khalil: RD before his 9 Jun 2026 start date', () => {
-    const k = teamMembers.find(m => m.name === 'B. Khalil');
-    assert.ok(k, 'B. Khalil not found in teamMembers');
-    assert.equal(getBaseShift(k, d(2026, 6, 8)), 'RD'); // 8 Jun — day before start
-});
-
 // His line is the one that was vacant when he arrived (anchor 4). These read 05:40-14:30 on 10 Jun and
 // 05:40-15:00 on 13 Jun until 10 Nov 2026 — G. Rotaru's turns, from the anchor his row wrongly shared
 // (roster-member-data.js). That week his own line is CES week 10; the early turns come a week later.
-test('B. Khalil: on the CES rotation (not a fixed line) from June', () => {
+test('B. Khalil: pre-start RD, then the CES rotation (not a fixed line) from 9 Jun and across 1 Jul', () => {
     const k = teamMembers.find(m => m.name === 'B. Khalil');
+    assert.ok(k, 'B. Khalil not found in teamMembers');
+    assert.equal(getBaseShift(k, d(2026, 6, 8)), 'RD'); // 8 Jun — day before start
+    assert.equal(resolveMemberRoster(k, new Date(2026, 5, 9)).rosterType, 'ces');   // on start
     assert.equal(getRosterForMember(k, d(2026, 6, 10)).type, 'ces'); // June already the CES roster
     assert.equal(getBaseShift(k, d(2026, 6, 10)), 'SPARE');          // Wed 10 Jun — CES week 10
     assert.equal(getBaseShift(k, d(2026, 6, 17)), '05:40-14:30');    // Wed 17 Jun — CES week-1 early shift
-});
-
-test('B. Khalil: works CES early shifts incl. some Saturdays (not a fixed 12:00-19:00 line)', () => {
-    const k = teamMembers.find(m => m.name === 'B. Khalil');
+    // Works CES early shifts incl. some Saturdays (not a fixed 12:00-19:00 line).
     assert.equal(getBaseShift(k, d(2026, 6, 20)), '05:40-15:00'); // Sat 20 Jun — CES week-1 works the Saturday
-});
-
-test('B. Khalil: stays on the CES roster across the 1 July boundary', () => {
-    const k = teamMembers.find(m => m.name === 'B. Khalil');
+    // Stays on the CES roster across the 1 July boundary.
     assert.equal(getRosterForMember(k, d(2026, 6, 30)).type, 'ces');
     assert.equal(getRosterForMember(k, d(2026, 7, 1)).type, 'ces');
+    const jul = resolveMemberRoster(k, new Date(2026, 6, 1));
+    assert.equal(jul.rosterType,  'ces');
+    assert.equal(jul.currentWeek, 4, 'the anchor of the line that was vacant — 5 is G. Rotaru\'s');
 });
 
 // ---------------------------------------------------------------------------
@@ -974,15 +862,10 @@ test('getBaseShift: startDate suppression — returns RD before member joins', (
     assert.equal(getBaseShift(member, d(2026, 4, 20)), roster, 'the join day is not suppressed');
 });
 
-// Regression: v13.97 — getBaseShift previously accessed member.startDate without
-// a null guard; a null/undefined member would throw TypeError. Sibling helpers
+// getBaseShift must guard a missing member before it reads member.startDate, or it throws a TypeError. Sibling helpers
 // (getWeekNumberForDate, getRosterForMember, getALEntitlement) all guard !member.
-test('getBaseShift: null member returns RD without throwing', () => {
-    assert.equal(getBaseShift(null, d(2026, 3, 16)), 'RD');
-});
-
-test('getBaseShift: undefined member returns RD without throwing', () => {
-    assert.equal(getBaseShift(undefined, d(2026, 3, 16)), 'RD');
+test('getBaseShift: a null or undefined member returns RD without throwing', () => {
+    for (const member of [null, undefined]) assert.equal(getBaseShift(member, d(2026, 3, 16)), 'RD', String(member));
 });
 
 test('getBaseShift: Christmas Day (Dec 25) always returns RD regardless of roster', () => {
@@ -1200,12 +1083,9 @@ for (const list of /** @type {const} */ (['ADMIN_NAMES', 'LINKS_DESIGNERS'])) {
 // avatarInitials
 // ---------------------------------------------------------------------------
 
-test('avatarInitials: null returns "?"', () => {
-    assert.equal(avatarInitials(null), '?');
-});
-
-test('avatarInitials: empty, two-word, one-word and hyphenated names', () => {
+test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () => {
     for (const [name, initials, title] of [
+        [null, '?', 'null returns "?"'],
         ['', '?', 'empty string returns "?"'],
         ['G. Miller', 'GM', '"G. Miller" → "GM"'],
         ['C. Example', 'CE', '"C. Example" → "CE"'],
@@ -1224,18 +1104,11 @@ test('avatarInitials: result is always uppercase', () => {
 // avatarHue
 // ---------------------------------------------------------------------------
 
-test('avatarHue: returns a CSS oklch() string', () => {
-    const colour = avatarHue('G. Miller');
-    assert.match(colour, /^oklch\(52% 0\.12 \d+(\.\d+)?deg\)$/);
-});
-
-test('avatarHue: same name always produces the same colour', () => {
-    assert.equal(avatarHue('G. Miller'), avatarHue('G. Miller'));
-});
-
-test('avatarHue: different names produce different hues (probabilistic)', () => {
+test('avatarHue: a CSS oklch() string, stable for a name and varying between names', () => {
+    assert.match(avatarHue('G. Miller'), /^oklch\(52% 0\.12 \d+(\.\d+)?deg\)$/);
+    assert.equal(avatarHue('G. Miller'), avatarHue('G. Miller'), 'same name always produces the same colour');
     // Not exhaustive — just a basic sanity check that the hash varies
-    assert.notEqual(avatarHue('G. Miller'), avatarHue('C. Example'));
+    assert.notEqual(avatarHue('G. Miller'), avatarHue('C. Example'), 'different names produce different hues');
 });
 
 test('avatarHue: empty/null name returns a valid oklch string (h=0)', () => {
@@ -1260,31 +1133,15 @@ test('getSpecialDayBadges: plain weekday returns empty array', () => {
     assert.deepEqual(badges, []);
 });
 
-test('getSpecialDayBadges: payday includes 💷 badge', () => {
-    const badges = getSpecialDayBadges(PAYDAY_2026);
-    assert.ok(badges.some(b => b.icon === '💷'), 'Expected payday badge');
-});
-
-test('getSpecialDayBadges: cutoff date includes ✂️ badge', () => {
-    const badges = getSpecialDayBadges(CUTOFF_2026);
-    assert.ok(badges.some(b => b.icon === '✂️'), 'Expected cutoff badge');
-});
-
-test('getSpecialDayBadges: Good Friday is a bank holiday — includes ⭐ badge', () => {
-    const goodFriday = new Date(2026, 3, 3, 12, 0, 0); // Apr 3 2026
-    const badges = getSpecialDayBadges(goodFriday);
-    assert.ok(badges.some(b => b.icon === '⭐'), 'Expected bank holiday badge');
-});
-
-test('getSpecialDayBadges: Easter Sunday includes 🐣 badge', () => {
-    const badges = getSpecialDayBadges(EASTER_2026);
-    assert.ok(badges.some(b => b.icon === '🐣'), 'Expected Easter Sunday badge');
-});
-
-test('getSpecialDayBadges: Christmas Day is also a bank holiday — includes both 🎄 and ⭐', () => {
-    const badges = getSpecialDayBadges(XMAS_2026);
-    assert.ok(badges.some(b => b.icon === '🎄'), '🎄 badge missing');
-    assert.ok(badges.some(b => b.icon === '⭐'), '⭐ badge missing');
+test('getSpecialDayBadges: each special day carries its badge', () => {
+    for (const [date, icon, label] of /** @type {[Date, string, string][]} */ ([
+        [PAYDAY_2026, '💷', 'payday'],
+        [CUTOFF_2026, '✂️', 'cut-off date'],
+        [new Date(2026, 3, 3, 12, 0, 0), '⭐', 'Good Friday is a bank holiday'],
+        [EASTER_2026, '🐣', 'Easter Sunday'],
+        [XMAS_2026, '🎄', 'Christmas Day'],
+        [XMAS_2026, '⭐', 'Christmas Day is also a bank holiday'],
+    ])) assert.ok(getSpecialDayBadges(date).some(b => b.icon === icon), `${label}: ${icon} badge missing`);
 });
 
 test('getSpecialDayBadges: returns objects with icon and title fields', () => {
@@ -1794,16 +1651,6 @@ test('a ROTATING line\'s week 4 still works its bank holidays: the rest rule bel
         }
     }
     assert.ok(shifts > 0, 'no rotating week 4 has a shift on a 2027 bank holiday, so this test checks nothing');
-});
-
-test('B. Khalil: pre-start RD, then CES rotation from 9 Jun and across 1 Jul', () => {
-    const m = teamMembers.find(x => x.name === 'B. Khalil');
-    assert.ok(m, 'B. Khalil not found');
-    assert.equal(getBaseShift(m, new Date(2026, 5, 8)), 'RD');                       // 8 Jun — before startDate (9 Jun)
-    assert.equal(resolveMemberRoster(m, new Date(2026, 5, 9)).rosterType,  'ces');   // on start
-    const jul = resolveMemberRoster(m, new Date(2026, 6, 1));                        // across 1 Jul — still CES
-    assert.equal(jul.rosterType,  'ces');
-    assert.equal(jul.currentWeek, 4, 'the anchor of the line that was vacant — 5 is G. Rotaru\'s');
 });
 
 

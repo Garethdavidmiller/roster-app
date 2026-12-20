@@ -4,7 +4,7 @@ import { readFileSync, mkdirSync } from 'node:fs';
 const OUT = new URL('./out/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const CSS = ['livery-craft.css', 'livery-pages.css'].map(f => { try { return readFileSync(new URL('./' + f, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n');
 test.use({ deviceScaleFactor: 3, hasTouch: true, isMobile: true });
-const PAGES = (process.env.LIVERY_PAGES || 'admin,paycalc,settings,trains,operations').split(',');
+const PAGES = (process.env.LIVERY_PAGES || 'admin,paycalc,settings,operations').split(',');
 const MODES = (process.env.LIVERY_MODES || 'today,livery').split(',');
 for (const name of PAGES) for (const mode of MODES) test(`${name} ${mode}`, async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });

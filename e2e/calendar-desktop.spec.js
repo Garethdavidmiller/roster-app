@@ -527,7 +527,7 @@ test('a phone on its side keeps the phone\'s masthead, wider than 768px or not',
 });
 
 test('the Calendar\'s header logo opens no image menu when held', async ({ page }) => {
-    // The sub-pages' logo was cured of this in the iPhone audit (e2e/trains.spec.js, the same check)
+    // The sub-pages' logo was cured of this in the iPhone audit (the test after this one, the same check)
     // and the Calendar's, a separate element with its own rule, was not: IPHONE_RELEASE_CHECKLIST asks
     // for no image menu on a held header logo. `user-select` is read off the element; the iOS-only
     // `-webkit-touch-callout` from the stylesheet the page loaded, which neither test engine parses.
@@ -544,6 +544,28 @@ test('the Calendar\'s header logo opens no image menu when held', async ({ page 
         return css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.title-icon\s*\{([^}]*)\}/)?.[1] ?? '';
     }, [...sheetFiles('index.css')]);
     expect(rule, 'the header-logo rule was not found in index.css, so this checks nothing').toContain('height: 32px');
+    expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
+});
+
+// …AND A SUB-PAGE'S (iPhone audit, 7 Nov 2026). On a sub-page the logo is the only Back an iPhone home-screen app has,
+// and holding it opened iOS's image menu (Save to Photos, Copy, Share). Read on Settings: it lived in e2e/trains.spec.js
+// until the Trains page was retired (20 Dec 2026), and every sub-page shares the header and its rule.
+test('a sub-page\'s header logo — the installed app\'s way back — opens no image menu when held', async ({ page }) => {
+    // A phone's header: from 1024px Satin's rail carries the way back, and the header is not drawn.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/settings.html');
+    const logo = page.locator('#appIcon');
+    await expect(logo).toBeVisible();
+    expect(await logo.evaluate(el => getComputedStyle(el).userSelect), 'holding the logo starts a text selection')
+        .toBe('none');
+    // `-webkit-touch-callout` is iOS's own property — neither test engine parses it, so the computed style cannot carry
+    // it — and is read from the stylesheet the page actually loaded.
+    const rule = await page.evaluate(async () => {
+        const css = await (await fetch('./shared-header.css')).text();   // shared.css's header file (STYLESHEET_PARTS)
+        return css.replace(/\/\*[\s\S]*?\*\//g, '').match(/\.app-header img,\s*\.app-icon\s*\{([^}]*)\}/)?.[1] ?? '';
+    });
+    expect(rule, 'the header-logo rule was not found in shared-header.css, so this checks nothing').not.toBe('');
     expect(rule, 'holding the logo opens iOS\'s image menu').toMatch(/-webkit-touch-callout:\s*none/);
 });
 

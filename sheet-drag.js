@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * sheet-drag.js — the app's phone BOTTOM SHEETS: whether a panel is one now, and the drag on its handle that
- * closes it (owner, 29 Nov 2026: the Calendar's day and leave panels, then "Do the pickers too" — the month
- * picker, the dropdown lists and the date picker).
+ * closes it (owner decision): the Calendar's day and leave panels, the month picker, the dropdown lists and the
+ * date picker.
  *
  * Owns: whether a panel is a sheet NOW (`isSheet`), the drag (`wireSheetDrag`) and the decision it makes as a
  * pure function (`dragOutcome`, for sheet-drag.test.mjs).
@@ -27,7 +27,7 @@
  * Events, so finger, mouse and pen are one handler (CLAUDE.md); a handle is never inside `#calendarDisplay`,
  * so the month swipe (calendar-swipe.js) never sees the gesture.
  *
- * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner, 29 Nov 2026): a second "Close" was heard twice
+ * THE HANDLE IS FOR A POINTER ONLY; THE ✕ IS THE CLOSE (owner decision): a second "Close" would be heard twice
  * and stopped Tab twice. So every handle is `aria-hidden` and `tabindex="-1"`, and its press takes no focus
  * (`preventDefault` on `pointerdown`), so focus never lands on a control the accessibility tree does not
  * have. A tap still closes and a drag still drags; the ✕ (the month picker's Cancel) answers Enter, Space and
@@ -94,7 +94,7 @@ export function wireSheetDrag({ handle, panel, close }) {
         if (e.pointerId !== pointer) return;
         dy = Math.max(0, e.clientY - startY);   // upward does nothing: the sheet is already as high as it goes
         // …but it is still a DRAG, never a tap: travel either way past 4px swallows the click a mouse sends to the
-        // captured handle on release, or an upward-only drag closed the sheet on a desktop window (bug check, 30 Nov 2026).
+        // captured handle on release, else an upward-only drag closes the sheet on a desktop window.
         if (Math.abs(e.clientY - startY) > 4) moved = true;
         trail.push({ y: e.clientY, t: e.timeStamp });
         while (trail.length > 2 && e.timeStamp - trail[0].t > 100) trail.shift();

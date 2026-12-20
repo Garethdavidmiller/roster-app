@@ -69,7 +69,6 @@ const UNNAMED_BY_DESIGN = {
     'operations-boot.js': 'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'admin-boot.js':      'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'settings-boot.js':   'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
-    'trains-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     // These were named by sw-asset-check's preload table until the preloads became generated
     // (scripts/generate-copies.mjs reads them from scripts/app-pages.mjs, which names no file).
     // (link-designer-boot.js left on 18 Dec 2026: link-designer-paused.test.mjs drives the page through it.)

@@ -9,7 +9,7 @@
 // every test is the repo's named blind spot (the rule tested, the wiring not), so the sentence is a pure
 // function with a test.
 //
-// ── WHAT IT MAY AND MAY NOT SAY (owner decision, 14 Sep 2026) ──────────────────────────────────
+// ── WHAT IT MAY AND MAY NOT SAY (owner decision) ──────────────────────────────────────────────
 //
 // **A day is a day.** A Spare day costs exactly ONE day of annual leave, whatever the shift turns out to be —
 // the one exception is the week's cap, below. Never "a shift over seven hours may use more than 1 AL day":
@@ -18,7 +18,7 @@
 // WEEK, pointing the other way — a sentence like that only sends the reader to their manager over a
 // discrepancy the app invented.
 //
-// ONE EXCEPTION, BY RULE (owner, 21 Nov 2026): a Spare WEEK never costs more than four days, so a booking
+// ONE EXCEPTION, BY RULE (owner decision): a Spare WEEK never costs more than four days, so a booking
 // holding more Spare days than its weeks charge is told the cap and the true figure rather than "each still
 // uses 1 day" — `spareShiftNote`'s `charged`, which the preview reads off the booking's own projection
 // (admin-al.js). Each day up to the fourth is still exactly one day.
@@ -28,7 +28,7 @@
 // ⚠, because there is nothing here to be careful about.
 //
 // A Spare turn saved on a base REST day costs nothing at all — leave over rest-day working is free, like
-// leave over RDW (owner, 10 Nov 2026) — so `spareDaysOf` leaves it out, and the note never says "still uses 1
+// leave over RDW (owner decision) — so `spareDaysOf` leaves it out, and the note never says "still uses 1
 // day" about it.
 //
 // ── A SPARE DAY IS ONE THAT IS *STILL* SPARE (owner-reported) ─────────────────────────────────
@@ -39,7 +39,7 @@
 // about the contract — `spareUnderneath` (al-entitlement.js), the same rule the Spare week's cap reads, so
 // the note and the count can never call one day two things.
 //
-// …BUT THE CAP IS THE WEEK AS ROSTERED (owner, 22 Nov 2026), so the cap sentence counts every day the booking
+// …BUT THE CAP IS THE WEEK AS ROSTERED (owner decision), so the cap sentence counts every day the booking
 // holds in a base Spare week, assigned or not (`spareWeekDaysOf`, `rosteredSpareDay`) — counted over the
 // still-Spare days alone it would contradict the headline. And a booking whose days are ALL assigned, where
 // the cap still frees one, says so too, so "+ 1 day recorded at no cost" has its reason.
@@ -79,7 +79,7 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
     const MEANING = 'on standby, with the shift not yet assigned';
     const several = (week?.weeks ?? 1) > 1;
     // What the day IS: a Spare day while its shift is unassigned; otherwise only a day OF a Spare week,
-    // whose shift the roster has since given — still one of the week's four (owner, 22 Nov 2026).
+    // whose shift the roster has since given — still one of the week's four (owner decision).
     const one = totalDays === 1;
     const subject = spare === 1 ? `${one ? 'This is a Spare day' : '1 of these days is a Spare day'} — ${MEANING}.`
         : spare > 1 ? `${spare} of these days are Spare days — ${MEANING}.`
@@ -91,7 +91,7 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
         if (spare < 1) return '';
         return `📋 ${subject} ${held === 1 ? 'It is' : 'They are'} already booked, so booking ${held === 1 ? 'it' : 'them'} again uses no more annual leave.`;
     }
-    // A SPARE WEEK USES AT MOST FOUR (owner, 21 Nov 2026): when the booking's Spare-week days are more
+    // A SPARE WEEK USES AT MOST FOUR (owner decision): when the booking's Spare-week days are more
     // than its weeks charge, the note says the cap and the true figure — never "each still uses 1".
     if (Number.isFinite(charged) && charged < fresh) {
         const cap = `A Spare week uses at most ${SPARE_WEEK_MAX_DAYS} days of annual leave`;
@@ -120,23 +120,23 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
  * The booked days that are STILL Spare and COST a day of leave — the base roster says Spare and no override has
  * since replaced it (a roster upload, a Change a Shift), or a Spare turn was saved over a working day. Whether a day
  * costs is `consumesEntitlement`'s answer, the one the booking itself charges by: never a Sunday or 25/26 December,
- * and never a Spare turn saved on a base rest day (owner, 10 Nov 2026), which the note would otherwise say "still
+ * and never a Spare turn saved on a base rest day (owner decision), which the note would otherwise say "still
  * uses 1 day" about. The preview asks how many of them the booking CHARGES: a day past its week's four is still a
  * Spare day booked, so "would it cost on its own" is the test here (`costsWithoutSpareCap`), and the cap is the
- * projection's to apply (owner, 21 Nov 2026).
+ * projection's to apply (owner decision).
  * @param {TeamMember|null|undefined} memberObj @param {string[]} dates ISO `YYYY-MM-DD` @param {Map<string, any>|null} ovByDate the member's overrides keyed by date
  * @returns {string[]}
  */
 export function spareDaysOf(memberObj, dates, ovByDate) {
     if (!memberObj) return [];
-    // ONE "is this day Spare" (review, 21 Nov 2026): `spareUnderneath`, which reads what a record replaced —
+    // ONE "is this day Spare": `spareUnderneath`, which reads what a record replaced —
     // so a day already on leave over a Spare day is still called Spare, and an assigned one is not.
     return dates.filter(d => costsWithoutSpareCap(memberObj, d, ovByDate) && spareUnderneath(memberObj, d, ovByDate));
 }
 
 /**
  * The booking's days that the Spare week's cap COUNTS — every day of a Spare week as the base roster has
- * it that would cost on its own, assigned or not (`rosteredSpareDay`, owner 22 Nov 2026) — with how many
+ * it that would cost on its own, assigned or not (`rosteredSpareDay`, owner decision) — with how many
  * weeks they span, so the note's cap sentence counts what the headline charges.
  * @param {TeamMember|null|undefined} memberObj @param {string[]} dates @param {Map<string, any>|null} ovByDate
  * @returns {{ dates: string[], weeks: number }}

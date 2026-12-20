@@ -3,15 +3,13 @@
  * admin-week-head.js — what Admin's week heading does as the page lives: the hairline under it while it is stuck, the
  * name and "This week" kept on one line, and "Apply to multiple days at once" folding on a computer.
  *
- * Owns three run-time decisions the markup cannot make, each from what the screen is NOW. Since Admin's move to Satin
- * only (docs/SATIN_ONLY_PLAN.md 2.9, 15 Dec 2026) they are the page's own; until then Satin's dress made them
- * (satin-dress-admin.js, deleted). admin.html carries every element they act on; admin.css draws each state. It writes
- * no data, and moves nothing.
+ * Owns three run-time decisions the markup cannot make, each from what the screen is NOW (Satin is the page's only
+ * design: docs/SATIN_ONLY_PLAN.md 2.9). admin.html carries every element they act on; admin.css draws each state. It
+ * writes no data, and moves nothing.
  *
- * ── THE NAME AND "THIS WEEK" SHARE ONE LINE (owner, 12 Dec 2026: "Other names in admin sit on the same line as this
- * week. It looks better") ──
- * Between the arrows a long name and its "● This week" did not fit (measured: a 23-letter name needs ~306px where a
- * 412px phone leaves ~286), so the line wrapped. When they will not fit there, the line takes the card's whole width
+ * ── THE NAME AND "THIS WEEK" SHARE ONE LINE (owner decision) ──
+ * Between the arrows a long name and its "● This week" may not fit (a 23-letter name needs ~306px where a 412px
+ * phone leaves ~286). When they will not fit there, the line takes the card's whole width
  * UNDER the arrows (`sp-sub--wide`; the arrows then stand beside the date alone), where they do. Only if even that is
  * too narrow does the line wrap (admin.css, "never squeezed"). The NEED is measured in one line whatever the mode
  * (`sp-measuring` unwraps it for one read), so the two modes cannot flip each other: the answer depends on the name,
@@ -39,13 +37,11 @@ function stickHairline(doc) {
 }
 
 /**
- * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN. On a computer first (owner, 10 Dec 2026, the laptop audit: at
- * 1280×650 the panel filled most of the first screen and two days of the week showed under it — "Fold on computers");
- * then on a phone too (owner, 20 Dec 2026, the space check: open, it took 290px of the 412px reference phone's first
- * screen, and the week's days began below it). Its title is a button that folds and opens it. Ticking a day in the
- * week OPENS it — a tick is the first of its three steps, so somebody who starts there is shown the other two at once.
- * A tick never folds it. The panel's own controls are untouched — folded, they are only out of sight, and
- * admin-week-editor.js still shows and hides the whole panel as it always has.
+ * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN (owner decision): open, it fills most of a laptop's first screen, and
+ * on the 412px reference phone takes 290px of it, so the week's days begin below it. Its title is a button that folds
+ * and opens it. Ticking a day in the week OPENS it — a tick is the first of its three steps, so somebody who starts
+ * there is shown the other two at once. A tick never folds it. The panel's own controls are untouched — folded, they
+ * are only out of sight, and admin-week-editor.js still shows and hides the whole panel.
  * @param {Window} win
  */
 export function foldBulkBar(win) {

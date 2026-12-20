@@ -4,7 +4,7 @@
  *
  * WHY: a write's answer redraws the box it came from. When the answer lands after the person has typed a
  * correction, putting the written value back erases what they typed — under a "✓ Saved" that is no longer true
- * of the box (an outside review, 12 Dec 2026: Settings' save, then its removal, both did it). So the box is read
+ * of the box. So the box is read
  * once as the write starts, and again as the answer lands: only a box nobody has touched is redrawn.
  *
  * "New" is the caller's to say, because some changes are not news: retyping the address just saved, or

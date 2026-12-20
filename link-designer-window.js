@@ -22,7 +22,7 @@
 
 import { clockTextStatus } from './clock-input.js';
 /**
- * The CEA operating window today (owner, Aug 2026). Mon–Sat and Sunday are separate rows because the operation differs;
+ * The CEA operating window today (owner decision). Mon–Sat and Sunday are separate rows because the operation differs;
  * Saturday can split from Mon–Fri later (the generator already has three columns).
  */
 export const DEFAULT_WINDOW = Object.freeze({

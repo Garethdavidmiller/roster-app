@@ -86,7 +86,7 @@ function claimsForTier(name, { adminSet, managerSet, designerSet }) {
  *  · **A FUTURE timestamp counts as recent**: clock skew must not make a member vanish.
  * Windows are inclusive at the boundary (as shouldRecordResetRequest).
  *
- * **`active7` / `active30` — EXACT ACTIVE PEOPLE (19 Dec 2026).** Firebase Auth also keeps `lastRefreshTime`, "the
+ * **`active7` / `active30` — EXACT ACTIVE PEOPLE.** Firebase Auth also keeps `lastRefreshTime`, "the
  * time at which the user was last active (ID token refreshed)". The app refreshes its token on every open after
  * an hour away (the installed app's session renewal needs one: AUTH_AND_SESSIONS.md 2), so the later of the two
  * times is when the ACCOUNT was last in use — one account however many devices, read from a record Firebase

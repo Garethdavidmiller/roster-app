@@ -29,7 +29,7 @@ export function initDocumentUploadCards({ currentUser, afterUpload = () => {} })
         dateId: 'newsletterDate', fileId: 'newsletterFileInput',
         fileLabelId: 'newsletterFileName', uploadBtnId: 'newsletterUploadBtn',
         feedbackId: 'newsletterFeedback', uploadFn: uploadNewsletter, currentUser,
-        // The date arrives in words ("6 November 2026"): formatted again here, it read "uploaded for —".
+        // The date arrives in words ("6 November 2026"): formatted again here, it would read "uploaded for —".
         successMsg: (date, iso) => `Newsletter uploaded for ${date} — ${NEWSLETTER_CARD.told(iso)}`,
         btnLabel: 'Upload Newsletter', logPrefix: 'Newsletter', onUploaded: iso => { noteUploaded('newsletter', iso); afterUpload('newsletter'); },   // this device's ☰ button at once
         whereToCheck: NEWSLETTER_CARD.whereToCheck,   // where a sign-out mid-upload is told to look

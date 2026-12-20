@@ -88,9 +88,6 @@ const NO_INDICATOR_EXEMPT = [
     // Settings' work email from 381px: the ROW is the field (its "@chilternrailways.co.uk" inside it), so the row wears
     // the outline and the ring (`.contact-email-row:has(.contact-email-input:focus-visible)`, settings.css), as above.
     '.contact-email-row .contact-email-input:focus-visible',
-    // PAPER, not a screen (trains.css, `@media print`): Find a train's box focused when Print was pressed printed its
-    // focus ring. A printed sheet has no Tab, and on screen the same box keeps its ring (`.tr-input:focus-visible`).
-    '.tr-input:focus-visible',
 ];
 
 /** A selector list split at its top-level commas — not the ones inside `:not(…)` or `[…]`. */

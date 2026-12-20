@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * doc-dates.js — the date of the latest Daily Huddle, Weekly Retail Circular and Marylebone Newsletter, as
- * this device last heard it, for the ☰ menu (owner, 27 Nov 2026: "show the issue date in the menu before
+ * this device last heard it, for the ☰ menu (owner decision: "show the issue date in the menu before
  * opening the document, so staff can tell whether it's the one they've already read").
  *
  * ── WHERE EACH DATE COMES FROM ───────────────────────────────────────────────────────────────────
@@ -16,7 +16,7 @@
  * A Huddle's date is the day it plans ("for Sat 28 Nov"); a Circular's or Newsletter's is its issue date
  * ("Fri 27 Nov"). Another year's date carries its year.
  *
- * ── A HUDDLE THE FLOW DELIVERS AFTER MIDDAY IS TOMORROW'S (owner, 27 Nov 2026) ─────────────────────
+ * ── A HUDDLE THE FLOW DELIVERS AFTER MIDDAY IS TOMORROW'S (owner decision) ─────────────────────
  * The Power Automate flow files every Huddle under the London date its email ARRIVED, and the evening's
  * Huddle plans the next day. `huddleForDate` works out the day it is for: delivered BY THE FLOW (`uploadedBy`
  * is `HUDDLE_FLOW_UPLOADER`, the value functions/huddle-ingest.js writes), filed under the day it arrived,
@@ -82,7 +82,7 @@ export function noteUploaded(kind, date) {
     recordDocDate(kind, date);
 }
 
-/** 12:00 London time: a Huddle arriving from this hour on is the next day's (owner, 27 Nov 2026). */
+/** 12:00 London time: a Huddle arriving from this hour on is the next day's (owner decision). */
 export const HUDDLE_NEXT_DAY_FROM_HOUR = 12;
 
 /** The `uploadedBy` the Power Automate flow writes (functions/huddle-ingest.js) — the only uploads whose date
@@ -120,12 +120,12 @@ export function huddleForDate(date, uploadedAt, uploadedBy) {
 }
 
 /**
- * ── A HAND UPLOAD ASKS BEFORE IT REPLACES A HUDDLE ALREADY FILED (docs-notifs-2, 18 Dec 2026) ──────────────────────
+ * ── A HAND UPLOAD ASKS BEFORE IT REPLACES A HUDDLE ALREADY FILED ──────────────────────────────────────────────────
  * A Huddle is filed under its date, and an upload for that date REPLACES whatever is there — the whole record and
  * its file. The trap is the evening: the flow files the next day's plan under TODAY (above), and Operations' card
- * offers today, so an admin correcting "today's" Huddle at 20:00 silently replaced the plan staff were about to read
+ * offers today, so an admin correcting "today's" Huddle at 20:00 would silently replace the plan staff are about to read
  * for tomorrow — no warning, a receipt saying all was well, and no notification (an update is not a new Huddle). The
- * card now reads the date first (`getHuddleFiledOn`) and, when a Huddle is there, asks with these words. What the
+ * card reads the date first (`getHuddleFiledOn`) and, when a Huddle is there, asks with these words. What the
  * upload DOES is unchanged: the admin chooses.
  *
  * The question for replacing `record`, filed under `date`; null when nothing there holds a file.
@@ -162,7 +162,7 @@ export function docDate(kind) {
 }
 
 /**
- * ── WHETHER THE LATEST HUDDLE OPENS AS A FILE (owner, 11 Dec 2026: "Why does the huddle require an extra button when
+ * ── WHETHER THE LATEST HUDDLE OPENS AS A FILE (owner decision: "Why does the huddle require an extra button when
  * it is a pdf but the retail circular pops up straight away?") ──────────────────────────────────────────────────────
  * A Huddle the app could turn into a page (`htmlContent`, a Word document converted) is read IN the Calendar's viewer;
  * any other — a PDF, or a Word document whose conversion failed — opens as a file, through the viewer's Open button.

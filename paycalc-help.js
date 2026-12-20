@@ -5,7 +5,7 @@
  * Pure data — no DOM, no Firebase, no localStorage. Keys match the data-card attribute on each .btn-card-tips
  * in paycalc.html.
  *
- * THE SHAPE IS THE SHARED TIPS PANEL'S (owner-approved, Nov 2026): `{ title, sections: [{ heading?, items: [{
+ * THE SHAPE IS THE SHARED TIPS PANEL'S (owner decision): `{ title, sections: [{ heading?, items: [{
  * icon, html }] }] }`, rendered by `initTipsLightbox` (tips-lightbox.js) into the same white sheet every
  * other page's `?` opens. `html` is set with innerHTML, so it may carry <strong>; it is this module's own
  * text, never a member's.
@@ -41,8 +41,7 @@ const HPP_WHEN_TIP = 'It is paid as a <strong>single lump sum on the first Janua
 export const HELP_CONTENT = {
   hours: {
     title: 'Your Hours — how it works',
-    // The rule a member needs first leads (review R3-7): what to enter, then the special days, then the
-    // calendar's help. The calendar tip was one 170-word block doing six jobs, ahead of the rule itself.
+    // The rule a member needs first leads: what to enter, then the special days, then the calendar's help.
     sections: [
       { heading: 'What to enter', items: [
         { icon: '📄', html: CONTRACT_TIP },
@@ -61,7 +60,7 @@ export const HELP_CONTENT = {
         { icon: '🔍', html: 'When you’re online, the counts include the shift changes on your calendar — from the weekly roster, or recorded on the Admin page — not just your usual shift pattern. A Saturday or bank holiday recorded as an ordinary shift on a rest day — a weekday swapped for it — counts as rostered (Rostered Saturday, Bank Holiday Rostered); one recorded as Rest Day Working counts as RDW or Bank Holiday Overtime. One thing it will not guess: a weekday rest day recorded as an ordinary shift. That is usually a swap, which needs nothing here — but if you came in as extra work, enter the hours in Rest Day Working yourself. It is deliberately cautious, and never invents a figure.' },
       ]},
       { heading: 'Training and other days', items: [
-        // Christmas Day and Boxing Day can never be Training or Other days (owner, Jul and 21 Nov 2026), so
+        // Christmas Day and Boxing Day can never be Training or Other days (owner decision), so
         // nothing here routes one to the Boxing Day box; a bank holiday over-run is Bank Holiday Overtime, as
         // `resolveOtherPay` (other-day.js) fills it.
         { icon: '🎓', html: `Training, induction, assessment, team days, union courses and meetings — the <strong>Other</strong> days on your calendar — pay as the day they replace, so one on a normal weekday needs nothing here. The <strong>Peer Training</strong> row is only for days you spent training a colleague. A <strong>training rest-day</strong> pre-fills <strong>${OTHER_RDW_DEFAULT_MINS / 60} hours</strong> as a default — change it to the hours you actually did. It goes into the box the day itself calls for: normally RDW, or <strong>Bank Holiday Overtime</strong> if the day is a bank holiday. If training ran past your rostered shift, the extra time is overtime — <strong>Bank Holiday Overtime</strong> on a bank holiday, <strong>Overtime</strong> otherwise; Fill from calendar puts it there when the actual times are on your calendar.` },
@@ -76,7 +75,7 @@ export const HELP_CONTENT = {
     title: 'Your Settings — what everything means',
     sections: [
       { heading: 'Your pay', items: [
-        // The card's own hint names the two grades and stops (review, 15 Nov 2026): how a promotion is
+        // The card's own hint names the two grades and stops: how a promotion is
         // priced is read here, on demand. A payslip that spans a promotion is priced by days (invariant 17).
         { icon: '🏷️', html: '<strong>Grade:</strong> CEA = Customer Experience Ambassador, CES = Customer Experience Supervisor. <strong>From the roster</strong> (the usual choice) uses the grade you held on each payslip’s days, so a promotion changes your rate from the day it starts — a payslip that spans it is priced by the days at each grade — and you don’t need to change anything. Pick CEA or CES yourself only if the roster has your grade wrong or you are acting up, then choose the first payslip it applies to.' },
         { icon: '💷', html: `<strong>Hourly rate:</strong> set automatically by your grade — CEA £${GRADES.cea.rate.toFixed(2)}, CES £${GRADES.ces.rate.toFixed(2)}. When a pay award is confirmed the new rate applies on its own, and older payslips keep the rate you were actually paid at the time.` },
@@ -136,10 +135,10 @@ export const HELP_CONTENT = {
     sections: [
       { heading: 'How it works', items: [
         { icon: '📈', html: 'Use this when a pay award is <strong>backdated to 1 April</strong>. Chiltern calculate the rate difference across every payslip since April, then pay the total on one payslip.' },
-        // R3-10: the CES rate before the 2025/26 award is not on record (`AWARD_RATES`, pre: null), so
+        // The CES rate before the 2025/26 award is not on record (`AWARD_RATES`, pre: null), so
         // that box stays blank and editable for a confirmed award (invariant 1).
         { icon: '🔒', html: 'For a <strong>confirmed</strong> award the old and new rates come from the record and are locked, and the lump lands on the right payslip automatically. A rate the app has no record of — the CES rate before the 2025/26 award — is left blank for you to type from an old payslip. Once the payslip it lands on <strong>arrives</strong> — from its cut-off date (the ✂️ on your calendar — the last day the payslip counts), before payday — you can instead enter the exact amount printed on it, including for the current year’s award. A future award that’s agreed but not yet on payslips shows an estimate you can adjust.' },
-        // Evolution plan C9: April's row is small, and members read that as wrong.
+        // April's row is small, and members read that as wrong — hence this tip.
         { icon: '📅', html: 'April’s payslip is mostly March’s shifts, so this estimate counts <strong>only its days from 1 April</strong> — its row in <strong>Breakdown by payslip</strong> says how many. The payslip the award is paid on already pays the new rate, so it is not one of the backdated months.' },
         { icon: '⚙️', html: 'Your Settings hourly rate updates by itself once an award is confirmed — there’s nothing to apply by hand.' },
       ]},
@@ -150,8 +149,8 @@ export const HELP_CONTENT = {
         // your tax code"); without Year to Date figures this calculator prices the payslip on its own
         // (`computeTax`).
         { icon: '🧾', html: 'Tax and National Insurance come off the lump like any pay, so you receive less than the figure shown here. On most tax codes payroll works your tax out over the whole year so far, so the lump only reaches a higher tax rate if your pay for the year does; on a week 1 or month 1 code (W1, M1 or X) it is taxed with that payslip alone. With Year to Date figures entered from the payslip before it, this calculator does the same; without them it works that payslip out on its own and may show more tax on the lump than payroll takes.' },
-        // Moved here from the card's notice (18 Nov 2026), whose markup default it was — every path that
-        // shows the notice writes its own words, so the one sentence on matching the payslip never showed.
+        // Here, not in the card's notice: every path that shows the notice writes its own words, so a markup
+        // default there never shows.
         { icon: '🧩', html: 'On the payslip itself the back pay may not be one line: it can be spread across several — Basic Pay, Overtime, RDW, the London Allowance and so on — rather than printed as one figure. Add them together and type the total under <strong>Enter the amount from your payslip</strong>: the estimate stays beside it, with the difference.' },
       ]},
     ],

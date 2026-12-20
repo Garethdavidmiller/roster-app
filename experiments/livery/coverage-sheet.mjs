@@ -20,7 +20,7 @@ const DPR = VP === 'phone' ? 2 : 1;   // coverage.spec.mjs's own scale for each
 /** @type {Array<[string, string[]]>} */
 const GROUPS = [
     ['Dialogs — confirm, prompt, choice, unsaved', ['settings-confirm', 'pay-restore-confirm', 'pay-prompt', 'ops-reset-choice', 'admin-unsaved']],
-    ['Information pop-ups — About, Tips, notices, App Notices', ['about-calendar', 'about-pay', 'tips-admin', 'tips-pay', 'tips-trains', 'tips-settings', 'tips-ops', 'tips-newlink', 'tips-selector', 'calendar-notice-std', 'pay-notice', 'pay-data-owner', 'pay-actuals', 'menu-notices']],
+    ['Information pop-ups — About, Tips, notices, App Notices', ['about-calendar', 'about-pay', 'tips-admin', 'tips-pay', 'tips-settings', 'tips-ops', 'tips-newlink', 'tips-selector', 'calendar-notice-std', 'pay-notice', 'pay-data-owner', 'pay-actuals', 'menu-notices']],
     ['Sheets — a day, leave, the month', ['calendar-day', 'selector-day', 'calendar-leave', 'calendar-month-jump', 'selector-month-jump']],
     ['Pickers — names, options, dates', ['calendar-name-sheet', 'admin-name-sheet', 'pay-period-sheet', 'pay-grade-sheet', 'admin-month-filter', 'ops-grade-filter', 'admin-week-picker', 'calendar-team-week', 'ops-date-picker']],
     ['Viewers, menus and messages', ['calendar-circular', 'calendar-notice', 'newlink-pdf', 'menu', 'admin-toast']],

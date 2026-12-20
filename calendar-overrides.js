@@ -54,9 +54,9 @@ onCalendarAccess(({ open }) => {
     // under the old session is not news the new one has heard. EVERY grant, one over an open Calendar
     // included: the grant number has moved, so no read still out can settle the months it claimed.
     // The FIRST LOAD's hold on its months goes with the claims: it belongs to the grant it began under, and
-    // while it stood the month grid read nothing, so a Calendar re-granted under a first load still out
-    // (hung past its deadline) said "Checking this month" until that read settled — found when the first
-    // load joined calendar-sequences.test.mjs (16 Dec 2026). Its late answer stands down (`standDown`).
+    // while it stands the month grid reads nothing, so otherwise a Calendar re-granted under a first load still
+    // out (hung past its deadline) says "Checking this month" until that read settles
+    // (calendar-sequences.test.mjs). Its late answer stands down (`standDown`).
     if (open) { fetchedMonths.clear(); _settledAt.clear(); _failureRepainted.clear(); _monthOwner.clear(); _recheckOwed.clear(); _answeredAt.clear(); _initialFetchInProgress = false; }
     // A SHUT FORGETS WHAT EVERY MONTH WAS KNOWN TO BE, here, so every route that loses access forgets
     // (cal-data-6). Otherwise a month read under the old grant could be drawn as current after the
@@ -205,7 +205,7 @@ const _failureRepainted = new Set();
 const _monthWaiters = new Map();
 
 // There is deliberately no public clearShiftTypesCache(): the only writers of rosterOverridesCache
-// are this module's two reads, which both clear the memo (below). Team View used to write the cache
+// are this module's two reads, which both clear the memo (below). Team View never writes the cache
 // itself; it goes through the shared month fetch so there is ONE authoritative reconciler per month
 // (CALENDAR_DATA.md 6). If another writer is ever genuinely needed, clear shiftTypesMonthCache where
 // you write the cache, or the month legend serves a stale type set (an AL cell with no AL legend item).
@@ -274,9 +274,8 @@ export function answerStillWanted(ticket, err) {
 // record (session.js `clearSession` deletes the session and the member's own copy only), and what keeps the
 // next person at the device from the cached rows is the access gate above, not a wipe (DECISIONS.md →
 // "The Calendar's offline cache survives a sign-out").
-// A device with NO record names no month (owner, 16 Dec 2026). The fallback that read such a device's rows as
-// a copy kept the record's introduction (v25.89, 12 Nov 2026) from costing anybody their saved copy; it is
-// retired, because on such a device one member's rows could be drawn for everyone, offline. The cost is one
+// A device with NO record names no month (owner decision). There is no fallback reading such a device's rows
+// as a copy: on such a device one member's rows could be drawn for everyone, offline. The cost is one
 // "Couldn't check" panel on a long-idle device opened offline, until its first whole read lands.
 const WHOLE_MONTHS = 'myb_cal_whole_months';
 /** How many months the record keeps, newest first — far beyond the few the Calendar reads at once. */
@@ -549,8 +548,8 @@ export async function ensureOverridesCached(year, month, renderFn) {
         console.error('[Firestore] Failed to fetch overrides for', key, err);
         // Tell the caller to repaint, so a withheld grid can show its failure panel. Once per claim —
         // see `_failureRepainted` for the loop this guards — AND WHENEVER THIS FAILURE CHANGED WHAT THE
-        // MONTH IS KNOWN TO BE (found by calendar-sequences.test.mjs): a slow superseded failure could
-        // spend the one repaint, so the real failure after it took "current" away and could not say so.
+        // MONTH IS KNOWN TO BE (calendar-sequences.test.mjs): else a slow superseded failure could spend
+        // the one repaint, and the real failure after it take "current" away and not say so.
         // That cannot become the loop: between two successes a month's knowledge can change only a few
         // times (unknown → error → cached, or authoritative → cached).
         if (knowledgeOf(key) !== knownBefore || !_failureRepainted.has(key)) { _failureRepainted.add(key); _repaintWaiters(waiters); }
@@ -610,7 +609,7 @@ export function getShiftTypesInMonth(member, year, month, snapshot = null) {
         else if (isOtherValue(shift)) types.add('OTHER');
         // A day drawn as a NIGHT (the renderer's `night-shift` class): a timed shift starting 21:00–03:59, for a member
         // whose turns do not all wear one kind (`permanentShift` draws them Early or Late). The Night key follows the days
-        // shown, so a CEA's changed night gets its key (the Calendar audit's drawing D5, 16 Dec 2026).
+        // shown, so a CEA's changed night gets its key.
         else if (isNightShift(shift) && member.permanentShift !== 'early' && member.permanentShift !== 'late') types.add('NIGHT');
     }
 

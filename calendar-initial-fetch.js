@@ -34,8 +34,8 @@ const SYNC_TIMEOUT_MS = 10000;
 const RETRY_AUTH_WAIT_MS = 2000;
 
 /**
- * How long a user-initiated RETRY may say "Retrying…" before it hands the control back (owner, 10 Nov 2026) —
- * an unbounded read that never answered left the chip disabled on "Retrying…" with no way to ask again. The
+ * How long a user-initiated RETRY may say "Retrying…" before it hands the control back (owner decision) —
+ * else a read that never answers leaves the chip disabled on "Retrying…" with no way to ask again. The
  * first load's 10s, because a person is watching. The read is NOT cancelled: a late success still clears the chip.
  */
 const RETRY_TIMEOUT_MS = SYNC_TIMEOUT_MS;
@@ -114,8 +114,8 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   addFetchedMonths(_initialMonthKeys);
 
   /** The months of the window the server has not yet answered — what a failure releases, records and owes.
-   *  A month already current is left alone: handing it back cost a second read of the largest read the
-   *  Calendar makes, and on a poor signal a "couldn't check" seconds after it landed (data audit D3). */
+   *  A month already current is left alone: handing it back costs a second read of the largest read the
+   *  Calendar makes, and on a poor signal a "couldn't check" seconds after it landed. */
   const unanswered = () => _initialMonthKeys.filter(k => knowledgeOf(k) !== 'authoritative');
 
   /** @type {HTMLButtonElement|null} */ let syncChip = null;
@@ -214,12 +214,11 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
 
   function renderChipState() {
     if (!_chipState) return;
-    // A FAILURE THE SERVER HAS SINCE ANSWERED (cal-data-5, 10 Nov 2026). The chip sits above the month on
-    // screen, and once that month is confirmed — its own read after the failure render, or a visit once the
-    // signal is back — "Couldn't update" is false there, yet the watcher below put it back after every
-    // render. Withdrawn as the month panel's Try again withdraws it: each month's own read is the recovery
+    // A FAILURE THE SERVER HAS SINCE ANSWERED (cal-data-5). The chip sits above the month on screen, and once
+    // that month is confirmed — its own read after the failure render, or a visit once the signal is back —
+    // "Couldn't update" is false there, and the watcher below would put it back after every render. Withdrawn as the month panel's Try again withdraws it: each month's own read is the recovery
     // from here (the window's months were released, so a visit reads).
-    // ONLY ONCE THE FIRST LOAD HAS ENDED (data audit D1, 16 Dec 2026). Past the deadline with a neighbour's
+    // ONLY ONCE THE FIRST LOAD HAS ENDED. Past the deadline with a neighbour's
     // read still out, today's month is current while the first load still holds its months: no failure
     // panel draws a Try again, no month read starts and nothing is released, so the chip is the ONE retry
     // (.claude/rules/calendar.md → sync chip: "kept beside a failed panel that has no Try again").
@@ -276,14 +275,14 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   // THE FIRST LOAD STANDS DOWN (`standing` → 'superseded'). The access it began under has gone, so its
   // outcome is nobody's news: nothing is recorded, no claim released, and the chip goes. The months are
   // HANDED to whoever holds the Calendar now: that grant's own repaint ran while this load was out, and the
-  // month grid does not read while the first load is in progress, so a re-unlocked Calendar sat on "Checking
-  // this month" until somebody navigated. So the flag comes down first, then the grid is drawn again. A
+  // month grid does not read while the first load is in progress, so otherwise a re-unlocked Calendar sits on
+  // "Checking this month" until somebody navigates. So the flag comes down first, then the grid is drawn again. A
   // Calendar still locked has nothing to draw and must not be made to read. ONE action for the load's
-  // failure, its retry's failure and both time limits (10 Nov 2026).
+  // failure, its retry's failure and both time limits.
   function standDown() {
     clearChip();
     // Every timer of the load goes with it, so a later edit cannot have one re-show "Updating…" or
-    // "Retrying…" for a load that has stood down (data audit T8).
+    // "Retrying…" for a load that has stood down.
     clearTimeout(loadingTimer);
     clearTimeout(timeoutTimer);
     clearTimeout(_retryLimit);
@@ -317,8 +316,7 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
    * Record a failed retry against the months it did not get, and draw again WHERE THAT CHANGES WHAT A MONTH
    * IS KNOWN TO BE. Usually it does not — the failure before the chip recorded `error` and drew — but a
    * month drawn since can still say "Checking this month": one re-granted (a grant forgets what was known)
-   * or reached while the retry held it. Undrawn, that wait had no end (found by calendar-sequences.test.mjs,
-   * 16 Dec 2026). Drawn BEFORE the chip is set, so the chip — and the focus a retry gives it — lands in the
+   * or reached while the retry held it. Undrawn, that wait has no end (calendar-sequences.test.mjs). Drawn BEFORE the chip is set, so the chip — and the focus a retry gives it — lands in the
    * header the draw built.
    * @param {string[]} failed
    */
@@ -337,7 +335,7 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     // mid-retry would repaint the error state still recorded underneath while the sync was still running.
     setChipState(CHIP.RETRYING);
 
-    // A TIME LIMIT ON "Retrying…" (owner, 10 Nov 2026). Past it the retry is reported failed and the control
+    // A TIME LIMIT ON "Retrying…" (owner decision). Past it the retry is reported failed and the control
     // comes back as a failed read leaves it: the months released and owed a re-check, and "Couldn't update —
     // try again" to press. Not if a load has landed or a later retry overtook it (those own the chip); if the
     // access it began under has gone, it stands down (`standDown`) rather than leave "Retrying…" for a grant
@@ -474,15 +472,15 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
         await Promise.race([authReady, new Promise(r => { authWait = setTimeout(r, SYNC_TIMEOUT_MS); })]);
       } finally {
         // The race is settled; its losing timer must not run on for the full 10s once a session has
-        // answered (test audit, 7 Nov 2026 — it held the suite open ten seconds a run).
+        // answered (it would hold the test suite open ten seconds a run).
         clearTimeout(authWait);
       }
       // NOT FOR A GRANT THAT HAS GONE. Phase 1 and the wait above can outlive the access this load began
       // under; phase 2's reads take their tickets as they are issued, so read now they would count as the
-      // NEW grant's — a second read of months that grant is reading itself (found by
-      // calendar-sequences.test.mjs, 16 Dec 2026). Stand down and hand the months over, as the catch does.
+      // NEW grant's — a second read of months that grant is reading itself (calendar-sequences.test.mjs).
+      // Stand down and hand the months over, as the catch does.
       if (standing(_bootAttempt) === 'superseded') { syncResolved = true; standDown(); return; }
-      // TODAY'S MONTH FIRST, the months either side after it (the sign-in audit, 11 Dec 2026). A device with
+      // TODAY'S MONTH FIRST, the months either side after it. A device with
       // nothing cached withholds the grid until a read lands — every first open on a device, and any open
       // whose cached months were never read whole (a sign-out does NOT clear the cache: DECISIONS.md → "The
       // Calendar's offline cache survives a sign-out") — and the whole team's three months is the largest
@@ -493,15 +491,15 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
         formatISO(new Date(now.getFullYear(), now.getMonth() + 1, 0)));
       noteKnowledge([_initialMonthKeys[1]], 'authoritative');
       if (isTeamViewMode()) renderTeamView(); else renderCalendar();
-      // EACH NEIGHBOUR ON ITS OWN (data audit D2, 16 Dec 2026). Recorded as it lands, and drawn — the month
+      // EACH NEIGHBOUR ON ITS OWN. Recorded as it lands, and drawn — the month
       // on screen can be a neighbour (the kept month, calendar-state.js), and Team View's week can span one —
-      // so one neighbour's failure cannot throw away the other's answer, which the cache already holds:
-      // `Promise.all` recorded both only once both had succeeded. A failure on the NETWORK waits for the
+      // so one neighbour's failure cannot throw away the other's answer, which the cache already holds (as a
+      // `Promise.all` that records both only once both succeed would). A failure on the NETWORK waits for the
       // other neighbour, so the catch below runs once, with no read of the window still out, and releases
       // only the months the server has not answered (`unanswered`). A REFUSAL, or an answer that outlived
       // its grant, is acted on at once: only the access layer can recover from the one, and the other is
       // nobody's news — waiting on a hung neighbour would leave the member at a retry chip that cannot work
-      // (found by calendar-sequences.test.mjs). The last to land draws nothing itself: the success or failure
+      // (calendar-sequences.test.mjs). The last to land draws nothing itself: the success or failure
       // path below draws next — unless a retry has overtaken this load, whose catch draws nothing.
       let neighboursOut = 2;
       /** @type {unknown[]} */ const failures = [];
@@ -538,7 +536,7 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
       if (s === 'overtaken') return;
       syncResolved = true;
       // From an earlier grant, an answer that outlived its grant, or a failure after access went:
-      // stand down and hand the months over (v24.57; `READ_SUPERSEDED` and a shut Calendar, 10 Nov 2026).
+      // stand down and hand the months over (`READ_SUPERSEDED` and a shut Calendar included).
       if (s === 'superseded') { standDown(); return; }
       console.error('[Firestore] Initial override fetch failed', err);
       // Release the pre-claimed months the server has not answered (`unanswered`) so ensureOverridesCached()
@@ -596,13 +594,13 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   // visibilitychange on every engine, so it is listened for below). It is almost always a return from
   // another page of this app — Admin, where a shift may have just been changed — and this page's in-memory
   // copy cannot see a write made there. Released only past ten minutes, a shift changed at 09:02 and Back at
-  // 09:03 drew the old shift, called "As rostered", until 09:10. In-flight months and the initial fetch's
+  // 09:03 would draw the old shift, called "As rostered", until 09:10. In-flight months and the initial fetch's
   // keep releaseStaleMonths's protection. (STALE_MONTH_MS is calendar-data-state.js's.)
   // Team View RE-READS here rather than repainting: `renderTeamView` is a cache repaint, so released months
-  // were never asked for again and invariant 18 held for the month grid only. The month grid's own render
+  // would never be asked for again and invariant 18 would hold for the month grid only. The month grid's own render
   // already re-reads what it is missing.
   // ONLY WHILE THE CALENDAR HOLDS ACCESS, for all three callers: a locked page has nothing to draw, and a return
-  // to view or a Back restore redrew the emptied grid behind the lock card (4 Dec 2026).
+  // to view or a Back restore would redraw the emptied grid behind the lock card.
   const refreshIfStale = (maxAgeMs = STALE_MONTH_MS) => {
     if (!hasOverrideAccess()) return;
     if (releaseStaleMonths(maxAgeMs).length) { if (isTeamViewMode()) refetchTeamView(); else repaint(); }
@@ -615,9 +613,9 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
     refreshIfStale();
   });
   globalThis.addEventListener?.('pageshow', (/** @type {any} */ e) => { if (e.persisted) refreshIfStale(0); });   // globalThis: the Node suites have no window
-  // …AND WHILE IT STAYS IN VIEW (cal-data-8, 10 Nov 2026). A page never hidden — a window beside Admin, a
-  // station PC left on Team View — never came BACK into view, so it showed each month as first read, as
-  // current, for as long as it was open: the shared-PC case the release exists for. The same check every
+  // …AND WHILE IT STAYS IN VIEW (cal-data-8). A page never hidden — a window beside Admin, a station PC left
+  // on Team View — never comes BACK into view, so would show each month as first read, as current, for as
+  // long as it was open: the shared-PC case the release exists for. The same check every
   // STALE_MONTH_MS while visible and holding access. unref(): in Node (the suites) a live interval would hold
   // the process open; a browser returns a number.
   /** @type {any} */ (setInterval(() => { if (!document.hidden && hasOverrideAccess()) refreshIfStale(); }, STALE_MONTH_MS)).unref?.();

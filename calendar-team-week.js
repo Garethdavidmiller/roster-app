@@ -33,7 +33,7 @@ export function getSunday(date) {
  * @returns {Date} the local-midnight Sunday the grid should open on
  */
 export function weekStartForMonth(displayed, today) {
-    // No displayed month is the pre-v23.65 answer, and deliberately so: a caller that cannot say
+    // No displayed month means this week, deliberately: a caller that cannot say
     // which month it is on has not asked for a different one.
     if (!displayed || typeof displayed.month !== 'number' || typeof displayed.year !== 'number') {
         return getSunday(today);
@@ -81,7 +81,7 @@ export function getTeamWeekDates(/** @type {Date} */ sunday) {
  * The abbreviation is a WIDTH decision, so it belongs only to the surface that has a width: the screen-reader
  * announcement (`announceTeamWeek`) passes `MONTH_NAMES` and keeps saying "July".
  *
- * STILL SHORT AFTER "A DATE WITH ITS YEAR IS WRITTEN IN FULL" (owner, 22 Nov 2026), as the deliberate short
+ * STILL SHORT AFTER "A DATE WITH ITS YEAR IS WRITTEN IN FULL" (owner decision), as the deliberate short
  * helper that rule asks for (date-format.js → `formatDayMonthYear`). Re-measured for every week 2026–2030
  * with full months: at 320px (a 161px column) two lines for 158 weeks of 261 and THREE across New Year; at
  * 320px under 1.5× text "September" alone overran both arrows. The short form never needs a third line at the

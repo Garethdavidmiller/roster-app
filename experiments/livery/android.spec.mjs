@@ -16,7 +16,7 @@ const ADMIN = CONFIG.ADMIN_NAMES[0];
 const UA = 'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: UA });
 
-const PAGES = [['calendar', '/'], ['admin', '/admin.html'], ['settings', '/settings.html'], ['pay', '/paycalc.html'], ['trains', '/trains.html'],
+const PAGES = [['calendar', '/'], ['admin', '/admin.html'], ['settings', '/settings.html'], ['pay', '/paycalc.html'],
     ['newlink', '/newlink.html'], ['selector', '/links-selector.html?proposal=LC-26-T10&line=7'], ['operations', '/operations.html'],
     ['linkdesigner', '/link-designer.html'], ['guide', '/railcard-guide.html']];
 const only = process.env.PG?.split(',');

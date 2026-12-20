@@ -436,34 +436,6 @@ test('satin pages: on a computer a Word Huddle is one centred column — title, 
     expect(Math.abs(m.titleMid - m.tileMid), 'the title is level with its 📋 tile').toBeLessThanOrEqual(2);
 });
 
-// FIND A TRAIN'S STATIONS FILL THE EMPTY COLUMN (owner, 10 Dec 2026; trains.css, Satin's part): beside the box until a
-// question is asked, under it once the answer needs the column.
-test('satin pages: Find a train\'s stations stand beside the box until there is an answer, then go back under it', async ({ page }, info) => {
-    test.skip(isTouchProject(info), 'a computer\'s two columns');
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await expect(page.locator('#trJumpPicks .tr-pick').first()).toBeVisible();
-    const at = () => page.evaluate(() => {
-        const r = (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect();
-        const input = r('#trLookupInput'), jump = r('#trJump'), card = r('#trLookupCard'), result = r('#trLookupResult');
-        return { inputRight: input.right, inputTop: input.top, inputBottom: input.bottom, jumpLeft: jump.left, jumpTop: jump.top, cardH: card.height, resultLeft: result.left, resultW: result.width };
-    });
-    const before = await at();
-    expect(before.jumpLeft, 'the stations stand to the right of the box').toBeGreaterThan(before.inputRight);
-    expect(before.jumpTop, 'level with it, not under it').toBeLessThan(before.inputBottom);
-    expect(before.cardH, 'so the card is short (514px when they stacked under the box)').toBeLessThan(320);
-    await page.locator('#trLookupInput').fill('Aylesbury, after 17:15');
-    await page.locator('#trLookupInput').press('Enter');
-    await expect(page.locator('#trLookupResult')).not.toBeEmpty();
-    const after = await at();
-    expect(after.resultLeft, 'the answer takes the right-hand column').toBeGreaterThan(after.inputRight);
-    expect(after.jumpTop, 'and the stations go back under the box').toBeGreaterThan(after.inputBottom);
-    expect(after.jumpLeft, 'in the box\'s column').toBeLessThan(after.inputRight);
-});
-
 // THE 26 WEEKS' KEY ACROSS THE CARD ON A COMPUTER (owner, 10 Dec 2026; newlink.css, Satin's part).
 test('satin pages: the 26 weeks\' key is a row across the card on a computer, so the grids start higher', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s key; a phone keeps the list');
@@ -626,55 +598,6 @@ test('satin pages: a Team week that could not be read fits a phone, its message 
     });
     expect(geo.over, 'the one-line heads held the table wider than the phone').toBeLessThanOrEqual(0);
     expect(geo.left, 'the message starts off the left edge ("ldn\'t check this week")').toBeGreaterThanOrEqual(0);
-});
-
-test('satin pages: Trains at 320px under 1.3× text — Last trains scrolls in its own frame, and a long station chip wraps', async ({ page }, info) => {
-    onPhone(info);
-    await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-    await seedSession(page, 'G. Miller');
-    await page.setViewportSize({ width: 320, height: 900 });
-    await page.goto('/trains.html');
-    await page.locator('[data-view="stations"]').click();
-    await page.locator('#trLastChevron').click();
-    await expect(page.locator('#trLast .tr-last tbody tr').first()).toBeVisible();
-    const at1 = await page.evaluate(() => {
-        const t = /** @type {HTMLElement} */ (document.querySelector('#trLast .tr-last')), f = /** @type {HTMLElement} */ (document.getElementById('trLast'));
-        return t.getBoundingClientRect().width - f.getBoundingClientRect().width;
-    });
-    expect(at1, 'at the normal size the table fits its card, its heads wrapping (it ran 24px under the card\'s edge)').toBeLessThanOrEqual(0.5);
-    await scaleText(page, 1.3);
-    const m = await page.evaluate(() => {
-        const card = (/** @type {Element} */ e) => /** @type {HTMLElement} */ (e.closest('.card, .content-card')).getBoundingClientRect().right;
-        const chips = [...document.querySelectorAll('.tr-pick')].filter(c => c.getClientRects().length);
-        return { frame: getComputedStyle(/** @type {Element} */ (document.getElementById('trLast'))).overflowX,
-                 chipsOut: chips.filter(c => c.getBoundingClientRect().right > card(c) + 0.5).map(c => (c.textContent || '').trim()) };
-    });
-    expect(m.frame, 'past what wrapping can do, the table scrolls in its own frame').toBe('auto');
-    expect(m.chipsOut, 'a station chip runs past its card').toEqual([]);
-});
-
-// THE COMMONEST PHONES (polish pass 1, 19 Dec 2026). After the change the heads read "Until 12 Dec" and "What changed", and
-// one line each they need 352px of the table's 322 (360px) and 337 (375px): asked of the CARD, whose padding hid that, the
-// wrap step stood down, and "What changed" and its chips were cut at the card's edge. The table's own box is asked now.
-test('satin pages: Trains after the change — Last trains fits a 360px and a 375px phone at the normal size', async ({ page }, info) => {
-    onPhone(info);
-    await page.clock.setFixedTime(new Date('2026-12-21T16:50:00Z'));
-    await seedSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await page.locator('[data-view="stations"]').click();
-    await page.locator('#trLastChevron').click();
-    await expect(page.locator('#trLast thead')).toContainText('What changed');
-    for (const width of [360, 375]) {
-        await page.setViewportSize({ width, height: 900 });
-        const over = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.getElementById('trLast')); return f.scrollWidth - f.clientWidth; });
-        expect(over, `at ${width}px the table fits its card, nothing behind a sideways scroll`).toBeLessThanOrEqual(0);
-    }
-    // The second step (17.2em, the card's old 19.5em measured on the table's own box) stays clear of a 320px phone at Android's
-    // "Large" text: at 18em it switched `overflow-wrap: anywhere` on there and broke "Beaconsfie|ld" mid-word (review, pass 1).
-    await page.setViewportSize({ width: 320, height: 900 });
-    await scaleText(page, 1.15);
-    const wrap = await page.locator('#trLast .tr-last tbody th').first().evaluate(th => getComputedStyle(th).overflowWrap);
-    expect(wrap, 'at 320px under 1.15× text no station name may break inside a word').not.toBe('anywhere');
 });
 
 test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone under 1.5× text', async ({ page }, info) => {
@@ -1339,43 +1262,10 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
     expect(found.filter(f => / out \d+: .*menu none$/.test(f)).length, 'the signed-out Admin offers no menu').toBeGreaterThan(0);
 });
 
-// TRAINS (owner, 8 Dec 2026: "highly and cohesively design and polish the trains page"). A card page, Admin's recipe;
-// trains.css's Satin part is only what it has. What it must never do: replace a control (the views, the day, the lookup keep
-// their ids and still act), or lose the countdown — Admin moves a section's datum INTO its hint, and Trains rewrites
-// its hint on every redraw, which took a moved chip with it in the prototype. The chip is placed by the grid instead.
-// Satin only since 2.4 (SATIN_ONLY_PLAN.md): the half that read today's design with the switch off went with it.
-test('satin pages: Trains — the card page, its views and day still act, and the countdown survives a redraw', async ({ page }, info) => {
-    test.skip(!isTouchProject(info), 'the phone\'s layout; a computer\'s has tests of its own');
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await seedMemberSession(page, 'G. Miller');
-    const errors = collectFatalErrors(page);
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await expect(page.locator('#trainsBadge'), 'one tile per page: the head\'s, not the masthead\'s too').toBeHidden();
-    // The countdown: on the overview's header, beside its hint — never inside it.
-    const chip = page.locator('#trCountdown');
-    await expect(chip).toHaveText('5 days to go');
-    expect(await chip.evaluate(c => c.closest('.hint') === null), 'the chip is not moved into the hint').toBe(true);
-    // A redraw rewrites the hint (a day changed); the chip is still there, and still says it.
-    await page.locator('.tr-tab[data-day="SO"]').click();
-    await expect(page.locator('.tr-tab[data-day="SO"]')).toHaveAttribute('aria-pressed', 'true');
-    await expect(chip).toBeVisible();
-    await expect(chip).toHaveText('5 days to go');
-    // The views still change the view, and the chosen one is raised paper, not raspberry.
-    await page.locator('.tr-tab[data-view="stations"]').click();
-    await expect(page.locator('#trViewStations')).toBeVisible();
-    // Polled: the tab eases its fill, so a read straight after the click lands mid-transition.
-    await expect.poll(() => page.locator('.tr-tab[data-view="stations"]').evaluate(t => getComputedStyle(t).backgroundColor),
-        { message: 'the chosen view is paper' }).toBe('rgb(255, 255, 255)');
-    // The lookup still answers.
-    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
-    await expect(page.locator('#trLookupResult .tr-jr-first')).toBeVisible();
-    expect(errors).toEqual([]);
-});
-
-test('satin pages: Trains\' and Pay\'s sign-in names the page, and the page\'s own head waits until you are in', async ({ page }, info) => {
+// (Trains was the second page here until it was retired, 20 Dec 2026.)
+test('satin pages: Pay\'s sign-in names the page, and the page\'s own head waits until you are in', async ({ page }, info) => {
     onPhone(info);
-    for (const [url, cls, name] of [['/trains.html', /satintrains/, 'Trains'], ['/paycalc.html', /satinpay/, 'Pay Calculator']]) {
+    for (const [url, cls, name] of [['/paycalc.html', /satinpay/, 'Pay Calculator']]) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(cls);
         await expect(page.locator('#loginCard .sp-door-line')).toHaveText(name);
@@ -1588,7 +1478,7 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
     await stubUsageReads(page);
     /** @type {string[]} */
     const faults = [];
-    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/trains.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
+    for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
         await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
@@ -1664,7 +1554,7 @@ test('satin pages: a saved change is two lines at Admin\'s size — the date, th
     expect(pdf.tagAfter, 'the PDF tag comes after the time').toBe(true);
 });
 
-test('satin pages: the colour register — Settings\' tiles are their status; Trains\' changes lead with theirs', async ({ page }, info) => {
+test('satin pages: the colour register — Settings\' tiles are their status', async ({ page }, info) => {
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     // A work email saved, the password still on its surname default.
@@ -1683,67 +1573,7 @@ test('satin pages: the colour register — Settings\' tiles are their status; Tr
     const [tr, , tb] = rgb(todo), [dr, dg, db] = rgb(done);
     expect(tr, `a to-do tile is warm (${todo})`).toBeGreaterThan(tb + 10);
     expect(dg, `a done tile is green (${done})`).toBeGreaterThan(Math.max(dr, db));
-
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    const chip = page.locator('.tr-heads .tr-head > .tr-chip').filter({ has: page.locator('.tr-chip-fig') }).first();
-    await expect(chip, 'premise: a change with a figure').toHaveCount(1);
-    // The words are the chip's words, whatever the tile does with them.
-    await expect(chip).toHaveText(/^[+−-]\d+ a day$/);
-    const box = await chip.boundingBox();
-    expect(Math.round(box?.width ?? 0), 'the status tile is 48px').toBe(48);
-    expect(await fill(chip), 'and wears its status').not.toBe('none');
-});
-
-// TRAINS' ROUTES (owner, 10 Dec 2026: "Trains needs a highly designed, polished and cohesive rework with more colour";
-// route colours, "Yes"). A fifth family in the register, on Trains only: each route its own colour (livery-trains-
-// satin.css → THE ROUTES). What it must never do: colour a route with no words beside it (rule 6), give two routes one
-// colour, take a status colour, or reach today's design.
-// Satin only since 2.4: the half that found no tags in today's design went with it (print.spec.js keeps them off paper).
-test('satin pages: the colour register — Trains\' routes: each its own colour, always with its words', async ({ page }, info) => {
-    onPhone(info);
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    // The tags: words first, the colour second — every one says its route, and wears a tint.
-    const tags = page.locator('.tr-heads .tr-route-tag');
-    await expect(tags.first()).toBeVisible();
-    for (const t of await tags.all()) {
-        await expect(t).toHaveText(/^(Birmingham line|Oxford line|via High Wycombe|via Amersham|Stopping trains|Main line)$/);
-        expect(await fill(t), 'a tag wears its route\'s tint').not.toBe('none');
-    }
-    // The grid: each column's dots in its route's colour, and its head names the route in words.
-    await page.locator('.tr-tab[data-view="grid"]').click();
-    const cols = await page.locator('.tr-grid thead th[data-route]').evaluateAll(ths => ths.map(th => ({
-        route: th.getAttribute('data-route') ?? '', words: (th.textContent ?? '').replace(/\s+/g, ' ').trim(),
-        dot: (() => {
-            const i = [...(th.parentElement?.children ?? [])].indexOf(th);
-            const d = th.closest('table')?.querySelector(`tbody tr:not(.tr-grid-band) > :nth-child(${i + 1}) .tr-dot:not(.tr-dot--some):not(.tr-dot--new):not(.tr-dot--lost)`);
-            if (!d) return '';
-            // Through a canvas, as `fill` reads: an engine may report a color-mix() in OKLAB.
-            const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-            cx.fillStyle = getComputedStyle(d).backgroundColor; cx.fillRect(0, 0, 1, 1);
-            return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',');
-        })(),
-    })));
-    expect(cols.length, 'premise: the grid has columns').toBeGreaterThan(2);
-    for (const c of cols) expect(c.words, `a ${c.route} column says where it goes`).toMatch(/:\d\d\s*[A-Za-z]/);
-    const byRoute = new Map(cols.filter(c => c.dot).map(c => [c.route, c.dot]));
-    expect(byRoute.size, 'premise: three routes or more in the grid').toBeGreaterThan(2);
-    expect(new Set(byRoute.values()).size, `one colour per route: ${[...byRoute].join(' · ')}`).toBe(byRoute.size);
-    const token = (/** @type {string} */ v) => page.evaluate(name => {
-        const e = document.createElement('i'); e.style.color = `var(${name})`; document.body.append(e);
-        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        cx.fillStyle = getComputedStyle(e).color; e.remove(); cx.fillRect(0, 0, 1, 1);
-        return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).join(',');
-    }, v);
-    const navy = await token('--primary-blue'), green = await token('--green');
-    for (const [route, dot] of byRoute) {
-        expect(dot, `${route}: not today's navy dot`).not.toBe(navy);
-        expect(dot, `${route}: never the good-news green`).not.toBe(green);
-    }
+    // (Trains' changes, which led with their status tile, went with the Trains page, 20 Dec 2026.)
 });
 
 // The Links Selector is Satin only since v29.19 (plan 2.2): it has no today's design left to keep the date alone.
@@ -1912,14 +1742,14 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
 
 // THE COMPACT SEGMENT (owner, 10 Dec 2026: "Do the year buttons need to be this padded? There are a few examples of
 // this around the app"). A choice of one-line words is Team's grade switch: a 32px segment with a 44px reach, so the
-// track reads as a line and the finger's target is unchanged. Pay's tax years were 50px of track, Trains' days 52 and
-// New CEA Link's proposals 58. The icon-over-word choices (Trains' views, the Selector's bar) keep their height.
+// track reads as a line and the finger's target is unchanged. Pay's tax years were 50px of track, Trains' days 52 (the page
+// since retired) and New CEA Link's proposals 58. The icon-over-word choices (the Selector's bar) keep their height.
 test('satin pages: a one-line choice is the compact segment — 32px to see, 44px to touch', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
-    for (const [url, sel] of [['/paycalc.html', '#tyTabs button'], ['/trains.html', '.tr-tabs--seg .tr-tab'], ['/newlink.html', '#nlWeeksTabs .nl-tab']]) {
+    for (const [url, sel] of [['/paycalc.html', '#tyTabs button'], ['/newlink.html', '#nlWeeksTabs .nl-tab']]) {
         await page.goto(url);
         const first = page.locator(sel).first();
         await expect(first).toBeVisible();
@@ -1943,11 +1773,11 @@ test('satin pages: a one-line choice is the compact segment — 32px to see, 44p
 // THE PAGE'S HEAD (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's masthead carries only a
 // card page's tile, so each card page's sheet opens on its name: the tile, the name, one quiet line. Admin too, since
 // the owner's "Do your suggestions" (9 Dec 2026). Its sizes are held with every other card page's, below.
-test('satin pages: every card page opens on its name — Pay, Settings, Trains and New CEA Link', async ({ page }, info) => {
+test('satin pages: every card page opens on its name — Pay, Settings, New CEA Link and Admin', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    for (const [url, name] of [['/paycalc.html', 'Pay Calculator'], ['/settings.html', 'Settings'], ['/trains.html', 'Trains'], ['/newlink.html', 'New CEA Link'], ['/admin.html', 'Admin']]) {
+    for (const [url, name] of [['/paycalc.html', 'Pay Calculator'], ['/settings.html', 'Settings'], ['/newlink.html', 'New CEA Link'], ['/admin.html', 'Admin']]) {
         await page.goto(url);
         const head = page.locator('main > .sp-page-head');
         await expect(head, `${url} opens on its head`).toHaveCount(1);
@@ -1957,16 +1787,15 @@ test('satin pages: every card page opens on its name — Pay, Settings, Trains a
         await expect(head).toBeInViewport();
         // Every folded section's chips lead its hint — none left in the header's corner, where the grid lays a stray chip
         // over the hint's first words (Pay's Year to Date has two, and on this first visit the second was left behind).
-        // Not Trains: its countdown stays put by design (trains-cards.js redraws that hint), placed beside it by its stylesheet.
-        if (url !== '/trains.html') await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
+        await expect(page.locator('.card-header-toggle .card-header-actions > .card-year-chip:not(:empty)'), `${url}: no chip left behind`).toHaveCount(0);
     }
 });
 
 // PAY WEARS THE OTHER PAGES' RECIPES (owner, 9 Dec 2026: "satin pay needs a deep comparison to the rest of the satin
 // pages to ensure it looks well designed and has cohesion"). Each shared role is read off the page that already wears
-// it and compared with Pay's: the quiet act (Trains' Show more), the field (Trains' lookup — the app's field, as
-// Admin's times), a group's label (Settings'). A role Pay restyles on its own fails here, by name.
-test('satin pages: Pay\'s quiet act, field and group label are the ones Trains and Settings wear', async ({ page }, info) => {
+// it and compared with Pay's: a group's label (Settings'). A role Pay restyles on its own fails here, by name. (The quiet
+// act and the field were read off Trains' Show more and lookup, and went with that page, 20 Dec 2026.)
+test('satin pages: Pay\'s group label is the one Settings wears', async ({ page }, info) => {
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
@@ -1977,8 +1806,6 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
         const paint = (/** @type {string} */ c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].join(','); };
         return Object.fromEntries(ps.map(p => [p, /color/i.test(p) ? paint(cs.getPropertyValue(p)) : cs.getPropertyValue(p)]));
     }, props);
-    const ACT = ['background-color', 'color', 'font-size', 'font-weight', 'border-top-left-radius', 'box-shadow'];
-    const FIELD = ['background-color', 'border-top-width', 'border-top-color', 'color', 'font-size', 'font-weight', 'border-top-left-radius'];
     const LABEL = ['font-size', 'font-weight', 'letter-spacing', 'color'];
 
     await page.goto('/paycalc.html');
@@ -1994,20 +1821,7 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
         await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
     };
     await settle();
-    // The field is an hours box holding no CALENDAR SUGGESTION: a suggested one is gold by decision (owner, 16 Dec 2026;
-    // e2e/paycalc-layout.spec.js → "a figure the calendar suggested is marked gold"), and this payslip suggests Saturday.
-    // Overtime's row always shows, and on this payslip the calendar has none.
-    const plainBox = page.locator('#otH:not(.roster-suggested)');
-    await expect(plainBox, 'premise: an hours box the calendar suggested nothing for').toBeVisible();
-    const pay = { act: await look(page.locator('#hoursShowMore'), ACT), field: await look(plainBox, FIELD),
-        label: await look(page.locator('.sec-hd').first(), LABEL) };
-
-    await page.goto('/trains.html');
-    await expect(page.locator('#trHeadsMore')).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await settle();
-    expect(pay.act, 'Pay\'s quiet act is the one Trains\' Show more wears').toEqual(await look(page.locator('#trHeadsMore'), ACT));
-    expect(pay.field, 'Pay\'s hours are the app\'s field, as Trains\' lookup').toEqual(await look(page.locator('#trLookupInput'), FIELD));
+    const pay = { label: await look(page.locator('.sec-hd').first(), LABEL) };
 
     await page.goto('/settings.html');
     await expect(page.locator('h2.group-label').first()).toBeVisible();
@@ -2016,16 +1830,17 @@ test('satin pages: Pay\'s quiet act, field and group label are the ones Trains a
     expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
 });
 
-// ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay, 12px over Trains' lookup and
-// Settings' work email, 12/400 over Operations' paste box, in three greys. Read with the page's own words as it ships.
-test('satin pages: a field\'s name is one label on every card page — Pay, Trains, Settings and Operations', async ({ page }, info) => {
+// ONE FIELD LABEL (the coverage review, 10 Dec 2026). A field's name was 13px on Pay, 12px over Trains' lookup (the page
+// since retired) and Settings' work email, 12/400 over Operations' paste box, in three greys. Read with the page's own
+// words as it ships.
+test('satin pages: a field\'s name is one label on every card page — Pay, Settings and Operations', async ({ page }, info) => {
     onPhone(info);
     await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     await seedSession(page, ADMIN);
     const LABEL = ['font-size', 'font-weight', 'color'];
     /** @type {Record<string, Record<string, string>>} */ const seen = {};
     for (const [url, body, sel] of /** @type {const} */ ([['/paycalc.html', /satinpay/, 'label[for="taxCode"]'],
-        ['/trains.html', /satintrains/, 'label[for="trLookupInput"]'], ['/settings.html', /satinsettings/, 'label[for="workEmailInput"]'],
+        ['/settings.html', /satinsettings/, 'label[for="workEmailInput"]'],
         ['/operations.html', /satinops/, 'label[for="alSheetPaste"]']])) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(body);
@@ -2074,25 +1889,6 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
     expect(await scan(), 'the Links Selector').toEqual([]);
 });
 
-test('satin pages: Trains\' "Where it stops" is a 44px target, as today\'s is', async ({ page }, info) => {
-    onPhone(info);
-    await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
-    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
-    const summary = page.locator('.tr-jr-stops > summary').first();
-    await expect(summary).toBeVisible();
-    // What a thumb REACHES, not how tall it stands (9 Dec 2026: standing 44px tall, its words sat in the middle of a box
-    // nobody sees, and the answer's paper gained 19px under them). Points 21px above and below its middle still land on it.
-    const reach = await summary.evaluate(el => {
-        el.scrollIntoView({ block: 'center' });
-        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-        return [-21, 21].map(d => document.elementFromPoint(x, y + d)?.closest('summary') === el);
-    });
-    expect(reach, 'the disclosure a thumb opens reaches 44px').toEqual([true, true]);
-});
-
 // ONE HEAD, ONE SECTION TITLE, ONE HELPER, ON EVERY CARD PAGE (owner, 9 Dec 2026: "We need Satin to be coherent and
 // consistent across pages" — then "Do your suggestions", of today's, E and F mocked side by side). The five card pages
 // are measured together, so no page can drift from the others: the head (40px tile, 18px name, a line that fills its
@@ -2107,7 +1903,7 @@ test('satin pages: every card page opens the same way — its name in one place,
     /** @type {Map<string, number>} where each page's name stands under the masthead */
     const offsets = new Map();
     const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
-        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/trains.html': '', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption',
+        '/paycalc.html': '.roster-card-title, .h-title, .pm-range, .yearso-head', '/newlink.html': '.nl-side-h, .nl-sub, .nl-weeks caption',
         '/operations.html': '.group-label, .roster-person-name' };
     for (const url of Object.keys(INSIDE)) {
         await page.goto(url);
@@ -2196,7 +1992,7 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
     onPhone(info);
     await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_satin_calendar', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
-    for (const url of ['/operations.html', '/settings.html', '/trains.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
+    for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await page.waitForTimeout(800);
@@ -2233,7 +2029,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript((sel) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem(sel, '1'); }, SELECTOR_WELCOME_KEY);
     /** @type {Set<string>} */ const glyphs = new Set();
-    for (const url of ['/admin.html', '/settings.html', '/trains.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=MB-26-V6&line=7']) {
+    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=MB-26-V6&line=7']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
         await atRest(page);   // colours and sizes settle
@@ -2390,7 +2186,7 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
 // passed every value check: every margin was on the guide's list, and the fault was what they added up to. So this reads
 // the screen as a reader does (e2e/satin-space.js): every painted box's space round its content, and every band inside
 // it with nothing drawn across it. The states are the ones where today's faults were found: a change being made on
-// Admin, Pay before its first save, the menu, an answer on Trains.
+// Admin, Pay before its first save, the menu (and an answer on Trains, until that page was retired, 20 Dec 2026).
 test('satin pages: no paper with nothing on it — every box round its content, no empty band over 30px', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(120_000);
@@ -2413,14 +2209,11 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     await survey('Calendar');
     await page.locator('#navMenuBtn').click();
     await survey('the menu');
-    for (const url of ['/settings.html', '/paycalc.html', '/newlink.html', '/trains.html']) {
+    for (const url of ['/settings.html', '/paycalc.html', '/newlink.html']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
         await survey(url);
     }
-    await page.locator('#trLookupInput').fill('Aylesbury 17:15');
-    await expect(page.locator('.tr-jr-first')).toBeVisible();
-    await survey('Trains, an answer');
     await page.goto('/operations.html');
     await expect(page.locator('.sp-page-head').first()).toBeVisible();
     await page.evaluate(() => { for (const c of document.querySelectorAll('.card')) { const b = c.querySelector('.card-collapsible-body'); if (b && !b.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click(); } });
@@ -2576,7 +2369,7 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
     await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await stubUsageReads(page);
-    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/operations.html', '/staff-guide.html',
+    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html', '/staff-guide.html',
         '/railcard-guide.html', '/fip-guide.html', '/paycalc-guide.html']) {
         await page.goto(url);
         await page.waitForTimeout(900);
@@ -2592,8 +2385,9 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
 // WHAT THE SWEEP FOUND (owner, 11 Dec 2026: "whatever is left in the old design"). The whole browser suite was run in
 // Satin and every test's last screen read by e2e/satin-residue.js; these are the states it found still drawn today's
 // way, which no page shows on a plain load — a failed read's Try again, a tone of note, a locked or opted-out field, the
-// roster review's kinds of Other, a train one timetable lacks, the FIP finder's answers. Each is put on its own page as
-// that page's code draws it, and the same reading must find nothing left of today's on it.
+// roster review's kinds of Other, the FIP finder's answers (and a train one timetable lacks, on the Trains page, retired
+// since). Each is put on its own page as that page's code draws it, and the same reading must find nothing left of
+// today's on it.
 test('satin pages: the states the sweep found — notes, second acts, locked fields, the kinds of Other — wear Satin', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
@@ -2617,7 +2411,6 @@ test('satin pages: the states the sweep found — notes, second acts, locked fie
         ['/paycalc.html', `<div class="field"><input id="sweepLocked" class="bp-rate-locked" readonly value="21.81"></div>
             <button id="sweepSaveRetry" type="button" class="save-retry">Try again</button>
             <span id="sweepBlocked" class="hours-save-blocked" style="display:inline">Not saved on this browser</span>`],
-        ['/trains.html', `<ul class="tr-near"><li id="sweepNearOnly" class="tr-near-only">17:07 Birmingham Moor Street</li></ul>`],
         ['/fip-guide.html', `<p id="sweepNoMatch" class="cf-nomatch">No country card matches.</p>
             <button id="sweepPrint" type="button" class="btn-print-country">Print this country</button>`],
     ];
@@ -2952,7 +2745,7 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/trains.html', '/newlink.html', '/links-selector.html']) {
+    for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head .sp-ptile').first(), `${url}: the head's tile`).toBeVisible();
         const tiles = await page.locator('.app-header .badge-page').evaluateAll(es => es.filter(e => e.getClientRects().length > 0).length);
@@ -3203,8 +2996,8 @@ test('satin pages: a card page waits behind Satin\'s loading sheet, never today\
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await page.goto('/trains.html');
-    await expect(page.locator('body')).toHaveClass(/satintrains/);
+    await page.goto('/settings.html');   // Trains until it was retired (20 Dec 2026); any card page waits the same way
+    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await expect(page.locator('html'), 'marked before the first paint: Satin is on, and this page waits').toHaveClass(/\bsatin-early\b.*\bsatin-wait\b|\bsatin-wait\b.*\bsatin-early\b/);
     const kept = await page.evaluate(() => { const c = document.body.className; document.body.className = c.split(/\s+/).filter(x => !x.includes('satin')).join(' '); return c; });
     const waiting = await page.evaluate(() => ({
@@ -3237,10 +3030,11 @@ test('satin pages: Satin dresses a card page while the page\'s own script is sti
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await page.route('**/trains-app.js', () => new Promise(() => {}));   // never comes
-    await page.goto('/trains.html', { waitUntil: 'commit' });
-    await expect(page.locator('body'), 'dressed without the page\'s own script').toHaveClass(/satintrains/);
-    await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('Trains');
+    // Settings, a card page Satin dresses (satin-boot.js → BOOT_PAGES); Trains until it was retired, 20 Dec 2026.
+    await page.route('**/settings-app.js', () => new Promise(() => {}));   // never comes
+    await page.goto('/settings.html', { waitUntil: 'commit' });
+    await expect(page.locator('body'), 'dressed without the page\'s own script').toHaveClass(/satinsettings/);
+    await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText('Settings');
     // SINCE v28.77 THE SHEET WAITS FOR THE PAGE, NOT ONLY FOR THE DESIGN (the speed audit, 10 Dec 2026): lifted the moment
     // Satin dressed, it showed bare headings that the page then filled in, everything below moving down at once. With
     // the page's own script never coming, nothing is drawn, so the sheet holds — and its own 3s still ends it, so a

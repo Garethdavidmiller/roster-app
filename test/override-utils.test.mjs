@@ -27,7 +27,7 @@ function fakeSnapshot(rows) {
 
 // ── collectOverrideRecords (shared cache-feeder collector) ─────────────────────
 
-// ── THE CACHE'S SHAPE IS A CONTRACT WITH ITS CONSUMERS (v22.69) ─────────────────────────────────
+// ── THE CACHE'S SHAPE IS A CONTRACT WITH ITS CONSUMERS ─────────────────────────────────
 //
 // `toOverrideRecord` fixes which fields survive into the calendar's cache. The day panel names who
 // changed a shift, and it read `source` (carried) and `changedBy` (NOT carried) — so the
@@ -82,50 +82,36 @@ describe('collectOverrideRecords', () => {
 // ── isBeforeMemberStart ───────────────────────────────────────────────────────
 
 describe('isBeforeMemberStart', () => {
-    it('returns false when member has no startDate', () => {
-        assert.equal(isBeforeMemberStart({}, new Date(2026, 4, 1)), false);
-    });
-
-    it('returns true for a date strictly before startDate', () => {
-        const member = { startDate: new Date(2026, 3, 20) }; // Apr 20
-        assert.equal(isBeforeMemberStart(member, new Date(2026, 3, 19)), true);
-    });
-
-    it('returns false on the startDate itself (midnight)', () => {
-        const member = { startDate: new Date(2026, 3, 20) };
-        assert.equal(isBeforeMemberStart(member, new Date(2026, 3, 20)), false);
-    });
-
-    it('returns false for a date after startDate', () => {
-        const member = { startDate: new Date(2026, 3, 20) };
-        assert.equal(isBeforeMemberStart(member, new Date(2026, 4, 1)), false);
+    it('is true only for a date strictly before the member\'s startDate', () => {
+        for (const [member, date, expected, label] of /** @type {Array<[any, Date, boolean, string]>} */ ([
+            [{},                                     new Date(2026, 4, 1),  false, 'no startDate'],
+            [{ startDate: new Date(2026, 3, 20) },   new Date(2026, 3, 19), true,  'a date strictly before startDate'],
+            [{ startDate: new Date(2026, 3, 20) },   new Date(2026, 3, 20), false, 'the startDate itself (midnight)'],
+            [{ startDate: new Date(2026, 3, 20) },   new Date(2026, 4, 1),  false, 'a date after startDate'],
+        ])) {
+            assert.equal(isBeforeMemberStart(member, date), expected, label);
+        }
     });
 });
 
 // ── tsToMillis ────────────────────────────────────────────────────────────────
 
 describe('tsToMillis', () => {
-    it('returns 0 for null', () => {
-        assert.equal(tsToMillis(null), 0);
-    });
-
-    it('converts plain {seconds} object to milliseconds', () => {
-        assert.equal(tsToMillis({ seconds: 1_700_000 }), 1_700_000_000);
-    });
-
-    it('returns 0 for an unrecognised shape', () => {
-        assert.equal(tsToMillis({ nanoseconds: 123 }), 0);
-    });
-
-    it('prefers .toMillis() over .seconds when both are present', () => {
-        const ts = { toMillis: () => 999, seconds: 1_000_000 };
-        assert.equal(tsToMillis(ts), 999);
+    it('reads every timestamp shape, and 0 for none', () => {
+        for (const [ts, expected, label] of /** @type {Array<[any, number, string]>} */ ([
+            [null,                                         0,             'null → 0'],
+            [{ seconds: 1_700_000 },                       1_700_000_000, 'a plain {seconds} object → milliseconds'],
+            [{ nanoseconds: 123 },                         0,             'an unrecognised shape → 0'],
+            [{ toMillis: () => 999, seconds: 1_000_000 }, 999,           '.toMillis() is preferred over .seconds when both are present'],
+        ])) {
+            assert.equal(tsToMillis(ts), expected, label);
+        }
     });
 });
 
 // ── shouldReplaceOverride ─────────────────────────────────────────────────────
 
-describe('manualOverrideId — one document per member and date (v24.48)', () => {
+describe('manualOverrideId — one document per member and date', () => {
     it('is fixed: the same member and date always name the same document', () => {
         assert.equal(manualOverrideId('G. Miller', '2026-06-16'), 'm_2026-06-16_G.%20Miller');
         assert.equal(manualOverrideId('G. Miller', '2026-06-16'), manualOverrideId('G. Miller', '2026-06-16'));
@@ -148,55 +134,28 @@ describe('manualOverrideId — one document per member and date (v24.48)', () =>
 });
 
 describe('shouldReplaceOverride', () => {
-    it('returns true when there is no existing entry', () => {
-        assert.equal(shouldReplaceOverride(undefined, { source: 'roster_import' }), true);
-        assert.equal(shouldReplaceOverride(null,      {}), true);
-    });
-
-    it('manual incoming always beats roster_import existing', () => {
-        const existing = { source: 'roster_import', createdAt: { seconds: 2000 } };
-        const incoming = { source: '',              createdAt: { seconds: 1000 } }; // older but manual
-        assert.equal(shouldReplaceOverride(existing, incoming), true);
-    });
-
-    it('roster_import incoming cannot beat manual existing', () => {
-        const existing = { source: '',              createdAt: { seconds: 1000 } };
-        const incoming = { source: 'roster_import', createdAt: { seconds: 9999 } }; // newer but import
-        assert.equal(shouldReplaceOverride(existing, incoming), false);
-    });
-
-    it('among two roster_import entries, newer createdAt wins', () => {
-        const existing = { source: 'roster_import', createdAt: { seconds: 1000 } };
-        const newer    = { source: 'roster_import', createdAt: { seconds: 2000 } };
-        const older    = { source: 'roster_import', createdAt: { seconds:  500 } };
-        assert.equal(shouldReplaceOverride(existing, newer), true);
-        assert.equal(shouldReplaceOverride(existing, older), false);
-    });
-
-    it('equal timestamps — incoming replaces existing (>= rule)', () => {
-        const ts = { toMillis: () => 1_000 };
-        const existing = { source: '', createdAt: ts };
-        const incoming = { source: '', createdAt: ts };
-        assert.equal(shouldReplaceOverride(existing, incoming), true);
-    });
-
-    it('handles null createdAt gracefully (treated as 0)', () => {
-        const existing = { source: 'roster_import', createdAt: null };
-        const incoming = { source: 'roster_import', createdAt: null };
-        // both 0 → equal → incoming wins via >= rule
-        assert.equal(shouldReplaceOverride(existing, incoming), true);
-    });
-
-    it('handles missing createdAt gracefully', () => {
-        const existing = { source: 'roster_import' };
-        const incoming = { source: 'roster_import', createdAt: { seconds: 1000 } };
-        assert.equal(shouldReplaceOverride(existing, incoming), true);
-    });
-
-    it('uses .toMillis() on Firestore Timestamp objects for comparison', () => {
-        const existing = { source: '', createdAt: { toMillis: () => 5000 } };
-        const incoming = { source: '', createdAt: { toMillis: () => 6000 } };
-        assert.equal(shouldReplaceOverride(existing, incoming), true);
+    it('manual beats roster_import whatever the age; between equals the newer (or equal) createdAt wins', () => {
+        const sameTs = { toMillis: () => 1_000 };
+        for (const [existing, incoming, expected, label] of /** @type {Array<[any, any, boolean, string]>} */ ([
+            [undefined, { source: 'roster_import' }, true, 'no existing entry (undefined)'],
+            [null,      {},                          true, 'no existing entry (null)'],
+            [{ source: 'roster_import', createdAt: { seconds: 2000 } }, { source: '', createdAt: { seconds: 1000 } },
+                true, 'manual incoming always beats roster_import existing — even older'],
+            [{ source: '', createdAt: { seconds: 1000 } }, { source: 'roster_import', createdAt: { seconds: 9999 } },
+                false, 'roster_import incoming cannot beat manual existing — even newer'],
+            [{ source: 'roster_import', createdAt: { seconds: 1000 } }, { source: 'roster_import', createdAt: { seconds: 2000 } },
+                true, 'among two roster_import entries, the newer createdAt wins'],
+            [{ source: 'roster_import', createdAt: { seconds: 1000 } }, { source: 'roster_import', createdAt: { seconds: 500 } },
+                false, 'among two roster_import entries, the older incoming loses'],
+            [{ source: '', createdAt: sameTs }, { source: '', createdAt: sameTs }, true, 'equal timestamps — incoming replaces existing (>= rule)'],
+            // both 0 → equal → incoming wins via the >= rule
+            [{ source: 'roster_import', createdAt: null }, { source: 'roster_import', createdAt: null }, true, 'a null createdAt is treated as 0'],
+            [{ source: 'roster_import' }, { source: 'roster_import', createdAt: { seconds: 1000 } }, true, 'a missing createdAt is handled'],
+            [{ source: '', createdAt: { toMillis: () => 5000 } }, { source: '', createdAt: { toMillis: () => 6000 } },
+                true, '.toMillis() is used on Firestore Timestamp objects for comparison'],
+        ])) {
+            assert.equal(shouldReplaceOverride(existing, incoming), expected, label);
+        }
     });
 });
 
@@ -343,7 +302,7 @@ describe('reconcileRangeIntoCache', () => {
         assert.equal(changed, false);
     });
 
-    // ── WHAT COUNTS AS A DISPLAY CHANGE MUST TRACK WHAT IS DISPLAYED (v22.71) ────────────────
+    // ── WHAT COUNTS AS A DISPLAY CHANGE MUST TRACK WHAT IS DISPLAYED ────────────────
     //
     // The return value is the caller's ONLY signal to repaint, and the cost of the two wrong
     // answers is not symmetrical. Reporting `false` when something visible moved is SILENT: the
@@ -355,7 +314,7 @@ describe('reconcileRangeIntoCache', () => {
     // only metadata on screen; that release removed the note's display paths and put a provenance
     // line built from `source` and `changedBy` on the day panel — leaving the check tracking the one
     // field nothing renders and missing the two that now do.
-    describe('the provenance the day panel renders (v22.71)', () => {
+    describe('the provenance the day panel renders', () => {
         const at = (date) => `G. Miller|${date}`;
         const seed = (r) => new Map([[at('2026-08-14'), r]]);
         const run = (cache, r) => reconcileRangeIntoCache(
@@ -407,8 +366,8 @@ describe('reconcileRangeIntoCache', () => {
         });
     });
 
-    // The two fields EVERY renderer draws were in the list from the start, and nothing pinned them
-    // (18 Nov 2026): each test above moves a later field, so taking 'value' or 'type' out of the list
+    // The two fields EVERY renderer draws were in the list from the start, and nothing pinned them:
+    // each test above moves a later field, so taking 'value' or 'type' out of the list
     // left the whole suite green — and a colleague's changed times would not repaint from the local
     // cache until the server read landed. Same source, same person, same instant: only the shift moves.
     describe('the shift itself — its value and its type', () => {
@@ -437,18 +396,13 @@ describe('reconcileRangeIntoCache', () => {
 // ── isRestShift ───────────────────────────────────────────────────────────────
 
 describe('isRestShift', () => {
-    it('returns true for RD', () => {
-        assert.equal(isRestShift('RD'), true);
-    });
-
-    it('returns true for OFF (bilingual rest)', () => {
-        assert.equal(isRestShift('OFF'), true);
-    });
-
-    it('returns false for a worked shift, SPARE, AL, SICK, RDW and an empty string', () => {
-        for (const [shift, label] of [['09:00-17:00', 'a worked shift'], ['SPARE', 'SPARE'], ['AL', 'AL'],
-            ['SICK', 'SICK'], ['RDW', 'RDW'], ['', 'empty string']]) {
-            assert.equal(isRestShift(shift), false, `returns false for ${label}`);
+    it('is true for RD and OFF (bilingual rest), false for everything else', () => {
+        for (const [shift, expected, label] of /** @type {Array<[string, boolean, string]>} */ ([
+            ['RD', true, 'RD'], ['OFF', true, 'OFF (bilingual rest)'],
+            ['09:00-17:00', false, 'a worked shift'], ['SPARE', false, 'SPARE'], ['AL', false, 'AL'],
+            ['SICK', false, 'SICK'], ['RDW', false, 'RDW'], ['', false, 'empty string'],
+        ])) {
+            assert.equal(isRestShift(shift), expected, label);
         }
     });
 });
@@ -456,60 +410,39 @@ describe('isRestShift', () => {
 // ── isOverrideDisplaySuppressed ───────────────────────────────────────────────
 
 describe('isOverrideDisplaySuppressed', () => {
-    // sick: suppressed on a rest-day base OR any Sunday
-    it('suppresses sick on a rest-day base (RD), any weekday', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick' }, 'RD', false), true);
-    });
-    it('suppresses sick on an OFF base', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick' }, 'OFF', false), true);
-    });
-    it('suppresses sick on ANY Sunday even with a worked base', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick' }, '09:00-17:00', true), true);
-    });
-    it('does NOT suppress sick on a worked weekday base', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick' }, '09:00-17:00', false), false);
-    });
-
-    // annual_leave + other: suppressed on any Sunday only
-    it('suppresses annual_leave on a Sunday (legacy backstop)', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'annual_leave' }, 'RD', true), true);
-    });
-    it('does NOT suppress annual_leave on a weekday', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'annual_leave' }, '09:00-17:00', false), false);
-    });
-    it('suppresses Other-family on a Sunday', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'other' }, '09:00-17:00', true), true);
-    });
-    it('does NOT suppress Other-family on a weekday', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'other' }, 'RD', false, false), false);
-    });
-    // …but on 25 or 26 December it is hidden, as a Spare there is (owner, 24 Nov 2026): the days cannot be Other days,
-    // so a record from before Save refused one shows the day as it would be without it.
-    it('suppresses Other-family on Christmas Day or Boxing Day, whatever the weekday', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'other' }, '09:00-17:00', false, true), true);
-        assert.equal(isOverrideDisplaySuppressed({ type: 'other' }, 'RD', false, true), true);
-        assert.equal(isOverrideDisplaySuppressed({ type: 'rdw' }, 'RD', false, true), false, 'Rest Day Working on Boxing Day still shows');
-    });
-
-    // An absence on a SWAPPED-IN working day is a real absence (review A3). The swap is recorded
-    // only in `replacedType`, so reading the base roster alone called the day Rest in the Calendar,
-    // Team Week View and the legend — hiding a correctly-recorded absence.
-    it('does NOT suppress sick on a rest-day base when it replaced contracted work (a swap)', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick', replacedType: 'shift' }, 'RD', false), false);
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick', replacedType: 'spare_shift' }, 'OFF', false), false);
-    });
-    it('still suppresses sick on a rest-day base that replaced VOLUNTARY work or nothing contracted', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick', replacedType: 'rdw' }, 'RD', false), true);
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick', replacedType: 'annual_leave' }, 'RD', false), true);
-    });
-    it('still suppresses sick on a Sunday even when it replaced contracted work', () => {
-        assert.equal(isOverrideDisplaySuppressed({ type: 'sick', replacedType: 'shift' }, '09:00-17:00', true), true);
-    });
-
-    // never suppressed
-    for (const type of ['rdw', 'correction', 'spare_shift', 'shift']) {
-        it(`never suppresses ${type} (even on a Sunday rest-day base)`, () => {
-            assert.equal(isOverrideDisplaySuppressed({ type }, 'RD', true), false);
+    const W = '09:00-17:00';   // a worked base
+    // [override, base, isSunday, isChristmas (undefined = not passed), suppressed, label]
+    for (const [override, base, sunday, christmas, expected, label] of /** @type {Array<[any, string, boolean, boolean|undefined, boolean, string]>} */ ([
+        // sick: suppressed on a rest-day base OR any Sunday
+        [{ type: 'sick' }, 'RD',  false, undefined, true,  'sick on a rest-day base (RD), any weekday'],
+        [{ type: 'sick' }, 'OFF', false, undefined, true,  'sick on an OFF base'],
+        [{ type: 'sick' }, W,     true,  undefined, true,  'sick on ANY Sunday even with a worked base'],
+        [{ type: 'sick' }, W,     false, undefined, false, 'sick on a worked weekday base is NOT suppressed'],
+        // annual_leave + other: suppressed on any Sunday only
+        [{ type: 'annual_leave' }, 'RD', true,  undefined, true,  'annual_leave on a Sunday (legacy backstop)'],
+        [{ type: 'annual_leave' }, W,    false, undefined, false, 'annual_leave on a weekday is NOT suppressed'],
+        [{ type: 'other' },        W,    true,  undefined, true,  'Other-family on a Sunday'],
+        [{ type: 'other' },        'RD', false, false,     false, 'Other-family on a weekday is NOT suppressed'],
+        // …but on 25 or 26 December it is hidden, as a Spare there is (owner decision): the days cannot be Other days,
+        // so a record from before Save refused one shows the day as it would be without it.
+        [{ type: 'other' }, W,    false, true, true,  'Other-family on Christmas Day or Boxing Day (worked base)'],
+        [{ type: 'other' }, 'RD', false, true, true,  'Other-family on Christmas Day or Boxing Day (rest base)'],
+        [{ type: 'rdw' },   'RD', false, true, false, 'Rest Day Working on Boxing Day still shows'],
+        // An absence on a SWAPPED-IN working day is a real absence. The swap is recorded only in `replacedType`, so
+        // reading the base roster alone called the day Rest in the Calendar, Team Week View and the legend — hiding a
+        // correctly-recorded absence.
+        [{ type: 'sick', replacedType: 'shift' },        'RD',  false, undefined, false, 'sick on a rest-day base that replaced contracted work (a swap) is NOT suppressed'],
+        [{ type: 'sick', replacedType: 'spare_shift' },  'OFF', false, undefined, false, 'sick on an OFF base that replaced a Spare turn is NOT suppressed'],
+        [{ type: 'sick', replacedType: 'rdw' },          'RD',  false, undefined, true,  'sick on a rest-day base that replaced VOLUNTARY work is still suppressed'],
+        [{ type: 'sick', replacedType: 'annual_leave' }, 'RD',  false, undefined, true,  'sick on a rest-day base that replaced nothing contracted is still suppressed'],
+        [{ type: 'sick', replacedType: 'shift' },        W,     true,  undefined, true,  'sick on a Sunday is still suppressed even when it replaced contracted work'],
+        // never suppressed, even on a Sunday rest-day base
+        ...['rdw', 'correction', 'spare_shift', 'shift'].map(type =>
+            /** @type {[any, string, boolean, undefined, boolean, string]} */ ([{ type }, 'RD', true, undefined, false, `${type} is never suppressed`])),
+    ])) {
+        it(label, () => {
+            const args = christmas === undefined ? [override, base, sunday] : [override, base, sunday, christmas];
+            assert.equal(isOverrideDisplaySuppressed(...args), expected);
         });
     }
 });
@@ -523,38 +456,21 @@ describe('mergeBookedPeriods', () => {
         return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
     };
     const noGaps = () => false;
+    const rest = new Set(['2026-06-20', '2026-06-21']);   // Sat + Sun
+    const p = (/** @type {string} */ start, /** @type {string} */ end, /** @type {number} */ count) => ({ start, end, count });
 
-    it('empty list → []', () => {
-        assert.deepEqual(mergeBookedPeriods([], noGaps, addDay), []);
-    });
-
-    it('single date → one period, count 1', () => {
-        assert.deepEqual(mergeBookedPeriods(['2026-06-15'], noGaps, addDay),
-            [{ start: '2026-06-15', end: '2026-06-15', count: 1 }]);
-    });
-
-    it('consecutive days merge into one period', () => {
-        assert.deepEqual(mergeBookedPeriods(['2026-06-15', '2026-06-16', '2026-06-17'], noGaps, addDay),
-            [{ start: '2026-06-15', end: '2026-06-17', count: 3 }]);
-    });
-
-    it('a rest-gap between two dates merges them (Fri + Mon across a weekend)', () => {
-        const rest = new Set(['2026-06-20', '2026-06-21']);   // Sat + Sun
-        assert.deepEqual(mergeBookedPeriods(['2026-06-19', '2026-06-22'], d => rest.has(d), addDay),
-            [{ start: '2026-06-19', end: '2026-06-22', count: 2 }]);
-    });
-
-    it('a NON-rest (worked) day in the gap splits into two periods', () => {
-        assert.deepEqual(mergeBookedPeriods(['2026-06-15', '2026-06-17'], noGaps, addDay),
-            [{ start: '2026-06-15', end: '2026-06-15', count: 1 },
-             { start: '2026-06-17', end: '2026-06-17', count: 1 }]);
-    });
-
-    it('mixed: a merged pair then a split single', () => {
-        assert.deepEqual(mergeBookedPeriods(['2026-06-15', '2026-06-16', '2026-06-18'], noGaps, addDay),
-            [{ start: '2026-06-15', end: '2026-06-16', count: 2 },
-             { start: '2026-06-18', end: '2026-06-18', count: 1 }]);
-    });
+    for (const [dates, isRestGap, expected, label] of /** @type {Array<[string[], (d: string) => boolean, any[], string]>} */ ([
+        [[], noGaps, [], 'empty list → []'],
+        [['2026-06-15'], noGaps, [p('2026-06-15', '2026-06-15', 1)], 'single date → one period, count 1'],
+        [['2026-06-15', '2026-06-16', '2026-06-17'], noGaps, [p('2026-06-15', '2026-06-17', 3)], 'consecutive days merge into one period'],
+        [['2026-06-19', '2026-06-22'], d => rest.has(d), [p('2026-06-19', '2026-06-22', 2)], 'a rest-gap between two dates merges them (Fri + Mon across a weekend)'],
+        [['2026-06-15', '2026-06-17'], noGaps, [p('2026-06-15', '2026-06-15', 1), p('2026-06-17', '2026-06-17', 1)], 'a NON-rest (worked) day in the gap splits into two periods'],
+        [['2026-06-15', '2026-06-16', '2026-06-18'], noGaps, [p('2026-06-15', '2026-06-16', 2), p('2026-06-18', '2026-06-18', 1)], 'mixed: a merged pair then a split single'],
+    ])) {
+        it(label, () => {
+            assert.deepEqual(mergeBookedPeriods(dates, isRestGap, addDay), expected);
+        });
+    }
 });
 
 // ── computePeriodDeleteIds ────────────────────────────────────────────────────
@@ -780,146 +696,82 @@ describe('resolveOtherPay — the pay mapping (single source)', () => {
         assert.ok(p, `expected training value: ${v}`);
         return p;
     };
+    const RDW8 = { mode: 'rdw', mins: OTHER_RDW_DEFAULT_MINS };
 
-    it('rostered day, no times → as-base (pays exactly as the base shift, never less)', () => {
-        assert.deepEqual(resolveOtherPay(parse('TRG'), '06:00-14:00'), { mode: 'as-base' });
-        assert.deepEqual(resolveOtherPay(parse('ASSESS'), '12:00-19:00'), { mode: 'as-base' });
-        // A union course pays exactly like the day underneath, same as every Other flavour.
-        assert.deepEqual(resolveOtherPay(parse('UNION'), '09:00-16:00'), { mode: 'as-base' });
-    });
+    // [value, base, expected, label]
+    for (const [value, base, expected, label] of /** @type {Array<[string, string, any, string]>} */ ([
+        // A rostered day with no times pays exactly as the base shift, never less — a union course included, as every
+        // Other flavour does.
+        ['TRG', '06:00-14:00', { mode: 'as-base' }, 'rostered day, no times → as-base (TRG)'],
+        ['ASSESS', '12:00-19:00', { mode: 'as-base' }, 'rostered day, no times → as-base (ASSESS)'],
+        ['UNION', '09:00-16:00', { mode: 'as-base' }, 'rostered day, no times → as-base (UNION)'],
+        ['TRG 08:00-18:00', '06:00-14:00', { mode: 'timed', time: '08:00-18:00' }, 'rostered day, actual times → timed (engine applies the base-cap + excess→OT split)'],
+        ['TRG RDW', 'RD', RDW8, 'explicit RDW, no times → rdw with the 8h default'],
+        ['TRG RDW 08:00-18:00', 'RD', { mode: 'rdw', mins: 600 }, 'explicit RDW with actual times → rdw with the actual duration (never split into OT)'],
+        ['TRG RDW 22:00-06:00', 'RD', { mode: 'rdw', mins: 480 }, 'RDW duration wraps overnight ranges'],
+        // Every case above starts and ends on the hour, so the minutes could be dropped or subtracted and nothing
+        // noticed: 09:15–17:45 would pay as 7 hours or 9 instead of 8½.
+        ['TRG RDW 09:15-17:45', 'RD', { mode: 'rdw', mins: 510 }, 'RDW duration counts the MINUTES at both ends, by day'],
+        ['IND RDW 21:45-06:15', 'RD', { mode: 'rdw', mins: 510 }, 'RDW duration counts the MINUTES at both ends, across midnight'],
+        // Belt-and-braces: the roster marks rest-day training explicitly ("TRG RDW"), but if the flag is ever missing
+        // while the base is RD/OFF, as-base would pay ZERO hours — so the resolver derives rdw-ness from the base.
+        ['TRG', 'RD', RDW8, 'base is a rest day (RD) but the RDW flag is missing → still rdw'],
+        ['IND', 'OFF', RDW8, 'base is a rest day (OFF) but the RDW flag is missing → still rdw'],
+        ['TRG', 'SPARE', { mode: 'as-base' }, 'spare-week training is NOT rdw — SPARE is not a rest day (contracted day, as-base)'],
+    ])) {
+        it(label, () => {
+            assert.deepEqual(resolveOtherPay(parse(value), base), expected);
+        });
+    }
 
-    it('rostered day, actual times → timed (engine applies the base-cap + excess→OT split)', () => {
-        assert.deepEqual(resolveOtherPay(parse('TRG 08:00-18:00'), '06:00-14:00'),
-            { mode: 'timed', time: '08:00-18:00' });
-    });
-
-    it('explicit RDW, no times → rdw with the 8h default', () => {
-        assert.deepEqual(resolveOtherPay(parse('TRG RDW'), 'RD'),
-            { mode: 'rdw', mins: OTHER_RDW_DEFAULT_MINS });
-        assert.equal(OTHER_RDW_DEFAULT_MINS, 480, 'default is 8 hours (confirmed by Gareth)');
-    });
-
-    it('explicit RDW with actual times → rdw with the actual duration (never split into OT)', () => {
-        assert.deepEqual(resolveOtherPay(parse('TRG RDW 08:00-18:00'), 'RD'),
-            { mode: 'rdw', mins: 600 });
-    });
-
-    it('RDW duration wraps overnight ranges', () => {
-        assert.deepEqual(resolveOtherPay(parse('TRG RDW 22:00-06:00'), 'RD'),
-            { mode: 'rdw', mins: 480 });
-    });
-
-    it('RDW duration counts the MINUTES at both ends, by day and across midnight', () => {
-        // Every case above starts and ends on the hour, so the minutes could be dropped or subtracted
-        // and nothing noticed: 09:15–17:45 would pay as 7 hours or 9 instead of 8½.
-        assert.deepEqual(resolveOtherPay(parse('TRG RDW 09:15-17:45'), 'RD'), { mode: 'rdw', mins: 510 });
-        assert.deepEqual(resolveOtherPay(parse('IND RDW 21:45-06:15'), 'RD'), { mode: 'rdw', mins: 510 });
-    });
-
-    it('belt-and-braces: base is a rest day but the RDW flag is missing → still rdw', () => {
-        // The roster marks rest-day training explicitly ("TRG RDW"), but if the flag is
-        // ever missing while the base is RD/OFF, as-base would pay ZERO hours — so the
-        // resolver derives rdw-ness from the base as a defensive layer.
-        assert.deepEqual(resolveOtherPay(parse('TRG'), 'RD'),
-            { mode: 'rdw', mins: OTHER_RDW_DEFAULT_MINS });
-        assert.deepEqual(resolveOtherPay(parse('IND'), 'OFF'),
-            { mode: 'rdw', mins: OTHER_RDW_DEFAULT_MINS });
-    });
-
-    it('spare-week training is NOT rdw — SPARE is not a rest day (contracted day, as-base)', () => {
-        assert.deepEqual(resolveOtherPay(parse('TRG'), 'SPARE'), { mode: 'as-base' });
+    it('the 8h default is 8 hours (confirmed by Gareth)', () => {
+        assert.equal(OTHER_RDW_DEFAULT_MINS, 480);
     });
 });
 
 describe('resolveEffectiveShift — the shared display ladder (single source for 3 consumers)', () => {
-    it('no override → keeps the base shift, no rdwTime/derivedRdw', () => {
-        assert.deepEqual(resolveEffectiveShift(null, '06:00-14:00', false),
-            { shift: '06:00-14:00', rdwTime: '', derivedRdw: false });
-    });
-
-    it('suppressed overrides keep the base (sick on rest/Sunday, AL/Other on Sunday)', () => {
-        assert.equal(resolveEffectiveShift({ type: 'sick', value: 'SICK' }, 'RD', false).shift, 'RD');
-        assert.equal(resolveEffectiveShift({ type: 'sick', value: 'SICK' }, '06:00-14:00', true).shift, '06:00-14:00');
-        assert.equal(resolveEffectiveShift({ type: 'annual_leave', value: 'AL' }, '06:00-14:00', true).shift, '06:00-14:00');
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'TRG' }, '06:00-14:00', true).shift, '06:00-14:00');
-    });
-
-    it('sick on a WORKED weekday is NOT suppressed → resolves to SICK', () => {
-        assert.equal(resolveEffectiveShift({ type: 'sick', value: 'SICK' }, '06:00-14:00', false).shift, 'SICK');
-    });
-
-    it('rdw → shift "RDW" with the time carried in rdwTime (not the pipe form)', () => {
-        assert.deepEqual(resolveEffectiveShift({ type: 'rdw', value: '09:00-17:00' }, 'RD', false),
-            { shift: 'RDW', rdwTime: '09:00-17:00', derivedRdw: false });
-    });
-
-    it('a TIMED `shift` override on a SUNDAY displays as RDW, not a plain shift (older-data coercion)', () => {
-        // A worked Sunday is always RDW (Sundays are uncontracted); new creation is blocked at every
-        // write path, but an older `shift` doc on a Sunday must still DISPLAY as RDW — matching the
-        // creation invariant and the 1.5× pay routing.
-        assert.deepEqual(resolveEffectiveShift({ type: 'shift', value: '09:00-17:00' }, 'RD', true),
-            { shift: 'RDW', rdwTime: '09:00-17:00', derivedRdw: true });
-    });
-
-    it('the same worked-type override on a NON-Sunday keeps its plain shift value (no coercion off-Sunday)', () => {
-        assert.equal(resolveEffectiveShift({ type: 'shift', value: '09:00-17:00' }, 'RD', false).shift, '09:00-17:00');
-    });
-
-    it('a NON-timed worked-type override on a Sunday is NOT coerced (falls through to its raw value)', () => {
-        assert.equal(resolveEffectiveShift({ type: 'shift', value: 'SPARE' }, 'RD', true).shift, 'SPARE');
-    });
-
-    it('annual_leave / correction / spare_shift resolve via their value', () => {
-        assert.equal(resolveEffectiveShift({ type: 'annual_leave', value: 'AL' }, '06:00-14:00', false).shift, 'AL');
-        assert.equal(resolveEffectiveShift({ type: 'correction', value: 'RD' }, '06:00-14:00', false).shift, 'RD');
-        assert.equal(resolveEffectiveShift({ type: 'spare_shift', value: 'SPARE' }, 'RD', false).shift, 'SPARE');
-    });
-
-    it('Other on a rostered day, no times → derived-RDW false, hours slot shows the base shift time', () => {
-        const r = resolveEffectiveShift({ type: 'other', value: 'TRG' }, '06:00-14:00', false);
-        assert.equal(r.shift, 'TRG');
-        assert.equal(r.derivedRdw, false);
-        assert.equal(r.rdwTime, '06:00-14:00');
-    });
-
-    it('Other on a REST-day base (no flag) → derived-RDW true, hours slot "RDW"', () => {
-        const r = resolveEffectiveShift({ type: 'other', value: 'TRG' }, 'RD', false);
-        assert.equal(r.derivedRdw, true);
-        assert.equal(r.rdwTime, 'RDW');
-    });
-
-    it('Other with the explicit RDW flag → derived-RDW true even on a worked base', () => {
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'TRG RDW' }, '06:00-14:00', false).derivedRdw, true);
-    });
-
-    it('Other with actual times → hours slot shows the actual times (highest priority)', () => {
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'TRG 08:00-18:00' }, '06:00-14:00', false).rdwTime, '08:00-18:00');
-    });
-
-    it('Other with an UNparseable value falls through to its raw value (no rdwTime)', () => {
-        assert.deepEqual(resolveEffectiveShift({ type: 'other', value: 'GIBBERISH' }, 'RD', false),
-            { shift: 'GIBBERISH', rdwTime: '', derivedRdw: false });
-    });
-
-    // Meetings + Union duties (hideBaseTime): attend-an-event days → NO base-time fallback.
-    it('MEET/UNION on a rostered day, no times → hours slot is empty (badge only, NOT the base time)', () => {
-        for (const f of ['MEET', 'UNION']) {
-            const r = resolveEffectiveShift({ type: 'other', value: f }, '06:00-14:00', false);
-            assert.equal(r.shift, f);
-            assert.equal(r.derivedRdw, false);
-            assert.equal(r.rdwTime, '', `${f} should show no base time`);
-        }
-    });
-
-    it('MEET/UNION with actual times still show them (a roster/manual time always wins)', () => {
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'MEET 09:00-10:00' }, '06:00-14:00', false).rdwTime, '09:00-10:00');
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'UNION 13:00-14:00' }, 'RD', false).rdwTime, '13:00-14:00');
-    });
-
-    it('MEET/UNION on a rest-day base or with the RDW flag → still derived-RDW "RDW" (8h default is a pay concern)', () => {
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'MEET' }, 'RD', false).rdwTime, 'RDW');
-        assert.equal(resolveEffectiveShift({ type: 'other', value: 'UNION RDW' }, '06:00-14:00', false).derivedRdw, true);
-    });
+    const W = '06:00-14:00';   // a worked base
+    // [override, base, isSunday, expected, label] — `expected` is the WHOLE result (deepEqual) when `whole`, else only
+    // the fields it names, each compared exactly.
+    for (const [override, base, sunday, expected, label, whole] of /** @type {Array<[any, string, boolean, any, string, boolean?]>} */ ([
+        [null, W, false, { shift: W, rdwTime: '', derivedRdw: false }, 'no override → keeps the base shift, no rdwTime/derivedRdw', true],
+        // Suppressed overrides keep the base: sick on rest/Sunday, AL/Other on Sunday.
+        [{ type: 'sick', value: 'SICK' },       'RD', false, { shift: 'RD' }, 'suppressed: sick on a rest day keeps the base'],
+        [{ type: 'sick', value: 'SICK' },       W,    true,  { shift: W },    'suppressed: sick on a Sunday keeps the base'],
+        [{ type: 'annual_leave', value: 'AL' }, W,    true,  { shift: W },    'suppressed: AL on a Sunday keeps the base'],
+        [{ type: 'other', value: 'TRG' },       W,    true,  { shift: W },    'suppressed: Other on a Sunday keeps the base'],
+        [{ type: 'sick', value: 'SICK' }, W, false, { shift: 'SICK' }, 'sick on a WORKED weekday is NOT suppressed → resolves to SICK'],
+        [{ type: 'rdw', value: '09:00-17:00' }, 'RD', false, { shift: 'RDW', rdwTime: '09:00-17:00', derivedRdw: false },
+            'rdw → shift "RDW" with the time carried in rdwTime (not the pipe form)', true],
+        // A worked Sunday is always RDW (Sundays are uncontracted); new creation is blocked at every write path, but an
+        // older `shift` doc on a Sunday must still DISPLAY as RDW — matching the creation invariant and the 1.5× pay routing.
+        [{ type: 'shift', value: '09:00-17:00' }, 'RD', true, { shift: 'RDW', rdwTime: '09:00-17:00', derivedRdw: true },
+            'a TIMED `shift` override on a SUNDAY displays as RDW, not a plain shift (older-data coercion)', true],
+        [{ type: 'shift', value: '09:00-17:00' }, 'RD', false, { shift: '09:00-17:00' }, 'the same worked-type override on a NON-Sunday keeps its plain shift value (no coercion off-Sunday)'],
+        [{ type: 'shift', value: 'SPARE' }, 'RD', true, { shift: 'SPARE' }, 'a NON-timed worked-type override on a Sunday is NOT coerced (falls through to its raw value)'],
+        [{ type: 'annual_leave', value: 'AL' },   W,    false, { shift: 'AL' },    'annual_leave resolves via its value'],
+        [{ type: 'correction', value: 'RD' },     W,    false, { shift: 'RD' },    'correction resolves via its value'],
+        [{ type: 'spare_shift', value: 'SPARE' }, 'RD', false, { shift: 'SPARE' }, 'spare_shift resolves via its value'],
+        [{ type: 'other', value: 'TRG' }, W, false, { shift: 'TRG', derivedRdw: false, rdwTime: W }, 'Other on a rostered day, no times → derived-RDW false, hours slot shows the base shift time'],
+        [{ type: 'other', value: 'TRG' }, 'RD', false, { derivedRdw: true, rdwTime: 'RDW' }, 'Other on a REST-day base (no flag) → derived-RDW true, hours slot "RDW"'],
+        [{ type: 'other', value: 'TRG RDW' }, W, false, { derivedRdw: true }, 'Other with the explicit RDW flag → derived-RDW true even on a worked base'],
+        [{ type: 'other', value: 'TRG 08:00-18:00' }, W, false, { rdwTime: '08:00-18:00' }, 'Other with actual times → hours slot shows the actual times (highest priority)'],
+        [{ type: 'other', value: 'GIBBERISH' }, 'RD', false, { shift: 'GIBBERISH', rdwTime: '', derivedRdw: false },
+            'Other with an UNparseable value falls through to its raw value (no rdwTime)', true],
+        // Meetings + Union duties (hideBaseTime): attend-an-event days → NO base-time fallback.
+        [{ type: 'other', value: 'MEET' },  W, false, { shift: 'MEET', derivedRdw: false, rdwTime: '' },  'MEET on a rostered day, no times → hours slot is empty (badge only, NOT the base time)'],
+        [{ type: 'other', value: 'UNION' }, W, false, { shift: 'UNION', derivedRdw: false, rdwTime: '' }, 'UNION on a rostered day, no times → hours slot is empty (badge only, NOT the base time)'],
+        [{ type: 'other', value: 'MEET 09:00-10:00' },  W,    false, { rdwTime: '09:00-10:00' }, 'MEET with actual times still shows them (a roster/manual time always wins)'],
+        [{ type: 'other', value: 'UNION 13:00-14:00' }, 'RD', false, { rdwTime: '13:00-14:00' }, 'UNION with actual times still shows them (a roster/manual time always wins)'],
+        [{ type: 'other', value: 'MEET' },      'RD', false, { rdwTime: 'RDW' },    'MEET on a rest-day base → still derived-RDW "RDW" (8h default is a pay concern)'],
+        [{ type: 'other', value: 'UNION RDW' }, W,    false, { derivedRdw: true },  'UNION with the RDW flag → still derived-RDW'],
+    ])) {
+        it(label, () => {
+            const r = resolveEffectiveShift(override, base, sunday);
+            if (whole) assert.deepEqual(r, expected);
+            else for (const [field, value] of Object.entries(expected)) assert.equal(r[field], value, field);
+        });
+    }
 });
 
 describe('toOverrideRecord — the shared cache-record shape (2 writers must not drift)', () => {
@@ -964,7 +816,7 @@ describe('buildOverrideWrite', () => {
     });
 });
 
-// ── uploadId (v26.14): the leave sheet Save's mark, from its own argument alone ─────────────────
+// ── uploadId: the leave sheet Save's mark, from its own argument alone ─────────────────
 // The Undo of a leave sheet Save trusts a record carrying the Save's log id as that Save's own write,
 // which holds only while every other save drops the id. A save that builds its fields from a record it
 // read would carry the mark forward if the builder took it from there (override-utils.js says why).
@@ -1032,7 +884,7 @@ function argCount(src, i) {
     throw new Error('a call to the builder never closes');
 }
 
-// ── leaveYear (v25.18): which year's allowance a January leave day comes out of ────────────────
+// ── leaveYear: which year's allowance a January leave day comes out of ────────────────
 // The builders send it ONLY when the rules would accept it — January leave, the year before — because
 // a field the rules refuse permission-denies the WHOLE write, not just the field. Anything else is
 // dropped, so a bad value costs the choice rather than the save.
@@ -1072,7 +924,7 @@ describe('buildOverrideCacheRecord', () => {
     });
 });
 
-// ── composeOtherValue — the WRITER half of the grammar (v18.85) ────────────────────────────────
+// ── composeOtherValue — the WRITER half of the grammar ────────────────────────────────
 // Extracted from admin-app.js's save handler, where it was inline and untested: the parser was
 // single-sourced and pinned here while the composer that PRODUCES the stored strings was not — the
 // wrong way round for a format persisted to Firestore (a compose bug writes bad data permanently).
@@ -1304,7 +1156,7 @@ describe('what may not be recorded on a Sunday', () => {
             }
         });
 
-        // The rest of the collector, now that it can be imported (review, 21 Nov 2026).
+        // The rest of the collector, now that it can be imported.
         it('a timed day: both times needed, a real clock, never equal — the same rule as an Other day\'s', () => {
             const one = (/** @type {string} */ start, /** @type {string} */ end) =>
                 save([makeRow({ date: MONDAY, type: 'shift', start, end })]).errors[0] ?? null;
@@ -1398,7 +1250,7 @@ describe('what may not be recorded on a Sunday', () => {
             const refused = save([makeRow({ date: SUNDAY, type: 'other', flavour: 'TRG' })]);
             assert.deepEqual(refused.errors, ['2026-09-06: an "Other" day cannot be recorded on a Sunday']);
 
-            // Spare is its own override type and IS legal on a Sunday (v18.91). Refusing it used to
+            // Spare is its own override type and IS legal on a Sunday. Refusing it used to
             // abort every other staged change in the week with a message wrong on its face.
             const spare = save([makeRow({ date: SUNDAY, type: 'other', flavour: 'SPARE' })]);
             assert.deepEqual(spare.errors, []);
@@ -1428,7 +1280,7 @@ describe('what may not be recorded on a Sunday', () => {
         // split. The re-anchor was forced by this assertion failing, which is the guard doing its
         // job: it refuses to pass when it cannot find the code it claims to be checking.
         // Re-anchored on admin-day-pills.js (Nov 2026), where the pills' refusals left the week grid.
-        // `other` is refused differently there, and deliberately (owner, Nov 2026): its PILL stays,
+        // `other` is refused differently there, and deliberately (owner decision): its PILL stays,
         // because it is also the door to Spare — its own type, which a Sunday takes — and what is
         // refused is every Other-family chip behind it. So for `other` the block must turn the chips off.
         const scope = blockAfter(readSrc('./admin-day-pills.js'),
@@ -1446,7 +1298,7 @@ describe('what may not be recorded on a Sunday', () => {
 });
 
 /**
- * ── SWAP vs OVERTIME (v21.55) ───────────────────────────────────────────────────────────────────
+ * ── SWAP vs OVERTIME ───────────────────────────────────────────────────────────────────
  *
  * `WORKED_OVERRIDE_TYPES` answers "is somebody at work?" and for that `shift` and `rdw` are the
  * same. For ANNUAL LEAVE they are opposites: a `shift` on a base rest day is a swap, so leave
@@ -1493,7 +1345,7 @@ describe('contracted work vs volunteered work', () => {
         assert.equal(isContractedWorkOverride({ type: 'overtime',  value: '07:00-15:00' }), false);
     });
 
-    // The owner's answer to the review's question (10 Nov 2026): "Free, like plain RDW." On a base REST
+    // The owner's answer to the review's question: "Free, like plain RDW." On a base REST
     // day an Other day or a Spare turn is rest-day working, so leave over it costs nothing. Only the
     // TYPE survives leave, so the answer needs the day's base — which only the leave paths pass.
     it('an Other day or a Spare turn is contracted on a ROSTERED day, and not on a base REST day', () => {
@@ -1522,7 +1374,7 @@ describe('nextReplacedType — what a write must remember about the doc it delet
             'shift');
     });
 
-    it('CHAINS THROUGH an absence on a type change — swap → sick → AL keeps the shift (v21.56)', () => {
+    it('CHAINS THROUGH an absence on a type change — swap → sick → AL keeps the shift', () => {
         // Reclassifying sickness as leave is routine; recording 'sick' as what the AL replaced
         // would discard the shift underneath and the swapped day would go free.
         assert.equal(nextReplacedType({ type: 'sick', replacedType: 'shift' }, 'annual_leave'), 'shift');
@@ -1556,7 +1408,7 @@ describe('nextReplacedType — what a write must remember about the doc it delet
 });
 
 
-// ── manualCellValue — the roster review's in-place answer to an unreadable cell (v22.17) ────────
+// ── manualCellValue — the roster review's in-place answer to an unreadable cell ────────
 //
 // ORGANISED BY WHAT A WRONG ANSWER COSTS. This function turns a pill press into a value that goes
 // straight into an override write, so the two directions are:
@@ -1650,7 +1502,7 @@ describe('manualCellValue — a real clock time, not the shape of one', () => {
     });
 });
 
-// ── The retired override types: no longer TYPES, still historic replacedType values (v25.32) ─────
+// ── The retired override types: no longer TYPES, still historic replacedType values ─────
 // `allocated`, `overtime` and `swap` records were all converted on 4 Nov 2026 and the code that read
 // them as types went. The names survive only as `replacedType` on leave and absence records written
 // before then, where they decide whether the leave cost a day — so the classification and the rules'
@@ -1738,7 +1590,7 @@ describe('chunkByWrites', () => {
 });
 
 
-// ── sameOverrideRecord — what "unchanged since the page showed it" means (v25.89) ────────────────────
+// ── sameOverrideRecord — what "unchanged since the page showed it" means ────────────────────
 // Every guarded Admin delete and the leave-year move ask this inside their transaction. It compared
 // value, type and member until an external review (Nov 2026) moved a January day to the other year's
 // allowance — the same AL, the same value — and watched the delete approve it.
@@ -1791,7 +1643,7 @@ describe('sameOverrideRecord', () => {
     });
 });
 
-// ── keptRecord / sameKeptRecord — the same rule, for a record kept in an unsaved-work draft (v26.08) ──
+// ── keptRecord / sameKeptRecord — the same rule, for a record kept in an unsaved-work draft ──
 // A draft kept only `id|type|value`, so a leave year moved, a note or a fresh save of the same value
 // since read as unchanged, and Restore put the old edit back with no "changed since" (external review,
 // 14 Nov 2026). Every assertion here goes through JSON, as localStorage does: what is compared is what
@@ -1850,7 +1702,7 @@ describe('keptRecord / sameKeptRecord', () => {
     });
 });
 
-// ── overrideFromSnapshot — a record this device has not sent yet is the page's own copy (v25.96) ────
+// ── overrideFromSnapshot — a record this device has not sent yet is the page's own copy ────
 // Found by the signed-in lane on the real SDK: a list read just after the signal returned held a save
 // still in this device's queue, which the SDK reads with no stamp. Once the save landed, the delete
 // compared that stampless copy with the server's and refused the member's own record as somebody

@@ -35,8 +35,8 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 183_200,   // 19 Dec 2026: set at 179,934 measured; RAISED 181,000 -> 181,200 (20 Dec, at 181,068 after the not-counted cases were table-driven) for App Speed's `leftBeforeReady` and document-open timing; RAISED 181,200 -> 183,100 (20 Dec, at 183,001) for the sign-in screen, forced password change, About, drawer and roster import's review and entry control driven through their real markup — 355 mutants the suites let through now fail — and the UK-dates, z-index, version-stamp and Google Fonts guards; RAISED 183,100 -> 183,200 (20 Dec, at 183,102) for an outside review of v30.19's four findings — a signed decimal comma, a confirmed premium deleted by a ".", a time alone's holiday note and dates across midnight, and a date past the books — each mutation-proven, nothing else guarding them
-    'e2e/':   76_000,   // 19 Dec 2026: set at 72,905 measured; RAISED 74,000 -> 76,000 (the rule's figure at 74,098) for the Pay Calculator's A4 print check and its 1.5x/2x text check (evolution Release 10), which guard what nothing guarded before
+    'test/': 176_000,   // LOWERED 183,200 -> 182,100 (20 Dec 2026, at 182,065) after near-duplicate unit tests in Pay, Calendar, Admin and roster were table-driven; earlier raises are in git log
+    'e2e/':   73_000,   // 19 Dec 2026: set at 72,905 measured; RAISED 74,000 -> 76,000 (the rule's figure at 74,098) for the Pay Calculator's A4 print check and its 1.5x/2x text check (evolution Release 10), which guard what nothing guarded before
 };
 
 describe('the test suites may not quietly grow', () => {

@@ -136,7 +136,7 @@ export function getLoggedMember() {
 }
 
 // ── A ROSTER GRADE THAT DIFFERS FROM A CHOSEN ONE IS ASKED ABOUT, NEVER APPLIED ───────────────────
-// (owner, 10 Nov 2026). A grade the member CHOSE outranks the roster, and applying the roster's grade
+// (owner decision). A grade the member CHOSE outranks the roster, and applying the roster's grade
 // silently would overwrite a deliberate setting — somebody acting up, or a roster row not yet corrected. The
 // roster decides by default, so only a grade chosen by hand can disagree with it; the page then ASKS, once,
 // in one line at the top — and remembers a "Keep" against the grade it declined, so the question comes back
@@ -370,9 +370,9 @@ function renderGradeNote(mayShow = true) {
  * shape, because it is the same kind of question. Shown only while a grade is chosen by hand: the
  * roster needs no date, it has its own. Re-opening Settings shows the payslip ON RECORD — one before
  * the first the member can see included, offered ahead of the list as the opt-out's and the loan stop's
- * are (`offerRecordedPayslip`), so it is KEPT by the next save, one rule for every dated setting. It was
- * clamped to the first payslip on the list, and the next settings save re-dated the grade to it (shell
- * audit, owner's call O3, 16 Dec 2026). A grade with no date yet (saved before grades had dates, until
+ * are (`offerRecordedPayslip`), so it is KEPT by the next save, one rule for every dated setting — never
+ * clamped to the first payslip on the list, which the next settings save would re-date the grade to (owner
+ * decision). A grade with no date yet (saved before grades had dates, until
  * `loadGradeSetting` converts it) names the first payslip on the list. Otherwise it names the payslip on screen, or before the
  * selector exists the one being earned today. That last is what a page LOAD builds it with, because
  * loadSettings runs before the payslip selector exists — so a grade chosen for the first time
@@ -455,8 +455,8 @@ export function saveGradeSetting(pNum) {
  * visit never writes down whichever grade happened to be current, which would re-price a promoted member's
  * past.
  *
- * A grade the member CHOSE outranks the roster, so one the roster disagrees with is ASKED about here (owner,
- * 10 Nov 2026) — the only moment the prompt may appear. With the roster deciding, a change of grade on it is
+ * A grade the member CHOSE outranks the roster, so one the roster disagrees with is ASKED about here (owner
+ * decision) — the only moment the prompt may appear. With the roster deciding, a change of grade on it is
  * SAID, once, instead: there is nothing to ask. `mayAsk: false` is a re-read part-way through a visit (another
  * tab changed a setting — paycalc-settings.js → `loadSettings`'s `again`), which may take either down but
  * never raises one under the member's finger.

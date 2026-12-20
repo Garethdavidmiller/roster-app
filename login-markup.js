@@ -3,9 +3,8 @@
  * login-markup.js — the sign-in card's markup, and nothing else: no imports, no DOM, no state.
  *
  * WHY ITS OWN MODULE: it is what the unit suites draw in a real DOM (test/fake-dom.mjs) to stand in for the card.
- * A hand-built fake answered only the selectors its author thought of — it said a password box with Show on was
- * not there, and the no-connection reload threw away a password typed in plain sight (an outside review,
- * 12 Dec 2026). Drawn from here, a test's card IS the card login-overlay.js mounts, so it cannot drift from it.
+ * A hand-built fake answers only the selectors its author thought of, and can hide a real fault. Drawn from here, a
+ * test's card IS the card login-overlay.js mounts, so it cannot drift from it.
  */
 
 /**

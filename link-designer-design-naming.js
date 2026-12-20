@@ -25,7 +25,7 @@
  * (link-designer-design-naming.test.mjs).
  */
 
-/** The Firestore rule (v17.02) rejects a `name` longer than this; the client caps it so an
+/** The Firestore rule rejects a `name` longer than this; the client caps it so an
  *  over-long name is a message rather than a silent `catch { console.error }`. */
 export const MAX_DESIGN_NAME = 100;
 

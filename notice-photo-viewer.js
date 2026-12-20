@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * notice-photo-viewer.js — a notice's photo, WHOLE (owner, 4 Dec 2026). The card shows the band of a photo its
+ * notice-photo-viewer.js — a notice's photo, WHOLE (owner decision). The card shows the band of a photo its
  * screen's height affords (`.notice-photo`, shared-overlays.css); a tap on it opens `#photoViewerLb` with all of it,
  * over the notice it came from, and closing it goes back to that notice.
  *

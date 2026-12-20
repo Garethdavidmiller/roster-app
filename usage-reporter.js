@@ -25,8 +25,7 @@
  * The identity is the SESSION's, never the Calendar's selection: a selection says whose roster is on screen,
  * not who is looking at it, and an exclusion keyed on it dropped real staff opens. A load with nobody signed in
  * records the page view and no account — it has no Firebase identity, so the rules would refuse the count
- * anyway. (The selection was a fallback identity while the staff PIN opened the Calendar to nobody in
- * particular; it went with the PIN, and the per-address counters with the GitHub Pages mirror, 18 Dec 2026.)
+ * anyway.
  *
  * ── A RELEASE RELOAD IS NOT A VISIT ────────────────────────────────────────
  *
@@ -44,7 +43,7 @@ import { loadFollowedRelease } from './perf-reporter.js';
 /**
  * Record a page view, and — when a member is signed in — count them toward the active-account metric
  * (deduped client-side per month and per rolling window).
- * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | 'operations' | 'settings' | 'links' | 'trains' | 'newlink'
+ * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | 'operations' | 'settings' | 'links' | 'newlink'
  * @param {string|null} [signedIn] - the member SIGNED IN on this device, or null. A signed-in admin records
  *        NOTHING, so the figures reflect real staff rather than the developer's test loads.
  */
@@ -66,7 +65,7 @@ export function recordUsage(page, signedIn = null) {
         const rollStoreKey   = `myb_usage_d30_${signedIn}`;
 
         const monthHit = shouldCountMonth(lsGet(monthStoreKey), now);
-        // The rolling count MOVES to today rather than freezing for 30 days (v25.00 — `rollingMove`).
+        // The rolling count MOVES to today rather than freezing for 30 days (`rollingMove`).
         const move = rollingMove(parseInt(lsGet(rollStoreKey) || '', 10), now);
         if (!monthHit && !move) return;
 
@@ -117,6 +116,7 @@ function _undoIfRefused(written, undo) {
  * many times"). Item ids (also allowlisted in firestore.rules):
  *   'huddle' | 'circular' | 'newsletter'
  *   'guide-staff' | 'guide-paycalc' | 'guide-railcard' | 'guide-rangers' | 'guide-fip'
+ *   'train-board' | 'train-rtt' | 'train-planner' | 'train-signals'   (NAV_TRAIN_SITES, the drawer's Trains links)
  * The guide ids come from NAV_GUIDES in nav-destinations.js; nav-panel-markup.js stamps each onto its own
  * link — never matched from the href: './paycalc-guide.html'.includes('guide.html') is true, and a filename
  * is not a stable key.

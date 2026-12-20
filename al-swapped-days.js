@@ -3,13 +3,13 @@
 //
 // AL on a base rest day costs nothing — right for a stray booking or declined overtime — except when the
 // member SWAPPED and booked the swapped-in day off; the only record is `replacedType: 'shift'`, and only the
-// person booking knows. A silent default lost three days of one member's leave (owner, 14 Sep 2026).
+// person booking knows, so it is asked, never defaulted (owner decision): a silent default loses real leave.
 //
 // The days are exactly those where `consumesEntitlement` falls through to the base roster AND finds rest
 // (same helpers, so no drift): not an `rdw` day (declining overtime is not leave — `VOLUNTARY_WORK_TYPES`),
 // not a `shift` day (already counts), never a Sunday.
 //
-// WHAT EACH SURFACE DOES (owner, 30 Nov 2026):
+// WHAT EACH SURFACE DOES (owner decision):
 //   · THE RANGE CARD SKIPS every such day, naming each in preview and receipt (`skipRestDays`).
 //   · THE WEEK GRID WARNS on one day with ONE answer, "Use a leave day" (writes `replacedType: 'shift'`);
 //   unaccepted, it is not saved. Its days are `restDayLeaveDates`: these AND a recorded rest day
@@ -54,7 +54,7 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
         // An override that answers the contract question — either way — settles the day. Read THROUGH leave
         // and an absence to what they replaced, as `consumesEntitlement` does. (It also passes the base,
         // which can only turn a yes into a no — so a rest-day Other day or Spare turn is settled here either
-        // way, and never asked: free, like RDW, owner 10 Nov 2026.)
+        // way, and never asked: free, like RDW, owner decision.)
         if (isContractedWorkOverride(contractEvidence(ov)) !== null) return false;
         // Nothing informative on the day: the base roster decides, and only a REST answer is a question.
         return isRestShift(getBaseShift(memberObj, parseISODate(date)));
@@ -62,9 +62,9 @@ export function swapDecisionDates({ dates, memberObj, ovByDate = null }) {
 }
 
 /**
- * The days the WEEK GRID warns about (owner, 30 Nov 2026): every day the Calendar shows as rest —
- * `swapDecisionDates` AND a `correction` recorded on the day (leave over one once cost nothing silently;
- * accepted now it counts, as `replacedTypeForSwap` turns `correction` into `shift`). Same exclusions as the
+ * The days the WEEK GRID warns about (owner decision): every day the Calendar shows as rest —
+ * `swapDecisionDates` AND a `correction` recorded on the day (else leave over one costs nothing silently;
+ * accepted it counts, as `replacedTypeForSwap` turns `correction` into `shift`). Same exclusions as the
  * question: never a Sunday, before the start date, or 25/26 December; RDW, Other or Spare on a rest day is
  * settled by its record.
  * @param {{ dates: string[], memberObj: any, ovByDate?: Map<string, any>|null }} args as `swapDecisionDates`
@@ -85,7 +85,7 @@ export function restDayLeaveDates({ dates, memberObj, ovByDate = null }) {
  * The `replacedType` for a day declared a SWAPPED working day: usually nothing to carry, and the point is to
  * record that the member WAS contracted, so it falls back to `'shift'`. An existing chain naming contracted
  * work ON A REST DAY is kept (a stronger record — a retired `swap`/`allocated` stays itself); `other` or
- * `spare_shift` is not carried, as leave over those is free there (owner, 10 Nov 2026) and would leave the
+ * `spare_shift` is not carried, as leave over those is free there (owner decision) and would leave the
  * swap free.
  * @param {any} existing the override currently on the date, if any
  * @param {string} newType the type being written (`annual_leave`)
@@ -141,8 +141,8 @@ export function absenceHiddenDates({ dates, memberObj, ovByDate = null }) {
 
 /**
  * Which dates of a RANGE booking are written (`recordRangeOverrides`'s filter). A date this module asks about
- * (`swapDecisionDates`) is NEVER written: the range card skips rest days and declares no swap (owner, 30 Nov
- * 2026). Every other date is `isWorkingDate`'s (Sundays never; never leave over an absence on a rest day), less
+ * (`swapDecisionDates`) is NEVER written: the range card skips rest days and declares no swap (owner
+ * decision). Every other date is `isWorkingDate`'s (Sundays never; never leave over an absence on a rest day), less
  * for an absence its `absenceHiddenDates`. Never before the start date, for either type.
  * @param {object} args
  * @param {string} args.type `'annual_leave'` | `'sick'`

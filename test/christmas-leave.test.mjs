@@ -44,7 +44,7 @@ const XMAS_2026   = new Date(2026, 11, 25);   // a Friday, and a bank holiday
 const BOXING_2026 = new Date(2026, 11, 26);   // a Saturday — NOT a bank holiday (Monday 28th is)
 const BOXING_2028 = new Date(2028, 11, 26);   // a Tuesday, and a bank holiday
 
-/** The roster PATTERN had the member at work: a shift — never a spare day (owner, 19 Nov 2026). */
+/** The roster PATTERN had the member at work: a shift — never a spare day (owner decision). */
 const patternDue = (/** @type {any} */ m, /** @type {Date} */ d) => {
     const p = getPatternShift(m, d);
     return p !== 'RD' && p !== 'OFF' && p !== 'SPARE';
@@ -80,8 +80,8 @@ describe('who is on Christmas leave — the pattern decides, and nothing else ch
         }
     });
 
-    test('a spare day is NOT due at work — 25 and 26 December cannot be spare days (owner, 19 Nov 2026)', () => {
-        // It was (owner, 5 Nov 2026) until the owner said "Christmas days and Boxing days cannot be
+    test('a spare day is NOT due at work — 25 and 26 December cannot be spare days (owner decision)', () => {
+        // It was (owner decision) until the owner said "Christmas days and Boxing days cannot be
         // spare days even if they fall in a usually spare week": a spare week's Christmas is a rest day.
         // Found on the real roster rather than invented: some December within reach has somebody
         // spare on one of the two days.
@@ -188,8 +188,8 @@ describe('a day counted that should not be — Christmas leave never costs anyth
 describe('the day in lieu — earned by working a Boxing Day you were due to work', () => {
     const worked = () => [ov(CEA, '2026-12-26', 'rdw', '06:00-14:00')];
 
-    // THE NEXT YEAR'S ALLOWANCE (owner, 15 Nov 2026): the roster clerk says the day is valid for a
-    // year, every year. Until then it was the Boxing Day's own year (owner, 5 Nov 2026), which left a
+    // THE NEXT YEAR'S ALLOWANCE (owner decision): the roster clerk says the day is valid for a
+    // year, every year. Until then it was the Boxing Day's own year (owner decision), which left a
     // day earned on 26 December five days to be taken in.
     test('due at work and worked: one day, added to the NEXT year\'s allowance', () => {
         assert.equal(boxingDayLieuDays(CEA, 2027, worked()), 1);
@@ -205,7 +205,7 @@ describe('the day in lieu — earned by working a Boxing Day you were due to wor
         assert.equal(boxingDayLieuDays(CEA, 2027, [ov(CEA, '2026-12-26', 'shift', '06:20-14:20')]), 1);
     });
 
-    // …BUT A RECORD THE CALENDAR DOES NOT DRAW EARNS NOTHING (owner, 25 Nov 2026). Boxing Day cannot be an Other day, so
+    // …BUT A RECORD THE CALENDAR DOES NOT DRAW EARNS NOTHING (owner decision). Boxing Day cannot be an Other day, so
     // one saved before Save refused it is drawn as Christmas leave (`isOverrideDisplaySuppressed`); it earned the day in
     // lieu all the same, so the member saw leave and was given a day for working.
     test('an Other day saved on Boxing Day before it was refused is not drawn, so it earns no day', () => {
@@ -226,7 +226,7 @@ describe('the day in lieu — earned by working a Boxing Day you were due to wor
         assert.equal(boxingDayLieuDays(RESTER, 2027, [ov(RESTER, '2026-12-26', 'rdw', '06:00-14:00')]), 0);
     });
 
-    test('Christmas Day earns nothing, worked or not (owner, 5 Nov 2026)', () => {
+    test('Christmas Day earns nothing, worked or not (owner decision)', () => {
         assert.equal(boxingDayLieuDays(CEA, 2027, [ov(CEA, '2026-12-25', 'rdw', '06:00-14:00')]), 0);
     });
 
@@ -268,7 +268,7 @@ describe('the day in lieu — earned by working a Boxing Day you were due to wor
 // Boxing Day that was a bank holiday (2028) was that rule's, in its own year, and this one added nothing.
 // The owner then chose the roster clerks' figure for a Dispatcher's bank-holiday days (`lieuDays`,
 // al-contract.js), so this rule is the only one that sees a worked Boxing Day, for every grade.
-describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 29 Nov 2026)', () => {
+describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner decision)', () => {
     test('2026: Boxing Day is no bank holiday — the day is in 2027', () => {
         const worked = [ov(DISP_2026, '2026-12-26', 'rdw', '06:00-14:00')];
         assert.equal(entitlementFor(DISP_2026, 2026, worked), getALEntitlement(DISP_2026, 2026));
@@ -298,9 +298,9 @@ describe('a Dispatcher earns the Boxing Day day as a CEA or a CES does (owner, 2
     });
 });
 
-describe('which allowance a Boxing Day goes into — one rule, asked from either end (15 Nov 2026)', () => {
+describe('which allowance a Boxing Day goes into — one rule, asked from either end', () => {
     test('a Boxing Day adds to the next year; an allowance draws on the year before', () => {
-        // The same for every grade (owner, 29 Nov 2026), a bank-holiday Boxing Day (2028) too: no member is asked.
+        // The same for every grade (owner decision), a bank-holiday Boxing Day (2028) too: no member is asked.
         assert.equal(allowanceForBoxingDay(2026), 2027);
         assert.equal(allowanceForBoxingDay('2028'), 2029);
         assert.equal(boxingDayForAllowance(2027), 2026);
@@ -388,7 +388,7 @@ describe('a day shown wrongly — what each surface draws', () => {
         assert.equal(resolveDayShift(sick, 'RD', false, true).christmasLeave, true);
     });
 
-    test('a Spare saved on 25 or 26 December is not drawn, in ANY year — on any other date it is (owner, 20 Nov 2026)', () => {
+    test('a Spare saved on 25 or 26 December is not drawn, in ANY year — on any other date it is (owner decision)', () => {
         for (const date of ['2025-12-25', '2025-12-26', '2026-12-26', '2030-12-25']) {
             const spare = ov(CEA, date, 'spare_shift', 'SPARE');
             assert.equal(isChristmasOrBoxingDay(date), true, date);
@@ -483,7 +483,7 @@ describe('a day shown wrongly — what each surface draws', () => {
     test('the worked-day test the day panel and Admin\'s note use is the allowance\'s own', () => {
         // The renderer marks a day in lieu from the EFFECTIVE shift; the allowance counts from the
         // winning document's value. They must agree on every type that can be recorded there.
-        // `true` for 26 December, as every surface passes `isChristmasOrBoxingDay` (25 Nov 2026): left out, the drawn
+        // `true` for 26 December, as every surface passes `isChristmasOrBoxingDay`: left out, the drawn
         // day kept a legacy Other day the Calendar hides, and this test could not see the two disagree.
         for (const [type, value] of [['rdw', '06:00-14:00'], ['shift', '06:20-14:20'], ['other', 'TRG'], ['other', 'TRG RDW'],
             ['annual_leave', 'AL'], ['sick', 'SICK'], ['correction', 'RD'], ['spare_shift', 'SPARE']]) {
@@ -508,7 +508,7 @@ describe('isUncountedChristmasLeave — one rule for every surface that words th
     });
 });
 
-// ── THE DAY IN LIEU IS SPENT WHERE IT IS NEEDED (owner, 25 Nov 2026) ─────────────────────────────
+// ── THE DAY IN LIEU IS SPENT WHERE IT IS NEEDED (owner decision) ─────────────────────────────
 // The roster clerk says the day is valid for a year. In the NEXT year's allowance it could not be taken between
 // Boxing Day and New Year: leave on 31 December came off a year that might have none left. So it can be taken from
 // 27 December: leave after it that December which the year's own allowance cannot cover uses it, and otherwise it is
@@ -632,7 +632,7 @@ describe('dayKindOn', () => {
     });
 });
 
-// ── THE CALENDAR AUDIT'S CHRISTMAS QUESTIONS (16 Dec 2026), written down ─────────────────────────────────────────────
+// ── THE CALENDAR AUDIT'S CHRISTMAS QUESTIONS, written down ─────────────────────────────────────────────
 describe('what counts as due at work on 25 and 26 December — the pattern\'s value, answered once', () => {
     const xmas = new Date(2026, 11, 25);   // a Friday
     // O3 (owner, as recommended): a training day on the pattern is contracted attendance, so a member whose line trains on

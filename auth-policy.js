@@ -44,10 +44,10 @@ const NEWLINK_ROLES = /** @type {string[]} */ (Object.freeze(['admin', 'newlinkP
  *  - calendar: no named session required at the PAGE level — the Calendar's own gate (calendar-access.js)
  *    decides, and only a member's sign-in opens it; an anonymous session grants nothing. guides: no auth.
  *
- * There is no `staffPin` flag: the shared staff PIN is retired (owner, 23 Nov 2026) and its account deleted.
+ * There is no `staffPin` flag: the shared staff PIN is retired (owner decision) and its account deleted.
  *
- * `otherStaff: true` — an "Other Staff" login may open this page (owner, 23 Nov 2026): somebody with no
- * roster and no manager or admin rights, signed in under their own name, shown the Calendar, Trains and their
+ * `otherStaff: true` — an "Other Staff" login may open this page (owner decision): somebody with no
+ * roster and no manager or admin rights, signed in under their own name, shown the Calendar and their
  * own Settings. Every other NAMED page refuses them (`requirePageAuth`), the Pay Calculator included. The
  * pill gate that hides the rest from their drawer is `isNotOtherStaff` (`navGatesFor`), and
  * nav-gates.test.mjs holds the two to one answer. UX like the rest: the rules treat them as a member with no
@@ -55,7 +55,7 @@ const NEWLINK_ROLES = /** @type {string[]} */ (Object.freeze(['admin', 'newlinkP
  * @type {Record<string, PagePolicy>}
  */
 export const PAGE_POLICIES = Object.freeze({
-    // Named-only since 23 Nov 2026 — by its OWN gate (calendar-access.js), not this flag: the page must load for a
+    // Named-only — by its OWN gate (calendar-access.js), not this flag: the page must load for a
     // signed-out reader to show the lock card, and a `true` here means startPage, which those cards replace.
     calendar:   { requireNamed: false, otherStaff: true },
     guides:     { requireNamed: false },
@@ -64,18 +64,13 @@ export const PAGE_POLICIES = Object.freeze({
     admin:      { requireNamed: true,  role: null },
     operations: { requireNamed: true,  role: ['admin'] },
     links:      { requireNamed: true,  role: ['designer'] },
-    // Trains: every named member's since v24.81 (owner, 20 Oct 2026) — an admin preview from v24.71.
-    // Public data, so the sign-in is the app's ordinary front door rather than a protection. (The station
-    // PIN read it too from v24.84 until the PIN was retired, 23 Nov 2026.)
-    trains:     { requireNamed: true,  role: null, otherStaff: true },
-    // The new link: OPEN (owner, 9 Nov 2026: "send the new links section live for everyone with a cea
-    // contract and the managers") — `newlinkAudience`, every colleague on a normal CEA contract, and the
+    // The new link: OPEN (owner decision) — `newlinkAudience`, every colleague on a normal CEA contract, and the
     // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). This line IS the switch: 'newlinkAudience' out of
     // it closes the page, and newlink-config.test.mjs holds it to newlink-config.js → audienceNames(). Signed-in
-    // only (owner, 2 Nov 2026: "No, signed-in only").
+    // only (owner decision).
     newlink:    { requireNamed: true,  role: NEWLINK_ROLES },
-    // The Links Selector (owner, 27 Nov 2026): exactly the New link page's audience (owner, 28 Nov 2026: "Same as new
-    // link page") — the same list, not a copy. Read here, so the page and `canOpenSelector` agree.
+    // The Links Selector: exactly the New link page's audience (owner decision) — the same list, not a copy.
+    // Read here, so the page and `canOpenSelector` agree.
     selector:   { requireNamed: true,  role: NEWLINK_ROLES },
 });
 
@@ -101,7 +96,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
     //    data; this is page access only.
     if (!p.requireNamed) return decide('allow', 'public page');
 
-    // 1b. An "Other Staff" login opens only the pages marked for it (`otherStaff` above): the Calendar, Trains and
+    // 1b. An "Other Staff" login opens only the pages marked for it (`otherStaff` above): the Calendar and
     //     Settings. Asked BEFORE the soft rule, so the Pay Calculator refuses them too — it never prices a grade
     //     it has no rates for, and its own role card says so on the page (paycalc-role-card.js).
     if (status === 'named' && /** @type {{ otherStaff?: boolean }} */ (roles).otherStaff && !p.otherStaff) {
@@ -153,13 +148,13 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
 export function rolesFor(member) {
     const m = member || null;
     return {
-        // Not a claim: the "Other Staff" grade (owner, 23 Nov 2026) — a login with no roster and no rights beyond a
+        // Not a claim: the "Other Staff" grade (owner decision) — a login with no roster and no rights beyond a
         // member's, read from the member's own row (roster-member-data.js → `otherStaff`). It TAKES pages away
         // rather than granting them: `requirePageAuth` refuses such a login every page not marked `otherStaff`.
         otherStaff: !!m && teamMembers.some(t => t.name === m && isOtherStaff(t)),
-        // Not a claim either: who the New link page is for (owner, 9 Nov 2026) — every colleague on a normal
+        // Not a claim either: who the New link page is for (owner decision) — every colleague on a normal
         // CEA contract, and the managers. The CONTRACT, not the line, and never a CEA bilingual contract,
-        // whose holders keep their own links (owner, 8 Nov 2026). Spelt out here rather than imported:
+        // whose holders keep their own links (owner decision). Spelt out here rather than imported:
         // newlink-config.js → audienceNames() is the page's own copy, and newlink-boundary.test.mjs keeps the
         // page's modules out of this one, which every roster page loads. newlink-config.test.mjs holds the
         // two to one answer for every name on the roster.
@@ -167,8 +162,8 @@ export function rolesFor(member) {
         // Not a claim either: who besides the admin may see the New link page while it is a preview.
         // The page reads nothing from the server, so there is nothing for a claim to protect.
         newlinkPreview: !!m && (CONFIG.NEWLINK_PREVIEW || []).includes(m),
-        // All three CONFIG lists defensively defaulted so this fail-closed helper never throws if a
-        // list were ever absent (uniform with MANAGER_NAMES, which was already guarded).
+        // Every CONFIG list defensively defaulted so this fail-closed helper never throws if a
+        // list were ever absent.
         admin:    !!m && (CONFIG.ADMIN_NAMES || []).includes(m),
         manager:  !!m && (CONFIG.MANAGER_NAMES || []).includes(m),
         // NOTE: the CLIENT role label is `designer`, but the SERVER custom claim set by setupRosterAuth is
@@ -188,8 +183,8 @@ function isNormalCeaContract(member) {
     return teamMembers.some(t => t.name === member && t.role === 'CEA' && !t.bilingualContract && !t.hidden && !t.managerOnly);
 }
 /**
- * May this member open the New link page — the admin, a named previewer (CONFIG.NEWLINK_PREVIEW), or, since it opened
- * a colleague on a normal CEA contract or a manager?
+ * May this member open the New link page — the admin, a named previewer (CONFIG.NEWLINK_PREVIEW), a colleague on a
+ * normal CEA contract or a manager?
  *
  * ONE declaration, like `canOpenSelector`, for the same reason: every page draws the drawer, and the
  * pill must be offered from all of them (page-contract-parity fails a page that does not pass it). It
@@ -215,7 +210,7 @@ export function canOpenSelector(member) {
 
 /**
  * The drawer's pill gates for this member — the five `initNavPanel` options `PILL_GATES` (nav-destinations.js)
- * reads. EVERY page spreads this rather than building its own (one hand-built gate once drew a paused page's
+ * reads. EVERY page spreads this rather than building its own (a hand-built gate can draw a paused page's
  * pill for every member). `nav-gates.test.mjs` holds the pills it draws to what
  * `requirePage` admits, for every member and both directions. `null` (signed out) gets every gate false but
  * `isNotOtherStaff`. UX only.
@@ -236,7 +231,7 @@ export function navGatesFor(member) {
 }
 
 /**
- * Is the Link Designer switched on at all? `CONFIG.LINK_DESIGNER_ENABLED` (paused, owner, 27 Nov 2026).
+ * Is the Link Designer switched on at all? `CONFIG.LINK_DESIGNER_ENABLED` (paused, owner decision).
  *
  * The ONE reading of the switch on the client. `navGatesFor` consults it, so the
  * pill leaves every menu, and link-designer.html consults it before its own gate, so the page says it is
@@ -264,7 +259,6 @@ export function requirePage(snapshot, pageName) {
     // An OWN-property lookup, never a bare index: that would match Object.prototype members ('toString',
     // 'constructor', …), returning a truthy FUNCTION as the "policy" — requirePageAuth would then see
     // requireNamed undefined and ALLOW it as a public page, inverting the fail-closed guarantee.
-    // (`Object.hasOwn` would do equally now the iOS floor is 16.4.)
     const policy = Object.prototype.hasOwnProperty.call(PAGE_POLICIES, pageName) ? PAGE_POLICIES[pageName] : null;
     const roles  = rolesFor(snapshot && snapshot.member);
     if (!policy) {

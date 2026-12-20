@@ -13,8 +13,8 @@
  * first, by its own ✕, so its entry and scroll lock are given back.
  *
  * AND ITS "MORE BELOW" FADE IS WATCHED HERE. The drawer's body starts `watchScrollFade` when it opens (nav-panel.js), and a
- * rail never opens: on a 1366×768 laptop the guides and their search sat under the fold with nothing saying the rail
- * scrolls (the Satin review, 13 Dec 2026). The rail watches its own body while it stands, and lets go when it is a drawer.
+ * rail never opens, so on a laptop the guides and their search would sit under the fold with nothing saying the rail
+ * scrolls. The rail watches its own body while it stands, and lets go when it is a drawer.
  */
 import { watchScrollFade } from './overlay-panel-scroll.js';
 

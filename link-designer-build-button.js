@@ -184,7 +184,7 @@ export function initBuildButton({ targets, isLoading, loadFailed, getDesign, get
 
         const _statusText = builtStatusLine(built, _ord, { attempt, maxRunOn: _on.maxRun, maxRunTarget: _maxRunTarget,
             explore: builds.explore(_ord.order.join(','), cost(_ord.after, _on, _target, _blockTarget)) });
-        // Written where the pressing happens as well as where the saving does (v20.54): the save row is a card
+        // Written where the pressing happens as well as where the saving does: the save row is a card
         // above the button. The save row's copy carries the aria-live; the mirror is aria-hidden.
         const status = document.getElementById('linksSaveStatus');
         if (status) { status.textContent = _statusText; status.className = 'link-designer-save-status ok'; }

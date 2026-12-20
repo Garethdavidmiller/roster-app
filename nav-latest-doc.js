@@ -76,8 +76,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         // THE DOCUMENT GATE (calendar-doc-access.js): refused HERE, before the blank tab is opened —
         // a tab that closes a second later reads as a fault. The message names the fix.
         if (!canReadDocuments()) {
-            // The viewers' own words (calendar-doc-viewer.js), naming the document. ("Or enter the staff PIN" went
-            // with the PIN, 23 Nov 2026.)
+            // The viewers' own words (calendar-doc-viewer.js), naming the document.
             _docFailureFallback(triggerEl, `Sign in to read the ${triggerEl.dataset.csTitle}.`);
             return;
         }
@@ -124,7 +123,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
         ]);
         Promise.race([authOrSoon.then(() => fetchFn()), timed]).then(/** @param {any} data */ async data => {
             // The issue just read is the latest the ☰ menu should offer (newsletter-recency.js): kept, as
-            // the Calendar's own check and its viewer keep it (review, 22 Nov 2026).
+            // the Calendar's own check and its viewer keep it.
             if (docId === 'newsletter') recordLatestNewsletter(data?.date ?? null);
             if (docId === 'circular') recordDocDate('circular', data?.date ?? null);   // the row's date (doc-dates.js)
             if (docId === 'huddle') {
@@ -162,7 +161,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
                     // …but ONLY if the drawer is still the open surface, and still this one (as _docFailureFallback).
                     if (isPanelOpen() && panel.isConnected !== false) closePanel();
                 } else {
-                    // NO TAB CAME BACK — a popup blocker, or a home-screen app on iOS (iOS audit B5).
+                    // NO TAB CAME BACK — a popup blocker, or a home-screen app on iOS.
                     // Navigating THIS page to the storage url would leave an installed app on a bare PDF with
                     // no way back, so hand over to the Calendar's in-app viewer (calendar-doc-viewer.js, the
                     // notification tap's route).
@@ -171,7 +170,7 @@ export function createLatestDocOpener({ panel, isPanelOpen, closePanel, _closePa
             } else {
                 if (newTab) newTab.close();
                 // An uploaded document whose link this app will not open is not "none uploaded yet" —
-                // the in-app viewer says the same (calendar-doc-viewer.js, whole-app check 17 Nov 2026).
+                // the in-app viewer says the same (calendar-doc-viewer.js).
                 _docFailureFallback(triggerEl, data ? `The latest ${triggerEl.dataset.csTitle} can’t be opened — please tell the admin.` : undefined);
             }
         }).catch((/** @type {any} */ err) => {

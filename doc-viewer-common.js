@@ -3,8 +3,8 @@
  * doc-viewer-common.js — what the Calendar's two document viewers share, written once.
  *
  * Owns: the saved-copy pill and its words, the carry of a tap the lock held across the sign-in's reload, and taking
- *   a notification tap's own history entry back off. Each was a copy in both viewers until the calendar audit
- *   (16 Dec 2026, D6), and two copies of words a member reads is the drift CLAUDE.md names.
+ *   a notification tap's own history entry back off — once, because two copies of words a member reads is the drift
+ *   CLAUDE.md names.
  * Does NOT own: either viewer — calendar-huddle-viewer.js (`#huddle`, its own full-bleed panel and the inline Word
  *   path) and calendar-doc-viewer.js (`#circular`, `#newsletter`) — nor WHEN a tap is carried (each viewer's own
  *   rule: the Huddle carries its open count, the Circular viewer the document's key).

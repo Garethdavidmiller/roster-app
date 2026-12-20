@@ -87,13 +87,13 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
     return about.open;
 }
 
-/** Team Week View's ? opens the app's ONE Tips panel (owner, 25 Nov 2026; calendar-tips.js says why). Its
+/** Team Week View's ? opens the app's ONE Tips panel (owner decision; calendar-tips.js says why). Its
  *  button is redrawn on every renderTeamView(), so the click is delegated here rather than wired once. */
 export function initTeamTips() {
     const tips = initTipsLightbox(CALENDAR_TIPS, { trigger: null });
     document.addEventListener('click', e => {
         // A click's target is not always an Element: one dispatched on the document itself (or a text node's, in
-        // an older engine) has no `closest`, and threw here (panels audit D8).
+        // an older engine) has no `closest`, and would throw here.
         const btn = e.target instanceof Element ? e.target.closest('#teamHelpBtn') : null;
         if (btn && tips) tips.open(/** @type {HTMLElement} */ (btn).dataset.card ?? '');
     });

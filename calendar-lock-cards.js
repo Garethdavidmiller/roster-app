@@ -4,7 +4,7 @@
  * front door), the member's COME BACK card for a session that outlived its identity, the NO CONNECTION card for
  * a held session whose sign-in got no answer, and the front door's fallback when its form cannot load. The DECISION and the grant are `calendar-access.js`'s (injected); the
  * sign-in is `login-overlay.js`'s. The gate DECIDES, this DRAWS. The staff PIN and its cards are retired
- * (owner, 23 Nov 2026).
+ * (owner decision).
  *
  * THE THREE THINGS AN EDIT CAN SILENTLY BREAK:
  *   1. A CARD REPLACES, IT NEVER STACKS — guaranteed by the SLOT (`mountLockCard` unmounts first). "A panel
@@ -81,10 +81,10 @@ export function afterSignInSettles(fn) {
 }
 
 /**
- * Take the come-back card's FULL-SCREEN sign-in form down, for a grant (cal-data-9, 10 Nov 2026).
- * The form is appended to <body>, not the slot, so a grant that landed while it was open — a slow
- * identity restore, the silent sign-in — took the card away and left the form asking for a password
- * over a Calendar already granted and built. The front door's INLINE card is in the slot and goes
+ * Take the come-back card's FULL-SCREEN sign-in form down, for a grant (cal-data-9).
+ * The form is appended to <body>, not the slot, so a grant that lands while it is open — a slow
+ * identity restore, the silent sign-in — takes the card away and would leave the form asking for a
+ * password over a Calendar already granted and built. The front door's INLINE card is in the slot and goes
  * with it. A form whose OWN sign-in is in flight is left, unless that sign-in is the one granting
  * (`evenMidSignIn`, from `finishSignIn`): its success decides what follows, and a reload — the other
  * answer — takes the form with the page.
@@ -108,8 +108,8 @@ export function dismissSignInForm({ evenMidSignIn = false } = {}) {
  */
 export async function showSignInPanel(notice = '') {
     // Hide the workspace NOW (the access-lost path arrives with a Calendar on screen) but take
-    // nothing else down until the card can replace it: v23.19 emptied the slot BEFORE the fetch,
-    // so a slow first visit saw a blank page. Whatever is up stays up meanwhile — the skeleton (or its
+    // nothing else down until the card can replace it: emptying the slot BEFORE the fetch would show
+    // a slow first visit a blank page. Whatever is up stays up meanwhile — the skeleton (or its
     // armed timer), or the member's stored roster.
     document.body.classList.add('calendar-locked');
     _deps.setWorkspaceHidden(true);
@@ -164,7 +164,7 @@ function showSignInUnavailable() {
 
 /** The no-connection card's words, declared once so the tests read them rather than a copy. The TITLE names the state
  *  (it is the card's heading in both designs, and Satin's door-head title); the line under it only explains, so
- *  nothing is said twice. TWO STATES (calendar audit O3, 16 Dec 2026): "No connection" only when there is none to be
+ *  nothing is said twice. TWO STATES: "No connection" only when there is none to be
  *  had — the browser says it is offline, or the attempt failed on the network — and "Still connecting" while an
  *  attempt is merely slow, which a working connection also produces (`noAnswerKind`, calendar-access-core.js). */
 export const NO_CONNECTION_TITLE = 'No connection';
@@ -186,13 +186,13 @@ export function noConnectionWords(kind, pressed) {
 }
 
 /** How long the card waits between its own quiet tries, in order; the last repeats. A weak signal (a train, station
- *  Wi-Fi with nothing behind it) never fires `online`, so the card must try by itself or "opens by itself" is untrue
- *  (review, 12 Dec 2026). Spaced out, so a phone left on the card is not kept busy. */
+ *  Wi-Fi with nothing behind it) never fires `online`, so the card must try by itself or "opens by itself" is untrue.
+ *  Spaced out, so a phone left on the card is not kept busy. */
 export const NO_CONNECTION_RETRY_MS = /** @type {const} */ ([15_000, 30_000, 60_000]);
 
 /**
  * The card for a held session whose silent sign-in got NO ANSWER (`heldLockReason`, calendar-access-core.js). A
- * dropped signal is not a sign-out, so it leads with no password (owner, 12 Dec 2026). It is the login family's card
+ * dropped signal is not a sign-out, so it leads with no password (owner decision). It is the login family's card
  * (`.cal-lock-card`, shared-login.css): the state as its heading where the others carry the app's name, who it is for,
  * one line of explanation, the family's full-width navy act, and the family's quiet way out beneath it. In Satin its
  * head is the Calendar's door head (satin-common.js → `dressDoorHeads`): the gold 📅 tile, this title,
@@ -204,12 +204,12 @@ export const NO_CONNECTION_RETRY_MS = /** @type {const} */ ([15_000, 30_000, 60_
  * decides, this draws). "Sign in instead" is the member's own sign-in, never more than a tap away, so a card that has
  * the cause wrong is not a dead end. Every timer and listener goes with the card.
  *
- * THE MEMBER'S OWN STORED ROSTER STAYS, UNDER IT (calendar audit O1, 16 Dec 2026): no answer is not a refusal, and a
+ * THE MEMBER'S OWN STORED ROSTER STAYS, UNDER IT: no answer is not a refusal, and a
  * train with no signal is exactly where the labelled copy ("Checking for changes…", CALENDAR_DATA.md 17) helps. The slot
  * keeps it as the card's companion (`keepSnapshot`), so it goes with the card — on a grant, a refusal, or "Sign in
  * instead". The copy is DELETED only on a refusal, by the gate (`onRefused`).
  *
- * THE SPEED SAMPLE STOPS WHEN IT GOES UP (audit O4): nothing on it is typed, but a wait for signal is the train's time,
+ * THE SPEED SAMPLE STOPS WHEN IT GOES UP: nothing on it is typed, but a wait for signal is the train's time,
  * not the app's, so it is told to the speed figures as a card that waits on a person is (`onAwaitingInput`).
  * @param {string} name
  * @param {() => Promise<unknown>} retry  Settles once the attempt has; the card is then gone, or still wanted.
@@ -264,9 +264,9 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
     // pressed it with. Only the member's press shows it, or says what it found; a quiet try changes nothing on screen
     // but words whose kind has changed under it.
     let busy = false;
-    /** Is the attempt in flight the member's own? A press while a QUIET try is out ADOPTS that try (audit B2,
-     *  16 Dec 2026): it starts no second sign-in (the busy guard), but it shows "Trying…" now and reports what that
-     *  try found — before, the press left no trace at all. */
+    /** Is the attempt in flight the member's own? A press while a QUIET try is out ADOPTS that try: it starts no
+     *  second sign-in (the busy guard), but it shows "Trying…" now and reports what that try found, so the press
+     *  always leaves a trace. */
     let pressedInFlight = false;
     const showPressed = () => { button.textContent = 'Trying…'; button.setAttribute('aria-busy', 'true'); };
     /** @param {boolean} pressed */
@@ -334,11 +334,10 @@ export function showMemberPanel(name, why = 'This device needs to sign you in ag
         </div>` });
     if (!panel) return;
 
-    // NOTE: the explanation keeps its `role="status"` live region even though the card now renders
-    // in its final state (v21.62 — the waiting the two-state version represented happens behind the
-    // skeleton before this card exists). A .login-error box was tried here once and looked exactly
-    // like a disabled text field sitting above the button — on a card whose whole job is "sign in",
-    // a faux input is the one thing it must not appear to have.
+    // NOTE: the explanation keeps its `role="status"` live region even though the card renders in its
+    // final state (the waiting happens behind the skeleton before this card exists). Not a .login-error
+    // box: it looks exactly like a disabled text field above the button, and on a card whose whole job is
+    // "sign in" a faux input is the one thing it must not appear to have.
     const who    = /** @type {HTMLElement} */ (panel.querySelector('#calLockWho'));
     const submit = /** @type {HTMLButtonElement} */ (panel.querySelector('#calLockSubmit'));
 

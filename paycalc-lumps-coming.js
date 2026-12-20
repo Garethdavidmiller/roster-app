@@ -2,21 +2,20 @@
 /**
  * paycalc-lumps-coming.js — the lumps a payslip's result card says are COMING: the "Coming up" rows in the green-note
  * slot, for the Holiday Pay Premium and Pay Rise Back Pay, and the lump the Year to Date line names on the payslip
- * that carries one (Pay Calculator evolution plan, Release 4; the owner's calls 6 and 7, 19 Dec 2026).
+ * that carries one (owner decision).
  *
  * WHY IT EXISTS. The green notes that promote both lumps show only on the ONE payslip that carries a lump, and only
  * with a figure on record (paycalc.md invariant 16, `_hppAvailableHere` / `_bpAvailableHere`). So a member with
- * nothing stored, on the payslips before January, was told nothing — and that member is the one who most
+ * nothing stored, on the payslips before January, would be told nothing — and that member is the one who most
  * needs telling (staff-copy.md: "Discovery must not depend on data the member has not supplied yet"). A row here
  * names the lump, the payslip that carries it and what is known of it, and opens its card. It is a teaching surface
- * beside the card headers, never a grouping of the cards (call 9 stays NO).
+ * beside the card headers, never a grouping of the cards (owner decision: no grouping).
  *
  * THE RULES, each one a test in paycalc-lumps-coming.test.mjs:
- *  - BEFORE ONLY (owner, 19 Dec 2026: "Before only, clearly marked"). A row shows on the `COMING_BEFORE` payslips
+ *  - BEFORE ONLY (owner decision: "Before only, clearly marked"). A row shows on the `COMING_BEFORE` payslips
  *    BEFORE the one that carries its lump, and nowhere else: never after it, and never once the carrier's payday has
- *    passed — "once paid, nothing", so an earlier payslip looked back at shows none either. The owner, seeing Release
- *    4's wider windows live, asked "Why is the holiday back pay amount on months it does not apply to?" — a row on a
- *    payslip that does not carry the money read as part of that payslip. One rule for both rows:
+ *    passed — "once paid, nothing", so an earlier payslip looked back at shows none either: a row on a wider window of
+ *    payslips that do not carry the money reads as part of those payslips. One rule for both rows:
  *    carrier − COMING_BEFORE ≤ p ≤ carrier − 1, and the carrier's payday still to come.
  *  - THE ONE EXCEPTION, ON THE CARRIER: the premium with NO known figure. Its green note needs a figure, so without
  *    this the member who most needs the signpost would see nothing on the one payslip that pays it. The row then
@@ -56,7 +55,7 @@ import { hppTileReading } from './paycalc-hpp-card.js';
 export const COMING_BEFORE = 2;
 
 /** The words over the rows, which also name their group: what they say is money still to come, outside the figure
- *  above them (owner, 19 Dec 2026: "clearly marked"). */
+ *  above them (owner decision: "clearly marked"). */
 export const COMING_LABEL = 'Coming up — not in this estimate';
 
 /** Whether the carrier's payday is still to come, by calendar DAY: a payday Date is 12:00 local (paycalc-periods.js),
@@ -162,7 +161,7 @@ export function comingRowsHtml(rows) {
 }
 
 /**
- * The Year to Date line's opening on a payslip that carries a lump (call 7, owner, 19 Dec 2026): it names the lump
+ * The Year to Date line's opening on a payslip that carries a lump (owner decision): it names the lump
  * and says why the figures matter most here. WHEN the line shows is unchanged (paycalc-periods.js → ytdUpdateFrom);
  * this only says more where it shows. '' on any other payslip, where the line reads as it always has.
  * @param {{ hpp: boolean, bp: boolean }} here  each lump's green note is showing on this payslip

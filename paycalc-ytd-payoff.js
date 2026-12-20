@@ -1,11 +1,11 @@
 // @ts-check
 /**
  * paycalc-ytd-payoff.js — what the Year to Date figures CHANGED on the payslip on screen, in words: the quiet line
- * under Income Tax (Pay Calculator evolution plan, Release 3, confusion C4).
+ * under Income Tax.
  *
- * WHY IT EXISTS. Figures that fit the tax code changed an ordinary payslip's take-home by pennies, and a member who had
- * copied them read "it did nothing". On a payslip that carries a lump (the January premium, the back-pay award) they
- * are worth pounds — and nothing said so. So the line puts the two Income Tax figures side by side: the one the page
+ * WHY IT EXISTS. Figures that fit the tax code change an ordinary payslip's take-home by pennies, so a member who has
+ * copied them reads "it did nothing". On a payslip that carries a lump (the January premium, the back-pay award) they
+ * are worth pounds — and nothing else says so. So the line puts the two Income Tax figures side by side: the one the page
  * shows, and the one this payslip ALONE would take (`pricePayslip`'s `taxStandalone`, inside the payslip lane).
  *
  * THE GATE IS WHAT computeTax DID, NEVER WHAT THE BOXES HOLD (paycalc.md invariant 18, rule 5). The line shows only

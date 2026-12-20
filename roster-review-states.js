@@ -13,7 +13,7 @@
  * ── THE FIVE THINGS AN EDIT CAN SILENTLY BREAK (each argued beside its branch) ──
  *   1. THE DEFAULT IS NEVER "WRITE IT" where anything is in doubt: a drifted member's rows, and every row of
  *      a read the breaker refused, start `chosen: false`; CONFLICT and UNREADABLE start `null`. Only DIFF and
- *      REMOVE_IMPORT are pre-ticked, never on 25/26 December (owner, 10 Nov 2026; `isChristmasClosureDate`).
+ *      REMOVE_IMPORT are pre-ticked, never on 25/26 December (owner decision; `isChristmasClosureDate`).
  *   2. THE ALIGNMENT VERDICT IS TAKEN ONCE, HERE, because `chosen` is decided here. The page draws its banner
  *      from the same verdict (`alignmentOf`), never a second assessment.
  *   3. AN UNREADABLE CELL NEVER WRITES ITS SENTINEL, and every offered reading passes the same
@@ -66,7 +66,7 @@ import { isChristmasClosureDate } from './christmas-leave.js';
  * }} CellState
  */
 
-/** Why a Christmas Day or Boxing Day row starts unticked (owner, 10 Nov 2026) — the row's note. */
+/** Why a Christmas Day or Boxing Day row starts unticked (owner decision) — the row's note. */
 export const CHRISTMAS_NOTE = 'Not selected — the app’s Christmas leave decides 25 and 26 December.';
 
 /**
@@ -98,7 +98,7 @@ export function alignmentOf(states) {
  *   MATCH    — PDF matches base roster, no override → nothing to do
  *   GUARDED  — PDF said something the app's rules refuse on that day (an absence on a base rest day; leave or an
  *              absence on a rest Sunday or rest 25/26 December — leave on other base rest days IS recorded, owner
- *              30 Nov 2026; a training or meeting day on ANY Sunday, owner 7 Nov 2026; anything but rest before the
+ *              decision; a training or meeting day on ANY Sunday, owner decision; anything but rest before the
  *              start date). Writes nothing unless a rest-day absence is answered "swapped" (`guardedWrites`);
  *              shown and explained, because the app decided rather than agreed
  *   DIFF     — PDF differs from base roster, no manual override → propose change
@@ -146,7 +146,7 @@ export function computeCellStates(parsedResult, existingOverrides) {
         const drift = alignment.byMember.get(entry.memberName) || null;
         // A ROW NOBODY READ (a decided default): when every Monday-to-Saturday cell is a question, the
         // Sunday is one too — a blank Sunday must not pre-tick a rest day over a rostered or worked one.
-        // A ROW PARTLY READ (owner, 16 Dec 2026 — O1): when SOME weekday is a question, a Sunday rest day
+        // A ROW PARTLY READ (owner decision): when SOME weekday is a question, a Sunday rest day
         // that would REMOVE WORK — a worked base Sunday, or worked Sunday a saved record holds — is a
         // question too. It is the second-roster person the blank-cell rule was written for: one Saturday
         // read, the rest blank, and the main sheet's import of their worked Sunday must not be pre-ticked
@@ -168,15 +168,15 @@ export function computeCellStates(parsedResult, existingOverrides) {
             const baseShift    = getBaseShift(member, parseISODate(date));
             const key          = `${entry.memberName}|${date}`;
             const existing     = overrideMap.get(key);
-            // CHRISTMAS DAY AND BOXING DAY ARE THE APP'S CHRISTMAS LEAVE'S TO DECIDE (owner, 10 Nov 2026):
+            // CHRISTMAS DAY AND BOXING DAY ARE THE APP'S CHRISTMAS LEAVE'S TO DECIDE (owner decision):
             // nothing is pre-ticked and nothing is asked; a manager can still tick a day on purpose.
             const christmas    = isChristmasClosureDate(date);
 
             // A DAY BEFORE THE MEMBER STARTED IS NOT THEIRS TO RECORD — checked BEFORE the Sunday questions
             // below, so a starter's blank week does not turn into seven notices. Anything the sheet printed
             // there is SHOWN, as a GUARDED row naming the reason, and writes nothing. With nothing saved there,
-            // a rest day — and a cell nobody read (O4, 16 Dec 2026: "⚠ check the PDF" above "so nothing is
-            // recorded" contradicted itself on one row) — is nothing to say (MATCH, not drawn).
+            // a rest day — and a cell nobody read (else "⚠ check the PDF" sits above "so nothing is recorded" on
+            // one row) — is nothing to say (MATCH, not drawn).
             if (isBeforeMemberStart(member, parseISODate(date))) {
                 const nothingToSay = (isRestShift(parsedShift) || isUnknownEncoded(parsedShift)) && !existing;
                 states.set(key, {
@@ -224,10 +224,9 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 // swapped-day question if the answer is the absence.
                 const restGuarded = normalised.some(o => o.guarded === 'rest-day');
                 const opts = normalised
-                    // A Sunday training or meeting day is not a reading anything may write (owner,
-                    // 7 Nov 2026).
+                    // A Sunday training or meeting day is not a reading anything may write (owner decision).
                     .filter(o => o.guarded !== 'sunday-other')
-                    // Nor is a spare day on 25 or 26 December (owner, 19 Nov 2026), or an Other day there.
+                    // Nor is a spare day on 25 or 26 December (owner decision), or an Other day there.
                     .filter(o => o.guarded !== 'christmas-spare' && o.guarded !== 'christmas-other')
                     // A pair that would WRITE the same thing is not a question worth asking. Compared
                     // on `display`, which is what the save writes (`value` strips the RDW marker).
@@ -297,15 +296,15 @@ export function computeCellStates(parsedResult, existingOverrides) {
             // …AND THE SAME HOLDS AGAINST THE BASE ROSTER: a base shift is never rest-day working, so a
             // weekday marked RDW at the base's own hours is a change. Sundays are exempt, as above.
             const matchesBase = normParsed === normBase && (isSun || !isRdwEncoded(parsedShift));
-            // A spare week's 25 or 26 December is a REST DAY (owner, 19 Nov 2026), so a printed SPARE
+            // A spare week's 25 or 26 December is a REST DAY (owner decision), so a printed SPARE
             // there over an EARLIER IMPORT is read as a printed rest day is: the row offers to clear the
             // stale import (unticked, below). Over nothing or a hand-made record it stays GUARDED. An
             // Other day printed on either is held the same way (`christmas-other`).
             const christmasSpareGuarded = (guarded === 'christmas-spare' || guarded === 'christmas-other') && (!existing || isManual);
             if (guarded === 'sunday-other' || christmasSpareGuarded) {
-                // A TRAINING OR MEETING DAY CANNOT BE ON A SUNDAY (owner, 7 Nov 2026), so a roster
+                // A TRAINING OR MEETING DAY CANNOT BE ON A SUNDAY (owner decision), so a roster
                 // saying one is not a change to make — over the base, a saved record or an earlier
-                // import. NOR CAN 25 OR 26 DECEMBER BE A SPARE DAY (owner, 19 Nov 2026). (Over an
+                // import. NOR CAN 25 OR 26 DECEMBER BE A SPARE DAY (owner decision). (Over an
                 // earlier IMPORT that one is a "Back to normal" row instead — above.)
                 state = 'GUARDED';
             } else if (!existing || !isManual) {
@@ -350,8 +349,8 @@ export function computeCellStates(parsedResult, existingOverrides) {
                 const incoming = swappedIn ? parsedShift : normParsed;
                 // A manual override exists — check if it already matches the PDF
                 if (normRest(existing.value) === incoming && rdwMatches) {
-                    // …INCLUDING HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (decided, 30 Nov
-                    // 2026). The roster's own leave on a rest day with nothing saved is written as leave that
+                    // …INCLUDING HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (owner decision).
+                    // The roster's own leave on a rest day with nothing saved is written as leave that
                     // counts (`importReplacedType`), while a hand-made `annual_leave` there with no
                     // `replacedType` stays free — reached only by legacy records (before the week grid's
                     // warning) or a `rosterChanges` move that made a booked working day a rest day.
@@ -433,7 +432,7 @@ export function guardCopy(guard, asks = false, christmas = false) {
         return 'Sundays aren\u2019t contracted, so nothing is recorded on them.';
     }
     // Not "a rest day on the base roster": by pattern most of the roster is due at work on these two
-    // days, and the app shows them on leave there without anything being recorded (owner, 10 Nov 2026).
+    // days, and the app shows them on leave there without anything being recorded (owner decision).
     if (guard === 'rest-day' && christmas) {
         return 'The app’s Christmas leave decides 25 and 26 December, so nothing is recorded.';
     }
@@ -442,16 +441,16 @@ export function guardCopy(guard, asks = false, christmas = false) {
         return 'Before this member\u2019s start date, so nothing is recorded.';
     }
     if (guard === 'christmas-spare') {
-        // Owner, 19 Nov 2026: "Christmas days and Boxing days cannot be spare days even if they fall
+        // Owner decision: "Christmas days and Boxing days cannot be spare days even if they fall
         // in a usually spare week."
         return 'Christmas Day and Boxing Day can\u2019t be spare days, so nothing is recorded and the day stays as it is.';
     }
     if (guard === 'christmas-other') {
-        // Owner, 21 Nov 2026: "There cannot be training or meeting on December 25th or 26th".
+        // Owner decision: "There cannot be training or meeting on December 25th or 26th".
         return 'Training and meetings can\u2019t be on Christmas Day or Boxing Day, so nothing is recorded and the day stays as it is.';
     }
     if (guard === 'sunday-other') {
-        // Owner, 7 Nov 2026. "Stays as it is" covers all three cases: a rest Sunday, a rostered
+        // Owner decision. "Stays as it is" covers all three cases: a rest Sunday, a rostered
         // Sunday, and one that already holds a saved record.
         return 'Training and meetings can\u2019t be on a Sunday, so nothing is recorded and the day stays as it is.';
     }
@@ -465,9 +464,9 @@ export function guardCopy(guard, asks = false, christmas = false) {
 
 /**
  * Does this GUARDED row ask "was this a swapped working day?" (owner). Only the roster reader knows a SWAPPED
- * week, so it is ASKED, never defaulted (unanswered or "rest day" writes nothing). ONLY AN ABSENCE from 30
- * Nov 2026 — leave on a base rest day is recorded unasked (owner), except 25/26 December. Never on a Sunday,
- * never on a breaker-refused read, never on 25/26 December (al-swapped-days.js; owner, 10 Nov 2026).
+ * week, so it is ASKED, never defaulted (unanswered or "rest day" writes nothing). ONLY AN ABSENCE — leave
+ * on a base rest day is recorded unasked (owner decision), except 25/26 December. Never on a Sunday,
+ * never on a breaker-refused read, never on 25/26 December (al-swapped-days.js; owner decision).
  * @param {CellState} s a cell state
  * @returns {boolean}
  */
@@ -492,7 +491,7 @@ export function guardedWriteValue(s) {
  * is delete-then-set, so these are the only surviving record of what the day said. ONE builder for
  * every save site: five copies of the object literal are how a field reaches four of them.
  * `source` goes with them, and only when an earlier UPLOAD wrote the record: a later upload supersedes
- * it, so the save does not read it as evidence of what the day was (owner, 30 Nov 2026;
+ * it, so the save does not read it as evidence of what the day was (owner decision;
  * `importReplacedType`, roster-import-save.js). A record with no source is a hand-made one.
  * @param {CellState} s a cell state
  * @returns {{type?: string|null, replacedType?: string|null, leaveYear?: number, source?: string}|null}
@@ -536,7 +535,7 @@ export function restOverRest(value, baseShift) {
 }
 
 /**
- * IS THIS ANSWER THE BASE ROSTER'S OWN DAY? Then it is no record at all (rule 5, owner 16 Dec 2026 — O2): a
+ * IS THIS ANSWER THE BASE ROSTER'S OWN DAY? Then it is no record at all (rule 5, owner decision): a
  * record equal to the base hides a later base change, and on every later upload it equals the PDF, so it is
  * COVERED and never cleaned up. The same comparison as the MATCH state's — the rest day either way, the bare
  * time, and a weekday Rest Day Working marker still counting as a change (rule 4) — and a rest day over a
@@ -636,7 +635,7 @@ export function reviewOutcome(cellStates, answeredWithNothing = () => false) {
         // SAY WHAT IS BEING WITHHELD: a suspect member's unticked rows reach no count above. Only
         // rows STILL unticked: one the admin has checked and ticked is counted as a write.
         heldBack: all.filter(st => st.drift && (st.state === 'DIFF' || st.state === 'REMOVE_IMPORT') && st.chosen === false).length,
-        // A Christmas day withheld for its own reason (owner, 10 Nov 2026) — counted once, so a
+        // A Christmas day withheld for its own reason (owner decision) — counted once, so a
         // drifted row is never both "held back" and "not selected".
         christmasHeld: all.filter(st => st.christmas && !st.drift
             && (st.state === 'DIFF' || st.state === 'REMOVE_IMPORT') && st.chosen === false).length,
@@ -677,7 +676,7 @@ export function outcomeHtml(o) {
         ? `<p class="ro-hint">Ticked rows will save — tap a ✓ to skip that row.${
             o.anySuspect ? ' Rows flagged as possibly a day out start unticked; tick only what you have checked against the PDF.' : ''}</p>`
         : '';
-    // An h3: it sits straight under the card's h2 (axe heading-order; drawing audit B8 — it was an h4).
+    // An h3: it sits straight under the card's h2 (axe heading-order).
     return `<h3 class="ro-h">When you tap “Save changes”</h3>${lines.join('')}${hint}`;
 }
 
@@ -713,9 +712,9 @@ export function personSummary(memberName, dates, cellStates) {
  * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN (the "Your choice"
  * card's shape) — a three-column row overlapped on a phone with large text.
  *
- * WHAT IS SAVED NOW WEARS ITS BADGE (5 Dec 2026): `heldDisplay` is the review's `manualShiftDisplay`, which
+ * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `manualShiftDisplay`, which
  * restores the 💼 RDW badge a stored rest-day-working shift loses (its value is the bare time), so "Saved
- * now" no longer shows a saved RDW as a plain shift, or a code such as `RD` or `TRG`. Without it, the
+ * now" never shows a saved RDW as a plain shift, or a code such as `RD` or `TRG`. Without it, the
  * escaped value is shown.
  * @param {{ key: string, s: any, dayName: string, dateStr: string, badgeHtml: string,
  *           esc: (v: string) => string, heldDisplay?: (s: any) => string }} a
@@ -801,7 +800,7 @@ export function carryReviewAnswers(answered, before, fresh, skipped = []) {
     return { states: fresh, changed };
 }
 
-// ── WHAT EACH REVIEW CONTROL DOES TO ITS ROW (ops audit D6, 16 Dec 2026) ─────────────────────────────
+// ── WHAT EACH REVIEW CONTROL DOES TO ITS ROW ─────────────────────────────────────────────────────────
 // Rules, not painting — what Skip all takes back, what Restore hands back, that a refused read's tick is
 // inert — so they sit beside the state they change, where Node can test them. The page only paints.
 
@@ -823,7 +822,7 @@ export function pressTick(s) {
  * Skip all (`nowSkipped`) or Restore on one of a person's rows; returns the part of the row to repaint, or null.
  *  · DIFF / REMOVE_IMPORT: Skip all keeps the tick the row HAD (`preSkip`), and Restore hands it back — a
  *    drift-suspect row starts unticked and one the admin unticked stays so; re-ticking either is a silent save.
- *  · CONFLICT: both cancel "Use new roster"; Restore does not re-pick it (O5, 16 Dec 2026: the safe direction).
+ *  · CONFLICT: both cancel "Use new roster"; Restore does not re-pick it (the safe direction).
  *  · GUARDED: an ANSWERED rest day writes, so Skip all clears the answer, or the inert section would still be
  *    written. Restore does not re-answer.
  *  · UNREADABLE: SKIP ALL MUST SKIP THE ROW THE ADMIN WAS LEAST SURE ABOUT — the pick, the entry and its editor
@@ -851,7 +850,7 @@ export function answerSwap(s, swapped) {
 }
 
 /** A reading picked on an UNREADABLE row, or Skip. EITHER IS THE ANSWER, so the entry and its editor go: left
- *  open, the editor said "this day will be saved" of a value Save no longer wrote.
+ *  open, the editor would say "this day will be saved" of a value Save no longer writes.
  *  @param {CellState} s @param {string} opt a reading's index, or 'skip' */
 export function pickReading(s, opt) {
     s.chosen = opt === 'skip' ? null : Number(opt);

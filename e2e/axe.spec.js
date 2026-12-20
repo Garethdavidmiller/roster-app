@@ -719,37 +719,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // Trains (every member's since v24.81). Scanned in the two states with the most structure: a station card
-    // with every train listed (verdict, figures table, before-and-after chips), and the basic-hour
-    // grid, whose dots carry their meaning only in sr-only words.
-    test('trains (admin, signed in) — a station open, then the basic hour', async ({ page }) => {
-        // A weekday, pinned: "to Aylesbury" is a Monday-to-Friday headline (the page opens on the
-        // real day's timetable), and this scan first met a Saturday on 24 Oct 2026 — see the same
-        // pin in e2e/trains.spec.js.
-        await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await page.goto('/trains.html');
-        await page.locator('#trChanges .tr-head', { hasText: 'to Aylesbury' }).click();
-        await page.locator('#trStation .tr-route-sum').click();
-        await expect(page.locator('#trStation .tr-trains tbody tr').first()).toBeVisible();
-        // Last trains (v24.94): a second table under the station's, with its band rows and chips.
-        await page.locator('#trLastChevron').click();
-        await expect(page.locator('#trLast .tr-last tbody tr').first()).toBeVisible();
-        let v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-        await page.locator('[data-view="grid"]').click();
-        await page.locator('[data-grid="now"]').click();
-        await expect(page.locator('#trPattern .tr-dot').first()).toBeVisible();
-        v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-        // December's grid, once its stops were known (v24.80), gained a key and "new stop" / "no
-        // longer stops" dots — structure today's grid does not have.
-        await page.locator('[data-grid="dec"]').click();
-        await expect(page.locator('#trPattern .tr-grid-key')).toBeVisible();
-        v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
     // The new link (v25.06, an admin preview; the December link until v25.10). Scanned in the state with the most structure: every way of
     // working open at once — seven tiles and six figure tables, each figure tied to its label by `headers` — then a
     // second proposal's weeks.
@@ -1078,17 +1047,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // the badge (a paused page once did: 299px against a badge at 416px), a 1.1:1 badge passed. So every
     // case asks axe whether it ASSESSED the badge, and a page short enough to hide one fails here rather
     // than passing on nothing.
-    // Each `ready` must be on screen whatever the DATE: the Trains page's used to be its changes list,
-    // which the page stops opening on from 11 Jan 2027 (it opens on Stations, v24.96), so the scan
-    // timed out there. Then the totals, until the overview began folding from the change (13 Dec 2026). Next out's
-    // header is drawn in every phase, after the drawer is wired.
+    // Each `ready` must be on screen whatever the DATE (the retired Trains page's timed out on a date its view changed).
     for (const [name, url, ready, init] of /** @type {Array<[string, string, string, (() => void)?]>} */ ([
         ['admin', '/admin.html', '.day-row'],
         ['operations', '/operations.html', '#huddleUploadCard'],
         ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
         ['settings', '/settings.html', '#contactToggleHeader'],
         ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
-        ['trains', '/trains.html', '#trNextHint'],
         ['newlink', '/newlink.html', '[data-persona="all"]'],
         ['selector', '/links-selector.html', '.calendar-grid'],   // past its first visit: helpers.js seeds SELECTOR_WELCOME_SEEN
     ])) {
@@ -1180,10 +1145,9 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    // THE TRAINS BADGE ON THE GLASS IS NO LONGER SCANNED (20 Dec 2026): the three timetable notices that wore it — the
-    // timetable notice, its countdown and the launch — were retired past their ends, and no live notice wears it. The
-    // Trains chip App Notices still draws for their records is scanned over a light page ("App Notices open over a light
-    // page", below). A new Trains notice brings this scan back.
+    // THE TRAINS BADGE ON THE GLASS IS GONE (20 Dec 2026): the three timetable notices that wore it were retired past
+    // their ends, and the badge went with the Trains page. The Trains chip App Notices still draws for their records is
+    // scanned over a light page ("App Notices open over a light page", below).
 
     test('the New link notice open (calendar) — the New link badge on the glass (v25.61)', async ({ page }) => {
         // The teal New link badge under white type, a pairing no other notice carries (5.19:1 on paper — css-tokens.md;

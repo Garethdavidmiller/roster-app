@@ -42,10 +42,10 @@ export function isSwipeGestureActive() { return _gestureActive || _swipeCooldown
 let _abandonPending = () => false;
 
 /**
- * A PRESS LETS GO OF A FINGER THAT HAS NOT YET SWIPED (the Calendar audit's O2, owner 16 Dec 2026). From the finger going
- * down until it moves sideways, the months either side are parked in `#calendarDisplay` and the cooldown is not yet set,
- * so Prev, Next and the keys still work — and their render replaced the panels under the finger, and a drag that then
- * committed moved the month a SECOND time while the panels it slid were out of the page. The press is not refused (the
+ * A PRESS LETS GO OF A FINGER THAT HAS NOT YET SWIPED (owner decision). From the finger going down until it moves
+ * sideways, the months either side are parked in `#calendarDisplay` and the cooldown is not yet set, so Prev, Next and
+ * the keys still work — and their render replaces the panels under the finger, so a drag that then commits would move
+ * the month a SECOND time while the panels it slid were out of the page. The press is not refused (the
  * buttons read only the cooldown, a recorded decision): it ends the gesture first, its panels discarded, so the finger's
  * later movement does nothing and the carousel never holds a month the page has left. Called by the page's own render,
  * which every press goes through; once a swipe is under way the cooldown refuses the press before it gets here.
@@ -72,8 +72,8 @@ export function abandonPendingGesture() { return _abandonPending(); }
  *     settled: () => void,
  *   },
  * }} deps
- *   months — ANOTHER PAGE'S MONTHS, for a page that draws a calendar of its own (the Links Selector, owner 27 Nov
- *   2026: "exactly like the main calendar with swiping"). Omitted — as the Calendar omits it — every one of the four is
+ *   months — ANOTHER PAGE'S MONTHS, for a page that draws a calendar of its own (the Links Selector, owner decision:
+ *   "exactly like the main calendar with swiping"). Omitted — as the Calendar omits it — every one of the four is
  *   the Calendar's own, below, unchanged: its display month, its year bounds, its tab title, and its saved month and
  *   month read once a swipe settles. Given, the gesture is the same code and nothing of the Calendar's is touched — no
  *   display month moved, no month read started, no "last month viewed" overwritten.
@@ -189,7 +189,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         // that iOS Safari does not begin an animation it is about to take over (it takes the gesture either
         // way) — not worth a permanent strip of the app's signature gesture on the Android phones staff use.
 
-        // The month ON SCREEN, asked of the grid's own box (the audit's D1): a document-wide query could take the stored
+        // The month ON SCREEN, asked of the grid's own box: a document-wide query could take the stored
         // copy in the lock slot, or any other month drawn elsewhere, for the panel the finger is on.
         gestureCurrentPanel = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
         if (!gestureCurrentPanel) return;
@@ -310,7 +310,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
         let direction = getSwipeDirection(touchStartX, touchStartY, e.clientX, e.clientY, Date.now() - touchStartTime);
         const w = gestureW;
         // A swipe with no month to come in — towards a year boundary, or a neighbour that could not be built — SNAPS BACK,
-        // animated, as a short drag does (the audit's D9: it used to jump home with no transition).
+        // animated, as a short drag does, never a jump home with no transition.
         if (direction && !(direction === 'left' ? nextPanel : prevPanel)) direction = null;
 
         if (direction) {
@@ -360,7 +360,7 @@ export function initSwipeHandler({ isTeamViewMode, changeMonth, renderCalendar, 
                 // No member or mode guard here: the read is every member's, so whatever is on screen
                 // when it lands is waiting on it. The dep routes the repaint to the live surface.
                 // NOT WHILE THE FIRST THREE-MONTH READ IS OUT — renderCalendar's own rule, and the panel above was built
-                // by it (the audit's B5): a competing read could race the first into a blank redraw mid-load. The first
+                // by it: a competing read could race the first into a blank redraw mid-load. The first
                 // load's repaint reads the month on screen once it settles, as it does after Prev and Next.
                 if (!firstLoadRunning()) ensureOverridesCached(getDisplayYear(), getDisplayMonth(), renderCalendar);
             }

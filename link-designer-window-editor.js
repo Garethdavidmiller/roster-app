@@ -101,7 +101,7 @@ export function createWindowEditor({ getDesign, setWindow }) {
         const next = normaliseWindow(design.window);
         if (next[row].start === start && next[row].end === end) {
             // Unchanged, but the box may still show the shape it was typed in ("130" reads 13:0 until it is left):
-            // write the settled time back, and mark nothing dirty — rule 5 (external review of v26.87).
+            // write the settled time back, and mark nothing dirty — rule 5.
             if (els[row].start) els[row].start.value = start;
             if (els[row].end)   els[row].end.value   = end;
             if (status) status.textContent = '';   // a refusal must not outlive the problem it reported (rule 2)

@@ -125,7 +125,8 @@ function fakeEl() {
     return {
         on, dataset: {}, style: {}, textContent: '', firstChild: null,
         classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
-        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { on[t] = fn; },
+        // Every listener runs, in the order added, as a browser runs them: the drawer adds two for a click.
+        addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { const prev = on[t]; on[t] = prev ? (/** @type {any} */ e) => { prev(e); fn(e); } : fn; },
         removeEventListener() {}, setAttribute() {}, removeAttribute() {}, getAttribute: () => null,
         hasAttribute: () => false, focus() {}, remove() {}, appendChild() {},
         querySelector: () => null, querySelectorAll: () => [],
@@ -291,13 +292,15 @@ describe('every way out of the drawer takes its history entry with it', () => {
         /** @type {any} */ (global).location = location;
         global.history = /** @type {any} */ ({ pushState() {}, back() { did.backs += 1; } });
         /** @type {any} */ (document.getElementById('navMenuBtn')).on.click();   // open: the drawer pushes its entry
-        /** @param {{ href?: string, tagName?: string, ctrlKey?: boolean, guide?: boolean }} link */
-        const click = ({ href = '', tagName = 'A', ctrlKey = false, guide = false }) => {
-            const el = { tagName, target: '', href: `https://example.test/${href.replace(/^\.\//, '')}`, dataset: {},
-                getAttribute: (/** @type {string} */ a) => (a === 'href' ? href : null) };
-            const wanted = guide ? '.nav-panel-link--guide' : '.nav-panel-pill, .nav-panel-link';
+        /** @param {{ href?: string, tagName?: string, ctrlKey?: boolean, guide?: boolean, out?: string }} link
+         *  `out`: a Trains link to another website, carrying that open id */
+        const click = ({ href = '', tagName = 'A', ctrlKey = false, guide = false, out = '' }) => {
+            const el = { tagName, target: out ? '_blank' : '', href: out ? href : `https://example.test/${href.replace(/^\.\//, '')}`,
+                dataset: out ? { openId: out } : {}, getAttribute: (/** @type {string} */ a) => (a === 'href' ? href : null) };
+            // A Trains link is a `.nav-panel-link` as well, so the drawer's own branch for a link meets it too.
+            const wanted = out ? ['.nav-panel-link--out', '.nav-panel-pill, .nav-panel-link'] : guide ? ['.nav-panel-link--guide'] : ['.nav-panel-pill, .nav-panel-link'];
             /** @type {any} */ (document.getElementById('navPanel')).on.click({
-                target: { closest: (/** @type {string} */ sel) => (sel === wanted ? el : null) },
+                target: { closest: (/** @type {string} */ sel) => (wanted.includes(sel) ? el : null) },
                 button: 0, ctrlKey, preventDefault: () => { did.prevented = true; } });
             return did;
         };
@@ -327,6 +330,18 @@ describe('every way out of the drawer takes its history entry with it', () => {
         assert.equal(openDrawerAt('/settings.html').click({ href: './fip-guide.html', ctrlKey: true, guide: true }).backs, 1, 'a guide in a new tab');
         const pill = openDrawerAt('/settings.html').click({ href: './admin.html' });
         assert.deepEqual([pill.backs, pill.replaced.length], [0, 1], 'and a plain pill still replaces it, unchanged');
+    });
+
+    // A Trains link opens another website in a new tab and this page stays: the browser's own new tab is left to
+    // happen, the entry is popped, and the tap is counted once, against the session, once the sign-in is ready.
+    test('a Trains link leaves for its website in a new tab: the entry popped, the tap counted once', async () => {
+        opens.length = 0;
+        const did = openDrawerAt('/index.html').click({ href: 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB', out: 'train-rtt' });
+        assert.equal(did.prevented, false, 'the new tab is the browser\'s to open — preventing it opens nothing');
+        assert.equal(did.backs, 1, 'the drawer\'s entry was left behind, so the next Back does nothing');
+        assert.deepEqual(did.replaced, [], 'this page is not navigated anywhere');
+        await Promise.resolve(); await Promise.resolve();
+        assert.deepEqual(opens, [['train-rtt', 'A. Test']], 'the tap is counted once, against the member');
     });
 });
 
@@ -928,7 +943,7 @@ describe('a document read that answers after the drawer was rebuilt leaves the n
 // `canReadDocuments` defaulted to "yes", and Pay and Trains passed none. Offline the read answers from the
 // device's cache without asking a rule (calendar-doc-access.js), so a drawer wired for nobody opened what an
 // earlier visitor's session had left there. The default now asks for a named session — `memberName` — and
-// Pay and Trains pass gates of their own.
+// the Pay Calculator passes a gate of its own (Trains did too, until the page retired on 20 Dec 2026).
 describe('the drawer\'s documents: a named session, or the page\'s own gate', () => {
     const STORED = 'https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/x.pdf?alt=media&token=e2e';
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); opens.length = 0; });
@@ -968,9 +983,9 @@ describe('the drawer\'s documents: a named session, or the page\'s own gate', ()
             'a page whose own gate admits the reader must reach the documents, whoever the drawer was wired for');
     });
 
-    test('Pay and Trains pass a gate of their own at every drawer they wire', async () => {
+    test('Pay passes a gate of its own at every drawer it wires', async () => {
         const { readFileSync } = await import('node:fs');
-        for (const file of ['paycalc-app.js', 'trains-app.js']) {
+        for (const file of ['paycalc-app.js']) {
             const src = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
             const calls = src.split('initNavPanel({').slice(1).map(rest => rest.slice(0, rest.indexOf('});')));
             assert.ok(calls.length > 0, `${file}: no initNavPanel call found`);

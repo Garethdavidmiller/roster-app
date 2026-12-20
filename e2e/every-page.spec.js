@@ -93,7 +93,8 @@ for (const g of GUIDE_PAGES) {
 }
 
 for (const r of REDIRECT_PAGES) {
-    // The address it lands on, and the page served there: './' (the archived Overtime page's) is the Calendar.
+    // The address it lands on, and the page served there: './' (the archived Overtime page's and the retired Trains page's)
+    // is the Calendar.
     const target = r.to.replace(/^\.\//, '');
     const served = target || 'index.html';
     test(`${r.file}, an old address, lands on ${served}`, async ({ page }) => {

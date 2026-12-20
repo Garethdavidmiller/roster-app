@@ -6,13 +6,13 @@
  * until a designer deliberately removes it for good — not an outright delete any designer could make behind one
  * confirm. No DOM, no Firebase.
  *
- * ── THE BIN IS PERMANENT, BY DECISION (owner, 19 Sep 2026) ──────────────────────────────────────
+ * ── THE BIN IS PERMANENT, BY DECISION (owner decision) ──────────────────────────────────────────
  *
  * No client-side age check survives a device clock running 30 days fast, which makes every recent deletion look expired
  * and destroys a colleague's work. A soft-deleted design is already invisible and restorable and costs almost nothing
  * to keep; the one thing a purge adds is destroying work unattended — the failure this feature prevents. So the expiry
  * machinery is GONE, not dormant (*a knob that drives nothing is the `SOFT_DELETE_RETENTION_DAYS` mistake*: a dormant
- * constant once kept a countdown on screen for versions after nothing honoured it). If a sweep is ever wanted, git has
+ * constant can keep a countdown on screen nothing honours). If a sweep is ever wanted, git has
  * it — and it would be a Cloud Function on SERVER time.
  *
  * What remains: hide it, say who binned it and when, sort it, and one deliberate **Remove for good** with a
@@ -90,8 +90,8 @@ export function sortByDeleted(entries) {
  * `'gone'`: the reader's own delete; a colleague's, attributed to THEM like the bin row, never the reader; a design
  * removed for good, with no bin row.
  *
- * A QUEUED delete (`queued`, the store's own flag: offline, only this browser has it) is not reported as done
- * (16 Dec 2026): colleagues still see the design until it uploads, as a queued save says ("A queued save does not say
+ * A QUEUED delete (`queued`, the store's own flag: offline, only this browser has it) is not reported as done:
+ * colleagues still see the design until it uploads, as a queued save says ("A queued save does not say
  * ✓ Saved", link-designer.md). Only the reader's own delete is ever queued.
  * @param {'deleted'|'already-deleted'|'gone'} found @param {string} name @param {any} [deletedData]
  * @param {{ queued?: boolean }} [o]

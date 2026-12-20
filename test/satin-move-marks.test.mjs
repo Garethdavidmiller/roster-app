@@ -26,7 +26,7 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '..');
 
 /** The pages of docs/SATIN_ONLY_PLAN.md's Part 2, in its order, and its two shared steps. */
-const PAGES = ['settings', 'links-selector', 'newlink', 'trains', 'operations', 'link-designer', 'guides', 'paycalc',
+const PAGES = ['settings', 'links-selector', 'newlink', 'operations', 'link-designer', 'guides', 'paycalc',
     'admin', 'shared', 'calendar'];
 
 /** THE CHECKLIST: page → what its move does with each tagged rule (the rule's selector, as written). */
@@ -38,7 +38,7 @@ const EXPECTED = {
 
 /** The pages that have MOVED (Part 2), by their own stylesheet: Satin's rules are the page's own there, under its body
  *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
-const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css', 'trains.css',
+const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css',
     'operations-reports.css', 'link-designer-satin.css', 'guide-shell.css',   // the Link Designer's close its fifth part since its split (19 Dec 2026)
     'paycalc-fields.css', 'admin.css',   // 2.1–2.9, 13–15 Dec 2026 (Operations' and Pay's rules end their last parts; Admin's open its first)
     'shared-cards.css',                  // 2.10, 15 Dec 2026: the shared layer's, closing shared.css's last part

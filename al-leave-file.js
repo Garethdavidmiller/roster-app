@@ -18,7 +18,7 @@
  *     with which one was used and why, because the sheet holds the same person twice (§8 defect 1).
  *   · Every day says where it was found and whether the sheet's own total counts it (`foundIn`,
  *     `countedBySheet`), so a misspelt day or an over-quota day with a blank count is still that
- *     person's leave (owner, 14 Nov 2026) and is not mistaken for one the sheet charged.
+ *     person's leave (owner decision) and is not mistaken for one the sheet charged.
  *   · The sheet's own printed figures travel with it, and `personSums` re-adds every person's days
  *     against them. A day THE SHEET COUNTS — a grid day its own COUNTIF finds, a plain-name Sunday, an
  *     over-quota day dated in column E — that was dropped while the file was made then fails HERE: it
@@ -31,12 +31,12 @@
  *     (`rulings`, version 2), so a reader of the file sees it and the next run carries it
  *     (scripts/make-leave-file.mjs → THE RULINGS). Each is a difference the sums ACCEPT, by exactly its
  *     size and only on the row it names: a Used TYPED over its COUNTIF (AL_WORKBOOK.md §8 defect 10;
- *     owner, 3 Dec 2026) is checked against the days counted from the grid in its place, and one name
- *     in two slots on one date (defect 13; owner, 29 Nov 2026) lets the printed Used be one more than
+ *     owner decision) is checked against the days counted from the grid in its place, and one name
+ *     in two slots on one date (defect 13; owner decision) lets the printed Used be one more than
  *     the days, for that date, which must be one of the person's grid days. A ruling the days do not
  *     bear out fails the sum it excuses — it is never a free pass.
  *   · A SEAL (`digest`): SHA-256 over one canonical form of everything else, every string in Unicode
- *     NFC. A file edited by hand is refused, never half-trusted (owner's decision, 14 Nov 2026) — a
+ *     NFC. A file edited by hand is refused, never half-trusted (owner decision) — a
  *     correction goes back through a session, which is the only place the method lives. A copy that
  *     only changed form is the same file: re-indented, its keys reordered, a byte-order mark added (a
  *     `Blob.text()` drops one, Node's `readFileSync` keeps it), or its accents decomposed (`ö` as `o`
@@ -55,18 +55,18 @@
 
 export const LEAVE_FILE_FORMAT = 'myb-annual-leave';
 /**
- * Version 2 (3 Dec 2026) adds a person's `rulings`. A version 1 file is still READ — it is a version 2
+ * Version 2 adds a person's `rulings`. A version 1 file is still READ — it is a version 2
  * file with no rulings, and may not carry any — so a file made before stays readable; an app copy older
  * than version 2 refuses a new file as "made by a newer method", never as a malformed one.
- * Version 3 (4 Dec 2026) adds column E's `countedTwice`: a comment date the grid already counts, so the sheet
- * takes that day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5) — it was read as an
- * undated day. The script writes the LOWEST version that holds what a file carries, so a copy of the app not
- * yet reloaded still reads a file that needs nothing newer.
+ * Version 3 adds column E's `countedTwice`: a comment date the grid already counts, so the sheet takes that
+ * day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5), rather than an undated day. The
+ * script writes the LOWEST version that holds what a file carries, so a copy of the app not yet reloaded still
+ * reads a file that needs nothing newer.
  */
 export const LEAVE_FILE_VERSION = 3;
 /** Every version this copy reads. */
 const VERSIONS_READ = Object.freeze([1, 2, 3]);
-/** How old the clerks' copy may be before the card warns that it needs a fresh one (owner, 14 Nov 2026). */
+/** How old the clerks' copy may be before the card warns that it needs a fresh one (owner decision). */
 export const LEAVE_FILE_MAX_AGE_DAYS = 14;
 /**
  * The real 2026 file is about 200 KB; a file ten times that is not one. Measured two ways, on purpose: the

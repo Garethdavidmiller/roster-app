@@ -145,14 +145,13 @@ export function resolvePaidInPeriod({ awardDecided, derivedPNum, savedPNum, fall
 }
 
 /**
- * TWO TABS ON ONE CARD (extras audit B3; owner, 16 Dec 2026) — what a recompute does about the saved card
+ * TWO TABS ON ONE CARD (owner decision) — what a recompute does about the saved card
  * before it saves the card from its own screen.
  *
  * Every recompute saves the WHOLE year's card, and a tab recomputes without anybody touching it: its storage
- * listener re-prices when another tab saves an hour. So a tab left open wrote its stale card over the newer
+ * listener re-prices when another tab saves an hour. So a tab left open could write its stale card over the newer
  * one another tab had just saved — the member ticks "Add this lump sum" in tab B, saves an hour there, and
- * tab A's recompute writes the tick back off; the lump they opted into drops out of the take-home on the next
- * load, and nobody touched tab A.
+ * tab A's recompute writes the tick back off, though nobody touched tab A.
  *
  * THE RULE: storage holding anything but the text this tab last read or wrote (`seen`) means another tab
  * saved since, and that save is the newer one — ADOPT it. Unless THIS tab's member has changed the card since

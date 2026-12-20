@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * newlink-tips.js — CARD_TIPS for newlink.html's `?` panels (owner, 26 Nov 2026).
+ * newlink-tips.js — CARD_TIPS for newlink.html's `?` panels (owner decision).
  *
  * Pure data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins. The page's cards
  * already teach in place (newlink-render.js: what a link is, the key above the weeks, the key under each table), so a

@@ -59,10 +59,6 @@ const sel = async page => { await page.clock.setFixedTime(new Date('2026-11-27T0
     await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('.month-year').waitFor(); };
 const nl = async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/newlink.html');
     await page.locator('.nl-name-title').first().waitFor(); };
-const tr = async (page, signedOut = false) => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
-    if (!signedOut) await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/trains.html');
-    if (!signedOut) await page.locator('#trChanges *').first().waitFor({ state: 'attached' }); };
-const trView = (page, v) => page.locator(`.tr-tab[data-view="${v}"]`).click();
 const pay = async page => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     await switchOn(page); await page.goto('/paycalc.html'); await page.locator('#netDisplay').filter({ hasText: '£' }).waitFor(); };
@@ -114,16 +110,6 @@ const STATES = [
     ['newlink-means', async p => { await nl(p); await p.locator('#nlPersonaChips button').nth(1).click(); }],
     ['newlink-tips', async p => { await nl(p); await p.locator('#nlStatusCard .btn-card-tips').click(); }],
     // Trains
-    ['trains', p => tr(p)],
-    ['trains-signin', p => tr(p, true)],
-    ['trains-lookup', async p => { await tr(p); await p.locator('#trLookupInput').fill('Aylesbury 17:15'); await p.locator('.tr-jr-first').waitFor(); }],
-    ['trains-lookup-miss', async p => { await tr(p); await p.locator('#trLookupInput').fill('Aylsbry'); await wait(p, 600); }],
-    ['trains-saturdays', async p => { await tr(p); await p.locator('.tr-tab[data-day="SO"]').click(); }],
-    ['trains-stations', async p => { await tr(p); await trView(p, 'stations'); }],
-    ['trains-station', async p => { await tr(p); await trView(p, 'stations'); await p.locator('#trStationInput').fill('Aylesbury'); await wait(p, 300);
-        await p.locator('#trStationPicks button, #trStationPicks [role="option"]').first().click(); }],
-    ['trains-grid', async p => { await tr(p); await trView(p, 'grid'); }],
-    ['trains-tips', async p => { await tr(p); await p.locator('#trChangesTips').click(); }],
     // A guide
     ['guide', async p => { await switchOn(p); await p.goto('/railcard-guide.html?from=admin.html'); }],
     // THE COMPONENT CENSUS (owner, 10 Dec 2026: "an accessibility pass … on the satin design only", after the pickers

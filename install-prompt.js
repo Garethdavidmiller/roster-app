@@ -22,8 +22,8 @@
  * ── WHO IS NEVER ASKED ────────────────────────────────────────────────────────────────────────
  *
  * · **Anyone already inside the installed app** — `beforeinstallprompt` never fires there, and the iOS branch
- * checks `display-mode: standalone`. (The GitHub Pages mirror needs no guard here: since 18 December 2026
- * mirror-gate.js sends every device there to moved.html before the Calendar loads.)
+ * checks `display-mode: standalone`. (The GitHub Pages mirror needs no guard here: mirror-gate.js sends every
+ * device there to moved.html before the Calendar loads.)
  *
  * ── THE TWO PLATFORMS ARE DIFFERENT THINGS ────────────────────────────────────────────────────
  *

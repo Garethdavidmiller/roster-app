@@ -1028,7 +1028,7 @@ test('every page\'s sign-in card says what the page is, and none mentions the re
             await expect(about, `${url}: the card does not say why you sign in as yourself`).toContainText('so you sign in as yourself.');
             await expect(page.locator('#loginOverlay #loginFootnote'), `${url}: no shared-screen footnote`).toBeVisible();
         }
-        // Every card ends with the shared-screen line, Trains' and New link's too (polish review, 26 Nov 2026); Pay's says its own.
+        // Every card ends with the shared-screen line, New link's too (polish review, 26 Nov 2026); Pay's says its own.
         if (url !== '/paycalc.html') await expect(page.locator('#loginOverlay #loginFootnote'), `${url}: no shared-screen footnote`)
             .toHaveText('On a shared screen, sign out from the menu when you finish.');
     }
@@ -1433,7 +1433,6 @@ for (const [name, url, ready, init] of /** @type {Array<[string, string, string,
     ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
     ['settings', '/settings.html', '#contactToggleHeader'],
     ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
-    ['trains', '/trains.html', '#trTotals .tr-total'],
     ['newlink', '/newlink.html', '[data-persona="all"]'],
 ])) {
     test(`Back to ${name} after a sign-out reloads the page instead of showing it`, async ({ page }) => {
@@ -1453,9 +1452,10 @@ for (const [name, url, ready, init] of /** @type {Array<[string, string, string,
 }
 
 // ── THE "OTHER STAFF" GRADE (owner, 23 Nov 2026) ────────────────────────────────────────────────────────────
-// A login with no roster and no manager or admin rights, shown the Calendar, Trains and their own Settings.
+// A login with no roster and no manager or admin rights, shown the Calendar and their own Settings (Trains was a third
+// page until it was retired, 20 Dec 2026; its websites are now in the menu, open to everybody).
 // The person is INVENTED and served into the real roster module (fixtures.js → withOtherStaff).
-test.describe('an Other Staff login — the Calendar, Trains and Settings, under their own name', () => {
+test.describe('an Other Staff login — the Calendar and Settings, under their own name', () => {
     const NAME = 'Q. Example';
     /** The session AND the Firebase identity behind it (the Calendar asks for both), with no calendar picked on
      *  this device — `seedMemberSession` also saves the login's own name as the pick, which no real device holds
@@ -1465,7 +1465,7 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         await page.addInitScript(() => localStorage.removeItem('myb_roster_selected_member'));   // later init scripts run last
     };
 
-    test('the drawer offers Calendar, Trains and Settings, and no Admin or Pay; the Calendar asks for a name', async ({ page }) => {
+    test('the drawer offers Calendar and Settings, and no Admin or Pay; the Calendar asks for a name', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await withOtherStaff(page, NAME);
         await seedOtherStaffSession(page, NAME);
@@ -1487,11 +1487,12 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         await expect(page.locator('#payBtn')).toBeVisible();
         await openMenu(page);   // on a computer the Calendar's menu is Satin's rail, always open (2.11)
         await expect(page.locator('.nav-panel-pill--calendar')).toBeVisible();
-        await expect(page.locator('.nav-panel-pill--trains')).toBeVisible();
         await expect(page.locator('.nav-panel-pill--settings')).toBeVisible();
         await expect(page.locator('.nav-panel-pill--admin')).toHaveCount(0);
         await expect(page.locator('.nav-panel-pill--pay')).toHaveCount(0);
         await expect(page.locator('.nav-panel-pill--operations')).toHaveCount(0);
+        // The Trains websites are for anyone at the station: nothing gates them (owner, 20 Dec 2026).
+        await expect(page.locator('#navTrainSites a.nav-panel-link--out')).toHaveCount(4);
         expect(errors).toEqual([]);
     });
 
@@ -1584,15 +1585,12 @@ test.describe('an Other Staff login — the Calendar, Trains and Settings, under
         await expect(page.locator('.role-card-back')).toHaveAttribute('href', './');
     });
 
-    test('Settings and Trains open for them', async ({ page }) => {
+    test('Settings opens for them', async ({ page }) => {
         await withOtherStaff(page, NAME);
         await seedSession(page, NAME);
         await page.goto('/settings.html');
         await expect(page.locator('#settingsSummary')).toBeVisible();   // the page, not a refusal (no burger on a computer in Satin)
         await expect(page).toHaveURL(/settings\.html/);
-        await page.goto('/trains.html');
-        await expect(page).toHaveURL(/trains\.html/);
-        await expect(page.locator('#trStationPicker, #trOverviewBody').first()).toBeAttached();
     });
 });
 

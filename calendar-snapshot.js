@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * calendar-snapshot.js — the member's OWN roster, kept on this device so the Calendar can show it the moment
- * it opens, while the sign-in check is still running (owner decision, Oct 2026).
+ * it opens, while the sign-in check is still running (owner decision).
  *
  * Owns: the stored copy (one member, a few months of their own leave, absences and shift changes), every rule
  * about when it may be READ, and its deletion.
@@ -226,7 +226,7 @@ export function saveSnapshotMonths(memberName, months, now = Date.now(), stamps)
     if (prior && prior.member === memberName) {
         for (const [key, m] of Object.entries(prior.months)) if (inWindow(key, now)) next.months[key] = m;
         // The member's leave balance rides along — this write is about months — though only what is still
-        // fresh and in bounds: an aged-out balance kept an otherwise empty copy written (data audit T6).
+        // fresh and in bounds: an aged-out balance would keep an otherwise empty copy written.
         const leave = keptLeave(prior, now);
         if (Object.keys(leave).length) next.leave = leave;
     }

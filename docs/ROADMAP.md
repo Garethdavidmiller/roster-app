@@ -132,7 +132,7 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
 ### The new design (Satin) — on every device, the previous design leaving page by page
 **Status:** Committed — on by default since v28.77 (a switch until then, v28.36–v28.76), on every device since v29.17 (the switch retired) · **Owner:** the owner, page by page
 
-Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Trains, Pay, Operations and
+Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Pay, Operations and
 the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
 Larger screens have their own layout since v28.63 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
 the type a step up, and Windows' emoji drawn in Noto Color Emoji. Its rules are
@@ -250,71 +250,6 @@ A hard external deadline, not a feature, and a month before the tax year: the fi
 month ahead, because "must be done by March" reliably becomes "started in March".
 
 ---
-
-### Trains page — what comes after the preview
-**Status:** Idea (each part) · **Owner:** Gareth · **Trigger:** each part names its own, below ·
-**Blocker:** the open questions at the end · **Review:** January 2027
-
-`trains.html` is every member's (owner, 20 Oct 2026; DECISIONS.md), an Other Staff login's included:
-station-first, with ranked changes in a colleague's words, a card per station, the basic hour
-as a stopping-pattern grid, and both timetables from Chiltern's published books, every stop
-included. The ideas below were proposed with the preview (7 Oct 2026) and deliberately not built
-yet; those since built are in git. They are
-recorded so the page grows toward a plan rather than by accretion.
-
-**B. On and after 13 December — the at-a-glance page.** **Trigger:** the timetable starts.
-- **Next out — BUILT 13 Dec 2026 (v29.13), option A.** The first card: the next six departures from the timetable
-  running today with a countdown, the full destination, the line's tag and every stop on a tap; labelled as
-  timetabled, with **Live departures on Realtime Trains** for delays, platforms and cancellations (owner, 12 Dec
-  2026: live running is Realtime Trains' job). The page opens as the timetable from the change — Stations, the
-  comparison folded, What changed a tab. **Still open:** **C**, live data in the app through Realtime Trains' API
-  (an account and key, a Cloud Function proxy, a CSP change, not offline) — only if staff want more than the
-  button. Platforms and lengths stay out (open question below).
-- **The basic-hour clock** — a clock face with a dot at each repeating minute (:02 Birmingham, :06
-  Oxford…) and a hand at the current minute. Tap a dot for that train.
-- **Where to?** — one button per destination: the next three trains, the minutes it usually leaves
-  at, and first and last today. With calling points (December's are in), "also stops at…".
-- **Last trains tonight** — the page has a Last trains card; what remains is the evening move
-  to the top (from about 20:00) with a countdown to each last train, the after-midnight ones labelled "tonight, just after midnight".
-- **Your shift** — for a signed-in member the Calendar already knows today's shift, so: "You're on
-  15:45–23:55. Busiest spell 17:00–18:59. Last trains you'll see: …". No other tool can say this.
-  It needs a member with a roster of their own — an Other Staff login has none.
-- **Busy times strip** — a 24-hour bar shaded by trains per hour with a "now" marker, reusing the
-  departure curve the Link Designer work already holds (`link-designer-demand.js`).
-- **Platform view for the next hour** — which train sits where, and which are joined. Needs the
-  internal platform and join data, so it is the furthest out.
-- **Leave/arrive buttons under Find a train** — "Leave after · Arrive by · Arrive after · Leave by",
-  so the reading of a time is chosen, not inferred (proposed 3 Dec 2026, after a review found
-  "arriving after" read as leaving). **Deferred:** every heading now says leaving or arriving, so a
-  misreading shows; **trigger:** a misread question reaches a passenger despite that.
-
-**What the page must get right whatever is built.**
-- **It knows its dates** — a preview before 13 December, and it says it has ended at the May 2027
-  change rather than quietly show old times (`timetablePhase`, `DEC_VALID_UNTIL`; the dates are
-  in `MAINTENANCE_CALENDAR.md`).
-- **Christmas and bank holidays differ** — special timetables over Christmas and New Year and on
-  bank holidays. The page should say so, not show the normal pattern. Chiltern's December books say
-  nothing about Christmas or bank holidays (checked 20 Oct 2026). For Christmas the page does say so:
-  Chiltern's timetable page states more changes between 13 December and 10 January, "including
-  significant changes over the Christmas and New Year period", and the overview names that window
-  until it ends (`FURTHER_CHANGES_UNTIL`). **Still open:** the actual festive times, which will have
-  to come from Chiltern's Christmas publicity — no 2026 detail was published when checked, and last
-  year's pattern is not evidence for this one. Every bank holiday (Good Friday, Easter Monday, the
-  May and August Mondays) is flagged on the page from the roster's own computed list, which says their
-  trains are not on it and points at Chiltern's planner (`holidayOf`, `holidayNote`); their actual
-  times are still open.
-- **Publish only what a passenger timetable prints.** The repository and the Pages mirror are
-  public. Lengths, platforms, joins, diagrams and empty-stock moves stay out unless the owner
-  decides otherwise (below). `docs/timetable-dec26/tooling/build.py` enforces this today.
-- **One generated data file.** A revised simplifier is a re-run of the tooling and a test, never a
-  hand edit (README beside the tooling).
-
-**Open questions for the owner.**
-- Its place in the drawer — second after Calendar was the suggestion. Today it sits after the work
-  pages (Pay, Operations, the Link Designer) and before New CEA Link and the Links Selector.
-- Are train lengths and planned platforms fine to publish? They make Next out and the crowding
-  list useful, and they are internal planning detail rather than a passenger fact.
-- What "5 (3)" means in the simplifier's coaches column.
 
 ## NEXT — likely, but a trigger is required
 
@@ -471,6 +406,16 @@ comes**, has three parts, each bound by a rule found while planning it:
 ---
 
 ## LATER — conditional; no work before the trigger
+
+### The Link Designer as a standalone app
+**Status:** Idea · **Owner:** Gareth · **Trigger:** the link tools leave the main app (end of January 2027) ·
+**Review:** when a link needs designing again
+
+The Link Designer is used only when a link is being redesigned, and between times its code, rules and tests are
+carried by every release of the main app. The idea (owner, 20 Dec 2026): move it, with whatever of the link tools'
+code it needs, into an app of its own, detached from the roster until the next redesign calls for it. To settle
+first: where its saved designs live, and which shared modules (the roster data, the design system, sign-in) it
+takes a copy of rather than shares.
 
 ### Calendar export — WebCal subscription
 **Status:** Conditional · **Trigger:** at least a few staff ask · **Effort:** small-to-medium (not "~1 day")

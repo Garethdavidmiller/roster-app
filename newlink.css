@@ -783,8 +783,8 @@ body {
  * printout looks, never WHAT prints: the print rules above still decide what is hidden, the breaks and the paper. The
  * conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */
-/* ══ TRAINS AND NEW CEA LINK — ordinary Print, the family's look ════════════════════════════════════════════════════
-   Neither has a print button; both have deliberate print rules (trains.css, newlink.css), which still decide what prints.
+/* ══ NEW CEA LINK — ordinary Print, the family's look ═══════════════════════════════════════════════════════════════
+   It has no print button; its deliberate print rules (newlink.css) still decide what prints.
    Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
 @media print {
     body.satinnewlink { padding: 0 !important; }

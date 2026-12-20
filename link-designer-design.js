@@ -37,7 +37,7 @@ export const DAY_LONG = /** @type {Readonly<Record<string, string>>} */ (Object.
 /**
  * The rotation length — ONE declaration: grid height, checks window and generator output are the SAME number.
  * The CEA (main) roster widened for staffing, the bilingual roster excluded entirely; set by the owner
- * (latest 1 Oct 2026, with five cover weeks). Deliberately not written in this comment (link-designer.md,
+ * (owner decision, with five cover weeks). Deliberately not written in this comment (link-designer.md,
  * invariant 1). A business figure with **no document behind it** — evidence class C (ROADMAP.md): fine as a
  * design parameter, never to be shown to a manager as a requirement (KNOWN_LIMITATIONS.md → Link Designer).
  * `link-designer-rotation-parity.test.mjs` fails on any literal, even a right one.
@@ -48,7 +48,7 @@ export const ROTATING_LINES = 26;
 export const MIN_REST_MINUTES = 12 * 60;
 
 /**
- * A spare WEEK is FOUR worked days of seven (owner, Aug 2026): marked SPARE on all seven for cover, working
+ * A spare WEEK is FOUR worked days of seven (owner decision): marked SPARE on all seven for cover, working
  * four (Monday to Saturday — `spareDrawsOnFour`), plus any Sunday RDW on top.
  */
 export const SPARE_WORKED_DAYS = 4;
@@ -65,7 +65,7 @@ export function isCoverWeek(row) {
 }
 
 /**
- * Does a SPARE day at `i` draw on its week's four duties? Monday to Saturday only (owner, 31 Oct 2026):
+ * Does a SPARE day at `i` draw on its week's four duties? Monday to Saturday only (owner decision):
  * Sunday is never one of the four but can be worked ON TOP as RDW, so a worst-case scan counts a spare Sunday
  * as worked without spending the four. Agrees with `link-designer-limits.js`.
  * @param {number} i - index into a run sequence, SEVEN PER LINE in `DAYS` order
@@ -75,7 +75,7 @@ export function spareDrawsOnFour(i) {
 }
 
 /**
- * The most consecutive worked days a link should ask — the owner's DESIGN TARGET (Aug 2026), not a limit.
+ * The most consecutive worked days a link should ask — the owner's DESIGN TARGET, not a limit.
  * **One number, read in two places** (the generator's objective and the Design-checks panel). Well under
  * Chiltern's hard limit of 13 (`link-designer-limits.js`) and a different KIND of statement: the panel labels
  * it an aim and must go on doing so.
@@ -231,7 +231,7 @@ export function normaliseCustomShift(raw) {
 }
 
 /**
- * ONE shift value in canonical form, or unchanged. Two readers once disagreed about "6:00-14:00" (counted in
+ * ONE shift value in canonical form, or unchanged, so no two readers disagree about "6:00-14:00" (counted in
  * totals, absent from the heat map). Reachable through legacy/imported data; normalising ON LOAD is preferred
  * to loosening `TIME_PAIR`, which would leave two representations circulating for ever.
  * @template T
@@ -348,7 +348,7 @@ export function hoursFigure(wh, which = 'exSunday') {
  * How many hours a week this design gives somebody.
  * SUNDAYS COME OUT: not contracted (`SUNDAY_FORBIDDEN_TYPES`), so folding them in would claim contracted
  * hours from non-contracted time. Both figures are returned; only `exSunday` compares with 35.
- * A COVER WEEK IS A PAID WEEK, AND THE AVERAGE IS OVER THE WHOLE ROTATION (owner, Aug 2026): individual weeks
+ * A COVER WEEK IS A PAID WEEK, AND THE AVERAGE IS OVER THE WHOLE ROTATION (owner decision): individual weeks
  * vary. An UNFILLED line is 0 hours and drags the mean (explained by "Lines not yet designed"). The live main
  * cycle measures **35.00** exactly. Every total is a FLOOR: an unreadable duty contributes nothing.
  * @param {Record<string, any>} patterns
@@ -455,7 +455,7 @@ export function lineTotals(patterns, rotatingLines = ROTATING_LINES) {
         if (assumed) {
             // `allMinutes` here is a timed RDW Sunday, if the cover week has one — real hours on top. An UNREADABLE
             // Sunday is counted like any other, never zeroed: the with-Sundays figure is then a floor, and the grid says
-            // so (link audit, 16 Dec 2026 — it was hard-coded 0, so the cell claimed an exact figure).
+            // so (a hard-coded 0 would claim an exact figure).
             rows.push({ pos: w, exSundayMinutes: contractedMin, allMinutes: contractedMin + allMinutes,
                 days: null, assumed: true, unreadable, loneSpare: 0, unfilled: false });
             continue;

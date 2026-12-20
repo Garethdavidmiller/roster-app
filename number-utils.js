@@ -1,8 +1,7 @@
 // @ts-check
 /**
  * number-utils.js — reading a number someone TYPED: the iOS keyboard's smart minus and quotes, a pound sign, and
- * thousands or decimal commas. Pure, no imports. Moved out of roster-data.js with its importers (an outside audit of
- * v29.65, 17 Dec 2026), as html-utils.js was.
+ * thousands or decimal commas. Pure, no imports.
  */
 
 /**
@@ -19,11 +18,10 @@ export function parseSmartFloat(v) {
 }
 
 /**
- * A figure READ WHOLE, or not at all (polish pass 1, 19 Dec 2026): parseFloat stops at the first character it cannot
- * use, so "12abc" read as £12 and "1e6" as £1,000,000 in the money boxes — the Year to Date pair and the premium card's
- * Taxable Pay among them — while the box went on showing the text. After the cleaning below, the whole string must be
- * a plain signed decimal; anything else is unreadable (0 here, null from `parseSmartFloatOrNull`). Every figure that
- * read before reads exactly as before: the cleaning already removed £, spaces, thousands commas and the quotes.
+ * A figure READ WHOLE, or not at all: parseFloat stops at the first character it cannot use, so "12abc" would read as
+ * £12 and "1e6" as £1,000,000 while the box shows the text. After the cleaning below (which removes £, spaces,
+ * thousands commas and the quotes), the whole string must be a plain signed decimal; anything else is unreadable
+ * (0 here, null from `parseSmartFloatOrNull`).
  */
 const _WHOLE_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)$/;
 
@@ -46,7 +44,7 @@ const _GROUPS_ON_THE_WAY = /^[-+]?\d{1,3}(,\d{3})*,\d{0,2}$/;
 
 /**
  * Is a money box's text a FINISHED figure — blank (the member cleared it on purpose), or a figure read whole? What a
- * box is held to once it is LEFT (an outside review of v30.19, 20 Dec 2026): ".", "-" or "1,234,5" are shapes on the
+ * box is held to once it is LEFT: ".", "-" or "1,234,5" are shapes on the
  * way to a figure while the box is being typed in, and no figure at all once the member has moved on. PURE.
  * @param {string|null|undefined} v @returns {boolean}
  */
@@ -65,10 +63,8 @@ function _cleanNumericString(v) {
         .replace(/[‘’'"“”]/g, '')
         .replace(/£/g, '')
         .replace(/\s+/g, '');
-    // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234",
-    // "21,758"); anything else is a DECIMAL comma ("21758,94", ",5"), and dots before it are thousands
-    // separators ("1.234,56"). Either sign leads it: "+151,86" is 151.86 (an outside review of v30.19 found
-    // it read as 15186, because only a minus was allowed here).
+    // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234");
+    // anything else is a DECIMAL comma ("21758,94", ",5", "1.234,56"). Either sign may lead it ("+151,86").
     const one = /^([-+]?)([\d.]*),(\d+)$/.exec(s);
     if (one && !(one[3].length === 3 && /^[1-9]\d{0,2}$/.test(one[2]))) {
         return `${one[1]}${one[2].replace(/\./g, '')}.${one[3]}`;

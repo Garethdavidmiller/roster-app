@@ -13,15 +13,14 @@
  * extra args for the upload fn (the Huddle passes its htmlContent), the date offset (Huddle caps at tomorrow
  * — sent the evening before), the upload fn, and the copy.
  *
- * ── ONE UPLOAD AT A TIME, PER CARD (whole-app review, 10 Nov 2026) ─────────────────────────────
+ * ── ONE UPLOAD AT A TIME, PER CARD ──────────────────────────────────────────────────────────────
  * From Upload to its answer the card is SHUT: the file picker is disabled, a pick that reaches the handler
- * anyway changes nothing, and a second press is ignored. Re-opened by a new pick, an admin who noticed the
- * wrong Circular and picked the right one ran two uploads for one date side by side: both reported success,
- * whichever COMMITTED last became the live document (the wrong file as often as not), the other sat in
- * Storage unreferenced, and the first to finish ended the card's upload — Operations' sign that a reload
- * must wait (`docUploadInFlight`) — while the second still ran.
+ * anyway changes nothing, and a second press is ignored. Else two uploads for one date run side by side: both
+ * report success, whichever COMMITS last becomes the live document (the wrong file as often as not), the other
+ * sits in Storage unreferenced, and the first to finish ends the card's upload — Operations' sign that a reload
+ * must wait (`docUploadInFlight`) — while the second still runs.
  *
- * ── A CARD MAY ASK BEFORE IT REPLACES (docs-notifs-2, 18 Dec 2026) ────────────────────────────────
+ * ── A CARD MAY ASK BEFORE IT REPLACES ─────────────────────────────────────────────────────────────
  * An upload for a date already filed REPLACES that document. A card with `replacing` (the Huddle's — the flow files
  * documents nobody on the page put there) reads the chosen date first and, when something is filed, asks; Cancel
  * sends nothing. The read is advisory: one that fails or is slow goes on as before.
@@ -48,8 +47,8 @@ const _cardsUploading = new Set();
 
 /**
  * Whether any upload card is between Upload and its answer: Operations holds an update's reload while it is
- * (operations-app.js `_opsBusy`). It was a `data-uploading` attribute the page looked for in the markup — a
- * convention two files kept between them, which an edit to either could break unseen (an audit, 18 Dec 2026).
+ * (operations-app.js `_opsBusy`). A function, not a markup attribute the page looks for — a convention two files
+ * keep between them, which an edit to either could break unseen.
  * @returns {boolean}
  */
 export const docUploadInFlight = () => _cardsUploading.size > 0;
@@ -165,8 +164,8 @@ export function initDocUploadCard(cfg) {
   // (which would misread an admin who deliberately re-picked the same date).
   let _dateTouched = false;
   ['input', 'change'].forEach(ev => dateInput.addEventListener(ev, () => { _dateTouched = true; }));
-  // LONDON's day, not the device's (5 Dec 2026), as the roster week and the leave sheet ask: a laptop on UTC
-  // between midnight and 01:00 in summer still read yesterday, and an untouched date replaced yesterday's document.
+  // LONDON's day, not the device's, as the roster week and the leave sheet ask: else a laptop on UTC between
+  // midnight and 01:00 in summer reads yesterday, and an untouched date replaces yesterday's document.
   function _refreshDateBounds() {
     const _today = londonDate(Date.now());
     const _maxDate = new Date(_today);
@@ -329,7 +328,7 @@ export function initDocUploadCard(cfg) {
       // unconfirmed, and counted as unconfirmed itself if the account goes before it is.
       await runGatedWrite(() => cfg.uploadFn(date, file, cfg.currentUser || '', ...extraArgs));
       // The date in app copy's own spelling ("10 November 2026" — a date with its year is in full), never
-      // the ISO key it was filed under (whole-app review, 10 Nov 2026).
+      // the ISO key it was filed under.
       const shown = formatDayMonthYear(parseISODate(date));
       const newer = await _newerThan(date, newestP);
       /** @type {HTMLElement} */ (feedback).textContent = newer && cfg.noun

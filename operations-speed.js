@@ -11,10 +11,9 @@
  * Four sections: Signing in; Opening pages — "Usable", with last month beside it and the opens left before they
  * were usable, then each page's three moments; a closer look at the busiest page — the stored copy of a member's
  * own roster, the wait after a release, and "Usable" by device, by how the page was opened and by app version; and
- * Opening documents, the Daily Huddle, Circular and Newsletter from the tap (the last two, 20 Dec 2026). Each has a live question
- * behind it; what served only the closed sign-in speed investigation (`LATENCY.md`) went, with its writes
- * (perf-reporter.js). The connection class that every key carried went on 19 Dec 2026: the kind of device
- * took its slot (`deviceClass`, perf-stats.js).
+ * Opening documents, the Daily Huddle, Circular and Newsletter from the tap. Each has a live question behind it;
+ * nothing serves only the closed sign-in speed investigation (`LATENCY.md`) or its writes (perf-reporter.js).
+ * Every key carries the kind of device (`deviceClass`, perf-stats.js), not the connection class.
  *
  * ── FOUR RULES EVERY FIGURE KEEPS ─────────────────────────────────────────────────────────────────
  *
@@ -39,15 +38,13 @@ import { escapeHtml } from './html-utils.js';
 import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
 
 /**
- * THE "LATE OCTOBER 2026" NOTES ARE GONE (App Speed audit, 19 Dec 2026). The card reads only this month and
- * last, and from November every open was timed the way `CLEAN_TIMINGS_FROM` (24.98, 26 Oct) times it — so the
- * "timed the older way" banner, the version-split note and "counted since late October" could no longer fire,
- * or said nothing. The version rows still never cross that release (`_bucketVersions`), silently.
+ * NO "TIMED THE OLDER WAY" NOTES: the card reads only this month and last, every open in them timed the way
+ * `CLEAN_TIMINGS_FROM` times it. The version rows still never cross that release (`_bucketVersions`), silently.
  */
 
-/** The version rows: a row closes at this many opens — at 20 a row's share moved ±20 points by chance, and
- *  December's release rate gave the Calendar some fifty rows — and only the newest few are listed, the rest
- *  added up as one "Earlier versions" row (App Speed audit, 19 Dec 2026). */
+/** The version rows: a row closes at this many opens — at 20 a row's share moves ±20 points by chance, and a
+ *  busy month's releases give the Calendar some fifty rows — and only the newest few are listed, the rest
+ *  added up as one "Earlier versions" row. */
 const VERSION_ROW_OPENS = 100;
 const VERSION_ROWS_SHOWN = 4;
 
@@ -79,8 +76,8 @@ const TONE_CLASS = { good: 'good', ok: 'ok', bad: 'bad', none: 'none', thin: 'no
 const bandWords = (b) =>
     `${compactPct(b.pctQuick, b.quick, b.total)} quick, ${compactPct(b.pctOk, b.ok, b.total)} a moment, ${compactPct(b.pctSlow, b.slow, b.total)} slow`;
 
-/** The share that was quick — the same figure, in the same word, as every panel's headline (App Speed audit,
- *  19 Dec 2026: the rows said "over 1s" under a "44% quick", and read as a second measure). @param {Bands} b */
+/** The share that was quick — the same figure, in the same word, as every panel's headline: "over 1s" under a
+ *  "44% quick" reads as a second measure. @param {Bands} b */
 const quickShare = (b) => compactPct(b.pctQuick, b.quick, b.total);
 
 /** width:% segments (good/ok/slow) from a band row. @param {Bands} b */
@@ -133,10 +130,10 @@ const legendEl = () => {
  *  @param {Bands} overall @param {number} total @param {string} unit
  *  @param {string} windowLabel "this month" / "last month"
  *  @param {boolean} [fillHint] an empty panel says the month "fills in" — once per card, not on
- *         every empty panel, which printed the same sentence four times on the 1st of the month
+ *         every empty panel (the same sentence four times on the 1st of the month)
  *  @param {string} [prior] last month's figure in words ("November: 46% quick"), under this month's — the
  *         Calendar's Usable is rarely quick (it checks the sign-in with the server first), so the colour alone
- *         cannot say whether this month is normal; last month can (App Speed audit, 19 Dec 2026) */
+ *         cannot say whether this month is normal; last month can */
 const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = false, prior = '') => {
     const div = document.createElement('div');
     div.className = `speed-verdict speed-verdict--${TONE_CLASS[verdict.tone]}`;
@@ -148,8 +145,8 @@ const verdictBanner = (verdict, overall, total, unit, windowLabel, fillHint = fa
     // "this / month" at 320px), and the count takes a line of its own below 480px
     // (`.speed-verdict-count`), where it is a different kind of number from the split. The count is TWO
     // pieces — the number with its noun, then the month — so at larger text on a phone "last month" takes a
-    // line of its own rather than the whole count running off the panel (drawing audit B4, 16 Dec 2026:
-    // "1,609 page opens last mo" at 320px under 1.3× text).
+    // line of its own rather than the whole count running off the panel ("1,609 page opens last mo" at 320px
+    // under 1.3× text).
     const nowrap = (/** @type {string} */ t) => `<span class="speed-nowrap">${escapeHtml(t)}</span>`;
     const sub = total
         ? [`${compactPct(overall.pctQuick, overall.quick, total)} under 1s ·`,
@@ -219,8 +216,8 @@ const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
     const frag = document.createDocumentFragment();
     // The window as the toggle names it ("this month"), not "December 2026" beside a toggle that says "This month".
     frag.appendChild(reportHeading(4, '📑', `By page — ${windowLabel}`));
-    // Under its own heading, not above it beside the Usable note (Operations polish, 19 Dec 2026): two notes in a
-    // row between the panel and the table read as one block, and this one is about the table.
+    // Under its own heading, not above it beside the Usable note: two notes in a row between the panel and the
+    // table read as one block, and this one is about the table.
     frag.appendChild(noteLine('Beside “usable”, each page shows when it first appears and when its code has loaded — together they help tell a slow connection from a slow page.'));
 
     const fcpMap   = new Map(fcpByPage.map(p => [p.page, p]));
@@ -283,7 +280,7 @@ const earlyRosterRows = (samples, page, windowLabel) => {
     frag.appendChild(blockHeading('Before the sign-in check'));
     frag.appendChild(noteLine(
         'A signed-in member sees their own roster straight away, from the copy kept on their phone, while the sign-in check runs. Timed only when there was a copy to show'
-        // A no-break space before the dash, so a phone never starts a line with it (polish pass).
+        // A no-break space before the dash, so a phone never starts a line with it.
         + (share ? `\u00a0— ${share} of the opens counted under “Usable” ${windowLabel}.` : '.')));
     frag.appendChild(rowList(rows));
     return frag;
@@ -378,7 +375,7 @@ const closerLook = (samples, byPage, windowLabel) => {
 };
 
 /**
- * OPENS NOBODY STAYED FOR, under "Usable" (App Speed, 20 Dec 2026): the opens that figure cannot see, because
+ * OPENS NOBODY STAYED FOR, under "Usable": the opens that figure cannot see, because
  * nobody waited for them. One sentence — how many, what share, how many had waited over 3 seconds, and the page
  * left most — or nothing before there is anything to say.
  * @param {Record<string, number>} samples @param {string} windowLabel
@@ -403,7 +400,7 @@ const leftLine = (samples, windowLabel) => {
 };
 
 /**
- * OPENING DOCUMENTS (App Speed, 20 Dec 2026): the Daily Huddle, Retail Circular and Newsletter, each timed from the
+ * OPENING DOCUMENTS: the Daily Huddle, Retail Circular and Newsletter, each timed from the
  * tap — or the notification that opened the app — until it is on screen or its "Open" button is ready. A row each,
  * in the card's own "quick · opens" shape, then the opens that never got there. Last month with nothing in it
  * shows no section; this month says it fills in.
@@ -441,7 +438,7 @@ const docsSection = (samples, windowLabel, isThisMonth) => {
  *  @param {Record<string, number>} samples */
 const recordLine = (samples) => {
     const full = perfRecordFullness(samples);
-    // Only once it is worth knowing: "3% full" on every visit was a line to read past (App Speed audit, 19 Dec 2026).
+    // Only once it is worth knowing: "3% full" on every visit is a line to read past.
     if (full < 0.5) return null;
     const p = document.createElement('p');
     p.className = 'usage-note' + (full >= 0.75 ? ' speed-note--warn' : '');
@@ -506,9 +503,9 @@ async function initPageSpeedCard() {
             body.appendChild(panel(w.login, 'login', 'sign-ins'));
             if (w.login.total) body.appendChild(overallBar(w.login.overall));
 
-            // Section 2 — Opening pages. USABLE LEADS, alone (App Speed audit, 19 Dec 2026): it is the one moment
-            // to read as how fast the app is, and two large green panels for "First appears" and "Code loaded"
-            // above it were read first. Those two stay, in the by-page table, where they help tell a slow
+            // Section 2 — Opening pages. USABLE LEADS, alone: it is the one moment to read as how fast the app
+            // is, and two large green panels for "First appears" and "Code loaded" above it would be read first.
+            // Those two stay, in the by-page table, where they help tell a slow
             // connection from a slow page.
             body.appendChild(reportHeading(3, '📄', 'Opening pages', { rule: true }));
             const usable = MOMENTS.find(m => m.key === 'ready');
@@ -547,7 +544,7 @@ async function initPageSpeedCard() {
         // month has no Usable timings yet: a chip is never a guess (operations-status-chips.js).
         const chip = document.getElementById('pageSpeedStatusChip');
         const usable = stats.thisMonth?.ready;
-        // ENOUGH opens, not any: on the 1st of a month three opens printed "100% quick" (App Speed audit, 19 Dec 2026).
+        // ENOUGH opens, not any: else on the 1st of a month three opens print "100% quick".
         if (chip && usable?.total >= THIN_SAMPLE) {
             const tone = perfVerdict(usable.overall, 'ready').tone;
             chip.textContent = `${compactPct(usable.overall.pctQuick, usable.overall.quick, usable.total)} quick`;

@@ -49,7 +49,6 @@ const PAGES = [
     { page: 'Pay', url: '/paycalc.html', who: STAFF, drawn: '#netDisplay', landscape: true, opens: [
         { name: 'the pay period list', open: p => p.locator('#periodSelectTrigger').click(), sheet: '.picker-sheet', close: '.picker-sheet .lb-close' },
     ] },
-    { page: 'Trains', url: '/trains.html', who: STAFF, drawn: '#trTotals .tr-total', opens: [] },
     { page: 'Settings', url: '/settings.html', who: STAFF, drawn: 'main', opens: [] },
     { page: 'New CEA Link', url: '/newlink.html', who: STAFF, drawn: '.nl-name', opens: [] },
     { page: 'Links Selector', url: '/links-selector.html', who: STAFF, drawn: '.month-year', opens: [] },
@@ -166,7 +165,7 @@ async function settled(page, sel) {
                     await page.locator('.calendar-day[data-detail-shift-value], tr.tv-my-row').first().waitFor({ state: 'attached' });
                     if (!(await page.locator('tr.tv-my-row').count())) await page.locator('#teamViewBtn').click();
                 }
-                await page.locator(p.drawn).first().waitFor({ state: p.page === 'Trains' ? 'attached' : 'visible', timeout: 20_000 });
+                await page.locator(p.drawn).first().waitFor({ state: 'visible', timeout: 20_000 });
                 await expect(page.locator('body'), 'premise: the page wears Satin').toHaveClass(/satin/);
                 await page.waitForTimeout(400);   // fonts and late dressing settle
                 for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);

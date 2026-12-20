@@ -45,7 +45,7 @@ function _syncAuthTerminal(/** @type {string} */ name) {
 /**
  * The store event a resolved sign-in ends on. Pure, so its one rule can be pinned:
  *
- * A STALLED START-UP IS NOT A SIGN-OUT (iOS audit B1). When Firebase Auth's start-up outruns
+ * A STALLED START-UP IS NOT A SIGN-OUT. When Firebase Auth's start-up outruns
  * `AUTH_READY_TIMEOUT_MS` (station network, captive portal, a dead radio) nothing is known about the member;
  * as `NONE` it would clear the 60-day session. `TRANSIENT` keeps the session, shows the sign-in WITHOUT
  * clearing, and reloads into the identity if it lands late. A genuine refusal is still `NONE`.
@@ -67,7 +67,7 @@ export const SESSION_MS  = 60 * 24 * 60 * 60 * 1000; // 60 days — the ONE sess
 export const SESSION_VER = 2; // bump to force all existing sessions to re-login
 
 // 60 DAYS (owner), and NO idle cutoff (AUTH_AND_SESSIONS.md 2) — renewed on each open in the INSTALLED app
-// only (`renewInstalledSession`; owner, 26 Nov 2026). The bound is not what protects an account: every
+// only (`renewInstalledSession`; owner decision). The bound is not what protects an account: every
 // genuine revocation (`clearSession`, a disabled account, revoked credentials, the claim sweeps) is
 // immediate. Operations → Usage's "signed in within 30 days" READS this number (operations-usage.js,
 // `_appendSignInSection`).
@@ -542,7 +542,7 @@ export function saveSession(name) {
         ver:    SESSION_VER,
         expiry: now + SESSION_MS,
         // When the session began — the server's record where available, never a wrong device clock
-        // (`sessionStartMs`, audit A2) — compared with the server's `resetAt` before any silent re-sign-in.
+        // (`sessionStartMs`) — compared with the server's `resetAt` before any silent re-sign-in.
         // Older sessions derive it from `expiry`.
         createdAt: now,
     });
@@ -656,7 +656,7 @@ export function renewInstalledSession(session, user, { installed = installedApp(
 /**
  * Release this device's push record when a member's hold ends WITHOUT a sign-out (an expired session's
  * identity, or one the last reset refused) — else a station PC keeps receiving the departed member's targeted
- * notices. Loaded on demand; never throws. Exported for page-session.js and login-overlay.js (audit A1),
+ * notices. Loaded on demand; never throws. Exported for page-session.js and login-overlay.js,
  * which do not await it.
  * @returns {Promise<void>}
  */
@@ -669,6 +669,5 @@ export async function releasePushForEndingHold() {
     }
 }
 
-/** The whole access decision's deadline, in ms — the Calendar's (`resolveAccess`), and Trains' wait
- *  for its own; it lives here so calendar-access.js and trains-app.js share one value. */
+/** The whole access decision's deadline, in ms — the Calendar's (`resolveAccess`). */
 export const ACCESS_DECISION_BUDGET_MS = 6500;

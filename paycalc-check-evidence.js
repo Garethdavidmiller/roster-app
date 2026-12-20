@@ -1,12 +1,12 @@
 // @ts-check
 /**
  * paycalc-check-evidence.js — what the member's typed payslip lines PROVE about this estimate's settings, for the
- * verdict under "Check against your payslip" (Pay Calculator evolution plan, Release 7; owner's call 3, 19 Dec 2026).
+ * verdict under "Check against your payslip" (owner decision).
  *
  * WHY IT EXISTS. A big gap's verdict says "Check two settings first" and names the tax code and the pension. A member
- * who has already typed the payslip's pension line, and it is the estimate's to the penny, was still sent to check
- * the pension — a setting their own figures had just shown to be right. Call 3: a setting the typed lines prove
- * right is dropped from the verdict. **The tax code is ALWAYS named**: no typed line proves a code (a matching Income
+ * who has already typed the payslip's pension line, and it is the estimate's to the penny, must not be sent to check
+ * the pension — their own figures have just shown it right. So a setting the typed lines prove right is dropped from
+ * the verdict. **The tax code is ALWAYS named**: no typed line proves a code (a matching Income
  * Tax can come from a wrong code and a wrong pay figure together), so nothing here answers for it, and nothing else in
  * the verdict changes. The gaps themselves stay in the comparison table, never in the verdict.
  *

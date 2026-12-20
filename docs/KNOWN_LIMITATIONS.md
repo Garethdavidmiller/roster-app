@@ -667,28 +667,6 @@ right for a two-word title beside 12px metadata. **Do not extend the pattern** �
 Team View and every other page keep scaling. Another surface that seems to need it gets a second line,
 not another compensating rule.
 
-### Trains at 1.75 times text on a 320px phone, or 2 times below 412px
-
-Measured 18 November 2026: the Trains page fits up to 1.5 times text at every width, and 1.75 times
-from 360px (`trains.css` → "A phone's larger text"; the e2e "no view of the page runs off a phone's
-screen with larger text"). Beyond that **a station's train list runs past its card** — 11px at 1.75
-times on 320px, 9px to 49px at 2 times below 412px — and at 1.75 times on 320px the lookup's column
-heads by 3px. **Fix, not built:** another layout for the list (each train on two lines), which changes
-how a screen reader reads the table and wants trying on a real phone first.
-
-### Find a train reads free text, so a new way of asking can still be misread (3 Dec 2026)
-
-The box takes any wording, and each review has found a new one it read as another question ("arriving
-after" answered by when the train LEFT; "first train" dropped). **What now holds:** every question in
-`test/trains-questions.mjs` is read as the list says, answered with the train it names, and asked again
-through a station chip with its reading kept; every heading says whether its time LEAVES or ARRIVES;
-words before a station that the box does not read are said, not dropped; and a question with two readings
-that give different trains is ASKED, never answered with a guess (owner, 4 Dec 2026: `Question.unclear`,
-which the generated test asks on purpose). **What cannot be closed:**
-a wording nobody has listed. **The fix is the list** — a misread question is added with the reading it
-should have, and the test fails until the reader gives it. Buttons that fix the reading are deferred
-(ROADMAP → Trains page).
-
 ### Duplicate Firestore override documents
 
 Where one member and date have several override documents, the cache keeps a manual change over an

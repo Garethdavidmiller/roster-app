@@ -18,7 +18,6 @@ import { PACK } from '../newlink-data.js';
 import { canOpenOutside } from '../pdf-viewer-core.js';
 import * as config from '../newlink-config.js';
 import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, chosenProposal } from '../newlink-config.js';
-import { CHANGE_DATE } from '../trains-data.js';
 import { startsWords, designName } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
@@ -212,10 +211,9 @@ test('nothing is written on the canvas under the last card — the footer line w
     assert.doesNotMatch(css, /\.nl-prepared\b/, 'and no style is left for it');
 });
 
-test('the timetable date here is the Trains page\'s own — one date, two copies, pinned together', () => {
-    // A copy, so this page does not load the whole timetable to know one day of it (test audit, 7 Nov 2026).
-    assert.equal(TIMETABLE_STARTS, CHANGE_DATE,
-        'the New link page and the Trains page disagree about when the new timetable starts — change both, together');
+test('the timetable date is Chiltern\'s December 2026 change, on its Sunday', () => {
+    // The Trains page held the other copy until it retired (20 Dec 2026); the date is history now, and stays put.
+    assert.equal(TIMETABLE_STARTS, '2026-12-13');
 });
 
 
@@ -261,6 +259,6 @@ test('pageLine names the chosen design and the month it starts, and leaves out t
 test('the Other Staff refusal names exactly the pages an Other Staff login may open', async () => {
     const { PAGE_POLICIES } = await import('../auth-policy.js');
     const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
-    assert.deepEqual(open, ['calendar', 'settings', 'trains'], 'the pages an Other Staff login may open changed: reword newlink-app.js → showNotForYou');
-    assert.match(readFileSync(new URL('newlink-app.js', REPO_ROOT_URL), 'utf8'), /'The Calendar, Trains and Settings work as normal\.'/);
+    assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-app.js → showNotForYou');
+    assert.match(readFileSync(new URL('newlink-app.js', REPO_ROOT_URL), 'utf8'), /'The Calendar and Settings work as normal\.'/);
 });

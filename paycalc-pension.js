@@ -32,9 +32,9 @@
  * Refuses whole rather than in part: one malformed entry discards the lot, because a timeline
  * missing its middle change reads as a perfectly valid timeline that says something else.
  *
- * Redundant changes are COLLAPSED here as `withPensionChange` collapses them (pay audit, 16 Dec 2026):
+ * Redundant changes are COLLAPSED here as `withPensionChange` collapses them:
  * two outs in a row, from restored or hand-edited data, read the same payslip by payslip, but Settings
- * showed the spell starting at the SECOND, and moving that start then left the first one standing —
+ * would show the spell starting at the SECOND, and moving that start would leave the first one standing —
  * still out from the earlier payslip with the control saying otherwise. Collapsing keeps every
  * payslip's answer (`isOptedOutAt`) exactly as it was.
  *

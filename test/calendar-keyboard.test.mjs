@@ -221,7 +221,7 @@ describe('the stored copy before the grant is READ, never used (whole-app review
     });
 });
 
-describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s (17 Nov 2026)', () => {
+describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s', () => {
     // The media query is about the device's PRIMARY pointer, and a touchscreen laptop answers for its
     // trackpad — so a finger on the screen fired the compatibility mouseover every tap is followed by,
     // and the tip stuck where the finger had been. Pointer events name the input that moved.
@@ -249,7 +249,7 @@ describe('the hover tooltip is a MOUSE\'s preview, never a finger\'s (17 Nov 202
         assert.equal(tip.hidden, true, 'a tap on a touchscreen laptop put the hover tip up');
     });
 
-    test('a mouseover with no move after it places the tip at THIS pointer (5 Dec 2026)', () => {
+    test('a mouseover with no move after it places the tip at THIS pointer', () => {
         // A panel closing under a still pointer sends a mouseover and no mousemove: the tip came back where the
         // last move had left it, one day's line over another day's cell.
         const move = (/** @type {any} */ e) => { for (const fn of docListeners.mousemove || []) fn(e); };

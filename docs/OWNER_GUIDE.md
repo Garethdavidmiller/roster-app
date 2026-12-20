@@ -62,7 +62,6 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 | **When an RMT pay award lands** | New rates and pension figures, from the real payslip |
 | **Before 6 April** | Tax, National Insurance and student loan thresholds |
 | **Each November** | Check gov.uk for any extra bank holiday |
-| **Each spring and autumn** | Chiltern's new May and December timetable books for the Trains page |
 | **Every 0.10 version** | Re-stamp the versioned documents (a test refuses the release until it is done) |
 
 ---

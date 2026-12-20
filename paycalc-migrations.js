@@ -39,11 +39,11 @@ import { classifyPayKey, isSavedPeriodShape } from './paycalc-inventory.js';
  * BUMP IT when a migration changes the meaning of a value a backup can carry — not for a new key. Nothing
  * consumes it yet, deliberately: every live migration over backed-up keys is DATA-gated, so it re-runs
  * correctly over restored values — the member-level Year to Date pair included, which is re-homed a second
- * time under the namespace for exactly that reason (storage audit B1, 16 Dec 2026). It is the honest anchor
+ * time under the namespace for exactly that reason. It is the honest anchor
  * for the first migration that is not.
  *
  * ONE EXCEPTION, and why it is safe: the v8.88 pension patch is gated by a DEVICE marker and reads only
- * unnamespaced payslips, so it never re-runs over a restore. Backups began at v19.17 (29 Jul 2026), months
+ * unnamespaced payslips, so it never re-runs over a restore. Backups began at v19.17, long
  * after that patch had corrected every readable payslip on the device that made them, so no backup can carry
  * a value it would change — short of a device whose patch is still waiting on a payslip it cannot read.
  */
@@ -77,8 +77,7 @@ const _MEMBER_SLUGS = new Set(teamMembers.map(m => memberSlug(m.name)));
  * writes, which no legacy key's remainder is (paycalc-migrations.test.mjs runs every legacy shape).
  *
  * The first segment is read IN EITHER CASE, though `memberSlug` writes only lower case: a backup file can
- * carry `myb_pc_ZZformer_p50`, and this is the ONE rule that says such a key has an owner. A second rule in
- * paycalc-transfer.js used to say it for that case alone (storage audit D2, 16 Dec 2026).
+ * carry `myb_pc_ZZformer_p50`, and this is the ONE rule that says such a key has an owner.
  *  @param {string} key @returns {string|null}
  */
 export function keyOwnerSlug(key) {
@@ -108,7 +107,7 @@ function _rebuildSK() {
     SK.code    = `${p}code`;
     SK.sl      = `${p}sl`;      // undergraduate plan: 'none'|'plan1'|'plan2'|'plan4'|'plan5'
     SK.pgLoan  = `${p}pg_loan`; // separate Postgraduate Loan flag ('1' | absent) — repayable ALONGSIDE a plan
-    SK.slPaidOff = `${p}sl_paid_off`; // loan fully repaid: p.num of the FIRST payslip with no deduction ('' = still repaying). Once-ever fact → member-level, not per-tax-year (v18.41)
+    SK.slPaidOff = `${p}sl_paid_off`; // loan fully repaid: p.num of the FIRST payslip with no deduction ('' = still repaying). Once-ever fact → member-level, not per-tax-year
     // RETIRED, still declared: a member-level pension default that nothing read (paycalc-3-15) — each
     // payslip keeps its own figure, and one with none takes its period default.
     SK.pension = `${p}pension`;
@@ -116,7 +115,7 @@ function _rebuildSK() {
     // overloading £0 would collide with the round trip's rule that a value equal to the period default stores
     // as null, so an opted-out 0 would erase itself. `getPensionDefault` reads it, so every downstream site
     // inherits it.
-    // RETIRED at v21.78 but still DECLARED: nothing writes it; `loadSettings` reads it once to build a
+    // RETIRED (generation 5) but still DECLARED: nothing writes it; `loadSettings` reads it once to build a
     // timeline. Deleting the declaration would strand a device that still has it.
     SK.pensionOptOut = `${p}pension_optout`;
     // WHEN the member was in the pension scheme, as a list of changes (paycalc-pension.js). Not a flag,
@@ -254,7 +253,7 @@ export function clearPayslipActuals() { return payDelVerified(payslipActualsKey(
 const _ACTIVE_DEVICE_KEYS = [
     'myb_pc_cea_migrated',
     'myb_pc_pension_v882_migrated',
-    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 15 Jan 2027 (v26.22)
+    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 15 Jan 2027
     'myb_pc_ns_migrated',
     'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
 ];
@@ -269,10 +268,10 @@ const _ACTIVE_DEVICE_KEYS = [
  * no-ghosts check — no writer is what "retired" MEANS.
  */
 const _RETIRED_DEVICE_KEYS = [
-    'myb_pc_pay_welcome_shown',   // welcome lightbox, retired v19.36
-    'myb_pc_ytd_notice_shown',    // YTD notice run 1 (Apr–Jul 2026), superseded by run 2 at v21.91
-    'myb_pc_ytd_notice_2_shown',  // YTD notice run 2 (28 Aug – 25 Nov 2026), retired 20 Dec 2026 — a new key, not a
-                                  // new date, because run 1's expiry branch had flagged every later device unseen
+    'myb_pc_pay_welcome_shown',   // the retired welcome lightbox
+    'myb_pc_ytd_notice_shown',    // the retired Year to Date notice, run 1
+    'myb_pc_ytd_notice_2_shown',  // the retired Year to Date notice, run 2 — a new key, not a new date, because
+                                  // run 1's expiry branch had flagged every later device unseen
 ];
 
 export const DEVICE_KEYS = new Set([..._ACTIVE_DEVICE_KEYS, ..._RETIRED_DEVICE_KEYS]);
@@ -336,8 +335,8 @@ function _migrateCeaKeys({ getPeriods }) {
     if (!done.ok) return;
     if (done.value) { _tidyLeftovers('myb_pc_cea_migrated', k => k.startsWith('cea_')); return; }
 
-    // Every failed copy is counted and the flag withheld if any: `lsSet` swallows a storage error, so the old
-    // `lsSet; lsDel` destroyed the only copy and flagged it done (an audit reproduced it on `cea_code`).
+    // Every failed copy is counted and the flag withheld if any: `lsSet` swallows a storage error, so a bare
+    // `lsSet; lsDel` would destroy the only copy and flag it done.
     // `lsMove` deletes only after reading the destination back.
     let _failed = 0;
     /** @type {string[]} */
@@ -398,8 +397,8 @@ function _migrateCeaKeys({ getPeriods }) {
 // 'fresh' → discard). myb_pc_ns_migrated is set once every value has REACHED the namespace, so the prompt
 // appears at most once; stuck sources are listed and tidied (_tidyLeftovers), never offered again.
 //
-// THE CLAIM COMES FIRST. A "mine" whose copy failed part-way once read like an unanswered question, and the
-// next member's "mine" copied the first member's tax code (invariant 3). So "mine" records WHO answered and
+// THE CLAIM COMES FIRST. A "mine" whose copy failed part-way must not read like an unanswered question, else
+// the next member's "mine" copies the first member's tax code (invariant 3). So "mine" records WHO answered and
 // the keys claimed in NS_CLAIM_KEY before changing anything (verified, or nothing changes). While a claim
 // stands nobody is asked and nothing moves for anybody else; the claimant's later loads finish the copy.
 // Cleared only once myb_pc_ns_migrated reads back. A claimant who never returns leaves the data unoffered:
@@ -503,7 +502,7 @@ function _moveLegacyToNamespace(seg, keys) {
 function _continueClaim(claim) {
     if (!claim.by) return;                        // a claim by nobody — nothing to resume
     // The keys listed at the answer AND any legacy key the load's earlier steps have made since (the Year to
-    // Date re-home writes `…_2025_26`) — listed once, such a key was stranded unnamespaced (27 Nov 2026).
+    // Date re-home writes `…_2025_26`) — else such a key is stranded unnamespaced.
     // Only the claimant's data can be unnamespaced while a claim stands.
     const now = lsKeysChecked();
     const keys = now.ok ? [...new Set([...claim.keys, ...now.keys.filter(_isLegacyPayKey)])] : claim.keys;
@@ -614,8 +613,8 @@ function _rehomeLegacyValue(srcKey, dstKey, value) {
  * Re-home the MEMBER-LEVEL Year to Date pair (`SK.ytdPay` / `SK.ytdTax`, from before the figures were kept per
  * tax year) under whichever namespace `SK` names now. Checked reads: one figure unreadable beside the other is
  * never taken for an absent one, so neither moves this load (no flag here, so waiting costs nothing). Each
- * half is moved only when ITS OWN source exists — writing `''` for an absent half made a phantom legacy key,
- * enough on its own to raise the ownership question (storage audit D3, 16 Dec 2026). Data-gated and
+ * half is moved only when ITS OWN source exists — writing `''` for an absent half makes a phantom legacy key,
+ * enough on its own to raise the ownership question. Data-gated and
  * idempotent, so it runs twice per load (see runMigrations).
  * @param {Set<string>} skip sources listed as an answered question's leftovers — removed, never copied
  */
@@ -641,9 +640,9 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     // never read from storage — invariant 8.)
 
     // The ownership question's leftovers are tidied BEFORE the legacy re-homes below, not after them. A key
-    // that "No — delete it" could not remove is listed for a later load to remove; re-homed first, it was
-    // copied to a per-year name the list does not name, so the figure the member chose to discard survived,
-    // unowned and never offered again (storage audit B2, 16 Dec 2026). A listed key that STILL will not go
+    // that "No — delete it" could not remove is listed for a later load to remove; re-homed first, it would be
+    // copied to a per-year name the list does not name, so the figure the member chose to discard would survive,
+    // unowned and never offered again. A listed key that STILL will not go
     // is skipped by the re-home, and a flag that cannot be read skips it this load.
     const _nsLeftovers = _tidyLeftovers(NS_DONE_KEY, _isLegacyPayKey);
 
@@ -720,9 +719,9 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
     _resumeLegacyClaim(_nsMember?.name);
     setPaycalcNamespace(_nsMember?.name);
 
-    // The member-level Year to Date pair again, now UNDER THE NAMESPACE (storage audit B1, 16 Dec 2026). A
+    // The member-level Year to Date pair again, now UNDER THE NAMESPACE. A
     // restored backup that predates per-member keys carries `myb_pc_ytd_pay`, which the restore re-keys to
-    // `myb_pc_<me>_ytd_pay` — a key nothing reads, so the Year to Date card opened blank with the figures
+    // `myb_pc_<me>_ytd_pay` — a key nothing reads, so the Year to Date card would open blank with the figures
     // stranded. So does a "mine" that moved a pair the unnamespaced pass could not read. Data-gated and
     // idempotent: with nothing there it does nothing, and it never writes over a per-year figure.
     if (memberSlug(_nsMember?.name)) _rehomeMemberLevelYtd(new Set());

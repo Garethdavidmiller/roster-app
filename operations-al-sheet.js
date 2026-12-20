@@ -24,7 +24,7 @@
  * admin-override-store.js, is the same rule). A record this device saved but has not sent is read as its own
  * copy (`overrideFromSnapshot`).
  *
- * ── THE STORED ALLOWANCES ARE READ WITH THE RECORDS (owner, 30 Nov 2026) ────────────────────────
+ * ── THE STORED ALLOWANCES ARE READ WITH THE RECORDS (owner decision) ─────────────────────────────
  *
  * The app's allowance for the sheet's year may be one stored from an earlier sheet (`alAllowances`,
  * al-contract.js), and the Boxing Day chain asks the years before it, so every year's figures up to the
@@ -112,8 +112,8 @@ export function initAlSheetCard(opts = {}) {
     const clearBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('alSheetClearBtn'));
     if (!fileInput || !fileName || !paste || !checkBtn || !feedback || !result || !clearBtn) return;
     const readFile = opts.fileReader ?? (f => f.text());
-    // London's day, as the roster's (4 Dec 2026): a device on another zone's clock near midnight was a
-    // day out for the file's age limit and the roster-week check.
+    // London's day, as the roster's: else a device on another zone's clock near midnight is a day out for
+    // the file's age limit and the roster-week check.
     const today = opts.today ?? (() => formatISO(londonDate(Date.now())));
     /** @type {string|null} */ let fileText = null;
     /** Bumped by every new input; a read or check from an older one is dropped (header). */
@@ -145,7 +145,7 @@ export function initAlSheetCard(opts = {}) {
     };
     // Unsaved answers ask before the page is left — a phone never shows the browser's own question — through
     // `alSheetUnsaved`, which operations-app.js asks ONCE for the whole page, with the roster upload's own: wired
-    // here as well, a drawer link opened two dialogs (audit, 16 Dec 2026).
+    // here as well, a drawer link would open two dialogs.
 
     // The most recent of the two ways in wins: picking a file empties the paste box, and typing
     // in the paste box lets go of the file, so the Check button never reads one while showing the other.
@@ -183,7 +183,7 @@ export function initAlSheetCard(opts = {}) {
         paste.value = '';
         sync();
         // Clear hides itself, so focus would fall to the page: hand it to the file control, where the
-        // next check starts (review, 14 Nov 2026).
+        // next check starts.
         fileInput.focus();
     });
 
@@ -357,11 +357,11 @@ function render(root, file, c, todayStr, review) {
     }
     if (c.absent.length) {
         root.append(el('h3', 'al-sheet-heading', CARD_WORDS.absent));
-        // Each name one piece (polish, 29 Nov 2026): the list broke "A." / "Surname" across lines at 320px.
+        // Each name one piece: else "A." / "Surname" break across lines at 320px.
         const names = el('p', 'al-sheet-names');
         // The comma between two names is its own element, read and never drawn (the shared `.visually-hidden`): each
-        // name is a chip, and the commas keep a screen reader's pauses. A font-size of 0 on the list hid them once, and
-        // would have hidden any plain words added to the list later without a sound.
+        // name is a chip, and the commas keep a screen reader's pauses. Never a font-size of 0 on the list: it would
+        // hide any plain words added to the list later without a sound.
         c.absent.forEach((/** @type {string} */ n, /** @type {number} */ i) => names.append(...(i ? [el('span', 'al-sheet-sep visually-hidden', ', ')] : []), el('span', 'al-sheet-whole', n)));
         root.append(names);
     }

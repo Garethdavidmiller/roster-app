@@ -11,7 +11,7 @@
  *
  * ── THE TABLE IS THE SHORTLIST'S, NOT THE APP'S ───────────────────────────────────────────────
  *
- * Drawn for the length the owner set on 1 Oct 2026, 26 lines with FIVE cover weeks — every figure below is at that
+ * Drawn for the length the owner set, 26 lines with FIVE cover weeks — every figure below is at that
  * length (`ROTATING_LINES` is the length now): 21 working lines, a contract of 21 × 35h = 44,100 Monday-to-Saturday
  * minutes, judged against `docs/links-26/RULES.md`. It is the duty table of **Short Run (SR-26-F1)**, in the pack,
  * shared exactly by Second Edition (SE-26-F1). The shortlist (Balanced V6, Level Crossing, Middle Ground) staffs the
@@ -24,7 +24,7 @@
  *                                               44,100 min = 21 working lines × 35h EXACTLY
  *     89 duties a week → (89 + 4 × 5) ÷ 26 × 365 ÷ 7 = 218.6 contracted days a year (ceiling 219)
  *
- * THE SATURDAY TICKET OFFICE FINISHES AT 22:30 (6 Nov 2026, RULES.md S5: it shuts at 22:10 and needs 20 minutes to cash
+ * THE SATURDAY TICKET OFFICE FINISHES AT 22:30 (RULES.md S5: it shuts at 22:10 and needs 20 minutes to cash
  * up). Saturday's rows: the two office lates are 14:30-22:30, and the two floor lates one 14:00-22:30 and one
  * 13:30-21:00 (docs/links-26/HISTORY.md → "The Saturday floor late back to 22:30") — Saturday's 6,900 minutes and the
  * contract unchanged, fifteen times in all.
@@ -34,7 +34,7 @@
  * fifteen shift times (cap eighteen); fourteen on a Saturday; every weekday closer starting 15:45.
  * `link-designer-default-targets.test.mjs` pins each one.
  *
- * The 24-line table is GONE (owner, 3 Oct 2026: "we can delete any 24 line specific code"). A device remembering it
+ * The 24-line table is GONE (owner decision). A device remembering it
  * keeps the memory, which the generator refuses with the hours gap named; one tap on "↺ Use the starting table (Short
  * Run’s duties)" (`#genDefaultBtn`) replaces it.
  *

@@ -68,7 +68,6 @@ const pay = async (/** @type {Page} */ p) => {
     await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await on(p); await p.goto('/paycalc.html'); await p.waitForTimeout(1800);
     const b = p.locator('#fillFromRosterBtn'); if (await b.isVisible().catch(() => false)) { await b.click(); await p.waitForTimeout(600); }
 };
-const trains = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(p, ME); await on(p); await p.goto('/trains.html'); await p.locator('#trChanges *').first().waitFor({ state: 'attached' }); };
 const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); };
 const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('.nl-name-title').first().waitFor(); };
 
@@ -115,10 +114,6 @@ const STATES = {
     'pay-all-open': async p => { await pay(p); for (const id of ['settingsCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) await openCard(p, id); await p.waitForTimeout(500); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
     // ── Trains ──
-    'trains': trains,
-    'trains-lookup': async p => { await trains(p); await p.locator('#trLookupInput').fill('Aylesbury 17:15'); await p.locator('.tr-jr-first').waitFor(); },
-    'trains-stations': async p => { await trains(p); await tap(p, '.tr-tab[data-view="stations"]'); await p.locator('#trStationInput').fill('Aylesbury'); await p.waitForTimeout(300); await tap(p, '#trStationPicks button'); },
-    'trains-grid': async p => { await trains(p); await tap(p, '.tr-tab[data-view="grid"]'); },
     // ── The Links Selector ──
     'selector-month': selector,
     'selector-compare': async p => { await selector(p); await tap(p, '#selectorViewCompare'); },
@@ -190,7 +185,6 @@ const STUCK = {
         await p.waitForTimeout(200); await r.locator('.pill-annual_leave').click(); await p.waitForTimeout(450); await p.evaluate(() => scrollBy(0, 500)); },
     'admin-scrolled': async p => { await admin(p); await p.evaluate(() => scrollBy(0, 700)); },
     'pay-total': async p => { await pay(p); await p.evaluate(() => scrollBy(0, 420)); },
-    'trains-grid': async p => { await trains(p); await tap(p, '.tr-tab[data-view="grid"]'); await p.waitForTimeout(600); await p.evaluate(() => scrollBy(0, 1300)); },
     'calendar-team': async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table');
         // The table scrolls inside its own box as well as with the page: scroll both, or its held head and name column never show.
         await p.evaluate(() => { scrollBy(0, 600); const w = document.querySelector('.team-table-wrap'); if (w) w.scrollTop = 400; }); },

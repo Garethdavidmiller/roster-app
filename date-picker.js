@@ -16,7 +16,7 @@
  *
  * Modal, not inline: the compact "one line, opens on tap" affordance keeps the Operations stack short.
  *
- * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner, 29 Nov 2026: "Do the pickers too"), shaped and
+ * ON A PHONE THE CALENDAR RISES FROM THE BOTTOM EDGE (owner decision), shaped and
  * slid by shared.css's `.lb-sheet` as the Calendar's day panel is, under a pointer-only handle whose drag
  * closes it through the lightbox's own close (sheet-drag.js) — a dismissal, so no date is written. Wider, a
  * centred dialog.
@@ -55,7 +55,7 @@ export function monthCells(year, month, weekStart = 1) {
 /**
  * The trigger's words for a chosen date: "Fri 17 July 2026".
  *
- * THE MONTH IN FULL, FROM THE SHARED COMPOSER (owner, 22 Nov 2026: a date with its year is written in full,
+ * THE MONTH IN FULL, FROM THE SHARED COMPOSER (owner decision: a date with its year is written in full,
  * everywhere): `formatWeekdayDate` with the year is the one spelling (date-format.js). It is the default,
  * though every field drawn today shares its line with a button and takes `shortLabel` below; a field given a
  * line of its own should take this one.
@@ -67,7 +67,7 @@ function formatLabel(iso) {
 }
 
 /**
- * "Tue 24 Nov 2026" — the SHORT trigger words, for a field that must share its line (owner, 24 Nov 2026).
+ * "Tue 24 Nov 2026" — the SHORT trigger words, for a field that must share its line (owner decision).
  *
  * Every date field on Operations shares its line with a "Choose file" button, and with the month in full the
  * pair no longer fitted on a phone. So those fields take this separately named short form, as date-format.js
@@ -236,7 +236,7 @@ function _ensurePicker() {
     }
 
     /**
-     * THE QUICK CHOICES (owner, 10 Dec 2026: "include the date picker" in Satin's picker pass): the day or week most
+     * THE QUICK CHOICES (owner decision): the day or week most
      * people want, one tap away — "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field.
      * SATIN'S: drawn wherever the page wears Satin's class — every card page's markup carries `satinadmin` (Admin and
      * Operations), and the Calendar's dress adds `satinpage` for Team View's week jump — so it is read at every open, the
@@ -413,7 +413,7 @@ export function initDatePickers(inputIds, { shortMonth = false } = {}) {
         // AFTER the cards' own listeners, so it reads the final, snapped value.
         input.addEventListener('change', _sync);
         // doc-upload.js fires this when it re-defaults an untouched date programmatically (which
-        // emits no 'change') — resync so the trigger label can't go stale (v17.41).
+        // emits no 'change') — resync so the trigger label can't go stale.
         input.addEventListener('date-refreshed', _sync);
         // A form that locks the field (the roster read disables its week) fires no event, and the field is
         // hidden, so the trigger is what the lock must reach — an observer, as select-sheet.js does for a

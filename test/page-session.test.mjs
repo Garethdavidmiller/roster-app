@@ -369,26 +369,26 @@ describe('guardNamedSession', () => {
         assert.equal(lastLoginOpts?.notice, ps.NO_CONNECTION_NOTICE, 'a dropped signal said nothing (owner, 12 Dec 2026)');
     });
 
-    test('a page whose own card explains it (Trains) has the same explanation on the card a lost session gets', async () => {
+    test('a page whose own card explains it (New CEA Link) has the same explanation on the card a lost session gets', async () => {
         const about = { lines: ['What this page is.'] };
         decision = 'login';
-        await ps.guardNamedSession({ page: 'trains', pageLabel: 'Trains', member: 'A. Member', established: null, about });
+        await ps.guardNamedSession({ page: 'newlink', pageLabel: 'New CEA Link', member: 'A. Member', established: null, about });
         await settle();
         assert.equal(lastLoginOpts?.about, about);
     });
 
-    test('…and Trains is WIRED to pass it: the explanation its card at load carries (the wiring, read from source)', async () => {
+    test('…and New CEA Link is WIRED to pass it: the explanation its card at load carries (the wiring, read from source)', async () => {
         // The rule above is the helper's; this is the call site. Without `about` a member who lost their
         // session mid-visit met a card that did not say what the page is, where the page's own card did. ONE
         // `about` now feeds both, through the start-up (page-start.test.mjs: the card and the guard are each
         // handed it), so the call site has one thing to pass.
         const { readFileSync } = await import('node:fs');
-        const src = readFileSync(new URL('./trains-app.js', REPO_ROOT_URL), 'utf8');
+        const src = readFileSync(new URL('./newlink-app.js', REPO_ROOT_URL), 'utf8');
         const about = optionOf(callArgs(src, 'startPage'), 'about');
         // `footnote` is read as a TOP-LEVEL option of the `about` object itself: anywhere deeper (a nested
         // `{ note: { footnote: … } }`) the card never reads it, and a regex over the text could not tell.
-        assert.ok(/^\{.*\.\.\.signInAbout\(/.test(about) && optionOf(about, 'footnote') === 'SHARED_SCREEN',
-            `the cards Trains opens do not say what the page is, or end on the shared-screen line (about: ${about})`);
+        assert.ok(/^\{\s*\.\.\.ABOUT\b/.test(about) && optionOf(about, 'footnote') === 'SHARED_SCREEN',
+            `the cards New CEA Link opens do not say what the page is, or end on the shared-screen line (about: ${about})`);
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
         assert.match(optionOf(callArgs(start, 'initLoginOverlay'), 'about'), /^spec\.about\b/, 'premise: the start-up\'s card at load carries the page\'s explanation');
         assert.match(optionOf(callArgs(start, 'guardNamedSession'), 'about'), /^spec\.about\b/, 'the card a lost session gets does not say what the page is');

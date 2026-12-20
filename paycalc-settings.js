@@ -386,7 +386,7 @@ export function updateRateForPeriod(ty, p) {
     && parts.some(x => !!x.grade && awardRatesFor(x.grade, ty.label)?.pre == null);
   // "current rate" only where it IS the current rate: today's tax year, once its rise (if any) has been
   // paid, or a year with no rise on record (its rate carries on). A payslip of an EARLIER year paid after
-  // that year's rise shows that year's post-rise rate, which is not the member's rate today (5 Dec 2026).
+  // that year's rise shows that year's post-rise rate, which is not the member's rate today.
   const _todayP = periodByNum(todaysPeriodNum());
   const _isNow  = !!_todayP && taxYearForPeriod(_todayP)?.label === ty.label && (!from || from <= new Date());
   const lbl = document.getElementById('rateYearLabel');
@@ -447,8 +447,8 @@ const SETTINGS_SAVED = '✓ Settings saved';
 /**
  * Save's fold-away, pending (`confirmSettings`). It takes down ONLY its own "✓ Settings saved", and any later
  * settings save cancels it: a member still editing within 2.5 s keeps the card open, and a "⚠ Not saved" said
- * in that time stays up — the old timer blanked it and folded the card, so a write the device refused went
- * unsaid while the screen priced the typed setting and the next load reverted it (shell audit B2, 16 Dec 2026).
+ * in that time stays up — else a write the device refused goes unsaid while the screen prices the typed
+ * setting and the next load reverts it.
  * @type {ReturnType<typeof setTimeout>|null}
  */
 let _foldTimer = null;
@@ -633,8 +633,8 @@ export function confirmSettings(calculate, { unread = null } = {}) {
  * The Settings header's collapsed hint for the payslip on screen — `settingsSummary`, its ONE writer — on a
  * tax year the member has checked (`settingsKey`); a year not yet checked keeps the markup's own words
  * (`paintSettingsForYear`). Run wherever the rate under it can change: a change of payslip, Save, and a
- * change of GRADE (paycalc-app.js → `_onGradeChange`), which re-prices the payslip without a Save — the
- * header quoted the old grade's £/hr over a payslip priced at the new one (shell audit B3, 16 Dec 2026).
+ * change of GRADE (paycalc-app.js → `_onGradeChange`), which re-prices the payslip without a Save — else the
+ * header quotes the old grade's £/hr over a payslip priced at the new one.
  * @param {TaxYear|null|undefined} ty  the payslip's tax year
  * @param {Period|null|undefined} p    the payslip on screen
  */
@@ -791,9 +791,9 @@ export const settingsRead = () => _settingsRead && gradeSettingRead();
  *
  * EVERY CONTROL IS PAINTED FROM WHAT WAS READ, AN EMPTY ANSWER INCLUDED. It is also the re-read when another
  * tab changes a setting (paycalc-app.js's `storage` listener, `again`), which exists so this tab does not write
- * its old settings back. It skipped a falsy value, and "No — still deducted" is stored as '': another tab's
- * cleared loan stop stayed on screen here, priced every payslip from it with no loan deduction, and this tab's
- * next keystroke in any setting wrote the stop back (shell audit B1, 16 Dec 2026). A stored '' is painted as
+ * its old settings back. "No — still deducted" is stored as '', so skipping a falsy value would leave another
+ * tab's cleared loan stop on screen here, pricing every payslip with no loan deduction until this tab's next
+ * keystroke wrote the stop back. A stored '' is painted as
  * '', and nothing stored (null) as the markup's own default.
  *
  * `again`: a re-read part-way through a visit, never a first look — it raises no grade question or note

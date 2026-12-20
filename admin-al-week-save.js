@@ -15,7 +15,7 @@
 // held by its own test, so a second caller cannot be handed an overage that costs days it will never write.
 // Days left alone are RETURNED, never silently dropped — the receipt names them.
 //
-// FROM 30 NOV 2026 THE GRID ASKS NOTHING "FREE" (owner): the warning has one answer, "Use a leave day", so a
+// THE GRID ASKS NOTHING "FREE" (owner decision): the warning has one answer, "Use a leave day", so a
 // rest day is accepted (written, counting) or unanswered (withheld, named). The "free" path remains for 25/26
 // December (dropped unasked) and a caller's `false`. The grid's rest days are `restDayLeaveDates`
 // (`askRecordedRest`).
@@ -52,7 +52,7 @@ export function planAlLeave({ member, toSave, toDelete = [], ovByDate = null, sw
     let alInBatch = toSave.filter(e => e.type === 'annual_leave');
     if (!alInBatch.length) return { toSave, skipped: [], keptLeave: [], unanswered: [], changedUnder: [], consuming: [] };
 
-    // The grid's rest days are `restDayLeaveDates` (owner, 30 Nov 2026): a rest day recorded on the day is
+    // The grid's rest days are `restDayLeaveDates` (owner decision): a rest day recorded on the day is
     // warned about too, and an accepted warning (`swapAnswers` true) writes leave that counts.
     const proj = projectAlBooking({ member, dates: alInBatch.map(e => e.date), ovByDate, swapAnswers, askRecordedRest: true });
 
@@ -134,7 +134,7 @@ export function planAlLeave({ member, toSave, toDelete = [], ovByDate = null, sw
 export function planAlWeekSave({ member, memberName, toSave, toDelete = [],
                                 ovByDate = null, swapAnswers = null, overrides = [], figuresUnchecked = false, figuresLastChecked = false }) {
     const { consuming, ...plan } = planAlLeave({ member, toSave, toDelete, ovByDate, swapAnswers });
-    // The allowance AFTER this save (6 Nov 2026 review): recording or removing a worked Boxing Day
+    // The allowance AFTER this save: recording or removing a worked Boxing Day
     // gives or takes its day in lieu, so the batch is costed against what the allowance will be.
     // Ordering 1 (header): it is built from the SURVIVING batch, so a day left alone is counted as it
     // stands, not as leave this save never writes. With no leave in the batch it spends nothing, and can

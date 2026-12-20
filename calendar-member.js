@@ -20,9 +20,9 @@ import { allowanceRole } from './al-contract.js';
 /** @type {string|null} */
 let _staleMemberName = null;
 
-// THIS PAGE'S OWN SELECTION, held in memory once it is known (cal-data-2, 10 Nov 2026): read from the shared
+// THIS PAGE'S OWN SELECTION, held in memory once it is known (cal-data-2): read from the shared
 // key — or the signed-in member — the first time it is asked for, and after that changed only by a pick on
-// this page. The picker is filled ONCE, at start-up, so a grid asking the key on every render drew one person
+// this page. The picker is filled ONCE, at start-up, so a grid asking the key on every render would draw one person
 // under a picker naming another whenever Admin rewrote the key (to whoever it is editing, in another tab or
 // before a Back restoring this page from the back/forward cache). The key still hands the selection to the
 // NEXT load of the Calendar.
@@ -38,11 +38,10 @@ let _selectedIndexFallback = null;
 // `rebaseSelectionOnSignIn` lets it go. A pick, or a saved pick still on the roster, is a choice and stays.
 let _heldUnchosenDefault = false;
 
-// THIS PAGE'S FIRST RUN, held once it is decided (calendar audit B1, 16 Dec 2026). The cal-data-2 hold above keeps
-// the page's selection, but a first run holds nothing — nobody chose the default — so `isFirstRun` read the SHARED
-// key live on every call. A hidden manager on the "Choose whose roster to see" prompt who picked a colleague in Admin
-// and pressed Back came back (from the back/forward cache) to that colleague's calendar drawn under a picker still
-// reading "Choose a name". So once this page has answered "first run", only a pick on THIS page
+// THIS PAGE'S FIRST RUN, held once it is decided. The cal-data-2 hold above keeps the page's selection, but a first
+// run holds nothing — nobody chose the default — so reading the SHARED key live on every call, a hidden manager who
+// picked a colleague in Admin and pressed Back (the back/forward cache) would get that colleague's calendar under a
+// picker still reading "Choose a name". So once this page has answered "first run", only a pick on THIS page
 // (`saveSelectedMember`) or a sign-in on its lock card (`rebaseSelectionOnSignIn`) ends it; a key written under it
 // is the next load's.
 let _firstRunHeld = false;
@@ -88,7 +87,7 @@ const _hadSavedMemberAtStart = !!lsGet(SELECTED_MEMBER);
  * A returning reader with NO session whose saved member was REMOVED had a key at load, so this stays
  * false — they keep the default calendar and the "no longer on the roster" banner. (Onboarding H1.)
  *
- * WHY THE SIGNED-OUT ARMS STAY (audit debt 3): since the staff PIN retired (23 Nov 2026) the grid draws only after a
+ * WHY THE SIGNED-OUT ARMS STAY: with the staff PIN retired the grid draws only after a
  * NAMED grant, so a signed-out reader never sees the prompt. They are still asked: the print stamp resolves the
  * member at module load, BEFORE the decision, for a page with nobody signed in yet — and the answer given then is
  * what `rebaseSelectionOnSignIn` lets go of. Removing them would change that load-time answer, not dead code.
@@ -207,7 +206,7 @@ export function populateTeamMemberDropdown() {
         const ph = document.createElement('option');
         ph.value = '';
         // no dashes: inside the picker's 200px it read "— Choose your n…". A signed-in login with no roster row
-        // (Other Staff, a hidden manager) has no name of its own in the list, so it is asked for A name (5 Dec 2026).
+        // (Other Staff, a hidden manager) has no name of its own in the list, so it is asked for A name.
         // "Choose your name" is for a reader with no session: the picker is built after a named grant, so only a session
         // cleared on this page since (another tab's sign-out) meets it — kept so the words never assume a sign-in.
         ph.textContent = getSession()?.name ? 'Choose a name' : 'Choose your name';
@@ -222,7 +221,7 @@ export function populateTeamMemberDropdown() {
         .filter(({ member }) => !member.hidden);
 
     // Grades in CONFIG.GRADE_ORDER — the order Admin's picker and the sign-in use — never the order a grade
-    // first appears in teamMembers (owner, 18 Nov 2026). A grade the list does not name goes last.
+    // first appears in teamMembers (owner decision). A grade the list does not name goes last.
     const gradeRank = (/** @type {string} */ role) => {
         const i = CONFIG.GRADE_ORDER.indexOf(role);
         return i === -1 ? Infinity : i;
@@ -352,7 +351,7 @@ export function validateTeamMembers() {
                || !fixedWeekOk(c.rosterType, c.currentWeek))
                 ? `has an invalid currentWeek ${c.currentWeek}` : null);
         dated('roleHistory', 'until', (h) => (!h.role || (grades && !grades.includes(h.role))) ? `has an unknown role "${h.role}"` : null);
-        // AN "OTHER STAFF" LOGIN IS ONE SHAPE, AND HOLDS NO ROLE (owner, 23 Nov 2026: no roster, no admin rights).
+        // AN "OTHER STAFF" LOGIN IS ONE SHAPE, AND HOLDS NO ROLE (owner decision: no roster, no admin rights).
         // The flag and the grade travel together, because the sign-in groups by the flag and the Pay Calculator and
         // Operations read the grade; `hidden` keeps the row off every staff list, as it does a manager's; and a
         // name on a role list would carry that role's claim from Set up accounts, which this grade exists not to.

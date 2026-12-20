@@ -35,9 +35,8 @@ export function intVal(id)    { return Math.max(0, parseInt(/** @type {HTMLInput
  * ("7:30") — and the shapes each passes through as it is typed ("7.", ".", "7:"), so nothing flashes a warning
  * on the way to a figure. PURE.
  *
- * ANYTHING ELSE IS UNREADABLE, AND PRICES NOTHING (owner's call O2 on the shell audit, 16 Dec 2026). "7 30",
- * "7h30", "1e3" and "-5" fell to `parseInt`, which priced and stored 7, 7, 1 and 0 while the box went on showing
- * the text — what was priced and what was seen disagreed, with no preview and no split. Now such a box adds no
+ * ANYTHING ELSE IS UNREADABLE, AND PRICES NOTHING (owner decision). "7 30", "7h30", "1e3" and "-5" must never
+ * fall to `parseInt`, which prices 7, 7, 1 and 0 while the box goes on showing the text. Such a box adds no
  * hours (its minutes box still reads), is stored as no hours, keeps its text untruncated, and says why under it
  * (`paintHoursWarning`) until it reads.
  * @param {string} raw the hours box's text
@@ -242,7 +241,7 @@ export function paintHoursWarning(hId) {
 }
 
 /**
- * Every box a member types MONEY into (polish pass 1, 19 Dec 2026). Each is read whole or not at all
+ * Every box a member types MONEY into. Each is read whole or not at all
  * (number-utils.js → `parseSmartFloat`), so "12abc" or "1e6" prices and stores nothing, and the box says why under it
  * (`paintMoneyWarning`). Not here: the premium card's two Taxable Pay boxes, which say their own on commit
  * (paycalc-card-inputs.js → 'invalid'), and the Pay rise % box (`pctVal`). paycalc-money-boxes.test.mjs holds this
@@ -261,8 +260,8 @@ export const MONEY_LEFT_ATTR = 'data-money-left';
 /**
  * Is this money box's text unreadable IN ITS STATE? While it is typed in, the shapes on the way to a figure read
  * (`moneyTextReads`); once it has been left, only a finished figure or a blank does (`moneyTextComplete`) — so a
- * "." left in a box is said under it, never quietly taken as "no figure" (an outside review of v30.19, 20 Dec 2026:
- * a confirmed premium was DELETED that way). PURE but for the box it is given.
+ * "." left in a box is said under it, never quietly taken as "no figure" (which would
+ * DELETE a confirmed premium). PURE but for the box it is given.
  * @param {HTMLInputElement} input @returns {boolean}
  */
 export function moneyBoxUnread(input) {

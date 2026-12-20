@@ -29,7 +29,7 @@ checked against the repository on 10 December 2026; if one has moved, fix this s
 **How Satin reaches a page — one layer, one markup.** You write ordinary app markup with the **shared classes** below,
 and the page's stylesheets draw it in Satin: every page draws itself in Satin since its move to Satin only
 (`docs/SATIN_ONLY_PLAN.md` Part 2, the Calendar last, at 2.11). Each page's markup carries its body classes (`satinpage`
-on the Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`, `satintrains`,
+on the Calendar and Links Selector, `satinadmin satinmast` plus `satinpay`, `satinsettings`, `satinops`,
 `satinnewlink` on the card pages; `satinday`, `satinal` for the day and leave sheets), and its rules are its own sheet's:
 the Calendar's close `index-loading.css`, the layer every page shares (the pop-ups, the menu, the sign-in screens, the
 card recipe) closes `shared-cards.css`. Edit them there like any other rule. The classes keep their names until Part 3.
@@ -129,7 +129,7 @@ Links are relative to this file. "Today" below means the retired legacy design, 
 | The section's open/close | fold it | `.collapse-chevron` in `.card-header-actions` | `#contactChevron` |
 | A field and its name | one value | `<label class="field-eyebrow" for="…">` over the field. In a pop-up the field is `.dialog-input`; on a page, the page's field class | `#workEmailInput` (Settings) |
 | A tick box / radio | on or off | a plain `<input type="checkbox">` — `shared-base.css` draws it. In a dialog, `.dialog-option` | `confirmWithOption` |
-| A one-line choice (tabs) | two to four answers | the **compact segment** — no shared class yet: copy Pay's `#tyTabs` rules (Satin's part of `paycalc-fields.css`) | Pay `#tyTabs`, Trains `.tr-tabs--seg`, New CEA Link `#nlWeeksTabs` |
+| A one-line choice (tabs) | two to four answers | the **compact segment** — no shared class yet: copy Pay's `#tyTabs` rules (Satin's part of `paycalc-fields.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
 | A pill | a state or datum beside a title | `.card-year-chip` | `#contactStatusChip` |
 | A folded section's status | where it stands | `.card-year-chip.ops-status-chip`, words from [`operations-status-chips.js`](../../operations-status-chips.js) | Operations |
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
@@ -289,7 +289,7 @@ A change is done when **all** of these hold, and not before:
    opener) and each new page state to [`states.spec.mjs`](../../experiments/livery/states.spec.mjs); then
    An `ITEMS` entry is `[name, what opens it, opener]`, for example
    `['settings-confirm', 'Settings: Remove your work email? (its confirm)', async p => { await settings(p); … }]` — the
-   file's own helpers (`calendar`, `admin`, `settings`, `pay`, `trains`, `ops`, `tap`, `show`, `dialog`) seed the test
+   file's own helpers (`calendar`, `admin`, `settings`, `pay`, `ops`, `tap`, `show`, `dialog`) seed the test
    data and open the page. Then, from the repository root:
    ```
    # every pop-up open, phone 390×844 @2× and computer 1366×900 @1×, light theme, fixed clock, fixture roster
@@ -322,39 +322,34 @@ A change is done when **all** of these hold, and not before:
 4. **Check the states that hide faults**: keyboard focus (Tab through — a ring on every stop, focus back on the opener when
    it closes), a validation error showing, a dropdown expanded, long words at Android's larger text (`SATIN_TEXT=1.3`), a
    320px phone, and the computer layout. There is one theme; there is nothing else to switch.
-5. **Check the space, not only the fit** (owner, 20 Dec 2026: "There is a lot of white space on the trains page now. The two
-   sets of polish should have caught that"). Steps 3–4 ask whether a thing FITS. A screen can fit everywhere and still be
-   loose: two Trains polish passes passed every check above while "Find a train" stood on a band of its own and a third stop
-   name wrapped every row to three lines, so the owner's phone showed four trains. So, on **the reference phone — 412×915,
+5. **Check the space, not only the fit** (owner, 20 Dec 2026, of the since-retired Trains page: "There is a lot of white
+   space … The two sets of polish should have caught that"). Steps 3–4 ask whether a thing FITS. A screen can fit
+   everywhere and still be loose: two polish passes passed every check above while a button stood on a band of its own
+   and every row wrapped to three lines. So, on **the reference phone — 412×915,
    at 1×, Android's "Large" (1.15×) and "Larger" (1.3×) text** (`scaleText` in `e2e/helpers.js`; it is the owner's phone),
    photograph the first screen of every page you touched, before and after, and answer each of these with a number:
    - **The page head is one band**: its name, its one line, and its act beside the name wherever the width allows — never a
-     band of its own for a button when the name's line has room (Trains' head: 152 → 105px at 1.3×). **An act beside
+     band of its own for a button when the name's line has room. **An act beside
      the name never moves the name**: every page's name stands 14px under the masthead (`satin-pages.spec.js`, "every
      card page opens the same way"), so a button there is drawn 36px with a 44px reach and centred on the name's line —
-     a 44px one centred there pushed Trains' name to 25px, and top-aligned it left a 22px gap under the name.
+     a 44px one centred there pushed the name to 25px, and top-aligned it left a 22px gap under the name.
    - **The first screen shows the page's answer**: write down how many of its rows, or how much of its first card, the
      first 915px hold, and say why if a change lowers it. Where a page has a budget below, it is a test.
    - **No row spends a line on a lone word**: a row's line that wraps to put one word, or a number, alone on its last
      line is re-worded or held together (`\u00a0`), and a row that wraps to three lines at 1.15× is asked whether it
-     needs to (Trains named three stops; two tell one train from another, and every stop is a tap away).
+     needs to.
    - **Count what each band costs**: a band, a margin or a line that holds nothing a reader needs is cut, not balanced.
    - **No act stands alone on a band**: a button narrower than its row, with nothing beside it, spends a whole band on one
-     word. Put it beside its neighbour — "Change station" now shares the line tags' row on the station card.
-     A full-width button is a choice, not a gap.
-   - **A sub-line adds; it never repeats its title**: "Birmingham Moor Street" over "Sundays · London Marylebone →
-     Birmingham Moor Street" spent a second line saying the name again. It now reads "Sundays · from London
-     Marylebone", and the full journey stays where a screen reader needs it.
+     word. Put it beside its neighbour. A full-width button is a choice, not a gap.
+   - **A sub-line adds; it never repeats its title**: a second line saying the title again is spent on nothing; where a
+     screen reader needs the full form, it keeps it.
    - **A table's labels fit their column**: a row label that wraps beside one-line figures spends a line on the label
-     alone. The figures are usually short, so widen the label column or shorten the label ("Daytime, leaves
-     Birmingham Moor Street at" took three lines; "Daytime, leaves at" takes one, and the note under the table names the
-     station).
+     alone. The figures are usually short, so widen the label column or shorten the label.
 
-   **Every state you touch, not only the first screen** (owner, 20 Dec 2026, a second Trains photo: "Still looks like a
-   lot of unnecessary white space?" — the station card, once a station was chosen). The first screen is where a page
+   **Every state you touch, not only the first screen** (owner, 20 Dec 2026, a second photo: "Still looks like a
+   lot of unnecessary white space?" — a card, once a choice was made). The first screen is where a page
    OPENS; a member spends their time in a card that is open, with a choice made and an answer showing. Photograph that
-   too: each card open, each tab or direction chosen, an answer on screen, a long name in it (Birmingham Moor Street is
-   the longest station name). The survey (`experiments/livery/states.spec.mjs` with `REF=1`) prints each of the faults
+   too: each card open, each tab or direction chosen, an answer on screen, a long name in it. The survey (`experiments/livery/states.spec.mjs` with `REF=1`) prints each of the faults
    above for every state it opens, so a new state belongs in its list.
 
    `e2e/satin-space.js` finds paper with NOTHING on it (padding, empty bands); this step is the other half — space
@@ -364,9 +359,7 @@ A change is done when **all** of these hold, and not before:
 
    | Page, on the reference phone | Budget (a test) |
    |---|---|
-   | Trains at 1.15× and 1.3× | "Find a train" on the page name's line; the page head ≤ 110px; all six of Next out's trains on the first screen |
-   | Every card page at 1.3× (Admin, Settings, Pay, Trains, New link, Operations, the Links Selector) | the page head ≤ 125px |
-   | Trains' station card in use, at 1.15× and 1.3×, both directions, Birmingham Moor Street | no act alone on a band, no sub-line repeating its title, no label wrapping beside one-line figures (one argued exception, named in the test); the card from its name to the foot of its table ≤ 610px at 1.3× (669 → 602) |
+   | Every card page at 1.3× (Admin, Settings, Pay, New link, Operations, the Links Selector) | the page head ≤ 125px |
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
 6. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up
@@ -450,7 +443,7 @@ These came from the owner, one review at a time. Each one has caught a real faul
 
 | Colour | Means | Never means |
 |---|---|---|
-| **A tint** (a kind's colour, lightly) | *a meaning* — a kind of day (Early, Late, AL…), or a page (Pay, Trains…) | decoration, or "selected" |
+| **A tint** (a kind's colour, lightly) | *a meaning* — a kind of day (Early, Late, AL…), or a page (Pay, Settings…) | decoration, or "selected" |
 | **Solid navy** `--primary-blue` | *an action* — a button that does something; the arrows | a chosen option; a heading's background |
 | **Gold** `--accent-gold` | *now / where you are* — today, the current page, "This week" | "ready to save", a chosen option, an action |
 | **Paper** `--surface` | *nothing* — the ground everything sits on | — |
@@ -532,9 +525,8 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 | Family | Colours | Means — and only this | Where it is drawn |
 |---|---|---|---|
 | **Kinds of day** | §3.2's `--k` per kind; Rest outlined | a shift, a day, or a choice *about* that kind of day (Prefer lates is Late's blue; Work Sundays is RDW's) | the month, Team, the day and leave sheets, Admin's week rows, the leave picker, Saved Changes, the type pills, New CEA Link's weeks and its "What it means if you…" choices, the Selector's month, **the roster review's days (each wears what the roster writes)** |
-| **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' and **Operations'** section tiles (from each section's own status), Trains' changes and answers, a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
+| **Status** | green · orange · error red | done, more, new, **money that is yours** — needs doing, fewer, moved — failed, gone, destroys | Settings' and **Operations'** section tiles (from each section's own status), a guide's verdicts, receipts and errors, Pay's take-home, Holiday Pay Premium and back pay |
 | **Now** | gold | today, this week, the page you are on | today's ring and disc, "This week", You are here |
-| **A route** (Trains only) | Birmingham blue 243° · Oxford teal 192° · Aylesbury via High Wycombe violet 290° · via Amersham plum 326° · stopping trains slate · "Main line" navy — `--route-*`, `trains.css` (Satin's part) | the line a train runs on, or the lines that call at a station | the grid's columns (a 3px bar, a 13% head, a 6% stripe, the dots), each answer's train (a dot, its time, the answer's 8% breath) and its stops drawn as the line, the tags under a change and a station's name. **Which route** is `trainRoute` (`trains-routes.js`), from the far end and route code, never typed per train |
 | **A page** | the page's own colour | that page, as a destination or as itself | the menu's tiles, a page's head, a notice's badge, **a page's bar in Operations' Usage** (it counts that page) — **never a meaning inside a page** |
 | **Structure** | navy, a breath of navy, paper | an action; a chosen item; nothing | buttons, chosen rows, the ground |
 
@@ -542,10 +534,8 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 
 1. **A repeated thing wears colour only when it has one of these meanings.** With none, it stays paper or a breath of
    navy. A new meaning — a train's route, a proposal's identity — gets a new family agreed with the owner, or no colour:
-   it never borrows one. (8 Dec 2026: routes and proposals take no colour. **10 Dec 2026, reversed for routes on Trains
-   only** — "Trains needs a highly designed, polished and cohesive rework with more colour"; asked, "Yes, route colours":
-   the **route** family above. Its hues keep clear of status, gold, navy and Trains' raspberry, so a route never reads
-   as good news, a cost, now or the page. Proposals still take none.)
+   it never borrows one. (8 Dec 2026: routes and proposals take no colour. A route family agreed for the Trains page on
+   10 Dec 2026 retired with that page on 20 Dec 2026. Proposals still take none.)
 2. **One strength for a thing that *is*:** the Tile recipe, 16% fill, 46% edge. The Quiet tint stays for a pill at rest,
    a chip and a receipt. No other strengths, and **no gradients**.
 3. **A state is told by a sign, never by more tint.** A day being changed takes its NEW kind's tile with a **2px edge**
@@ -583,7 +573,7 @@ stuck bar (§6.10) and the two new checks (§10) are the corrections.
 **Built (v28.49):** Admin's week rows wear their day at rest; its leave and absence pickers carry each day's kind
 (`dayKindOn`, christmas-leave.js — what the Calendar draws, a record on the day included); Saved Changes wear their
 kind (`data-type`); Settings' tiles read their card's status chip; New CEA Link's choices wear the kind they are about;
-Trains' changes lead with a status tile (`chipWordsHtml`); the Links Selector's days before the link carry your roster,
+the Links Selector's days before the link carry your roster,
 dashed (`mine`). Held by `e2e/satin-pages.spec.js` → "the colour register", each piece mutation-checked.
 
 ---
@@ -687,8 +677,8 @@ body, a list, the page head's line. Headings, buttons, badges and pills keep the
 were already one rhythm (12px above a section's title, 9 below) and stay so. `e2e/satin-pages.spec.js` → "one reading
 rhythm" measures every card page's wrapped words.
 
-**Nothing under 11px, and three weights only** (the type audit, 10 Dec 2026: Operations' usage notes and Trains' grid
-captions were today's 10px; a bold word inside a bold line was drawn `bolder`, 900). **A control is one size on every
+**Nothing under 11px, and three weights only** (the type audit, 10 Dec 2026: Operations' usage notes were
+today's 10px; a bold word inside a bold line was drawn `bolder`, 900). **A control is one size on every
 page** — the main and plain buttons 15px/600, a section's opening line 13px, a choice row 14px — where Pay had its own.
 `e2e/satin-type.js` reads every visible word on a screen; `experiments/livery/type-audit.py` reads every state of every
 page against this table (run the states walk with `FONTS=1`); `e2e/satin-pages.spec.js` → "the type audit" holds the
@@ -700,7 +690,7 @@ and Pay's "Show days" list reads at a list's 12px (11 Dec 2026; "nothing under 1
 14px (9 Dec 2026); `e2e/satin-pages.spec.js` → "every card page opens the same way" now holds each page's.
 
 **A page's quiet line wraps plainly, never `balance`, its last two words held together.** `balance` evens two lines by
-breaking the first early, so Trains' line filled 58% of the width and left a white band on the right (owner, 9 Dec 2026).
+breaking the first early, so one page's line filled 58% of the width and left a white band on the right (owner, 9 Dec 2026).
 `pretty` was next, but Safari's moves more than one word down (CI's iPhone run: Pay's line filled 73%); plain wrapping
 fills each line in every engine, and a no-break space between the last two words keeps a last word from standing
 alone (a `&nbsp;` in the page's markup). Titles may still balance: they are one or two words.
@@ -778,7 +768,7 @@ siblings because it has no rules of its own.
 | **Ground** | the page under it dimmed to 45% navy; no blur |
 | **Shell** | paper (`--surface`), 24px corners (a phone's sheet: top only), the sheet shadow |
 | **Head** | the title 18px/700, left, starting at the panel's side (no step in); **one** quiet line under it (13px/600); the ✕ the quiet 36px circle **14px in from the panel's corner** — whatever the panel lays its rows out in: a grid panel's ✕ measured from its grid area and stood 32–34px in (the coverage review, 10 Dec 2026; `satin-pages.spec.js` measures every pop-up's) |
-| **A page's pop-up** | the page's **tile** (40px, the page's colour) leads the head — a notice: tile + "Trains · Posted 16 November 2026", then the title full width beneath; About: the app's tile and name, then **the page you are on as the menu draws it** (its tile, the gold ring, "You are here") |
+| **A page's pop-up** | the page's **tile** (40px, the page's colour) leads the head — a notice: tile + its page's name and "Posted 16 November 2026", then the title full width beneath; About: the app's tile and name, then **the page you are on as the menu draws it** (its tile, the gold ring, "You are here") |
 | **Body** | prose 14px dark, bold in navy; a section is a quiet 12px label with a hairline above it; a list of things is rows whose icon sits in a **32px tile** (the menu's Latest rows, Tips' lessons, About's links) |
 | **A list to choose from** | 48px rows; the group label carries a **count pill** ("CEA 25"); the one you have is a breath of navy and a navy ✓ |
 | **A month to choose from** | headed like the month: the title between the 36px navy circles; today the navy date pill; the chosen week a navy band |
@@ -849,8 +839,8 @@ where any date's is: at 5px a two-digit today ran into the corner's emoji on a 3
 
 **A one-line choice is the compact segment** (owner, 10 Dec 2026: "Do the year buttons need to be this padded?"). Team's
 grade switch is the recipe: a 32px segment in its sunken track, a 44px reach by an invisible pseudo-element, growing
-only if larger text wraps it. Pay's tax years (50px of track), Trains' days (52) and New CEA Link's proposals (58) now
-wear it. An icon-over-word choice (Trains' views, the Selector's bar) keeps its height: it holds two lines by design — except the
+only if larger text wraps it. Pay's tax years (50px of track) and New CEA Link's proposals (58) now
+wear it. An icon-over-word choice (the Selector's bar) keeps its height: it holds two lines by design — except the
 floating bar on a short screen (§8, "A short screen slims the floating bar").
 
 **Sign-in's two choices — approved by the owner (6 Dec 2026),** and refined the same day: the family's head leads
@@ -885,7 +875,7 @@ three groups as quiet labels on the sheet; its chips in Satin's colours; the ins
 **A card page opens on its name** (owner, 9 Dec 2026: "There is no actual title saying pay calculator"). Satin's
 masthead carries no page name, so the sheet opens on the door's head (§6.1): the page's tile at 40px, the name at
 18px, one quiet line — the first clause of the page's own sign-in words (in each page's markup since its move to Satin only), a hairline under
-it. Settings, Trains, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
+it. Settings, New CEA Link, Pay — and Admin (owner, 9 Dec 2026, "Do your suggestions": it had kept its name in the
 masthead, approved 6 Dec, and was the one card page that did not open on it; its line is its own "What it does"). It
 waits while the sign-in door is open or the page turns somebody away, whose own head names the page.
 
@@ -1009,38 +999,10 @@ centres agree within 1px, and the stuck strip spans the sheet with its track wid
 The engines: Chromium here; iPhone WebKit runs on every branch in CI. **Not yet checked: a real screen reader** — VoiceOver
 and TalkBack are a person's job, on a phone.
 
-### 6.6 Trains is a card page
+### 6.6 Trains (retired)
 
-Admin's recipe whole (§6.2) — the masthead, the head's tile (🚆, the page's raspberry), the one sheet, the
-sections under hairlines with their 14px titles and helper keys — and `trains.css`'s Satin part (its own since v29.21) adds only what Trains
-alone has (`trainssatin.spec.mjs`, 23 states, today's beside Satin's). **Owner, 8 Dec 2026: "highly and cohesively design
-and polish the trains page".**
-
-| Part | Satin |
-|---|---|
-| The countdown ("5 days to go", "Now running") | the **grey chip** — a plain fact, not good news — leading the overview's hint by the grid. **Never moved into the hint**, as Admin's datum is: `trains-cards.js` rewrites that hint on every redraw and took a moved chip with it |
-| The three views, the day | inside the sheet, **one sunken track each, the chosen one raised paper** with navy words — New CEA Link's track and tiles exactly (14px corner, 4px in and between, the soft navy lift); the views icon (20px) over word (13px), a long word on two balanced lines; raspberry stays the page's tile. Today: raspberry tiles on the navy |
-| Going there / coming back, the grid's Now / From | the same track, 44px, inside their section |
-| What's changing | **one card of rows** (§6.5's pack): a hairline between, the kind a 48px status tile (green more, red fewer, orange moved), the lead 15px navy, the › navy; **under the words, the place's route tags** (§3.4's route family: the quiet tint, a 7px dot, the line's words; three or more lines read "Main line"). Today: a bordered box each |
-| Show more, Change station | the **quiet act** (§6.1 "Acts": 44px, 12px corner, a quiet navy tint, navy words) — never a dashed box (a grey dash is "cannot be chosen"; a gold one is Pay's "yours, not yet kept") |
-| Find a train's answer | the first train **in its route's breath** (8%, edge 30%), its time 24px in the route's ink after the route's dot; the next two are rows under hairlines, each led by its route's dot; "Where it stops" opens **as the line** — a 3px rule in the route's colour through a ring at each station, the station asked about filled (borders, so a forced-colours theme keeps it). "The 17:15" compared keeps the note's breath of navy (5%, edge 13%); "Scheduled" a 7px chip |
-| Next out's stops | **Find a train's line exactly** — the 3px rule through an 11px ring, the time 700 in a 3.1em column, the last stop filled (polish pass 1, 19 Dec 2026: it had drawn a second, thinner line). Its "Show fewer" turns its ▾ over, as every fold does |
-| "Or did you mean", the stations to choose | quiet acts; a station you picked edged in navy with a navy ✓ (chosen in a list) |
-| A station's answer | New CEA Link's gains and costs (9%, edge 34%): **more green, fewer or moved orange** (a cost to weigh), not known grey; no coloured edge |
-| The figures, the trains, the last trains | Admin's **sunken head row**; Train by train a folded white card |
-| Train by train's "What changed" | **one language** (polish pass 2, 19 Dec 2026): every change a chip in its status — green a train gained, red one lost, orange one **moved** (its time here, where it ends or starts, or when it gets there); plain quiet words only for what is not a change worth finding, "No change" and a time that may be leaf fall. It drew a navy chip for a new end (navy is an act) and plain words for a later arrival |
-| Where they stop | **each column wears its route**: a 3px bar on its head, the head 13% and its words in the route's ink, a 6% stripe down the column, whole and half dots in the route's colour; new and gone keep their green and red (status), and a forced-colours theme keeps today's CanvasText marks. The chosen column is its stripe at 12%, the head 24% |
-| Trains a day | **four tiles in their status** (9%, edge 34%): the day over its figure, the change in the corner — more green, fewer orange, the same grey |
-| A station | its **route tags** on the header's third row, under the hint |
-| Signed out | the door's head with **🚆 and Trains** |
-| Find a train, from the top | the **quiet act** in the page head — under its line on a phone, at its right from 600px. It opens the card, folded or not, and puts the cursor in the box (v29.32, after an outside review: the box sat a screenful down) |
-
-**The cohesion pass** (owner, 8 Dec 2026: "compare to the design guide and other satin pages"): each part measured
-against the same part on New CEA Link and the sign-in screen, and given the same recipe — the table above is the result.
-
-Measured at 375 and 320px and ×1.3: nothing breaks; every control reaches 44px; every corner, circle and size on the
-lists. The page is 9–37px taller than today's on three views (its 18px section titles, 8 Dec; 14px since 9 Dec) and 51px
-shorter on the lookup.
+The Trains page retired on 20 Dec 2026 (`docs/DECISIONS.md` → "The Trains page retired"); its number is kept so the
+sections after it keep theirs.
 
 ### 6.7 Pay is a card page
 
@@ -1053,7 +1015,7 @@ highly designed cohesive version of satin. Remember some colour."**
 | The take-home | **the green Tile** (16%, edge 46%) inset in a paper card, the figure at 30px navy, its label in success ink — the money that is yours is green wherever it appears: this tile, the take-home's row (success ink), its share of the bar, the Holiday Pay Premium and the back pay (whose own words say "look for the green note") |
 | The payslip | the month's heading: "● Paid 20 November 2026" between the navy arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now; gold text ink read as brown at that size); "· P36" dropped from the shown face only — the grey chip below says it, and with it the title took two lines |
 | The tax years | one sunken track, the chosen year raised paper — never green |
-| The hours | each group one card of rows; a rate a 7px chip in its **kind's** tint — RDW raspberry for Rest Day Working, a worked Sunday and Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday today's orange and a bank holiday today's teal (grey read as a rest day — the owner, 9 Dec 2026); the hours and minutes the app's field (sunken, the 2px field edge, 16px ink — Admin's times, Trains' lookup); **gold = came from your calendar**: a figure the calendar gave is a gold tint with a deeper gold edge, saved or not (owner, 16 Dec 2026, the one gold that is not "now"; the ? panel and the guide say "filled fields turn gold"), and **one not yet saved takes a dashed edge on the same gold** (owner's call 1, 19 Dec 2026: viewing saves nothing, so a suggestion counted in the £ looked exactly like a figure kept; `.roster-unsaved`, one derivation, `paycalc-calendar-figures.js`; the dash survives High Contrast; paper prints the figure bare). **From your calendar**: a kind whose hours match the calendar and are saved a green tile, one that differs an orange tile, one shown and not saved a gold tile with the dashed edge, "Suggested, not saved" (call 1's fourth tile), one not yet filled a plain row (the owner, 9 Dec 2026) — and the save line counts the figures not saved and names the act that keeps them. **Its rows are one table** (polish pass 2, 19 Dec 2026, the owner's 15 Jan 2027 screenshot): each row a subgrid of the list, so the names, the hours and the day counts each start at one place. The box's width in em (its em grows with larger text) picks the shape, the same for every row: from 32em one line; below it the name has its line and the hours and day count go under it, where "Suggested, not saved" wraps to a line of its own when the two do not fit; under 22em (a 360px phone, or any phone at 1.5×) the day count always has its own line. Nothing is ever cut: the → keeps 1em of the row's own size, and "16h 30m entered" lets "entered" wrap. "Show days" wraps the same way: under 20em each day is two lines, the chip under the date. "Show days" under Fill is the page's one disclosure recipe, drawn **white** on the box's breath of navy, where the 7% tint would not show — a quiet act on a tinted surface takes white, as Operations' "Clear" on its orange list |
+| The hours | each group one card of rows; a rate a 7px chip in its **kind's** tint — RDW raspberry for Rest Day Working, a worked Sunday and Boxing Day; Overtime the shift change's indigo; Peer Training Other's green; a Saturday today's orange and a bank holiday today's teal (grey read as a rest day — the owner, 9 Dec 2026); the hours and minutes the app's field (sunken, the 2px field edge, 16px ink — Admin's times); **gold = came from your calendar**: a figure the calendar gave is a gold tint with a deeper gold edge, saved or not (owner, 16 Dec 2026, the one gold that is not "now"; the ? panel and the guide say "filled fields turn gold"), and **one not yet saved takes a dashed edge on the same gold** (owner's call 1, 19 Dec 2026: viewing saves nothing, so a suggestion counted in the £ looked exactly like a figure kept; `.roster-unsaved`, one derivation, `paycalc-calendar-figures.js`; the dash survives High Contrast; paper prints the figure bare). **From your calendar**: a kind whose hours match the calendar and are saved a green tile, one that differs an orange tile, one shown and not saved a gold tile with the dashed edge, "Suggested, not saved" (call 1's fourth tile), one not yet filled a plain row (the owner, 9 Dec 2026) — and the save line counts the figures not saved and names the act that keeps them. **Its rows are one table** (polish pass 2, 19 Dec 2026, the owner's 15 Jan 2027 screenshot): each row a subgrid of the list, so the names, the hours and the day counts each start at one place. The box's width in em (its em grows with larger text) picks the shape, the same for every row: from 32em one line; below it the name has its line and the hours and day count go under it, where "Suggested, not saved" wraps to a line of its own when the two do not fit; under 22em (a 360px phone, or any phone at 1.5×) the day count always has its own line. Nothing is ever cut: the → keeps 1em of the row's own size, and "16h 30m entered" lets "entered" wrap. "Show days" wraps the same way: under 20em each day is two lines, the chip under the date. "Show days" under Fill is the page's one disclosure recipe, drawn **white** on the box's breath of navy, where the 7% tint would not show — a quiet act on a tinted surface takes white, as Operations' "Clear" on its orange list |
 | What your calendar says | the note's breath of navy, its kinds rows under hairlines, the ✓ green |
 | The breakdown | rows under hairlines; a deduction a minus in plain ink (red is failed or destroys); the share of pay one bar, a colour for each part — tax navy, NI sky blue, pension teal (never gold: gold is now), student loan purple — the take-home green (owner, 10 Dec 2026, option C of three prototypes) |
 | Notes, choices, acts | every note a tile in its meaning, no side rule (gold-ruled ones a breath of navy); the chosen source a breath of navy; Copy and Restore quiet acts, Download the navy one; Clear all entries in the error's ink |
@@ -1061,7 +1023,7 @@ highly designed cohesive version of satin. Remember some colour."**
 | **Every state, reviewed** (9 Dec 2026, 23 states photographed, `zz-paystates`) | the calendar card's days are chips in their kind's tint, as the rates (they were solid orange and blue — Early's and Late's); the ● is a span of gold ink in the title and in the picker's list (a `::first-letter` turned the P of "Paid" gold on every other payslip); paged away, the 📍 back to today's payslip is a quiet circle on the quiet line, not alone under the arrow; Clear armed is the error-tint "Delete?" pill; the payslip check's verdict is a tile in its meaning (green matches, orange differs), not a paragraph of bold amber; every disclosure the same full-width quiet act; an open section drops its datum, as Admin's; the save line quiet when nothing is saved, green only when saved; Add a quiet circle, and set to deduct the error's tint (owner, 16 Dec 2026: it decides whether money is added or taken off); Peer Training's circles 8px apart. |
 | **The sizes** (owner, 9 Dec 2026: "Prototype E on pay again with the changes") | the card pages' head and sections (§6.2); a rate's name and the hours worked 14px / 600, under the sections' 14px / 700 ("Rostered Saturday" took two lines at 15); "From your calendar" and the other box titles 13px; "This tax year so far" a section's 14px. The payslip's two acts on the save line ("Clear all entries", the calendar link) are 30px boxes reaching 50 through today's own invisible reach — each a 44px box had left two 45px bands of white around the payslip's facts; the line under the payslip is 36px only while it holds the pin back to today's. The page is now shorter than today's |
 | The payslip's dates | short months — "● Paid 18 Dec 2026", "Hours worked 15 Nov – 12 Dec 2026" — as every heading between arrows ("7–13 Feb"); each on one line at 352px, where in full they took two (owner, 9 Dec 2026); the list keeps them whole |
-| **Cohesion with the other card pages** (9 Dec 2026, owner: "a deep comparison to the rest of the satin pages") | measured: every text, box and control style on Pay against Admin, Settings, Trains, New CEA Link and the Calendar, and each SHARED role brought to the one the others wear — the hours' boxes the app's field; every quiet act §6.1's (the 7% navy tint, 14px / 600, as the pop-ups' "Not now", the sign-in's and Trains'; New CEA Link's "back" was 15 and came to 14 too); the navy act 600, as Admin's Save and Settings'; the tax years' choices 44px, as Trains' and New CEA Link's; a group's label Settings' 13px / 600; column heads untracked, as Admin's; every datum pill 7px either side; nothing under 11px and no weight but 400, 600, 700 (the share's percentages rendered at 900). What stays Pay's own is what only Pay has: the take-home, the breakdown, the share bar, the stepper. |
+| **Cohesion with the other card pages** (9 Dec 2026, owner: "a deep comparison to the rest of the satin pages") | measured: every text, box and control style on Pay against Admin, Settings, New CEA Link and the Calendar, and each SHARED role brought to the one the others wear — the hours' boxes the app's field; every quiet act §6.1's (the 7% navy tint, 14px / 600, as the pop-ups' "Not now" and the sign-in's; New CEA Link's "back" was 15 and came to 14 too); the navy act 600, as Admin's Save and Settings'; the tax years' choices 44px, as New CEA Link's; a group's label Settings' 13px / 600; column heads untracked, as Admin's; every datum pill 7px either side; nothing under 11px and no weight but 400, 600, 700 (the share's percentages rendered at 900). What stays Pay's own is what only Pay has: the take-home, the breakdown, the share bar, the stepper. |
 
 **At 1.5× and 2× text, and under High Contrast** (Release 10 of the Pay plan, 19 Dec 2026; `e2e/paycalc-larger.spec.js`,
 `e2e/forced-colors.spec.js` → "Pay's states keep their edges"): an emoji in a fixed box grows the box with it (`max(28px,
@@ -1108,7 +1070,7 @@ month quieter — as ghosts (3.5% navy in a 9% edge), and over its middle a 300p
 sunken grey and "Try again" is the full-width navy act. The ghost is `aria-hidden` and holds no day, so nothing can be
 read or pressed through it (`calendar-renderer.js` → `buildGhostMonth`). Today's design draws none of it.
 
-**Every card page waits behind its sheet, never today's design** (10 Dec 2026: the check found Admin, Pay, Trains,
+**Every card page waits behind its sheet, never today's design** (10 Dec 2026: the check found Admin, Pay,
 Settings, Operations, New CEA Link, the Link Designer and the Links Selector showing today's page for 1–2.7s on a slow
 phone before Satin dressed it). Each loads `satin-early.js` with `data-satin-wait` on its script tag, so `<html>` carries
 `satin-early satin-wait` before the first paint; until Satin's first class reaches `<body>`, the page is hidden behind
@@ -1136,8 +1098,8 @@ found three ways a Satin page jumped under the reader's thumb. Each now has a ru
 - **A dress lands in the same frame as what it dresses, once the page is shown.** After the page has loaded, `watch()`
   (satin-common.js) re-dresses inside the MutationObserver callback, before the paint: a frame later, the reader sees
   today's row for one frame and then it moves. While the page is still loading it dresses once a frame instead —
-  behind the splash or the loading sheet nobody sees that frame, and dressing after every small step cost Trains and Pay
-  about 0.15s each.
+  behind the splash or the loading sheet nobody sees that frame, and dressing after every small step cost Pay
+  about 0.15s.
 - **The Calendar's splash waited for its dress** until 2.11, when the page began to draw itself in Satin: its month, the
   stored copy included, is drawn in Satin by the render code, so the splash lifts on it with nothing to wait for
   (`e2e/satin-pages.spec.js` → "the Calendar's instant copy is seen on a Satin phone").
@@ -1221,7 +1183,7 @@ under it is **paper, a hairline under it, and the soft navy shadow** — `--shad
 `0 6px 12px -8px` navy at 25%; `--shadow-stuck-up` for the Link Designer's save row at the foot; `--shadow-stuck-side` for a column stuck at the left while the rest swipes under it, Team's names on a phone) — never today's grey card shadow; a bar at the foot is the **navy frame's** (Pay's take-home, Admin's
 unsaved changes), white words on navy, its act white. A bar's look while it is stuck is a state like any other (§6), so
 each is photographed doing its job, Satin and today's side by side: `experiments/livery/states.spec.mjs` → "stuck"
-(Admin's week and its unsaved bar, Pay's take-home, Trains' grid heads, Team's names, New CEA Link's tabs, a guide's
+(Admin's week and its unsaved bar, Pay's take-home, Team's names, New CEA Link's tabs, a guide's
 chips, a long Tips sheet).
 
 | Bar | Where it holds | Satin's |
@@ -1229,7 +1191,6 @@ chips, a long Tips sheet).
 | Admin's week, the name in it | the top, while Change a Shift scrolls | paper, hairline and the navy shadow while stuck (`.is-stuck`) |
 | Admin's unsaved changes | the foot | the navy frame: the count, Discard the quiet act on navy, Save the white act |
 | Pay's take-home | the foot, while the figure is off screen | the navy frame: the figure white, its date muted |
-| Trains' grid heads | the top, while the table scrolls | paper, hairline and the navy shadow |
 | New CEA Link's tabs | the top | paper, hairline and the navy shadow while stuck |
 | Team's names and day heads | the table's left and top | the sheet's paper, the gold ring on today's column |
 
@@ -1271,7 +1232,7 @@ Operations print, end `shared-cards.css` (Satin's block, since 2.10; their sourc
 and `print-notice.css`); the Calendar's paper (the month and Team week, the Links Selector's month with them) is the end of
 `index-loading.css` since 2.11; every other page's paper is the end of its own sheet (the Pay Calculator's
 `paycalc-fields.css` since v29.34, the guides' `guide-shell.css` since v29.24, the Links Selector's `links-selector.css`
-since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` since v29.21).
+since v29.19, New CEA Link's `newlink.css` since v29.20).
 
 | On paper | Is |
 |---|---|
@@ -1283,14 +1244,14 @@ since v29.19, New CEA Link's `newlink.css` since v29.20, Trains' `trains.css` si
 | The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
 | Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
 | The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; under the earnings, one quiet "Left empty: …" line naming the Hours rows the payslip offered that hold nothing (print only — the ledger omits a £0 line, and the sheet kept beside the payslip must say what was left out); settings a record; the hours one row each, never split across sheets. Its fullest case printed four sheets and is two; `e2e/paycalc-print.spec.js` reads the A4 PDF back (inside the printable area, every £, no screen control) |
-| Trains · New CEA Link | sections under a hairline; Trains prints the changes on screen and no unasked Find box; a heading never ends a sheet |
+| New CEA Link | sections under a hairline; a heading never ends a sheet |
 | The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
 | The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule, its totals figures in their ink. The masthead names the view ("Every proposal side by side", the year) and the context line the rest |
 | Admin · Settings · Operations | they are worked, not read, so they print a NOTE, not the page: under the masthead (the page's name), one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts instead. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`); Admin's offers the Calendar. The browser's own Print menu still prints the note — it cannot be refused |
 | Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
 
-Held by `e2e/print.spec.js` → "satin paper" (six tests, each mutation-checked): the masthead and the header it replaces,
-a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, Trains' controls, the
+Held by `e2e/print.spec.js` → "satin paper" (five tests, each mutation-checked): the masthead and the header it replaces,
+a six-week month on one sheet, Team week one landscape sheet, the ledger's order and two sheets, the
 Staff Guide's two sheets; since v28.93 also the Selector's masthead words and each
 note on one sheet, under the masthead, with Ctrl+P answered by the note's words.
 
@@ -1352,8 +1313,7 @@ picker or a "Where it stops" that stands 44px tall centres its words in a box no
 padding (§7.1: the reach is the `::before`).
 
 **A gap over 30px inside a section is a defect until it is explained.** The survey that found Pay's 45px bands also
-cleared Settings' (39px, the password note's own padding) and Trains' (34px, the end of a section): both are the rhythm
-above, as today's.
+cleared Settings' (39px, the password note's own padding): it is the rhythm above, as today's.
 ---
 
 ## 8. Larger text and small screens
@@ -1426,9 +1386,8 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
     nothing the month is read by stands behind the dock. Under 720px a SIX-week month's days are flatter still
     (9 : 4), its times at the body's size, set close.
 - **An empty column is a layout fault, not a margin** (v28.76; owner's photos, 10 Dec 2026). Three pages left half a
-  card blank on a computer, each fixed by putting what was stacked beside, not by widening anything:
-  - **Trains — Find a train**: until a question is asked its answer column is empty, so the busiest stations stand in
-    it; the answer takes it back once there is one (514 → 232px of card at 1920).
+  card blank on a computer (the third was the retired Trains page), each fixed by putting what was stacked beside, not
+  by widening anything:
   - **New CEA Link — the 26 weeks' key** is a row across the card from 1024px, not a list a line each.
   - **Settings — two equal columns**, Your data under Your account (settings-app.js → `yourDataUnderAccount`; today's
     design keeps its order). The narrow side column was chosen so the short device sections would not read as
@@ -1584,7 +1543,7 @@ it fails nothing, so read its output after any change to a surface's colour.
 Specs that compare today's and Satin's: `satinpage` (the month), `calstates` (the Calendar's other states),
 `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays` and `viewers` (the pop-ups and the document
 viewers), `admin` (rest, editing, sections), `adminstates` (sixteen pickers and states), `settingssatin`,
-`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `trainssatin` (Trains), `paysatin` (Pay) and `opssatin` (Operations: 21 states, each with its dead space).
+`selectorsatin` (the Links Selector), `newlinksatin` (New CEA Link), `paysatin` (Pay) and `opssatin` (Operations: 21 states, each with its dead space).
 The real app is held by `e2e/satin-calendar.spec.js` and `e2e/satin-pages.spec.js`,
 which run in CI in Chromium and in iPhone WebKit. Screenshots go to
 `out/` — **gitignored, because they show colleagues' names**.

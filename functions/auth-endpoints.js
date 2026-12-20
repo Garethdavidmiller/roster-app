@@ -35,7 +35,7 @@ const { REGION } = require('./region');
  * (AUTH_AND_SESSIONS.md 23). Every path putting an account on the surname default calls it FIRST and stops if
  * it throws (functions-core-2) — a late stamp lets the very phone it targets sign back in. A stamp for a
  * reset that then fails costs one typed sign-in. `remember` (the admin reset) reads the stamp being replaced,
- * so a REFUSED password write can restore it (`restoreResetAt`, sign-in audit E1), pinned to this stamp by
+ * so a REFUSED password write can restore it (`restoreResetAt`), pinned to this stamp by
  * the write's time.
  * @param {string} member
  * @param {{ remember?: boolean }} [opts]
@@ -176,7 +176,7 @@ const setupRosterAuth = onRequest(
             seenEmails.set(email, name);
             // Derivation succeeded — this is an active member; never orphan-disable it.
             activeEmails.add(email);
-            // A NEW ACCOUNT IS STAMPED FIRST too (sign-in audit E3), as a take-back and a re-enable are: one
+            // A NEW ACCOUNT IS STAMPED FIRST too, as a take-back and a re-enable are: one
             // deleted in the console and made again would inherit an old passwordSetAt — shown "Own", no
             // forced change, an old device's silent sign-in let back in. Only an account the list does NOT hold is
             // stamped (a stamp on an existing one would sign its member out); no answer, or no stamp, and
@@ -291,7 +291,7 @@ const setupRosterAuth = onRequest(
                     failed.push(`${name} (claim-failed: ${fieldsOf(claimErr).message})`);
                     console.error(`[setupRosterAuth] Failed to set claim for ${name}: ${fieldsOf(claimErr).message}`);
                 }
-                // A TIER TAKEN AWAY STOPS AT ONCE (sign-in audit D3): its sessions are revoked, so the old
+                // A TIER TAKEN AWAY STOPS AT ONCE: its sessions are revoked, so the old
                 // tier's cached token is refused by every checkRevoked endpoint now, not when it renews.
                 if (lost.length) try {
                     await getAuth().revokeRefreshTokens(uid);
@@ -350,7 +350,7 @@ const setupRosterAuth = onRequest(
                         console.error(`[setupRosterAuth] Failed to disable ${label}: ${fieldsOf(err).message}`);
                     }
                 }
-                // And the leavers ALREADY disabled (sign-in audit D2): a phone with a token still valid
+                // And the leavers ALREADY disabled: a phone with a token still valid
                 // after the sweep can save its push record again. Every confirmed run releases them —
                 // idempotent, never listed as newly disabled (account-lifecycle.js).
                 if (confirmOrphanRemoval) for (const uid of disabledLeaverUids(users, activeEmails)) {
@@ -444,7 +444,7 @@ const resetMemberPassword = onRequest(
                 res.status(503).json({ error: 'Could not record the reset, so nothing was changed — try again' });
                 return;
             }
-            // A PASSWORD WRITE THAT THROWS (sign-in audit E1) was either REFUSED — nothing changed, so the
+            // A PASSWORD WRITE THAT THROWS was either REFUSED — nothing changed, so the
             // stamp goes back — or its outcome is UNKNOWN, and the stamp stays: account-lifecycle.js.
             try {
                 await getAuth().updateUser(user.uid, takeBack
@@ -503,7 +503,7 @@ const resetMemberPassword = onRequest(
                 console.error('[resetMemberPassword] notify failed (password WAS reset) for', member,
                               fieldsOf(pushErr).code, pushErr);
             }
-            // A LOST OR STOLEN PHONE (sign-in audit D1). The notice above would land on THAT
+            // A LOST OR STOLEN PHONE. The notice above would land on THAT
             // phone's lock screen, and its push record would go on receiving every notice addressed to
             // this member. So no notice, and every record the account owns is deleted, taken-back or not;
             // the member's own devices save theirs again at their next signed-in Calendar load. A FOURTH

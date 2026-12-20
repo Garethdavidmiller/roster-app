@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * calendar-doc-access.js — MAY THIS CALENDAR READ THE DOCUMENTS? (owner decision, 7 Sep 2026)
+ * calendar-doc-access.js — MAY THIS CALENDAR READ THE DOCUMENTS? (owner decision)
  *
  * The Daily Huddle, the Weekly Retail Circular and the Marylebone Newsletter are not to be visible to anyone
  * without a password. `firestore.rules` enforces that on the server; this module makes the CLIENT honour it,

@@ -6,10 +6,10 @@
  *
  * A day of annual leave counts against the year of its own date: the default, needing no record.
  *
- * The exception (owner, 3 Nov 2026): some staff may take a few of one year's days in the following January.
+ * The exception (owner decision): some staff may take a few of one year's days in the following January.
  * Such a day is still annual leave on, say, 4 January 2027 — calendar, roster and pay calculator all see an
  * ordinary day off — but it spends 2026's allowance. The override for that day carries `leaveYear: 2026`, and
- * nothing else changes. It belongs to EVERY January, not one year (owner, 15 Nov 2026, added January 2026);
+ * nothing else changes. It belongs to EVERY January, not one year (owner decision);
  * why nothing earlier is offered is beside `LEAVE_YEAR_FROM`.
  *
  * The pattern is DEFAULT BY RULE, EXCEPTION BY RECORD — the same shape as `replacedType` (override-utils.js).
@@ -17,7 +17,7 @@
  * 35 days all year, and it cannot say which days were carried. AL_WORKBOOK.md §9 records how the two
  * bookkeepings agree (next year's remaining) and differ (last year's, by exactly the carried days).
  *
- * ── WHAT THE OWNER DECIDED (3 Nov 2026) ─────────────────────────────────────────────────────────
+ * ── WHAT THE OWNER DECIDED ─────────────────────────────────────────────────────────
  *   1. A member may move their OWN January days; a manager or the admin anyone's — the override write
  *      isolation unchanged, so the rules need no clause about WHO.
  *   2. Any January leave day can be moved, and it stays correctable after January. No lock on 31 January.
@@ -41,13 +41,13 @@
  */
 
 /**
- * Whether the app OFFERS the choice. ON (owner, 3 Nov 2026), once the rules accepting `leaveYear` were live.
+ * Whether the app OFFERS the choice. ON (owner decision), once the rules accepting `leaveYear` were live.
  *  @type {boolean} — declared, so flipping it is a one-word change the checker does not query.
  */
 export const LEAVE_YEAR_CHOICE = true;
 
 /**
- * The first January the choice is offered for (owner, 15 Nov 2026: January 2026 can come out of 2025's
+ * The first January the choice is offered for (owner decision: January 2026 can come out of 2025's
  * allowance). A lower year would offer nothing more: the panel lists only this year's January and next year's
  * (`offeredJanuaries`), so every January leaves it at the end of its own year. Counting never reads this: a
  * stored `leaveYear` on any January is honoured (`carriedFrom`).

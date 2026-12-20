@@ -4,8 +4,8 @@
  * page. A success can carry a receipt (one line per changed day, in a fold); an error scrolls into view;
  * clearing the line also takes the week card's over-allowance question down (`onHide`).
  *
- * Moved verbatim out of admin-app.js on 4 December 2026, its handles handed in, as the save flow and the
- * allowance banner were. What each line says is the caller's; when a line fades is decided here:
+ * Out of admin-app.js, its handles handed in, as the save flow and the allowance banner are. What each line says is
+ * the caller's; when a line fades is decided here:
  *   - a success with NO receipt fades after 7 seconds; a receipt never times out, because its fold is a control
  *     and a timer would drop focus on <body> mid-check;
  *   - the toast fades after 4 seconds;

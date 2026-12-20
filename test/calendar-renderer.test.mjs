@@ -194,7 +194,7 @@ beforeEach(() => {
     _resetKnowledge();
     knowTestMonth();
     _overrideCache.clear();
-    // Reset here, with every other knob (test audit, 7 Nov 2026): four tests put the member back on
+    // Reset here, with every other knob: four tests put the member back on
     // their LAST line, so one failed assertion left a permanent-shift member in place for every test
     // after it and turned one real failure into a run of unrelated ones.
     _member = FAKE_MEMBER;
@@ -227,21 +227,20 @@ function getDayCell(container, dayNum) {
 // ── createCalendarHeader ──────────────────────────────────────────────────────
 
 describe('createCalendarHeader', () => {
-    test('single week → singular label', () => {
-        const html = createCalendarHeader(3, 3, 'CEA Week', 0, 2026);
-        assert.ok(html.includes('CEA Week 3'));
-        assert.ok(!html.includes('CEA Weeks'));
-    });
-
-    test('multiple weeks → plural label with range', () => {
-        const html = createCalendarHeader(3, 5, 'CEA Week', 0, 2026);
-        assert.ok(html.includes('CEA Weeks 3–5')); // en-dash range (v18.19)
-    });
-
-    test('empty weekPrefix → no week-info-text span', () => {
-        const html = createCalendarHeader(3, 3, '', 0, 2026);
-        assert.ok(!html.includes('week-info-text'));
-    });
+    // [first week, last week, prefix, what the header must hold, what it must not, label] — ranges take an en-dash.
+    for (const [first, last, prefix, has, hasNot, label] of /** @type {Array<[number, number, string, string[], string[], string]>} */ ([
+        [3, 3, 'CEA Week', ['CEA Week 3'], ['CEA Weeks'], 'single week → singular label'],
+        [3, 5, 'CEA Week', ['CEA Weeks 3–5'], [], 'multiple weeks → plural label with range'],
+        [3, 3, '', [], ['week-info-text'], 'empty weekPrefix → no week-info-text span'],
+        [3, 3, 'CEA Week', ['Jump to month', 'January 2026'], [], 'aria-label on month-year div includes Jump to month and month/year'],
+        [1, 3, 'BL Week', ['BL Weeks 1–3'], [], 'BL Week prefix pluralises correctly → BL Weeks'],
+    ])) {
+        test(label, () => {
+            const html = createCalendarHeader(first, last, prefix, 0, 2026);
+            for (const s of has) assert.ok(html.includes(s), `holds ${s}`);
+            for (const s of hasNot) assert.ok(!html.includes(s), `does not hold ${s}`);
+        });
+    }
 
     // THE DOT IS NEVER LEFT HANGING (the Calendar audit's B2, 16 Dec 2026): it parts the name from the weeks, so with no
     // weeks — a fixed line, a month a roster change runs through — there is nothing for it to part, and "A. Name ·" was
@@ -262,18 +261,7 @@ describe('createCalendarHeader', () => {
         assert.match(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true), /<h2 class="visually-hidden">January 2026<\/h2>/);
     });
 
-    test('aria-label on month-year div includes Jump to month and month/year', () => {
-        const html = createCalendarHeader(3, 3, 'CEA Week', 0, 2026);
-        assert.ok(html.includes('Jump to month'));
-        assert.ok(html.includes('January 2026'));
-    });
-
-    test('BL Week prefix pluralises correctly → BL Weeks', () => {
-        const html = createCalendarHeader(1, 3, 'BL Week', 0, 2026);
-        assert.ok(html.includes('BL Weeks 1–3')); // en-dash range (v18.19)
-    });
-
-    // A MONTH THAT WRAPS THE CYCLE (17 Nov 2026). Starting in week 19 of a 20-week cycle it ends in
+    // A MONTH THAT WRAPS THE CYCLE. Starting in week 19 of a 20-week cycle it ends in
     // week 3, and "CEA Weeks 19–3" read as a range run backwards — in about a third of member-months
     // over the winter. It is the end of one cycle and the start of the next, so it says both.
     test('a range that wraps the cycle says both ends of it — never a range run backwards', () => {
@@ -291,7 +279,7 @@ describe('createCalendarHeader', () => {
     });
 });
 
-// ── buildCalendarContainer — the grid is WITHHELD until the month is known (v20.40) ───────────────
+// ── buildCalendarContainer — the grid is WITHHELD until the month is known ───────────────
 //
 // These are the tests the shipped bug would have failed. Everything else in this file asserts what a
 // day cell looks like; none of it could tell you whether the cells should have been drawn at all.
@@ -419,7 +407,7 @@ describe('buildCalendarContainer — withheld grid', () => {
         assert.deepEqual(retried, [2026, 0]);
     });
 
-    test('the withheld month speaks to whoever is reading — never "your" (17 Nov 2026)', () => {
+    test('the withheld month speaks to whoever is reading — never "your"', () => {
         // The panel stands over a colleague's calendar as often as the reader's own (and stood over the
         // retired staff PIN's), so "your annual leave" told a colleague's reader it was theirs. And
         // the failure ended "the rota underneath it may be out of date", which does not parse.
@@ -437,7 +425,7 @@ describe('buildCalendarContainer — withheld grid', () => {
         }
         assert.match(words(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0]),
             /without them it could show the wrong shifts/, 'the failure no longer says why the month is held back');
-        // …and what to do when Try again keeps failing, with nobody to ask (28 Nov 2026): a broken read is the admin's.
+        // …and what to do when Try again keeps failing, with nobody to ask: a broken read is the admin's.
         assert.match(words(buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-pending')[0]),
             /If it keeps happening, check the signal, or tell the admin\./, 'the failure no longer says what to do if it keeps failing');
     });
@@ -468,7 +456,7 @@ describe('buildCalendarContainer — withheld grid', () => {
     });
 
     // A CACHED month is "Saved copy — couldn't check for changes" only once a check has actually not
-    // happened. While the first read is still running it has not failed (v25.06): the note was drawn
+    // happened. While the first read is still running it has not failed: the note was drawn
     // over every returning member's cache paint, red, until the 800ms sync chip arrived to hide it.
     test('a cached month says "couldn\'t check" — but not while the first check is still running', () => {
         _resetKnowledge();
@@ -546,7 +534,7 @@ describe('a printed saved copy keeps its label, and the sync chip stays off the 
     });
 });
 
-// ── monthOnScreen — what a month shows, asked by the grid AND the legend (25 Nov 2026) ───────────
+// ── monthOnScreen — what a month shows, asked by the grid AND the legend ───────────
 //
 // The legend asked this in calendar-app.js in two hand-written copies of the grid's rule. One rule
 // now, so it is tested here once and through the grid that draws by it.
@@ -657,44 +645,40 @@ describe('buildCalendarContainer — transition-month week label', () => {
 describe('createDayCell', () => {
     const JAN_1 = new Date(2026, 0, 1);
 
-    test('RD shift → rest badge, no shift-time div', () => {
-        const html = createDayCell(JAN_1, 'RD', undefined, false);
-        assert.ok(html.includes('badge-rest'));
-        assert.ok(!html.includes('shift-time'));
-    });
+    // [shift, permanentShift, isWorked, rdwTime, what the cell must draw, what it must not, label]. Each permanent-shift
+    // row is over a time of the OTHER kind: over an early time 'early' (or a late time 'late') is what the time's own
+    // badge says anyway, so dropping either word from the permanent-shift branch left both rows green.
+    for (const [shift, permanentShift, worked, rdwTime, has, hasNot, label] of /** @type {Array<[string, string|undefined, boolean, string|undefined, string[], string[], string]>} */ ([
+        ['RD', undefined, false, undefined, ['badge-rest'], ['shift-time'], 'RD shift → rest badge, no shift-time div'],
+        ['AL', undefined, false, undefined, ['badge-al'], [], 'AL shift → AL badge'],
+        ['SICK', undefined, false, undefined, ['badge-sick'], [], 'SICK shift → absence badge'],
+        ['RDW', undefined, true, '09:00-17:00', ['badge-rdw', '09:00-'], [], 'RDW → RDW badge and rdwTime in output'],
+        ['14:00-22:00', 'early', true, undefined, ['badge-early'], ['badge-late'], 'worked shift with permanentShift=early → early badge overrides getShiftBadge (a late time)'],
+        ['06:00-14:00', 'late', true, undefined, ['badge-late'], ['badge-early'], 'worked shift with permanentShift=late → late badge overrides getShiftBadge (an early time)'],
+        ['06:00-14:00', undefined, true, undefined, ['shift-time', '06:00-'], [], 'worked shift with no permanentShift → shift-time div present'],
+        // A rostered-day training: shift is the training value, the hours slot shows the BASE shift time passed via the
+        // rdwTime side-channel (same mechanism as RDW).
+        ['TRG', undefined, true, '06:00-14:00', ['badge-other', '>Train<', '06:00-'], [], 'training → 🏷️ badge with the flavour word, side-channel time in the hours slot'],
+        ['TRG RDW', undefined, true, 'RDW', ['badge-other', '<div class="shift-time">RDW</div>'], [], 'training rest-day → hours slot reads RDW'],
+        ['IND', 'early', true, '09:00-16:00', ['badge-other', '>Ind<'], ['badge-early'], 'training always gets its own badge even when permanentShift is set (no early/late misfire)'],
+        // Fixed-roster members (permanentShift) normally show no time line — but for training the hours slot is the only
+        // cell-level carrier of the times/RDW detail; RDW's time likewise, for consistency.
+        ['TRG RDW', 'early', true, 'RDW', ['<div class="shift-time">RDW</div>'], [], 'training hours slot shows for permanentShift members too (RDW/training exempt from the gate)'],
+        ['RDW', 'early', true, '09:00-17:00', ['09:00-'], [], 'RDW time also shows for permanentShift members'],
+        // Spare-week training: no base time to show → side-channel empty → badge only.
+        ['TRG', undefined, true, '', [], ['shift-time'], 'training never leaks its raw value into the hours slot'],
+        ['RDW', 'early', true, '09:00-17:00', ['badge-rdw'], ['badge-early'], 'RDW always gets its own badge even when permanentShift is set'],
+        ['RD', undefined, false, undefined, ['<div class="day-number">1</div>'], [], 'day number is rendered inside day-number div'],
+    ])) {
+        test(label, () => {
+            const html = rdwTime === undefined ? createDayCell(JAN_1, shift, permanentShift, worked)
+                : createDayCell(JAN_1, shift, permanentShift, worked, rdwTime);
+            for (const s of has) assert.ok(html.includes(s), `draws ${s}`);
+            for (const s of hasNot) assert.ok(!html.includes(s), `does not draw ${s}`);
+        });
+    }
 
-    test('AL shift → AL badge', () => {
-        const html = createDayCell(JAN_1, 'AL', undefined, false);
-        assert.ok(html.includes('badge-al'));
-    });
-
-    test('SICK shift → absence badge', () => {
-        const html = createDayCell(JAN_1, 'SICK', undefined, false);
-        assert.ok(html.includes('badge-sick'));
-    });
-
-    test('RDW → RDW badge and rdwTime in output', () => {
-        const html = createDayCell(JAN_1, 'RDW', undefined, true, '09:00-17:00');
-        assert.ok(html.includes('badge-rdw'));
-        assert.ok(html.includes('09:00-'));
-    });
-
-    // Each over a time of the OTHER kind (test audit, 7 Nov 2026). Over an early time 'early', and
-    // over a late time 'late', is what the time's own badge says anyway — so dropping either word
-    // from the permanent-shift branch left both tests green, across six Calendar suites.
-    test('worked shift with permanentShift=early → early badge overrides getShiftBadge', () => {
-        const html = createDayCell(JAN_1, '14:00-22:00', 'early', true);
-        assert.ok(html.includes('badge-early'), 'a late time, drawn as the member\'s permanent Early');
-        assert.ok(!html.includes('badge-late'));
-    });
-
-    test('worked shift with permanentShift=late → late badge overrides getShiftBadge', () => {
-        const html = createDayCell(JAN_1, '06:00-14:00', 'late', true);
-        assert.ok(html.includes('badge-late'), 'an early time, drawn as the member\'s permanent Late');
-        assert.ok(!html.includes('badge-early'));
-    });
-
-    test('a permanent-shift member\'s cell tells the day panel the kind it forces (17 Nov 2026)', () => {
+    test('a permanent-shift member\'s cell tells the day panel the kind it forces', () => {
         // The cell's badge wears the member's kind whatever the time (above); the day panel built its
         // glyph and its change pair from the time alone, so a 🌙 Late cell opened a ☀️ panel. The panel
         // can only agree if the cell says so.
@@ -706,60 +690,6 @@ describe('createDayCell', () => {
         _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main' };
         assert.equal(getDayCell(buildCalendarContainer(0, 2026), 6)?.dataset.detailPermanentShift, undefined,
             'a member without one must not hand the panel a kind');
-    });
-
-    test('worked shift with no permanentShift → shift-time div present', () => {
-        const html = createDayCell(JAN_1, '06:00-14:00', undefined, true);
-        assert.ok(html.includes('shift-time'));
-        assert.ok(html.includes('06:00-'));
-    });
-
-    test('training → 🏷️ badge with the flavour word, side-channel time in the hours slot', () => {
-        // A rostered-day training: shift is the training value, the hours slot shows the
-        // BASE shift time passed via the rdwTime side-channel (same mechanism as RDW).
-        const html = createDayCell(JAN_1, 'TRG', undefined, true, '06:00-14:00');
-        assert.ok(html.includes('badge-other'), 'training badge');
-        assert.ok(html.includes('>Train<'), 'short flavour word');
-        assert.ok(html.includes('06:00-'), 'base time in the hours slot');
-    });
-
-    test('training rest-day → hours slot reads RDW', () => {
-        const html = createDayCell(JAN_1, 'TRG RDW', undefined, true, 'RDW');
-        assert.ok(html.includes('badge-other'));
-        assert.ok(html.includes('<div class="shift-time">RDW</div>'), 'RDW in the hours slot');
-    });
-
-    test('training always gets its own badge even when permanentShift is set (no early/late misfire)', () => {
-        const html = createDayCell(JAN_1, 'IND', 'early', true, '09:00-16:00');
-        assert.ok(html.includes('badge-other'), 'training badge wins');
-        assert.ok(html.includes('>Ind<'), 'Induction short word');
-        assert.ok(!html.includes('badge-early'), 'permanentShift badge must not override training');
-    });
-
-    test('training hours slot shows for permanentShift members too (RDW/training exempt from the gate)', () => {
-        // Fixed-roster members (permanentShift) normally show no time line — but for training
-        // the hours slot is the only cell-level carrier of the times/RDW detail.
-        const html = createDayCell(JAN_1, 'TRG RDW', 'early', true, 'RDW');
-        assert.ok(html.includes('<div class="shift-time">RDW</div>'), 'hours slot visible despite permanentShift');
-        const html2 = createDayCell(JAN_1, 'RDW', 'early', true, '09:00-17:00');
-        assert.ok(html2.includes('09:00-'), 'RDW time also visible despite permanentShift (consistency fix)');
-    });
-
-    test('training never leaks its raw value into the hours slot', () => {
-        // Spare-week training: no base time to show → side-channel empty → badge only.
-        const html = createDayCell(JAN_1, 'TRG', undefined, true, '');
-        assert.ok(!html.includes('shift-time'), 'no hours line when the side-channel is blank');
-    });
-
-    test('RDW always gets its own badge even when permanentShift is set', () => {
-        const html = createDayCell(JAN_1, 'RDW', 'early', true, '09:00-17:00');
-        assert.ok(html.includes('badge-rdw'), 'should use RDW badge');
-        assert.ok(!html.includes('badge-early'), 'permanentShift early badge should not override RDW');
-    });
-
-    test('day number is rendered inside day-number div', () => {
-        const html = createDayCell(JAN_1, 'RD', undefined, false);
-        assert.ok(html.includes('<div class="day-number">1</div>'));
     });
 });
 
@@ -956,7 +886,7 @@ describe('buildCalendarContainer — shift classes', () => {
     });
 });
 
-// ── WHAT THE RESTATED MOCK COULD NOT SEE (v23.63) ───────────────────────────────────────────────
+// ── WHAT THE RESTATED MOCK COULD NOT SEE ───────────────────────────────────────────────
 //
 // `override-utils.js` and `roster-data.js` were mocked as hand-written copies until the modules
 // themselves were imported above. A copy answers correctly for as long as somebody keeps copying,
@@ -1020,7 +950,7 @@ describe('buildCalendarContainer — the real resolver, against values the copy 
 
 // ── buildCalendarContainer — special day markers ──────────────────────────────
 
-// ── WHAT THE ROSTER SAID BEFORE THE CHANGE (v22.64) ─────────────────────────────────────────────
+// ── WHAT THE ROSTER SAID BEFORE THE CHANGE ─────────────────────────────────────────────
 //
 // Reported from a phone: the day panel said "Early shift 07:00-16:00" and nothing said the week
 // underneath was a SPARE week. Those are different weeks of somebody's life — a spare week is one
@@ -1179,7 +1109,7 @@ describe('buildCalendarContainer — the base-roster line', () => {
     });
 
     test('every day carries WHOSE day it is — the member the grid was drawn for — for the panel to name', () => {
-        // The day panel names the member under the date (18 Nov 2026): the Calendar shows a
+        // The day panel names the member under the date: the Calendar shows a
         // colleague's days as readily as the reader's own, and on a phone the glass hides the picker.
         _member = { name: 'A. Person', currentWeek: 1, rosterType: 'main' };
         const cells = buildCalendarContainer(0, 2026)._children[1]._children.filter(c => c.dataset?.detailDay);
@@ -1311,7 +1241,7 @@ describe('buildCalendarContainer — grid structure', () => {
     });
 });
 
-// ── rovingCellFor — which cell a drawn grid gives keyboard focus to (26 Nov 2026) ───────────────
+// ── rovingCellFor — which cell a drawn grid gives keyboard focus to ───────────────
 // The day is the one calendar-redraw.js kept for a background repaint (its `focusDay`), matched by
 // the cell's `data-detail-day`. The ORDER that needs it is calendar-redraw.test.mjs's "which day a
 // redraw gives focus back to"; this is the lookup on a REAL grid, and its fall-back.
@@ -1353,7 +1283,7 @@ describe('rovingCellFor', () => {
     });
 });
 
-// ── Christmas leave (v25.37) — the renderer draws what christmas-leave.js decides ───────────────
+// ── Christmas leave — the renderer draws what christmas-leave.js decides ───────────────
 //
 // The rules are tested in christmas-leave.test.mjs. What only this file can see is the WIRING: that
 // the grid asks them at all, that the day panel's "changed from" pair names what the member was
@@ -1361,7 +1291,7 @@ describe('rovingCellFor', () => {
 // the year its day in lieu is added to. A real member, so "due at work" is the real pattern.
 describe('Christmas leave — due at work on 25/26 December shows as leave that is never counted', () => {
     const XMAS = new Date(2026, 11, 25), BOXING = new Date(2026, 11, 26);
-    // Due at work = a shift on the pattern; never a spare day there (owner, 19 Nov 2026).
+    // Due at work = a shift on the pattern; never a spare day there (owner decision).
     const due = (/** @type {any} */ m, /** @type {Date} */ d) => !['RD', 'OFF', 'SPARE'].includes(realRosterData.getPatternShift(m, d));
     const MEMBER = realRosterData.teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.startDate
         && due(m, XMAS) && due(m, BOXING));
@@ -1400,7 +1330,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailBoxingLieu, '2027');
     });
 
-    test('a Dispatcher whose Boxing Day is a bank holiday: the day is the NEXT year\'s, as anybody\'s is (owner, 29 Nov 2026)', () => {
+    test('a Dispatcher whose Boxing Day is a bank holiday: the day is the NEXT year\'s, as anybody\'s is (owner decision)', () => {
         const BOXING_2028 = new Date(2028, 11, 26);   // a Tuesday, and a bank holiday
         const disp = realRosterData.teamMembers.find(m => m.role === 'Dispatcher' && !m.hidden && !m.startDate && due(m, BOXING_2028));
         assert.ok(disp, 'needs a Dispatcher due at work on Boxing Day 2028');
@@ -1423,7 +1353,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailBy, undefined);
     });
 
-    test('a Spare saved on Boxing Day before Save refused one is not drawn — the day is what it would be without it (owner, 20 Nov 2026)', () => {
+    test('a Spare saved on Boxing Day before Save refused one is not drawn — the day is what it would be without it (owner decision)', () => {
         for (const [m, shows] of [[RESTER, (/** @type {any} */ c) => c.dataset.detailShiftValue !== 'SPARE'],
                                   [MEMBER, (/** @type {any} */ c) => c.dataset.detailShiftValue === 'AL' && c.dataset.detailChristmas === '26']]) {
             _overrideCache.set(`${m.name}|2026-12-26`, { type: 'spare_shift', value: 'SPARE', note: '', source: 'roster_import' });
@@ -1465,7 +1395,7 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
         assert.equal(cell.dataset.detailBaseShift, 'AL', 'the pair reads Annual Leave → the shift');
         assert.equal(cell.dataset.detailAsRostered, undefined, 'not "As rostered": a record changed the day');
         assert.ok(cell.dataset.detailBy, 'and the record says who made it');
-        // …and the panel names that left badge as the Christmas leave it is (18 Nov 2026). Called the
+        // …and the panel names that left badge as the Christmas leave it is. Called the
         // "base roster", it said the turn on the right was not this member's roster — it was.
         assert.equal(cell.dataset.detailFromChristmas, '1', 'the panel would caption Christmas leave as the base roster');
     });

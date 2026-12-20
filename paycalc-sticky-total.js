@@ -92,8 +92,8 @@ export function initPaycalcStickyTotal() {
   // header).
   if (stickyBar.dataset.obsInit) return;
   stickyBar.dataset.obsInit = '1';
-  // THE PAGE'S FOOT RESERVES THE BAR'S MEASURED HEIGHT (drawing audit B4, 16 Dec 2026). At larger text the bar's words
-  // wrap and it grows to 146–177px, and a fixed 70px reserve left the disclaimer under it. `body.sticky-active` and the
+  // THE PAGE'S FOOT RESERVES THE BAR'S MEASURED HEIGHT. At larger text the bar's words
+  // wrap and it grows to 146–177px, and a fixed 70px reserve would leave the disclaimer under it. `body.sticky-active` and the
   // scroll padding read `--pc-sticky-h` (paycalc-panels.css). A hidden bar measures 0 and keeps the last height, which
   // is the one it will show at; the CSS keeps its fixed floor until the first measure.
   if ('ResizeObserver' in window) {
@@ -211,8 +211,8 @@ export function initPaycalcStickyTotal() {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault(); // Space must not also scroll the page
       goToResult();
-      // Focus goes WITH the scroll (review, 21 Nov 2026): the bar hides once the £ is on screen, and a
-      // keyboard user was left focused on a control that had gone. The figure takes focus but stays
+      // Focus goes WITH the scroll: the bar hides once the £ is on screen, else a
+      // keyboard user is left focused on a control that has gone. The figure takes focus but stays
       // out of the Tab order (-1), and the scroll above is the only movement.
       const figure = document.getElementById('netDisplay');
       if (figure) { figure.tabIndex = -1; figure.focus({ preventScroll: true }); }

@@ -18,9 +18,9 @@ import { lsGet, lsSet, lsDel } from './ls.js';
 import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
 
 /**
- * How long one sign-in may take before the APP ends it (external review, 23 Nov 2026). Not
- * `AUTH_RESTORE_TIMEOUT_MS` (8 seconds, the bound on finding a SAVED identity): on patchy station Wi-Fi the
- * card said "Couldn’t complete sign-in" while Firebase signed the colleague in a moment later. 8 seconds is
+ * How long one sign-in may take before the APP ends it. Not `AUTH_RESTORE_TIMEOUT_MS` (8 seconds, the bound on
+ * finding a SAVED identity): on patchy station Wi-Fi that would say "Couldn’t complete sign-in" while Firebase
+ * signs the colleague in a moment later. 8 seconds is
  * only when the card says the attempt is taking longer than usual (login-overlay.js); the attempt runs to an
  * answer, or to this. Past it the card says so, and an answer that still arrives opens the page (`late`,
  * below; `awaitLateSignIn`).
@@ -181,8 +181,8 @@ export function releasePasswordMarker(name, signedIn) {
     if (!_markerKept.delete(name)) lsDel(PW_FORCE_PENDING_PREFIX + name);
 }
 
-// ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner, 21 Nov 2026) ─────────────────────────────────────────
-// Admin, Pay, New link, Trains and the Links Selector pass their own explanation (`about`) to initLoginOverlay; the pages below
+// ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner decision) ─────────────────────────────────────────
+// Admin, Pay, New link and the Links Selector pass their own explanation (`about`) to initLoginOverlay; the pages below
 // are read here by page label, so the card says the same thing at load AND when a session is lost mid-visit
 // (page-session.js passes no `about` for these pages). Each says what the page holds, that you sign in as
 // yourself to use it, and has the shared-screen footnote. `e2e/auth.spec.js` holds every page's card to it.

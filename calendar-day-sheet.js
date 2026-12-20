@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * calendar-day-sheet.js — the day panel's LIFT on a phone (owner, 29 Nov 2026): while the day panel is a
+ * calendar-day-sheet.js — the day panel's LIFT on a phone (owner decision): while the day panel is a
  * bottom sheet, the tapped day is kept in view above it.
  *
  * Owns: the lift (`liftDayAboveSheet`) and the decision it makes as a pure function (`liftFor`, for
@@ -66,7 +66,7 @@ export function liftDayAboveSheet(cell, overlay, panel) {
 }
 
 /**
- * THE DAY SHEET'S KIND, from the day that was tapped (the Satin check, 11 Dec 2026). The sheet's tint must match the cell
+ * THE DAY SHEET'S KIND, from the day that was tapped. The sheet's tint must match the cell
  * it opened from (calendar-al-lightbox.js: "the panel can never colour a shift differently from the cell that was
  * tapped"), so it reads the cell's own class — the class the app's `getShiftClass` gave it — and only when no cell is
  * given does it fall back to the sheet's words. Guessed from words alone, a Training day on a rest day ("Training —

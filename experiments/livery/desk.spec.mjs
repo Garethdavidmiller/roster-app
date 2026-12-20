@@ -25,7 +25,6 @@ const PAGES = [
     ['admin', '/admin.html'],
     ['settings', '/settings.html'],
     ['pay', '/paycalc.html'],
-    ['trains', '/trains.html'],
     ['newlink', '/newlink.html'],
     ['selector', '/links-selector.html?proposal=LC-26-T10&line=7'],
     ['operations', '/operations.html'],

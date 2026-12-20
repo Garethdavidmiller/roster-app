@@ -6,7 +6,7 @@
  * rather than captions for everybody who held neither grade on a day it can show (`payCalculatorPrices`,
  * pay-audience.js — the role at the time): its whole output is one confident £ figure, and a member told
  * "this may not apply" and handed one will use it (paycalc.md invariant 13). This module holds the WORDS of
- * that refusal, because they differ by who is reading (owner, 7 Nov 2026):
+ * that refusal, because they differ by who is reading (owner decision):
  *
  *   · A DISPATCHER is told their pay is not covered YET, and the real condition for adding it —
  *     confirmed Dispatcher rates — never a date. The app does not make undated promises in staff
@@ -64,7 +64,7 @@ export function unsupportedRoleCopy(role) {
             why: 'If someone in your team asks how their pay is worked out, this is where they can check it.',
         };
     }
-    // An "Other Staff" login (owner, 23 Nov 2026): no roster, and no grade the calculator has rates for. Its drawer
+    // An "Other Staff" login: no roster, and no grade the calculator has rates for. Its drawer
     // has no Pay pill, so this is the card somebody meets only by following an old link or typing the address.
     if (role === 'Other Staff') {
         return {
@@ -72,7 +72,7 @@ export function unsupportedRoleCopy(role) {
             what: WHAT_IT_DOES,
             why: 'It works out pay from a roster line and a grade’s rates, so it has nothing to work from for your sign-in.',
             // Admin refuses this login too, so "everything else" would be untrue: Admin's own card says the same line.
-            help: 'The Calendar, Trains and Settings work as normal.',
+            help: 'The Calendar and Settings work as normal.',
         };
     }
     return {

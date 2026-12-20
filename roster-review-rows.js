@@ -39,13 +39,13 @@ import { guardedRowHtml, CHRISTMAS_NOTE } from './roster-review-states.js';
 export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manualShiftDisplay }) {
     /** @type {string[]} */
     const cls = ['roster-change-row'];
-    // WHAT THE DAY HOLDS NOW, wearing its badge, dated so a Sunday time reads as RDW on every row (B5).
+    // WHAT THE DAY HOLDS NOW, wearing its badge, dated so a Sunday time reads as RDW on every row.
     const heldNow = (/** @type {typeof s} */ st) => manualShiftDisplay(st, date);
     // An UNREADABLE row's tag, and its "couldn't read" tint only while the tag says so: one rule with the
     // patch that follows every keystroke (`unreadableTag`), so a row redrawn after a refused Save keeps its answer.
     const tag = unreadableTag(s);
     const tagHtml = `<span class="roster-act ${tag.cls}">${tag.text}</span>`;
-    // THE SAVED RECORD AN ANSWER REPLACES IS SHOWN, whoever wrote it (O3, 16 Dec 2026): an earlier upload's
+    // THE SAVED RECORD AN ANSWER REPLACES IS SHOWN, whoever wrote it: an earlier upload's
     // entry is what the Calendar shows today, and Save deletes it — it is not only a hand-made one at stake.
     const savedLine = s.manualId && s.manualValue != null ? `<div class="roster-cb-opt">
                     <span class="roster-cb-lab">Saved</span>
@@ -57,7 +57,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
     if (s.state === 'DIFF') {
         const approved = s.chosen !== false;
         if (!approved) cls.push('is-skipped');
-        // FROM IS WHAT THE DAY HOLDS NOW (O3): an earlier upload's entry when there is one — the row then says
+        // FROM IS WHAT THE DAY HOLDS NOW: an earlier upload's entry when there is one — the row then says
         // so, as "Back to normal" does — else the base roster's day.
         const replacesUpload = !!s.manualId && s.manualValue != null;
         html = `
@@ -92,12 +92,12 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
             </div>
             <span class="roster-act act-clear">Back to normal</span>`;
     } else if (s.state === 'GUARDED') {
-        // Said / did / why, plus the rest-day swap question (v24.42) — roster-review-states.js.
+        // Said / did / why, plus the rest-day swap question — roster-review-states.js.
         cls.push('roster-change-guarded');
         html = guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc, heldDisplay: heldNow });
     } else if (s.state === 'UNREADABLE' && s.options) {
-        // The two reads disagreed and we know BOTH readings — offer them rather than a dead end (owner, Jul
-        // 2026: "there is no way to choose the correct option from the results screen"). Same control as a
+        // The two reads disagreed and we know BOTH readings — offer them rather than a dead end (owner
+        // decision: "there is no way to choose the correct option from the results screen"). Same control as a
         // CONFLICT row, with one difference that matters: there is no safe default here, so it starts on
         // NEITHER. `chosen` stays null until the admin picks, and null writes nothing.
         const picked = typeof s.chosen === 'number' ? s.chosen : -1;

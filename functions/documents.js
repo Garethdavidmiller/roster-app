@@ -2,9 +2,8 @@
  * functions/documents.js — the DOCUMENT-AND-NOTIFICATION domain of the Cloud Functions: ingestHuddle (Power
  * Automate; ./huddle-ingest.js), getDocumentUrl, rotateDocumentLinks (./doc-link-rotation.js), the three
  * onDocumentCreated triggers, the scheduled pay reminder (./pay-reminder.js), the admin's Error Log notification
- * (./error-log-notify.js), and their helpers (the Huddle prune is ./huddle-retention.js). The one-off timetable
- * reminder (sendTimetableReminder) went out on 12 December 2026 and was retired after the change, as the owner
- * decided on 7 November 2026; the deploy's `--force` deletes a function no longer exported.
+ * (./error-log-notify.js), and their helpers (the Huddle prune is ./huddle-retention.js). A function no longer
+ * exported (the retired sendTimetableReminder) is deleted by the deploy's `--force`.
  *
  * A FACTORY: `buildDocumentEndpoints(deps)` takes the shared infrastructure (secrets, VAPID public key,
  * STAFF_SITE_URL, readRawBody, size caps) as ARGUMENTS, so index.js stays the COMPOSITION ROOT
@@ -220,7 +219,7 @@ async function sendHuddlePushNotifications(huddleDate, vapidPrivate) {
         return;
     }
     setupWebPush(vapidPrivate, VAPID_PUBLIC_KEY);
-    // Every body is ONE pattern (owner, 26 Nov 2026): a plain sentence of fact, then a "Tap to …" action.
+    // Every body is ONE pattern (owner decision): a plain sentence of fact, then a "Tap to …" action.
     const accepted = await fanOutPush(buildPushPayload({
         feature: 'huddle',
         body:    'The plan for the day ahead. Tap to read it.',
@@ -303,7 +302,7 @@ const sendErrorLogNotification = onSchedule(
 );
 
     /**
-     * POST /getDocumentUrl — a SHORT-LIVED URL for the latest document of one kind (owner, 19 Sep 2026; the
+     * POST /getDocumentUrl — a SHORT-LIVED URL for the latest document of one kind (owner decision; the
      * options costed in `AUTH_AND_SESSIONS.md` → "The document files (E6)").
      * FIVE PROPERTIES, EACH LOAD-BEARING:
      * 1. THE CALLER NAMES A KIND, NEVER A PATH (`resolveKind`, a frozen allowlist) — a signer that signs what
@@ -404,8 +403,8 @@ const sendErrorLogNotification = onSchedule(
     );
 
     /**
-     * POST /rotateDocumentLinks — a NEW key for every stored document file's permanent link (owner, 12 Nov
-     * 2026 — ARCHITECTURE.md EXC-007). Admin only; the work is ./doc-link-rotation.js, this is the door and
+     * POST /rotateDocumentLinks — a NEW key for every stored document file's permanent link (owner decision —
+     * ARCHITECTURE.md EXC-007). Admin only; the work is ./doc-link-rotation.js, this is the door and
      * the log line. A PREVIEW unless the body says exactly `rotate: true`.
      * Request:  POST { "rotate": true } to change anything, Authorization: Bearer <ID token>
      * Success:  200 RotationReport (doc-link-rotation.js)

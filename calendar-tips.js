@@ -4,7 +4,7 @@
  *
  * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins.
  *
- * ── WHY THE SHARED PANEL (owner, 25 Nov 2026) ───────────────────────────────────────────────────
+ * ── WHY THE SHARED PANEL (owner decision) ───────────────────────────────────────────────────
  *
  * Every other `?` in the app opens the one white Tips panel; Team Week View's was a see-through glass
  * sheet of its own, the last one after the Pay Calculator's moved across. "Aren't the rest of
@@ -43,7 +43,7 @@ export const CARD_TIPS = {
                     // The day's panel offers it for today to three weeks ahead and for Boxing Day however far off (`onWithOffered`),
                     // for the reader's own day or a colleague's ("Who’s on with Q. Example"), so it is "the shift", not "yours".
                     // The four forms are the four `togetherWords` says (team-overlap.js); calendar-team-onwith.test.mjs holds
-                    // this line to them (panels audit O1, owner 16 Dec 2026).
+                    // this line to them (owner decision).
                     { icon: '👥', html: '<strong>Who’s on with me</strong> (from a day’s panel, today to three weeks ahead, and Boxing Day) lists, by grade, colleagues whose shifts overlap the shift. <strong>until 15:00</strong> — they leave at 15:00; <strong>from 22:30</strong> — they arrive then; <strong>10:00–14:00</strong> — they are on for that part of the shift only; <strong>whole shift</strong> — on for all of it.' },
                 ],
             },
