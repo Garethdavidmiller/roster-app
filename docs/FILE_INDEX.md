@@ -379,10 +379,10 @@ roster-app/
 ├── admin-feedback.js ← Change a Shift's feedback: the line under the week editor and the toast at the foot of the page.
 ├── roster-alignment.js ← whether a roster read is trustworthy or a day out, judged against the member's own base pattern; and which week the form offers first. Its header. Tested by operations-roster-upload.test.mjs. See also operations.spec.js.
 ├── roster-cell-rules.js ← what a parsed roster cell MEANS as an override; every path producing a review value goes through it. Tested by roster-cell-rules.test.mjs
-├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. See also operations-roster-upload.test.mjs, operations.spec.js.
+├── roster-entry-control.js ← answering an unreadable roster cell in place. Its header. Tested by roster-entry-control.test.mjs. See also operations-roster-upload.test.mjs, operations.spec.js.
 ├── roster-review-states.js ← the state of each roster-review cell, whether it is ticked, and what a Save writes. **Never "write it" where anything is in doubt.** Its header. See also operations-roster-upload.test.mjs.
 ├── roster-review-rows.js ← one roster review row's markup per cell state; draws `chosen`, never decides it. Pure; its header. Tested by operations-roster-upload.test.mjs
-├── operations-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. See also coordinator-ratchet.test.mjs.
+├── operations-roster-upload.js  ← Weekly Roster Upload COORDINATION: the review table, the file pick, the parse call and a refused Save. Tested by operations-roster-upload-wiring.test.mjs. See also coordinator-ratchet.test.mjs.
 ├── roster-import-save.js   ← what one Save of the roster review writes, and its refusal line
 ├── paycalc-app.js          ← coordinator for paycalc.html (wiring, autosave, the result card); body is `init()`, run by paycalc-boot.js. See also the paycalc-*.spec.js files.
 ├── paycalc-boot.js         ← two-line bootstrap for paycalc.html (CSP blocks inline module scripts)
@@ -740,6 +740,8 @@ roster-app/
 │   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
 │   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
+│   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card driven in a real DOM, from Read roster to the records Save sends (--experimental-test-module-mocks)
+│   ├── roster-entry-control.test.mjs ← the unreadable cell's entry control in a real DOM: what it draws, promises and commits
 │   ├── doc-dates.test.mjs ← the ☰ menu's document dates: the Huddle's "for", another year's date, a date never heard, the Circular check
 │   ├── newsletter-recency.test.mjs ← the Newsletter's six-week rule, the device's answer and the Calendar's check
 │   ├── nav-panel.test.mjs      ← the drawer: guards, sign-out order, its lightboxes, Back, the document open (--experimental-test-module-mocks)
