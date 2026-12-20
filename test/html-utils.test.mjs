@@ -38,3 +38,11 @@ test('escapeHtml: escapes all four special chars together', () => {
 test('escapeHtml: number is coerced to string', () => {
     assert.equal(escapeHtml(42), '42');
 });
+
+test('escapeHtml: escapes a single quote, once (mutation audit, Dec 2026)', () => {
+    // The fifth escape had no test. It is what keeps a name like O'Brien from closing a SINGLE-quoted
+    // attribute — the defence-in-depth its comment names — and & is escaped first, so it is not escaped twice.
+    assert.equal(escapeHtml("O'Brien"), 'O&#39;Brien');
+    assert.equal(escapeHtml("x' onmouseover='alert(1)"), 'x&#39; onmouseover=&#39;alert(1)');
+    assert.equal(escapeHtml('&#39;'), '&amp;#39;', 'text that already looks escaped is escaped as text');
+});
