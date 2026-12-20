@@ -19,6 +19,9 @@
  *     the notices' seen-flags, the migration markers). It describes the browser, not the member;
  *   · NOT_PAY_DATA below — a member's answer to a one-time question, never a figure.
  * A key this cannot resolve (a variable, a template) is pay data. The rest are EXEMPT, each argued.
+ *
+ * ALSO HERE, AND APP-WIDE (20 Dec 2026): no root module but ls.js calls `localStorage` directly — the
+ * paycalc files' half of that rule lived in this file, so the whole of it does (the last describe).
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -225,7 +228,7 @@ describe('every pay-data write goes through the write gate', () => {
         assert.deepEqual(stale, [], 'An exemption that no longer matches the code is a hole kept open for nothing:\n  ' + stale.join('\n  '));
     });
 
-    test('ls.js\'s writers reach a paycalc file only by name — no alias, no namespace, no localStorage', () => {
+    test('ls.js\'s writers reach a paycalc file only by name — no alias, no namespace', () => {
         /** @type {string[]} */ const bad = [];
         for (const f of FILES) {
             const src = code(readFileSync(f, 'utf8'));
@@ -233,7 +236,6 @@ describe('every pay-data write goes through the write gate', () => {
                 if (/\*\s+as\b/.test(m[1])) bad.push(`${f}: import * from ls.js`);
                 for (const w of WRITER_NAMES) if (new RegExp(`\\b${w}\\s+as\\b`).test(m[1])) bad.push(`${f}: ${w} imported under another name`);
             }
-            if (/\blocalStorage\b/.test(code(readFileSync(f, 'utf8'), true))) bad.push(`${f}: localStorage directly`);
         }
         assert.deepEqual(bad, [], bad.join('\n'));
     });
@@ -257,5 +259,50 @@ describe('every pay-data write goes through the write gate', () => {
         assert.deepEqual(writes(String.raw`const r = /\/\//g; lsDel(d); /* lsDel(e) */ const q = /['"]/; lsDel(i);`), ['lsDel(d', 'lsDel(i']);
         assert.deepEqual(writes('const u = `a${ { k: "}" }.k }b`; lsSet(f, 1);'), ['lsSet(f']);
         assert.deepEqual(writes('x = a / b; lsMove(g, h, v);'), ['lsMove(g, h']);
+    });
+});
+
+// ── NO MODULE TOUCHES localStorage EXCEPT THROUGH ls.js (20 Dec 2026) ─────────────────────────────────
+//
+// CLAUDE.md, the architecture table: iOS Safari's private mode throws `SecurityError` on ANY localStorage
+// access, so `calendar-app.js`, `admin-app.js` and `paycalc-app.js` never call it directly — always
+// `lsGet` / `lsSet` / `lsDel` / `lsKeys` from ls.js, which catch it. This file held that rule for the
+// paycalc files alone, and a hygiene audit swapped `lsGet(TEAM_VIEW)` for `localStorage.getItem` in
+// calendar-app.js and turned nothing red, across every suite that names the file. One uncaught throw at
+// start-up is a blank Calendar on an iPhone in private mode.
+//
+// So the scan reads EVERY root module, not only the three the table names: today ls.js is the only one
+// that needs the global, which makes "everything else goes through it" the simplest rule that holds —
+// and a module that grew a direct call would be the next one a coordinator imports. It reads code, not
+// comments or strings (`code(…, true)`), so prose ABOUT localStorage is not a call.
+/** The modules that may name the global, each argued. */
+const LOCALSTORAGE_ALLOWED = {
+    'ls.js': 'the wrappers themselves — every access inside its own try/catch',
+    'mirror-gate.js': 'a CLASSIC script that runs before any module (it cannot import ls.js), and its one read '
+        + 'sits inside its own try/catch: an unreadable storage means "nothing here to move"',
+};
+
+describe('no module calls localStorage directly — only ls.js\'s wrappers (iOS private mode throws)', () => {
+    const MODULES = readdirSync('.').filter(f => f.endsWith('.js')).sort();
+    const touches = (/** @type {string} */ f) => /\blocalStorage\b/.test(code(readFileSync(f, 'utf8'), true));
+
+    test('the scan sees the coordinators the rule names — guard the guard', () => {
+        for (const f of ['calendar-app.js', 'admin-app.js', 'paycalc-app.js']) assert.ok(MODULES.includes(f), `${f} is scanned`);
+        assert.ok(MODULES.length > 200, `only ${MODULES.length} root modules read — the listing is wrong`);
+        assert.ok(touches('ls.js'), 'the scan cannot see ls.js\'s own calls — it has stopped reading code');
+        assert.ok(!/\blocalStorage\b/.test(code('// localStorage.getItem(k)\nconst s = "localStorage";', true)),
+            'a comment or a string naming localStorage is not a call');
+    });
+
+    test('no root module outside the allowed list names localStorage in code', () => {
+        const bad = MODULES.filter(f => !(f in LOCALSTORAGE_ALLOWED) && touches(f));
+        assert.deepEqual(bad, [], 'These call localStorage directly. iOS Safari\'s private mode throws SecurityError on '
+            + 'any access, so use lsGet / lsSet / lsDel / lsKeys from ls.js (CLAUDE.md, the architecture table):\n  '
+            + bad.join('\n  '));
+    });
+
+    test('every allowed module still needs it — an exemption nothing uses is a hole kept open', () => {
+        const stale = Object.keys(LOCALSTORAGE_ALLOWED).filter(f => !touches(f));
+        assert.deepEqual(stale, [], 'remove these from LOCALSTORAGE_ALLOWED: ' + stale.join(', '));
     });
 });
