@@ -731,6 +731,7 @@ roster-app/
 │   ├── calendar-day-sheet.test.mjs ← the day sheet's lift
 │   ├── sheet-drag.test.mjs ← every phone sheet: the drag, its wiring, each `.lb-sheet` whole, one breakpoint
 │   ├── drawer-drag.test.mjs ← the drawer's swipe: which moves are its, and the release rule, held equal to the sheets'
+│   ├── nav-panel-markup.test.mjs ← what the drawer draws, for a member and for nobody
 │   ├── calendar-team-onwith.test.mjs ← the "On with" card executed: a section per role, who is listed, in what order, who never is, no past date, and its wait
 │   ├── calendar-team-view.test.mjs ← Team Week View executed: start dates, the years' bounds, escaped names, Home/End
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
@@ -746,6 +747,7 @@ roster-app/
 │   ├── nav-guide-fold.test.mjs ← the guide list following the Reference fold
 │   ├── about-markup-parity.test.mjs ← every app page's About markup carries every id about-lightbox.js looks up
 │   ├── header-badge-fit.test.mjs ← the sub-page header re-measured once Inter has swapped in, so the app's name is never left cut
+│   ├── about-lightbox.test.mjs ← the About panel's update line, bug report and Print, and the header logo
 │   ├── sw-register.test.mjs    ← the service-worker registration and update reloads
 │   ├── status-text.test.mjs ← the decorative-glyph rule from both sides
 │   ├── status-glyph-parity.test.mjs ← the decorative-glyph rule across the tree
@@ -774,6 +776,8 @@ roster-app/
 │   ├── satin-move-marks.test.mjs ← every rule in today's stylesheets that exists only because of Satin is tagged SATIN-MOVE, listed by the page whose move must delete or keep it
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
+│   ├── login-overlay-card.test.mjs ← the sign-in card itself: modal or inline, the three-strike lock, the reset request
+│   ├── password-force-overlay.test.mjs ← the forced set-password overlay on its own markup: the escape, the trap, failing open
 │   ├── auth-state-core.test.mjs ← the pure identity state machine
 │   ├── auth-state.test.mjs     ← the auth store
 │   ├── auth-policy.test.mjs    ← the page × status × role decision matrix, fail-closed on an unknown page

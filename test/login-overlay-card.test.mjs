@@ -1,0 +1,520 @@
+// @ts-check
+// @lane unit
+/**
+ * login-overlay-card.test.mjs — the sign-in CARD as a member meets it: what it says, what it refuses, and what
+ * it locks, driven through `initLoginOverlay` on the card's own markup (login-markup.js) in a real DOM
+ * (test/fake-dom.mjs).
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/login-overlay-card.test.mjs   (part of test:unit)
+ *
+ * WHY A SECOND FILE. login-overlay.test.mjs drives the sign-in CORE through the real session.js, and its card block
+ * is about one thing: a change of person while a sign-in is in flight. A mutation audit (Dec 2026) found most of
+ * the card itself unguarded — the modal's dialog semantics, Escape and its guard, the Back link's guard, the
+ * three-strike lock and its release, the status lines, the reset request, the Show button, a failed `onSuccess`.
+ * Those are the card's own wiring, so here session.js is a RECORDER: each test says what the sign-in answers
+ * (`answer`) and reads what the card was asked to do. Everything a member sees is read off the real DOM.
+ *
+ * Names are invented and added to the roster for the file's length (two Dispatchers), so no real colleague's
+ * name is in a fixture.
+ */
+import { test, describe, beforeEach, before, after, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
+
+// ── session.js, recorded: what the card asked of the sign-in, and what the sign-in answers ──────────────────
+/** What the next sign-in answers: signed in or not, and the code it leaves behind. */
+let answer = { named: false, code: 'auth/invalid-credential' };
+/** When set, every sign-in waits on it — how a test holds an attempt IN FLIGHT. @type {Promise<void>|null} */
+let gate = null;
+/** @type {{ name: string, password: string|undefined }[]} */ const signIns = [];
+/** @type {string[]} */ const saved = [];
+let lastCode = /** @type {string|null} */ (null);
+let primes = 0;
+mock.module('../session.js', { namedExports: {
+    ensureNamedSession: async (/** @type {string} */ name, /** @type {any} */ opts) => {
+        signIns.push({ name, password: opts?.password });
+        if (gate) await gate;
+        lastCode = answer.named ? null : answer.code;
+        return answer.named;
+    },
+    saveSession: (/** @type {string} */ name) => { saved.push(name); return true; },
+    clearSession: () => {},
+    getSession: () => null,
+    getFirebaseAuthError: () => lastCode,
+    isTransientAuthError: (/** @type {string} */ c) => c === 'auth/network-request-failed',
+    primeAuth: () => { primes++; },
+    releasePushForEndingHold: () => {},
+    signedInAs: () => false,
+    AUTH_RESTORE_TIMEOUT_MS: 8000,
+} });
+// The reset request's endpoint, reached by a dynamic import of firebase-client.js.
+/** @type {string[]} */ const resetRequests = [];
+/** @type {(name: string) => Promise<void>} */ let resetImpl = async () => {};
+mock.module('../firebase-client.js', { namedExports: {
+    requestPasswordReset: async (/** @type {string} */ name) => { resetRequests.push(name); await resetImpl(name); },
+} });
+// overlay.js, recorded: the scroll lock is depth-counted and the focus trap is a cage when inline.
+let locks = 0, unlocks = 0;
+/** @type {string[]} */ const trapped = [];
+mock.module('../overlay.js', { namedExports: {
+    lockBodyScroll: () => { locks++; }, unlockBodyScroll: () => { unlocks++; },
+    trapFocus: (/** @type {any} */ _o, /** @type {any} */ e) => { trapped.push(e.key); },
+    createLightbox: () => ({ open() {}, close() {} }),
+} });
+// The pickers' sheet: a trigger beside each select, as login-overlay.test.mjs stands it in.
+mock.module('../select-sheet.js', { namedExports: { enhanceSelect: (/** @type {HTMLSelectElement} */ select) => {
+    const t = select.ownerDocument.createElement('button');
+    t.type = 'button';
+    t.id = `${select.id}Trigger`;
+    select.parentNode?.insertBefore(t, select.nextSibling);
+    const paint = () => { t.disabled = select.disabled; };
+    paint();
+    return paint;
+} } });
+let loginStartsCleared = 0, awaiting = 0;
+mock.module('../perf-reporter.js', { namedExports: {
+    markLoginStart: () => {}, clearLoginStart: () => { loginStartsCleared++; }, recordPageLatency: () => {},
+    markAwaitingInput: () => { awaiting++; }, whenPageDrawn: (/** @type {() => void} */ fn) => fn(),
+} });
+let warmed = 0;
+mock.module('../warm-connections.js', { namedExports: { warmSignInConnections: () => { warmed++; } } });
+
+const { store } = installMemoryStorage();
+const { initLoginOverlay } = await import('../login-overlay.js');
+const { teamMembers } = await import('../roster-data.js');
+const { PW_FORCE_PENDING_PREFIX } = await import('../storage-keys.js');
+
+const GRADE = 'Dispatcher';
+const A = 'Q. Examplar', B = 'Z. Samplewood';
+const ROWS = [A, B].map(name => /** @type {any} */ ({ name, currentWeek: 1, rosterType: 'dispatcher', role: GRADE }));
+const WRONG = 'Password not recognised — check it and try again. Forgotten it, or new here? Use the button below to ask the admin.';
+
+/** @type {any} */ let savedWindow;
+/** @type {(() => void)|null} */ let restoreDom = null;
+/** The page's `window` as the card reads it: where Escape sends the member, and whether the pointer is fine. */
+const win = { location: { href: 'start' }, pointerFine: false };
+before(() => {
+    teamMembers.unshift(...ROWS);
+    mock.timers.enable({ apis: ['setTimeout'] });   // the status lines and the 30-second lock, on a clock the test turns
+    savedWindow = /** @type {any} */ (globalThis).window;
+});
+after(() => {
+    for (const r of ROWS) teamMembers.splice(teamMembers.indexOf(r), 1);
+    mock.timers.reset();
+    restoreDom?.();
+    /** @type {any} */ (globalThis).window = savedWindow;
+});
+beforeEach(() => {
+    answer = { named: false, code: 'auth/invalid-credential' }; gate = null; lastCode = null;
+    signIns.length = 0; saved.length = 0; resetRequests.length = 0; trapped.length = 0;
+    resetImpl = async () => {};
+    locks = 0; unlocks = 0; primes = 0; loginStartsCleared = 0; awaiting = 0; warmed = 0;
+    win.location.href = 'start'; win.pointerFine = false;
+    store.clear();
+});
+
+/**
+ * Mount a fresh card, modal unless `host` is asked for, and hand back its controls.
+ * @param {{ inline?: boolean, presetName?: string, pageLabel?: string, onSuccess?: (n: string) => any,
+ *   alternative?: any, about?: any }} [o]
+ */
+function mount({ inline = false, presetName = '', pageLabel = 'Admin', onSuccess = () => {}, alternative = null, about = null } = {}) {
+    restoreDom?.();
+    const { document, window } = domFrom('<main id="cardHost"></main>');
+    restoreDom = installDom(document, window);
+    /** @type {any} */ (globalThis).window = { location: win.location,
+        matchMedia: (/** @type {string} */ q) => ({ matches: q === '(pointer: fine)' && win.pointerFine }) };
+    initLoginOverlay({ pageLabel, onSuccess, host: inline ? document.getElementById('cardHost') : null, presetName, alternative, about });
+    const overlay = /** @type {HTMLElement} */ (document.getElementById('loginOverlay'));
+    const $ = (/** @type {string} */ sel) => /** @type {any} */ (overlay.querySelector(sel));
+    return {
+        document, overlay, $,
+        grade: $('#loginGrade'), name: $('#loginName'), password: $('#loginPassword'), toggle: $('#loginPwToggle'),
+        submit: $('#loginSubmit'), error: $('#loginError'), status: $('#loginStatus'),
+        reset: $('#loginResetRequest'), resetStatus: $('#loginResetStatus'), back: $('.login-back'),
+        gradeTrigger: () => $('#loginGradeTrigger'), nameTrigger: () => $('#loginNameTrigger'),
+        active: () => document.activeElement,
+        send: () => $('#loginForm').dispatchEvent(new Event('submit', { cancelable: true })),
+        /** Press a key on the card. @param {string} key @returns {boolean} whether the default was prevented */
+        key: (key) => { const e = new Event('keydown', { cancelable: true, bubbles: true }); Object.assign(e, { key }); overlay.dispatchEvent(e); return e.defaultPrevented; },
+        /** Click the back link (or the caller's alternative). @returns {boolean} whether it was prevented */
+        clickBack: () => { const e = new Event('click', { cancelable: true, bubbles: true }); $('.login-back').dispatchEvent(e); return e.defaultPrevented; },
+        pick: (/** @type {string} */ name) => { $('#loginName').value = name; $('#loginName').dispatchEvent(new Event('change')); },
+    };
+}
+/** Let promise jobs and a few `setImmediate` turns run, the mocked clock standing still. */
+const turns = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };
+/** Wait — by the real clock, the test's setTimeout being mocked — until `ok()`, or two seconds. A dynamic import
+ *  settles off the job queue, so no count of turns is enough on a slow machine. @param {() => boolean} ok */
+async function until(ok) { const end = Date.now() + 2000; while (!ok() && Date.now() < end) await new Promise(r => setImmediate(r)); }
+/** Hold every sign-in open until the returned function is called. */
+function hold() {
+    /** @type {() => void} */ let open = () => {};
+    gate = new Promise(r => { open = () => { gate = null; r(); }; });
+    return () => open();
+}
+/** Type a password and send it, and let the attempt settle. @param {ReturnType<typeof mount>} card @param {string} pw */
+async function attempt(card, pw) { card.password.value = pw; card.send(); await turns(); }
+
+describe('the modal card and the inline card', () => {
+    test('modal: a dialog named for the page, shown, with the page\'s scroll locked — inline: none of that', () => {
+        const modal = mount({ pageLabel: 'Operations' });
+        assert.equal(modal.overlay.getAttribute('role'), 'dialog');
+        assert.equal(modal.overlay.getAttribute('aria-modal'), 'true');
+        assert.equal(modal.overlay.getAttribute('aria-label'), 'Sign in to Operations');
+        assert.equal(modal.overlay.classList.contains('visible'), true, 'the card was mounted but never shown');
+        assert.equal(locks, 1, 'the page behind a modal card scrolled under it');
+        const inline = mount({ inline: true });
+        assert.equal(inline.overlay.hasAttribute('role'), false, 'an inline card told a screen reader it was a dialog');
+        assert.equal(inline.overlay.hasAttribute('aria-modal'), false);
+        assert.equal(inline.overlay.classList.contains('visible'), true);
+        assert.equal(locks, 1, 'an inline card locked the page it sits in');
+    });
+
+    test('a second mount is refused: one card, never two', () => {
+        const card = mount();
+        initLoginOverlay({ pageLabel: 'Admin', onSuccess: () => {} });
+        assert.equal(card.document.querySelectorAll('#loginOverlay').length, 1);
+        assert.equal(locks, 1, 'the refused mount took a second scroll lock');
+    });
+
+    test('mounting starts the sign-in\'s warm-up and stops the page\'s speed sample', () => {
+        mount();
+        assert.equal(primes, 1, 'Firebase Auth was not primed while the member types');
+        assert.equal(awaiting, 1, 'the page\'s speed sample went on timing a person reading the card');
+    });
+
+    test('Escape on the modal card goes back to the calendar; every other key goes to the focus trap', () => {
+        const card = mount();
+        card.key('Tab');
+        assert.deepEqual(trapped, ['Tab'], 'Tab was not trapped inside the modal card');
+        card.key('Escape');
+        assert.equal(win.location.href, './', 'Escape did not go back to the calendar');
+        assert.deepEqual(trapped, ['Tab'], 'Escape was handed to the trap as well');
+    });
+
+    test('…but not while a sign-in is in flight: leaving then strands the member half signed in', async () => {
+        const card = mount({ presetName: A });
+        const release = hold();
+        card.password.value = 'anything-9';
+        card.send();
+        card.key('Escape');
+        assert.equal(win.location.href, 'start', 'Escape left the page under a sign-in in flight');
+        assert.equal(card.clickBack(), true, 'the Back link was followed under a sign-in in flight');
+        release();
+        await turns();
+        assert.equal(card.clickBack(), false, 'the Back link stayed dead after the attempt settled');
+    });
+
+    test('inline: no Escape, no trap — the drawer and the page must stay reachable around it', () => {
+        const card = mount({ inline: true });
+        card.key('Tab');
+        card.key('Escape');
+        assert.deepEqual(trapped, [], 'an inline card trapped focus');
+        assert.equal(win.location.href, 'start', 'Escape reloaded the page under the card');
+    });
+
+    test('the caller\'s alternative replaces the Back link: its words, its hint, and its action — never mid-sign-in', async () => {
+        let chosen = 0;
+        const card = mount({ inline: true, presetName: A, alternative: { label: '← Back to the roster', hint: 'Or sign in as yourself.', onSelect: () => { chosen++; } } });
+        assert.equal(card.$('#loginAlternative').textContent, '← Back to the roster');
+        assert.equal(card.$('#loginAlternativeHint').textContent, 'Or sign in as yourself.');
+        const release = hold();
+        card.password.value = 'anything-9';
+        card.send();
+        card.clickBack();
+        assert.equal(chosen, 0, 'the card was switched under a sign-in in flight');
+        release();
+        await turns();
+        card.clickBack();
+        assert.equal(chosen, 1, 'the alternative did nothing');
+    });
+
+    test('a page\'s explanation: each line its own paragraph, a link only within the app, and the footnote', () => {
+        const card = mount({ about: { lines: ['What this page is.', 'Who it is for.'], link: { href: './paycalc-guide.html', label: 'Read the guide' }, footnote: 'A footnote.' } });
+        const lines = [...card.$('#loginAbout').querySelectorAll('p.login-about-line')].map(p => p.textContent);
+        assert.deepEqual(lines, ['What this page is.', 'Who it is for.']);
+        assert.equal(card.$('.login-about-link').getAttribute('href'), './paycalc-guide.html');
+        assert.equal(card.$('#loginFootnote').textContent, 'A footnote.');
+        assert.equal(card.overlay.getAttribute('aria-describedby'), 'loginAbout', 'the dialog is not described by its explanation');
+        const off = mount({ about: { lines: ['x'], link: { href: 'https://example.com/', label: 'Away' } } });
+        assert.equal(off.$('.login-about-link'), null, 'a link off the app was drawn on the way in');
+    });
+
+    test('the explanation\'s link is dead while a sign-in is in flight, and says so', async () => {
+        const card = mount({ presetName: A, about: { lines: ['x'], link: { href: './fip-guide.html', label: 'Guide' } } });
+        const link = card.$('.login-about-link');
+        const release = hold();
+        card.password.value = 'anything-9';
+        card.send();
+        assert.equal(link.getAttribute('aria-disabled'), 'true');
+        const e = new Event('click', { cancelable: true });
+        link.dispatchEvent(e);
+        assert.equal(e.defaultPrevented, true, 'the guide opened under a sign-in in flight');
+        release();
+        await turns();
+        assert.equal(link.hasAttribute('aria-disabled'), false, 'the link stayed marked dead after the attempt');
+        assert.equal(card.back.classList.contains('login-back--busy'), false, 'the Back link stayed busy after the attempt');
+        assert.equal(card.back.hasAttribute('aria-disabled'), false);
+    });
+});
+
+describe('where the caret starts', () => {
+    test('preset to a member: the password box, the one thing only they can do', () => {
+        const card = mount({ presetName: A });
+        assert.equal(card.grade.value, GRADE);
+        assert.equal(card.name.value, A);
+        assert.equal(card.active(), card.password);
+    });
+
+    test('a remembered grade: the name; nothing remembered: the grade', () => {
+        store.set('myb_login_grade', GRADE);
+        const remembered = mount();
+        assert.equal(remembered.grade.value, GRADE);
+        assert.equal(remembered.active(), remembered.nameTrigger(), 'a returning member was not taken to their name');
+        store.clear();
+        const fresh = mount();
+        assert.equal(fresh.active(), fresh.gradeTrigger());
+    });
+
+    test('inline on a phone the caret is left alone; with a real pointer it starts on the form', () => {
+        const phone = mount({ inline: true, presetName: A });
+        assert.notEqual(phone.active(), phone.password, 'a phone\'s keyboard was thrown up over a card not yet read');
+        win.pointerFine = true;
+        const desk = mount({ inline: true, presetName: A });
+        assert.equal(desk.active(), desk.password);
+    });
+});
+
+describe('what a sign-in that cannot start says', () => {
+    test('no grade, no name, or a blank password: a line, the caret where it is missing, and nothing sent', async () => {
+        const card = mount();
+        await attempt(card, 'anything-9');
+        assert.equal(card.error.textContent, 'Choose your grade first.');
+        assert.equal(card.error.classList.contains('visible'), true);
+        const named = mount({ presetName: A });
+        await attempt(named, '   ');
+        assert.equal(named.error.textContent, 'Enter your password.');
+        assert.equal(named.active(), named.password, 'the caret was not sent to the empty password');
+        assert.deepEqual(signIns, [], 'a sign-in went out without everything it needs');
+    });
+
+    test('a new grade empties the name and the password', () => {
+        const card = mount({ presetName: A });
+        card.password.value = 'typed-for-A';
+        card.grade.value = 'CEA';
+        card.grade.dispatchEvent(new Event('change'));
+        assert.equal(card.password.value, '', 'A\'s password stayed in a card now on another grade');
+        assert.equal(card.name.value, '', 'A stayed chosen under another grade');
+    });
+});
+
+describe('the Show button', () => {
+    test('shows and masks the password, and names what it will do', () => {
+        const card = mount({ presetName: A });
+        assert.equal(card.password.type, 'password', 'premise: masked at mount');
+        card.toggle.dispatchEvent(new Event('click'));
+        assert.equal(card.password.type, 'text');
+        assert.equal(card.toggle.textContent, 'Hide');
+        assert.equal(card.toggle.getAttribute('aria-label'), 'Hide password');
+        card.toggle.dispatchEvent(new Event('click'));
+        assert.equal(card.password.type, 'password');
+        assert.equal(card.toggle.textContent, 'Show');
+        assert.equal(card.toggle.getAttribute('aria-label'), 'Show password');
+    });
+
+    test('a change of person masks it again: a secret shown for one colleague is not left showing for the next', () => {
+        const card = mount({ presetName: A });
+        card.toggle.dispatchEvent(new Event('click'));
+        card.pick(B);
+        assert.equal(card.password.type, 'password');
+        assert.equal(card.toggle.textContent, 'Show');
+    });
+});
+
+describe('while a sign-in is out, the card says it is working', () => {
+    test('the status line moves on at 1.5 and 4 seconds, and is gone once the attempt answers', async () => {
+        const card = mount({ presetName: A });
+        const release = hold();
+        card.password.value = 'anything-9';
+        card.send();
+        assert.equal(card.status.textContent, 'Checking your sign-in…');
+        assert.equal(card.status.classList.contains('visible'), true);
+        mock.timers.tick(1499);
+        assert.equal(card.status.textContent, 'Checking your sign-in…', 'the second line came early');
+        mock.timers.tick(1);
+        assert.equal(card.status.textContent, 'Still checking — almost there…');
+        mock.timers.tick(2500);
+        assert.equal(card.status.textContent, 'Still working — this can happen after an app update or on weak signal.');
+        release();
+        await turns();
+        assert.equal(card.status.textContent, '', 'a progress line was left under a settled attempt');
+        assert.equal(card.status.classList.contains('visible'), false);
+        mock.timers.tick(10_000);
+        assert.equal(card.status.textContent, '', 'a progress timer outlived its attempt');
+    });
+
+    test('the attempt sends the member\'s name and the password exactly as typed', async () => {
+        const card = mount({ presetName: A });
+        await attempt(card, '  MixedCase 9 ');
+        assert.deepEqual(signIns, [{ name: A, password: '  MixedCase 9 ' }]);
+    });
+});
+
+describe('the wrong-password lock — three strikes, thirty seconds, one person', () => {
+    test('the first wrong password: the line, the password emptied for the retry, the caret back in it — no reset push yet', async () => {
+        const card = mount({ presetName: A });
+        card.submit.focus();
+        await attempt(card, 'wrong-1');
+        assert.equal(card.error.textContent, WRONG);
+        assert.equal(card.error.classList.contains('visible'), true);
+        assert.equal(card.password.value, '', 'the wrong password was left for the member to edit');
+        assert.equal(card.active(), card.password);
+        assert.equal(card.submit.textContent, 'Sign in →');
+        assert.equal(card.submit.disabled, false);
+        assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'one mistype pushed a reset');
+        assert.equal(loginStartsCleared, 1, 'a failed sign-in left its timer to be logged by a later load');
+    });
+
+    test('the second raises the reset link; the third locks the button for thirty seconds', async () => {
+        const card = mount({ presetName: A });
+        await attempt(card, 'wrong-1');
+        await attempt(card, 'wrong-2');
+        assert.equal(card.reset.classList.contains('login-reset-request--prompted'), true, 'a stuck member was not pointed at a reset');
+        assert.equal(card.submit.disabled, false, 'locked after two');
+        await attempt(card, 'wrong-3');
+        assert.equal(card.submit.textContent, 'Try again in 30 seconds');
+        assert.equal(card.submit.disabled, true);
+        assert.equal(card.error.textContent, WRONG, 'the lock hid why');
+        assert.equal(card.password.value, '');
+        await attempt(card, 'wrong-4');
+        assert.equal(signIns.length, 3, 'a sign-in went out inside the lock');
+    });
+
+    test('the lock lifts at thirty seconds, and the member starts a fresh streak', async () => {
+        const card = mount({ presetName: A });
+        for (const pw of ['w1', 'w2', 'w3']) await attempt(card, pw);
+        mock.timers.tick(29_999);
+        assert.equal(card.submit.disabled, true, 'the lock lifted early');
+        mock.timers.tick(1);
+        assert.equal(card.submit.disabled, false, 'the lock never lifted');
+        assert.equal(card.submit.textContent, 'Sign in →');
+        await attempt(card, 'w4');
+        assert.equal(card.submit.disabled, false, 'one wrong password after the lock locked them again');
+        assert.equal(signIns.length, 4);
+    });
+
+    test('the streak is each person\'s own: a colleague after two failures starts at one', async () => {
+        const card = mount({ presetName: A });
+        await attempt(card, 'a-1');
+        await attempt(card, 'a-2');
+        card.pick(B);
+        assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'A\'s reset push was left on B');
+        await attempt(card, 'b-1');
+        assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'B\'s first mistype counted as A\'s third');
+        await attempt(card, 'b-2');
+        await attempt(card, 'b-3');
+        assert.equal(card.submit.textContent, 'Try again in 30 seconds', 'B\'s three failures did not lock B');
+    });
+
+    test('a connection failure is not a wrong password: the password stays, nothing is counted, no lock', async () => {
+        answer = { named: false, code: 'auth/network-request-failed' };
+        const card = mount({ presetName: A });
+        for (let i = 0; i < 3; i++) await attempt(card, 'their-right-password');
+        assert.equal(card.error.textContent, 'Couldn’t reach sign-in — check your connection and try again.');
+        assert.equal(card.password.value, 'their-right-password', 'a password that was never refused was thrown away');
+        assert.equal(card.submit.disabled, false, 'weak signal locked the member out');
+        assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'a reset was pushed for weak signal');
+    });
+});
+
+describe('a sign-in that works', () => {
+    test('the card says it is opening the page, saves the session, sets the password step\'s marker, and runs the page', async () => {
+        /** @type {string[]} */ const opened = [];
+        /** @type {string|null} */ let markerAtOpen = null;
+        answer = { named: true, code: '' };
+        const card = mount({ presetName: A, pageLabel: 'Settings', onSuccess: (n) => { opened.push(n); markerAtOpen = store.get(PW_FORCE_PENDING_PREFIX + n) ?? null; return new Promise(() => {}); } });
+        await attempt(card, 'their-right-password');
+        assert.equal(card.submit.textContent, 'Signed in — opening Settings…');
+        assert.deepEqual(saved, [A]);
+        assert.deepEqual(opened, [A]);
+        assert.equal(markerAtOpen, '1', 'the page opened with no set-password marker');
+        assert.equal(card.status.textContent, '', 'the progress line was left under "Signed in"');
+    });
+
+    test('a page that fails to open after the sign-in gives the member the button back, and says so', async () => {
+        answer = { named: true, code: '' };
+        const card = mount({ presetName: A, onSuccess: async () => { throw new Error('the page broke'); } });
+        await attempt(card, 'their-right-password');
+        assert.equal(card.error.textContent, 'Signed in, but the page couldn’t open — try again.');
+        assert.equal(card.error.classList.contains('visible'), true);
+        assert.equal(card.submit.disabled, false, 'the button was stranded on "Signed in — opening…"');
+        assert.equal(card.submit.textContent, 'Sign in →');
+        assert.equal(loginStartsCleared, 1, 'the login timer was left to log an inflated time');
+    });
+
+    test('a success clears the wrong-password streak: two more failures after it do not lock', async () => {
+        const card = mount({ presetName: A, onSuccess: async () => { throw new Error('stay on the card'); } });
+        await attempt(card, 'w1');
+        await attempt(card, 'w2');
+        answer = { named: true, code: '' };
+        await attempt(card, 'right');
+        assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'the reset push outlived a success');
+        answer = { named: false, code: 'auth/invalid-credential' };
+        await attempt(card, 'w3');
+        assert.equal(card.submit.disabled, false, 'a failure after a success was counted as a third strike');
+    });
+});
+
+describe('the reset request', () => {
+    const SENT = /^Request sent\. Once the admin has reset it, sign in with your surname in lowercase/;
+    const click = (/** @type {any} */ card) => card.reset.dispatchEvent(new Event('click'));
+    /** The send goes through a dynamic import, so wait on the control coming back, not on a fixed count of turns.
+     *  @param {any} card */
+    const answered = async (card) => { await until(() => !card.reset.disabled && card.reset.textContent !== 'Sending…'); await turns(); };
+
+    test('with no name chosen it asks for one, and files nothing', async () => {
+        const card = mount();
+        click(card);
+        await turns();
+        assert.equal(card.resetStatus.textContent, 'Choose your name first.');
+        assert.equal(card.resetStatus.className, 'login-receipt login-receipt--fail');
+        assert.deepEqual(resetRequests, []);
+    });
+
+    test('for the member named, it files one request, puts the button away and says what happens next', async () => {
+        const card = mount({ presetName: A });
+        click(card);
+        await answered(card);
+        assert.deepEqual(resetRequests, [A]);
+        assert.match(card.resetStatus.textContent, SENT);
+        assert.equal(card.resetStatus.className, 'login-receipt login-receipt--ok');
+        assert.equal(card.reset.hidden, true, 'a filed request left a button to file it again');
+        assert.equal(card.reset.disabled, false, 'the button behind `hidden` was left dead for a later failure to re-reveal');
+    });
+
+    test('a refusal says why, and the button comes back', async () => {
+        resetImpl = async () => { throw new Error('Server responded 404: {"error":"Unknown member"}'); };
+        const card = mount({ presetName: A });
+        click(card);
+        await answered(card);
+        assert.equal(card.resetStatus.textContent, 'Your name isn’t on the app’s list for reset requests yet — contact the admin directly.');
+        assert.equal(card.resetStatus.className, 'login-receipt login-receipt--fail');
+        assert.equal(card.reset.hidden, false);
+        assert.equal(card.reset.disabled, false);
+    });
+
+    test('an answer that lands after the card has moved to somebody else is not written under their name', async () => {
+        /** @type {() => void} */ let land = () => {};
+        resetImpl = () => new Promise(r => { land = () => r(); });
+        const card = mount({ presetName: A });
+        click(card);
+        await until(() => resetRequests.length > 0);
+        assert.deepEqual(resetRequests, [A], 'premise: the request is out');
+        card.pick(B);
+        land();
+        await turns();
+        assert.equal(card.resetStatus.textContent, '', '"Request sent" told B they had filed what A filed');
+        assert.equal(card.reset.hidden, false);
+    });
+});
