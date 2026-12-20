@@ -78,9 +78,15 @@ const LEAVE = /over[- ]quota|days remaining|grid days|days taken|\blong[- ]term 
  *
  * The term alone is not enough — "the allowance" is the app's vocabulary — so it takes a NUMBER of
  * one or two digits on the line too, once dates are taken out (a year, an ISO date, `new Date(…)`,
- * "5 Dec", "Dec 5", a section mark): a leave figure is 0–35, and a date is not one.
+ * "5 Dec", "Dec 5", a section mark): a leave figure is 0–35, and a date is not one. *
+ * PLAIN ENGLISH TOO (20 Dec 2026). The terms above are the code's and the clerks' words, and a hygiene
+ * audit found the two sentences a person would actually write passing straight through: "<name> has 12
+ * days of annual leave left" and "<name> booked 9 days of holiday", where "AL … days" was caught. So
+ * "annual leave", "holiday(s)" and "days left / booked / off / owed / remaining" are terms as well. A
+ * BANK or PUBLIC holiday is a date on the calendar, not anybody's leave, and is not one — the roster
+ * tests name a member beside "bank holidays are rest days", which is a pattern, never a balance.
  */
-const LEAVE_TERM = /\b(getALEntitlement|entitlementFor|proRatedAL|lieuDays|dispatcherBaseAL|dispatcherLieuDays|boxingDayLieuDays|alPosition|projectAnnualLeaveOverage)\b|\b(entitlement|allowance|lieu)\b|\bAL\b.{0,40}\bdays?\b/i;
+const LEAVE_TERM = /\b(getALEntitlement|entitlementFor|proRatedAL|lieuDays|dispatcherBaseAL|dispatcherLieuDays|boxingDayLieuDays|alPosition|projectAnnualLeaveOverage)\b|\b(entitlement|allowance|lieu)\b|\bAL\b.{0,40}\bdays?\b|\bannual leave\b|(?<!(?:bank|public)[ -])\bholidays?\b|\bdays?\s+(?:left|booked|off|owed|remaining)\b/i;
 const MONTH = '(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*';
 const DATES = [
     /§\s*\d+/g, /\d{4}-\d{2}-\d{2}/g, /new Date\([^)]*\)/g, /\b(19|20)\d\d\b/g,
@@ -358,6 +364,10 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
             "// one Dispatcher's joining year skipped the lieu count — Q. Example was credited a flat 12",
             "assert.equal(r.headline, 'Q. Example will be 1 day over their 2026 annual leave allowance');",
             "assert.equal(text, '✓ Deleted 2 AL days for Q. Example');",
+            // The plain-English balance, which the code's vocabulary alone let through (20 Dec 2026).
+            'Q. Example has 12 days of annual leave left this year.',
+            'Q. Example booked 9 days of holiday in March.',
+            'Q. Example has 4 days left to book before the year ends.',
         ]) {
             assert.equal(leaveFigureOffences(line, Q).length, 1, `not caught: ${line}`);
         }
@@ -375,6 +385,8 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
             // A figure with no name, and a name with no leave term.
             'assert.equal(getALEntitlement({ role: \'CEA\', rosterType: \'main\' }), 32);',
             "assert.equal(roleOn(byName('Q. Example'), new Date(2026, 10, 22)), 'CEA');",
+            // A bank holiday is a date, not anybody's leave — the roster tests name a member beside one.
+            "test('Q. Example: pattern 4 from week 2 — whose bank holidays are rest days', () => {",
         ]) {
             assert.deepEqual(leaveFigureOffences(line, Q), [], `a false positive: ${line}`);
         }

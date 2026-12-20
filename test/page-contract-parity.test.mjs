@@ -590,23 +590,8 @@ test('every app page has a nav pill, so the drawer is a complete map', () => {
     assert.deepEqual(missing, [], 'page ids with no NAV_PAGES entry (nav-destinations.js)');
 });
 
-test('no page asks for the staff PIN or keeps a PIN viewer — it is retired (owner, 23 Nov 2026)', () => {
-    // Until the retirement `staffPin` in auth-policy.js said where the station PIN might go, and the
-    // Calendar and Trains kept it (`holdsStaffPin`, `preserveCalendarViewer`). Every coordinator, and the
-    // Calendar's gate, now signs a leftover PIN session out on arrival: none may ask to keep one.
-    /** @type {string[]} */ const problems = [];
-    for (const page of APP_PAGES) {
-        const file = coordinatorFor(page);
-        const code = codeOnly(read(`./${file}`));
-        for (const word of ['holdsStaffPin', 'staffPinIsCurrent', 'signOutStaffPin', 'admitsStaffPin', 'preserveCalendarViewer']) {
-            if (new RegExp(`\\b${word}\\b`).test(code)) problems.push(`${file} still uses ${word}`);
-        }
-    }
-    const gate = codeOnly(read('./calendar-access.js'));
-    if (/\bpreserveCalendarViewer\b/.test(gate)) problems.push('calendar-access.js keeps a PIN viewer');
-    assert.deepEqual(problems, []);
-    assert.deepEqual(Object.keys(PAGE_POLICIES).filter(p => 'staffPin' in PAGE_POLICIES[p]), [], 'a policy admits the PIN again');
-});
+// The retired PIN's words in the coordinators and its PAGE_POLICIES key are calendar-viewer-parity's
+// Contract D (folded there 20 Dec 2026, where every served file is scanned rather than the coordinators).
 
 // ── TRAINS SIGNS A LEFTOVER PIN SESSION OUT BEFORE ITS SIGN-IN (owner, 23 Nov 2026) ──────────────────────
 // Until the retirement a browser with no member was asked `holdsStaffPin` here and kept a PIN session. Now

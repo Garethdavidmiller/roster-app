@@ -132,8 +132,10 @@ function setsDisplay(css, selector) {
 function hasHiddenCompanion(css, selector) {
     const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return new RegExp(`${esc}\\[hidden\\]`).test(css)
-        // A page-wide `[hidden] { display: none !important }` covers everything on that sheet.
-        || /(^|[,{}\s])\[hidden\][^{}]*\{[^}]*display\s*:\s*none\s*!important/m.test(css);
+        // A page-wide `[hidden] { display: none !important }` covers everything on that sheet — but only a BARE
+        // `[hidden]` selector is page-wide. `.pr-mast [hidden]` (shared-cards.css) covers the masthead alone, and
+        // when a descendant one counted, deleting `.nav-notices-list[hidden]` or `.login-back[hidden]` stayed green.
+        || /(^|[{},])\s*\[hidden\]\s*(?:,[^{}]*)?\{[^}]*display\s*:\s*none\s*!important/m.test(css);
 }
 
 test('the page and selector lists are not empty — guard the guard', () => {
@@ -222,6 +224,9 @@ test('the runtime-hidden extractor still finds elements — guard the guard', ()
 test('a JS-hidden element with a display rule also has its [hidden] companion', () => {
     const sheets = [...new Set(APP_PAGES.flatMap(stylesheetsFor))]
         .map(f => ({ file: f, css: stripCss(read(`./${f}`)) }));
+    // Read and stripped ONCE, not once per hidden id: inside the loop this re-read every root page and
+    // module for each of the ids, which was nearly all of the file's four seconds (20 Dec 2026).
+    const sources = markupSources();
     /** @type {string[]} */
     const broken = [];
     for (const [id, files] of runtimeHiddenIds()) {
@@ -234,7 +239,7 @@ test('a JS-hidden element with a display rule also has its [hidden] companion', 
         // so an id-only lookup misses every class they carry — and the class is where a `display`
         // usually lives. Leaving the JS out is what let the first teeth-check pass with the
         // `.pwf-escape[hidden]` companion deleted.
-        for (const src of markupSources()) {
+        for (const src of sources) {
             const tag = src.match(new RegExp(`<[a-z][^>]*\\sid="${id}"[^>]*>`));
             const cls = tag && tag[0].match(/\sclass="([^"]+)"/);
             if (cls) for (const c of cls[1].trim().split(/\s+/)) sels.add(`.${c}`);
@@ -252,6 +257,14 @@ test('a JS-hidden element with a display rule also has its [hidden] companion', 
     assert.deepEqual(broken, [], `\n  ${broken.join('\n  ')}\n`);
 });
 
+/**
+ * Hidden on screen and SHOWN ON PAPER, by design: its display rule is the print block's, and a `[hidden]` companion
+ * would stop it printing. `.print-notice` is what Admin, Settings and Operations print instead of themselves
+ * (shared-cards.css, "WHAT ADMIN, SETTINGS AND OPERATIONS PRINT"). Before the page-wide match was narrowed to a bare
+ * `[hidden]`, `.pr-mast [hidden]` passed it by accident.
+ */
+const PRINT_ONLY = new Set(['.print-notice']);
+
 test('a markup-hidden element with a display rule also has its [hidden] companion', () => {
     /** @type {string[]} */
     const broken = [];
@@ -260,7 +273,7 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
         const sheets = stylesheetsFor(page).map(f => ({ file: f, css: stripCss(read(`./${f}`)) }));
         for (const sel of hiddenSelectors(html)) {
             for (const { file, css } of sheets) {
-                if (!setsDisplay(css, sel)) continue;
+                if (!setsDisplay(css, sel) || PRINT_ONLY.has(sel)) continue;
                 if (hasHiddenCompanion(wholeSheetOf(file), sel)) continue;
                 broken.push(`${page}: "${sel}" gets a display rule in ${file} with no ${sel}[hidden] companion `
                     + '— the element will render in full while the code believes it is hidden');

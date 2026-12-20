@@ -28,6 +28,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { PAGE_POLICIES } from '../auth-policy.js';
 
 /** The retired PIN viewer's claim, written here rather than imported: nothing in the app names it now. */
 const CALENDAR_VIEWER_CLAIM = 'calendarViewer';
@@ -253,7 +254,11 @@ describe('Contract D — the client no longer has a PIN', () => {
         // The second line is release 3's (27 Nov 2026): the leftover session's recognition and teardown.
         const banned = ['unlockCalendarViewer', 'signInWithCustomToken', 'setViewerPersistence',
             'preserveCalendarViewer', 'holdsStaffPin', 'unlockWithPin', 'lockCalendar', 'calLockPin',
-            'isViewerUser', 'CALENDAR_VIEWER_UID', 'shedCalendarViewer', 'letViewerWritesGo', 'staff-pin-ended', 'viewer-shed'];
+            'isViewerUser', 'CALENDAR_VIEWER_UID', 'shedCalendarViewer', 'letViewerWritesGo', 'staff-pin-ended', 'viewer-shed',
+            // Release 1's names for asking whether a PIN session is current, admitting it and ending it — they
+            // were page-contract-parity's own scan of the coordinators until 20 Dec 2026, and every served
+            // file is the wider reading.
+            'staffPinIsCurrent', 'signOutStaffPin', 'admitsStaffPin'];
         /** @type {string[]} */
         const offenders = [];
         for (const f of served) {
@@ -261,6 +266,12 @@ describe('Contract D — the client no longer has a PIN', () => {
             for (const word of banned) if (src.includes(word)) offenders.push(`${f} — ${word}`);
         }
         assert.deepEqual(offenders, [], 'the staff PIN is back in the client:\n  ' + offenders.join('\n  '));
+    });
+
+    test('no page policy admits the PIN — PAGE_POLICIES has no staffPin key (release 1)', () => {
+        // Until the retirement `staffPin` in auth-policy.js said where the station PIN might go.
+        assert.deepEqual(Object.keys(PAGE_POLICIES).filter(p => 'staffPin' in PAGE_POLICIES[/** @type {keyof typeof PAGE_POLICIES} */ (p)]), [],
+            'a policy admits the PIN again');
     });
 
     test('the server no longer recognises the shared account either (release 3)', () => {
