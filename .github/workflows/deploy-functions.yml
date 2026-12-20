@@ -305,6 +305,8 @@ jobs:
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false   # nothing here pushes; the token stays off the disk (CI audit, 20 Dec 2026)
       - uses: ./.github/actions/report-deploy-failure
         with:
           target: 'Cloud Functions'

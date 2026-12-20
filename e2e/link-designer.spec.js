@@ -17,6 +17,19 @@ import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
 import { describeSetList } from '../link-designer-target-sets.js';
 
 /**
+ * Press "Build the link" — once it is ENABLED. A build disables the button and re-enables it on the next frame, and a
+ * forced click skips Playwright's own wait for that: on the desktop Safari nightly (20 Dec 2026) a second press landed
+ * in that frame, did nothing, and the test waited ten seconds for a build that was never started. `force` stays — the
+ * sticky bar can sit over the button — but never on a disabled one.
+ * @param {import('@playwright/test').Page} page
+ */
+async function pressBuild(page) {
+    const build = page.locator('#genApplyBtn');
+    await expect(build).toBeEnabled();
+    await build.click({ force: true });
+}
+
+/**
  * Confirm a dialog that MAY follow a press, or see the press's outcome — whichever comes first. A bare
  * `if (await ok.count())` is a snapshot taken the instant after the press: a dialog arriving a frame later was
  * skipped, and the outcome it was holding back never came. This waits for one or the other, then confirms
@@ -840,7 +853,7 @@ test('links: a build with the line-order switches on says what the reorder cost'
         await page.goto('/link-designer.html');
         await linksOpened(page);   // was a 600ms sleep (test audit, 7 Nov 2026) — see the helper
         await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-        await page.locator('#genApplyBtn').click({ force: true });
+        await pressBuild(page);
         await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: 'Link built' }));
         await expect(page.locator('#linksSaveStatus')).toContainText('Link built');
         return (await page.locator('#linksSaveStatus').textContent()).trim();
@@ -922,7 +935,7 @@ test('links: every line-order switch OFF leaves the generated order untouched', 
         [...document.querySelectorAll('.gen-objectives input[type="checkbox"]')].map(el => el.id));
     expect(switches.length).toBeGreaterThan(4);
     for (const id of switches) await page.locator('#' + id).uncheck();
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await clickDialogConfirm(page);
     await expect(page.locator('#linksSaveStatus')).toContainText('Review and save when ready');
     // …and specifically NOT a before→after report, because nothing was reordered.
@@ -958,7 +971,7 @@ test('links: declining an unsaved-changes switch leaves the picker on the design
 
     // Make it dirty through the generator, the one route that reliably edits an open design.
     await page.locator('#generatorToggleHeader').click();
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
     await expect(page.locator('#designStatusLong')).toHaveText(/Unsaved/);
 
@@ -989,7 +1002,7 @@ test('links: cancelling "Sign out anyway?" keeps the session AND this device\'s 
     await switchToDesign(page, 'Design A');
     await page.evaluate(() => localStorage.setItem('myb_push_resave_at', '12345'));
     await page.locator('#generatorToggleHeader').click();
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
     await expect(page.locator('#designStatusLong')).toHaveText(/Unsaved/);
 
@@ -2983,7 +2996,7 @@ test('links: Generate works on a card nobody has touched', async ({ page }) => {
     await page.goto('/link-designer.html');
     await linksOpened(page);   // was a 700ms sleep (test audit, 7 Nov 2026) — see the helper
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await clickDialogConfirm(page);
     await expect(page.locator('#genError')).toHaveText('');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
@@ -3120,7 +3133,7 @@ test('links: Generate during a proposal copy\'s first save leaves the generated 
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);            // the name prompt has gone
 
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
     await expect(page.locator('#linksSaveBtnTop'), 'premise: the copy is still being saved').toBeDisabled();
 
@@ -3156,7 +3169,7 @@ test('links: a copy\'s first save landing while the Build question is open still
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
 
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await expect(page.locator('.dialog-overlay .dialog-btn-confirm')).toBeVisible();
     await expect(page.locator('.dialog-overlay'), 'premise: what the question promises').toContainText('A new design opens');
 
@@ -4432,7 +4445,7 @@ test('links: the variety switch is what keeps you off one shift type for months'
         // confirm: since the Sep 2026 review a dialog resolves once its close has landed, so the
         // generate runs a beat after the click, and a read taken at the click saw an empty line.
         await page.evaluate(() => { const s = document.getElementById('linksSaveStatus'); if (s) s.textContent = ''; });
-        await page.locator('#genApplyBtn').click({ force: true });
+        await pressBuild(page);
         await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: /same shift type in a row/ }));
         await expect(page.locator('#linksSaveStatus')).toContainText(/same shift type in a row/, { timeout: 10_000 });
         const txt = await page.locator('#linksSaveStatus').innerText();
@@ -6499,7 +6512,7 @@ test('links window: generating the FIRST design reveals the window editor', asyn
     await linksOpened(page);
     await expect(page.locator('#windowEditor')).toBeHidden();      // no design yet
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-    await page.locator('#genApplyBtn').click({ force: true });
+    await pressBuild(page);
     await clickDialogConfirm(page);
     await expect(page.locator('#windowEditor')).toBeVisible();
     // The sticky summary is the third thing this one call has to refresh (v19.57). "The generator
