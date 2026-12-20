@@ -540,6 +540,17 @@ and labels `domReady` "Code loaded".
 - **"Usable" is a smaller population:** an open that had to sign in first records none. The smaller total is not fewer opens.
 - **No history before v20.80**, when the metric started.
 
+### "Left before usable" is a floor, and documents open in a new tab are not timed — inherent
+
+From v30.12 App Speed counts an open left before it was usable (`leftBeforeReady`) and times a Daily Huddle,
+Circular or Newsletter tap (`docOpen` / `docFailed` / `docLeft`, `perf-reporter.js`). Two edges:
+
+- **A floor, not a count.** The write is sent the moment the page is hidden or unloads, but an unload can take
+  it with it, as it can any sample (`analytics-client.js` → the perf batcher). So the true share is at least
+  what the card says. An open that had asked for a sign-in, or loaded while nobody looked, is not counted.
+- **The document's own page is not timed.** A Circular, a Newsletter and a file Huddle open in a new tab over
+  the app; the app times until the reader has the Open button, never the file loading in that tab.
+
 ### A deliberate burst of reset requests can still show who asked recently — bounded, still open
 
 `requestPasswordReset` answers a recorded request and a throttled repeat with the same body, neither

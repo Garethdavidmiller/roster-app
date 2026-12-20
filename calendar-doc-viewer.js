@@ -18,6 +18,7 @@ import { createLightbox, registerPopInterceptor } from './overlay.js';
 import { savedCopyNote, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { getLatestCircular, getLatestNewsletter, isSafeStorageUrl, resolveDocumentOpenUrl, fetchSignedDocumentUrl } from './firebase-client.js';
 import { recordOpen } from './usage-reporter.js';
+import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
 import { getSession } from './session.js';
 import { recordLatestNewsletter } from './newsletter-recency.js';
 import { recordDocDate } from './doc-dates.js';
@@ -169,11 +170,16 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         onClose: () => {
             if (!_decided && _waitingSeq === _openSeq) _pendingKey = null;
             _openSeq++; _viewing = null;
+            _timing.closed();   // closed before the button came: a reader who gave up (App Speed's documents)
         },
         afterClose: () => { overlay.style.zIndex = ''; },
     });
     /** The document on screen, read under access — so a lock can take it down. @type {string|null} */
     let _viewing = null;
+    /** This open's App Speed timing (perf-reporter.js → `startDocTiming`): settled once — the button drawn, the
+     *  failure said, the viewer closed first — and cancelled by a newer tap, a lock, or nothing to show.
+     *  @type {import('./perf-reporter.js').DocTiming} */
+    let _timing = NO_DOC_TIMING;
 
     // THE GRANT FINISHES A TAP THE LOCK HELD BACK — whoever signed in is entitled to
     // the document, and it is the one they came for. A later tap on another document replaces it.
@@ -183,6 +189,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         // unlocks it instead.
         if (!open && _viewing) {
             _openSeq++;
+            _timing.cancel();
             showMessage(lockedText(DOCS[_viewing]), 'doc-viewer-empty');
             _pendingKey = _viewing;   // …and the sign-in it asks for finishes the open, as for a locked tap
             _viewing = null;
@@ -208,10 +215,12 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         statusEl.textContent = text;
     }
 
-    /** @param {string} key 'circular' | 'newsletter' */
-    async function openDoc(key) {
+    /** @param {string} key 'circular' | 'newsletter' @param {{ fromLoad?: boolean }} [opts] a notification that
+     *  opened the app is timed from the start of the load, the wait the reader actually had */
+    async function openDoc(key, { fromLoad = false } = {}) {
         const d = DOCS[key];
         if (!d) return;
+        _timing.cancel();   // a newer tap supersedes whatever the last one was waiting for
         _carried = null;   // any open, the grant's included, is no longer the carried tap waiting on the decision
         const seq = ++_openSeq;
         // The emoji is decoration: the dialog is NAMED by this title (aria-labelledby), and its name
@@ -232,6 +241,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         }
         _pendingKey = null;   // an unlocked open supersedes anything a lock held back
         _viewing = key;
+        const timing = _timing = startDocTiming(key, getSession()?.name ?? null, { fromLoad });
         showMessage('Loading…', 'doc-viewer-loading');
         lb.open();
         try {
@@ -273,6 +283,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                 const signed = await signedP;
                 if (seq !== _openSeq) return;   // a newer tap superseded this one while we waited
                 if (!resolveDocumentOpenUrl({ signed, stored: doc.storageUrl, fileType: doc.fileType, storagePath: doc.storagePath })) {
+                    timing.cancel();
                     showMessage(unopenableText(d), 'doc-viewer-empty'); return;
                 }
                 showMessage('', 'doc-viewer-loading');   // the button speaks for itself, and takes focus
@@ -305,13 +316,16 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
                 });
                 bodyEl.appendChild(btn);
                 btn.focus();
+                timing.shown();
             } else {
+                timing.cancel();   // nothing to time: there was no document to show
                 // None uploaded, or one whose link this app will not open: two different sentences.
                 showMessage(doc ? unopenableText(d) : d.empty, 'doc-viewer-empty');
             }
         } catch (err) {
             if (seq !== _openSeq) return;   // superseded — leave the newer tap's content alone
             console.warn(`[DocViewer] ${key} fetch failed:`, err);
+            timing.failed();
             // A RETRY CONTROL, not just text: "please try again" with nothing to press is a dead end — and
             // for a screen-reader user the only thing that replaces "Loading…".
             showMessage('Couldn’t load this document.', 'doc-viewer-empty');
@@ -345,7 +359,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         if (key !== 'circular' && key !== 'newsletter') return false;
         // Clear the hash so a manual reload / Back doesn't re-open the viewer.
         history.replaceState(null, '', window.location.pathname + window.location.search);
-        openDoc(key);
+        openDoc(key, { fromLoad: true });
         return true;
     }
     function handleHash() {

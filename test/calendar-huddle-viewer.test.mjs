@@ -78,6 +78,10 @@ mock.module('../overlay.js', {
 /** Every open the viewer counted — one per tap, never two (v18.22), a carried tap included. */
 /** @type {any[][]} */ let opens = [];
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {any[]} */ ...a) => { opens.push(a); } } });
+// The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
+// viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
+const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
+mock.module('../perf-reporter.js', { namedExports: { startDocTiming: () => _noTiming, NO_DOC_TIMING: _noTiming } });
 mock.module('../session.js', { namedExports: { getSession: () => null } });
 /** Every date the viewer handed the ☰ menu (doc-dates.js), as [kind, date] (calendar audit T8). @type {any[][]} */
 let docDates = [];

@@ -560,6 +560,9 @@
     body.satinops .speed-dim-label { margin: 14px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     body.satinops .speed-note, body.satinops .usage-note, body.satinops .usage-empty { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; margin: 0 0 8px; }
     body.satinops .speed-note:last-child, body.satinops .usage-note:last-child { margin-bottom: 0; }
+    /* The finding in a counting line — "12 opens were left before they were usable" — in the body's ink, as a
+       panel's figure is: the note around it explains, the count is what was found (App Speed, 20 Dec 2026). */
+    body.satinops .speed-note--left strong { color: var(--text-dark); font-weight: 700; }
     body.satinops .speed-legend { gap: 6px; margin: 0 0 var(--rep-gap); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; }
     body.satinops .speed-legend-item { gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .speed-legend-sub { color: var(--text-mid); font-weight: 400; }
