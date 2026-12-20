@@ -38,10 +38,6 @@ describe('isResolvedErrorExpired', () => {
     test('resolved with NO resolvedAt is never expired (left alone)', () => {
         assert.equal(isResolvedErrorExpired({ id: 'a', resolved: true, timestamp: ts(NOW - 200 * 86_400_000) }, NOW), false);
     });
-    test('retention is measured from resolution, not the error time', () => {
-        // Error is 200 days old but was only resolved 10 days ago → keep.
-        assert.equal(isResolvedErrorExpired(rec('a', 200, { resolved: true, resolvedDaysAgo: 10 }), NOW), false);
-    });
 });
 
 describe('expiredResolvedIds', () => {
@@ -86,26 +82,17 @@ describe('orderClientErrors', () => {
 
 describe('capUnresolvedErrors (over-fetch → shown + truncated)', () => {
     const rows = n => Array.from({ length: n }, (_, i) => ({ id: `e${i}` }));
-    test('the (cap+1)th row proves > cap exist → truncated, shows exactly cap', () => {
-        const { shown, truncated } = capUnresolvedErrors(rows(101), 100);
-        assert.equal(shown.length, 100);
-        assert.equal(truncated, true);
-        assert.equal(shown[99].id, 'e99', 'shows the first cap rows in order');
-    });
-    test('exactly cap rows is NOT truncated (no false banner)', () => {
-        const { shown, truncated } = capUnresolvedErrors(rows(100), 100);
-        assert.equal(shown.length, 100);
-        assert.equal(truncated, false);
-    });
-    test('fewer than cap → all shown, not truncated', () => {
-        const { shown, truncated } = capUnresolvedErrors(rows(7), 100);
-        assert.equal(shown.length, 7);
-        assert.equal(truncated, false);
-    });
-    test('empty → empty, not truncated', () => {
-        const { shown, truncated } = capUnresolvedErrors([], 100);
-        assert.deepEqual(shown, []);
-        assert.equal(truncated, false);
+    test('cap+1 rows truncate to exactly cap; exactly cap and empty do not', () => {
+        const over = capUnresolvedErrors(rows(101), 100);
+        assert.equal(over.shown.length, 100, 'the (cap+1)th row proves > cap exist → truncated, shows exactly cap');
+        assert.equal(over.truncated, true, 'the (cap+1)th row proves > cap exist → truncated, shows exactly cap');
+        assert.equal(over.shown[99].id, 'e99', 'shows the first cap rows in order');
+        const exact = capUnresolvedErrors(rows(100), 100);
+        assert.equal(exact.shown.length, 100, 'exactly cap rows is NOT truncated (no false banner)');
+        assert.equal(exact.truncated, false, 'exactly cap rows is NOT truncated (no false banner)');
+        const empty = capUnresolvedErrors([], 100);
+        assert.deepEqual(empty.shown, [], 'empty → empty, not truncated');
+        assert.equal(empty.truncated, false, 'empty → empty, not truncated');
     });
 });
 

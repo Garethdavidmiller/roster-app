@@ -74,9 +74,11 @@ describe('requirePageAuth — soft page (paycalc) never blocks', () => {
 describe('requirePageAuth — hard page, no role (admin / settings)', () => {
     const policy = PAGE_POLICIES.admin;   // requireNamed, role null
     test('named (any member) → allow', () => assert.equal(requirePageAuth(snap('named', PLAIN), policy, ROLES.none).decision, 'allow'));
-    test('signedOut → login', () => assert.equal(requirePageAuth(snap('signedOut'), policy).decision, 'login'));
-    test('anonymous → login (named required)', () => assert.equal(requirePageAuth(snap('anonymous'), policy).decision, 'login'));
-    test('error → login', () => assert.equal(requirePageAuth(snap('error'), policy).decision, 'login'));
+    test('signedOut, anonymous and error → login', () => {
+        for (const [state, title] of [['signedOut', 'signedOut → login'], ['anonymous', 'anonymous → login (named required)'], ['error', 'error → login']]) {
+            assert.equal(requirePageAuth(snap(state), policy).decision, 'login', title);
+        }
+    });
     for (const status of ['initialising', 'resolving', 'degraded']) {
         test(`${status} → pending (still establishing / transient)`, () => {
             assert.equal(requirePageAuth(snap(status), policy).decision, 'pending');

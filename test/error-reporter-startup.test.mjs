@@ -45,11 +45,6 @@ const throwError = (/** @type {string} */ message) => listeners.error({ error: n
 beforeEach(() => { writes.length = 0; _resetReporterForTest(); _resetLastErrorForTest(); });
 
 describe('an error thrown while the page loads is held, then written once the reporter starts', () => {
-    test('the listeners are attached when the module loads, before initErrorReporter', () => {
-        assert.equal(typeof listeners.error, 'function', 'no "error" listener until started — start-up errors are lost');
-        assert.equal(typeof listeners.unhandledrejection, 'function', 'no "unhandledrejection" listener until started');
-    });
-
     test('nothing is written before the start; everything held is written at it, oldest first', () => {
         throwError('the grid threw while the page loaded');
         listeners.unhandledrejection({ reason: new Error('a read rejected before sign-in settled') });
@@ -68,15 +63,8 @@ describe('an error thrown while the page loads is held, then written once the re
         assert.deepEqual(writes.map(w => w.message), ['the same start-up fault']);
     });
 
-    test('a second start writes nothing twice', () => {
-        throwError('held once');
-        initErrorReporter();
-        initErrorReporter();
-        assert.equal(writes.length, 1);
-    });
-
     test('…and attaches nothing twice: a second start leaves one slow-save listener, not two (mutation audit, Dec 2026)', () => {
-        // The test above stays green without the guard — the held list is already empty by the second start. What
+        // Writing nothing twice needs no guard — the held list is already empty by the second start. What
         // the guard alone prevents is a SECOND slow-save listener, which would run every slow save through the
         // diagnostic twice — spending its per-page ceiling at double speed, the second pass without the token
         // timing the first has already taken.

@@ -73,18 +73,14 @@ const _appCacheVersion = (name) => [...SW_FNS._appCacheVersion(name)];
 const resWithCt = (ct) => ({ headers: { get: () => ct } });
 
 describe('_appCacheVersion', () => {
-    test('parses a normal cache name to [major, minor]', () => {
-        assert.deepEqual(_appCacheVersion('myb-roster-v16.85'), [16, 85]);
+    test('parses a normal name; a missing minor is 0 and a garbage suffix [0,0], never NaN', () => {
+        assert.deepEqual(_appCacheVersion('myb-roster-v16.85'), [16, 85], 'parses a normal cache name to [major, minor]');
+        assert.deepEqual(_appCacheVersion('myb-roster-v16'), [16, 0], 'a missing minor defaults to 0 (never NaN)');
+        assert.deepEqual(_appCacheVersion('myb-roster-vXYZ'), [0, 0], 'a garbage suffix yields [0,0], never NaN (comparator safety)');
     });
     test('parses a two-digit minor and a .00 minor', () => {
         assert.deepEqual(_appCacheVersion('myb-roster-v17.00'), [17, 0]);
         assert.deepEqual(_appCacheVersion('myb-roster-v16.09'), [16, 9]);
-    });
-    test('a missing minor defaults to 0 (never NaN)', () => {
-        assert.deepEqual(_appCacheVersion('myb-roster-v16'), [16, 0]);
-    });
-    test('a garbage suffix yields [0,0], never NaN (comparator safety)', () => {
-        assert.deepEqual(_appCacheVersion('myb-roster-vXYZ'), [0, 0]);
     });
 });
 
@@ -115,61 +111,35 @@ describe('compareAppCacheDesc', () => {
 });
 
 describe('ctSafe', () => {
-    test('an .html asset accepts an html content-type', () => {
-        assert.equal(ctSafe('index.html', resWithCt('text/html; charset=utf-8')), true);
-    });
-    test('an .html asset accepts a MISSING content-type (offline-first stub tolerance)', () => {
-        assert.equal(ctSafe('index.html', resWithCt(null)), true);
-    });
-    test('an .html asset REJECTS a non-html content-type', () => {
-        assert.equal(ctSafe('index.html', resWithCt('application/json')), false);
-    });
-    test('the scope root ("./" and "/") is treated as html', () => {
-        assert.equal(ctSafe('./', resWithCt(null)), true);
-        assert.equal(ctSafe('/', resWithCt('text/html')), true);
-    });
-    test('a JS asset REJECTS a text/html body (the interstitial-poisoning guard)', () => {
-        assert.equal(ctSafe('calendar-app.js', resWithCt('text/html')), false);
-    });
-    test('a JS asset accepts its real JS content-type', () => {
-        assert.equal(ctSafe('calendar-app.js', resWithCt('text/javascript')), true);
-    });
-    test('a non-html asset accepts a MISSING content-type', () => {
-        assert.equal(ctSafe('icon-192.png', resWithCt(null)), true);
-    });
-    // Positive-validation tightening (v17.01, Finding #10): a non-html asset served with a
-    // wrong-but-not-html content-type used to slip through (only text/html was rejected).
-    test('a JS asset REJECTS a wrong non-html content-type (application/json)', () => {
-        assert.equal(ctSafe('calendar-app.js', resWithCt('application/json')), false);
-    });
-    test('an .mjs asset accepts a JS content-type but rejects a JSON one', () => {
-        assert.equal(ctSafe('purify.es.mjs', resWithCt('text/javascript')), true);
-        assert.equal(ctSafe('purify.es.mjs', resWithCt('application/json')), false);
-    });
-    test('a CSS asset accepts text/css and rejects a mismatch', () => {
-        assert.equal(ctSafe('index.css', resWithCt('text/css')), true);
-        assert.equal(ctSafe('index.css', resWithCt('image/png')), false);
-    });
-    test('a notice photo (.webp) accepts image/webp and rejects a mismatch', () => {
-        assert.equal(ctSafe('./images/notices/balcombe-street-full.webp', resWithCt('image/webp')), true);
-        assert.equal(ctSafe('./images/notices/balcombe-street-full.webp', resWithCt('text/plain')), false);
-        assert.equal(ctSafe('./images/notices/balcombe-street-full.webp', resWithCt('text/html')), false);
-    });
-    test('a PNG accepts image/png and rejects a mismatch', () => {
-        assert.equal(ctSafe('icon-192.png', resWithCt('image/png')), true);
-        assert.equal(ctSafe('icon-192.png', resWithCt('text/plain')), false);
-    });
-    test('a woff2 font accepts font/woff2', () => {
-        assert.equal(ctSafe('fonts/inter-latin.woff2', resWithCt('font/woff2')), true);
-    });
-    test('manifest.json accepts application/manifest+json and application/json', () => {
-        assert.equal(ctSafe('manifest.json', resWithCt('application/manifest+json')), true);
-        assert.equal(ctSafe('manifest.json', resWithCt('application/json')), true);
-    });
-    test('an UNKNOWN extension keeps the lenient reject-only-html rule', () => {
-        // A future asset kind must never be silently dropped: only a text/html body is rejected.
-        assert.equal(ctSafe('data.xml', resWithCt('application/xml')), true);
-        assert.equal(ctSafe('data.xml', resWithCt('text/html')), false);
+    test('each asset kind accepts its own content-type and rejects the rest', () => {
+        for (const [url, ct, safe, title] of /** @type {[string, string|null, boolean, string][]} */ ([
+            ['index.html', 'text/html; charset=utf-8', true, 'an .html asset accepts an html content-type'],
+            ['index.html', null, true, 'an .html asset accepts a MISSING content-type (offline-first stub tolerance)'],
+            ['index.html', 'application/json', false, 'an .html asset REJECTS a non-html content-type'],
+            ['./', null, true, 'the scope root ("./" and "/") is treated as html'],
+            ['/', 'text/html', true, 'the scope root ("./" and "/") is treated as html'],
+            ['calendar-app.js', 'text/html', false, 'a JS asset REJECTS a text/html body (the interstitial-poisoning guard)'],
+            ['calendar-app.js', 'text/javascript', true, 'a JS asset accepts its real JS content-type'],
+            ['icon-192.png', null, true, 'a non-html asset accepts a MISSING content-type'],
+            // Positive-validation tightening (v17.01, Finding #10): a non-html asset served with a
+            // wrong-but-not-html content-type used to slip through (only text/html was rejected).
+            ['calendar-app.js', 'application/json', false, 'a JS asset REJECTS a wrong non-html content-type (application/json)'],
+            ['purify.es.mjs', 'text/javascript', true, 'an .mjs asset accepts a JS content-type but rejects a JSON one'],
+            ['purify.es.mjs', 'application/json', false, 'an .mjs asset accepts a JS content-type but rejects a JSON one'],
+            ['index.css', 'text/css', true, 'a CSS asset accepts text/css and rejects a mismatch'],
+            ['index.css', 'image/png', false, 'a CSS asset accepts text/css and rejects a mismatch'],
+            ['./images/notices/balcombe-street-full.webp', 'image/webp', true, 'a notice photo (.webp) accepts image/webp and rejects a mismatch'],
+            ['./images/notices/balcombe-street-full.webp', 'text/plain', false, 'a notice photo (.webp) accepts image/webp and rejects a mismatch'],
+            ['./images/notices/balcombe-street-full.webp', 'text/html', false, 'a notice photo (.webp) accepts image/webp and rejects a mismatch'],
+            ['icon-192.png', 'image/png', true, 'a PNG accepts image/png and rejects a mismatch'],
+            ['icon-192.png', 'text/plain', false, 'a PNG accepts image/png and rejects a mismatch'],
+            ['fonts/inter-latin.woff2', 'font/woff2', true, 'a woff2 font accepts font/woff2'],
+            ['manifest.json', 'application/manifest+json', true, 'manifest.json accepts application/manifest+json and application/json'],
+            ['manifest.json', 'application/json', true, 'manifest.json accepts application/manifest+json and application/json'],
+            // A future asset kind must never be silently dropped: only a text/html body is rejected.
+            ['data.xml', 'application/xml', true, 'an UNKNOWN extension keeps the lenient reject-only-html rule'],
+            ['data.xml', 'text/html', false, 'an UNKNOWN extension keeps the lenient reject-only-html rule'],
+        ])) assert.equal(ctSafe(url, resWithCt(ct)), safe, `${title} — ${url} served as ${ct}`);
     });
 });
 

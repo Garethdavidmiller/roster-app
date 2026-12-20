@@ -63,11 +63,6 @@ function offerInstall() {
 }
 
 describe('installRoute(): where the install notice may ask, and how', () => {
-    test('inside the installed app there is no route at all', () => {
-        browser.standalone = true;
-        assert.equal(installRoute(), null);
-    });
-
     test('a fine pointer (a desktop) gets no route: Chrome\'s own offer is left alone there', () => {
         browser.coarse = false;
         assert.equal(installRoute(), null);

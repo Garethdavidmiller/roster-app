@@ -55,18 +55,14 @@ describe('empty and cross-origin script errors', () => {
 });
 
 describe('ResizeObserver and view transitions', () => {
-    test('the ResizeObserver loop warning is dropped', () => {
-        assert.equal(reports('ResizeObserver loop completed with undelivered notifications.'), false);
-    });
-    test('the skipped view-transition notice is dropped', () => {
-        assert.equal(reports('Skipping view transition because the document is hidden.'), false);
-    });
-    // Reported live from Android Chrome 152 on 4 Sep 2026 (v22.62). Same declarative opt-in as the
-    // line above, different Chromium wording: the promise rejection when the document stops being
-    // fully active mid-navigation. The app never asked for the transition, so there is nothing to
-    // catch it and it lands here as an unhandled rejection.
-    test('the aborted view-transition rejection is dropped', () => {
-        assert.equal(reports('Transition was aborted because of invalid state'), false);
+    test('the ResizeObserver loop warning, the skipped view-transition notice and the aborted rejection are dropped', () => {
+        assert.equal(reports('ResizeObserver loop completed with undelivered notifications.'), false, 'the ResizeObserver loop warning is dropped');
+        assert.equal(reports('Skipping view transition because the document is hidden.'), false, 'the skipped view-transition notice is dropped');
+        // Reported live from Android Chrome 152 on 4 Sep 2026 (v22.62). Same declarative opt-in as the
+        // line above, different Chromium wording: the promise rejection when the document stops being
+        // fully active mid-navigation. The app never asked for the transition, so there is nothing to
+        // catch it and it lands here as an unhandled rejection.
+        assert.equal(reports('Transition was aborted because of invalid state'), false, 'the aborted view-transition rejection is dropped');
     });
     // Reported live from paycalc.html on Android Edge 152, 6 Sep 2026 (a device running v22.96 —
     // so it already CARRIED the two filters above and this still got through). Chromium words a
