@@ -64,6 +64,9 @@ const mockAuth = { currentUser: /** @type {any} */ (null) };
 /** The ONE boot restore, memoised — the mock's model of `authBootstrap` (v21.29).
  *  Reset via `_resetBootRestore()` between tests that count subscriptions. @type {Promise<void>|null} */
 let _bootRestore = null;
+/** How many times anything ASKED the boot restore (`currentUserAfterBoot`), answered or not — a recorder,
+ *  so primeAuth's one-shot guard is seen even when the restore is already memoised. */
+let _bootAsks = 0;
 const _resetBootRestore = () => { _bootRestore = null; };
 /** The resolver of a boot restore modelled as HUNG (`_authNeverEmits`), kept so a test's teardown can
  *  end it (test audit, 7 Nov 2026). Unreleased, the hung restore held every caller's bound timer to
@@ -104,6 +107,7 @@ mock.module('../firebase-client.js', {
         // The shared boot authority (v21.29). Returns GROUND TRUTH after the one restore, never the
         // remembered emission — see the real implementation in firebase-client.js for why.
         currentUserAfterBoot:           async (timeoutMs = 8000) => {
+            _bootAsks++;
             if (mockAuth.currentUser) return mockAuth.currentUser;
             /** @type {any} */ let timer;
             await Promise.race([_bootOnce(), new Promise(r => { timer = setTimeout(r, timeoutMs); })]);
@@ -419,6 +423,15 @@ describe('getSession', () => {
         assert.equal(getSession(), null);
     });
 
+    test('…and removes it, so a version bump really signs everybody out (mutation audit, Dec 2026)', () => {
+        // Bumping SESSION_VER is the one lever that ends every session at once. Left in storage, the stale
+        // record went on standing for the session in every place that reads AUTH_KEY directly (the session's
+        // start, compared with the last reset), and its removal had no test.
+        writeSession({ ver: SESSION_VER - 1 });
+        getSession();
+        assert.equal(store.has(AUTH_KEY), false, 'a version-stale session was left in storage');
+    });
+
     // The 7-day idle cutoff was removed at v20.41. These two cases replace the four that pinned it,
     // and they pin the property that REPLACED it: the absolute expiry is the only clock, and reading the session
     // does not move it.
@@ -565,6 +578,25 @@ describe('reconcileExpiredIdentity', () => {
         await p;
         await login;
         assert.equal(_signOutCalled, false, 'reconcile must stand down when a login superseded it');
+    });
+
+    test('a login that supersedes it mid-restore releases nobody\'s push record (mutation audit, Dec 2026)', async () => {
+        // The stand-down right after the restore is the ONLY thing between a superseded reconcile and the push
+        // release: the later re-check stands down only AFTER the release has run, and the release is a delete of
+        // this device's record — the record of the member now signing in. The test above stays green without
+        // it, because that later re-check still prevents the sign-out (mutation audit: deleting the line left
+        // every test here green). COLD restore, so the login lands while reconcile is waiting on it.
+        _pushReleases.length = 0;
+        auth.currentUser = null;
+        _existingUser = { isAnonymous: false, email: nameToEmail('G. Miller') };   // the restore brings back a named account
+        // store empty → getSession() null, so without the stand-down the release would run
+        const p = reconcileExpiredIdentity();
+        await Promise.resolve();                          // reconcile has taken its generation and is waiting
+        const login = ensureNamedSession('G. Miller');    // supersedes it while the restore is answering
+        await p;
+        await login;
+        assert.deepEqual(_pushReleases, [], 'a superseded reconcile released the push record of the member signing in');
+        assert.equal(_signOutCalled, false);
     });
 
     test('keeps a NAMED identity when a valid local session still exists', async () => {
@@ -1257,6 +1289,23 @@ describe('primeAuth + currentUser fast path', () => {
         await new Promise(r => setTimeout(r, 5));
         assert.equal(_onAuthSubs, 1, 'primeAuth is idempotent');
         _authEmitDelayMs = 0;
+    });
+
+    test('a second primeAuth on the same page asks nothing — one-shot even once the first prime was spent (mutation audit, Dec 2026)', async () => {
+        // The idempotency check above counts SUBSCRIPTIONS, and the boot restore is memoised, so a second prime
+        // that asked the restore again subscribed nothing new and passed it. This counts the ASKS. A fresh module
+        // instance, because priming is one-shot per module life.
+        const s = await import('../session.js?prime-once');
+        _bootAsks = 0;
+        s.primeAuth();
+        s.primeAuth();
+        await new Promise(r => setTimeout(r, 5));
+        assert.equal(_bootAsks, 1, 'the page primed the restore twice');
+        await s.ensureFirebaseSession('G. Miller');   // spends the prime
+        const asked = _bootAsks;
+        s.primeAuth();
+        await new Promise(r => setTimeout(r, 5));
+        assert.equal(_bootAsks, asked, 'a prime after the sign-in spent the first asked the restore again');
     });
 
     test('a primed restore supplies the TIMING, never the identity (shared device)', async () => {

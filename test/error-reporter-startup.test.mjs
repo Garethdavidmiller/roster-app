@@ -25,8 +25,11 @@ mock.module('../roster-data.js', { namedExports: { ..._realRosterData, APP_VERSI
 
 /** @type {Record<string, (e: any) => void>} */
 const listeners = {};
+/** How many times each event was LISTENED FOR — `listeners` keeps only the last, so a second attach is seen
+ *  only here. @type {Record<string, number>} */
+const attached = {};
 globalThis.window = /** @type {any} */ ({
-    addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { listeners[type] = fn; },
+    addEventListener: (/** @type {string} */ type, /** @type {any} */ fn) => { listeners[type] = fn; attached[type] = (attached[type] ?? 0) + 1; },
 });
 globalThis.location = /** @type {any} */ ({ hostname: 'myb-roster.web.app', pathname: '/admin.html', search: '' });
 if (typeof globalThis.navigator === 'undefined') {
@@ -70,6 +73,17 @@ describe('an error thrown while the page loads is held, then written once the re
         initErrorReporter();
         initErrorReporter();
         assert.equal(writes.length, 1);
+    });
+
+    test('…and attaches nothing twice: a second start leaves one slow-save listener, not two (mutation audit, Dec 2026)', () => {
+        // The test above stays green without the guard — the held list is already empty by the second start. What
+        // the guard alone prevents is a SECOND slow-save listener, which would run every slow save through the
+        // diagnostic twice — spending its per-page ceiling at double speed, the second pass without the token
+        // timing the first has already taken.
+        const before = attached['myb-slow-save'] ?? 0;
+        initErrorReporter();
+        initErrorReporter();
+        assert.equal((attached['myb-slow-save'] ?? 0) - before, 1, 'a second start attached another slow-save listener');
     });
 });
 
