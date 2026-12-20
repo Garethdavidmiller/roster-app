@@ -84,6 +84,9 @@ test('an hours box holding a clock time reads as hours and minutes — priced, p
   for (const typed of ['', '7', ':', 'abc', '.', ',', ' . ']) assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)} is not more than whole hours`);
   assert.deepEqual(hoursTextToHM('7.5'), { h: 7, m: 30 }, 'the decimal reading is the same reader');
   assert.deepEqual(hoursTextToHM('7,5'), { h: 7, m: 30 }, 'and the decimal comma');
+  // v30.25 made the shared parser hold a trailing comma as unfinished money (0): "7," then priced and saved 0h.
+  assert.deepEqual(hoursTextToHM('7,'), { h: 7, m: 0 }, 'a trailing decimal comma is 7h, as "7." is');
+  assert.equal(decimalHoursText('7,'), '7 hrs', 'and the Decimal Hours Converter answers it the same');
   installDom({ h: field('.'), m: field('30') });
   assert.deepEqual(hmPair('h', 'm'), { h: 0, m: 30 }, 'a separator alone in the hours box keeps the minutes box');
   installDom({ h: field('7:30'), m: field('15') });

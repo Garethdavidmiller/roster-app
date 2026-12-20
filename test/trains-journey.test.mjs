@@ -710,6 +710,21 @@ describe('Find a train and Next out agree on a train that leaves on a holiday (t
     });
 });
 
+// A time alone with no day typed: "00:05" at 23:50 on New Year's Eve said nothing of New Year's Day, while "today 00:05"
+// and "Banbury 00:05" did — the bare time was dated only when its railway day was itself a holiday (24h review, 20 Dec 2026).
+describe('a time alone whose train leaves on a holiday says so, as "today" with it does', () => {
+    for (const [iso, holiday] of [['2026-12-31T23:50:00Z', 'New Year’s Day'], ['2027-01-01T00:02:00Z', 'New Year’s Day'], ['2026-12-27T23:50:00Z', 'Christmas bank holiday']]) {
+        test(`"00:05" at ${iso}`, () => {
+            const { text } = onPage('00:05', iso);
+            assert.match(text, new RegExp(`${holiday}.*trains are not on this page`), text);
+            assert.equal(text.match(/trains are not on this page/g)?.length, onPage('today 00:05', iso).text.match(/trains are not on this page/g)?.length, 'the same note as "today 00:05"');
+        });
+    }
+    test('an ordinary midnight says nothing of a holiday', () => {
+        assert.doesNotMatch(onPage('00:05', '2026-12-16T23:50:00Z').text, /trains are not on this page/);
+    });
+});
+
 describe('a deadline from 03:00 to 04:59 is the end of tonight, never tomorrow\'s start (Trains audit, 4 Dec 2026)', () => {
     // "by 4am" asked at 23:00 answered "No train to Aylesbury arrives by 04:00 tomorrow", though the 00:10 arrives at
     // 01:28; only an exact 03:00 was read as the night's end. "By 3am tonight" was read as Tuesday night.

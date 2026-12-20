@@ -128,8 +128,12 @@ export function renderHppConfirm(ty, r, { hold = false } = {}) {
   if (label) label.textContent = `Holiday Pay Premium on ${on}`;
   const input = /** @type {HTMLInputElement|null} */ ($('priorHppActualInput'));
   if (input) {
-    // Never over the member's own text while it is not a figure: it stays, with its reason under it, until they mend it.
-    if (document.activeElement !== input && moneyTextComplete(input.value)) input.value = r.actualRaw || '';
+    // Never over the member's own text while it is not a figure: it stays, with its reason under it, until they mend it —
+    // but only on the payslip it was typed for. Carried to another one, a "." hid that payslip's confirmed premium,
+    // and clearing it then deleted that premium (`data-for` names whose text the box holds).
+    const another = input.dataset.for !== on;
+    if (document.activeElement !== input && (another || moneyTextComplete(input.value))) input.value = r.actualRaw || '';
+    input.dataset.for = on;
     input.disabled = hold || !open;
   }
   const hint = $('priorHppActualHint');
