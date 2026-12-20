@@ -740,8 +740,8 @@ roster-app/
 │   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)
 │   ├── operations-roster-upload.test.mjs ← the parsed-value → override type mapping and the stale-claim batch retry (--experimental-test-module-mocks)
-│   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card driven in a real DOM, from Read roster to the records Save sends (--experimental-test-module-mocks)
-│   ├── roster-entry-control.test.mjs ← the unreadable cell's entry control in a real DOM: what it draws, promises and commits
+│   ├── operations-roster-upload-wiring.test.mjs ← the Weekly Roster card in a real DOM, from Read roster to what Save writes
+│   ├── roster-entry-control.test.mjs ← the unreadable cell's entry control: what it draws, promises and commits
 │   ├── doc-dates.test.mjs ← the ☰ menu's document dates: the Huddle's "for", another year's date, a date never heard, the Circular check
 │   ├── newsletter-recency.test.mjs ← the Newsletter's six-week rule, the device's answer and the Calendar's check
 │   ├── nav-panel.test.mjs      ← the drawer: guards, sign-out order, its lightboxes, Back, the document open (--experimental-test-module-mocks)
@@ -749,7 +749,7 @@ roster-app/
 │   ├── nav-guide-fold.test.mjs ← the guide list following the Reference fold
 │   ├── about-markup-parity.test.mjs ← every app page's About markup carries every id about-lightbox.js looks up
 │   ├── header-badge-fit.test.mjs ← the sub-page header re-measured once Inter has swapped in, so the app's name is never left cut
-│   ├── about-lightbox.test.mjs ← the About panel's update line, bug report and Print, and the header logo
+│   ├── about-lightbox.test.mjs ← About's update line, bug report, Print and the header logo
 │   ├── sw-register.test.mjs    ← the service-worker registration and update reloads
 │   ├── status-text.test.mjs ← the decorative-glyph rule from both sides
 │   ├── status-glyph-parity.test.mjs ← the decorative-glyph rule across the tree
@@ -778,8 +778,8 @@ roster-app/
 │   ├── satin-move-marks.test.mjs ← every rule in today's stylesheets that exists only because of Satin is tagged SATIN-MOVE, listed by the page whose move must delete or keep it
 │   ├── session.test.mjs        ← session.js: the local session, the sign-in lifecycle and claim refresh (--experimental-test-module-mocks)
 │   ├── login-overlay.test.mjs  ← the sign-in core commits the local session only after auth resolves (--experimental-test-module-mocks)
-│   ├── login-overlay-card.test.mjs ← the sign-in card itself: modal or inline, the three-strike lock, the reset request
-│   ├── password-force-overlay.test.mjs ← the forced set-password overlay on its own markup: the escape, the trap, failing open
+│   ├── login-overlay-card.test.mjs ← the sign-in card: modal or inline, the three-strike lock, the reset request
+│   ├── password-force-overlay.test.mjs ← the forced set-password overlay: the escape, the trap, failing open
 │   ├── auth-state-core.test.mjs ← the pure identity state machine
 │   ├── auth-state.test.mjs     ← the auth store
 │   ├── auth-policy.test.mjs    ← the page × status × role decision matrix, fail-closed on an unknown page
@@ -878,7 +878,7 @@ roster-app/
 │   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing
 │   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
 │   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
-│   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), **dates day-first, times 24-hour and no exclamation marks**, and **RDW has one name on screen: "Rest Day Working"**
+│   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), **day-first dates, 24-hour times, no exclamation marks**, and **RDW has one name on screen: "Rest Day Working"**
 │   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit)
 │   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows
 │   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave
