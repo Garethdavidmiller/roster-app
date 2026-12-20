@@ -16,7 +16,7 @@
 import { trainRoute, routeTagsHtml, routesAt } from './trains-routes.js';
 import { escapeHtml as esc } from './html-utils.js';
 import { changeLabel, daysLabel, PATTERN_HOURS, compareRoutes, trainsNear, routeName, routeKey, LINES, lineDepth, dateWords, NEAR_WINDOW_MIN, serviceMinutes, holidaysWithin,
-    JOURNEY_PLANNER_URL, minsWords, monthWords } from './trains-change.js';
+    JOURNEY_PLANNER_URL, minsWords, monthWords, inSmallHours } from './trains-change.js';
 import { pairColumns, lineOf, orderStations, stopChanges, parseStops } from './trains-stations.js';
 import { aRealDay, weekdayGroups, weekdayWords, onWeekdayWords, WEEKDAYS, runsOn, REAL_DAY } from './trains-weekdays.js';
 import { rowsOn, isoDate } from './trains-journey.js';
@@ -775,7 +775,14 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
                 + `${daysLabel(days) ? ` <span class="tr-days">${esc(daysLabel(days))}</span>` : ''}`
                 + `${mark ? '<span class="sr-only"> — only in this timetable</span>' : ''}</li>`; }).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No trains.</p>';
-    const dayName = askedOn ? dateWords(isoDate(askedOn), 0, { weekday: true }) : DAY_NAMES[day];
+    // A window across midnight names BOTH dates: "Friday 1 January" over the 23:57, which leaves on the Thursday, and
+    // "Thursday 31 December" over the 00:01, which leaves on New Year's Day, each named one train's date wrongly (an
+    // outside review of v30.19, 20 Dec 2026). Only of a date named — a day tab's kind of day has no date to get wrong.
+    const listed = [...near.now, ...near.dec].map(r => r[0]);
+    const across = !!date && listed.some(inSmallHours) && listed.some(t => !inSmallHours(t));
+    const dayWords = (/** @type {Date} */ d) => dateWords(isoDate(d), 0, { weekday: true });
+    const dayName = across && date ? `${dayWords(date)} into ${dayWords(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12))}`
+        : askedOn ? dayWords(askedOn) : DAY_NAMES[day];
     // A time after midnight, named by the date it falls on, from the evening before's trains (external review, 2 Dec 2026).
     const evening = date && askedOn && isoDate(askedOn) !== isoDate(date)
         ? `<p class="card-explainer tr-lead tr-lead-note">After midnight, trains run in the timetable of the evening before, ${esc(dateWords(isoDate(date), 0, { weekday: true }))}.</p>` : '';

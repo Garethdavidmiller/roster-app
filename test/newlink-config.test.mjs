@@ -11,7 +11,8 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { PACK } from '../newlink-data.js';
 import { canOpenOutside } from '../pdf-viewer-core.js';
@@ -129,9 +130,27 @@ test('the pack is served from newlink-pack/ on Firebase\'s second address: outsi
     }
 });
 
+/**
+ * Every PDF outside docs/: git's index in a checkout; in a copy with no git index (an unpacked ZIP — an outside review of
+ * v30.19, 20 Dec 2026, where `git ls-files` threw), the PDFs on disk outside what git never tracks, as doc-parity reads
+ * the repository's files. CI always has the index, so the tracked reading still gates every change.
+ * @returns {string[]}
+ */
+function pdfsOutsideDocs() {
+    const cwd = fileURLToPath(REPO_ROOT_URL);
+    /** @type {string[]} */ let files;
+    try {
+        files = execFileSync('git', ['ls-files', '*.pdf'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n');
+    } catch {
+        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
+        files = /** @type {string[]} */ (readdirSync(cwd, { recursive: true })).map(f => String(f).replaceAll('\\', '/'))
+            .filter(f => f.endsWith('.pdf') && !never.test(f));
+    }
+    return files.filter(Boolean).filter(f => !f.startsWith('docs/'));
+}
+
 test('newlink-pack/ is the pack and nothing else, each file byte-for-byte its original under docs/links-26/', () => {
-    const served = execFileSync('git', ['ls-files', '*.pdf'], { cwd: REPO_ROOT_URL, encoding: 'utf8' })
-        .split('\n').filter(Boolean).filter(f => !f.startsWith('docs/'));
+    const served = pdfsOutsideDocs();
     assert.deepEqual(served.sort(), PACK.map(f => `newlink-pack/${f.path}`).sort(),
         'firebase.json no longer skips PDFs, so every tracked one outside docs/ is deployed: it must be a pack file');
     for (const f of PACK) {

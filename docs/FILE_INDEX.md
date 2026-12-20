@@ -1398,7 +1398,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
 - `notif.js` — `notifOffByChoice` · `isIOS` · `isStandalonePWA` · `onPagesMirror` · `notifSupported` · `getNotifState` · `peekNotifState` · `enableNotifications` · `disableNotifications` · `releaseDevicePush`
-- `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `parseSmartFloatOrNull`
+- `number-utils.js` — `parseSmartFloat` · `moneyTextReads` · `moneyTextComplete` · `parseSmartFloatOrNull`
 - `operations-account-row.js` — `createRowLedger` · `say` · `sayEmail` · `sayReset` · `sayRemove` · `paintReset` · `paintRemove` · `buildAccountRow`
 - `operations-account-setup.js` — `initAuthSetup`
 - `operations-accounts.js` — `initAccountStatus` · `createResetRequests`
@@ -1458,7 +1458,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_typedByMember` · `_sourceOf`
 - `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `HPP_LEAD_HOLD_PAYSLIPS` · `hppLeadTaxYear`
 - `paycalc-hpp.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
-- `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
+- `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `MONEY_LEFT_ATTR` · `moneyBoxUnread` · `wireMoneyBoxesLeft` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
@@ -1540,7 +1540,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `trains-next-card.js` — `renderNext`
 - `trains-next.js` — `NEXT_COUNT` · `nextOut` · `countdownWords`
 - `trains-question.js` — `NAMED_DAYS` · `DATE_TYPED` · `parseQuestion` · `questionText` · `findStation`
-- `trains-render-journey.js` — `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_NONE` · `CHRISTMAS_ANSWER` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
+- `trains-render-journey.js` — `NO_TRAINS_CHRISTMAS` · `BOXING_DAY_LINE` · `CHRISTMAS_NONE` · `CHRISTMAS_ANSWER` · `pastBooksAnswer` · `holidayNote` · `DAY_WORDS` · `unreadNote` · `timeHint` · `MARYLEBONE_HINT` · `JOURNEY_HINT` · `journeyHint` · `renderJourney` · `renderChoice` · `renderWhichStation` · `renderNoStation`
 - `trains-render.js` — `DAY_NAMES` · `wholeNameHtml` · `wholeNamesHtml` · `DAYTIME` · `changesTitle` · `HEADLINES_SHOWN` · `showMoreWords` · `partialStopsNote` · `leadWords` · `renderFurtherChanges` · `furtherChangesShort` · `signInAbout` · `chipWordsHtml` · `renderHeadlines` · `endWords` · `renderStation` · `renderGrid` · `renderTotals` · `renderPicks` · `renderLookup` · `renderLastTrains`
 - `trains-routes.js` — `ROUTES` · `trainRoute` · `stationRoutes` · `routeTag` · `routesAt` · `routeTagsHtml`
 - `trains-service-day.js` — `holidayOf` · `departsOn` · `referenceOf`

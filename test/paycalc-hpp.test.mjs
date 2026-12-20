@@ -839,6 +839,25 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.equal(_ls.get(hppActualKey(TY25)), undefined, 'cleared, back to the estimate');
     });
 
+    // An outside review of v30.19 (20 Dec 2026): 401.10 confirmed, replaced with "." and Tab — the confirmation was
+    // DELETED, because "." passes as a figure being typed and then reads as nothing. Only a blank box clears it.
+    test('a confirmed premium survives anything left in its box that is not a figure; a blank clears it, a 0 confirms', (t) => {
+        _viewPNum = 58;
+        t.mock.timers.enable({ apis: ['Date'], now: NOV17 });
+        const lead = hppBlockYear('lead');
+        commitHppActual(lead, '401.10');
+        for (const left of ['.', '-', '+', '£', '1,234,5', '12,34,56', '700abc']) {
+            commitHppActual(lead, left);
+            assert.equal(_ls.get(hppActualKey(TY25)), '401.10', `"${left}" keeps the confirmed figure`);
+        }
+        commitHppActual(lead, '+151,86');
+        assert.equal(_ls.get(hppActualKey(TY25)), '151.86', 'a signed decimal comma is the figure it says');
+        commitHppActual(lead, '0');
+        assert.equal(_ls.get(hppActualKey(TY25)), '0.00', 'a typed 0 is a confirmed figure (a year of absence)');
+        commitHppActual(lead, '   ');
+        assert.equal(_ls.get(hppActualKey(TY25)), undefined, 'a box cleared on purpose goes back to the estimate');
+    });
+
     test('the year after opens and shuts, and shows its own figure', (t) => {
         for (let n = 50; n <= 57; n++) saveHours(n, { otH: 3, otM: 0 });
         paintAt(t, NOV17, 58);
