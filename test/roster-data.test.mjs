@@ -6,12 +6,12 @@
  * Uses Node's built-in test runner (no dependencies required).
  * Covers: bank holidays, Easter, paydays, cutoffs, AL entitlement, validation, the START-DATE
  * BOUNDARY (a new starter's first day) and the worked-shift predicate the lieu-day count and the
- * calendar renderer both read.
+ * calendar renderer both read, and 🪑 as the absence emoji on every surface that draws one (GDPR).
  */
 
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { getBankHolidays, isBankHoliday, isChristmasDay, isEasterSunday, getPaydaysAndCutoffs, isPayday, isCutoffDate, isWorkedShift, projectAnnualLeaveOverage, validateRosterPatterns, isChristmasRD, isEarlyShift, isNightShift, getShiftKind, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, teamMembers, hasTeamGradeLine, computeEaster, avatarInitials, avatarHue, getSpecialDayBadges, CONFIG, fixedRoster, FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, weeklyRoster, bilingualRoster, cesRoster, dispatcherRoster, getMembersForGrade, signInMembers, isOtherStaff } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
@@ -587,6 +587,53 @@ test('shiftBadgeParts and getShiftBadge agree on every shift kind', () => {
         assert.ok(html.includes(`<span>${word}</span>`),
             `word mismatch for '${k}': parts say ${word}`);
     }
+});
+
+// ── 🪑 IS THE ABSENCE EMOJI — DO NOT CHANGE (CLAUDE.md, the architecture table) ──────────────────────
+//
+// Absence covers sickness, childcare, bereavement and every other reason, and the reason is never
+// stored. A face with a thermometer (🤒) on a colleague's day says "ill" — a health fact about a named
+// person, shown to everyone who can open the calendar, which is a GDPR problem the app was built to
+// avoid. Changing it is the owner's decision alone ("always ask Gareth"). Until 20 Dec 2026 nothing
+// held it: a hygiene audit swapped 🪑 for 🤒 in shiftBadgeParts and every suite stayed green.
+describe('🪑 is the absence emoji everywhere a day is drawn — never an illness face (GDPR)', () => {
+    test('the calendar badge: shiftBadgeParts and getShiftBadge give SICK the chair', () => {
+        assert.equal(shiftBadgeParts('SICK').emoji, '🪑',
+            'the absence badge must stay 🪑 — an illness emoji states a health fact the app never records; ask the owner first');
+        assert.match(getShiftBadge('SICK'), />🪑<\/span>/);
+        assert.equal(shiftBadgeParts('SICK').word, 'Absent');
+    });
+
+    test('every other place that draws an absence uses the chair too', () => {
+        // Each is a source of the absence glyph that is not built from shiftBadgeParts, so the test
+        // above cannot see it: the Team Week View's cell, the glossary's entry, Admin's preview line and
+        // the pages' headings and badge key.
+        const SOURCES = [
+            ['calendar-team-view.js', /if \(shift === 'SICK'\)\s+return \{ text: '([^ ']+) Absent'/],
+            ['glossary.js', /term: 'Absent', icon: '([^']+)'/],
+            ['admin-sick.js', /return `(\S+) <strong>\$\{label\}<\/strong>/],
+            ['admin.html', /<h2><span aria-hidden="true">([^<]+)<\/span> Record Absence<\/h2>/],
+            ['staff-guide.html', /<span class="sb sb-absent">(\S+) Absent<\/span>/],
+        ];
+        for (const [file, re] of SOURCES) {
+            const m = re.exec(readFileSync(new URL(file, REPO_ROOT_URL), 'utf8'));
+            assert.ok(m, `${file}: the absence glyph's line was not found — re-point this test at where it moved`);
+            // glossary.js writes it as escapes; compare the character, not the spelling.
+            const glyph = m[1].replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+            assert.equal(glyph, '🪑', `${file} draws an absence as ${glyph} — it must stay 🪑 (GDPR: never imply illness)`);
+        }
+    });
+
+    test('no served file draws an illness face — outside a comment that names the rule', () => {
+        const ILLNESS = /🤒|🤕|🤧|😷|🤢|🤮/u;
+        const strip = (/** @type {string} */ t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+            .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
+        const files = readdirSync(REPO_ROOT_URL).filter(f => /\.(?:js|html|css|json)$/.test(f));
+        assert.ok(files.length > 300, `only ${files.length} served files read`);
+        const bad = files.filter(f => ILLNESS.test(strip(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8'))));
+        assert.deepEqual(bad, [], 'an illness emoji implies a health reason for a named colleague\'s day, which the '
+            + 'app never records — absence is 🪑 (CLAUDE.md; ask the owner before changing it)');
+    });
 });
 
 test('every badge kind has a colour class, an emoji and a word — colour is never alone', () => {
