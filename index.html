@@ -311,87 +311,21 @@
         </div>
     </div>
 
-    <!-- One-time notice: the new timetable has started (owner, 9 Dec 2026: "a new timetable launch notice on Sunday 13th").
-         Offered 13 to 15 December to members, FIRST (calendar-notices.js). The title is the day's: "starts today" until 03:00 on
-         the Sunday, when the railway day turns, and "is now running" from then; the markup holds the first words. -->
-    <div id="timetableLaunchNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="timetableLaunchTitle" aria-modal="true">
-        <div id="timetableLaunchNoticeContent" class="lb-content notice-lb-content">
-            <button id="timetableLaunchNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <div class="notice-head">
-                <div class="notice-badge notice-badge--trains">🚆 Trains</div>
-                <div class="lightbox-app-name" id="timetableLaunchTitle">The new timetable starts today</div>
-                <div class="notice-date">Posted 13 December 2026</div>
-            </div>
-            <div class="notice-main">
-                <p class="notice-body">Chiltern’s trains run to the new timetable from <strong>Sunday 13&nbsp;December</strong>. On the Trains page the new times are in the <strong>From 13&nbsp;Dec</strong> columns, beside the old ones.</p>
-                <p class="notice-body">The <strong>Trains</strong> page shows what changed at every station, the last trains, and where each train stops. Open it any time from the menu: ☰&nbsp;then 🚆&nbsp;Trains.</p>
-            </div>
-            <div class="notice-actions">
-                <a href="./trains.html" id="timetableLaunchNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- One-time-a-day notice: the countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts
-         soon one. It must go first in the sequence on calendar"; 9 Dec 2026: "a 4 days one for today, 3 days one for
-         tomorrow and so on"). Offered once a day, 8 to 12 December, to members, FIRST; answering it answers the notice
-         below too (calendar-notices.js). The title is the count on the day it opens — "4 days" on the 9th, "tomorrow" on
-         the 12th — and the date is that day's, so neither is ever a day out; the markup holds the 9th's words. -->
-    <div id="timetableCountdownNoticeLb" class="lb-overlay" role="dialog" aria-labelledby="timetableCountdownTitle" aria-modal="true">
-        <div id="timetableCountdownNoticeContent" class="lb-content notice-lb-content">
-            <button id="timetableCountdownNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <div class="notice-head">
-                <div class="notice-badge notice-badge--trains">🚆 Trains</div>
-                <div class="lightbox-app-name" id="timetableCountdownTitle">4 days until the new timetable</div>
-                <div class="notice-date" id="timetableCountdownDate">Posted 9 December 2026</div>
-            </div>
-            <div class="notice-main">
-                <p class="notice-body">Chiltern’s trains move to the new timetable on <strong>Sunday 13&nbsp;December</strong>: from that day, the times in the Trains page’s <strong>From 13&nbsp;Dec</strong> columns are the ones running.</p>
-                <p class="notice-body">The <strong>Trains</strong> page shows what changes at every station, the last trains, and where each train stops. Open it any time from the menu: ☰&nbsp;then 🚆&nbsp;Trains.</p>
-            </div>
-            <div class="notice-actions">
-                <a href="./trains.html" id="timetableCountdownNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- One-time notice: the new timetable starts on Sunday 13 December (v24.94; calendar-notices.js).
-         Offered 16 November to 12 December to members, after the install and New link notices
-         until the final week, then first. Every line names the date: on a Sunday in its run, "on Sunday"
-         and "this weekend" both meant the wrong day. -->
-    <div id="timetableSoonNoticeLb" class="lb-overlay" role="dialog" aria-label="The new timetable starts on Sunday 13 December" aria-modal="true">
-        <div id="timetableSoonNoticeContent" class="lb-content notice-lb-content">
-            <button id="timetableSoonNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
-            <div class="notice-head">
-                <div class="notice-badge notice-badge--trains">🚆 Trains</div>
-                <div class="lightbox-app-name">The new timetable starts on Sunday 13&nbsp;December</div>
-                <div class="notice-date">Posted 16 November 2026</div>
-            </div>
-            <div class="notice-main">
-                <p class="notice-body">Chiltern’s trains move to the new timetable on <strong>Sunday 13&nbsp;December</strong>: from that day, the times in the Trains page’s <strong>From 13&nbsp;Dec</strong> columns are the ones running.</p>
-                <p class="notice-body">The <strong>Trains</strong> page shows what changes at every station, the last trains, and where each train stops — the questions customers will ask that Sunday morning. You can open it any time from the menu: ☰&nbsp;then 🚆&nbsp;Trains.</p>
-            </div>
-            <div class="notice-actions">
-                <a href="./trains.html" id="timetableSoonNoticeGo" class="notice-cta">Open the Trains page &rarr;</a>
-            </div>
-        </div>
-    </div>
-
-    <!-- One-time notice: the vote's result — Balanced V6 is the new CEA link (owner, 6 Dec 2026: "Calendar notice";
-         calendar-notices.js). It REPLACES "Vote now", in the same place, for the same people (the page's own
-         canOpenNewlink), on a NEW key, for two weeks from 8 December 2026. Nothing about how the vote was run; nothing that
-         stops being true once the link has started. Its link opens the chosen design's weeks (`?weeks=`, newlink-app.js). -->
-    <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="The new CEA link: Balanced V6" aria-modal="true">
+    <!-- One-time notice: Balanced V6 is the new CEA link, and Resources want each member's preferred week (owner, 20 Dec 2026;
+         calendar-notices.js). It RE-POSTS the vote's result (8 Dec) on a NEW key, in the same place, for the same people
+         (the page's own canOpenNewlink), from 20 to 23 December 2026. Nothing about how the vote was run. Its link opens
+         the chosen design's weeks (`?weeks=`, newlink-app.js). -->
+    <div id="newlinkNoticeLb" class="lb-overlay" role="dialog" aria-label="Balanced V6: send Resources your preferred week" aria-modal="true">
         <div id="newlinkNoticeContent" class="lb-content notice-lb-content">
             <button id="newlinkNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>
             <div class="notice-head">
                 <div class="notice-badge notice-badge--newlink">🔁 New CEA Link</div>
-                <div class="lightbox-app-name">The new CEA link: Balanced V6</div>
-                <div class="notice-date">Posted 8 December 2026</div>
+                <div class="lightbox-app-name">Balanced V6: send Resources your preferred week</div>
+                <div class="notice-date">Posted 20 December 2026</div>
             </div>
             <div class="notice-main">
                 <p class="notice-body"><strong>Balanced V6</strong> has been chosen as the new CEA link. It starts in January 2027, and until then you work today’s link.</p>
-                <p class="notice-body">The <strong>New CEA Link</strong> page shows it week by week, and the <strong>Links Selector</strong> shows it as a calendar. Who starts on which week is decided later. You’ll find the page in the menu: ☰&nbsp;then 🔁&nbsp;New&nbsp;CEA&nbsp;Link.</p>
+                <p class="notice-body">Please <strong>email Resources with your preferred week</strong> of the new link, as soon as you can. The <strong>New CEA Link</strong> page shows every week; you’ll find it in the menu: ☰&nbsp;then 🔁&nbsp;New&nbsp;CEA&nbsp;Link.</p>
             </div>
             <div class="notice-actions">
                 <a href="./newlink.html?weeks=MB-26-V6" id="newlinkNoticeGo" class="notice-cta">See its weeks &rarr;</a>
@@ -400,7 +334,7 @@
     </div>
 
     <!-- One-time notice: what Team Week View is for — who you are on duty with, and who you could swap with (owner, 27 Nov
-         2026; calendar-notices.js). For members on the roster, after the timetable notice; its button opens Team View. -->
+         2026; calendar-notices.js). For members on the roster; its button opens Team View. -->
     <div id="teamNoticeLb" class="lb-overlay" role="dialog" aria-label="See who you’re on duty with" aria-modal="true">
         <div id="teamNoticeContent" class="lb-content notice-lb-content">
             <button id="teamNoticeClose" class="lb-close" type="button" aria-label="Close">✕</button>

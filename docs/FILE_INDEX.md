@@ -98,7 +98,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
 | Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
 | Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-calculate.js`; the money cards' inputs `paycalc-card-inputs.js` |
-| Pay calculator lightboxes — About, the `?` panels' wiring, YTD notice, decimal converter | `paycalc-lightboxes.js` |
+| Pay calculator lightboxes — About, the `?` panels' wiring, the Holiday Pay Premium notice, decimal converter | `paycalc-lightboxes.js` |
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
 | Roster-assist hint bar UI, fill logic, snap persistence | `paycalc-roster-hint.js` |
@@ -252,7 +252,7 @@ roster-app/
 ├── about-lightbox.js       ← the shared About panel, plus `wireHeaderLogo` — the only wiring of a sub-page's header logo. Used by every app page
 ├── role-card.js            ← the `.role-card` refusal a page draws at run time (New CEA Link, Links Selector)
 ├── tips-lightbox.js        ← the shared per-card Tips panel. See also tips-content.test.mjs.
-├── timetable-notice-words.js ← what the Calendar's notices about the new timetable SAY, and how App Notices keeps them (calendar-notices.js wires them).
+├── timetable-notice-words.js ← the App Notices records of the Calendar's three retired notices about the new timetable (calendar-notices.js corrects them on every load).
 ├── glossary.js            ← "Glossary": the roster words, one line each, and which `?` panels link to them; shown in the page's Tips panel. See also glossary.test.mjs, e2e/glossary.spec.js.
 ├── login-overlay.js        ← the shared in-place sign-in overlay for every page that signs in, as a modal or inline (the Calendar's front door). Its header. See also auth.spec.js, calendar-access.spec.js.
 ├── login-core.js           ← the sign-in card's DOM-free rules, including the 30-second typed sign-in deadline (`SIGN_IN_GIVE_UP_MS`) and the set-password marker's hold; login-overlay.js re-exports them. Tested by login-overlay.test.mjs
@@ -830,7 +830,7 @@ roster-app/
 │   ├── paycalc-transfer.test.mjs ← the pay-data backup's trust boundary and round trip
 │   ├── typecheck-scope.test.mjs ← what `npm run typecheck` covers, and the trigger for revisiting its gaps
 │   ├── lint-scope.test.mjs ← each file linted in the environment it runs in. Skips without ESLint
-│   ├── paycalc-notice-order.test.mjs ← the Year to Date notice opens last, through `openNoticeIfClear`
+│   ├── paycalc-notice-order.test.mjs ← the Pay page's notice opens last, through `openNoticeIfClear`
 │   ├── paycalc-current-year.test.mjs ← **the tax year staff are actually being paid in**; fails loudly when a new tax year arrives, on purpose
 │   ├── paycalc-key-parity.test.mjs ← localStorage key SHAPE, so the pay-data transfer stays complete
 │   ├── link-designer-design-library.test.mjs ← the Link Designer import panel and bin through their listeners
@@ -923,7 +923,7 @@ roster-app/
 │   ├── trains-cards.test.mjs ← Find a train as the page keeps it: the answer left up minute by minute is the answer asked now (one rule for the redraw and the key), and opened stops and focus survive the minute
 │   ├── trains-grid-mirror.test.mjs ← the grid's heads kept in view: the iOS rubber-band clamp, the copy kept for an unchanged grid, and every listener gone at teardown
 │   ├── trains-tips.test.mjs ← the Trains `?` panels held to the page: one live source by its on-screen name, "5.15" as the box reads it, the Day row where the panel says
-│   ├── trains-timetable-notice-words.test.mjs ← the timetable notices' words at the edges the notices never reach, and three App Notices records with three titles
+│   ├── trains-timetable-notice-words.test.mjs ← the retired timetable notices' three App Notices records: three titles, words that stay true
 │   ├── trains-questions.test.mjs ← every question in `trains-questions.mjs` (data: one line a typed question and its reading; its header says how to add one) through `parseQuestion`, and each reading answered
 │   ├── trains-questions-generated.test.mjs ← Find a train asked thousands of questions built from parts (seeded, fixed seeds): each read as its parts mean or said unread, unchanged by case, spaces or a trailing "?", the same time for the same words, and kept through a station chip
 │   ├── trains-stations.test.mjs ← the Trains page from a station, and its words
@@ -1454,7 +1454,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
-- `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_YTD_KEY` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
+- `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
 - `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `wireBannerTicks`
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
@@ -1519,7 +1519,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `text-scale.js` — `LARGE_FROM` · `COMPACT_FROM` · `tierFor` · `measureTextScale` · `applyTextScale`
-- `timetable-notice-words.js` — `TIMETABLE_SOON_RECORD` · `timetableCountdownWords` · `TIMETABLE_COUNTDOWN_RECORD` · `TIMETABLE_LAUNCH_RECORD` · `timetableLaunchWords` · `postedWords` · `localDayKey`
+- `timetable-notice-words.js` — `TIMETABLE_SOON_RECORD` · `TIMETABLE_COUNTDOWN_RECORD` · `TIMETABLE_LAUNCH_RECORD`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `trains-app.js` — `init`
 - `trains-boot.js` — none

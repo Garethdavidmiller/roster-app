@@ -31,11 +31,10 @@ export const LONG_SERVING_PC = `myb_pc_${memberSlug(LONG_SERVING)}_`;
 // against the real clock, with identical results.
 export const PAY_2026_27_DAY = new Date('2026-11-07T09:00:00Z');
 
-/** The Pay page's legacy data-ownership prompt answered, and its Year to Date notice (which every seeder in
- *  helpers.js also marks done) — so a spec without a seeder meets neither. */
+/** The Pay page's legacy data-ownership prompt answered — so a spec without a seeder does not meet it. (It answered
+ *  the Year to Date notice too, until that notice was retired on 20 Dec 2026.) */
 export const PT_QUIET = () => {
     localStorage.setItem('myb_pc_ns_migrated', '1');
-    localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
 };
 
 /** Parse a rendered "£3,122.27" into a number. */

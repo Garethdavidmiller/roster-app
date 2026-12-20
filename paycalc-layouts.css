@@ -273,14 +273,6 @@
       .badge-rdw  { background: var(--rdw-light) !important; color: var(--rdw-text) !important; }
     }
 
-    /* ── YTD NOTICE LIGHTBOX ─────────────────────────────────────────── */
-    /* emoji → app name → badge → desc (the shape the retired welcome lightbox set) */
-    #noticeYtdLightbox { z-index: var(--z-notice); }
-    /* The card itself is `.notice-lb-content` in shared.css — never restate it here by id: a copy
-       left this one notice out of a redesign that reached the others, and an id-level transform on
-       a lightbox panel is the shape lightbox-transform-parity.test.mjs exists to catch. */
-    #noticeYtdContent strong { color: rgba(255,255,255,0.9); }
-
     /* ── REDUCED MOTION ──────────────────────────────────────────────── */
     /* The lightboxes are shared.css's (.lb-overlay, .lb-content), and stop there. */
     @media (prefers-reduced-motion: reduce) {

@@ -202,13 +202,6 @@ export function ytdSrcKey(ty)     { return `${pcPrefix()}ytd_src_${ty.label.repl
 /** @param {{ label:string }} ty @returns {string} */
 export function ytdTaxKey(ty)     { return `${pcPrefix()}ytd_tax_${ty.label.replace('/', '_')}`; }
 
-/** localStorage key: YTD notice seen-flag (set when the YTD notice is dismissed).
- *  Device-level — not namespaced. */
-// The YTD notice's SECOND run needed a new key, not a new date: the first run's expiry branch set the flag
-// WITHOUT showing anything, so every device arriving after it was marked "shown" — exactly the people the
-// restart is for. Re-dating the old key would reach nobody.
-export const NOTICE_YTD_KEY = 'myb_pc_ytd_notice_2_shown';
-
 /**
  * The Holiday Pay Premium notice's seen-flag (`hpp_2526`), set by every way of answering it and silently once
  * it has ended. Device-level, so declared in `_ACTIVE_DEVICE_KEYS`: an undeclared `myb_pc_` key reads as
@@ -261,8 +254,7 @@ export function clearPayslipActuals() { return payDelVerified(payslipActualsKey(
 const _ACTIVE_DEVICE_KEYS = [
     'myb_pc_cea_migrated',
     'myb_pc_pension_v882_migrated',
-    'myb_pc_ytd_notice_2_shown',
-    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 8 Jan 2027 (v26.22)
+    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 15 Jan 2027 (v26.22)
     'myb_pc_ns_migrated',
     'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
 ];
@@ -279,6 +271,8 @@ const _ACTIVE_DEVICE_KEYS = [
 const _RETIRED_DEVICE_KEYS = [
     'myb_pc_pay_welcome_shown',   // welcome lightbox, retired v19.36
     'myb_pc_ytd_notice_shown',    // YTD notice run 1 (Apr–Jul 2026), superseded by run 2 at v21.91
+    'myb_pc_ytd_notice_2_shown',  // YTD notice run 2 (28 Aug – 25 Nov 2026), retired 20 Dec 2026 — a new key, not a
+                                  // new date, because run 1's expiry branch had flagged every later device unseen
 ];
 
 export const DEVICE_KEYS = new Set([..._ACTIVE_DEVICE_KEYS, ..._RETIRED_DEVICE_KEYS]);

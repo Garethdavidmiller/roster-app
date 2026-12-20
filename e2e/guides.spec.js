@@ -685,7 +685,9 @@ for (const { file, id, width } of [
             addEventListener('scrollend', () => { /** @type {any} */ (window).__ended = true; }, { once: true });
         });
         const chip = page.locator(`.chip-bar .chip[data-target="${id}"]`);
-        await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 100);
+        // Five seconds ahead, not a moment: `pauseAt` only moves forward, and a flowing clock can pass a near target
+        // before the call lands ("Cannot fast-forward to the past" — the Pay Clear-all test, 20 Dec 2026).
+        await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5_000);
         await chip.click();
         await page.clock.runFor(1600);   // the old 1.5 s timer would fire here, with the jump still moving
         expect(await page.evaluate(() => /** @type {any} */ (window).__ended), 'premise: the jump was still moving at 1.6 s of page time').toBe(false);
