@@ -48,9 +48,10 @@ exact rota on a printout. Inside the zip, the files carry the same names as here
 
 **The New CEA Link page serves eight of these files, live.** The app's New CEA Link page lists them in `newlink-data.js`'s `PACK`
 — the three shortlisted designs' colleague presentations and proposal sheets, the shortlist at a glance and the rules —
-and opens them from the GitHub Pages mirror on both addresses (`PACK_BASE` in `newlink-config.js`; Firebase Hosting
-serves nothing under `docs/`). So renaming, moving or deleting one of the eight breaks the page for every reader until
-`newlink-data.mjs` is run again and the app released, and retiring the mirror breaks it outright.
+and opens them from COPIES in `newlink-pack/`, which Firebase serves (`PACK_BASE` in `newlink-config.js`; it serves
+nothing under `docs/`). So a changed file is copied there too (`newlink-config.test.mjs` fails until it is), and renaming,
+moving or deleting one of the eight breaks the page for every reader until `newlink-data.mjs` is run again, the copies
+match, and the app is released.
 
 ## The rules — settled 1 Oct 2026
 

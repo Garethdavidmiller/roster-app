@@ -1117,9 +1117,9 @@ Running Set up accounts promptly for a new starter is still good practice, but n
 
 ## The new link page — three constraints
 
-- **Its PDFs are served by the GitHub Pages mirror** (`PACK_BASE`, `newlink-config.js`), because Firebase
-  Hosting serves nothing under `docs/`. Turning Pages off breaks every pack link; move the files into
-  a served folder first.
+- **Its PDFs are copies.** Firebase serves `newlink-pack/` (since 20 Dec 2026), copies of the originals
+  under `docs/links-26/`, which it does not serve; a changed pack file is copied across by hand and
+  `newlink-config.test.mjs` fails until it is (OPERATIONS_REFERENCE.md → "The new link page").
 - **Its audience is written twice.** `newlink-config.js` → `audienceNames()` says who the page is for, and
   `auth-policy.js` → `newlinkAudience` is the gate, because `newlink-boundary.test.mjs` keeps the page's
   modules out of every roster page. `newlink-config.test.mjs` holds them equal, so setting `AUDIENCE` to

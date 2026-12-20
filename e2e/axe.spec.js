@@ -823,9 +823,9 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // file, then on the failure state with its Try again.
     test('newlink — the pack\'s PDF viewer, open on a file and then failed', async ({ page }) => {
         let fail = false;
-        await page.route('https://garethdavidmiller.github.io/roster-app/docs/links-26/**', (route) => fail
+        await page.route('https://myb-roster.firebaseapp.com/newlink-pack/**', (route) => fail
             ? route.abort('internetdisconnected')
-            : route.fulfill({ path: decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', '')),
+            : route.fulfill({ path: decodeURIComponent(new URL(route.request().url()).pathname.slice(1)),
                 contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } }));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
@@ -846,8 +846,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // that page's own Try again. The fault is lifted before the scan, so axe's own canvas works; a failed page is never
     // retried on its own, so the notice stays for the scan.
     test('newlink — the PDF viewer with a page that could not be drawn', async ({ page }) => {
-        await page.route('https://garethdavidmiller.github.io/roster-app/docs/links-26/**', (route) =>
-            route.fulfill({ path: decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', '')),
+        await page.route('https://myb-roster.firebaseapp.com/newlink-pack/**', (route) =>
+            route.fulfill({ path: decodeURIComponent(new URL(route.request().url()).pathname.slice(1)),
                 contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } }));
         await page.addInitScript(() => {
             const w = /** @type {any} */ (window);

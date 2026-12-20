@@ -105,13 +105,15 @@ describe('page layout', () => {
 describe('opening a file outside the app', () => {
     const MIRROR_PAGE = 'https://garethdavidmiller.github.io/roster-app/newlink.html';
     const FIREBASE_PAGE = 'https://myb-roster.web.app/newlink.html';
-    const PACK_FILE = 'https://garethdavidmiller.github.io/roster-app/docs/links-26/links-26-rules.pdf';
+    const PACK_FILE = 'https://myb-roster.firebaseapp.com/newlink-pack/links-26-rules.pdf';   // PACK_BASE since 20 Dec 2026
+    const MIRROR_FILE = 'https://garethdavidmiller.github.io/roster-app/docs/links-26/links-26-rules.pdf';
 
-    test('THE TRAP: installed from the mirror, the pack is inside the app — never offered (the iPhone with no way back)', () => {
-        assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: MIRROR_PAGE, standalone: true }), false);
+    test('THE TRAP: a file inside the app\'s own scope is never offered (the iPhone with no way back)', () => {
+        assert.equal(canOpenOutside({ fileUrl: MIRROR_FILE, pageUrl: MIRROR_PAGE, standalone: true }), false);
     });
-    test('installed from Firebase, the mirror is outside the app — the phone opens it in its own viewer, with Done', () => {
+    test('installed from Firebase, its second address is outside the app — the phone opens the pack in its own viewer, with Done', () => {
         assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: FIREBASE_PAGE, standalone: true }), true);
+        assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: MIRROR_PAGE, standalone: true }), true);
     });
     test('in a browser tab, always — the file gets a tab of its own, and the browser a way back', () => {
         assert.equal(canOpenOutside({ fileUrl: PACK_FILE, pageUrl: MIRROR_PAGE, standalone: false }), true);

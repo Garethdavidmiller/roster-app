@@ -381,9 +381,9 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
 
     test('the PDF viewer: a page\'s Try again, and the file\'s', async ({ page }) => {
         let offline = false;
-        await page.route('https://garethdavidmiller.github.io/roster-app/docs/links-26/**', (route) => offline
+        await page.route('https://myb-roster.firebaseapp.com/newlink-pack/**', (route) => offline
             ? route.abort('internetdisconnected')
-            : route.fulfill({ path: decodeURIComponent(new URL(route.request().url()).pathname.replace('/roster-app/', '')),
+            : route.fulfill({ path: decodeURIComponent(new URL(route.request().url()).pathname.slice(1)),
                 contentType: 'application/pdf', headers: { 'access-control-allow-origin': '*' } }));
         // The first page drawn is refused, the way PDF.js refuses a page it cannot draw; the rest draw.
         await page.addInitScript(() => {

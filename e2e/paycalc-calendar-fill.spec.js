@@ -257,6 +257,10 @@ test('paycalc: reload — a saved figure is not dashed; one the calendar has sin
 test('paycalc: Clear all entries — a box the clear emptied is never counted', async ({ page }) => {
     await openJuly(page, undefined, { flowing: true });
     expect((await unsavedRows(page)).length, 'premise: figures shown, not saved').toBeGreaterThan(0);
+    // The clock STOPS here: the page needed it flowing to load, but a flowing clock lets real time run into the
+    // three-second confirm window, and on a slow runner the second tap landed after it had disarmed and re-armed it
+    // (20 Dec 2026, WebKit CI: both attempts, "8" still in the box). Only `runFor` moves it from here.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 10);
     await page.locator('#clearBtn').click();
     await expect(page.locator('#clearBtn')).toHaveText(/Select again to confirm/);
     await page.clock.runFor(1000);   // a second tap, not the arming tap's own gesture

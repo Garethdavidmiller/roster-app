@@ -788,7 +788,6 @@ export const STILL_BUMPS = Object.freeze({
     'firestore.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
     'storage.rules': 'security rules are versioned (CLAUDE.md → Version bumping)',
     'firestore.indexes.json': 'left for the owner to decide (10 Nov 2026 review); it demands a bump until then',
-    '**/*.pdf': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
     '**/*.jpg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
     '**/*.jpeg': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
     '**/*.zip': 'the Pages mirror serves the whole tree, and the service worker keeps what the app opens',
