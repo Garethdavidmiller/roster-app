@@ -307,7 +307,7 @@ export function validateBackup(text, { currentSlug }) {
         counts: summarise(keys, srcPrefix),
         inventory: inventoryOf(keys, srcPrefix),
         // Each named as the member knows it — a payslip by its payday, never the internal number a member
-        // reads as a printed P-number and cannot find (5 Dec 2026) — as a backup that could not be MADE names it.
+        // reads as a printed P-number and cannot find — as a backup that could not be MADE names it.
         damaged: damagedEntries(blob.data, srcPrefix).map(d => ({ ...d, label: nameOfEntry(d.key, srcPrefix) })),
     };
 }

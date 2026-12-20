@@ -44,19 +44,19 @@ import { isDataEmpty } from './paycalc-format.js';
  *   `bpLump.pNum`, and the Holiday Pay Premium on the tax year's first January payslip. Each is
  *   GROSS and folded into that payslip's gross before pension/tax/NI/SL — exactly as calculate()
  *   does — so the two surfaces agree; the projection adds the one-off lumps ONCE (never
- *   extrapolated across the year), a lump on a payslip not yet paid included (owner, 16 Dec 2026). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
- *   without a deduction, 0/absent = still repaying — item 9). `now` is injectable for tests.
+ *   extrapolated across the year), a lump on a payslip not yet paid included (owner decision). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
+ *   without a deduction, 0/absent = still repaying). `now` is injectable for tests.
  * @returns {{ entered: number, paid: number, total: number, employed: number, taxable: number, tax: number,
  *             ni: number, sl: number, net: number, projectedNet: number, skipped: number, unread: number,
  *             missing: Date[], unpriced: number }}
  *   entered — paid payslips with saved hours; paid — payslips whose payday has passed AND that the
- *   member was employed for (a mid-year joiner's pre-start periods are excluded — v18.84);
+ *   member was employed for (a mid-year joiner's pre-start periods are excluded);
  *   total — the year's payslip count; employed — those of them the member works, which is what the
  *   projection extrapolates over (nothing is left to project once `entered` reaches it);
  *   money fields — sums over `entered`;
  *   projectedNet — (recurring net ÷ entered) × employed periods + each ticked lump of the year, paid or still to
  *   come, at its own net; 0 when nothing is entered;
- *   skipped — unreadable periods, `unread` of them a read storage refused (the rest damaged); missing — paydays of PAID payslips with no saved hours (item 2);
+ *   skipped — unreadable periods, `unread` of them a read storage refused (the rest damaged); missing — paydays of PAID payslips with no saved hours;
  *   unpriced — the year's payslips worked under a role with no rates (pay-audience.js), which are in
  *   none of the counts above: the page has no figure for them, so neither has the year.
  *
@@ -165,8 +165,8 @@ export function computeYearSoFar(ty, opts) {
     }
   }
 
-  // A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner, 16 Dec 2026). The member opted it into the
-  // take-home, and it is paid in this year, so the year's projection includes it — a December visit left
+  // A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner decision). The member opted it into the
+  // take-home, and it is paid in this year, so the year's projection includes it — else a December visit leaves
   // out January's Holiday Pay Premium. Added ONCE, at its own net (what the lump adds to that payslip's
   // take-home), and kept out of the per-payslip average the projection extrapolates. That payslip's own
   // saved hours price it where it has them; otherwise its contracted pay alone, the figure the page

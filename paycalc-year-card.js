@@ -5,11 +5,11 @@
  *
  * The RENDER half is `_renderYearSoFar` (the per-payslip sum and the rough projection). Around it:
  *
- *  - ONE QUIET LINE says how much of the year is in (evolution plan, Release 9): "2 of 10 paid payslips
+ *  - ONE QUIET LINE says how much of the year is in: "2 of 10 paid payslips
  *    entered. Not entered yet: 10 Apr, 3 Jul … and 4 more. Fill these from your calendar" — the count,
- *    the payslips NAMED (v18.42: a count alone is a status, the dates make it actionable) and the act,
- *    as words that act at the end of the line. It was an amber count pill, the list and a full-width
- *    button, which greeted a returning member as "your estimate is incomplete" (journeys.md #15) when
+ *    the payslips NAMED (a count alone is a status, the dates make it actionable) and the act,
+ *    as words that act at the end of the line. Never an amber count pill and a full-width button,
+ *    which greet a returning member as "your estimate is incomplete" (journeys.md #15) when
  *    the take-home is whole without them: they feed only these totals, the premium and back pay.
  *  - THE BUTTON names what it fixes and acts in place. No confirm — it cannot overwrite anything
  *    (paycalc-fill-year.js rule 1) — and a receipt afterwards, because a bulk action's follow-up
@@ -102,7 +102,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         : '';
     const plural = (/** @type {number} */ n) => (n > 1 ? 's' : '');
     const hadFocus = _focusHeld(el);
-    // THE QUIET LINE (Release 9): what is in, what is not, and the act that fills it — never a £, so the totals
+    // THE QUIET LINE: what is in, what is not, and the act that fills it — never a £, so the totals
     // above it are exactly the figures they were.
     const line = `<div class="yearso-proj yearso-line">${y.entered} of ${y.paid} paid payslip${y.paid !== 1 ? 's' : ''} entered.`
         // A date never breaks across a line ("8 / May" at 375px): the space inside each is a no-break one.
@@ -134,7 +134,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         row('Taxable Pay', y.taxable, 'yso-taxable') + row('Income Tax', y.tax, 'yso-tax') + row('National Insurance', y.ni, 'yso-ni') +
         (y.sl > 0 ? row('Student Loan', y.sl, 'yso-sl') : '') +
         row('Take-home', y.net, 'yso-net') +
-        // Paid-but-empty payslips are NAMED (v18.42 — review item 2) so "N of M" is actionable.
+        // Paid-but-empty payslips are NAMED so "N of M" is actionable.
         line +
         // The projection is deliberately labelled rough — it assumes the rest of the year looks
         // like the entered payslips (premiums vary period to period). With every payslip of the year
@@ -222,7 +222,7 @@ function _runFill(btn) {
 }
 
 /**
- * ONE FILL ENTRY (Release 1, §3.4): "fill this tax year's empty payslips from your calendar", for any card that
+ * ONE FILL ENTRY: "fill this tax year's empty payslips from your calendar", for any card that
  * offers it — the year so far beside its "Not entered yet" line, and the Holiday Pay Premium card under its
  * payslips source, for the premium's own year (which may not be the year on screen). It keeps the rules the
  * year card's fill always had: one `_filling` guard shared by every caller, so two fills never interleave;

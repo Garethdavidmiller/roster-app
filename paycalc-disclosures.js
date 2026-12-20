@@ -63,7 +63,7 @@ export function toggleHppNote() {
 export function toggleBD() { toggleDisclosure('bdBtn', 'bdBody'); }
 
 /** The back-pay card's breakdown: max-height from the rendered height, past the CSS `.bd-body.open` cap;
- *  cleared on close to animate shut. Moved from paycalc-app.js (Nov 2026). */
+ *  cleared on close to animate shut. */
 export function toggleBpBreakdown() {
   // Max-height from the rendered height, past the CSS `.bd-body.open` cap; cleared on close to animate shut.
   toggleDisclosure('bpBreakdownBtn', 'backPayRows', {

@@ -136,8 +136,8 @@ function _surfaceCorruptReset(noticeEl, label) {
 /**
  * The award tax year of the payslip ON SCREEN — the year whose card, saved blob (`bpKey(ty)`) and tick
  * are in play. The card follows the payslip on screen, and per-year saved state keeps each year's blob
- * and tick separate. ONE answer: five call sites once went viewed payslip → its April period → back to
- * the same tax year, a round trip that could only drift (extras audit D6). The award is always
+ * and tick separate. ONE answer, never a round trip viewed payslip → its April period → back to the
+ * same tax year, which can only drift. The award is always
  * backdated to 1 April of this year (`_awardBackdateDate`); the payslips it covers are `awardWindow`'s.
  * @returns {import('./paycalc-calc.js').TaxYear}
  */
@@ -152,7 +152,7 @@ function _bpMode() {
 }
 
 /** Default mode for an award year: the CURRENT award computes an estimate from your hours; a PRIOR
- *  (already-paid) award defaults to entering the actual figure from the payslip (owner: Jul 2026). */
+ *  (already-paid) award defaults to entering the actual figure from the payslip (owner decision). */
 function _defaultBpMode(/** @type {{label:string}} */ ty) {
   const currentAward = getTaxYearForOffset(offsetOf(todaysPeriodNum()));
   return ty.label === currentAward.label ? 'compute' : 'manual';
@@ -226,8 +226,7 @@ export function prefillBackPay() {
 
   // A SETTLED award needs no prefill here: every figure it has on record is written into its box, and
   // locked, by calcBackPay's lock pass (resolveAuthoritativeRates), which runs at the foot of this
-  // function — a figure it has NOT on record (CES 2025/26's old rate) stays blank for the member. A
-  // settled branch that filled the same boxes from the same record was dead code (extras audit D1).
+  // function — a figure it has NOT on record (CES 2025/26's old rate) stays blank for the member.
   if (ty.rateUnconfirmed) {
     // Accepted-but-unconfirmed award: OLD is the prior year's rate — AWARD_RATES (payslip-confirmed),
     // never the mutable GRADES default, else the settled rate as a fallback; NEW is not yet known, so
@@ -437,8 +436,8 @@ export function raiseByPercent(oldVal, pct) {
 /**
  * Part 1 of the card, "when, and for what" — the plain-English STORY that leads it ("lead with the story, not the
  * controls"): which award, the payslip that pays it, the 1 April it is backdated to, and that the payslip carrying
- * it already pays the new rate, so it is NOT one of the backdated months (Gareth, Jul 2026; the exclusion said in
- * words, evolution plan §4). The member's figure is part 2's, the tile under it, so the story never repeats it;
+ * it already pays the new rate, so it is NOT one of the backdated months (owner decision; the exclusion said in
+ * words). The member's figure is part 2's, the tile under it, so the story never repeats it;
  * for a state with no figure it says what the card needs instead. Rendered into #bpAwardScope by calcBackPay on
  * every recompute. PURE — returns an HTML string; every input is app-internal (tax-year labels, paydays), so no
  * escaping is needed.
@@ -526,7 +525,7 @@ function _applyRateLocks(awardTy, grade) {
   if (_pctField) _pctField.style.display = awardTy?.rateUnconfirmed ? '' : 'none';
 
   // Fully-confirmed award → every box locked: the two Old→New rows collapse into ONE read-only line
-  // (owner's screenshot review), and the hero basis shows the period count only, so the rates are
+  // (owner decision), and the hero basis shows the period count only, so the rates are
   // stated ONCE. Any figure NOT on record keeps the editable rows.
   const _allLocked = allRatesOnRecord(_auth);
   for (const _fid of ['bpRateField', 'bpLondonField']) {
@@ -572,7 +571,7 @@ export function calcBackPay() {
   const _periodDisplay = _awardDecided ? 'none' : 'block';
   const bpSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
   // A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN, so DERIVE it here rather than
-  // trust a persisted value — one saved before an award-date move stayed pinned to the old payslip with no
+  // trust a persisted value — one saved before an award-date move would stay pinned to the old payslip with no
   // control to fix it. The single choke point; _saveBpState heals the blob.
   if (bpSel && _awardDecided) {
     // Rule 1 of the ladder (resolvePaidInPeriod) — `savedPNum` is deliberately not passed.
@@ -687,7 +686,7 @@ export function calcBackPay() {
   // mode shows it, manual mode keeps it beside the typed figure (part 4, paycalc-backpay-ledger.js). Only with a
   // usable hourly-rate pair: the London arrears alone are a sliver and are never an estimate (invariant 1).
   // The window: the award tax year's payslips from its first, none paid on or after the award date (they owe no
-  // arrears), up to — NOT INCLUDING — the paid-in payslip, which already pays the new rate (Gareth, Jul 2026),
+  // arrears), up to — NOT INCLUDING — the paid-in payslip, which already pays the new rate (owner decision),
   // and no later than TODAY'S, so weeks not yet worked add nothing. A cap of 0 means none here, hence `|| Infinity`.
   const _capPNum = Math.min(bpPNum ? bpPNum - 1 : Infinity, todaysPeriodNum());
   const est = hasRate ? accrueAwardWindow({
@@ -706,7 +705,7 @@ export function calcBackPay() {
     const manualAmt = parseSmartFloat(/** @type {HTMLInputElement|null} */ (document.getElementById('bpManualAmt'))?.value || '');
     if (!(manualAmt > 0)) {
       // No notice: the story ends "Enter your figure from that payslip below." and the box's own hint says how to add
-      // it up — a third "enter the lump sum" under the box said it again (polish pass 2, L3).
+      // it up — a third "enter the lump sum" under the box would say it again.
       _renderNoLump('manual-empty');
       return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: 'manual-empty', missing: 0 };
     }
@@ -734,15 +733,15 @@ export function calcBackPay() {
     return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: 'no-figures', missing: 0 };
   }
 
-  // No usable hourly-rate pair: the London arrears alone are a sliver (£56.10 for CES 2025/26) and must
+  // No usable hourly-rate pair: the London arrears alone are a sliver and must
   // not pose as the lump. No total; the card says what it needs (paycalc-2-5; invariant 1).
   // Two ways in, so two sentences: a rate MISSING (CES 2025/26's unrecorded old rate, untyped), or both
-  // typed with the new one not higher (a typo or swapped boxes), which priced the London part alone as
-  // the lump until it was guarded on `hasRate` rather than on presence (5 Dec 2026).
+  // typed with the new one not higher (a typo or swapped boxes) — hence the guard on `hasRate`, not on
+  // presence, else the London part alone is priced as the lump.
   if (!est) {
     const _state = oldRate > 0 && newRate > 0 ? 'rate-order' : 'needs-rate';
     // The story says what to do ("Fill in both hourly rates below…", "Check the two hourly rates below…"); the notice
-    // says only what it does not — why no figure shows (polish pass 2, L3: the instruction was said twice).
+    // says only what it does not — why no figure shows, so the instruction is not said twice.
     _renderNoLump(_state, _state === 'rate-order'
       ? 'ℹ️ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.'
       : 'ℹ️ No figure yet: the London Allowance part alone would leave out most of your lump sum.');
@@ -890,8 +889,8 @@ export function syncBackPayForViewedYear() {
   if (!restored) { refreshBackPayCard(); return true; }
   // Re-seed the "these New values came from the %" markers, so a restored box the member corrected
   // by hand is never re-filled by applyBpRisePct.
-  // Read with `numVal`, as applyBpRisePct reads the same boxes: `parseFloat` read "1,234.56" as 1, so a
-  // New box still holding the auto-filled figure was taken for one corrected by hand (extras audit D3).
+  // Read with `numVal`, as applyBpRisePct reads the same boxes: `parseFloat` reads "1,234.56" as 1, so a
+  // New box still holding the auto-filled figure would be taken for one corrected by hand.
   const _rv = /** @param {string} id */ id => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
   const _pct = pctVal('bpRisePct');
   if (_pct > 0) {

@@ -3,8 +3,7 @@
  * paycalc-lightboxes.js — Lightbox and overlay initialisation for paycalc.html.
  *
  * Owns: About panel, the `?` panels' wiring (the shared Tips panel; content in paycalc-help.js), the page's
- * one-time notice (the Holiday Pay Premium notice — opened by `showPayNotice`; the Year to Date notice before it
- * was retired on 20 Dec 2026),
+ * one-time notice (the Holiday Pay Premium notice — opened by `showPayNotice`),
  * Decimal hours converter card, the data-ownership prompt and the developer-only payslip actuals import.
  * Does NOT own: pay calculation (paycalc-app.js), period arithmetic (paycalc-periods.js), settings
  * persistence (paycalc-settings.js).
@@ -58,8 +57,8 @@ export function initPaycalcLightboxes() {
   // One-time notices must not stack — overlay.js manages a single active overlay (history entry + focus
   // trap), so two open at once fight over Back/Escape/Tab.
   //
-  // THE PAGE'S NOTICE GOES LAST, ALWAYS — the Holiday Pay Premium estimate notice (paycalc-notice-order.test.mjs;
-  // the Year to Date notice that came before it was retired on 20 Dec 2026). Notices are the lowest-stakes
+  // THE PAGE'S NOTICE GOES LAST, ALWAYS — the Holiday Pay Premium estimate notice (paycalc-notice-order.test.mjs).
+  // Notices are the lowest-stakes
   // things this page can open: the ownership prompt guards another member's pay data and forces a reload, and
   // the forced set-password overlay is a block the member has to satisfy. Two guards, catching different
   // cases:
@@ -81,30 +80,29 @@ export function initPaycalcLightboxes() {
   // every other card page, with the content in paycalc-help.js.
   initTipsLightbox(HELP_CONTENT);
 
-  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526, owner 16 Nov 2026) ─────────────────────────────────────
-  // THE PAGE'S ONE NOTICE now (the Year to Date notice it followed was retired on 20 Dec 2026). The January
+  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526; owner decision) ─────────────────────────────────────
+  // THE PAGE'S ONE NOTICE. The January
   // 2027 payslip carries the 2025/26 Holiday Pay Premium, a year this calculator holds no hours for, so "Last year (2025/26)" reads
   // £–. The rough estimate from Year to Date pay can still give a figure, and this notice sends the member to
   // the payslip that figure is printed on: the LAST of 2025/26, whose Year to Date box holds the whole year.
   //
-  //  · It waits for nothing: it waited for the Year to Date notice, or for that notice's end (23:00 on
-  //    25 November 2026), and that wait went with the notice on 20 Dec 2026, a month past its end.
+  //  · It waits for no other notice.
   //  · It is for a member with a 2025/26 payslip and no figure of their own for its premium yet
   //    (`premiumStillToEstimate`). A 'none' or a 'done' keeps it shut WITHOUT flagging it: the flag
   //    is the DEVICE's, so flagging it for one member would take it from the next one signed in here.
   //  · It never opens over a card a link opened (any `#…` — the Calendar's Year to Date link, this
   //    notice's own, the backup card's), nor on the load the ownership prompt goes up.
-  //  · It runs from its posting day to Friday 15 January 2027 (owner, 20 Dec 2026: extended from the 8th).
+  //  · It runs from its posting day to Friday 15 January 2027 (owner decision).
   //    So for its last week it runs BESIDE the January payslip: that can be in hand from its cut-off on
   //    the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes the real figure — a
   //    known overlap, chosen. The start is checked too, so a clock set before it cannot raise it.
-  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (its "Not now" was removed, owner,
-  //    9 Dec 2026: it did what the ✕ does, so the card offered one answer twice).
+  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (no "Not now", owner
+  //    decision: it would do what the ✕ does, so the card would offer one answer twice).
   // paycalc-notice-order.test.mjs pins the dates, the order and the link to the payslip grid.
   const showHppNotice = (function () {
     const NOTICE_DATE = '16 Nov 2026';
     const STARTS      = new Date(2026, 10, 16);   // local midnight, its posting day
-    const LAST_DAY    = '15 Jan 2027';            // owner, 20 Dec 2026 — a week past the January payslip's cut-off
+    const LAST_DAY    = '15 Jan 2027';            // owner decision — a week past the January payslip's cut-off
     const TAX_YEAR    = '2025/26';
     const noop = () => {};
     if (Date.now() < STARTS.getTime()) return noop;
@@ -268,7 +266,7 @@ export function initPaycalcLightboxes() {
         ['sl', 'varPay'].every(f => parsed[k][f] == null || isNum(parsed[k][f])));
       if (!ok) { setActualsStatus('Each key must be a YYYY-MM-DD date with numeric gross, tax, ni and net (and sl and varPay, if given).'); return; }
       // Success is what storage READS BACK, never the count pasted in: a write the browser refused
-      // used to say "Imported" and reload, taking the pasted text with the page. On a failure the
+      // must never say "Imported" and reload, taking the pasted text with the page. On a failure the
       // page stays, the text stays in its box, and the status line says so.
       if (!writePayslipActuals(parsed)) {
         setActualsStatus('These figures could not be saved on this device. Your text is still in the box, so you can try again.');

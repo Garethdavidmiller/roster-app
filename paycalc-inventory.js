@@ -10,9 +10,8 @@
  *
  * ── WHY THIS EXISTS ─────────────────────────────────────────────────────────────────────────────
  *
- * A hand-written regex once counted five of the nine per-tax-year key types, so the backup card told a member
- * it held "1 tax year" when it held two — nothing failed; the number was simply smaller than the truth. That
- * is **a hand-maintained list restating a fact that lives somewhere else**, so the fix is a single classifier
+ * A hand-written list of key types silently under-counts (a backup "holding 1 tax year" when it holds two):
+ * **a hand-maintained list restating a fact that lives somewhere else**. So there is a single classifier
  * plus a parity test that drives the REAL key builders (`periodKey`, `hppActualKey`, `settingsKey`,
  * `snapKey`, …) and asserts every key they produce lands on a known kind. A key type added later fails that
  * test instead of quietly falling out of a count.

@@ -31,7 +31,7 @@
  *    re-price runs on every keystroke). What the MEMBER is told stays the page's: the status line already
  *    says what could not be loaded, with Try again beside it.
  * 4. A WRITER'S OWN GUARD IS KEPT WHERE IT DOES MORE THAN REFUSE — a message of its own, a status line left
- *    alone, work skipped (paycalc-unread.js rule 4 names them). It is no longer what keeps the stored figures
+ *    alone, work skipped (paycalc-unread.js rule 4 names them). It is not what keeps the stored figures
  *    safe: this is.
  *
  * Pure apart from storage; tested by paycalc-store.test.mjs, on the page by e2e/paycalc-unread.spec.js.

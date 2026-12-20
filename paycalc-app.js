@@ -96,8 +96,8 @@ const paycalcDocsGate = (name) => () => !!name && getSession()?.name === name;
 
 /**
  * IS THERE WORK ON SCREEN ONLY? Asked by a release's reload and by a notification tap (sw-register.js), as the
- * other write pages ask theirs — Pay held neither, so either could throw away figures the device had refused
- * (owner's call O1 on the shell audit, 16 Dec 2026). Pay saves on every keystroke, so a normal visit is NEVER
+ * other write pages ask theirs — else either could throw away figures the device had refused (owner decision).
+ * Pay saves on every keystroke, so a normal visit is NEVER
  * busy; only these are: "⚠ Not saved" is up (the typed figures are on screen only — `_commit`), a merge
  * question is open, or a merge answer is held for Try again (`_held`). An unread line with nothing held is
  * not: nothing typed is waiting there, and a reload is the fresh read its Try again offers.
@@ -168,7 +168,7 @@ export function init() {
     // "Simplifying" this into requirePage would render with no identity.
     //
     // A ROLE WITH NO CONFIRMED RATES REFUSES RATHER THAN GUESSING (`gradeForRole`'s JSDoc), before any
-    // figure can render, and again for whoever signs in here; by the role AT THE TIME (owner, 16 Nov 2026;
+    // figure can render, and again for whoever signs in here; by the role AT THE TIME (owner decision;
     // pay-audience.js). A SESSION NAME THE ROSTER DOES NOT HOLD refuses too: run on, it would price at CEA
     // rates in the bare `myb_pc_` namespace, everyone's shared legacy keys.
     if (!startPage({ page: 'paycalc', label: 'Pay Calculator', about: PAYCALC_SIGN_IN_ABOUT, again: init, establish: false,
@@ -463,19 +463,17 @@ export function init() {
       const pNum = currentPeriodNum();   // SAVED before calculate() below: HPP and the year card read storage
       _savePeriod(pNum);
       // The hint bar's "Replace with calendar values" asks what is the MEMBER'S, typed or SAVED, so it is refreshed
-      // after the save: refreshed before it (the hours card's capture listener, until the review of v29.74),
-      // emptying the last box left "Replace" over nothing of theirs, and nothing refreshed it after.
+      // after the save — refreshed before it, emptying the last box would leave "Replace" over nothing of theirs.
       updateRosterHint();
       runCalcBackPay();   // the lump accrues from SAVED hours, so it re-prices from what was just saved (paycalc-2-2)
       calculate();
     }
 
-    // ── ANOTHER TAB WROTE (one listener, routed on the key — two each ran on another tab's clear(), `key: null`).
+    // ── ANOTHER TAB WROTE (one listener, routed on the key — two would each run on another tab's clear(), `key: null`).
     //
-    // A SETTING, or this year's Year to Date figures or their payslip: read them again, as Try again does (4 Dec
-    // 2026). Every settings save writes EVERY setting from this tab's screen (`saveSettings`), so a tab left open
-    // since the morning wrote its old tax code and old figures over the new ones at its next keystroke in any
-    // setting, and every payslip was priced on them. `again`: no grade question raised mid-visit (`loadSettings`).
+    // A SETTING, or this year's Year to Date figures or their payslip: read them again, as Try again does. Every
+    // settings save writes EVERY setting from this tab's screen (`saveSettings`), else a tab left open since the
+    // morning writes its old tax code and old figures over the new ones at its next keystroke in any setting. `again`: no grade question raised mid-visit (`loadSettings`).
     // When it does NOT — while anything is unread, or while the "Not saved" line is up — is `settingsReread`
     // (paycalc-save-line.js). Then Try again (`_loadAgain`, which reads the settings too), the line's own Retry or
     // the next edit reads or saves and merges as `_savePeriod` does. A re-read also reloads the payslip, so
@@ -662,7 +660,7 @@ export function init() {
     });
     // Each hours and money box's "needs a number" line first (paycalc-inputs.js → `paintHoursWarning`, `paintMoneyWarning`): before EVERY price, so a
     // payslip loaded, cleared or filled over an unreadable box takes its line down with it. LAST, the calendar figures
-    // not saved (owner's call 1; paycalc-calendar-figures.js): every path that changes a box or storage ends here, so
+    // not saved (owner decision; paycalc-calendar-figures.js): every path that changes a box or storage ends here, so
     // their dashed edge and the save line's count are re-derived from both, once, after everything else has run —
     // and the welcome's list, which names what Settings shows (paycalc-welcome.js).
     const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); for (const id of MONEY_BOXES) paintMoneyWarning(id); _priced = _priceAndPaint();
@@ -699,7 +697,7 @@ export function init() {
     buildTyTabs(onPeriodChange);
 
     // The student-loan stop's payslips, after "No — still deducted", BEFORE loadSettings so the saved choice
-    // restores; headed "Tax year 2026/27" like every payslip list (owner, 8 Nov 2026).
+    // restores; headed "Tax year 2026/27" like every payslip list (owner decision).
     const _slPaidOffSel = document.getElementById('slPaidOffFrom');
     if (_slPaidOffSel) appendPayslipOptions(_slPaidOffSel, visiblePeriods());
 
@@ -825,8 +823,8 @@ export function init() {
       // The hourly rate is fixed by grade and read-only: reload the new grade's rate for this payslip.
       if (_gP) updateRateForPeriod(taxYearForPeriod(_gP), _gP);
       if (_pa && penUntouched) _pa.value = periodDefaultPension(_gP).toFixed(2);
-      // What else follows the grade on screen without a Save (shell audit B3/B4, 16 Dec 2026): the Settings header's
-      // £/hr, and the note that a CES payslip pays the CEA pension figure — each was left on the old grade's.
+      // What else follows the grade on screen without a Save: the Settings header's £/hr, and the
+      // note that a CES payslip pays the CEA pension figure — else each is left on the old grade's.
       if (_gP) { paintSettingsHint(taxYearForPeriod(_gP), _gP); applyPensionOptOutUI(_gP); }
       // Recompute back pay for the NEW grade: its blob holds the old grade's award rates (calcBackPay re-enforces).
       runCalcBackPay();

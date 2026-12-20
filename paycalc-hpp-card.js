@@ -2,7 +2,7 @@
 /**
  * paycalc-hpp-card.js — what the Holiday Pay Premium card SHOWS for a tax year: part 1 (which premium comes
  *   next, and when), part 2 (how much, and from what), part 3 (where the figure comes from, and the one act that
- *   makes it closer), and the "one after" disclosure (Release 1 of the evolution plan, sketches S1 and S2).
+ *   makes it closer), and the "one after" disclosure.
  *
  * Owns: the two blocks' element ids (HPP_BLOCKS), their painting (renderHppLead, renderHppNext), the card's
  *   year chip and its "How is this calculated?" note, and the fill's receipt on this card (setHppFillReceipt).
@@ -187,7 +187,7 @@ function _warnings(r, isLead) {
 }
 
 /** A figure worked out with a payslip that could not be read, beside a COMPLETE one on record: the complete one is
- *  what the January payslip adds, so the partial is said, never headlined in green (review of Release 1).
+ *  what the January payslip adds, so the partial is said, never headlined in green.
  *  @param {HppFigure} r */
 const _incomplete = r => r.partial && !r.hasActual && !r.damaged && r.stored > 0 && fmt(r.stored) !== fmt(r.amount);
 
@@ -195,7 +195,7 @@ const _incomplete = r => r.partial && !r.hasActual && !r.damaged && r.stored > 0
  *  damaged: boolean }} HppTileReading */
 /**
  * What a block's tile HEADLINES for its year — the ONE reading of a figure, which the tile paints and the result card's
- * "Coming up" row repeats (paycalc-lumps-coming.js; Release 4's review), so the row can never show a £ the card does
+ * "Coming up" row repeats (paycalc-lumps-coming.js), so the row can never show a £ the card does
  * not: `amount` is the tile's own figure, an incomplete one included, and `incomplete` / `damaged` say the words the
  * card puts beside it. @param {HppFigure} r @param {boolean} isLead @returns {HppTileReading}
  */
@@ -273,8 +273,8 @@ function _lastInHand(ty) {
 }
 
 /** The rough source's act. The year's Taxable Pay is read from the Year to Date box on the year's LAST payslip, which
- *  covers the whole year: with that payslip in hand and the year's pair EMPTY, it is typed in place (call 8,
- *  paycalc-ytd-in-place.js); with figures in the pair, what is there is shown, with "From which payslip?" linked; and
+ *  covers the whole year: with that payslip in hand and the year's pair EMPTY, it is typed in place
+ *  (paycalc-ytd-in-place.js); with figures in the pair, what is there is shown, with "From which payslip?" linked; and
  *  otherwise the payslip to copy it from is named, with a link to it when it is not the payslip on screen.
  *  @param {HppBlock} block @param {HppFigure} r @param {HppCtx} ctx */
 function _paintYtdNeeds(block, r, ctx) {

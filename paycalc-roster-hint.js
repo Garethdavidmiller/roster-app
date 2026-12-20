@@ -67,7 +67,7 @@ export function _confBadge(cat, fromOv, estimateHours = 0) {
   // "Recorded change"/"Possible overtime" for an estimate the member must correct. The default routes by day
   // (BH → bhOt, else rdw; an Other day on 25/26 December is priced as the day underneath), so the flag is
   // PER BUCKET and follows the minutes. A bare Training
-  // day on a bank holiday is the 7h default (owner, 7 Nov 2026), in the bh bucket, and says so the same way.
+  // day on a bank holiday is the 7h default (owner decision), in the bh bucket, and says so the same way.
   if (estimateHours) {
     return { text: `Includes ${estimateHours === 8 ? 'an' : 'a'} ${estimateHours}h estimate — check`, cls: 'conf-possible' };
   }
@@ -290,7 +290,7 @@ export function updateRosterHint() {
         arrowHtml = `<span class="roster-cat-arrow" aria-hidden="true">→</span>`;
         action    = 'fill these hours from your calendar';
       } else if (enteredMins === suggestMins && unsaved.has(r.cat)) {
-        // THE FOURTH TILE (owner's call 1, 19 Dec 2026): the calendar's figure is in the boxes and counted, and NOT
+        // THE FOURTH TILE (owner decision): the calendar's figure is in the boxes and counted, and NOT
         // saved — viewing saves nothing (invariant 11). Selecting the row fills it, which saves it.
         rowClass  = 'roster-row roster-row--unsaved';
         totalText = fmtH(r.h, r.m);
@@ -341,7 +341,7 @@ export function updateRosterHint() {
     hintTextEl.textContent = getOverridesFetchState(p) === 'loaded'
       ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Check against what you actually worked.'
       : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; check against what you actually worked.';
-    // "Contracted hours are already in basic pay" is the card's own opening line, just above (polish pass 2: said twice).
+    // "Contracted hours are already in basic pay" is the card's own opening line, just above, so it is not said twice.
   }
 
   const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
@@ -532,8 +532,7 @@ function _hasEntry(cat) {
 /**
  * Does any of these categories hold a figure of the MEMBER'S — typed (a box that is not gold), or saved? The gold
  * boxes are the calendar's display-only suggestion (`refreshFromCalendarInBackground`), so the boxes alone cannot
- * say: a payslip with nothing saved read "Replace with calendar values" over its own suggestion (D1, the Pay plan
- * of 19 Dec 2026). Storage is read ONLY when no box holds a typed figure — a keystroke drops its pair's gold
+ * say: a payslip with nothing saved would read "Replace with calendar values" over its own suggestion. Storage is read ONLY when no box holds a typed figure — a keystroke drops its pair's gold
  * first, so typing a figure never reads it; EMPTYING the last typed box does, so the label is refreshed only after
  * that keystroke's save has landed (paycalc-app.js → autosave). A saved period that cannot
  * be read counts as entered: something may be there, and the save line already says anything typed replaces it.
@@ -634,9 +633,9 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     if (!refreshP) return;
     // Through `_suggestionOrNone`, like the card and the single Fill: on the server's complete answer, a payslip
     // with NO special-rate day is the calendar answering "none", and the stale gold figure it leaves (an RDW
-    // deleted in Admin since the payslip was filled) must come off the screen too. Asked raw, that null left
-    // the figure priced, and the card hid itself (RDW is not one Replace may clear), so nothing on screen said
-    // the calendar disagreed (periods audit B1, 16 Dec 2026).
+    // deleted in Admin since the payslip was filled) must come off the screen too. Asked raw, that null would leave
+    // the figure priced and the card hidden (RDW is not one Replace may clear), so nothing on screen would say
+    // the calendar disagreed.
     const s = _suggestionOrNone(refreshP, getLoggedMember());
     // clearZeros on the server's complete answer only: a gold figure the calendar no longer gives is
     // taken off the screen (never saved — this refresh saves nothing), so a record that moved
@@ -696,7 +695,7 @@ export async function fillFromRoster(autosave) {
     // special-rate hours only (contracted hours are already in basic pay), and a member expecting the whole
     // timesheet reads an unnamed "✓ Filled" as the button not working. No undo is offered, because there is
     // none: "Clear all entries" empties the WHOLE payslip, and what a Replace overwrote does not come back
-    // (paycalc-3-11). The take-home before and after it, as the result card shows them (the Pay plan, Release 6):
+    // (paycalc-3-11). The take-home before and after it, as the result card shows them:
     // a fill of figures already counted leaves the £ where it was, and the receipt says so rather than nothing.
     const said = fillReceiptWords({
       written: written.map(c => HOURS_LABELS[c] ?? c), cleared: cleared.map(c => HOURS_LABELS[c] ?? c),
@@ -704,13 +703,13 @@ export async function fillFromRoster(autosave) {
     });
     setStatus(hint, said);
     // …and to a screen reader, through a status region of its own (paycalc-3-14): the paragraph above
-    // is no live region, so a fill was silent, and "Nothing to fill" met a press with nothing at all.
+    // is no live region, so a fill would be silent, and "Nothing to fill" would meet a press with nothing at all.
     // Cleared with the receipt, so the next fill is a change, and is announced.
     const live = document.getElementById('rosterFillStatus');
     setStatus(live, said);
     // Put back only while the receipt is still what shows: a payslip changed in those 8 seconds has
-    // written its own hint, and the old payslip's text must not land over it (review, 21 Nov 2026). Eight, not
-    // four: the receipt now carries a £ to read (the Pay plan's review 2, 11a).
+    // written its own hint, and the old payslip's text must not land over it. Eight seconds,
+    // not four: the receipt carries a £ to read.
     setTimeout(() => { if (hint.textContent === said) hint.textContent = prev; if (live) live.textContent = ''; }, 8000);
   }
 }
