@@ -43,8 +43,10 @@ const USUAL = 'Usual';
 const capital = (name) => name.charAt(0).toUpperCase() + name.slice(1);
 /** The journey planner, as a link in a sentence — as the page's other holiday lines write it (trains-render-journey.js). */
 const PLANNER = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
-/** How many stops a row names before "and N more". */
-const FIRST_STOPS = 3;
+/** How many stops a row names before "and N more". Two, not three (owner, 20 Dec 2026: "a lot of white space"): on a
+ *  phone at larger text a third name wrapped the line to three, so six rows took 640px at 1.3x and only four trains
+ *  showed; with two every row is two lines (486px). The next two stops tell one train from another; every stop is a tap away. */
+const FIRST_STOPS = 2;
 /** The card's HTML as last written, so a draw that would write the same writes nothing (the header). */
 const written = new WeakMap();
 
@@ -59,7 +61,7 @@ function rowHtml(t, instead = null) {
     const stops = t.stops.filter(s => s.crs !== t.to);
     const named = stops.slice(0, FIRST_STOPS).map(s => esc(STATIONS[s.crs] ?? s.crs));
     const more = stops.length - named.length;
-    const calls = stops.length ? `Calls at ${named.join(', ')}${more > 0 ? ` and ${more} more` : ''}` : 'Non-stop';
+    const calls = stops.length ? `Calls at ${named.join(', ')}${more > 0 ? ` and ${more}\u00a0more` : ''}` : 'Non-stop';
     const when = t.day || instead ? `<span class="tr-next-day">${esc(t.day || instead || '')}</span>` : `<span class="tr-next-in${t.inMinutes <= 5 ? ' tr-next-in--soon' : ''}">${countdownWords(t.inMinutes)}</span>`;
     const all = t.stops.map(s => `<li><span class="tr-next-stop-time">${esc(s.time)}</span> ${esc(STATIONS[s.crs] ?? s.crs)}</li>`).join('');
     // Keyed by its date, time and destination — never by the words "Tomorrow" or "Today", which change at midnight under a

@@ -1094,9 +1094,18 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-next-live { margin-top: 12px; padding-top: 12px; box-shadow: 0 -1px 0 var(--border-light); }
     body.satintrains .tr-next-live > .card-explainer { margin: 0 0 8px; }
     body.satintrains .tr-next-live-btn { gap: 8px; }
-    /* Find a train, from the page head: under the head's line on a phone, where beside it would squeeze the line to three;
-       at the head's right from 600px, where there is room. */
+    /* Find a train, from the page head: at the head's right from 600px; on a phone, on the NAME's line wherever the head is
+       wide enough for "Trains" and the button side by side (measured on the page, so larger text counts), the line
+       beneath running the full width — on its own line it cost a 52px band (owner, 20 Dec 2026: "a lot of white space").
+       Too narrow (a 320px phone at large text), it stays under the line, never squeezing it. */
     body.satintrains .sp-page-head > .tr-head-find { grid-column: 2; justify-self: start; width: auto; margin-top: 8px; min-height: 44px; padding: 0 16px; gap: 6px; font-size: var(--type-label); white-space: nowrap; }
+    body.satintrains #trainsMain { container: tr-main / inline-size; }
+    @container tr-main (min-width: 17.5em) {
+        body.satintrains .sp-page-head { grid-template-columns: 48px minmax(0, 1fr) auto; }
+        body.satintrains .sp-page-head > .tr-head-find { grid-column: 3; grid-row: 1; align-self: center; margin-top: 0; }
+        body.satintrains .sp-page-head > .sp-door-line { grid-column: 2 / span 2; }
+        body.satintrains .sp-page-head > .sp-door-title { align-self: center; }
+    }
     @media (min-width: 600px) {
         body.satintrains .sp-page-head { grid-template-columns: 48px minmax(0, 1fr) auto; }
         body.satintrains .sp-page-head > .tr-head-find { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-top: 0; }

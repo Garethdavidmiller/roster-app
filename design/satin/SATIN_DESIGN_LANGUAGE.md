@@ -322,11 +322,34 @@ A change is done when **all** of these hold, and not before:
 4. **Check the states that hide faults**: keyboard focus (Tab through — a ring on every stop, focus back on the opener when
    it closes), a validation error showing, a dropdown expanded, long words at Android's larger text (`SATIN_TEXT=1.3`), a
    320px phone, and the computer layout. There is one theme; there is nothing else to switch.
-5. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up
+5. **Check the space, not only the fit** (owner, 20 Dec 2026: "There is a lot of white space on the trains page now. The two
+   sets of polish should have caught that"). Steps 3–4 ask whether a thing FITS. A screen can fit everywhere and still be
+   loose: two Trains polish passes passed every check above while "Find a train" stood on a band of its own and a third stop
+   name wrapped every row to three lines, so the owner's phone showed four trains. So, on **the reference phone — 412×915,
+   at 1×, Android's "Large" (1.15×) and "Larger" (1.3×) text** (`scaleText` in `e2e/helpers.js`; it is the owner's phone),
+   photograph the first screen of every page you touched, before and after, and answer each of these with a number:
+   - **The page head is one band**: its name, its one line, and its act beside the name wherever the width allows — never a
+     band of its own for a button when the name's line has room (Trains' head: 152 → 120px at 1.3×).
+   - **The first screen shows the page's answer**: write down how many of its rows, or how much of its first card, the
+     first 915px hold, and say why if a change lowers it. Where a page has a budget below, it is a test.
+   - **No row spends a line on a lone word**: a row's line that wraps to put one word, or a number, alone on its last
+     line is re-worded or held together (`\u00a0`), and a row that wraps to three lines at 1.15× is asked whether it
+     needs to (Trains named three stops; two tell one train from another, and every stop is a tap away).
+   - **Count what each band costs**: a band, a margin or a line that holds nothing a reader needs is cut, not balanced.
+
+   `e2e/satin-space.js` finds paper with NOTHING on it (padding, empty bands); this step is the other half — space
+   spent on something that did not need it — and `e2e/satin-density.spec.js` holds the budgets:
+
+   | Page, on the reference phone | Budget (a test) |
+   |---|---|
+   | Trains at 1.15× and 1.3× | "Find a train" on the page name's line; the page head ≤ 125px; all six of Next out's trains on the first screen |
+
+   A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
+6. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up
    test reads every pop-up on the Calendar and Pay for today's marks, a ✕ out of its corner and words lighter than their
    paper — **add your page to its loop if your pop-up lives elsewhere**); `experiments/livery/a11y.spec.mjs` for a new
    surface's colours; `states.spec.mjs` with `FONTS=1` and `type-audit.py` for type.
-6. **Write it down**: a new or changed shared convention goes into this guide **in the same change** (§0.5).
+7. **Write it down**: a new or changed shared convention goes into this guide **in the same change** (§0.5).
 
 ### 0.5 What if Satin doesn't cover it?
 
@@ -604,6 +627,12 @@ these tables, it is a bug.
 ## 5. Type
 
 Inter, the app's only typeface. **Three weights: 400, 600, 700.** Figures that line up are `tabular-nums`.
+
+**Every size drawn is one of the sizes below — 11, 12, 13, 14, 15, 16, 18, 20 and 24, and 24–30 only for a figure that
+is the point — and a role is drawn at ITS size on every page** (owner, 20 Dec 2026: "deviating from consistent font
+sizes"). Write a size through its `--type-*` token where one exists. A new size, or a role at a new size, is a row in this
+table first and a reason beside it; `e2e/satin-pages.spec.js` → "the type audit" reads what every card page draws and
+fails a size between the rows (a 17, a 19, a 22).
 
 | Size | Role |
 |---|---|

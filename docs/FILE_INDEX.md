@@ -1073,6 +1073,7 @@ roster-app/
 │   ├── touch-projects.js ← `TOUCH_PROJECTS`, in a file that imports nothing (its header says why)
 │   ├── click-once.js ← `clickInView`'s fallback never clicks twice
 │   ├── helpers.js          ← shared spec helpers, the session seeders among them
+│   ├── satin-density.spec.js ← the space a screen spends on the reference phone (412×915, 1.15× and 1.3× text): each page's budget from SATIN_DESIGN_LANGUAGE.md §0.4 step 5
 │   ├── satin-space.js      ← where a Satin screen has paper with nothing on it: every box padded past the guide or unbalanced, and every empty band over 30px. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
 │   ├── satin-residue.js    ← what on a Satin screen is still drawn today's way: a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat greys, today's amber ink. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
 │   ├── satin-type.js       ← the type census run inside a page (size, weight, case and face of every visible word; each section's heading gap). Used by satin-pages.spec.js → "the type audit"

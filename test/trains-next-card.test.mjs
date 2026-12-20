@@ -94,6 +94,25 @@ describe('the words', () => {
 
 // THE PLANNER ONCE PER CARD (polish pass 2's review, 19 Dec 2026). Under the Christmas line (#trFestive), which says
 // "…check the journey planner", each note keeps its fact and drops its own planner; without that line it keeps it.
+describe('each row names its next two stops', () => {
+    // Two, not three (owner, 20 Dec 2026: "a lot of white space"): a third name wrapped the line to three on a phone at
+    // larger text, so only four trains showed. The named stops are the first two of the row's own opened list, and the count
+    // is the rest; "N more" is held together, so a line never ends on the number alone.
+    test('the first two stops by name, then the rest counted', () => {
+        draw('2026-12-14T17:31:00Z', { more: false });
+        let checked = 0;
+        for (const row of rows()) {
+            const calls = row.querySelector('.tr-next-calls')?.textContent ?? '';
+            const dest = row.querySelector('.tr-next-dest')?.textContent ?? '';
+            const stops = [...row.querySelectorAll('.tr-next-stops li')].map(li => (li.textContent ?? '').replace(/^\S+\s+/, '')).filter(n => n !== dest);
+            if (stops.length < 3) continue;
+            assert.equal(calls, `Calls at ${stops[0]}, ${stops[1]} and ${stops.length - 2}\u00a0more`, `${dest}: ${calls}`);
+            checked++;
+        }
+        assert.ok(checked >= 3, 'premise: rows with three stops or more');
+    });
+});
+
 describe('under the Christmas line, the card points to the journey planner no more', () => {
     const festive = /** @type {HTMLElement} */ (document.getElementById('trFestive'));
     for (const [iso, what, fact] of [

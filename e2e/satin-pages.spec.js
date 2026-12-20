@@ -1542,7 +1542,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
 // one", and "Shouldn't gaps under section headings be consistent?"). Every card page with every section open, read by
 // e2e/satin-type.js: no word under the scale's 11px, three weights and no fourth, and under every section's description
 // the one gap (shared-cards.css, Satin's block; was design/satin/shared/cards.css → ONE GAP) — they were 13px on Admin to 33px on New CEA Link.
-test('satin pages: the type audit — every card page: nothing under 11px, three weights, one gap under every section\'s words', async ({ page }, info) => {
+test('satin pages: the type audit — every card page: nothing under 11px, every size on §5\'s scale, three weights, one gap under every section\'s words', async ({ page }, info) => {
     onPhone(info);
     test.setTimeout(90_000);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
@@ -1577,6 +1577,10 @@ test('satin pages: the type audit — every card page: nothing under 11px, three
             for (const r of text) {
                 if (r.size > 0 && r.size < 11) f.push(`${url} ${r.el} is ${r.size}px: “${r.text}”`);
                 if (![400, 600, 700].includes(r.weight)) f.push(`${url} ${r.el} is weight ${r.weight}: “${r.text}”`);
+                // ON THE SCALE (owner, 20 Dec 2026: "deviating from consistent font sizes"): every size §5 lists, and a
+                // figure that is the point at 24–30. A size between them — a 17, a 19, a 22 — is a fault, not a choice.
+                const px = Math.round(r.size * 10) / 10;
+                if (r.size > 0 && ![11, 12, 13, 14, 15, 16, 18, 20, 24].includes(px) && !(px > 24 && px <= 30)) f.push(`${url} ${r.el} is ${px}px, off §5's scale: “${r.text}”`);
             }
             for (const g of gaps.filter(x => /hint/.test(x.last))) {
                 if (g.gap < 11 || g.gap > 15) f.push(`${url} ${g.card}: ${g.gap}px from its description to ${g.first}`);
