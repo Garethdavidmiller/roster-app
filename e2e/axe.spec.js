@@ -1158,7 +1158,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         //   · Its audience is `'members'`, so this needs a NAMED identity (a session AND a restored
         //     Firebase user) — the file's default, re-seeded here with the calendar picked.
         //   · It is offered only on a touch screen, so the desktop project has nothing to open. The
-        //     timetable notice below is scanned on both.
+        //     notices below are scanned on both.
         //   · It runs 90 days from its 22 Oct 2026 posting, so the clock is pinned inside that life.
         //     Move this to the next notice when it is deleted rather than deleting the scan.
         //
@@ -1180,56 +1180,10 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    test('the timetable notice open (calendar) — in its final week (v24.96; up from 16 November since v26.21)', async ({ page }) => {
-        // THE TRAINS BADGE'S SCAN TOO since the October timetable notice was retired (22 Nov 2026): its
-        // raspberry pill under white type is this notice's as well, so the pairing is still scanned here.
-        // (The Year to Date notice's green Pay badge went with that notice, unscanned on any page now —
-        // the Pay page's own notices are suppressed in this suite.)
-        // NEVER SCANNED until the test audit (7 Nov 2026 — UI-23): `timetable-soon-2026` was then the
-        // one notice with a START date, still to open on the real clock, and nothing here pinned a clock
-        // inside its life. Members only, 16 November to 12 December; the clock is pinned to the Monday of
-        // its final week. The seeders mark every notice done, so clearing this one's flag alone is the
-        // setup — the install notice, still live in December, stays answered and out of the way.
-        await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_soon_2026_done']);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#timetableSoonNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('the timetable countdown notice open (calendar) — first, 8 to 12 December (owner, 8 Dec 2026)', async ({ page }) => {
-        // The Trains badge again, on the notice that replaced the one above for its last five days; and a dialog named by
-        // its own title (aria-labelledby), which no other notice is. The seeders mark every notice done, so clearing
-        // this one's flag alone is the setup.
-        await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_countdown_daily_2026_done']);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#timetableCountdownNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('the timetable launch notice open (calendar) — the Trains badge, its dialog named by its own title (9 Dec 2026)', async ({ page }) => {
-        await page.clock.setFixedTime(new Date('2026-12-13T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_launch_2026_done']);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await expect(page.locator('#timetableLaunchNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
+    // THE TRAINS BADGE ON THE GLASS IS NO LONGER SCANNED (20 Dec 2026): the three timetable notices that wore it — the
+    // timetable notice, its countdown and the launch — were retired past their ends, and no live notice wears it. The
+    // Trains chip App Notices still draws for their records is scanned over a light page ("App Notices open over a light
+    // page", below). A new Trains notice brings this scan back.
 
     test('the New link notice open (calendar) — the New link badge on the glass (v25.61)', async ({ page }) => {
         // The teal New link badge under white type, a pairing no other notice carries (5.19:1 on paper — css-tokens.md;
@@ -1329,8 +1283,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     test('the Holiday Pay Premium notice open (pay) — the Pay page\'s own notice, on its own page (v26.22)', async ({ page }) => {
         // Every Pay page notice is suppressed in this suite, so none had been scanned on the page it opens
         // over: the green Pay badge was measured on the Calendar's glass (by the Year to Date scan, since retired), never
-        // over the calculator. Members with a 2025/26 payslip, 16 November to 8 January, the load after the
-        // Year to Date notice: the seeders mark both answered, so clearing this flag alone is the setup.
+        // over the calculator. Members with a 2025/26 payslip, 16 November to 15 January (the Year to Date notice it
+        // followed was retired on 20 Dec 2026): the seeders mark it answered, so clearing this flag alone is the setup.
         await page.clock.setFixedTime(new Date('2026-11-20T09:00:00Z'));
         await seedSession(page);
         await page.addInitScript(() => {

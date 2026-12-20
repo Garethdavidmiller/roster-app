@@ -59,6 +59,7 @@ const PAGES       = rootFiles.filter(f => f.endsWith('.html')).sort();
 const ALLOWED = {
     '.notice-badge--settings': { in: '.claude/skills/new-notice/SKILL.md', why: 'the notice template\'s page palette; the next Settings notice wears it' },
     '.notice-badge--ops':      { in: '.claude/skills/new-notice/SKILL.md', why: 'the notice template\'s page palette; the next Operations notice wears it' },
+    '.notice-badge--trains':   { in: '.claude/skills/new-notice/SKILL.md', why: 'the notice template\'s page palette; worn by the timetable notices retired on 20 Dec 2026, and the next Trains notice wears it' },
     '.rc-transition':          { in: 'railcard-guide.css', why: 'a dated rule change\'s callout, kept for the next one announced ahead of its date' },
     '.rr-card--draft':         { in: 'rangers-guide.html', why: 'the source-check states (guide-sources.test.mjs); a card is marked by hand when its source lapses' },
     '.pill-draft':             { in: 'rangers-guide.html', why: 'the unconfirmed pill of the same source-check states, paired with `.pill-conflict`' },

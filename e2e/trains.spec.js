@@ -9,7 +9,7 @@
  * summarising the wrong direction for Coming back, leaves every unit test green.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMemberSession, seedMember, clearNoticeFlags, isTouchProject, scaleText, pickFirstMemberAndPassword } from './helpers.js';
+import { collectFatalErrors, seedSession, isTouchProject, scaleText, pickFirstMemberAndPassword } from './helpers.js';
 import { TIMETABLES, STATIONS } from '../trains-data.js';
 import { busiestStations, matchStations } from '../trains-station-search.js';
 
@@ -1044,28 +1044,6 @@ test.describe('trains — the eight improvements (v24.94)', () => {
         await expect(card, 'the Stations picker is open: its chips are the jump card\'s').toBeHidden();
         await page.locator('[data-view="changes"]').click();
         await expect(card).toBeVisible();
-    });
-
-    test('the Calendar\'s timetable notice opens in its final week, and its link opens this page', async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
-        const member = await withInventedMember(page);
-        await seedSession(page, member);
-        await seedMemberSession(page, member);
-        await seedMember(page, member);
-        await clearNoticeFlags(page);
-        // The install notice is still live in December; this device answered it, so the timetable notice is the only one due.
-        await page.addInitScript(() => localStorage.setItem('myb_notice_install_app_2026_done', '1'));
-        await page.goto('/');
-        const notice = page.locator('#timetableSoonNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(notice).toContainText('The new timetable starts on Sunday');
-        await page.locator('#timetableSoonNoticeGo').click();
-        await expect(page).toHaveURL(/trains\.html/);
-        const archived = await page.evaluate(() =>
-            JSON.parse(localStorage.getItem('myb_app_notices') || '[]').map((/** @type {{ id: string }} */ n) => n.id));
-        expect(archived).toContain('timetable-soon-2026');
-        expect(errors).toHaveLength(0);
     });
 
     // ── the 72-hour review (v24.96) ────────────────────────────────────────────────────────────

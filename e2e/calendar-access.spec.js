@@ -1068,21 +1068,21 @@ test('a signed-in member keeps the full footer — name, bell and sign out', asy
 // member's is left, so that half has no subject and went with the PIN; this is the wiring half: a
 // member's real page does open one.
 test.describe('one-time notices reach a signed-in member', () => {
-    // Inside the timetable notice's FINAL WEEK (6–12 Dec 2026), where it has no second condition (the
-    // install and New link notices it otherwise waits behind), or it silently retires and this would
-    // pass by testing nothing.
-    const IN_FINAL_WEEK = new Date('2026-12-07T09:00:00Z');
+    // Inside the Team View notice's run (27 Nov 2026 – 24 Feb 2027), past the retired timetable notice's end, so nothing
+    // it waits for is left on a desk — or it silently retires and this would pass by testing nothing. (It ran on the
+    // timetable notice's final week until that notice was retired, 20 Dec 2026.)
+    const IN_ITS_RUN = new Date('2026-12-14T09:00:00Z');
 
     test('a signed-in member gets a members\' notice', async ({ page }) => {
         const errors = collectFatalErrors(page);
-        await page.clock.setFixedTime(IN_FINAL_WEEK);
+        await page.clock.setFixedTime(IN_ITS_RUN);
         await seedSession(page);
         await seedMemberSession(page);
         await seedMember(page);
-        await clearNoticeFlags(page, ['myb_notice_timetable_soon_2026_done']);
+        await clearNoticeFlags(page, ['myb_notice_team_view_2026_done']);
         await page.goto('/');
         await expect(page.locator('.month-year')).toBeVisible();
-        await expect(page.locator('#timetableSoonNoticeLb')).toHaveClass(/open/);
+        await expect(page.locator('#teamNoticeLb')).toHaveClass(/open/);
         expect(errors, 'Uncaught JS exceptions on a member calendar').toHaveLength(0);
     });
 });

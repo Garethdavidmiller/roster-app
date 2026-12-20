@@ -1178,6 +1178,11 @@ Reminders ran themselves before the 13 December 2026 change:
 - **13 to 15 December** — `timetable-launch-2026`, first in the queue: "The new timetable starts today" on the
   Sunday, "…is now running" after it (owner, 9 Dec 2026).
 
+**All three notices were retired on 20 Dec 2026** (owner), past their ends: their markup and wiring are gone, and
+with them the day-by-day words. What stays: their App Notices records (`timetable-notice-words.js`), corrected on
+every load, and `timetable-soon-2026`'s done key with its end in `FOLLOWED_ENDS` (`calendar-notices.js`), because
+Team View, the Links Selector and the first history notice still name it.
+
 ## The new link page
 
 `newlink.html` shows colleagues the new CEA link — **Balanced V6**, chosen by the vote (DECISIONS.md → "The vote's result") — with the other two

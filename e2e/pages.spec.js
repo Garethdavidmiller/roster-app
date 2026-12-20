@@ -988,9 +988,9 @@ async function tabToRing(page, selector, presses = 10) {
 // sheet in today's design, ringed in gold; in Satin they are paper, ringed in navy — the ring each surface's own.
 test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in navy', async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
-    // Inside the timetable notice's final week (6–12 Dec), when it waits for no other notice, so the
-    // Calendar puts one up to Tab through.
-    await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
+    // Inside the Team View notice's run, past the retired timetable notice's end, so on a desk it waits for no other
+    // notice and the Calendar puts one up to Tab through (the timetable notice's final week until that was retired).
+    await page.clock.setFixedTime(new Date('2026-12-14T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => localStorage.setItem('myb_app_notices', JSON.stringify([
         { id: 'timetable-2026', title: 'A new timetable starts on 13 December', section: 'Trains', date: '21 Oct 2026', body: 'Some trains leave Marylebone at different times.', archivedAt: new Date().toISOString() },   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
@@ -1016,14 +1016,14 @@ test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in
     await expect(page.locator('#navNoticesLightbox')).toBeHidden();
 
     // A one-time notice on the Calendar: its ✕ and its call to action.
-    await page.addInitScript(() => localStorage.removeItem('myb_notice_timetable_soon_2026_done'));
+    await page.addInitScript(() => localStorage.removeItem('myb_notice_team_view_2026_done'));
     await page.goto('/');
-    await expect(page.locator('#timetableSoonNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-    for (const [sel, name] of [['#timetableSoonNoticeClose', 'the notice ✕'], ['#timetableSoonNoticeGo', 'the call to action']]) {
+    await expect(page.locator('#teamNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+    for (const [sel, name] of [['#teamNoticeClose', 'the notice ✕'], ['#teamNoticeShow', 'the call to action']]) {
         expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: navy });
     }
-    await page.locator('#timetableSoonNoticeClose').click();
-    await expect(page.locator('#timetableSoonNoticeLb')).toBeHidden();
+    await page.locator('#teamNoticeClose').click();
+    await expect(page.locator('#teamNoticeLb')).toBeHidden();
 
     // The About panel — the Calendar's carries every row kind: ✕, Print, the guide and the bug report. On a computer
     // Satin's rail holds the way in (its brand), the header's logo being the rail's.

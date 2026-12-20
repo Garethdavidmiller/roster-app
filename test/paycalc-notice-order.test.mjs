@@ -2,7 +2,8 @@
 // @ts-nocheck
 /**
  * paycalc-notice-order.test.mjs — the Pay page's notices open LAST, in their order, and only through
- * the safe opener: the Year to Date notice, then the Holiday Pay Premium notice (v26.22).
+ * the safe opener: the Holiday Pay Premium notice (v26.22), alone since the Year to Date notice before it was
+ * retired (20 Dec 2026).
  *
  * Three contracts, all static, and the reason they are static is worth stating rather than
  * apologising for. The rule they protect is about the ORDER two overlays reach the screen, and one
@@ -38,12 +39,10 @@ describe('the Pay notices queue behind everything else on the page', () => {
         // overlay, which is decided after an auth round-trip while that function runs synchronously.
         // That was the behaviour until v21.91 and it is the state a "why is this returned?" cleanup
         // would restore.
-        assert.match(LIGHTBOXES, /const showYtdNotice = \(function \(\) \{/,
-            'paycalc-lightboxes.js should build the YTD opener');
         assert.match(LIGHTBOXES, /const showHppNotice = \(function \(\) \{/,
             'paycalc-lightboxes.js should build the premium notice\'s opener');
         assert.match(LIGHTBOXES, /return \{ openAboutLightbox, showPayNotice \}/,
-            'showPayNotice — the one opener for both — must be part of the returned handle set');
+            'showPayNotice — the one opener for the page\'s notices — must be part of the returned handle set');
 
         const initBody = LIGHTBOXES.slice(
             LIGHTBOXES.indexOf('export function initPaycalcLightboxes'),
@@ -93,15 +92,15 @@ describe('the Pay notices queue behind everything else on the page', () => {
         // unflagged, so it simply returns next load. No behavioural test in the suite catches this:
         // removing `openNoticeIfClear` here leaves the e2e green, because the `_ownerPending` guard
         // covers for it. Measured by mutation on 28 Aug 2026.
-        assert.equal([...LIGHTBOXES.matchAll(/return \(\) => openNoticeIfClear\(notice\)/g)].length, 2,
-            'both openers — the Year to Date notice and the premium notice — must go through openNoticeIfClear');
+        assert.equal([...LIGHTBOXES.matchAll(/return \(\) => openNoticeIfClear\(notice\)/g)].length, 1,
+            'the premium notice\'s opener must go through openNoticeIfClear');
         assert.ok(!/\bnotice\.open\(\)/.test(LIGHTBOXES),
             'a bare notice.open() archives and flags a notice nobody saw');
     });
 });
 
 // ── THE HOLIDAY PAY PREMIUM NOTICE (hpp_2526, owner 16 Nov 2026 — v26.22) ───────────────────────────
-// Second in the Pay sequence. These read the wiring, as the contracts above do, and each names the
+// The Pay page's one notice now. These read the wiring, as the contracts above do, and each names the
 // regression an editor would make. What only a browser proves — the order across real loads, the link
 // landing, the route ending in a figure, the refusals — is `e2e/paycalc-notices.spec.js` ("premium notice");
 // its reader (`premiumStillToEstimate`) and its dates and link against the REAL payslip grid are
@@ -114,33 +113,20 @@ const HPP_MARKUP = HTML.slice(HTML.indexOf('<div id="noticeHppLightbox"'),
 /** A `const NAME = '…'` literal in the premium notice's IIFE. @param {string} name */
 const hppConst = (name) => HPP_IIFE.match(new RegExp(`const ${name}\\s*=\\s*'([^']+)'`))?.[1];
 
-describe('the Holiday Pay Premium notice comes second, and only to the member it is for', () => {
+describe('the Holiday Pay Premium notice comes only to the member it is for', () => {
 
-    test('the one opener asks the Year to Date notice first', () => {
-        // `openNoticeIfClear` would leave the second unflagged if both were due, so the ORDER here is
-        // which one a member sees first. Swapped, the premium notice could jump the queue on a load
-        // where its own Year to Date check were ever loosened.
-        assert.match(LIGHTBOXES, /const showPayNotice = \(\) => \{ if \(!lsAvailable\(\)\) return; showYtdNotice\(\); showHppNotice\(\); \};/,
-            'showPayNotice must call the Year to Date opener, then the premium one');
+    test('the one opener opens the premium notice, where storage keeps its flag', () => {
+        assert.match(LIGHTBOXES, /const showPayNotice = \(\) => \{ if \(!lsAvailable\(\)\) return; showHppNotice\(\); \};/,
+            'showPayNotice must open the premium notice, and nothing where storage will not keep the flag');
     });
 
-    test('it waits for the Year to Date notice, read as it is WIRED', () => {
-        // Read once at wiring, before the lightbox exists, so it can never be due on the load the
-        // Year to Date notice is answered — the Calendar's FOLLOWS rule. A check at OPEN time would
-        // see the flag that notice's close had just set, and open the second straight after it.
-        // …OR for that notice's END (App Notices review, 24 Nov 2026): its flag alone waits for ever once
-        // the Year to Date notice's code is deleted, on a device that never saw it. The browser half of
-        // this — the code removed, the premium notice still arriving — is e2e/paycalc-notices.spec.js → "still
-        // comes once the Year to Date notice's code is gone".
-        const follows = HPP_IIFE.indexOf('if (!lsGet(NOTICE_YTD_KEY) && !isNoticeExpired(YTD_NOTICE_DATE, YTD_NOTICE_DAYS)) return noop;');
-        assert.ok(follows > -1, 'the premium notice must wait for NOTICE_YTD_KEY, or for that notice\'s own end');
-        assert.match(LIGHTBOXES, /const NOTICE_DATE = YTD_NOTICE_DATE;/,
-            'and that end must be the one the Year to Date notice itself expires on');
-        assert.match(LIGHTBOXES, /isNoticeExpired\(NOTICE_DATE, YTD_NOTICE_DAYS\)/,
-            'with the same number of days');
-        assert.ok(follows < HPP_IIFE.indexOf('createLightbox('), 'and decide it before the lightbox is built');
-        assert.ok(!/=>\s*\{?[^}]*NOTICE_YTD_KEY/.test(HPP_IIFE.slice(HPP_IIFE.indexOf('createLightbox('))),
-            'never re-read at open time');
+    test('it waits for no retired notice (the Year to Date notice went on 20 Dec 2026)', () => {
+        // It waited for the Year to Date notice's flag, or that notice's end (25 Nov 2026). With that notice's code gone,
+        // a wait left behind on its flag alone would hold the premium notice back on every new phone for good.
+        assert.doesNotMatch(HPP_IIFE, /NOTICE_YTD_KEY|YTD_NOTICE_DATE|YTD_NOTICE_DAYS|ytd_notice/,
+            'the premium notice must not wait on the retired Year to Date notice');
+        assert.doesNotMatch(LIGHTBOXES, /noticeYtd|showYtdNotice/, 'the Year to Date notice\'s wiring is gone');
+        assert.doesNotMatch(HTML, /id="noticeYtdLightbox"/, 'and its markup');
     });
 
     test('a link to a card, the ownership prompt, and a reader it is not for each keep it shut', () => {

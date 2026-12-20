@@ -34,8 +34,8 @@ import { teamMembers, hasTeamGradeLine } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
-import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, timetableCountdownWords, timetableLaunchWords,
-    postedWords, localDayKey } from './timetable-notice-words.js';   // the timetable notices' words, pure
+// The three retired timetable notices' App Notices records (their code went on 20 Dec 2026), still corrected below.
+import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD } from './timetable-notice-words.js';
 
 /**
  * Open a notice once access is decided AND this device is in its audience — checked here, the first moment
@@ -348,6 +348,8 @@ function _openRequestedNotice() {
  */
 const FOLLOWED_ENDS = {
     myb_notice_install_app_2026_done: ['22 Oct 2026', 90],
+    // The timetable notice: its code was retired on 20 Dec 2026, past its end, and Team View, the Links Selector and
+    // Balcombe Street still name its key — so the entry stays while they do, and its end lets them all through.
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
     myb_notice_links_selector_2026_done: ['11 Dec 2026', 1],
@@ -485,7 +487,8 @@ export const SEASON_NOTICES = Object.freeze([
  */
 export const HISTORY_NOTICES = Object.freeze([
     // ── The siege beside the station: Balcombe Street, 6–12 December 1975 ── The first: behind whatever THIS member's
-    // queue has before it, never a notice that is not theirs — the timetable notice (every member's), then Team View,
+    // queue has before it, never a notice that is not theirs — the timetable notice (every member's; retired on 20 Dec
+    // 2026, so its end in `FOLLOWED_ENDS` lets it through), then Team View,
     // the Links Selector and the install notice only where each is theirs. Its links: the article, and the BBC
     // programme told by people who were there.
     { overlay: 'historyNoticeLb', record: HISTORY_RECORD, doneKey: 'myb_notice_balcombe_street_2026_done',
@@ -599,129 +602,6 @@ export function initCalendarNotices({ after } = {}) {
     // The two seasonal messages first (`SEASON_NOTICES`), then the hand-written notices, then the history series.
     for (const n of SEASON_NOTICES) _wirePlainNotice(n);
 
-    // ── The new timetable starts today (owner, 9 Dec 2026: "a new timetable launch notice on Sunday 13th") ── Members,
-    // 13–15 December (three days, so a Sunday rest day still hears), a ONE-OFF, FIRST: the countdown is over by the 13th.
-    // Its title is the day's: "starts today" on the Sunday, "is now running" after (`timetableLaunchWords`).
-    (function () {
-        const DONE_KEY    = 'myb_notice_timetable_launch_2026_done';
-        const STARTS      = new Date(2026, 11, 13);    // local midnight, Sunday 13 December — the new timetable's first day
-        const CHANGE_DAY  = new Date(2026, 11, 13);    // the day it runs from, for its title
-        const LAST_DAY    = '15 Dec 2026';             // offered through the whole of the Tuesday
-
-        const overlay = document.getElementById('timetableLaunchNoticeLb');
-        if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-
-        const markDone = () => lsSet(DONE_KEY, '1');
-
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('timetableLaunchNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('timetableLaunchNoticeClose')),
-            onOpen() {
-                const title = document.getElementById('timetableLaunchTitle');
-                if (title) title.textContent = timetableLaunchWords(Date.now(), CHANGE_DAY);
-                archiveNotice(TIMETABLE_LAUNCH_RECORD);
-            },
-            onClose() { markDone(); },
-        });
-
-        _wireNoticeLink('timetableLaunchNoticeGo', lb, markDone);
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // ── The countdown to the new timetable (owner, 8 Dec 2026: "replace the new timetable starts soon one. It must go
-    // first…"; 9 Dec 2026: ONCE A DAY — "a 4 days one for today, 3 days one for tomorrow and so on") ── Members, 8–12
-    // December, FIRST of those due. An answer stores the DAY (`localDayKey`), so the next count comes the next day; '1'
-    // ends it (its days over, or the browser suites' seeders). A NEW key on 9 December: the first day's holds '1' for all
-    // who closed "5 days". It REPLACES the one below (`REPLACES`): nobody is told twice, and its queue carries on.
-    (function () {
-        const DONE_KEY    = 'myb_notice_timetable_countdown_daily_2026_done';   // holds the day last answered, or '1' once over
-        const REPLACES    = 'myb_notice_timetable_soon_2026_done';   // the timetable notice below, answered with this one
-        const STARTS      = new Date(2026, 11, 8);     // local midnight, Tuesday 8 December — its first day
-        const CHANGE_DAY  = new Date(2026, 11, 13);    // local midnight, Sunday 13 December — the new timetable
-        const CHANGE_EVE  = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
-        const TODAY       = localDayKey(Date.now());   // the day this load counts from
-
-        const overlay = document.getElementById('timetableCountdownNoticeLb');
-        if (!overlay) return;
-        const answered = lsGet(DONE_KEY);
-        if (answered === '1' || answered === TODAY) return;
-        if (isNoticeExpired(CHANGE_EVE, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-
-        const markDone = () => { lsSet(DONE_KEY, TODAY); lsSet(REPLACES, '1'); };
-
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('timetableCountdownNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('timetableCountdownNoticeClose')),
-            onOpen() {
-                const title = document.getElementById('timetableCountdownTitle');
-                if (title) title.textContent = timetableCountdownWords(Date.now(), CHANGE_DAY);
-                const posted = document.getElementById('timetableCountdownDate');
-                if (posted) posted.textContent = postedWords(Date.now());
-                archiveNotice(TIMETABLE_COUNTDOWN_RECORD);
-            },
-            onClose() { markDone(); },
-        });
-
-        _wireNoticeLink('timetableCountdownNoticeGo', lb, markDone);
-
-        _openWhenAudienceAllows(lb, 'members');
-    }());
-
-    // WIRED BEFORE THE INSTALL NOTICE: in its final week (6–12 December) this waits for nobody, and the first
-    // to ask for the screen takes it (openNoticeIfClear leaves the other unflagged for next load). The
-    // time-critical reminder goes first.
-    // ── The new timetable starts on Sunday 13 December (owner, 23 Oct 2026; brought forward to 16 Nov 2026)
-    // ── Runs to the end of Saturday the 12th; members only; a ONE-OFF (every dismissal marks it done). Its
-    // words NAME THE DATE on every line ("this weekend" named the wrong weekend on a Sunday). A
-    // Saturday-evening push went too (sendTimetableReminder, retired after the change, 14 Dec 2026).
-    // AFTER THE OTHERS UNTIL ITS FINAL WEEK, then FIRST (owner, 16 Nov 2026): until 6 December it waits for
-    // the install notice where that is this device's (`installRoute()`) — never for one the device will not get. It
-    // waited for the New link "vote now" notice too, until that was retired for the result (8 Dec 2026), which posted in
-    // its final week, when it waits for nobody: nothing New link is ahead of it now. Flags are read at
-    // WIRING time (never on the load another is answered); who and the route at OPEN time (a front-door
-    // sign-in has no session at wiring). From `FINAL_WEEK` it waits for nobody.
-    // A NOTICE THAT STARTS ON A DATE: a device arriving early is left UNFLAGGED. calendar-notices.test.mjs
-    // reads `STARTS` and keeps a notice out of the matrix until due.
-    (function () {
-        const DONE_KEY        = 'myb_notice_timetable_soon_2026_done';
-        const STARTS          = new Date(2026, 10, 16);    // local midnight, Monday 16 November — its posting day
-        const FINAL_WEEK      = new Date(2026, 11, 6);     // local midnight, Sunday 6 December — from then it waits for nobody
-        const CHANGE_EVE      = '12 Dec 2026';             // offered through the whole of the Saturday; gone on the day itself
-        const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
-
-        const overlay = document.getElementById('timetableSoonNoticeLb');
-        if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(CHANGE_EVE, 1)) { lsSet(DONE_KEY, '1'); return; }
-        if (Date.now() < STARTS.getTime()) return;
-        const finalWeek         = Date.now() >= FINAL_WEEK.getTime();
-        const installNoticeDone = followedDone(FOLLOWS_INSTALL);
-
-        const markDone = () => lsSet(DONE_KEY, '1');
-
-        const lb = createLightbox({
-            overlay,
-            content:  /** @type {HTMLElement} */ (document.getElementById('timetableSoonNoticeContent')),
-            closeBtn: /** @type {HTMLElement} */ (document.getElementById('timetableSoonNoticeClose')),
-            onOpen() { archiveNotice(TIMETABLE_SOON_RECORD); },
-            onClose() { markDone(); },
-        });
-
-        _wireNoticeLink('timetableSoonNoticeGo', lb, markDone);
-
-        // 'members', as the October notice was — the only audience since the staff PIN was retired
-        // A device still waiting for the install notice is left unflagged, so a later load still gets it.
-        _openWhenAudienceAllows(lb, 'members',
-            () => finalWeek || installNoticeDone || !installRoute());
-    }());
-
     // ── Put the roster on your home screen (owner, 22 Oct 2026) ── The whole case for installing, made once
     // (the install strip, install-prompt.js, asks in one line). A ONE-OFF.
     // ONLY WHERE THERE IS SOMETHING TO INSTALL — a phone or tablet in a browser (`installRoute()`), asked at
@@ -803,8 +683,8 @@ export function initCalendarNotices({ after } = {}) {
     // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
     // keeps the proposals' modules out of the Calendar, which is why the name is written here and in index.html.
     // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
-    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was, after the timetable
-    // and install notices, so either of those due on the same load asks for the screen first.
+    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was, after the install
+    // notice, so that one, due on the same load, asks for the screen first.
     // From `STARTS` (before it, unflagged) through the whole of `LAST_DAY`, asked at wiring AND again once access is decided.
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
@@ -842,7 +722,8 @@ export function initCalendarNotices({ after } = {}) {
     // button is, and its own button OPENS Team View.
     // FOR MEMBERS WITH A LINE ON A TEAM GRADE (`teamNoticeIsTheirs` — never an Other Staff login, nor a manager login
     // with no line: owner, 16 Dec 2026), asked at OPEN time; refused → unflagged.
-    // IN SEQUENCE: after the timetable notice (`FOLLOWS`) and the install notice where that is this device's
+    // IN SEQUENCE: after the timetable notice (`FOLLOWS` — retired on 20 Dec 2026, past its end, so it passes through
+    // `FOLLOWED_ENDS`) and the install notice where that is this device's
     // (`FOLLOWS_INSTALL`); wired after every other notice but the Links Selector and history ones. Both followed ends are
     // in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` for 90 days (an explanation, not news). Archived on open.
@@ -897,7 +778,7 @@ export function initCalendarNotices({ after } = {}) {
     // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
     // refuses. Asked at OPEN time; refused → unflagged.
     // IN SEQUENCE, last but for the history notice that follows it, as that one is: after the timetable notice
-    // (`FOLLOWS`, every member's), then the Team View notice (`FOLLOWS_TEAM`) and the install notice (`FOLLOWS_INSTALL`)
+    // (`FOLLOWS`, every member's; retired on 20 Dec 2026, its end in `FOLLOWED_ENDS`), then the Team View notice (`FOLLOWS_TEAM`) and the install notice (`FOLLOWS_INSTALL`)
     // only where each is theirs — the page admits managers with no line, whom the Team View notice is not for (owner,
     // 16 Dec 2026), and a hard wait would have held it back from them for good. All three ends in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` (before it, unflagged) through Friday 11 December (`LAST_DAY`). Archived on

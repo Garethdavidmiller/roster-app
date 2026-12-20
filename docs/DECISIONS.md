@@ -312,12 +312,14 @@ passes, and a figure a failed refresh leaves is the sheet's as LAST CHECKED (`al
 
 ## The timetable notice ran after the other notices, and first in its final week (owner, 16 Nov 2026)
 
-`timetable-soon-2026`, 16 Nov to 12 Dec 2026: after the running notices where each is due, first from 6 Dec
-(`calendar-notices.test.mjs` block 8).
+`timetable-soon-2026`, 16 Nov to 12 Dec 2026: after the running notices where each is due, first from 6 Dec.
+Retired on 20 Dec 2026 with the countdown and launch notices (owner); its key and end stay in `FOLLOWED_ENDS` while
+other notices follow it.
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
-`hpp_2526`, 16 Nov 2026 to 8 Jan 2027, one load after the Year to Date notice, only for a member with a 2025/26
+`hpp_2526`, 16 Nov 2026 to 15 Jan 2027 (extended from 8 Jan, owner, 20 Dec 2026), one load after the Year to Date
+notice until that was retired (20 Dec 2026), only for a member with a 2025/26
 payslip and no figure of their own (`premiumStillToEstimate`), a calendar fill included (18 Nov). The card says
 the figure "may be a little high" — named, never guessed.
 
