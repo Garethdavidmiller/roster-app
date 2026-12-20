@@ -195,7 +195,8 @@ export function renderStationCard(state) {
         // line says how to find one then (`renderPicks`). The matches the chips were just drawn from (`stationMatches`).
         const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
         const none = !!typed && !stationMatches(typed, p.started).length;
-        setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead tr-pick-hint">Pick a station above, or start typing its name.</p>');
+        // Typing already begun, "or start typing its name" asked for what was being done (polish pass 1, 19 Dec 2026).
+        setHTML(el('trStation'), none ? '' : `<p class="card-explainer tr-lead tr-pick-hint">${typed ? 'Pick a station above.' : 'Pick a station above, or start typing its name.'}</p>`);
         return;
     }
     lsSet(LAST_STATION_KEY, state.station);   // remembered for the chips, and for where the page opens once it opens on Stations

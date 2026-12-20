@@ -192,6 +192,8 @@ describe('the station box', () => {
             cards.renderStationPicks(state);
             cards.renderStationCard(state);
             assert.equal(!!card.querySelector('.tr-pick-hint'), hint, typed);
+            // Typing begun, it does not ask to start typing (polish pass 1, 19 Dec 2026).
+            if (hint) assert.equal(card.querySelector('.tr-pick-hint')?.textContent, 'Pick a station above.', typed);
             assert.equal(document.querySelectorAll('#trStationPicks button[data-station]').length > 0, hint, `${typed}: the chips`);
         }
     });
