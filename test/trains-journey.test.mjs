@@ -188,7 +188,7 @@ describe('journey — the first train there, then the next', () => {
         assert.equal(j.next.timetable.side, 'dec', 'the morning after is the new timetable\'s');
         assert.equal(j.next.trains[0].dep, departures(TIMETABLES.dec.SU.dep, 'BCF', day(12, 13), '03:00')[0].dep);
         const html = words(renderJourney(j, { crs: 'BCF', stations: STATIONS, asked: 'time', now: day(12, 12) }));
-        assert.match(html, /^Saturday 12 December Timetable until Saturday 12 December Scheduled No more trains to Beaconsfield tonight leaving after 00:30\. First train tomorrow Sunday 13 December Timetable from Sunday 13 December Scheduled Christmas and New Year times are not on this page\. [^]*? 07:42 to /);
+        assert.match(html, /^Saturday 12 December Timetable until Saturday 12 December Scheduled No more trains to Beaconsfield tonight leaving after 00:30\. First train tomorrow Sunday 13 December Timetable from Sunday 13 December Scheduled Christmas and New Year times, and some other days from 13&nbsp;December to 10&nbsp;January, are not on this page\. [^]*? 07:42 to /);
         // Asked from the clock, the sentence names no minute, so it does not change (and is not read out) each minute.
         assert.match(words(renderJourney(j, { crs: 'BCF', stations: STATIONS, asked: 'now', now: day(12, 12) })), /No more trains to Beaconsfield today\. First train tomorrow/);
         // On another day than today, the day is named.
@@ -308,7 +308,7 @@ describe('dayWord and renderJourney — "today" and "tomorrow" are the calendar\
 });
 
 describe('renderJourney — a date Chiltern is still changing carries the page\'s Christmas line', () => {
-    const line = /Christmas and New Year times are not on this page\./;
+    const line = /Christmas and New Year times, and some other days (?:until|from) [^,]+, are not on this page\./;
     test('Christmas Eve, 13 December and 10 January carry it; 12 December and 11 January do not', () => {
         const html = (/** @type {Date} */ d) => renderJourney(ask('AYS', '17:15', d), { crs: 'AYS', stations: STATIONS, asked: 'time', now: d });
         for (const d of [day(12, 24), day(12, 13), day(1, 10, 2027)]) assert.match(html(d), line, isoDate(d));
@@ -320,19 +320,19 @@ describe('renderJourney — a date Chiltern is still changing carries the page\'
     // 19 Dec 2026: Boxing Day said "check the journey planner" twice, back to back).
     test('short, with the planner; and on Boxing Day, whose own line sends the reader there, not at all', () => {
         const html = (/** @type {Date} */ d) => renderJourney(ask('AYS', '17:15', d), { crs: 'AYS', stations: STATIONS, asked: 'time', now: d });
-        assert.match(words(html(day(12, 22))), /Christmas and New Year times are not on this page\. Until 10&nbsp;January, check the journey planner ?\./);
+        assert.match(words(html(day(12, 22))), /Christmas and New Year times, and some other days until 10&nbsp;January, are not on this page\. Check the journey planner ?\./);
         const boxing = html(day(12, 26));
         assert.match(words(boxing), /Boxing Day’s trains are not on this page/);
         assert.doesNotMatch(boxing, line);
         assert.equal((boxing.match(/>the journey planner</g) ?? []).length, 1, 'the planner once');
     });
-    // Worded for TODAY, as Next out's line is: asked before the change, a date in those weeks reads "From 13 December to
+    // Worded for TODAY, as Next out's line is: asked before the change, a date in those weeks reads "from 13 December to
     // 10 January" (polish pass 2's review: it said "Until 10 January" while Next out said "From 13 December…").
     test('asked before the change, the line names both dates, as Next out\'s does', () => {
         const d = day(12, 22);
         const asked = (/** @type {Date} */ now) => words(renderJourney(ask('AYS', '17:15', d), { crs: 'AYS', stations: STATIONS, asked: 'time', now }));
-        assert.match(asked(new Date(2026, 11, 1, 12)), /From 13&nbsp;December to 10&nbsp;January, check the journey planner/);
-        assert.match(asked(new Date(2026, 11, 19, 12)), /Until 10&nbsp;January, check the journey planner/);
+        assert.match(asked(new Date(2026, 11, 1, 12)), /and some other days from 13&nbsp;December to 10&nbsp;January, are not on this page\. Check the journey planner/);
+        assert.match(asked(new Date(2026, 11, 19, 12)), /and some other days until 10&nbsp;January, are not on this page\. Check the journey planner/);
     });
 });
 
@@ -939,7 +939,7 @@ describe('Christmas Day in the overview is the CALENDAR\'s day', () => {
             ['2026-12-25T12:00:00Z', true], ['2026-12-25T23:59:00Z', true], ['2026-12-26T00:30:00Z', false], ['2026-12-26T02:59:00Z', false]]) {
             const text = festive(t, /** @type {string} */ (instant));
             assert.equal(text.startsWith('No Chiltern trains run today, Christmas Day.'), said, `${instant}: ${text}`);
-            assert.match(text, /Christmas and New Year times are not on this page/, `${instant}: the festive note itself stays`);
+            assert.match(text, /Christmas and New Year times, and some other days until 10(?:&#160;|&nbsp;|\u00a0| )January, are not on this page/, `${instant}: the festive note itself stays`);
         }
     });
     test('Find a train in those hours still answers for the railway day: Christmas Day, then Boxing Day\'s ordinary trains', () => {

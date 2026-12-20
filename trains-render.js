@@ -168,7 +168,12 @@ export function renderFurtherChanges(change, until) {
  * dates: the fact, and what to do, in two short sentences with the planner a tap away (polish pass 2, 19 Dec 2026: four
  * lines above the first train until 10 January, and two more in every answer, for a colleague in a hurry). Why — Chiltern
  * changing some times, most of all over the holidays — is the `?` panels' (trains-tips.js, `renderFurtherChanges`), as is
- * every other depth on the page. Before the change it names both dates, as "until" alone would take in today's trains too.
+ * every other depth on the page.
+ *
+ * "AND SOME OTHER DAYS" (owner, 20 Dec 2026). "Christmas and New Year times are not on this page" alone let a colleague on
+ * Monday 4 January read "it is not Christmas, so the times on screen are fine": the changes take in ordinary days in the
+ * window too. So the fact names them, at about the same length. Before the change it names both dates, as "until" alone
+ * would take in today's trains too.
  * @param {string} change  'YYYY-MM-DD'
  * @param {string} until   'YYYY-MM-DD', the last day of the further changes
  * @param {boolean} started  the new timetable has started
@@ -176,8 +181,10 @@ export function renderFurtherChanges(change, until) {
  */
 export function furtherChangesShort(change, until, started) {
     const together = (/** @type {string} */ words) => esc(words).replace(/ /g, '&nbsp;');
-    const when = started ? `Until ${together(dateWords(until))}` : `From ${together(dateWords(change))} to ${together(dateWords(until))}`;
-    return `${furtherChangesLead(holidaysWithin(change, until))} ${when}, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.`;
+    const when = started ? `until ${together(dateWords(until))}` : `from ${together(dateWords(change))} to ${together(dateWords(until))}`;
+    const holidays = holidaysWithin(change, until);
+    const fact = holidays ? `${esc(holidays)} times, and some other days ${when}, are not on this page.` : `Chiltern’s further changes ${when} are not on this page.`;
+    return `<strong>${fact}</strong> Check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.`;
 }
 
 /**

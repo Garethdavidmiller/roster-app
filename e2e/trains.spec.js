@@ -43,7 +43,7 @@ test.describe('trains', () => {
         await expect(page.locator('[data-day="SX"]')).toHaveAttribute('aria-pressed', 'true');
         // Chiltern's books say nothing about Christmas, so the page says it cannot answer for it.
         await expect(page.locator('#trFestive')).toBeVisible();
-        await expect(page.locator('#trFestive')).toContainText('Christmas and New Year times are not on this page.');
+        await expect(page.locator('#trFestive')).toContainText(/Christmas and New Year times, and some other days (?:until|from) [^,]+, are not on this page\./);
         // …and where they are, one tap away, in a new tab (owner, 14 Dec 2026).
         const planner = page.locator('#trFestive a', { hasText: 'the journey planner' });
         await expect(planner, 'the warning says what is missing and leaves the reader to find it').toHaveAttribute('href', 'https://www.nationalrail.co.uk/journey-planner/');
@@ -198,10 +198,10 @@ test.describe('trains', () => {
     // were all first visits. Both halves of its life: before the change, and through the festive weeks.
     // Since 13 Dec 2026 the line stands under Next out's header, the page's first card, and Find a train follows
     // Next out (owner: the timetable first, then the lookup).
-    // Worded for the day (polish pass 2): before the change "From 13 December to 10 January", once it has started "Until
+    // Worded for the day (polish pass 2): before the change "from 13 December to 10 January", once it has started "until
     // 10 January" — and Find a train's answer for a date in those weeks the same as Next out's.
-    for (const [when, words, span] of [['2026-11-03T10:00:00Z', 'before the change', 'From 13 December to 10 January, check the journey planner.'],
-        ['2026-12-24T10:00:00Z', 'on Christmas Eve', 'Until 10 January, check the journey planner.']]) {
+    for (const [when, words, span] of [['2026-11-03T10:00:00Z', 'before the change', 'and some other days from 13 December to 10 January, are not on this page. Check the journey planner.'],
+        ['2026-12-24T10:00:00Z', 'on Christmas Eve', 'and some other days until 10 January, are not on this page. Check the journey planner.']]) {
         test(`a return visit still shows the Christmas line, with the overview folded — ${words}`, async ({ page }) => {
             await page.setViewportSize({ width: 390, height: 844 });
             await page.clock.setFixedTime(new Date(when));
@@ -212,10 +212,10 @@ test.describe('trains', () => {
             await expect(page.locator('#trOverviewBody')).not.toHaveClass(/\bopen\b/);
             await expect(page.locator('#trFestive')).toBeVisible();
             await expect(page.locator('#trFestive')).toBeInViewport();
-            await expect(page.locator('#trFestive')).toContainText('Christmas and New Year times are not on this page.');
+            await expect(page.locator('#trFestive')).toContainText(/Christmas and New Year times, and some other days (?:until|from) [^,]+, are not on this page\./);
             await expect(page.locator('#trFestive')).toContainText(span);
             await expect(page.locator('#trNextCard #trFestive'), 'under Next out\'s header').toHaveCount(1);
-            await expect(page.getByText('Christmas and New Year times are not on this page.'), 'said once').toHaveCount(1);
+            await expect(page.getByText(/Christmas and New Year times, and some other days/), 'said once').toHaveCount(1);
             // The line comes first, then the next trains, then Find a train.
             const top = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => Math.round(e.getBoundingClientRect().top));
             expect(await top('#trNext .tr-next-row'), 'the trains come under the Christmas line').toBeGreaterThan(await top('#trFestive'));
@@ -2168,7 +2168,7 @@ test.describe('trains — Find a train', () => {
         await expect(result.locator('.tr-jr-meta').nth(1).locator(':scope > span')).toHaveText(['Sunday 13 December', 'Timetable from Sunday 13 December', 'Scheduled']);
         await expect(result.locator('.tr-jr-first .tr-jr-time')).toHaveText('07:42');
         // Said too: the next day's first train is what the reader is waiting for (trains-status.js → `lookupLine`).
-        await expect(page.locator('#trLookupStatus')).toHaveText(/^No more trains to Beaconsfield tonight\. First train today\. Christmas and New Year times are not on this page\. 07:42 to /);
+        await expect(page.locator('#trLookupStatus')).toHaveText(/^No more trains to Beaconsfield tonight\. First train today\. Christmas and New Year times, and some other days (?:until|from) [^,]+, are not on this page\. 07:42 to /);
     });
 
     test('on 13 December the new timetable answers: its new Sunday 15:38 to Birmingham Moor Street', async ({ page }) => {
@@ -2290,7 +2290,7 @@ test.describe('trains — Find a train', () => {
         await open(page, '2026-12-20T10:00:00');
         await ask(page, 'Aylesbury, after 17:15');
         const result = page.locator('#trLookupResult');
-        await expect(result).toContainText('Christmas and New Year times are not on this page.');
+        await expect(result).toContainText(/Christmas and New Year times, and some other days (?:until|from) [^,]+, are not on this page\./);
         await expect(result.locator('.tr-jr-first')).toBeVisible();
         await open(page, '2026-11-27T12:00:00');
         await ask(page, 'Aylesbury, after 17:15');
@@ -2980,7 +2980,7 @@ test.describe('trains — Next out, and the page as the timetable', () => {
         await page.goto('/trains.html');
         await expect(page.locator('#trNextHint')).toHaveText('It is 10:00 · Christmas Day');
         await expect(page.locator('#trFestive')).toContainText('No Chiltern trains run today, Christmas Day.');
-        await expect(page.locator('#trFestive')).toContainText('Until 10 January, check the journey planner.');
+        await expect(page.locator('#trFestive')).toContainText('and some other days until 10 January, are not on this page. Check the journey planner.');
         await expect(page.locator('#trNextCard').getByRole('link', { name: 'the journey planner' }), 'said once').toHaveCount(1);
         await expect(page.locator('#trNextCard').getByText(/No Chiltern trains run/), 'said once').toHaveCount(1);
         await expect(page.locator('#trNext .tr-next-row')).toHaveCount(0);
