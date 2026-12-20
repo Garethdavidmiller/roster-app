@@ -15,9 +15,10 @@
  * session is being established), so the writes satisfy the analytics rule, which needs a member or the admin
  * (`isKnownIdentity`).
  *
- * WHAT THE FIGURES MEAN. "Accounts active" means "accounts that used the app". The gap between it and
- * "Accounts that have signed in" (Firebase Auth's exact count) is mostly members on a session whose sign-in
- * is older than that count's 30-day window (functions/account-reads.js, "WHAT IT DOES NOT MEASURE").
+ * WHAT THE FIGURES MEAN. These are the card's "Member-devices in use" — a member on a device, so one person on
+ * two devices, or on an iPhone's Home Screen app and Safari, counts twice: the TREND, with a monthly history.
+ * The exact count of people is the server's (`getSignInStats` reads each account's last token refresh), shown
+ * above it; the two answer different questions and neither replaces the other.
  *
  * ── ONLY THE MEMBER SIGNED IN COUNTS, AND A SIGNED-IN ADMIN IS LEFT OUT ──────────────────
  *

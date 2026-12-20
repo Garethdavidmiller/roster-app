@@ -88,8 +88,9 @@ only, or make them look lighter rather than hiding anything.
   (`page-identity-parity.test.mjs`).
 - **The App Speed card answers live questions only** (owner, 25 Oct 2026) · **Trigger:** a new latency
   question needing a reading the card no longer takes — rebuild that instrument, its writes and its card
-  block in one release. Write-only telemetry is not kept. The connection class is still part of every
-  sample's key (`perfSampleKey`); dropping it is the cheapest cure if the record nears full.
+  block in one release. Write-only telemetry is not kept. The connection class, which every key carried
+  and nothing read, gave its slot to the KIND OF DEVICE on 19 Dec 2026 (`deviceClass`) — read by the card's
+  "By device" rows, for a platform question the owner serves both phones equally on.
 - **The Trains page is every member's** (owner, 20 Oct 2026) · **Trigger:** the page showing anything that is
   somebody's own. Narrowing it is one line in `auth-policy.js` and one gate on its entry in `nav-destinations.js`,
   moved together (`nav-gates.test.mjs`).

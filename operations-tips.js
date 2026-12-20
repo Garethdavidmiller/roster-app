@@ -181,19 +181,21 @@ export const CARD_TIPS = {
     'usage': {
         title: 'Usage',
         sections: [
-            { heading: 'What it shows', items: [
-                { icon: '👥', html: '<strong>Roster in use</strong> — how many <strong>member-and-device pairs</strong> opened the app this calendar month (with last month’s full figure beside it) and on any of the last 30 days. Simply opening the app counts.' },
-                { icon: '🧮', html: 'It is not a headcount of people, which is why it is not labelled “accounts”. One person on a phone <em>and</em> a laptop counts <strong>twice</strong>; on a shared device, <strong>each member who signs in on it</strong> counts. For the exact count of distinct accounts, see the block below.' },
-                { icon: '🚫', html: 'Never counted: <strong>your own visits while signed in as admin</strong>, a device nobody has signed in on yet, and the <strong>reload the app does by itself</strong> after an update.' },
-                { icon: '📊', html: '<strong>Page popularity</strong> — how many times each page has been opened, and how many times each document and guide has been opened. <strong>This month / Last month</strong> switches the window.' },
+            { heading: 'People using the app', items: [
+                { icon: '👥', html: '<strong>People using the app</strong> — how many staff accounts were in use in the <strong>last 7</strong> and <strong>last 30 days</strong>. Each person counts <strong>once</strong>, however many devices they use, and simply opening the app counts.' },
+                { icon: '\u{1F423}', html: '<strong>Never signed in</strong> is the one to act on: accounts set up that have never been used — staff who may not know the app exists.' },
+                { icon: '\u{1F514}', html: '<strong>Notifications on</strong> — how many devices will receive the Daily Huddle and other notifications. <strong>On Apple devices</strong> are iPhones and iPads with the app on the Home Screen (an iPhone can only get notifications there), and Macs using Safari.' },
             ]},
-            { heading: 'Sign-ins vs opens', items: [
-                { icon: '\u{1F511}', html: '<strong>Accounts that have signed in</strong> is the exact unique count, from the app’s sign-in records. It counts <strong>sign-ins, not opens</strong> — a session lasts 60 days, and in the app on a phone’s Home Screen it starts again each time the app opens, so someone can sign in once and use the app every day for months without ever appearing here again.' },
-                { icon: '\u{1F423}', html: '<strong>Never signed in</strong> is the actionable one: accounts set up that have never been used.' },
-                { icon: '\u{1F50D}', html: 'The <strong>gap</strong> between the two blocks is readable: mostly staff still on a session that began <strong>more than 30 days ago</strong>, who open the app without signing in again. Anything that happens only at sign-in has not reached them yet (the set-password step is not one: it is asked on an ordinary open too).' },
+            { heading: 'Member-devices in use', items: [
+                { icon: '📱', html: 'The same question as a <strong>trend</strong>: how many <strong>member-and-device pairs</strong> opened the app this month, with last month’s full figure beside it, and in the last 30 days. It keeps a month-by-month history, which the figures above do not.' },
+                { icon: '🧮', html: 'One person on a phone <em>and</em> a laptop counts <strong>twice</strong>. So does <strong>installing on an iPhone</strong> — the Home Screen app does not share Safari’s storage — and so does clearing a browser’s data. Read it for the direction of travel, not as a headcount.' },
             ]},
-            { heading: 'Privacy', items: [
-                { icon: '🔒', html: 'Completely <strong>anonymous</strong> — it counts <em>how many</em> accounts and visits, never <em>which</em> account did what. No names, no per-person history is stored.' },
+            { heading: 'Page popularity', items: [
+                { icon: '👀', html: 'How many times each page was opened, and each document and guide. A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again. Guides count when opened from the <strong>☰ menu</strong>. <strong>This month / Last month</strong> switches the window.' },
+            ]},
+            { heading: 'What is never counted', items: [
+                { icon: '🚫', html: '<strong>Your own visits while signed in as admin</strong>, a device nobody has signed in on, and the <strong>reload the app does by itself</strong> after an update.' },
+                { icon: '🔒', html: 'Completely <strong>anonymous</strong> — the card counts <em>how many</em> people, devices and page opens, never <em>who</em> did what. No names and no per-person history are stored.' },
             ]},
         ],
     },
@@ -201,23 +203,24 @@ export const CARD_TIPS = {
         title: 'App Speed',
         sections: [
             { heading: 'What it shows', items: [
-                { icon: '⚡', html: 'How long pages took to <strong>open</strong> for staff, with a <strong>This month / Last month</strong> switch, grouped into <strong>Quick</strong> (under 1s), <strong>A moment</strong> (1–3s) and <strong>Slow</strong> (over 3s). The big number on each panel is the share that was <strong>quick</strong>.' },
-                { icon: '📄', html: 'Each page has up to <strong>three</strong> bars — when it <strong>first appears</strong>, when its <strong>code has loaded</strong>, and when it is <strong>usable</strong>. <strong>Usable</strong> is the one to read as how fast the app is.' },
-                { icon: '🔑', html: '<strong>Signing in</strong> is timed from pressing Sign in until the page is usable, and counts only <strong>fresh sign-ins</strong> — normally fewer than the accounts on the Usage card, because most staff open the app on a saved session.' },
+                { icon: '⚡', html: 'How long pages took to <strong>open</strong> for staff, with a <strong>This month / Last month</strong> switch, grouped into <strong>Quick</strong> (under 1s), <strong>A moment</strong> (1–3s) and <strong>Slow</strong> (over 3s). The big number on each panel is the share that was <strong>quick</strong>, with last month’s beside it.' },
+                { icon: '📄', html: '<strong>Usable</strong> — when the page’s own content is on screen — is the one to read as how fast the app is. The table under it adds, for each page, when it <strong>first appears</strong> and when its <strong>code has loaded</strong>, which help tell a slow connection from a slow page.' },
+                { icon: '🔑', html: '<strong>Signing in</strong> is timed from pressing Sign in until the page is usable, and counts only <strong>fresh sign-ins</strong> — normally far fewer than the people on the Usage card, because most staff open the app on a saved session.' },
             ]},
             { heading: 'A closer look', items: [
                 { icon: '🔍', html: 'The <strong>busiest page</strong> — usually the Calendar — in more detail.' },
                 { icon: '📱', html: '<strong>Before the sign-in check</strong>: how soon a signed-in member saw their own roster, from the copy kept on their phone.' },
                 { icon: '🔄', html: '<strong>After a release</strong>: how long somebody waited for a page an update had just reloaded.' },
-                { icon: '🏷️', html: '<strong>By app version</strong> and <strong>by how it was opened</strong>: the Usable figure split by release, and installed app against browser tab.' },
+                { icon: '📱', html: '<strong>By device</strong>: the Usable figure for iPhones and iPads, Android phones and computers.' },
+                { icon: '🏷️', html: '<strong>By how it was opened</strong> — installed app against browser tab — and <strong>by app version</strong>, newest releases first, with older ones added together.' },
             ]},
             { heading: 'How to read it', items: [
-                { icon: '🟢', html: 'Mostly green is healthy. A page is usually slower on a <strong>weak phone signal</strong> or right after an <strong>app update</strong>, when the first open downloads the new version.' },
-                { icon: '🔴', html: 'If a page is <strong>consistently</strong> red across many opens, that’s worth raising — it’s not just one person on a bad connection. Slow bars are <strong>striped</strong> as well as red.' },
+                { icon: '🟢', html: 'The Calendar is rarely usable in under a second — it checks the sign-in with the server first — so <strong>compare with last month</strong> rather than reading the colour alone. A page is usually slower on a <strong>weak phone signal</strong> or right after an <strong>app update</strong>, when the first open downloads the new version.' },
+                { icon: '🔴', html: 'A drop of several points against last month, across many opens, is worth raising — it’s not just one person on a bad connection. Slow bars are <strong>striped</strong> as well as red.' },
                 { icon: '⏱️', html: 'Only time somebody spent <strong>waiting</strong> is counted. A page loading while nobody looked at it, and time spent typing a password, are left out.' },
             ]},
             { heading: 'Privacy', items: [
-                { icon: '🔒', html: 'Completely <strong>anonymous</strong> — it records <em>how fast</em> pages opened, never <em>who</em> opened them. No names are stored.' },
+                { icon: '🔒', html: 'Completely <strong>anonymous</strong> — it records <em>how fast</em> pages opened, and only the <em>kind</em> of device (iPhone or iPad, Android, computer), never <em>who</em> opened them. No names are stored.' },
             ]},
         ],
     },

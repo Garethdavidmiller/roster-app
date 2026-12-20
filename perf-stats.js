@@ -6,8 +6,9 @@
  *
  * The reporter (perf-reporter.js) calls firebase-client.recordPerfSample, which increments an anonymous
  * monthly counter `analytics/perf_<YYYY-MM>.samples[<key>]`. NO member identity is ever part of a key — only
- * app version, page, metric, a duration BUCKET (never raw milliseconds), PWA display mode, and connection
- * class.
+ * app version, page, metric, a duration BUCKET (never raw milliseconds), PWA display mode, and the kind of
+ * device (`deviceClass`: iPhone or iPad, Android, computer — the connection class sat in that slot until
+ * 19 Dec 2026, read by nothing).
  */
 
 import { storedCount } from './usage-stats.js';
@@ -35,25 +36,43 @@ export function bucketDuration(ms) {
  * map key (read as a field path, nesting the value wrongly), so the version's dots become `_` (`14.89` →
  * `14_89`). Every other component is a dot-free, `|`-free fixed token, so the key round-trips with
  * parsePerfSampleKey.
- * @param {{ version: string, page: string, metric: string, bucket: string, mode: string, conn: string }} d
+ * @param {{ version: string, page: string, metric: string, bucket: string, mode: string, device: string }} d
  * @returns {string}
  */
-export function perfSampleKey({ version, page, metric, bucket, mode, conn }) {
-    // Sanitise EVERY component (`.` nests the value; `|` breaks parsePerfSampleKey): `conn` comes from
-    // navigator.connection.effectiveType, so a non-conforming browser could return anything.
+export function perfSampleKey({ version, page, metric, bucket, mode, device }) {
+    // Sanitise EVERY component (`.` nests the value; `|` breaks parsePerfSampleKey): a key is built from values a
+    // browser hands over, and any one of them could carry either.
     const safe = (/** @type {unknown} */ x) => String(x).replace(/[.|]/g, '_');
-    return [version, page, metric, bucket, mode, conn].map(safe).join('|');
+    return [version, page, metric, bucket, mode, device].map(safe).join('|');
 }
 
 /**
  * Inverse of perfSampleKey — split a stored key back into its dimensions, keeping the read side pure and
  * tested alongside the write side.
  * @param {string} key
- * @returns {{ version: string, page: string, metric: string, bucket: string, mode: string, conn: string }}
+ * @returns {{ version: string, page: string, metric: string, bucket: string, mode: string, device: string }}
  */
 export function parsePerfSampleKey(key) {
-    const [version, page, metric, bucket, mode, conn] = String(key).split('|');
-    return { version, page, metric, bucket, mode, conn };
+    const [version, page, metric, bucket, mode, device] = String(key).split('|');
+    return { version, page, metric, bucket, mode, device };
+}
+
+/**
+ * The kind of device, in three coarse values — never a model, a version or anything else that narrows a
+ * person down: 'ios' (an iPhone or iPad; an iPad asks for the desktop site and reports itself as a Mac, so a
+ * "Mac" with a touch screen is one), 'android', or 'computer'; 'unknown' when the browser says nothing.
+ * The owner serves both phone platforms equally (CLAUDE.md), and the iOS hazards are platform facts, so "slow
+ * for whom" is first a question of which phone.
+ * @param {{ userAgent?: unknown, maxTouchPoints?: unknown }|null|undefined} nav
+ * @returns {'ios'|'android'|'computer'|'unknown'}
+ */
+export function deviceClass(nav) {
+    const ua = typeof nav?.userAgent === 'string' ? nav.userAgent : '';
+    if (!ua) return 'unknown';
+    if (/iPhone|iPad|iPod/.test(ua)) return 'ios';
+    if (/Macintosh/.test(ua) && Number(nav?.maxTouchPoints) > 1) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    return 'computer';
 }
 
 // ── Plain-language summary for the Operations "App speed" card ──────────────────
@@ -147,11 +166,11 @@ export function summarisePerf(samples, { metric = 'domReady' } = {}) {
     return { total, overall: _withPct(overall), byPage };
 }
 
-// ── WHY a page is slow, not just THAT it is ── Every sample carries VERSION, PWA MODE and CONNECTION class
+// ── WHY a page is slow, not just THAT it is ── Every sample carries VERSION, PWA MODE and DEVICE
 // (`perfSampleKey`); breaking a page down by them distinguishes fixes of very different cost (vendoring the
-// SDK, bisecting a release). Read-side only: no new privacy surface. The card breaks down by version and by
-// mode; the CONNECTION stays in every key (operations-speed.js header) but has no reader, so it has no
-// labels here — a breakdown by it would start by declaring them.
+// SDK, bisecting a release, a platform's own behaviour). Read-side only: no new privacy surface. A key written
+// before 19 Dec 2026 holds a CONNECTION class in the device slot ('4g', 'unknown'), which the device breakdown
+// reads as 'unknown' — not recorded.
 
 /** The dimensions a breakdown can group by, and how each renders for a non-technical reader. */
 export const PERF_DIMENSIONS = {
@@ -165,6 +184,11 @@ export const PERF_DIMENSIONS = {
         labels: {},
         order: null,   // newest first, computed — versions are not a fixed set
     },
+    device: {
+        label: 'By device',
+        labels: { ios: 'iPhone or iPad', android: 'Android', computer: 'Computer', unknown: 'Not recorded' },
+        order: ['ios', 'android', 'computer', 'unknown'],
+    },
 };
 
 /**
@@ -172,7 +196,7 @@ export const PERF_DIMENSIONS = {
  * page"). Same three bands and row shape, so one bar builder renders both. **Rows carry their own `total` and
  * the card must show it**: four samples can read 100% slow and mean nothing.
  * @param {Record<string, number>} samples raw `analytics/perf_<month>.samples`
- * @param {{ page: string, metric?: string, dimension: 'mode'|'version', minSamples?: number, splitAt?: string }} opts
+ * @param {{ page: string, metric?: string, dimension: 'mode'|'version'|'device', minSamples?: number, splitAt?: string }} opts
  *   `minSamples` and `splitAt` only affect `version` — see `_bucketVersions`.
  * @returns {{ total: number, rows: Array<{ value: string, label: string, afterSplit?: boolean } & ReturnType<typeof _withPct>> }}
  */
@@ -192,7 +216,9 @@ export function summarisePerfBy(samples, { page, metric = 'domReady', dimension,
         if (!group) continue;
         // A key from an older/odd client may lack a component. Bucket it as 'unknown' rather than dropping
         // it: a silently shrinking total would make the breakdown disagree with the per-page count above it.
-        const value = /** @type {any} */ (parsed)[dimension] || 'unknown';
+        let value = /** @type {any} */ (parsed)[dimension] || 'unknown';
+        // An older key's connection class in the device slot is not a device: it was never recorded.
+        if (dimension === 'device' && !Object.hasOwn(dim.labels, value)) value = 'unknown';
         (groups[value] || (groups[value] = { quick: 0, ok: 0, slow: 0 }))[group] += n;
         total += n;
     }
@@ -393,30 +419,12 @@ export function summariseUpdateOpens(samples, { page }) {
 
 /**
  * THE MONTH THE MEASUREMENT CHANGED. From CLEAN_TIMINGS_FROM a load nobody watched, and time spent typing,
- * are left out of every page timing (perf-reporter.js); older versions counted both. A month mixing the two
- * says so rather than presenting the change as the app getting faster. Like UPDATE_OPENS_FROM, this MUST be
- * the release that ships the recorder change.
+ * are left out of every page timing (perf-reporter.js); older versions counted both, so no version row on
+ * the App Speed card crosses it (`_bucketVersions`). Like UPDATE_OPENS_FROM, this MUST be the release that
+ * ships the recorder change. (The card's "timed the older way" banner went on 19 Dec 2026: it reads only
+ * this month and last, both timed this way throughout.)
  */
 export const CLEAN_TIMINGS_FROM = '24.98';
-
-/**
- * The share of a month's code-loaded opens (`domReady` — recorded on every watched open, on every page)
- * written by versions BEFORE `from`. 0 when there is nothing to divide.
- * @param {Record<string, number>} samples @param {string} [from] @returns {number}
- */
-export function shareMeasuredBefore(samples, from = CLEAN_TIMINGS_FROM) {
-    const floor = _versionNum(from);
-    let before = 0, all = 0;
-    for (const [key, raw] of Object.entries(samples || {})) {
-        const n = _count(raw);
-        if (!n) continue;
-        const p = parsePerfSampleKey(key);
-        if (p.metric !== 'domReady' || !_BUCKET_GROUP[p.bucket]) continue;
-        all += n;
-        if (_versionNum(p.version) < floor) before += n;
-    }
-    return all ? before / all : 0;
-}
 
 /** Firestore refuses a document over 1 MiB, or with more than 20,000 fields — every entry of a map
  *  is a field. */
@@ -516,7 +524,7 @@ const VERDICT_TEXT = {
         bad:  'Some staff are waiting too long before a page is usable.',
         mixed:      'Pages are usable quickly on under half of opens; the rest take a moment or longer.',
         // A no-break space before the dash, so a phone never starts a line with it (polish pass).
-        none: 'No usable-page timings for this period\u00a0\u2014 only pages that report this moment are counted.',
+        none: 'No usable-page timings for this period\u00a0\u2014 an open that stopped for a sign-in is not counted here.',
         thin: 'Too few page opens to read as a trend.',
     },
     fcp: {
