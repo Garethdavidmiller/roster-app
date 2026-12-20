@@ -97,8 +97,8 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             });
         }
         function open() {
-            // ONCE: open twice and close once left the page locked under no panel, as createLightbox's
-            // second open would (whole-app check, Dec 2026). The opener has already written the new words.
+            // ONCE: open twice and close once would leave the page locked under no panel, as createLightbox's
+            // second open would. The opener has already written the new words.
             if (!el || isOpen()) return;
             setOpen(true);   // before the fading close is finished, the frame and the timer below: all ask it
             // Re-opened mid-fade: that close finishes NOW (its unlock and its `.visible`), then this one starts clean.
@@ -121,13 +121,13 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
         }
         // Called by user action (Escape, ✕, backdrop) — pop the shared entry. `closed` runs once it is gone.
         function close(/** @type {() => void} */ closed = () => {}) {
-            if (!el || !isOpen()) return;   // ONCE: a second ✕/backdrop tap mid-fade unlocked twice (test audit)
+            if (!el || !isOpen()) return;   // ONCE: a second ✕/backdrop tap mid-fade would unlock twice
             setOpen(false);
             stopFade();
             document.removeEventListener('keydown', onKey);
             if (entry.isPushed()) {
                 entry.forget();
-                suppressNextPop();   // don't let the echo reach the overlay stack (v16.23)
+                suppressNextPop();   // don't let the echo reach the overlay stack
                 history.back();
             }
             finishClose(closed);
@@ -205,7 +205,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 item.appendChild(header);
                 item.appendChild(titleEl);
                 item.appendChild(bodyEl);
-                // "READ IN FULL" (owner, 4 Dec 2026): a notice that can be shown again — photo, links and all — says so
+                // "READ IN FULL" (owner decision): a notice that can be shown again — photo, links and all — says so
                 // in gold at its foot, and the WHOLE card takes the tap, as the prototype the owner chose did. The
                 // button is what a keyboard and a screen reader reach (a Tab stop below), named with its notice, since
                 // several cards carry the same words.

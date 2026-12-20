@@ -48,9 +48,8 @@ export function lsMove(fromKey, toKey, value) {
     const v = value === undefined ? lsGet(fromKey) : value;
     if (v === null) return false;                 // nothing to move
     if (!lsSetVerified(toKey, v)) return false;   // destination not safe — keep the source
-    // A MOVE IS FINISHED ONLY WHEN THE SOURCE IS GONE (external audit of v26.92). A refused removal
-    // left both keys and still answered true, so a migration recorded itself complete with the old
-    // key still there. Both copies are safe, so nothing is lost: the caller is told, and a later run,
+    // A MOVE IS FINISHED ONLY WHEN THE SOURCE IS GONE, else a migration records itself complete with the
+    // old key still there. Both copies are safe, so nothing is lost: the caller is told, and a later run,
     // finding the destination already filled, only removes the source — it never writes over it.
     return lsDelVerified(fromKey);
 }
@@ -96,16 +95,16 @@ function _restore(k, before) {
  * @returns {boolean} true only when BOTH keys were written and read back
  */
 export function lsSetBothVerified(keyA, valueA, keyB, valueB) {
-    // A COPY TO PUT BACK, OR NO WRITE AT ALL (external audit of v26.92): a key whose old value could
+    // A COPY TO PUT BACK, OR NO WRITE AT ALL: a key whose old value could
     // not be read has nothing trustworthy to restore it to, so nothing is written.
     const a = lsGetChecked(keyA);
     const b = lsGetChecked(keyB);
     if (!a.ok || !b.ok) return false;
     const beforeA = a.value;                        // null when the key held nothing
     const beforeB = b.value;
-    // A did not VERIFY — which, as for B below, is not the same as A did not LAND. Until v26.95 this
-    // returned without putting A back, so an A that landed under a read-back that failed stayed
-    // changed beside the old B. Restoring a key that never changed is the cheap direction to be wrong.
+    // A did not VERIFY — which, as for B below, is not the same as A did not LAND, so A is put back too,
+    // else an A that landed under a failed read-back stays changed beside the old B. Restoring a key that
+    // never changed is the cheap direction to be wrong.
     if (!lsSetVerified(keyA, valueA)) { _restore(keyA, beforeA); return false; }
     if (lsSetVerified(keyB, valueB)) return true;
     // B did not VERIFY, which is not the same as B did not LAND: a write that succeeded under a read-back
@@ -125,7 +124,7 @@ const PROBE_KEY = 'myb_ls_probe';
  * Will this browser let the app SAVE? True only when a probe write reads back (then removed). A WRITE,
  * because storage refuses in two shapes and a read catches one: a throwing getter (the member meets the
  * sign-in card anyway), or working reads with failing writes (a full quota) — a page renders and loses every
- * figure typed while saying "Saved automatically" (iPhone audit, 7 Nov 2026). Not cached: storage can fill
+ * figure typed while saying "Saved automatically". Not cached: storage can fill
  * mid-session. One tiny write; ask when wanted, not in a loop.
  * @returns {boolean}
  */
@@ -190,7 +189,7 @@ function _persistLevers() {
 
 /**
  * Ask the browser to make this origin's storage DURABLE — once, and once more each time a lever that can
- * change its answer starts to hold (owner, Nov 2026). The pay figures exist only in localStorage; without a
+ * change its answer starts to hold (owner decision). The pay figures exist only in localStorage; without a
  * grant they are evictable (measured: `persisted()` false, ~820MB quota).
  * On Chromium the grant is by heuristic (installed / engaged), unprompted, and covers the whole ORIGIN.
  * Safari has had the Storage API since iOS 17 and grants by heuristic (e.g. a Home Screen app), so on an

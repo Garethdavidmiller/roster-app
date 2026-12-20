@@ -1,14 +1,14 @@
 'use strict';
 
 /**
- * functions/error-log-notice.js — the RULES of the admin's Error Log notification (v26.04): which entries
+ * functions/error-log-notice.js — the RULES of the admin's Error Log notification: which entries
  * count as new, what the notification says, and when one may be sent. Pure — no Firebase — so it is
  * tested in the no-install lane (error-log-notice.test.mjs). functions/error-log-notify.js asks it, and
  * does the reads, the send and the record.
  *
  * ── WHY IT EXISTS ─────────────────────────────────────────────────────────────────────────────────
  *
- * Owner, 13 Nov 2026: "Do the phone notification, only for my login the master admin". The Operations
+ * Owner decision: "Do the phone notification, only for my login the master admin". The Operations
  * strip counts real errors only, so the slow-save readings — the evidence the slow-iPhone-saves
  * investigation is waiting for — would otherwise arrive silently.
  *

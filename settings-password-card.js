@@ -23,7 +23,7 @@ import { trackBackgroundWrite } from './claim-retry.js';
 import { runPasswordSave } from './own-password.js';
 
 /** True from a password save's first write until its outcome is known — the two writes (re-auth,
- *  then the update) must never have a release's reload land between them (v24.61, iOS audit B2). */
+ *  then the update) must never have a release's reload land between them. */
 let _passwordSaving = false;
 
 /**
@@ -80,8 +80,8 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         if (cancelBtn) cancelBtn.hidden = false;
         curEl.focus();
     });
-    // CANCEL PUTS THE SETTLED STATE BACK (settings review, Nov 2026). Change password opened a door
-    // with no way back but a reload. It is offered only on that path, takes what was typed with it
+    // CANCEL PUTS THE SETTLED STATE BACK, so Change password is not a door with no way back but a reload.
+    // It is offered only on that path, takes what was typed with it
     // (re-masked, as a save does, for the next person on a shared device), and waits out a save.
     cancelBtn?.addEventListener('click', () => {
         if (_passwordSaving) return;
@@ -94,11 +94,11 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         if (settled) settled.hidden = false;
         changeBtn?.focus();
     });
-    /** A save is on its way, or no longer — Cancel waits for it, and so do the three boxes (a slow-save audit,
-     *  14 Dec 2026): the password SET is the one read at the press, and a correction typed while it was out was then
-     *  filed by the password manager (`onWriteConfirmed` → `requestSubmit`) as one the account never had — locking
-     *  the member out. Held read-only, not disabled, so a disabled field neither drops out of that submit nor loses
-     *  the caret's place. A late answer lets go of them as it lands (`onIndeterminate`). @param {boolean} on */
+    /** A save is on its way, or no longer — Cancel waits for it, and so do the three boxes: the password SET is the
+     *  one read at the press, so a correction typed while it was out would be filed by the password manager
+     *  (`onWriteConfirmed` → `requestSubmit`) as one the account never had — locking the member out. Held read-only,
+     *  not disabled, so a field neither drops out of that submit nor loses the caret's place. A late answer lets go
+     *  of them as it lands (`onIndeterminate`). @param {boolean} on */
     const setSaving = (on) => {
         _passwordSaving = on;
         if (cancelBtn) cancelBtn.disabled = on;
@@ -198,22 +198,20 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
      *  @param {any} res the changeOwnPassword result ({ stamp }): the password HAS changed */
     const onWriteConfirmed = (res) => {
         // Only now tell the password manager, before the fields clear: earlier, a wrong CURRENT password
-        // left Keychain offering a new password that was never set (the submit itself is cancelled).
+        // would leave Keychain offering a new password that was never set (the submit itself is cancelled).
         form?.requestSubmit();
         const done = '✓ Password updated. Use it the next time you sign in.';
         setFeedback(done, 'ok');   // a stamp that then FAILS is a soft note, and amends only this line
-        // …and says what is true (review, Nov 2026). It promised "Your status will refresh shortly",
-        // but nothing retries the stamp: without it the app still believes the surname is in use,
-        // so the next sign-in may ask for a new password again. The password itself HAS changed.
+        // …and says what is true: nothing retries the stamp, so without it the app still believes the surname
+        // is in use and the next sign-in may ask for a new password again. The password itself HAS changed.
         res?.stamp?.then((/** @type {boolean} */ ok) => { if (!ok && feedback?.textContent === done)
             setFeedback('✓ Password updated — use it next time you sign in. The app couldn’t record the change, so it may ask you to choose a password again.', 'ok'); });
         curEl.value = newEl.value = confEl.value = '';
-        // Re-mask on success (v18.95). Clearing the values alone left the fields in whatever
-        // reveal state the member chose, so the NEXT password typed into this card — possibly
-        // by someone else on a shared device — would appear in the clear with no warning.
+        // Re-mask on success: else the NEXT password typed into this card — possibly by someone
+        // else on a shared device — would appear in the clear with no warning.
         setRevealed(false);
         // A first save folds the form away with focus in it, or already dropped to the page by the
-        // disabled Save: it goes to Change password, which brings the form back (Nov 2026 review).
+        // disabled Save: it goes to Change password, which brings the form back.
         const follow = !!form?.contains(document.activeElement) || document.activeElement === document.body;
         refreshStatus(true);   // optimistic: the password changed, so show migrated immediately
         if (follow && form?.hidden) changeBtn?.focus();
@@ -257,17 +255,15 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             (newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl).focus();
             return;
         }
-        // The last attempt's message goes as this one starts (sign-in check, 11 Nov 2026 — a
-        // "✓ Password updated" or an old refusal sat beside "Saving…").
+        // The last attempt's message goes as this one starts, never left beside "Saving…".
         setFeedback('');
         const startFocus = document.activeElement;   // see the caret, in `finally`
         saveBtn.disabled = true; saveBtn.textContent = 'Saving…';
         setSaving(true);
-        // Track WHICH stage failed: a failure AFTER reauth succeeded is NOT "current password wrong"
-        // (the old catch mapped every non-rate-limit/weak error to that, so a network blip during the
-        // update told the member their correct password was incorrect → needless retries + admin reset).
+        // Track WHICH stage failed: a failure AFTER reauth succeeded is NOT "current password wrong",
+        // else a network blip during the update tells the member their correct password is incorrect.
         let reauthed = false;
-        /** Where the caret goes after a refusal — never left on the page (sign-in check, 11 Nov 2026). */
+        /** Where the caret goes after a refusal — never left on the page. */
         let refocus = /** @type {HTMLElement|null} */ (null);
         try {
             // Wait for the session like every other write here: initApp() runs while ensureNamedSession is in
@@ -276,7 +272,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             await sessionReady;
             // The sequence is own-password.js's (`runPasswordSave`, shared with the forced change, whose
             // header says why each call is time-boxed as it is). The write is COUNTED while it runs, so
-            // `writesInFlight` sees it: the update reload holds and signing out asks (settings review).
+            // `writesInFlight` sees it: the update reload holds and signing out asks.
             const outcome = await runPasswordSave({ member, current, next,
                 reauthenticate: reauthenticateWithPassword, change: changeOwnPassword, track: trackBackgroundWrite });
             if (outcome.status === 'pending') { onIndeterminate(outcome.settled); return; }
@@ -300,7 +296,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             // Not re-enabled while a write may still be in flight — onIndeterminate owns the
             // button until the real outcome arrives, so a second save can't race the first.
             if (!_pwIndeterminate) { setSaving(false); saveBtn.disabled = false; saveBtn.textContent = 'Set password'; }
-            // Only where the member left it (review, 11 Nov 2026): a save can wait out the re-auth
+            // Only where the member left it: a save can wait out the re-auth
             // deadline, and one who moved on meanwhile — a field, the drawer — keeps their place.
             const here = document.activeElement;
             if (refocus && (here === startFocus || here === saveBtn || here === document.body || !here)) refocus.focus();

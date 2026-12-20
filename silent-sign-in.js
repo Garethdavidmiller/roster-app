@@ -127,7 +127,7 @@ export function sessionStartMs(user, email, now) {
     return Number.isFinite(at) && Math.abs(now - at) <= SIGN_IN_CLOCK_SKEW_MS ? at : now;
 }
 
-// ── THE INSTALLED APP STAYS SIGNED IN (owner, 26 Nov 2026) ───────────────────────────────────────
+// ── THE INSTALLED APP STAYS SIGNED IN (owner decision) ───────────────────────────────────────
 //
 // A session lasts `SESSION_MS` from sign-in in a browser tab or on a desktop (the owner's choice; each
 // station PC colleague has their own Windows login). In the app installed on a phone's home screen it is

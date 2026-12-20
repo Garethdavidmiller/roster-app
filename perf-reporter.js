@@ -246,9 +246,9 @@ let _readyRequested = false;
 /**
  * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (the end of shared-cards.css → `html.page-drawn`).
  * Satin dresses a card page early, before the page's own script has run (satin-early.js), and on a first visit that
- * script waits behind the Firebase download: the sheet lifted over bare headings at 0.5s and the page filled in at
- * 1.9s, every section below the first moving down at once (New CEA Link 0.81, Pay 0.23; the speed audit, 10 Dec 2026).
- * So the sheet waits for THIS: `startPage` (page-start.js) once its decision has drawn the page, the sign-in card or
+ * script waits behind the Firebase download — a sheet lifted at load would show bare headings, then every section
+ * below the first moving down at once. So the sheet waits for THIS: `startPage` (page-start.js) once its decision has
+ * drawn the page, the sign-in card or
  * the refusal, and `markPageReady` for a page that draws without it. Harmless on a page with no sheet.
  */
 export function markPageDrawn() {
@@ -273,7 +273,7 @@ const _whenDrawn = [];
 /**
  * Run `fn` once the page is marked drawn — at once if it already is. FOR WHAT A HIDDEN PAGE CANNOT DO: until then
  * Satin's sheet holds the page at `visibility: hidden`, and a hidden control cannot take focus, so the sign-in card's
- * opening focus landed nowhere (found when Satin became the default, 10 Dec 2026). @param {() => void} fn
+ * opening focus would land nowhere. @param {() => void} fn
  */
 export function whenPageDrawn(fn) {
     let drawn = true;
@@ -447,9 +447,9 @@ export function recordPageLatency(page, identity = null) {
 }
 
 /**
- * AN OPEN NOBODY STAYED FOR (App Speed, 20 Dec 2026). `ready` is recorded only for an open watched until usable,
- * so a page slow enough that people gave up on it was invisible: the slower it got, the fewer of its opens were
- * counted, and its figure looked no worse. This records the other side — an open watched from its start and
+ * AN OPEN NOBODY STAYED FOR (the App Speed card). `ready` is recorded only for an open watched until usable,
+ * so a page slow enough that people give up on it would be invisible: the slower it got, the fewer of its opens
+ * counted. This records the other side — an open watched from its start and
  * LEFT (hidden, or unloaded) before it was usable, bucketed by how long it had waited, so the card can say what
  * share of opens never got there.
  *
@@ -488,7 +488,7 @@ function _armLeftBeforeReady(page, mode, device) {
 export const NO_DOC_TIMING = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
 
 /**
- * TIME A DOCUMENT OPEN (App Speed, 20 Dec 2026) — a Daily Huddle, Retail Circular or Newsletter tap, from the tap
+ * TIME A DOCUMENT OPEN (the App Speed card) — a Daily Huddle, Retail Circular or Newsletter tap, from the tap
  * (or, for a notification that opened the app, from the start of the load: `fromLoad`) until the reader has
  * something: the Huddle drawn, or the "Open" button ready. Recorded under the document's id in the page slot.
  * The viewer settles it ONCE with the outcome:

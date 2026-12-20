@@ -26,7 +26,7 @@ const blockedBellText = (currentPage) => 'Notifications are blocked for this app
         : '☰ → Settings → Notifications says how to allow them.');
 
 /**
- * What the info panel is headed when a tap to turn notifications ON ends 'off-lapsed' (owner, 26 Nov 2026):
+ * What the info panel is headed when a tap to turn notifications ON ends 'off-lapsed' (owner decision):
  * the permission was given and the subscription still failed, so falling back to 🔕 with nothing said reads
  * as a tap that did not land. The bell says the Settings card's `ENABLE_FAILED_LINE`, in the panel its
  * blocked tap uses. A stand-in trigger carries the heading, because the bell's own `data-cs-*` are the
@@ -36,7 +36,7 @@ const blockedBellText = (currentPage) => 'Notifications are blocked for this app
 const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications on', csIcon: '🔕' }) });
 
 /**
- * What the info panel is headed when an OFF bell is tapped on the GitHub Pages mirror (owner, 26 Nov 2026).
+ * What the info panel is headed when an OFF bell is tapped on the GitHub Pages mirror (owner decision).
  * Notifications are never turned on there (`enableNotifications` refuses; notif.js says why), so the tap does
  * not toggle: it says where they ARE turned on (`MIRROR_OFF_LINE`, notif-card-core.js),
  * imported when needed as `ENABLE_FAILED_LINE` is. An ON bell there still toggles: a device subscribed there
@@ -79,7 +79,7 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
     /** Apply a state string to the toggle glyph and accessible name.
      * @param {any} state
      * @param {'on'|'off'|null} [turning] while a tap is in flight, which way it is going — from the state
-     *   BEFORE the tap. "Checking…" was the name for both a tap and a first read (owner, 26 Nov 2026). */
+     *   BEFORE the tap. "Checking…" is the name for both a tap and a first read (owner decision). */
     function _paintBell(state, turning = null) {
         if (!bell) return;
         const on = state === 'on';

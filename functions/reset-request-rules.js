@@ -107,7 +107,7 @@ function buildResetRequestNotice(member, pending) {
         // "Password reset — 1 waiting" on your own lock screen reads as something about YOUR password.
         // It matches the card it opens ("Password Reset Requests"); the body supplies "password".
         headline: `Reset requests — ${n} waiting`,
-        // ONE wording for any queue (owner, 26 Nov 2026): the same sentence, with the others added
+        // ONE wording for any queue (owner decision): the same sentence, with the others added
         // when there are any. The longest roster name with 98 others still fits the 80-character body
         // (the push-copy table, documents-endpoints.test.mjs).
         body: `${member} asked for a password reset.`

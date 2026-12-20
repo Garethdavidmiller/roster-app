@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * functions/request-helpers.js — the request plumbing every endpoint used to write out for itself.
+ * functions/request-helpers.js — the request plumbing every endpoint shares, so none writes it out for itself.
  *
  * ── WHY ONE COPY ────────────────────────────────────────────────────────────────────────────────
  *

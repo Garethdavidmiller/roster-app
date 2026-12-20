@@ -157,7 +157,7 @@ export function buildDocumentClient({
         const mimeType = uploadMimeType(fileType);
         const { storage, ref, uploadBytes, getDownloadURL, deleteObject } = await getStorageSdk();
 
-        // Read the previous storagePath first (storagePath added v13.99 — legacyDocPath is the
+        // Read the previous storagePath first (legacyDocPath is the
         // fallback for older docs, honouring the OLD doc's fileType so a PDF↔DOCX swap still finds
         // and cleans up the previous file).
         const oldSnap = await getDoc(doc(db, collectionName, date));
@@ -171,7 +171,7 @@ export function buildDocumentClient({
         const newStoragePath = versionedDocPath(collectionName, date, uploadId, fileType);
         const storageRef = ref(storage, newStoragePath);
 
-        // AN IN-MEMORY COPY, NEVER THE PICKED FILE (iOS audit). On iOS 26.5 through 27 a picked File sent as
+        // AN IN-MEMORY COPY, NEVER THE PICKED FILE. On iOS 26.5 through 27 a picked File sent as
         // a request body from a page a service worker controls arrives with Content-Length: 0 (WebKit bug
         // 319985; fix not in any release), and Storage uploads over XHR from exactly such a page. The
         // signature check above has already read the first bytes, so a read that fails here is a genuinely
@@ -354,7 +354,7 @@ export function buildDocumentClient({
 
     /**
      * The latest document in a date-keyed collection (one-shot); a row with no `storageUrl` is absent.
-     * ONLY THE SERVER CAN SAY "NONE" (10 Nov 2026), as the Huddle listener's rule: offline `getDocs` resolves
+     * ONLY THE SERVER CAN SAY "NONE", as the Huddle listener's rule: offline `getDocs` resolves
      * from cache (CALENDAR_DATA.md 16), and an EMPTY cache is a read that could not be made — thrown, so the
      * drawer and viewer say they could not connect, with a retry. A cached document is returned `fromCache:
      * true` (the latest SEEN, labelled a saved copy); a server answer `fromCache: false`.

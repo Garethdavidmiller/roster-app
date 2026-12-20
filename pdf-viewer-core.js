@@ -4,7 +4,7 @@
  * page is drawn, which zoom comes next, whether a file may be opened OUTSIDE the app, and what a failure
  * says. No DOM, no PDF.js, no clock, so every rule here runs in Node (pdf-viewer-core.test.mjs).
  *
- * ── WHY THE APP DRAWS PDFs ITSELF (owner, 10 Nov 2026) ─────────────────────────────────────────
+ * ── WHY THE APP DRAWS PDFs ITSELF (owner decision) ─────────────────────────────────────────
  * "The pdfs on the new links page don't have a close button like the huddle pdf does. This is particularly an
  * issue on iphone." The New link pack's PDFs are served by the GitHub Pages mirror, so for an app installed
  * from that address they are inside the app's own scope — and iOS opens an in-scope link in the app's OWN
@@ -69,9 +69,8 @@ export const zoomLabel = (zoom) => `${Math.round(zoom * 100)}%`;
  * @param {number} p.pageHeight  its height at scale 1
  * @param {number} p.boxWidth    the width the page may fill at 1× zoom, in CSS pixels
  * @param {number} [p.boxHeight] the height a LANDSCAPE page may fill at 1× zoom; 0 or absent fits the width only.
- *   A slide is read one at a time, so at 1× it fits the window both ways: fitted to the width alone, a 16:9 slide was
- *   960×540 on a laptop that shows 444px under the bar, the bottom of every slide was always off screen, and "−" is
- *   disabled at 1× (laptop polish, 13 Nov 2026). A PORTRAIT sheet keeps the width fit and is read by scrolling: fitted
+ *   A slide is read one at a time, so at 1× it fits the window both ways: fitted to the width alone, a 16:9 slide on
+ *   a laptop runs off the bottom of the window, and "−" is disabled at 1×. A PORTRAIT sheet keeps the width fit and is read by scrolling: fitted
  *   to a laptop's height an A4 page would be 314px wide, and its weekly grid unreadable.
  * @param {number} [p.zoom]      a ZOOM_STEPS value
  * @param {number} [p.dpr]       window.devicePixelRatio
@@ -186,7 +185,7 @@ export function libraryCanRun(env = globalThis) {
  * What the viewer says on a device that cannot run it (libraryCanRun), by whether "Open the PDF on its own" is offered
  * beneath (canOpenOutside). Where it is, that link is the way to the file. Where it is not — the app installed, the file
  * inside its scope — the browser is: a page opened there is a browser tab, and the link appears. It says "device", not
- * "phone": nothing here asks the platform, and a Mac's Safari before 17.4 meets the same words (5 Dec 2026).
+ * "phone": nothing here asks the platform, and a Mac's Safari before 17.4 meets the same words.
  * @param {{ outside: boolean }} p
  * @returns {string}
  */

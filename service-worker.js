@@ -483,9 +483,9 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // The legacy URLs (since v27.10 the old address of the Link Designer, and since v28.16 the archived
-    // Overtime page), cached so an old bookmark lands offline. The two old guide addresses lost their stubs
-    // on 18 Dec 2026 (RETIRED_REDIRECTS, scripts/app-pages.mjs): a 301 answers them online, and offline
+    // The legacy URLs (the old address of the Link Designer, and the archived Overtime page), cached so an
+    // old bookmark lands offline. The two old guide addresses have no stubs (RETIRED_REDIRECTS,
+    // scripts/app-pages.mjs): a 301 answers them online, and offline
     // PAGE_FALLBACKS still gives them their guide. WHAT is cached differs by origin: on
     // the Pages mirror, which serves no redirect rules, it is the ~3 KB stub itself; on Firebase Hosting the
     // fetch follows the 301, so it is the DESTINATION page, re-wrapped (unredirect) under the old address —
@@ -494,7 +494,7 @@ const SUPPLEMENTARY_ASSETS = [
     // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
     "./links.html",
     "./overtime.html",
-    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js, v28.81).
+    // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js).
     "./moved.html",
     "./mirror-moved.css",
     "./legacy-redirect.js",
@@ -518,8 +518,8 @@ const FONT_ASSETS = [
     "./fonts/inter-latin.woff2",
 ];
 
-// The photos a page shows, from `images/`, so a notice opened for the first time offline still shows its picture (owner,
-// 4 Dec 2026). Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be
+// The photos a page shows, from `images/`, so a notice opened for the first time offline still shows its picture (owner
+// decision). Warmed like app code, not like an icon: `.webp` is not immutable in firebase.json, so the HTTP cache may be
 // stale. A notice's photo goes when its notice does — the ghost-entry check fails on a listed file that has gone, and
 // sw-asset-check.test.mjs on a page showing an `images/` file that is not listed.
 const IMAGE_ASSETS = [
@@ -704,8 +704,7 @@ self.addEventListener("activate", event => {
 });
 
 // ============================================
-// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner, 19 Dec 2026: "turn notifications off on the old github
-// pages mirror … left on the firebase main version")
+// THE PAGES MIRROR TAKES NO NOTIFICATIONS (owner decision; the main address keeps them)
 // ============================================
 // A push subscription belongs to the address it was made at, and the server cannot tell the mirror's from
 // the main address's: a record holds an endpoint and keys, nothing more. So the mirror's own worker gives
@@ -793,8 +792,8 @@ self.addEventListener("fetch", event => {
             ['newlink',    './newlink.html',    'New CEA Link'],
             ['links-selector', './links-selector.html', 'The Links Selector'],
             ['admin',      './admin.html',       'Admin'],
-            // The guides fall back to THEMSELVES (Nov 2026, owner): through the default, a guide the warm-up
-            // had not reached was answered with the Calendar at the race. A stub falls back to its page.
+            // The guides fall back to THEMSELVES (owner decision), not to the default Calendar, when the warm-up
+            // has not reached them. A stub falls back to its page.
             ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide'],
             ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide'],
             ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],

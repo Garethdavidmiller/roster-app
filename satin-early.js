@@ -2,30 +2,28 @@
 // satin-early.js — CLASSIC (non-module) script for every card page: puts `satin-early` on <html> BEFORE the first paint,
 // on a device that will wear Satin, and, where the page's script tag carries `data-satin-wait`, makes the page wait behind
 // Satin's loading sheet rather than showing it half-dressed until satin-dress-cards.js has started (the loading sheet:
-// Satin's shared block, the end of shared-cards.css, 10 Dec 2026), and starts that early.
+// Satin's shared block, the end of shared-cards.css), and starts that early.
 //
 // ── WHY IT CANNOT WAIT FOR satin-flag.js ────────────────────────────────────────────────────────────────────
 //
-// It began for the Calendar's launch splash, up from the first frame before any module has run (owner, 9 Dec 2026: "the
-// splash and loading screens need giving the highly designed cohesive satin design"): a plain, synchronous `<script src>`
-// in the head runs before the body is painted; a module, or `defer`, does not. The Calendar no longer loads it: since its
-// move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11) the page and its splash are drawn in Satin by their own markup and
-// rules, as the guides' have been since 2.7.
+// The loading screens wear Satin from the first frame, before any module has run (owner decision): a plain,
+// synchronous `<script src>` in the head runs before the body is painted; a module, or `defer`, does not. The Calendar
+// and the guides do not load it: they are drawn in Satin by their own markup and rules (docs/SATIN_ONLY_PLAN.md 2.11, 2.7).
 //
 // ── IT MUST GIVE satin-flag.js's ANSWER ─────────────────────────────────────────────────────────────────────
 //
 // It asks `satinWanted()`'s question in its own words, because a classic script cannot import: has the browser suite
 // asked for the previous design (`window.__E2E_LEGACY_DESIGN`, defined only by e2e/fixtures.js)? On every real device
-// the answer is no, so every device wears Satin (SATIN_ONLY_PLAN.md 2.0, 13 December 2026: the switch in Settings is
-// gone, and a key it left behind is not read). A disagreement would show a Satin splash over the previous design, or
+// the answer is no, so every device wears Satin (SATIN_ONLY_PLAN.md 2.0: there is no switch in Settings, and a key it
+// left behind is not read). A disagreement would show a Satin splash over the previous design, or
 // the reverse, so test/satin-early.test.mjs runs this file against satin-flag.js.
 //
 // ── IT MUST BE FIRST IN THE HEAD ────────────────────────────────────────────────────────────────────────────
 //
 // A classic script holds back the page's first paint until it has arrived, and the browser fetches in the order it
-// reads. Placed at the end of the head, after Pay's 121 module preloads, it arrived last: on a slow phone the Calendar
-// and Pay painted at 16 seconds instead of 6 — for everybody, Satin or not (measured, 10 Dec 2026). So every page that
-// loads it does so straight after the CSP <meta>, which must come first because a policy governs only what follows it
+// reads. Placed after a page's module preloads, it would arrive last and hold the first paint back by many seconds on
+// a slow phone. So every page that loads it does so straight after the CSP <meta>, which must come first because a
+// policy governs only what follows it
 // (test/satin-early.test.mjs holds the order).
 //
 // It only decides how a page LOOKS while it loads: nothing reads the class for what is shown or who may see it.

@@ -14,7 +14,7 @@
  *
  * ── THE LIBRARY ─────────────────────────────────────────────────────────────────────────────────
  * PDF.js 6.5.438 — Mozilla's renderer, the same version the server's roster reader runs — VENDORED in
- * pdfjs/6.5.438/ (the legacy build). Moved from 5.7.284 by the owner, 2 Dec 2026, knowing the cost: PDF.js 6's
+ * pdfjs/6.5.438/ (the legacy build; owner decision, knowing the cost): PDF.js 6's
  * legacy build targets Safari 18 and drops the stand-ins older Safaris need (it calls `Promise.withResolvers`,
  * Safari 17.4's), so an iPhone on iOS 16.4–17.3 can no longer draw a file here, while the rest of the app still
  * supports 16.4. SUCH A PHONE GETS NO BROKEN VIEWER: before the library loads, `libraryCanRun`
@@ -46,7 +46,7 @@
  *     imports the plain-JavaScript decoders from pdfjs/<version>/wasm/, so a scanned sheet still
  *     draws. (6.5.438 builds no `new Function` from a PDF at all.)
  *
- * ── A PAGE THAT CANNOT BE DRAWN SAYS SO (external review, 10 Nov 2026) ─────────────────────────
+ * ── A PAGE THAT CANNOT BE DRAWN SAYS SO ─────────────────────────
  * The file can open and one page still fail: PDF.js refuses it, or the browser gives its canvas no memory (an
  * older iPhone near its limit). Its box says so, with a Try again of its own, rather than a blank white box;
  * a zoom or a resize clears it too. A failed page is never retried on its own, because a page PDF.js cannot
@@ -473,7 +473,7 @@ export function initPdfViewer() {
         if (current !== mine || !entry.near || entry.layout !== plan) {
             freeCanvas(canvas);
             // Out of reach: the observer skipped the OLD drawing while this one was under way, so it
-            // goes too (whole-app review, 24 Nov 2026).
+            // goes too.
             if (current === mine && !entry.near && entry.canvas) {
                 freeCanvas(entry.canvas);
                 entry.canvas = null;

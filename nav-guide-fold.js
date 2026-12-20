@@ -8,7 +8,7 @@
  * `.open` class once left the arrow stuck (nav-panel.js's header has the measurements). Which list shows while
  * expanded is nav-guide-search.js's answer, read off `#navGuideSearchResults`, never recomputed here.
  *
- * Moved out of nav-panel.js (25 Nov 2026), which calls `wireGuideFold` once per `initNavPanel`. A result row is
+ * nav-panel.js calls `wireGuideFold` once per `initNavPanel`. A result row is
  * an ordinary guide link, so nav-panel.js's delegated click gives it counting, `?from=` and the history dance.
  */
 

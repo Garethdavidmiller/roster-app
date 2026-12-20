@@ -1,9 +1,7 @@
 // @ts-check
 /**
  * overlay-fade.js — An overlay's fade OUT, the one copy: `dismissOverlay` (overlay.js) and the nav drawer's two
- * hand-rolled lightboxes (nav-drawer-lightboxes.js) both finish a close here. Each rule below was once fixed
- * twice, once per copy (lightbox review R1-4 and R1-10), until the drawer's copy came here (whole-app check,
- * Dec 2026).
+ * hand-rolled lightboxes (nav-drawer-lightboxes.js) both finish a close here, so each rule below is fixed once.
  *
  * A leaf — no imports, no module state — so a test that mocks overlay.js still drives the real fade.
  */

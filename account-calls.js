@@ -46,8 +46,8 @@ export function buildAccountCalls({ auth }) {
         // failure below is, so the row says nothing changed rather than a bare "Retry". `signedOut`: no
         // signal is not the cause here, and Retry cannot mend it.
         if (!user) throw Object.assign(new Error('No admin is signed in here, so the reset was not sent'), { code: RESET_NOT_SENT, signedOut: true });
-        // NOTHING HAS BEEN SENT YET (18 Nov 2026). A renewal that fails here meant the request never left this device,
-        // and it reached the page as an unmarked error: a bare "Retry" with no reason. Marked, it says nothing changed.
+        // NOTHING HAS BEEN SENT YET: a renewal that fails here means the request never left this device. Marked, the
+        // row says nothing changed, rather than a bare "Retry" with no reason.
         let token;
         try {
             ({ token } = await user.getIdTokenResult(/* forceRefresh */ true));
@@ -74,7 +74,7 @@ export function buildAccountCalls({ auth }) {
         }
     }
 
-    /** Admin-only Cloud Function returning who is not properly provisioned (v22.53). */
+    /** Admin-only Cloud Function returning who is not properly provisioned. */
     const ACCOUNT_GAPS_URL = functionUrl('getAccountSetupGaps');
 
     /**

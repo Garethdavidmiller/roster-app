@@ -117,7 +117,7 @@ export const auth = initializeAuth(app, {
  * @returns {Promise<'indexeddb'|'local'|'session'>} the mode that took; rejects if none did
  */
 function _setMemberPersistence() {
-    // THE RESULT IS OBSERVABLE, AND TOTAL FAILURE IS NOT SUCCESS (audit §25). Resolves with the mode that
+    // THE RESULT IS OBSERVABLE, AND TOTAL FAILURE IS NOT SUCCESS. Resolves with the mode that
     // took; rejects if none did. A member login can tolerate an in-memory session, so boot catches the
     // rejection (`authBootstrap`).
     return setPersistence(auth, indexedDBLocalPersistence).then(() => /** @type {const} */ ('indexeddb'))
@@ -135,7 +135,7 @@ import { AUTH_RESTORE_TIMEOUT_MS } from './silent-sign-in.js';
 /**
  * Resolve the FIRST auth emission (the persisted-user restore), bounded at 8s; null on timeout. The app's one
  * such subscription: session.js's `restoreFirstAuthUser` awaits it via `currentUserAfterBoot`. **It bounds
- * the emission, NOT `authReady`** (measured, browser SDK build, Sep 2026): Auth's initialisation includes the
+ * the emission, NOT `authReady`** (measured on the browser SDK build): Auth's initialisation includes the
  * stored user's `accounts:lookup`, and `setPersistence` queues behind it — so `authReady` settles when the
  * lookup does, up to the SDK's 30s API timeout.
  *  @returns {Promise<any>}

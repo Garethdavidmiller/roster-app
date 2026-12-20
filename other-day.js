@@ -47,14 +47,14 @@ export const OTHER_FLAVOURS = {
     // `hideBaseTime`: Meetings + Union duties are "attend-an-event" days not tied to a rostered
     // shift time, so the hours slot shows NO time unless one is entered/on the roster; the others
     // happen DURING your shift and keep the base time. Pay is unaffected — `resolveOtherPay` is
-    // flavour-agnostic. Confirmed by Gareth Jul 2026.
+    // flavour-agnostic. (Owner decision.)
     UNION:  { badge: 'Union',  full: 'Union',     hideBaseTime: true },
     MEET:   { badge: 'Meet',   full: 'Meeting',   hideBaseTime: true },
 };
 
 /** Default duration credited to an Other-family REST-DAY (e.g. TRG RDW) when no actual times are
  *  recorded: 8 hours, pre-filled into the pay calculator's RDW bucket for the member to
- *  correct to the real hours (confirmed by Gareth, Jul 2026). Single source — never inline 480. */
+ *  correct to the real hours (owner decision). Single source — never inline 480. */
 export const OTHER_RDW_DEFAULT_MINS = 480;
 
 /** "Training, Induction, …, Meeting or Spare": every flavour's full word, read from `OTHER_FLAVOURS`, then Spare
@@ -115,7 +115,7 @@ export function parseOtherValue(v) {
  */
 export function composeOtherValue(f) {
     const flavour = (f && f.flavour) || '';
-    // Force an explicit choice — no silent Training default (owner decision, v15.56): a manager
+    // Force an explicit choice — no silent Training default (owner decision): a manager
     // recording an induction who didn't tap a type would otherwise have it saved as Training.
     if (!Object.prototype.hasOwnProperty.call(OTHER_FLAVOURS, flavour)) {
         return { error: `choose the type of Other day (${OTHER_DAY_KINDS})` };

@@ -80,7 +80,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
     function logClientError({ memberName, page, message, stack, appVersion, userAgent, context }) {
         addDoc(collection(db, collections.clientErrors), {
             memberName, page, message, stack, appVersion, userAgent,
-            // Optional (v28.79): left out, not written empty, when the reporter could not say.
+            // Optional: left out, not written empty, when the reporter could not say.
             ...(typeof context === 'string' && context ? { context: context.slice(0, 120) } : {}),
             timestamp: serverTimestamp(),
             resolved:  false,
@@ -260,7 +260,7 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
                 login: summarisePerf(samples, { metric: 'loginTotal' }),
                 fcp:   summarisePerf(samples, { metric: 'fcp' }),
                 pages: summarisePerf(samples, { metric: 'domReady' }),
-                // 'ready' — the page's content actually on screen (perf-reporter.markPageReady, v20.80).
+                // 'ready' — the page's content actually on screen (perf-reporter.markPageReady).
                 // A different population from the three above: only pages that mark it appear here, so
                 // its `total` is legitimately smaller and the card says so rather than hiding the bar.
                 ready: summarisePerf(samples, { metric: 'ready' }),

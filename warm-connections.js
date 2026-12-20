@@ -2,7 +2,7 @@
 /**
  * warm-connections.js — open the connections a sign-in is about to use, while the member is still typing.
  *
- * WHY (the sign-in audit, 11 Dec 2026): a typed sign-in is two round trips to Firebase Auth, then the
+ * WHY: a typed sign-in is two round trips to Firebase Auth, then the
  * Calendar's first Firestore read. Each page asks for these connections at load (`<link rel="preconnect">`
  * in the head), but a browser closes a connection it has not used within about ten seconds, and picking a
  * grade, a name and typing a password takes longer than that. So the tap on "Sign in" paid for a fresh

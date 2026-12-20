@@ -1,8 +1,6 @@
 // @ts-check
 /**
- * drawer-drag.js — the menu drawer SLIDES CLOSED under a finger, as a bottom sheet drags down (owner, 12 Dec 2026:
- * "We should be able to slide the left hand nav panel closed the way we do with boxes (such as the day detail) that
- * pop up from the bottom").
+ * drawer-drag.js — the menu drawer SLIDES CLOSED under a finger, as a bottom sheet drags down (owner decision).
  *
  * Owns: the swipe on the open drawer and on the dim behind it (`wireDrawerDrag`), and its two decisions as pure
  * functions (`drawerGesture`, `drawerDragOutcome`, for drawer-drag.test.mjs).
@@ -32,7 +30,7 @@ export const DRAWER_SLOP_PX = 10;
 const SWALLOW_MS = 500;
 
 /**
- * ZOOMED IN, A SIDEWAYS PAN IS THE READER'S (review, 12 Dec 2026). `touch-action: pan-y` takes sideways panning from
+ * ZOOMED IN, A SIDEWAYS PAN IS THE READER'S. `touch-action: pan-y` takes sideways panning from
  * the browser on the drawer and the dim, which cover the screen: a reader who had pinched in could no longer pan across,
  * and a leftward pan closed the drawer. So while the page is zoomed, `<html>` wears `drawer-zoomed`, which gives the
  * panning back (shared-nav.css), and the swipe stands down. A class set AHEAD of the touch, because the browser reads

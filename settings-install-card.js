@@ -43,7 +43,7 @@ export function captureInstallOffer() {
  * offer is Chromium's `beforeinstallprompt` (never on WebKit, never inside an installed PWA), single-use, so
  * the card goes when it is spent or on `appinstalled`. On an iPhone the card states the taps — and, since the
  * Home Screen app keeps storage of its own, what does NOT come with the install: the sign-in, and the pay
- * figures (iPhone audit, 7 Nov 2026).
+ * figures.
  */
 export function initDeviceCard(/** @type {(state: import('./settings-status.js').CardState, chip?: string) => void} */ report,
                                /** @type {{ event: any, onChange: null | (() => void) }} */ offer,

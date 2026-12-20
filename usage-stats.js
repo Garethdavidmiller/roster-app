@@ -162,8 +162,8 @@ export function staleDailyKeys(daily, now, keepDays = DAILY_RETENTION_DAYS) {
 
 /**
  * The address a hostname belongs to, as a short STABLE LABEL — never the raw hostname. The Error Log's context
- * (error-reporter.js) records it, so a report from the GitHub Pages copy — still reachable, from 18 Dec 2026, only
- * by a browser holding Pay Calculator figures there (mirror-gate.js) — is told apart.
+ * (error-reporter.js) records it, so a report from the GitHub Pages copy — still reachable only by a browser holding
+ * Pay Calculator figures there (mirror-gate.js) — is told apart.
  * @param {string} hostname `location.hostname`
  * @returns {'web'|'pages'|'fb'|'other'}
  */

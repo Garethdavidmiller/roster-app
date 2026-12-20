@@ -285,7 +285,7 @@ let _saveSeq = 0;
 /**
  * How many app writes are waiting on the server right now. A page that reloads itself (a service
  * worker update) asks this first: a range booking commits in chunks, and a reload between two of
- * them strands the rest (review A13).
+ * them strands the rest.
  * @returns {number}
  */
 export function writesInFlight() { return _inFlight + backgroundWritesInFlight() + (hasUnconfirmedWrite() ? 1 : 0); }
@@ -345,7 +345,7 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
     _inFlight++;
     _render();   // the live region goes into the page now, empty, so its words can be announced later
     // From the START, the span `ms` below covers: a phone usually freezes the app before the slow
-    // moment, and it is the overdue timer, on the way back, that raises the notice (v25.87).
+    // moment, and it is the overdue timer, on the way back, that raises the notice.
     const hidden = trackHiddenTime();
     const ownWrites = trackOwnWritesWaits();   // this save's own-saves wait, which ends inside its span
     const settle = () => { _spans.delete(span); _inFlight = Math.max(0, _inFlight - 1); _render(); hidden.stop(); ownWrites.stop(); };
@@ -361,7 +361,7 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
     const seam = /** @type {any} */ (globalThis).__E2E?.slowSaveMs;
     const ms = typeof seam === 'number' && seam > 0 ? seam : SLOW_SAVE_MS;
     const started = Date.now();
-    const id = ++_saveSeq;   // pairs this save's 'slow' with its 'done' when two overlap (v24.57)
+    const id = ++_saveSeq;   // pairs this save's 'slow' with its 'done' when two overlap
     let onlineWhenSlow = true;
     /** @type {boolean} */ let ok = true;
     promise.then(() => { ok = true; }, () => { ok = false; });
@@ -370,7 +370,7 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
         onSlow: () => {
             onlineWhenSlow = !_offline();
             _show(batched, held);
-            // The moment it BECOMES slow (v24.55), so a listener can measure what is slow while it
+            // The moment it BECOMES slow, so a listener can measure what is slow while it
             // still is — error-reporter.js times a sign-in token here, to tell auth from transport.
             try { globalThis.dispatchEvent?.(new CustomEvent(SLOW_SAVE_EVENT, { detail: { phase: 'slow', id, batched } })); } catch { /* diagnostic only */ }
         },

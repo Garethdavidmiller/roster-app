@@ -2,12 +2,9 @@
 /**
  * unsaved-work.js — WHAT ON THIS PAGE WOULD BE LOST, asked of the parts that hold it.
  *
- * A page's "would leaving lose work?" was a list kept by hand in its coordinator (operations-app.js → `workUnsaved`:
- * the leave sheet OR the roster upload), so a card that grew work of its own was simply not on it. The Operations email
- * editor kept a failed save's address so carefully that opening another colleague's editor could not lose it — and the
- * drawer's Calendar link then lost it without a word (an outside audit of v29.65, 17 Dec 2026). So each part REPORTS
- * its own work here, the moment it is built, and the page asks this module: a card cannot be left off a list it
- * writes itself onto.
+ * A page's "would leaving lose work?" must not be a list kept by hand in its coordinator: a card that grows work of
+ * its own is simply not on it, and a link out loses that work without a word. So each part REPORTS its own work here,
+ * the moment it is built, and the page asks this module: a card cannot be left off a list it writes itself onto.
  *
  * A part reports a STATE, not a yes/no, so the question can be asked of the work as it is: 'editing' (typed, not yet
  * sent), 'saving' (sent, no answer yet), 'failed' (refused: the work is still only on screen) or 'unconfirmed' (the

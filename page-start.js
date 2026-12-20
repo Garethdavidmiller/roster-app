@@ -34,8 +34,7 @@
  * goes), the forced set-password step NOW with the session as its barrier (its one-shot marker is spent as
  * the page opens — password-force.js), and the error reporter and usage count behind `sessionReady` (never
  * bare: AUTH_AND_SESSIONS 13), with the page-latency sample on an allowed page unless the page times it
- * itself (`recordLatency: false` — no page today; Overtime, archived 4 Dec 2026, did, as its content needed two
- * round trips first). Registered BEFORE
+ * itself (`recordLatency: false` — no page today; for a page whose content needs round trips first). Registered BEFORE
  * `run`, so the reporter is listening before the page's own `sessionReady` work starts.
  *
  * ── TWO WAYS A PAGE HANDS OVER ITS START ──────────────────────────────────────────────────────────

@@ -33,18 +33,17 @@
  *
  * `AUTH_AND_SESSIONS.md` invariant 13 states the rule; this is where the shapes live.
  *
- * ── IT LISTENS FROM THE MOMENT IT LOADS, AND WRITES ONLY ONCE STARTED (v28.78) ─────────────────────────
+ * ── IT LISTENS FROM THE MOMENT IT LOADS, AND WRITES ONLY ONCE STARTED ─────────────────────────
  *
- * Until v28.78 the listeners were attached by initErrorReporter, so everything a page threw while it loaded
- * and its sign-in settled was lost — and that is when most faults happen. Now they are attached when this
- * module is evaluated, which is before any page code that imports it runs. An error caught before
- * initErrorReporter is HELD in memory (at most MAX_ERRORS_PER_LOAD) and written when it is called, under
- * the identity that call guarantees. A page whose sign-in never settles writes nothing, exactly as before:
- * the held errors are simply dropped with the page.
+ * The listeners are attached when this module is evaluated, before any page code that imports it runs — not
+ * by initErrorReporter, else everything a page throws while it loads and its sign-in settles (when most
+ * faults happen) is lost. An error caught before initErrorReporter is HELD in memory (at most
+ * MAX_ERRORS_PER_LOAD) and written when it is called, under the identity that call guarantees. A page whose
+ * sign-in never settles writes nothing: the held errors are simply dropped with the page.
  *
- * ── AT MOST TEN ERRORS A PAGE LOAD (v28.78) ─────────────────────────────────────────────────────────────
+ * ── AT MOST TEN ERRORS A PAGE LOAD ─────────────────────────────────────────────────────────────
  *
- * The dedup is per MESSAGE, so one fault whose message changes each time (a date, an id) wrote a record on
+ * The dedup is per MESSAGE, so one fault whose message changes each time (a date, an id) would write a record on
  * every firing. After MAX_ERRORS_PER_LOAD records a page load writes ONE more, saying that further errors
  * were not recorded, and then nothing: the log shows a flood happened without being filled by it. The
  * slow-save diagnostics are not errors and keep their own ceiling of three.
@@ -154,10 +153,9 @@ function _report(err, src = '', early = false) {
 /**
  * Write one record, every field capped at the rule's size. Never throws.
  *
- * `context` (v28.79) says where and how the page ran — the address, the design, the installed app, and whether it
+ * `context` says where and how the page ran — the address, the design, the installed app, and whether it
  * was caught before sign-in (client-errors.js → errorContext) — because a fault on the Pages mirror, or only in the
- * home-screen app, read the same in the log as any other (the design is always Satin now: below). The rules accept it
- * from v28.78, a release before this writes it (CLAUDE.md → Workflows).
+ * home-screen app, otherwise reads the same in the log as any other (the design is always Satin now: below).
  * @param {string} message @param {string} stack @param {boolean} [early]
  */
 function _write(message, stack, early = false) {

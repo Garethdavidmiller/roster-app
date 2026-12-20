@@ -9,7 +9,7 @@
  * Does NOT own: which shift a member is on (`resolveDayShift` / `getBaseShift`, via Team View), who counts as
  * a colleague (Team View's filter), or the card's markup.
  *
- * THE RULES, each with the case that makes it necessary (owner, 27 Nov 2026: "if I work 14:00–22:30 and
+ * THE RULES, each with the case that makes it necessary (owner decision: "if I work 14:00–22:30 and
  * someone else works 06:00–15:00, show 'Together 14:00–15:00'"):
  *
  *   1. A SHIFT THAT ENDS AT OR BEFORE ITS START RUNS INTO THE NEXT DAY. 22:00-06:00 is eight hours ending at

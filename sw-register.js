@@ -35,9 +35,9 @@ const backgroundWriteOnItsWay = () => backgroundWritesInFlight() > 0;
 // ── A NOTIFICATION TAP IS TAKING THIS PAGE SOMEWHERE: NO UPDATE RELOAD UNTIL IT HAS GONE ─────────
 //
 // A reload started while a page load is on its way CANCELS that load. On Android a tap usually wakes a
-// backgrounded PWA a release claimed while it slept, so the woken page's update reload fired while the tap's
-// `navigate()` was still loading, and the member landed on the Calendar instead (owner, 26 Nov 2026: "it
-// almost always takes me to the calendar"). The page that loads is served by the new worker anyway, so the
+// backgrounded PWA a release claimed while it slept, so the woken page's update reload would fire while the tap's
+// `navigate()` was still loading, landing the member on the Calendar instead. The page that loads is served by the
+// new worker anyway, so the
 // update loses nothing by waiting.
 //
 // So once this page has told a tap it is free to go (answerNotificationTaps), the member has said "Open it",
@@ -121,10 +121,9 @@ export async function lazyImport(load) {
 // ── THE RELOAD ITSELF MUST CHECK AGAIN ──────────────────────────────────────────────────
 //
 // `deferWhileVisible` decides at controllerchange time, and the Calendar's `beforeReload` then waits 500ms.
-// On Android a backgrounded PWA is FROZEN, so an update that claimed it while frozen ran controllerchange on
-// resume, still hidden, and the timer fired a moment later with the member looking — usually after a
-// notification tap, so the reload brought back the Calendar with no Huddle (owner, 26 Sep 2026: "the huddle
-// notification isn't always opening"). The reload asks again when it would run.
+// On Android a backgrounded PWA is FROZEN, so an update that claimed it while frozen runs controllerchange on
+// resume, still hidden, and the timer would fire a moment later with the member looking — usually after a
+// notification tap, bringing back the Calendar with no Huddle. The reload asks again when it would run.
 
 let _hiddenReloadArmed = false;
 
