@@ -20,7 +20,7 @@ import assert from 'node:assert/strict';
 import { RATE_125, RATE_150, RATE_300, awardRatesFor, getRateForPeriod as _rateForPeriod, isPreAwardPeriod as _preAward, taxYearForPeriod as _tyOf } from '../paycalc-calc.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 // ── Mock-controllable state ───────────────────────────────────────────────────
@@ -43,7 +43,7 @@ let _visible = () => true;
 let _logged = null;
 
 // The real period module, so the grid, the tax years and the in-hand rule are the app's own. It no
-// longer reaches Firebase (bhsForYear moved into it, Nov 2026), so nothing stands in for anything.
+// longer reaches Firebase (bhsForYear moved into it), so nothing stands in for anything.
 const _realPeriods = await import('../paycalc-periods.js?real');
 
 mock.module('../paycalc-periods.js', {
@@ -73,7 +73,7 @@ mock.module('../paycalc-settings.js', {
         settledRateFor:    (/** @type {any} */ p, /** @type {any} */ ty) => _settledRate(ty ?? _tyOf(p)),
         getLoggedMember:   () => _logged,
         getEffectiveContr: () => 140,
-        // CONTROLLABLE (test audit, 7 Nov 2026). It was a constant 1, so multiplying any premium in
+        // CONTROLLABLE. It was a constant 1, so multiplying any premium in
         // _varPayForPeriod by the joiner's factor was invisible — and invariant 7 (HPP is never
         // pro-rated for a joiner) had nothing behind it. The module still imports it for other work.
         getProRateFactor:  (/** @type {any} */ p) => (typeof _proRate === 'function' ? _proRate(p) : _proRate),
@@ -225,9 +225,9 @@ describe('resolveHppForPeriod', () => {
         ['no actual, no estimate → £0, not an estimate', null, null, { amount: 0, ...no }],
         ['empty-string actual is treated as NOT confirmed → falls back to estimate', '', '1791.72', { amount: 1791.72, ...est }],
         ['a confirmed actual beats the estimate', '1650.00', '1791.72', { amount: 1650, ...act }],
-        // Payslip HPP genuinely £0 (e.g. a year of absence). Before v17.26 the `actual > 0` test
+        // Payslip HPP genuinely £0 (e.g. a year of absence). An `actual > 0` test once
         // ignored this and kept adding the stale estimate to the January take-home.
-        ['a confirmed £0 WINS over the estimate (the v17.26 money fix)', '0.00', '1791.72', { amount: 0, ...act }],
+        ['a confirmed £0 WINS over the estimate (a money fix)', '0.00', '1791.72', { amount: 0, ...act }],
         ['a confirmed negative clamps to £0 (a payslip HPP cannot be negative)', '-50.00', '1791.72', { amount: 0, ...act }],
         ['an estimate of £0 is not treated as a live estimate', null, '0.00', { amount: 0, ...no }],
     ]) {
@@ -273,16 +273,8 @@ describe('isDataEmpty', () => {
             boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0 }));
     });
 
-    test('returns false when satH is non-zero', () => {
-        assert.equal(isDataEmpty({ satH: 8 }), false);
-    });
-
-    test('returns false when slSkip is true', () => {
-        assert.equal(isDataEmpty({ slSkip: true }), false);
-    });
-
-    test('returns false when otherAdj is non-zero', () => {
-        assert.equal(isDataEmpty({ otherAdj: 50 }), false);
+    test('returns false when any one field is set: satH, slSkip, otherAdj', () => {
+        for (const d of [{ satH: 8 }, { slSkip: true }, { otherAdj: 50 }]) assert.equal(isDataEmpty(d), false, JSON.stringify(d));
     });
 });
 
@@ -293,30 +285,16 @@ describe('isDataEmpty', () => {
 describe('_decodeHours', () => {
     beforeEach(reset);
 
-    test('zeros bhHrs and bhOtHrs when hasBankHoliday is false', () => {
-        _hasBankHolidayVal = false;
-        const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0 });
-        assert.equal(h.bhHrs,   0, 'bhHrs should be 0');
-        assert.equal(h.bhOtHrs, 0, 'bhOtHrs should be 0');
-    });
-
-    test('passes bhHrs and bhOtHrs through when hasBankHoliday is true', () => {
-        _hasBankHolidayVal = true;
-        const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0 });
-        assert.equal(h.bhHrs,   4, 'bhHrs should be 4');
-        assert.equal(h.bhOtHrs, 2, 'bhOtHrs should be 2');
-    });
-
-    test('zeros boxHrs when hasBoxingDay is false', () => {
-        _hasBoxingDayVal = false;
-        const h = _decodeHours(P(50), { boxH: 2, boxM: 30 });
-        assert.equal(h.boxHrs, 0, 'boxHrs should be 0');
-    });
-
-    test('passes boxHrs (including minutes) when hasBoxingDay is true', () => {
-        _hasBoxingDayVal = true;
-        const h = _decodeHours(P(50), { boxH: 2, boxM: 30 });
-        assert.ok(Math.abs(h.boxHrs - 2.5) < 0.001, `expected 2.5, got ${h.boxHrs}`);
+    test('bhHrs and bhOtHrs pass through only when hasBankHoliday; boxHrs (with minutes) only when hasBoxingDay', () => {
+        // Every pairing of the two flags, so each field is shown to follow its OWN flag and not the other's.
+        for (const [bh, box] of [[false, false], [true, false], [false, true], [true, true]]) {
+            _hasBankHolidayVal = bh;
+            _hasBoxingDayVal = box;
+            const h = _decodeHours(P(50), { bhH: 4, bhM: 0, bhOtH: 2, bhOtM: 0, boxH: 2, boxM: 30 });
+            assert.equal(h.bhHrs,   bh ? 4 : 0, `bh ${bh}, box ${box}: bhHrs`);
+            assert.equal(h.bhOtHrs, bh ? 2 : 0, `bh ${bh}, box ${box}: bhOtHrs`);
+            assert.ok(Math.abs(h.boxHrs - (box ? 2.5 : 0)) < 0.001, `bh ${bh}, box ${box}: boxHrs ${h.boxHrs}`);
+        }
     });
 
     test('converts satM minutes to fractional hours', () => {
@@ -367,78 +345,36 @@ describe('_varPayForPeriod', () => {
     const R150   = RATE * RATE_150;            // 31.110/hr
     const R300   = RATE * RATE_300;            // 62.220/hr
 
-    // London Allowance does NOT accrue HPP (removed v17.23; paycalc.md invariant 6 + Jan-2026
-    // payslip) — a period with no variable premiums contributes ZERO to the HPP base.
+    // London Allowance does NOT accrue HPP (paycalc.md invariant 6, from a real January payslip) — a period with no variable premiums contributes ZERO to the HPP base.
     test('returns 0 when all hours are zero (London Allowance does not accrue HPP)', () => {
         assertPounds(_varPayForPeriod(P(50), {}, RATE), 0, 'zero hours → zero HPP base');
     });
 
-    test('adds Saturday uplift (premium only, not full 1.25× rate)', () => {
+    // [label, hours, hasBankHoliday, hasBoxingDay, expected £]
+    for (const [label, d, bh, box, want] of /** @type {[string, Record<string, number>, boolean, boolean, number][]} */ ([
         // satCapped=8, normHrs=132, bhCapped=0
-        assertPounds(
-            _varPayForPeriod(P(50), { satH: 8 }, RATE),
-            8 * SAT_UP, '8 sat hrs');
-    });
-
-    test('adds OT at r125', () => {
-        assertPounds(
-            _varPayForPeriod(P(50), { otH: 4 }, RATE),
-            4 * R125, '4 OT hrs');
-    });
-
-    test('adds RDW at r125', () => {
-        assertPounds(
-            _varPayForPeriod(P(50), { rdwH: 4 }, RATE),
-            4 * R125, '4 RDW hrs');
-    });
-
-    test('adds Sunday at r150', () => {
-        assertPounds(
-            _varPayForPeriod(P(50), { sunH: 3 }, RATE),
-            3 * R150, '3 Sun hrs');
-    });
-
-    test('adds Boxing Day at r300 when hasBoxingDay is true', () => {
-        _hasBoxingDayVal = true;
-        assertPounds(
-            _varPayForPeriod(P(50), { boxH: 2 }, RATE),
-            2 * R300, '2 Boxing hrs');
-    });
-
-    test('excludes Boxing Day hours when hasBoxingDay is false', () => {
-        _hasBoxingDayVal = false;
-        assertPounds(
-            _varPayForPeriod(P(50), { boxH: 2 }, RATE),
-            0, 'boxH ignored when no Boxing Day');
-    });
-
-    test('adds BH uplift when hasBankHoliday is true and satHrs < effContr', () => {
+        ['adds Saturday uplift (premium only, not full 1.25× rate)', { satH: 8 }, false, false, 8 * SAT_UP],
+        ['adds OT at r125', { otH: 4 }, false, false, 4 * R125],
+        ['adds RDW at r125', { rdwH: 4 }, false, false, 4 * R125],
+        ['adds Sunday at r150', { sunH: 3 }, false, false, 3 * R150],
+        ['adds Boxing Day at r300 when hasBoxingDay is true', { boxH: 2 }, false, true, 2 * R300],
+        ['excludes Boxing Day hours when hasBoxingDay is false', { boxH: 2 }, false, false, 0],
         // satHrs=0, satCapped=0, normHrs=140, bhCapped=min(4,140)=4
-        _hasBankHolidayVal = true;
-        assertPounds(
-            _varPayForPeriod(P(50), { bhH: 4 }, RATE),
-            4 * SAT_UP, '4 BH hrs');
-    });
-
-    test('BH capped to zero when all contracted hours are Saturday (normHrs = 0)', () => {
-        // satHrs=140, satCapped=140, normHrs=0, bhCapped=min(4,0)=0
-        // This mirrors the calculate() cap: when Saturday fills the contract,
-        // the BH premium is already accounted for in the Saturday rate.
-        _hasBankHolidayVal = true;
-        assertPounds(
-            _varPayForPeriod(P(50), { satH: 140, bhH: 4 }, RATE),
-            140 * SAT_UP, 'BH capped at normHrs=0');
-    });
-
-    test('adds BH overtime at r125 when hasBankHoliday is true', () => {
-        _hasBankHolidayVal = true;
-        assertPounds(
-            _varPayForPeriod(P(50), { bhOtH: 2 }, RATE),
-            2 * R125, '2 bhOt hrs');
-    });
+        ['adds BH uplift when hasBankHoliday is true and satHrs < effContr', { bhH: 4 }, true, false, 4 * SAT_UP],
+        // satHrs=140, satCapped=140, normHrs=0, bhCapped=min(4,0)=0. This mirrors the calculate() cap: when
+        // Saturday fills the contract, the BH premium is already accounted for in the Saturday rate.
+        ['BH capped to zero when all contracted hours are Saturday (normHrs = 0)', { satH: 140, bhH: 4 }, true, false, 140 * SAT_UP],
+        ['adds BH overtime at r125 when hasBankHoliday is true', { bhOtH: 2 }, true, false, 2 * R125],
+    ])) {
+        test(label, () => {
+            _hasBankHolidayVal = bh;
+            _hasBoxingDayVal = box;
+            assertPounds(_varPayForPeriod(P(50), d, RATE), want, label);
+        });
+    }
 });
 
-describe('hppFromYtdTaxable (v18.34 — estimate from Year to Date Taxable Pay)', () => {
+describe('hppFromYtdTaxable — estimate from Year to Date Taxable Pay', () => {
     test('(taxable − expected non-premium) × 4/52 = the premium portion HPP', () => {
         // Isolate the premium pay by removing expected basic + London − pension, then take 7.69%.
         assert.ok(Math.abs(hppFromYtdTaxable(62554, 38948) - (62554 - 38948) * (4 / 52)) < 0.001);
@@ -451,7 +387,7 @@ describe('hppFromYtdTaxable (v18.34 — estimate from Year to Date Taxable Pay)'
     });
 });
 
-// THE LUMPS INSIDE TAXABLE PAY (72-hour review). The 'ytd' estimate takes 7.69% of Taxable Pay minus
+// THE LUMPS INSIDE TAXABLE PAY. The 'ytd' estimate takes 7.69% of Taxable Pay minus
 // expected basic + London − pension — so anything ELSE in Taxable Pay that is not a premium was
 // priced as one. Two such lumps the app holds exactly: peer-training pay (extra BASIC, no payslip
 // line of its own) and last year's Holiday Pay Premium, paid on this year's January payslip.
@@ -701,7 +637,7 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
         assert.match(_els.hppBasis.textContent, /Couldn’t read 1 saved payslip, so this may be too low — open that period above to load it again\./);
         // The partial is SAID, not headlined in green: the tile is sunken, and the complete figure is the one
-        // January adds (review of Release 1). Before that payday, "adds … when you tick it".
+        // January adds. Before that payday, "adds … when you tick it".
         assert.equal(_els.hppTile.classList.contains('hpp-result--none'), true, 'an incomplete figure is never the green headline');
         assert.equal(_els.hppLabel.textContent, '2025/26 premium · from the payslips that could be read');
         assert.match(_els.hppBasis.textContent, /Your 15 January 2027 payslip adds £999\.00, the last complete estimate, when you tick it in its green note\./);
@@ -839,7 +775,7 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.equal(_ls.get(hppActualKey(TY25)), undefined, 'cleared, back to the estimate');
     });
 
-    // An outside review of v30.19 (20 Dec 2026): 401.10 confirmed, replaced with "." and Tab — the confirmation was
+    // 401.10 confirmed, replaced with "." and Tab — the confirmation was
     // DELETED, because "." passes as a figure being typed and then reads as nothing. Only a blank box clears it.
     test('a confirmed premium survives anything left in its box that is not a figure; a blank clears it, a 0 confirms', (t) => {
         _viewPNum = 58;
@@ -871,7 +807,7 @@ describe('one figure per tax year, from storage, and one year per block (Release
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE ROUGH YEAR TO DATE PREMIUM AND THE BACK-PAY LUMP (paycalc-2-13, owner 10 Nov 2026)
+// THE ROUGH YEAR TO DATE PREMIUM AND THE BACK-PAY LUMP (paycalc-2-13, owner decision)
 // ─────────────────────────────────────────────────────────────────────────────
 // The 'ytd' estimate takes 7.69% of whatever premium pay is inside a Taxable Pay figure. Once the
 // payslip carrying the pay award's lump is covered, the lump is inside it — and its basic and London
@@ -1119,7 +1055,7 @@ describe('knownYtdLumps — the award lump only once its payslip is covered', ()
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE JANUARY NOTICE (hpp_2526, owner 16 Nov 2026 — v26.22)
+// THE JANUARY NOTICE (hpp_2526, owner decision)
 // ─────────────────────────────────────────────────────────────────────────────
 // The Pay page's second notice sends a member to estimate the 2025/26 premium from their Year to Date
 // pay. Three things here, each against the REAL payslip grid this file loads: who it is for
@@ -1131,7 +1067,7 @@ const { readFileSync } = await import('node:fs');
 const { hppTaxYearForPayslip, periodsInTaxYear } = await import('../paycalc-hpp-schedule.js');   // hppPayslipForTaxYear: above
 const { fdLong: _fdLong, fdShort: _fdShort } = await import('../paycalc-format.js');
 
-describe('premiumStillToEstimate — the reader the January notice is for (v26.22)', () => {
+describe('premiumStillToEstimate — the reader the January notice is for', () => {
     beforeEach(reset);
 
     test('nothing stored: open — the member the notice exists for', () => {
@@ -1238,7 +1174,7 @@ describe('figures typed before the year\'s first payslip give no rough premium (
     });
 });
 
-describe('the rough 2025/26 premium names last January\'s premium, which no record holds (v26.22)', () => {
+describe('the rough 2025/26 premium names last January\'s premium, which no record holds', () => {
     beforeEach(reset);
     const SAYS = 'This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your '
         + '16 January 2026 payslip, which isn’t on record here, so it can’t be taken out. There’s nothing you need to do.';
@@ -1263,7 +1199,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         _proRate = (/** @type {any} */ p) => (p.num >= 48 ? 1 : 0);   // from the 13 Feb 2026 payslip
         // A figure well above the expected pay, so the card reaches the estimate it would name the
         // premium in. At £12,000 it refused ("below") first, and this passed whatever the rule said:
-        // mutation testing found it (v26.22) — the 16 Jan 2026 payslip was never theirs to name.
+        // mutation testing found it — the 16 Jan 2026 payslip was never theirs to name.
         runYtd(t, 49, '49', 200000);
         assert.match(blockEl('basis').textContent, /^Rough estimate from your Year to Date pay up to your /, 'premise: the estimate is drawn, not refused');
         assert.doesNotMatch(blockEl('basis').textContent, /little high/);
@@ -1279,7 +1215,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.doesNotMatch(blockEl('basis').textContent, /little high/);
     });
 
-    test('2026/27\'s January premium with NO 2025/26 figure stored is said — never read as £0 (review, 16 Nov 2026)', (t) => {
+    test('2026/27\'s January premium with NO 2025/26 figure stored is said — never read as £0', (t) => {
         // The year is on record, so before this the premium on the 15 Jan 2027 payslip was taken out
         // as £0 — nothing came out, and nothing was said: the figure ran high with no word of it.
         runYtd(t, 61, '60', 45000);
@@ -1292,7 +1228,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.doesNotMatch(blockEl('basis').textContent, /little high/);
     });
 
-    // Never "may be low" alone (4 Dec 2026): figures from a LATER payslip read against this one make it high.
+    // Never "may be low" alone: figures from a LATER payslip read against this one make it high.
     test('the rough line says what it covers — and, for a year that has ended, which payslip it read the figures as and how to change it', (t) => {
         runYtd(t, 49, '46', 40000);                           // 19 Dec 2025's figures, viewed on 10 Nov 2026
         assert.match(blockEl('basis').textContent, /^Rough estimate from your Year to Date pay up to your 19 December 2025 payslip:/);
@@ -1309,7 +1245,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
     });
 });
 
-describe('the January notice\'s dates and link are the payslip grid\'s own (v26.22)', () => {
+describe('the January notice\'s dates and link are the payslip grid\'s own', () => {
     const LIGHTBOXES = readFileSync(new URL('./paycalc-lightboxes.js', REPO_ROOT_URL), 'utf8');
     const HTML = readFileSync(new URL('./paycalc.html', REPO_ROOT_URL), 'utf8');
     const NOTICE = HTML.slice(HTML.indexOf('<div id="noticeHppLightbox"'), HTML.indexOf('<!-- Shared-device data ownership prompt'));
@@ -1340,9 +1276,9 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
         assert.ok(words(IIFE).includes(`Your ${day} payslip gives a rough figure`), 'and App Notices');
     });
 
-    // Until 20 Dec 2026 it ended the day before; the owner extended it a week past the cut-off, so its last week runs
+    // It once ended the day before; the owner extended it a week past the cut-off, so its last week runs
     // beside the box that takes the real figure — chosen, and pinned here so a later date is chosen too.
-    test('it ends a week after that January payslip can be in hand (owner, 20 Dec 2026)', (t) => {
+    test('it ends a week after that January payslip can be in hand (owner decision)', (t) => {
         const lastDay = new Date(carrier.cutoff);
         lastDay.setDate(lastDay.getDate() + 6);
         // LAST_DAY is never shown: it is read by `isNoticeExpired`, whose parser takes the notice system's
@@ -1368,15 +1304,19 @@ describe('the January notice\'s dates and link are the payslip grid\'s own (v26.
 
 /** Run `fn` with the page unread, as paycalc-app.js says it is, and the gate open again after. @param {() => void} fn */
 const whileUnread = (fn) => { setUnread('entries'); try { fn(); } finally { setUnread(null); } };
+/** 10 Nov 2026 on payslip 58, with £150.00 stored for 2026/27 under the source `mode`. @param {any} t @param {string} mode */
+function held26(t, mode) {
+    t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
+    _viewPNum = 58;
+    _ls.set(hppEstKey(TY26), '150.00');
+    _ls.set(hppModeKey(TY26), JSON.stringify({ mode, exact: '' }));
+}
 
 describe('a calculation held by an unread read stores and deletes no premium', () => {
     beforeEach(() => { reset(); setUnread(null); });
 
     test('From Year to Date pay with the figures unread: the stored premium is kept, and the card says why', (t) => {
-        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
-        _viewPNum = 58;
-        _ls.set(hppEstKey(TY26), '150.00');
-        _ls.set(hppModeKey(TY26), JSON.stringify({ mode: 'ytd', exact: '' }));   // the box is blank: its read failed
+        held26(t, 'ytd');                                     // the box is blank: its read failed
         whileUnread(() => calcHPP({ hold: true, ytdRead: false }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread box read as £0');
         assert.equal(blockEl('amount').textContent, 'Not estimated yet');
@@ -1384,10 +1324,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
     });
 
     test('held with the figures read: a blank Taxable Pay box deletes nothing either', (t) => {
-        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
-        _viewPNum = 58;
-        _ls.set(hppEstKey(TY26), '150.00');
-        _ls.set(hppModeKey(TY26), JSON.stringify({ mode: 'ytd', exact: '' }));
+        held26(t, 'ytd');
         whileUnread(() => calcHPP({ hold: true }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
         calcHPP();                                            // not held: as it always did
@@ -1395,10 +1332,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
     });
 
     test('Enter the figure yourself, held: the figure typed is not stored until a read has worked', (t) => {
-        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });
-        _viewPNum = 58;
-        _ls.set(hppEstKey(TY26), '150.00');
-        _ls.set(hppModeKey(TY26), JSON.stringify({ mode: 'exact', exact: '' }));
+        held26(t, 'exact');
         whileUnread(() => calcHPP({ hold: true }));
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00');
     });
@@ -1452,7 +1386,7 @@ describe('a calculation held by an unread read stores and deletes no premium', (
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE LINE-BY-LINE CHECK (extras audit, 16 Dec 2026)
+// THE LINE-BY-LINE CHECK
 // ─────────────────────────────────────────────────────────────────────────────
 // Each case is a guard the audit mutated with every paycalc suite staying green; each names the
 // mutation it kills.
@@ -1461,7 +1395,7 @@ const { estimateToStore, _hoursEstimate } = await import('../paycalc-hpp-reads.j
 const { writePayslipActuals } = await import('../paycalc-migrations.js');
 const NOV10 = new Date(2026, 10, 10, 10);
 
-// "ANY OTHER PAYSLIP ADJUSTMENT" IS NOT PREMIUM PAY (O1, owner 16 Dec 2026). It is added to pay and taxed,
+// "ANY OTHER PAYSLIP ADJUSTMENT" IS NOT PREMIUM PAY (O1, owner decision). It is added to pay and taxed,
 // so it is inside Taxable Pay; the hours route never counts it, and the card says "expenses and bonuses are
 // not included". A positive one comes out of the rough route; a negative one stays in.
 describe('the rough Year to Date premium takes a positive "Any other payslip adjustment" out (O1)', () => {
@@ -1609,13 +1543,13 @@ describe('with no year to lead, the card shows no block and stores nothing', () 
 // upcoming by its payday, like one priced from hours.
 describe('the developer\'s payslip actuals count paid and upcoming payslips by payday', () => {
     beforeEach(reset);
+    const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
     test('one paid, one upcoming', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
         _logged = { name: 'G. Miller' };
         const paid = P(56), upcoming = P(60);
         assert.ok(paid.payday <= NOV10 && upcoming.payday > NOV10, 'premise: one each side of today');
-        const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         assert.equal(writePayslipActuals({ [iso(paid.payday)]: { varPay: 100 }, [iso(upcoming.payday)]: { varPay: 50 } }), true);
         const h = _hoursEstimate(TY26, getPeriods());
         assert.equal(h.usingActuals, true, 'premise: the actuals were read');
@@ -1627,7 +1561,6 @@ describe('the developer\'s payslip actuals count paid and upcoming payslips by p
         t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
         _logged = { name: 'G. Miller' };
         const paid = P(56);
-        const iso = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         assert.equal(writePayslipActuals({ [iso(paid.payday)]: { varPay: '100' } }), true);
         const h = _hoursEstimate(TY26, getPeriods());
         assert.equal(typeof h.totalVar, 'number', `the premium's base became text: ${JSON.stringify(h.totalVar)}`);

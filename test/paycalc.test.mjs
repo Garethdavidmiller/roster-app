@@ -14,9 +14,9 @@ import {
   readTaxCode, pricePayslip, takeHomeInputs, periodInTaxYear, payslipGross,
 } from '../paycalc-calc.js';
 import { parseSmartFloatOrNull } from '../number-utils.js';
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
+// Tests live in test/ but address files from the repository root.
 const REPO_ROOT_URL = new URL('../', import.meta.url);
-// ── THE REAL PAYSLIP FIXTURE IS OPTIONAL, AND ITS ABSENCE IS LOUD (v23.71) ──────────────────────
+// ── THE REAL PAYSLIP FIXTURE IS OPTIONAL, AND ITS ABSENCE IS LOUD ──────────────────────
 //
 // `test-fixtures/payslip-actuals.local.js` holds thirteen of a colleague's ACTUAL payslips. It is
 // gitignored (owner decision — `firebase.json` excluded it from Firebase Hosting, but the GitHub
@@ -32,7 +32,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 // how to restore it. `test-fixtures/payslip-actuals.example.js` documents the shape and is
 // deliberately NOT used as a fallback: a green run against invented numbers would report the
 // payslip regression as PASSING while proving only that the calculator agrees with this repo.
-// ── ABSENT IS A SKIP; BROKEN IS A FAILURE (external review) ────────────────────────────────────
+// ── ABSENT IS A SKIP; BROKEN IS A FAILURE ────────────────────────────────────
 //
 // The first cut of this wrapped the import in `try { … } catch { }`, which treats EVERY import error
 // as "not on this checkout". So a fixture that is present but malformed — a syntax error, a bad
@@ -56,7 +56,7 @@ const FIXTURE_REQUIRED = process.env.PAYSLIP_FIXTURE_REQUIRED === '1';
 /** @type {Record<string, {gross:number,tax:number,ni:number,sl:number,net:number,varPay:number}>|null} */
 let PAYSLIP_ACTUALS = null;
 if (FIXTURE_HERE) {
-  // THE EXPORT IS NAMED FOR WHAT IT HOLDS, NOT FOR WHOSE IT IS (v23.96). It used to carry a
+  // THE EXPORT IS NAMED FOR WHAT IT HOLDS, NOT FOR WHOSE IT IS. It used to carry a
   // colleague's surname, which put a person's name beside their payroll figures in a file the
   // GitHub Pages mirror serves at HTTP 200. The figures themselves left at v23.71; the name that
   // attributed them did not.
@@ -109,7 +109,7 @@ const T26 = getThresholds('2026/27');
 /**
  * What `code` takes on `ytdPay`, worked out the normal way, by period `n` — read off the misfit
  * computeTax reports for an impossible Tax Paid. Year to Date figures must FIT their code before the
- * cumulative method uses them (owner, 15 Nov 2026), so a test of that method builds its Tax Paid with
+ * cumulative method uses them (owner decision), so a test of that method builds its Tax Paid with
  * this rather than an invented figure the code could never have produced.
  * @param {string} code @param {any} t @param {number} ytdPay @param {number} n @returns {number}
  */
@@ -127,7 +127,7 @@ describe('constants', () => {
   test('GRADES.cea has correct rate and contracted hours', () => {
     assert.equal(GRADES.cea.rate, 21.49); // current (2026/27) settled rate — 3.6% award from 28 Aug 2026
     assert.equal(GRADES.cea.contr, 140);
-    // £151.86 from the 28 Aug 2026 payslip (v21.79) — the award moved the pension too, because the
+    // £151.86 from the 28 Aug 2026 payslip — the award moved the pension too, because the
     // contribution is a proportion of pensionable pay. Payslip-confirmed; PENSION_STEPS holds the
     // per-era history and this is only the current default.
     assert.equal(GRADES.cea.pension, 151.86);
@@ -330,12 +330,9 @@ describe('getLondonAllowanceForPeriod', () => {
 describe('computeNI', () => {
   const ni = T25.ni; // PT=968, UEL=3868, r8=0.08, r2=0.02
 
-  test('below PT → 0', () => {
-    assert.equal(computeNI(900, ni), 0);
-  });
-
-  test('exactly at PT → 0', () => {
-    assert.equal(computeNI(ni.pt, ni), 0);
+  test('below PT, or exactly at it → 0', () => {
+    assert.equal(computeNI(900, ni), 0, 'below PT');
+    assert.equal(computeNI(ni.pt, ni), 0, 'exactly at PT');
   });
 
   test('between PT and UEL → 8% on excess over PT', () => {
@@ -349,7 +346,7 @@ describe('computeNI', () => {
     approx(computeNI(sacGross, ni), expected, 'above UEL NI');
   });
 
-  // ── TO THE PENNY, BY THE REGULATION (whole-app review, Nov 2026) ──────────────────────────────
+  // ── TO THE PENNY, BY THE REGULATION ──────────────────────────────
   // Reg 12(1)(b): "any amount of a halfpenny or less shall be disregarded" — applied, in HMRC's
   // specification for payroll software, by the third decimal place alone: 5 or less down, 6 or more up.
   test('NI is whole pennies: a third decimal of 5 rounds DOWN, 6 rounds up — not ordinary rounding', () => {
@@ -539,7 +536,7 @@ describe('computeSL', () => {
     assert.equal(computeSL(gross, 'plan1', T25.sl), 100);
   });
 
-  // ── A WHOLE-POUND DEDUCTION IS NOT LOST TO FLOATING POINT (pay audit B1, 16 Dec 2026) ──────────
+  // ── A WHOLE-POUND DEDUCTION IS NOT LOST TO FLOATING POINT ──────────
   //
   // When pay after the pension is EXACTLY a whole £100 over the threshold, 9% of the excess is a
   // whole pound — and the subtraction lands a hair below it (4169.23 − 2069.23 is
@@ -578,7 +575,7 @@ describe('computeSL', () => {
 
 });
 
-// ── WHAT THE PAYSLIP ON SCREEN IS PRICED ON: takeHomeInputs, then pricePayslip (test audit, 7 Nov 2026)
+// ── WHAT THE PAYSLIP ON SCREEN IS PRICED ON: takeHomeInputs, then pricePayslip
 //
 // The tests above price each loan; nothing checked that the result card takes both off. Zeroing the
 // Postgraduate Loan leg (`const slPost = 0`) left every Node lane green, and the browser suite only
@@ -645,7 +642,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
     approx(base(3203.76, 151.86).sacGross, 3051.90, 'an ordinary payslip is untouched');
   });
 
-  // THE ROWS A MEMBER ADDS UP COME TO THE FIGURE UNDER THEM (whole-app review, Nov 2026). Nothing was
+  // THE ROWS A MEMBER ADDS UP COME TO THE FIGURE UNDER THEM. Nothing was
   // rounded until shown, so "£3,178.66 − £442.20 − £176.85" sat over a take-home of £2,559.60 — on a
   // quarter of ordinary payslips. NI and tax are now whole pennies by their statutory rules, and the
   // take-home is the shown rows subtracted (`takeHomePay`, inside pricePayslip).
@@ -742,7 +739,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
     assert.equal(inputs({ pensionBox: null, pensionDefault: 151.86 }).pricing.pension, 151.86, 'and it is what is priced');
   });
 
-  // THE STOP MUST OUTLIVE ITS PAYSLIP'S PLACE IN THE LIST (whole-app review, Nov 2026). A select set
+  // THE STOP MUST OUTLIVE ITS PAYSLIP'S PLACE IN THE LIST. A select set
   // to a value no option carries reads ''. If the payslip list ever stops offering the stored stop —
   // the rollover note in paycalc-periods.js says why a year may leave it — calculate() read "still
   // deducted" and priced the loan back onto every payslip, with nothing on screen to say so.
@@ -756,7 +753,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
     assert.deepEqual(stop(null, '47', 58), { slStopFrom: 47, slPaidOff: true },
       'a stop the list no longer offers (the select holds no choice) is still in force');
     assert.deepEqual(stop('', '', 58), { slStopFrom: 0, slPaidOff: false }, '"No — still deducted"');
-    // A CHOSEN "No" is an answer, not a blank (pay audit, 16 Dec 2026): when saving it is refused the
+    // A CHOSEN "No" is an answer, not a blank: when saving it is refused the
     // record still holds the old stop, and the price must follow the screen, not the record.
     assert.deepEqual(stop('', '47', 58), { slStopFrom: 0, slPaidOff: false },
       '"No — still deducted" on screen wins over a stored stop');
@@ -779,7 +776,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
 // the lines moved. The page's half — that calculate() hands payslipGross its own lookups — is the
 // last test of this block, and the joiner e2e in e2e/paycalc-*.spec.js drives the whole page.
 describe("calculate()'s own lines — a joiner's payslip, and the rows a payslip can hold", () => {
-  // A JOINER'S FIRST PAYSLIP, AND THE ROWS A PAYSLIP CANNOT HOLD (review, 18 Nov 2026). calculate()
+  // A JOINER'S FIRST PAYSLIP, AND THE ROWS A PAYSLIP CANNOT HOLD. calculate()
   // scales the London Allowance and the contracted hours by a joiner's share of the payslip, and
   // counts bank holiday and Boxing Day hours only in a payslip that holds those days — saved figures
   // are restored into rows the page hides. Each helper is tested on its own, but nothing ran the lines
@@ -870,7 +867,7 @@ describe("calculate()'s own lines — a joiner's payslip, and the rows a payslip
 // ── computeTax ────────────────────────────────────────────────────────────────
 
 describe('computeTax', () => {
-  test('reports the code it APPLIED — what a blank or untidy Tax Code box became (v24.87)', () => {
+  test('reports the code it APPLIED — what a blank or untidy Tax Code box became', () => {
     // "Check against your payslip" quotes this to the member, so it must be the code the figure was
     // worked out with, on both paths — not whatever was typed.
     assert.equal(computeTax(2000, '', T25).code, '1257L', 'a blank box is the default code');
@@ -881,7 +878,7 @@ describe('computeTax', () => {
     assert.equal(cum.code, '1182L', 'the cumulative path reports it too');
   });
 
-  test('says whether it RECOGNISED the code — an unknown one is priced on the default allowance (v24.89)', () => {
+  test('says whether it RECOGNISED the code — an unknown one is priced on the default allowance', () => {
     // The payslip check quoted every code as "the code this estimate uses". For one the engine
     // cannot read, that is false: it was priced as 1257L. "OT" (a letter O) beside a payslip's 0T
     // is the case that matters — they look alike, and it is a new starter's emergency code.
@@ -896,7 +893,7 @@ describe('computeTax', () => {
     }
   });
 
-  test('every RECOGNISED shape is priced on its own terms, not merely recognised (v24.96)', () => {
+  test('every RECOGNISED shape is priced on its own terms, not merely recognised', () => {
     // The regex that answers `recognised` is a hand-kept mirror of the pricing branches, and the test
     // above pins it one way only (an unknown code prices as the default). A shape added to the regex
     // without a branch would re-create the v24.87 false claim — "this estimate uses tax code X" —
@@ -910,7 +907,7 @@ describe('computeTax', () => {
     for (const c of ['1257LM1', '1257LX', 'C1257L']) assert.equal(computeTax(2000, c, T25).tax, asDefault, `${c} is the default allowance by another name`);
   });
 
-  test('a Tax Code box holding only spaces is blank: 1257L, recognised (v24.89)', () => {
+  test('a Tax Code box holding only spaces is blank: 1257L, recognised', () => {
     const blank = computeTax(2000, '', T25), spaces = computeTax(2000, '   ', T25);
     assert.deepEqual([spaces.code, spaces.recognised], ['1257L', true]);
     assert.equal(spaces.tax, blank.tax);
@@ -946,7 +943,7 @@ describe('computeTax', () => {
     approx(tax, 3020.00, '0T additional-rate boundary');
   });
 
-  // THE WHOLE-POUND FLOOR ON TAXABLE PAY IS NOT LOST TO FLOATING POINT (pay audit B1, 16 Dec 2026). On a
+  // THE WHOLE-POUND FLOOR ON TAXABLE PAY IS NOT LOST TO FLOATING POINT. On a
   // code whose allowance is whole pounds (0T, S0T), gross £2,048.14 less pension £48.14 is stored as
   // 1999.9999999999998: a bare floor made it £1,999 taxable and £399.80 tax, where HMRC takes £400.00.
   // The three pairs are every whole-£100 case from £1,000 to £2,800, with a pension under £200, that
@@ -976,7 +973,7 @@ describe('computeTax', () => {
     assert.equal(computeTax(11000, '1257L', T25).tax, 3453.54);
   });
 
-  // THE SCOTTISH ADVANCED BAND ENDS AT £125,140 OF TAXABLE PAY (17 Nov 2026). HMRC's employer tables:
+  // THE SCOTTISH ADVANCED BAND ENDS AT £125,140 OF TAXABLE PAY. HMRC's employer tables:
   // 45% on £62,431–£125,140 of taxable pay, 48% above. The table held its top in INCOME space
   // (£125,140 − £12,570 = £112,570), which started the 48% rate a whole allowance early on an S0T code.
   test('S0T: the Scottish 48% rate starts at TAXABLE £125,140, not one allowance early', () => {
@@ -997,7 +994,7 @@ describe('computeTax', () => {
     assert.equal(computeTax(10000, 'S0T', T26).tax, 3848.79);
   });
 
-  // S0T HAS NO TAX-FREE PAY ON THE CUMULATIVE PATH TOO (pay audit G3, 16 Dec 2026). "S0T" also reads as
+  // S0T HAS NO TAX-FREE PAY ON THE CUMULATIVE PATH TOO. "S0T" also reads as
   // a numeric code (S, 0, T), so without its own line in resolvePA the cumulative path grants it the
   // (code × 10) + 9 rule's £9 a year. The expected figure is built from the bands alone, never through
   // computeTax, so a wrong allowance cannot move both sides.
@@ -1035,24 +1032,19 @@ describe('computeTax', () => {
     assert.ok(tax > stdTax, `K500 (${tax}) should tax more than 1257L (${stdTax})`);
   });
 
-  test('N code (marriage allowance transferred out) → less allowance, more tax than 1257L', () => {
-    // 1131N gives a £11,310 allowance vs 1257L's £12,570 — the digits×10 rule, not the default PA.
-    const sacGross = 1500; // above both per-period allowances
-    const { tax: nTax }   = computeTax(sacGross, '1131N', T25);
-    const { tax: stdTax } = computeTax(sacGross, '1257L', T25);
-    const expectedN = Math.floor(sacGross - 11310 / P_YR) * 0.20;
-    approx(nTax, expectedN, '1131N tax');
-    assert.ok(nTax > stdTax, `1131N (${nTax}) should tax more than 1257L (${stdTax})`);
-  });
-
-  test('M code (marriage allowance received) → more allowance, less tax than 1257L', () => {
-    const sacGross = 1500;
-    const { tax: mTax }   = computeTax(sacGross, '1383M', T25);
-    const { tax: stdTax } = computeTax(sacGross, '1257L', T25);
-    const expectedM = Math.floor(sacGross - 13830 / P_YR) * 0.20;
-    approx(mTax, expectedM, '1383M tax');
-    assert.ok(mTax < stdTax, `1383M (${mTax}) should tax less than 1257L (${stdTax})`);
-  });
+  // 1131N gives a £11,310 allowance vs 1257L's £12,570 — the digits×10 rule, not the default PA; 1383M £13,830.
+  // [title, code, its allowance, +1 if it taxes more than 1257L, −1 if less]; £1,500 is above every allowance.
+  for (const [title, code, allowance, more] of /** @type {[string, string, number, number][]} */ ([
+    ['N code (marriage allowance transferred out) → less allowance, more tax than 1257L', '1131N', 11310, 1],
+    ['M code (marriage allowance received) → more allowance, less tax than 1257L', '1383M', 13830, -1],
+  ])) {
+    test(title, () => {
+      const { tax }         = computeTax(1500, code, T25);
+      const { tax: stdTax } = computeTax(1500, '1257L', T25);
+      approx(tax, Math.floor(1500 - allowance / P_YR) * 0.20, `${code} tax`);
+      assert.ok(more > 0 ? tax > stdTax : tax < stdTax, `${code} (${tax}) against 1257L (${stdTax})`);
+    });
+  }
 
   test('0T high earner: basic-rate band is the fixed £37,700 (not 50,270 − 0)', () => {
     // Cumulative to period 13 with cumGross £45,000 and no allowance (0T). The 20% band is the fixed
@@ -1080,19 +1072,13 @@ describe('computeTax', () => {
     assert.notEqual(w1Tax, cumTax);
   });
 
-  test('M1 suffix → same non-cumulative behaviour as W1', () => {
-    const opts = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };   // fits 1257L, as above
-    assert.equal(computeTax(1200, '1257L', T25, opts).usingCumulative, true, 'premise: the pair fits 1257L');
-    const { usingCumulative } = computeTax(1200, '1257LM1', T25, opts);
-    assert.equal(usingCumulative, false, 'M1 code should not use cumulative path');
-  });
-
-  test('X suffix → non-cumulative', () => {
-    const opts = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };   // fits 1257L, as above
-    assert.equal(computeTax(1200, '1257L', T25, opts).usingCumulative, true, 'premise: the pair fits 1257L');
-    const { usingCumulative } = computeTax(1200, '1257LX', T25, opts);
-    assert.equal(usingCumulative, false, 'X suffix should not use cumulative path');
-  });
+  for (const [title, code] of [['M1 suffix → same non-cumulative behaviour as W1', '1257LM1'], ['X suffix → non-cumulative', '1257LX']]) {
+    test(title, () => {
+      const opts = { ytdPay: 5000, ytdTax: dueBy('1257L', T25, 5000, 4), periodN: 5 };   // fits 1257L, as above
+      assert.equal(computeTax(1200, '1257L', T25, opts).usingCumulative, true, 'premise: the pair fits 1257L');
+      assert.equal(computeTax(1200, code, T25, opts).usingCumulative, false, `${code} should not use cumulative path`);
+    });
+  }
 
   test('S prefix → routes to Scottish tax bands (higher than rUK for same gross)', () => {
     const sacGross = 2500; // in intermediate Scottish band (21%)
@@ -1180,7 +1166,7 @@ describe('computeTax', () => {
     assert.ok(tax >= 0, 'tax should never be negative');
   });
 
-  // THE £0 IS NOT THE WHOLE ANSWER (72-hour review). Real cumulative PAYE REFUNDS an over-collected
+  // THE £0 IS NOT THE WHOLE ANSWER. Real cumulative PAYE REFUNDS an over-collected
   // year. The estimate never nets a refund into take-home (one wrong Year to Date figure would then
   // inflate pay with money nobody is owed), but it must SAY one may be due rather than show a silently
   // wrong £0. With figures that FIT the code, the year is over-collected only where this payslip pays
@@ -1196,7 +1182,7 @@ describe('computeTax', () => {
     assert.ok(r.refund > 0);
   });
 
-  // FIGURES THAT DO NOT FIT THE CODE ARE NOT USED (owner, 15 Nov 2026). The same over-collection out of
+  // FIGURES THAT DO NOT FIT THE CODE ARE NOT USED (owner decision). The same over-collection out of
   // figures the code could never have produced — three periods at 20% on everything (an emergency BR
   // code) entered against 1257L — used to read as a refund of £580.60 and no tax at all. Worked out
   // the normal way, 1257L takes £1,219.40 by period 3, not £1,800: the pair did not come from 1257L.
@@ -1216,7 +1202,7 @@ describe('computeTax', () => {
       'a week-1/month-1 code is non-cumulative and never refunds the year');
   });
 
-  // ── NEVER MORE THAN THE PAY LEAVES (whole-app review, Nov 2026) ──────────────────────────────
+  // ── NEVER MORE THAN THE PAY LEAVES ──────────────────────────────
   // Bounded by the pay alone, a Tax Paid typed as 348 for 3,480 took all of the pay and NI came off on
   // top: a take-home of −£173.99 (−£252.99 with Plan 2). The bound is now what NI and loans leave, and
   // `payLimited` says so, so the summary can say the figures look wrong.
@@ -1240,7 +1226,7 @@ describe('computeTax', () => {
     }
   });
 
-  // ── TAX ROUNDED DOWN TO THE PENNY (whole-app review, Nov 2026) ─────────────────────────────────
+  // ── TAX ROUNDED DOWN TO THE PENNY ─────────────────────────────────
   // HMRC's PAYE tax-table routines: "to 4 decimal places … then finally round down the result if
   // necessary to the nearest multiple of 1p below" — the overriding limit too.
   test('income tax is whole pennies, rounded down — on every path', () => {
@@ -1370,7 +1356,7 @@ describe('computeTax', () => {
     });
   });
 
-  // ── THE SAME GATE ON INVENTED FIGURES, so it runs on EVERY checkout (test audit, 7 Nov 2026) ──
+  // ── THE SAME GATE ON INVENTED FIGURES, so it runs on EVERY checkout ──
   //
   // The block above is built from the real payslips, which only the owner's checkout holds — so on
   // CI and everywhere else it SKIPS, and weakening the `&&` to `||` left every lane green. What it
@@ -1380,7 +1366,7 @@ describe('computeTax', () => {
     const PAY = 2600;                                        // one period's Taxable Pay
     const N = 12;                                            // late in the year, where it costs most
     const perPeriod = computeTax(PAY, '1257L', T25).tax;
-    // Tax Paid as a normal 1257L year takes it, so the complete pair FITS the code (owner, 15 Nov 2026).
+    // Tax Paid as a normal 1257L year takes it, so the complete pair FITS the code (owner decision).
     const YTD = { ytdPay: PAY * (N - 1), ytdTax: dueBy('1257L', T25, PAY * (N - 1), N - 1) };
 
     test('both figures present → cumulative (the positive control)', () => {
@@ -1399,11 +1385,11 @@ describe('computeTax', () => {
       // pay then bounds — a plausible-looking four-figure deduction.
       assert.ok(r.tax < PAY * 0.5, `tax ${r.tax.toFixed(2)} is the whole year's, charged in one period`);
       // Half a pair is not a misfit either: the fit check must never run on it, or the line under
-      // Income Tax would quote "not £0.00" for a Tax Paid the member never typed (pay audit G1).
+      // Income Tax would quote "not £0.00" for a Tax Paid the member never typed.
       assert.equal(r.ytdMisfit, null, 'half a pair reported as figures that do not fit the code');
     });
 
-    // THE K CODE IS WHERE THE GATE ALONE STANDS (pay audit G1, 16 Dec 2026). On 1257L the fit check
+    // THE K CODE IS WHERE THE GATE ALONE STANDS. On 1257L the fit check
     // masks a weakened gate: a blank Tax Paid read as £0 is "under the code", so the payslip falls back
     // to being taxed on its own. K codes are exempt from the under-the-code check (the 50% limit leaves
     // their Tax Paid short by design), so on K100 nothing but the `&&` stops the whole year's tax being
@@ -1460,7 +1446,7 @@ describe('computeTax', () => {
   });
 });
 
-// ── YEAR TO DATE FIGURES MUST FIT THEIR CODE (owner, 15 Nov 2026) ────────────────────────────────
+// ── YEAR TO DATE FIGURES MUST FIT THEIR CODE (owner decision) ────────────────────────────────
 // A payroll that taxes each payslip ON ITS OWN — a week 1 / month 1 basis — under a code its payslip
 // prints plainly takes more over an uneven year than the same code worked out over the year: every
 // overtime-heavy payslip pays 40% on its top slice. Fed to the cumulative method, those figures read
@@ -1503,7 +1489,7 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
     assert.deepEqual(at(normalWay + 2.01).ytdMisfit, { expected: normalWay, paid: normalWay + 2.01 });
   });
 
-  // UNDER THE CODE TOO (owner, 21 Nov 2026). It was read as a code lowered mid-year and collected in
+  // UNDER THE CODE TOO (owner decision). It was read as a code lowered mid-year and collected in
   // one payslip; in practice it was a Settings code with less tax-free pay than the payslip's, or
   // figures filed one payslip early, and the whole year's "shortfall" landed on the next payslip.
   test('UNDER the code is not used either: the payslip is taxed on its own, and the two figures are reported', () => {
@@ -1532,7 +1518,7 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
     assert.deepEqual([r.usingCumulative, r.ytdMisfit], [true, null]);
   });
 
-  // THE SECOND PAYSLIP IS CHECKED TOO (17 Nov 2026). Only the year's FIRST payslip has nothing before
+  // THE SECOND PAYSLIP IS CHECKED TOO. Only the year's FIRST payslip has nothing before
   // it to compare; from the second on, the figures are one payslip's, and they must fit as much as a
   // year's do. Every case above sits at period 9, so `N > 1` could become `N > 2` with this file green.
   test('the year\'s second payslip is held to the first one\'s figures', () => {
@@ -1566,7 +1552,7 @@ describe('Year to Date figures must fit the tax code before the cumulative metho
   });
 });
 
-// ── ONE READER OF A TAX CODE (15 Nov 2026) ───────────────────────────────────────────────────────
+// ── ONE READER OF A TAX CODE ───────────────────────────────────────────────────────
 // computeTax and the Year to Date rules (paycalc-periods.js) each kept a regex for a week 1 / month 1
 // code, and both knew only W1, M1 and X. Payslips also print Wk1, Mth1 and "Week 1/Month 1", which
 // read as UNRECOGNISED codes: priced on the standard allowance with the figures still applied.
@@ -1626,15 +1612,16 @@ describe('computeGross', () => {
     approx(gross, 132 * 20.74 + 8 * 20.74 * 1.25 + 276.16, 'gross with Saturday');
   });
 
-  test('Sunday hours at 1.5×', () => {
-    const { gSunday } = computeGross({ ...BASE, sHrs: 6 });
-    approx(gSunday, 6 * 20.74 * 1.50, 'Sunday pay');
-  });
-
-  test('Boxing Day hours at 3×', () => {
-    const { gBoxing } = computeGross({ ...BASE, bHrs: 7.5 });
-    approx(gBoxing, 7.5 * 20.74 * 3.00, 'Boxing Day pay');
-  });
+  // [title, the hours given, the line it prices, expected £]
+  for (const [title, hours, line, want] of /** @type {[string, object, string, number][]} */ ([
+    ['Sunday hours at 1.5×', { sHrs: 6 }, 'gSunday', 6 * 20.74 * 1.50],
+    ['Boxing Day hours at 3×', { bHrs: 7.5 }, 'gBoxing', 7.5 * 20.74 * 3.00],
+    ['overtime at 1.25×', { oHrs: 4 }, 'gOvertime', 4 * 20.74 * 1.25],
+    ['RDW at 1.25×', { rHrs: 8 }, 'gRdw', 8 * 20.74 * 1.25],
+    ['peer training: 2 hours at 1× per day', { peerDays: 3 }, 'gPeer', 3 * 2 * 20.74],
+  ])) {
+    test(title, () => { approx(/** @type {any} */ (computeGross({ ...BASE, ...hours }))[line], want, title); });
+  }
 
   test('Bank holiday hours at 1.25× (capped to normHrs)', () => {
     const { gBankHol, bhCapped } = computeGross({ ...BASE, bhHrs: 8 });
@@ -1644,7 +1631,7 @@ describe('computeGross', () => {
 
   test('Bank Holiday Overtime at 1.25× — on top of the day, never inside the contracted hours', () => {
     // Every other case here has bhOtHrs: 0, so the £ for "Bank Holiday Overtime 1.25" could be priced
-    // at basic rate with this file green (test audit, 7 Nov 2026) — 25% short on every over-run of a
+    // at basic rate with this file green — 25% short on every over-run of a
     // worked bank holiday and every RDW on one.
     const plain = computeGross(BASE);
     const r = computeGross({ ...BASE, bhOtHrs: 4 });
@@ -1664,21 +1651,6 @@ describe('computeGross', () => {
     const { satCapped, normHrs } = computeGross({ ...BASE, satHrs: 200 });
     assert.equal(satCapped, 140); // capped
     assert.equal(normHrs, 0);
-  });
-
-  test('overtime at 1.25×', () => {
-    const { gOvertime } = computeGross({ ...BASE, oHrs: 4 });
-    approx(gOvertime, 4 * 20.74 * 1.25, 'overtime pay');
-  });
-
-  test('RDW at 1.25×', () => {
-    const { gRdw } = computeGross({ ...BASE, rHrs: 8 });
-    approx(gRdw, 8 * 20.74 * 1.25, 'RDW pay');
-  });
-
-  test('peer training: 2 hours at 1× per day', () => {
-    const { gPeer } = computeGross({ ...BASE, peerDays: 3 });
-    approx(gPeer, 3 * 2 * 20.74, 'peer pay');
   });
 
   test('otherAdj negative reduces gross', () => {
@@ -1707,7 +1679,7 @@ describe('computeGross', () => {
     approx(r.gross, expected, 'combined gross');
   });
 
-  // EVERY BUCKET AT ONCE, AGAINST A FIGURE WORKED BY HAND (17 Nov 2026). The case above has no bank
+  // EVERY BUCKET AT ONCE, AGAINST A FIGURE WORKED BY HAND. The case above has no bank
   // holiday or Boxing Day hours, and the cases that have them check the component on its own — so
   // `gBankHol` or `gBoxing` could be dropped from the SUM, or subtracted, with every test green: eight
   // bank-holiday hours about £215 short on a payslip. Here every term is non-zero and the total is a
@@ -1761,8 +1733,8 @@ describe('salary sacrifice', () => {
   });
 
   test('a £0 or negative base owes no tax, NI or student loan — so only the floor keeps take-home ≥ £0', () => {
-    // This computed `Math.max(0, 100 - 200)` itself and called that the clamp, which tested nothing
-    // (test audit, 7 Nov 2026). The two real floors are now run: calculate()'s in "calculate()'s own
+    // This computed `Math.max(0, 100 - 200)` itself and called that the clamp, which tested nothing.
+    // The two real floors are now run: calculate()'s in "calculate()'s own
     // lines" above, the year summary's in paycalc-year-summary.test.mjs. What this pins is why they
     // matter: below £0 every deduction is £0, so nothing else stops a negative base reaching take-home.
     for (const base of [0, -100]) {
@@ -1793,7 +1765,7 @@ describe('integration fixture (CEA Period 8 2025/26)', () => {
   const net = sacGross - tax - ni;
 
   test('the take-home it builds is the figure worked by hand from the published rates', () => {
-    // `net` was computed above and never asserted (test audit, 7 Nov 2026), so the one block named
+    // `net` was computed above and never asserted, so the one block named
     // "integration" checked the gross and a bound, and not the answer. Worked from the rules, not from
     // the functions: £3,221.24 − £154.77 pension = £3,066.47 taxable;
     //   tax: 1257L gives £12,570 ÷ 13 = £966.92 a period; £2,099.55 above it, floored to £2,099 × 20% = £419.80
@@ -1848,7 +1820,7 @@ describe('getPensionForPeriod', () => {
     test(title, () => { for (const d of paydays) assert.equal(getPensionForPeriod('cea', d), rate, d.toDateString()); });
   }
 
-  // ── The CURRENT step — every estimate a member sees today (test audit, 7 Nov 2026) ─────────
+  // ── The CURRENT step — every estimate a member sees today ─────────
   // The tests above stop at the May 2026 step, and GRADES.pension (asserted at the top of this file)
   // is only the fallback used before a payslip is resolved — so the £151.86 step from the award
   // payslip could move a month, or take the old amount, with the whole estate green. Each would put
@@ -1901,40 +1873,26 @@ describe('calcProRateFactor', () => {
   const p51start= new Date(p51cut); p51start.setDate(p51start.getDate() - 27);
   // p51start = Sun Apr 5 2026 noon, p51cut = Sat May 2 2026 noon, 28-day window
 
-  test('no startDate → 1.0 (full period)', () => {
-    assert.equal(calcProRateFactor(null, p51start, p51cut), 1);
-    assert.equal(calcProRateFactor(undefined, p51start, p51cut), 1);
-  });
-
-  test('startDate before period start → 1.0 (full period)', () => {
-    assert.equal(calcProRateFactor(new Date(2026, 2, 1), p51start, p51cut), 1); // Mar 1
-  });
-
-  test('startDate = same calendar day as period start → 1.0', () => {
+  // [title, startDate, factor]
+  for (const [title, startDate, want] of /** @type {[string, Date|null|undefined, number][]} */ ([
+    ['no startDate (null) → 1.0 (full period)', null, 1],
+    ['no startDate (undefined) → 1.0 (full period)', undefined, 1],
+    ['startDate before period start (1 Mar) → 1.0 (full period)', new Date(2026, 2, 1), 1],
     // Apr 5 midnight < Apr 5 noon (p51start), so sd <= periodStart → return 1
-    assert.equal(calcProRateFactor(new Date(2026, 3, 5), p51start, p51cut), 1);
-  });
+    ['startDate = same calendar day as period start → 1.0', new Date(2026, 3, 5), 1],
+    ['startDate after cutoff (5 May) → 0.0 (not yet employed)', new Date(2026, 4, 5), 0],
+  ])) {
+    test(title, () => { assert.equal(calcProRateFactor(startDate, p51start, p51cut), want); });
+  }
 
-  test('a 20 April joiner: startDate Apr 20 midnight → 14/28 = 0.5 (matches payslip)', () => {
+  test('a 20 April joiner: startDate Apr 20 midnight → 14/28 = 0.5 (matches payslip): 70 hours, £138.08 London', () => {
     // Apr 20 midnight → raw 12.5 → Math.round(12.5)=13 → daysEmployed=14 → 14/28=0.5
     // Verified: May 8 2026 payslip shows London Allowance £276.16 × 0.5 = £138.08 ✓
     const factor = calcProRateFactor(new Date(2026, 3, 20), p51start, p51cut);
     assert.equal(factor, 14 / 28);
     assert.equal(factor, 0.5);
-  });
-
-  test('startDate Apr 20 → contracted hours = Math.round(140 × 0.5) = 70', () => {
-    const factor = calcProRateFactor(new Date(2026, 3, 20), p51start, p51cut);
-    assert.equal(Math.round(140 * factor), 70);
-  });
-
-  test('startDate Apr 20 → London Allowance = £276.16 × 0.5 = £138.08', () => {
-    const factor = calcProRateFactor(new Date(2026, 3, 20), p51start, p51cut);
+    assert.equal(Math.round(140 * factor), 70, 'contracted hours = Math.round(140 × 0.5)');
     approx(276.16 * factor, 138.08, 'London Allowance pro-rated');
-  });
-
-  test('startDate after cutoff → 0.0 (not yet employed)', () => {
-    assert.equal(calcProRateFactor(new Date(2026, 4, 5), p51start, p51cut), 0); // May 5
   });
 
   test('startDate = cutoff day midnight → 2/28 by the formula (one calendar day, counted two)', () => {
@@ -1945,7 +1903,7 @@ describe('calcProRateFactor', () => {
     assert.equal(factor, 2 / 28);
   });
 
-  // THE CUT-OFF IS INSIDE THE PERIOD (17 Nov 2026). Only a start AFTER it is "not yet employed"; a
+  // THE CUT-OFF IS INSIDE THE PERIOD. Only a start AFTER it is "not yet employed"; a
   // start at the cut-off itself — the last moment the period covers — is employed for part of it.
   // Every other case here is a midnight start, which is never the same instant as a noon cut-off, so
   // `startDate > periodCutoff` could become `>=` with this file green. The formula's count at that
@@ -1971,7 +1929,7 @@ describe('calcProRateFactor', () => {
     assert.equal(totalDays, 28);
   });
 
-  // THE SPRING CLOCK CHANGE (72-hour review). The count divided real milliseconds by 24 hours, and
+  // THE SPRING CLOCK CHANGE. The count divided real milliseconds by 24 hours, and
   // a period that contains the last Sunday of March is one hour SHORT in UK local time — so a start
   // date before the change measured 12.458 days where the formula expects 12.5, rounded DOWN, and
   // the joiner lost a day of contracted hours, London Allowance and pension. Only a start date on
@@ -2018,7 +1976,7 @@ describe('calcProRateFactor', () => {
 // PAYSLIP_ACTUALS records the actual payslip tax of £809.71 for the same period.
 // These do not conflict: £809.71 is the cumulative payslip figure (the source of
 // truth), £809.60 is the non-cumulative floored estimate, and the 11p gap is the
-// expected cumulative-PAYE drift documented above. Confirmed by Gareth (Jun 2026).
+// expected cumulative-PAYE drift documented above. Confirmed by Gareth.
 
 describe('payslip integration (non-cumulative estimates against real payslips)', () => {
   // Derived from the real payslip fixture (test-fixtures/payslip-actuals.local.js) — the single
@@ -2046,7 +2004,7 @@ describe('payslip integration (non-cumulative estimates against real payslips)',
     });
   }
 
-  // YEAR TO DATE MODE AGAINST THE REAL PAYROLL (Oct 2026). The non-cumulative tests above allow £1
+  // YEAR TO DATE MODE AGAINST THE REAL PAYROLL. The non-cumulative tests above allow £1
   // because they compare a one-period estimate with a cumulative payroll; this one does not have that
   // excuse. Each payslip is estimated the way a member would — the Year to Date totals summed from the
   // payslips before it — so it is the cumulative path doing what the real payroll did. Before HMRC's

@@ -12,7 +12,7 @@
  * The ASSEMBLY had nothing: one 300-line DOM-bound function reading eleven inputs off the page,
  * filtering the period grid four ways and handing the result back to the coordinator, with no test
  * of any kind. That is the "rule tested, the wiring not" risk CLAUDE.md names, on the app's largest
- * single money figure, and a v23.63 mutation sweep found two probes inside it that survived.
+ * single money figure, and a mutation sweep found two probes inside it that survived.
  *
  * It is testable at all because `calcBackPay` needs only `document.getElementById`,
  * `document.querySelector` and localStorage — no layout, no events, no Firebase. A fake `document`
@@ -431,10 +431,9 @@ describe('which payslips the window contains', () => {
         // Without a fence a March payslip — belonging to last year's award — would accrue this year's
         // rise as well as its own. TWO things keep it out, and each is redundant with the other for
         // an earlier year: the tax-year fence in `awardWindow`, and `awardWindowFactor`, which is 0 for
-        // a period wholly before 1 April. Deleting either leaves this file's card cases green (test
-        // audit, 7 Nov 2026), and that is recorded rather than papered over; the fence is pinned on
-        // its own in "the award window" below. What this holds is the property they jointly deliver,
-        // which is what a member would feel.
+        // a period wholly before 1 April. Deleting either leaves this file's card cases green, and that is
+        // recorded rather than papered over; the fence is pinned on its own in "the award window" below.
+        // What this holds is the property they jointly deliver, which is what a member would feel.
         const march = PERIODS.filter(/** @param {any} p */ p => p.num < YEAR_PERIODS[0].num);
         assert.ok(march.length > 0, 'the grid holds no earlier periods — this case proves nothing');
         calcBackPay();
@@ -549,7 +548,7 @@ describe('manual mode returns what the member typed, and nothing else', () => {
         // the app computed, so a gate that stopped reading would put a stated £ on whatever payslip is open.
         // No payslip means none in the member's hand, so "Enter the amount from your payslip" is closed and
         // the card falls back to working it out: that gate (`_payslipExists`) is the ONLY one — the manual
-        // branch relies on it for its paid-in payslip, and lost its own unreachable copy (audit paycalc-1-6).
+        // branch relies on it for its paid-in payslip, and lost its own unreachable copy.
         openCard({ mode: 'manual', paidIn: null });
         els.backPayPeriod.options.length = 0;
         els.bpManualAmt.value = '1,234.56';
@@ -671,7 +670,7 @@ describe('a damaged saved card state is reset ALOUD, until the member re-checks 
     });
 });
 
-// …and on a card with no figures the reset is ALL it says (18 Nov 2026). That exit hid the notice
+// …and on a card with no figures the reset is ALL it says. That exit hid the notice
 // without clearing it, so the warning was appended to whatever an earlier render had left there. The
 // state is a year flagged as accepted with nothing on record, the one way a card has no figures.
 describe('a reset warning on a card with no figures follows nothing an earlier render left', () => {
@@ -976,7 +975,7 @@ describe('a member who started after the award\'s window is told so, not "your p
     });
 });
 
-// ── THE ROLE AT THE TIME (owner, 16 Nov 2026) ─────────────────────────────────────────────────────
+// ── THE ROLE AT THE TIME (owner decision) ─────────────────────────────────────────────────────
 // The page admits a member by the grade held on the days it shows, so a member can reach this card
 // whose award months were all under a role with no rates. The card once priced a manager's "back pay" at
 // the CEA award — a guess. `awardGrade` now refuses (and `awardRatesFor` answers null for an unknown grade).
@@ -1095,7 +1094,7 @@ describe('a saved card storage would not read is held, never prefilled and saved
     });
 });
 
-// ── THE LINE-BY-LINE CHECK (extras audit, 16 Dec 2026) ───────────────────────────────────────────
+// ── THE LINE-BY-LINE CHECK ───────────────────────────────────────────
 // Each case below is a guard the audit mutated with every paycalc suite staying green. Each names the
 // mutation it kills; a case that cannot see its own premise says so first.
 
@@ -1372,7 +1371,7 @@ describe('raiseByPercent', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE AWARD WINDOW — the first period is a FRACTION (v21.79, VAL-PAY-001 settled)
+// THE AWARD WINDOW — the first period is a FRACTION (VAL-PAY-001 settled)
 // ─────────────────────────────────────────────────────────────────────────────
 //
 // The defect these pin was found by comparing the card against a real payslip rather than by any
@@ -1448,7 +1447,7 @@ describe('_accrueBackPayPeriod', () => {
     test('contracted-only period (no hours entered): contracted + London in the lump, none accrues HPP', () => {
         const { backPay, varPay } = _accrueBackPayPeriod({ ...base, hours: {} });
         approx(backPay, 140 * RATE_DIFF + LONDON_DIFF, 'backPay'); // £104.28 — matches the rendered rows
-        approx(varPay, 0, 'varPay excludes contracted basic AND London (London does not accrue HPP, v17.23)');
+        approx(varPay, 0, 'varPay excludes contracted basic AND London (London does not accrue HPP)');
     });
 
     test('premium buckets scale by their multipliers (RDW 1.25 · Sun 1.5 · Boxing 3.0)', () => {
@@ -1516,20 +1515,12 @@ describe('paidInPeriodNum', () => {
         { num: 56, payday: new Date(2026, 8, 25) },
     ];
 
-    test('the lump lands on the FIRST payslip on/after the award date', () => {
-        assert.equal(paidInPeriodNum(periods, new Date(2026, 7, 28)), 55); // award 28 Aug → the 28 Aug payslip
-    });
-
-    test('a payday exactly ON the award date qualifies (>= boundary)', () => {
-        assert.equal(paidInPeriodNum(periods, new Date(2026, 6, 31)), 54);
-    });
-
-    test('an award-date MOVE moves the paid-in payslip (31 Jul → 28 Aug regression, v18.11/v18.12)', () => {
-        // The bug: the 3.6% award was deferred from the 31 Jul (P54) to the 28 Aug (P55) payslip, but a
+    test('the lump lands on the FIRST payslip on/after the award date, a payday exactly ON it qualifies, and an award-date MOVE moves it', () => {
+        // The regression: the 3.6% award was deferred from the 31 Jul (P54) to the 28 Aug (P55) payslip, but a
         // paid-in saved as P54 lingered and the "green box" stayed on 31 Jul. The derivation MUST track
         // the award date — P54 when the award is 31 Jul, P55 when it moves to 28 Aug.
-        assert.equal(paidInPeriodNum(periods, new Date(2026, 6, 31)), 54);
-        assert.equal(paidInPeriodNum(periods, new Date(2026, 7, 28)), 55);
+        assert.equal(paidInPeriodNum(periods, new Date(2026, 6, 31)), 54, 'award 31 Jul: a payday exactly ON it qualifies (>= boundary)');
+        assert.equal(paidInPeriodNum(periods, new Date(2026, 7, 28)), 55, 'award moved to 28 Aug → the 28 Aug payslip');
     });
 
     test('undecided award (no date) → null (the selector stays visible for a manual pick)', () => {
@@ -1543,7 +1534,7 @@ describe('paidInPeriodNum', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// paycalc-backpay.js — bpStoryHtml (the plain-English story strip, v18.39)
+// paycalc-backpay.js — bpStoryHtml (the plain-English story strip)
 // ─────────────────────────────────────────────────────────────────────────────
 describe('bpStoryHtml', () => {
     // The real current case: the 2026/27 award, decided (paid from the 28 Aug 2026 payslip),
