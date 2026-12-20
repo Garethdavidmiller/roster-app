@@ -706,7 +706,7 @@ label.field-eyebrow { display: block; }
     html.satin-early.satin-wait body:not([class*="satin"])::after, html.satin-early.satin-wait:not(.page-drawn) body::after { content: ''; position: fixed; z-index: 0; left: 19px; top: 90px; width: 48px; height: 48px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); animation: sp-wait-hide 0s 3s forwards; }
     body[class*="satin"] .login-field .fieldpick { height: auto; }
     body[class*="satin"] .login-field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
-    body[class*="satin"] .sp-door-lead { margin: 2px 0 6px; color: var(--text-mid); font-size: var(--type-body); line-height: 1.45; text-wrap: pretty; }
+    body[class*="satin"] .sp-door-lead { margin: 14px 0 20px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
     @media (forced-colors: active) {
         body.satinpage .notice-cta, body.satinpage .dialog-btn, body.satinpage .btn-action, body.satinpage #monthJumpConfirm, body.satinpage #monthJumpCancel, body.satinadmin .notice-cta, body.satinadmin .dialog-btn, body.satinadmin .btn-action, body.satinadmin #monthJumpConfirm, body.satinadmin #monthJumpCancel { border: 2px solid ButtonText; }
         body.satinpage .dialog-input, body.satinpage .month-jump-selects select, body.satinadmin .dialog-input, body.satinadmin .month-jump-selects select { border: 1px solid CanvasText; }
@@ -824,6 +824,10 @@ label.field-eyebrow { display: block; }
     body.satinmast .app-header-brand { gap: 5px; }
     body.satinmast .app-icon { margin: -5px 0; }
     body.satinmast .app-header-brand { margin-left: -5px; }
+    /* THE NAME STAYS BESIDE THE MENU AT EVERY WIDTH (device audit, 20 Dec 2026). shared-header.css centred it on the
+       header from 1024px, a rule from before Satin; the Satin Calendar keeps it beside ☰ on a tablet (v29.39), so an iPad
+       Pro or a landscape iPad showed it beside ☰ on the Calendar and in the middle on every other page. That rule is
+       gone; where the rail stands the masthead is not drawn at all. */
     body.satinmast .app-header h1 { white-space: normal; overflow: visible; text-overflow: clip; min-width: 0; }
     body.satinmast .sp-w1, body.satinmast .sp-w2 { display: inline-block; white-space: nowrap; }
     body.satinmast .sp-w2 { margin-left: 0; }
@@ -1016,6 +1020,18 @@ label.field-eyebrow { display: block; }
         body.satinnav.satinpage #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.satinnav.satinpage #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
         body.satinnav.satinpage #calendarDisplay .sf-kind, body.satinnav.satinpage #calendarDisplay .sf-word, body.satinnav.satinpage #calendarDisplay .day-number, body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner, body.satinnav.satinpage #calendarSnapshot .sf-kind, body.satinnav.satinpage #calendarSnapshot .sf-word, body.satinnav.satinpage #calendarSnapshot .day-number, body.satinnav.satinpage #calendarSnapshot .sf-glyph, body.satinnav.satinpage #calendarSnapshot .sf-corner { font-size: var(--type-body); }
         body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after, body.satinnav.satinpage #calendarSnapshot .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { font-size: var(--type-body) !important; }
+    }
+    /* A TALL PORTRAIT SCREEN GROWS THE DAYS, NOT THE MONTH (device audit, 20 Dec 2026). An iPad Pro held upright is
+       1024 × 1366: the computer's 16:10 days made a 132 × 84px tile and left half the screen empty navy under the key.
+       The month cannot grow wider there — the window is its width — so it grows down: square days, their words a step
+       up, the way 1600 × 1000 takes them. A six-week month still ends above the dock (six 132px rows + head + key
+       ≈ 1,050px). Landscape and every computer keep 16:10. */
+    @media (min-width: 1024px) and (orientation: portrait) and (min-height: 1200px) {
+        body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { aspect-ratio: 1 / 1; }
+        body.satinnav.satinpage #calendarDisplay .sf-start, body.satinnav.satinpage #calendarDisplay .sf-end, body.satinnav.satinpage #calendarSnapshot .sf-start, body.satinnav.satinpage #calendarSnapshot .sf-end { font-size: var(--type-large); }
+        body.satinnav.satinpage #calendarDisplay .sf-body:has(> .sf-word:only-child)::after, body.satinnav.satinpage #calendarSnapshot .sf-body:has(> .sf-word:only-child)::after { font-size: var(--type-large); }
+        body.satinnav.satinpage #calendarDisplay .sf-kind, body.satinnav.satinpage #calendarDisplay .sf-word, body.satinnav.satinpage #calendarDisplay .day-number, body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner, body.satinnav.satinpage #calendarSnapshot .sf-kind, body.satinnav.satinpage #calendarSnapshot .sf-word, body.satinnav.satinpage #calendarSnapshot .day-number, body.satinnav.satinpage #calendarSnapshot .sf-glyph, body.satinnav.satinpage #calendarSnapshot .sf-corner { font-size: var(--type-body); }
+        body.satinpage .cal-boot-grid .cal-boot-cell { aspect-ratio: 1 / 1; }   /* the skeleton draws the days it stands in for (index-loading.css) */
     }
     @media (min-width: 1024px) {
         body.satinnav.satinteam .team-table th.tv-name-col { max-width: none; }

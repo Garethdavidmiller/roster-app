@@ -163,15 +163,12 @@
         padding: 5px 12px;
     }
 }
-/* THE NAME STAYS PUT ON A HOP. Centred in the room the badge left, it sat
-   16–43px left of centre, by a different amount on every page. From 1024px every header shares one band,
-   so the name is centred on the header, as the Calendar's is; not below, where a narrower header put
-   large text (1.6×) into the badge. The zero margin undoes the focus-ring trick above, which offsets it. */
+/* From 1024px the badge (or Link Designer's .header-end) keeps to the right. The app's name used to be centred on the
+   header here, as the old Calendar's was; Satin keeps it beside ☰ at every width (shared-cards.css → THE NAME STAYS
+   BESIDE THE MENU), so that rule went with the device audit (20 Dec 2026). */
 @media (min-width: 1024px) {
     .app-header { position: relative; min-height: 72px; }
     .app-header > :last-child { margin-left: auto; }   /* the badge, or Link Designer's .header-end */
-    .app-header-brand { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-                        width: max-content; margin-block: 0; overflow: visible; }
 }
 
 /* ---- Utility ---- */
