@@ -491,6 +491,21 @@ test('every grey chip wears its tier\'s fill and ink, and the same hairline edge
 // `var(--primary-blue)`) — those already move with the palette, which is what a token is for. Comments
 // are stripped first, so a recipe quoted in a comment is not a recipe.
 //
+// A COLOUR FROM A CUSTOM PROPERTY (hygiene audit D4, 20 Dec 2026). `0 2px 6px var(--shadow-colour,
+// transparent)` typed into admin.css passed the ratchet. Not because of the `transparent` fallback: the
+// preset exemption was a PREFIX match, `var(--shadow`, so any property whose name began `--shadow` was
+// taken for a preset. So the exemption now names the presets exactly, read from shared.css. And the
+// shape itself is decided by WHOSE property it is, never by its fallback (a fallback paints only when the
+// property is undeclared, which css-var-parity refuses):
+//   - a palette token shared.css declares (`var(--gold-glow)`, `var(--gold-glow, transparent)`) moves
+//     with the palette — not counted, as before;
+//   - a property the page declares for itself (`--lift: color-mix(in srgb, black 20%, transparent)` and
+//     then `0 2px 8px var(--lift)`) is a hand-rolled recipe under another name — counted
+//     (`isLocalColourDrop`), when it is the colour of a blurred outer layer.
+// `isMixedDrop` now asks for the `color-mix(…, transparent)` it was written for, so a `var(--x,
+// transparent)` is judged by the rule above and not by an accident of its last word; and a trailing
+// `!important` no longer hides a mixed drop. Measured that day: none of the three changed the figure (16).
+//
 // SCOPE. The stylesheets that load shared.css, where the tokens are in scope. The guide stylesheets carry
 // more hand-rolled shadows and have no `--shadow-*` to route to; that is a separate decision (they do not
 // import shared.css at all), and counting them here would make the app figure answer a question about the
@@ -519,16 +534,34 @@ function shadowLayers(value) {
  *  18 Dec 2026). An inset edge and a spread-only ring cast nothing, so they stay out.
  *  @param {string} layer */
 function isMixedDrop(layer) {
-    if (/^inset\b/.test(layer) || !/,\s*transparent\s*\)\s*$/.test(layer)) return false;
+    if (/^inset\b/.test(layer) || !/color-mix\(.*,\s*transparent\s*\)\s*$/.test(layer)) return false;
     const lengths = layer.replace(/color-mix\(.*$/, '').trim().split(/\s+/).map(parseFloat);
     return lengths.length >= 3 && lengths[2] > 0;
 }
 
-/** @param {string} value the declaration's value, trimmed */
-function isHandRolled(value) {
+/** Every custom property shared.css (all its files) declares, comments stripped: the palette and the presets. */
+const SHARED_PROPS = new Set(STYLESHEET_PARTS['shared.css']
+    .flatMap(f => [...stripComments(read(f)).matchAll(/(?<![\w-])(--[\w-]+)\s*:/g)].map(m => m[1])));
+/** The depth presets and the focus rings, by their exact names — never a prefix (D4, the header). */
+const SHADOW_PRESETS = new Set([...SHARED_PROPS].filter(p => /^--(?:shadow|focus)-/.test(p)));
+
+/** A blurred outer layer whose COLOUR is a custom property shared.css does not declare: the page's own
+ *  recipe under another name (`0 2px 8px var(--lift)`, `0 2px 6px var(--shadow-colour, transparent)`).
+ *  @param {string} layer */
+function isLocalColourDrop(layer) {
+    if (/^inset\b/.test(layer)) return false;
+    const colour = /^var\(\s*(--[\w-]+)[^()]*\)|var\(\s*(--[\w-]+)[^()]*\)$/.exec(layer);
+    if (!colour || SHARED_PROPS.has(colour[1] ?? colour[2])) return false;
+    const lengths = layer.replace(/var\([^()]*\)/g, ' ').trim().split(/\s+/).map(parseFloat);
+    return lengths.length >= 3 && lengths[2] > 0;
+}
+
+/** @param {string} declared the declaration's value, trimmed */
+function isHandRolled(declared) {
+    const value = declared.replace(/\s*!important\s*$/i, '');
     if (value === 'none' || value.startsWith('none ')) return false;
-    if (value.includes('var(--shadow') || value.includes('var(--focus')) return false;
-    return /\brgba?\(/.test(value) || shadowLayers(value).some(isMixedDrop);
+    if ([...value.matchAll(/var\(\s*(--[\w-]+)/g)].some(m => SHADOW_PRESETS.has(m[1]))) return false;
+    return /\brgba?\(/.test(value) || shadowLayers(value).some(l => isMixedDrop(l) || isLocalColourDrop(l));
 }
 
 /** Every hand-rolled shadow in the app stylesheets, as `file: value`. */
@@ -576,6 +609,23 @@ test('no NEW hand-rolled shadow — new depth uses the --shadow-* tokens', () =>
         `a hand-rolled box-shadow has been added (${shadows.length} against a ceiling of ${SHADOW_CEILING}). New ` +
         'shadows use var(--shadow-1|2|3|up|stuck|stuck-up) — see css-tokens.md. If another preset is genuinely ' +
         'needed, add it to shared.css rather than a one-off recipe:\n  ' + shadows.join('\n  '));
+});
+
+test('the shadow ratchet can see: a hand-rolled recipe by any spelling counts, the presets and palette do not', () => {
+    // Guard the guard, for the hygiene audit's D4 (20 Dec 2026) and the shapes beside it.
+    for (const v of ['0 2px 8px rgba(0, 30, 60, 0.2)', '0 2px 8px color-mix(in srgb, black 20%, transparent)',
+        '0 2px 8px color-mix(in srgb, black 20%, transparent) !important', '0 2px 6px var(--shadow-colour, transparent)',
+        '0 2px 8px var(--lift)', 'var(--lift) 0 2px 8px', '0 0 0 1px var(--border-light), 0 4px 12px var(--lift, transparent)']) {
+        assert.equal(isHandRolled(v), true, `the ratchet misses ${JSON.stringify(v)}`);
+    }
+    for (const v of ['none', 'var(--shadow-2)', 'var(--shadow-1), inset 0 0 0 1px var(--border-light)', 'var(--focus-ring)',
+        '0 6px 18px var(--gold-glow)', '0 6px 18px var(--gold-glow, transparent)', 'inset 0 0 0 1px var(--lift)',
+        '0 0 0 2px var(--lift)', 'inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white)',
+        '0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha))']) {
+        assert.equal(isHandRolled(v), false, `the ratchet wrongly counts ${JSON.stringify(v)}`);
+    }
+    assert.ok(SHADOW_PRESETS.has('--shadow-stuck-up') && SHADOW_PRESETS.has('--focus-ring') && !SHADOW_PRESETS.has('--gold-glow'),
+        'premise: the presets are read from shared.css');
 });
 
 test('the shadow ceiling is not quietly generous', () => {
