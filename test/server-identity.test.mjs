@@ -235,8 +235,8 @@ describe('every config with a dev server runs the check', () => {
 
     test('the configs were read', () => {
         assert.deepEqual(users.map(c => c.f),
-            ['e2e/playwright.signed-in.mjs', 'playwright.config.mjs', 'playwright.offline.mjs', 'playwright.visual-webkit.mjs', 'playwright.visual.mjs'],
-            'smoke, offline, visual, visual-webkit and signed-in call devServer() — a new one belongs in this list');
+            ['e2e/playwright.notice-photos.mjs', 'e2e/playwright.signed-in.mjs', 'playwright.config.mjs', 'playwright.offline.mjs', 'playwright.visual-webkit.mjs', 'playwright.visual.mjs'],
+            'smoke, offline, visual, visual-webkit, signed-in and notice-photos call devServer() — a new one belongs in this list');
     });
 
     test('each passes on devServer()\'s globalSetup beside its webServer', () => {

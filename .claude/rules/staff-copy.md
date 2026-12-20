@@ -20,6 +20,12 @@ It binds every surface a colleague reads, so it loads with the files that carry 
 CLAUDE.md keeps a summary ("Plain English that TEACHES") and the canonical terms on one line; this file
 is the ONE home of the wording conventions and their reasons (the last section).
 
+**A NOTICE IS LOOKED AT BEFORE IT SHIPS (owner, 20 Dec 2026).** A change to a notice card's words or layout runs
+`npm run notice:photos` and does not merge until its picture (`e2e/notice-photos/`) is looked at and sent to the owner.
+Tests check what a notice says, not how it reads: one passed them all and went live messy. Look for bold only on what
+the reader must do or find, a title that does not repeat the body, a menu route kept whole (`.nav-path`), nothing left
+alone on a line, and "fits on the screen".
+
 **Plain English that TEACHES — write for the colleague who has never heard the term** (owner, 3 Sep 2026).
 Many colleagues do not know what HPP is, how back pay works, or how to use a FIP card or coupon. The
 app's job is to let them use and discover these things without asking anyone — and without being

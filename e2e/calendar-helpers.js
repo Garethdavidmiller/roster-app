@@ -27,7 +27,9 @@ export async function openGuideSearch(page) {
  * @param {import('@playwright/test').Page} page
  */
 export async function openAbout(page) {
-    const logo = page.locator('.title-icon').first();
+    const logo = page.locator('.title-icon').first(), brand = page.locator('#navPanelBrand');
+    // One of the two, waited for: `isVisible()` alone is a snapshot, and a header not yet drawn read as "no logo".
+    await expect(logo.or(brand).first()).toBeVisible();
     if (await logo.isVisible()) await logo.click();
-    else await page.locator('#navPanelBrand').click();
+    else await brand.click();
 }

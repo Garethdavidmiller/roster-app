@@ -268,6 +268,8 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 
 ## After adding the notice
 
+**Before merging: `npm run notice:photos`, and send the owner its picture.**
+
 Add a row to the "Current notices" table below:
 
 | ID | Page | Title | Badge | Posted | Expiry | Status | Dismiss mechanism |

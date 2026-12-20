@@ -562,11 +562,7 @@ test('another account\'s leftover write: a checked save and delete go straight t
     await context.setOffline(false);
     await page.locator('#navMenuBtn').click();
     await page.locator('#navSignOutBtn').click();
-    // The "still saving" question is CERTAIN here — the save is held — so wait for it: `clickDialogConfirm` counts
-    // once and treats no dialog as none wanted, and on a slow WebKit run the question opened just after that
-    // count and was never answered (20 Dec 2026: the trace has no confirm click, and the page never left Admin).
-    await expect(page.locator('.dialog-overlay.open .dialog-btn-confirm')).toBeAttached({ timeout: 10_000 });
-    await clickDialogConfirm(page);
+    await clickDialogConfirm(page);   // the "still saving" question, certain here: waited for (helpers.js, 20 Dec 2026)
     await expect(page.locator('#loginOverlay')).toBeVisible();
     await page.unroute(writeStream);
 

@@ -1067,6 +1067,8 @@ roster-app/
 │   ├── signed-in-env.mjs ← where that lane's emulators live, in one place
 │   ├── signed-in-setup.mjs ← that lane's accounts, made through the real `setupRosterAuth`
 │   ├── playwright.signed-in.mjs ← that lane's config, kept in e2e/ so it is not served (its header)
+│   ├── notice-photos.spec.js ← **every notice card photographed** at phone size (`npm run notice:photos`, not a test lane): the cards are found in the pages, written to e2e/notice-photos/ with a contact sheet
+│   ├── playwright.notice-photos.mjs ← that run's config, kept in e2e/ so it is not served (its header)
 │   ├── visual-baselines/   ← committed baseline PNGs for visual.spec.js
 │   ├── dev-server.mjs ← which static server a Playwright run talks to, and when reusing one is safe. Its header
 │   ├── server-identity.mjs ← that `globalSetup`: a reused server must prove it is this checkout's, or the run stops

@@ -533,18 +533,24 @@ export async function clickInView(locator) {
  * still across two frames, which is the same "stop moving before you measure" rule the nav-pill
  * test needed for a different reason.
  *
- * Returns false when no dialog is open, so a caller that only sometimes gets one can say so.
+ * A DIALOG IS EXPECTED, AND WAITED FOR (20 Dec 2026). It used to count once and return false when none was there
+ * YET — a snapshot taken the instant after the press that asks the question. On a slow WebKit runner the
+ * "still saving — sign out now?" question opened just after that count, nobody answered it, and the test failed
+ * twenty seconds later on something else entirely (signed-in.spec.js, the leftover-write journey: the trace has no
+ * confirm click). So the default now waits for the question and FAILS, naming the button, when none comes.
+ * `{ optional: true }` is for the rare caller whose question genuinely may not be asked: it keeps the snapshot,
+ * and returns false when no dialog is open.
  *
  * @param {import('@playwright/test').Page} page
  * @param {string} [selector]  the button to press — defaults to the confirm/primary action
- * @returns {Promise<boolean>} whether a dialog was found and clicked
+ * @param {{ optional?: boolean, timeout?: number }} [opts]  `timeout`: how long a required dialog may take to arrive
+ * @returns {Promise<boolean>} whether a dialog was found and clicked (always true unless `optional`)
  */
-export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm') {
-    // A COUNT IS A SNAPSHOT, and at some call sites the dialog is genuinely optional — the links
-    // order-switch test only gets one when there is something to confirm. Under load the count and
-    // the click straddle that: count sees a dialog mid-open, it never finishes arriving, and a
-    // committed click then burns the whole test timeout waiting for an element that is not coming.
-    if (!await page.locator(selector).count()) return false;
+export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm', { optional = false, timeout = 10_000 } = {}) {
+    // OPTIONAL: A COUNT IS A SNAPSHOT, and only a caller that may get no dialog accepts one. Under load the count and
+    // the click straddle that: count sees a dialog mid-open, it never finishes arriving, and a committed click then
+    // burns the whole test timeout waiting for an element that is not coming.
+    if (optional && !await page.locator(selector).count()) return false;
     // THE BUTTON IN THE OPEN DIALOG, NOT THE FIRST IN THE PAGE (17 Nov 2026). A confirm or prompt
     // dialog's node stays in the page for half a second after it closes (overlay.js, `_openDialog`),
     // hidden, and AHEAD of a newer dialog in document order. When the steps between two dialogs ran
@@ -554,7 +560,11 @@ export async function clickDialogConfirm(page, selector = '.dialog-btn-confirm')
     // after `.visible`, so waiting for a match inside an `.open` overlay waits for the fade to begin
     // on the right dialog. The geometry check below is what says the fade has finished.
     const inOpen = page.locator(selector).and(page.locator('.lb-overlay.open *, .dialog-overlay.open *')).first();
-    await inOpen.waitFor({ state: 'attached', timeout: 5000 }).catch(() => {});
+    const arrived = await inOpen.waitFor({ state: 'attached', timeout: optional ? 5000 : timeout }).then(() => true, () => false);
+    if (!arrived && !optional) {
+        throw new Error(`clickDialogConfirm: no open dialog with "${selector}" within ${timeout}ms — the question was never asked. `
+            + 'If this step genuinely may not ask one, pass { optional: true }.');
+    }
     const btn = (await inOpen.count()) ? inOpen : page.locator(selector).first();
     // The last dialog's resting box is no evidence about this one: without the reset, a dialog that opened where the
     // previous one rested would "match" on its first frame, before it had begun to move.

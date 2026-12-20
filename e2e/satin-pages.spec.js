@@ -1800,8 +1800,9 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     // From your calendar: a kind whose hours match the calendar is a green tile, one that differs an orange one, as
     // today's are (owner, 9 Dec 2026: "Recorded changes change colour in the old version").
     const fillBtn = page.locator('#fillFromRosterBtn');
-    if (await fillBtn.isVisible()) await fillBtn.click();
     const row = page.locator('.roster-row--matched').first();
+    await expect(fillBtn.or(row).first(), 'the calendar offered, or already shown').toBeVisible();   // never a snapshot
+    if (await fillBtn.isVisible()) await fillBtn.click();
     await expect(row).toBeVisible();
     const [mr, mg, mb] = ((await fill(row)).match(/\d+/g) ?? []).map(Number);
     expect(mg > mr && mg > mb, `hours that match the calendar: a green tile (${mr},${mg},${mb})`).toBe(true);
