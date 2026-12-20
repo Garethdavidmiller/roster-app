@@ -513,7 +513,7 @@ test('admin: a save error is never under the Unsaved bar — scrolled to, or at 
 // alike, so this runs on both projects. The Sunday refusal below is the one a press still finds.
 test('admin: Apply is greyed out until a day is ticked AND a type is chosen, and the line under it says which is missing', async ({ page }, info) => {
     await deskAdmin(page, isTouchProject(info) ? { width: 393, height: 851 } : { width: 1366, height: 768 });
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     const apply = page.locator('#bulkApplyBtn');
     const why = page.locator('#bulkApplyHint');
     const al = page.locator('#bulkTypePills .pill-annual_leave');
@@ -597,7 +597,7 @@ test('admin: a Sunday a type cannot go on greys Apply out too — the reason und
     // Sunday ticked among working days is still skipped by the apply, and the receipt says so.
     test.skip(isTouchProject(info), 'a desk-sized window');
     await deskAdmin(page, { width: 1366, height: 768 });
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     const apply = page.locator('#bulkApplyBtn');
     const hint = page.locator('#bulkApplyHint');
     const sunday = page.locator('.day-row[data-date="2026-07-12"]');
@@ -638,7 +638,7 @@ test('admin: every focus ring stands out from what is behind it — navy on the 
     await expect(page.locator('#stagedBar')).toBeVisible();
     // …and a bulk type, because Apply is greyed out — out of the Tab order — until it can act (owner,
     // Nov 2026), and a ring is drawn only on a control that can take focus.
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     await page.locator('#bulkTypePills .pill-rdw').click();
     await expect(page.locator('#bulkApplyBtn')).toBeEnabled();
     // A real Tab, so the focused control matches :focus-visible. WebKit hands a SCRIPTED focus() the
@@ -863,7 +863,7 @@ test('admin: with a mouse, the bulk bar\'s type pills are the same capsules as a
     const size = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
         const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) };
     });
-    await unfoldBulkBar(page);   // Satin folds it on a computer (admin-week-head.js)
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     const bulk = await size('#bulkTypePills .pill-annual_leave');
     const row = await size('.day-row[data-date="2026-07-14"] .pill-annual_leave');
     expect(bulk.h, 'the bulk pill is the row pill\'s height').toBe(row.h);

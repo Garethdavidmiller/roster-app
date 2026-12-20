@@ -39,10 +39,13 @@ function stickHairline(doc) {
 }
 
 /**
- * MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: at 1280×650 the panel filled most of the
- * first screen and two days of the week showed under it — "Fold on computers"). Its title is a button that folds and
- * opens it, folded when the page opens 1024px wide or more, open on a phone. The panel's own controls are untouched —
- * folded, they are only out of sight, and admin-week-editor.js still shows and hides the whole panel as it always has.
+ * MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN. On a computer first (owner, 10 Dec 2026, the laptop audit: at
+ * 1280×650 the panel filled most of the first screen and two days of the week showed under it — "Fold on computers");
+ * then on a phone too (owner, 20 Dec 2026, the space check: open, it took 290px of the 412px reference phone's first
+ * screen, and the week's days began below it). Its title is a button that folds and opens it. Ticking a day in the
+ * week OPENS it — a tick is the first of its three steps, so somebody who starts there is shown the other two at once.
+ * A tick never folds it. The panel's own controls are untouched — folded, they are only out of sight, and
+ * admin-week-editor.js still shows and hides the whole panel as it always has.
  * @param {Window} win
  */
 export function foldBulkBar(win) {
@@ -53,8 +56,12 @@ export function foldBulkBar(win) {
         bar.classList.toggle('sp-folded', folded);
         btn.setAttribute('aria-expanded', String(!folded));
     };
-    set(!!win.matchMedia?.('(min-width: 1024px)').matches);
+    set(true);
     btn.addEventListener('click', () => set(!bar.classList.contains('sp-folded')));
+    win.document.addEventListener('change', e => {
+        const t = /** @type {HTMLInputElement|null} */ (e.target);
+        if (t?.classList?.contains('day-cb') && t.checked) set(false);
+    });
 }
 
 /** Keep the name and "This week" on one line (the header says how), now and on every change that could move it.

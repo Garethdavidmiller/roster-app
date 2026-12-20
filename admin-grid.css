@@ -427,6 +427,12 @@
             color: var(--text-light);
             font-size: var(--type-body);
         }
+        /* WHILE THE WEEK LOADS its place is held at a week's height (seven 52px rows and their gaps: 457–462px
+           measured at 412 and 1,280px, 20 Dec 2026), in rem so it grows with the text as the rows do. With the
+           many-days panel folded on a phone, Save sat on the first screen under a short "Loading…" line and dropped
+           376px when the days arrived — a layout shift of 0.17, over "poor"'s 0.1 (satin-pages.spec.js, "the Admin
+           week does not jump when it loads"). Only the loading line: a failure or an empty choice has no week coming. */
+        .week-empty[role="status"] { min-height: 28.5rem; box-sizing: border-box; }
 
         /* ---- Grid change preview — calm "what you're about to do" line above the
            Save button. Names the member so a wrong-person edit is caught before saving.

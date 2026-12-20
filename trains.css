@@ -433,6 +433,11 @@ a small outlined pill: white, a hairline, badge type, a press. */
    so its `[hidden]` companion is restated (page-visibility-parity). */
 .tr-change-station { margin: 0 0 4px; }
 .tr-change-station[hidden], .tr-more[hidden] { display: none !important; }
+/* The chosen station's lines and "Change station", on ONE row: the tags at the start, the button at the end, the button
+   wrapping under the tags only where both cannot fit (owner, 20 Dec 2026: on a band of its own it cost about 70px). */
+.tr-st-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 4px; }
+.tr-st-meta[hidden] { display: none !important; }
+.tr-st-meta > .tr-change-station { margin: 0 0 0 auto; }
 .tr-input.tr-input--wide { width: 100%; max-width: none; }
 @media (min-width: 1024px) { .tr-input.tr-input--wide { max-width: var(--tr-field-max); } }
 .tr-picks-label, .tr-sub {
@@ -508,7 +513,9 @@ hairline and a LEFT EDGE in the answer's colour; the words stay dark, so "no lon
     text-align: left;
     border-bottom: 1px solid var(--border-light);
 }
-.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 40%; text-wrap: balance; font-variant-numeric: normal; }   /* no one-word second line (5 Dec 2026); words, not a column of figures */
+.tr-st-table tbody th { font-weight: 600; color: var(--text-mid); width: 46%; text-wrap: balance; font-variant-numeric: normal; }   /* no one-word second line (5 Dec 2026); words, not a column of figures */
+/* 46%, not 40%: the figures are short ("18", "08:28", "107 min"), and at 40% "Daytime, leaves at" took two lines
+   beside a one-line figure on a 412px phone at 1.15× text — a whole empty line in every station card (20 Dec 2026). */
 .tr-st-table td { font-weight: 700; }
 /* The station's name takes focus when a chip is chosen (trains-app.js), so a keyboard reader lands
 on the answer: the app's ring, not the browser's orange one. */
@@ -992,8 +999,8 @@ body:not(.auth-ready) #trainsMain { display: none; }
     body.satintrains .tr-route-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--r); }
     body.satintrains .tr-heads .tr-head > .tr-head-text { grid-row: 1; }
     body.satintrains .tr-heads .tr-head > .tr-route-tags { grid-column: 2; grid-row: 2; }
-    body.satintrains .tr-st-lines:not(:empty) { display: block; grid-column: 1 / -1; grid-row: 3; }
-    body.satintrains .tr-st-lines .tr-route-tags { margin-top: 5px; }
+    body.satintrains .tr-st-lines:not(:empty) { display: block; min-width: 0; }
+    body.satintrains .tr-st-lines .tr-route-tags { margin-top: 0; }
     body.satintrains .tr-grid thead th[data-route], body.satintrains .tr-grid-stick-row > div[data-route] { background: color-mix(in oklab, var(--r) 13%, white); box-shadow: inset 0 3px 0 var(--r); }
     body.satintrains .tr-grid thead th[data-route] .tr-grid-min, body.satintrains .tr-grid thead th[data-route] .tr-grid-end, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-min, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-end { color: var(--r-ink); }
     body.satintrains .tr-grid thead th[data-route] .tr-grid-via, body.satintrains .tr-grid-stick-row > div[data-route] .tr-grid-via { color: var(--r-ink); }

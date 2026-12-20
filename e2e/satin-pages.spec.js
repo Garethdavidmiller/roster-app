@@ -21,6 +21,7 @@ import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CHOSEN } from '../newlink-config.js';
+import { unfoldBulkBar } from './admin-helpers.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -3014,6 +3015,7 @@ test('satin pages: Admin\'s week names its year, and its multi-day box has one l
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await expect(page.locator('#weekNavLabel')).toHaveText(/^6\D+12\sDec\s2026$/);
+    await unfoldBulkBar(page);   // it opens folded on every screen (admin-week-head.js)
     const lines = await page.locator('#bulkBar').evaluate(bar => {
         const ys = [];
         for (const e of [bar, ...bar.querySelectorAll('*')]) {
@@ -3213,10 +3215,11 @@ test('satin pages: Satin dresses a card page while the page\'s own script is sti
     expect(await page.locator('body > header').first().evaluate(e => getComputedStyle(e).visibility), 'and the sheet has stepped aside after its 3s').toBe('visible');
 });
 
-// MANY DAYS AT ONCE FOLDS ON A COMPUTER (owner, 10 Dec 2026, the laptop audit: "Fold on computers"). At 1280×650 the
-// panel filled most of the first screen and two days showed under it. On a computer it opens folded — its title a button,
-// its steps out of sight, the week in view — and one press opens it; on a phone it is open, as today's.
-test('satin pages: Admin\'s many-days panel opens folded on a computer and open on a phone; its title folds it', async ({ page }, info) => {
+// MANY DAYS AT ONCE OPENS FOLDED, ON EVERY SCREEN: on a computer first (owner, 10 Dec 2026, the laptop audit: "Fold on
+// computers" — at 1280×650 the panel filled most of the first screen), then on a phone (owner, 20 Dec 2026, the space
+// check: open, it took 290px of the reference phone's first screen). Its title is a button that opens and folds it, and
+// a day ticked in the week opens it, because the tick is its first step.
+test('satin pages: Admin\'s many-days panel opens folded on every screen; its title opens and folds it, and a ticked day opens it', async ({ page }, info) => {
     const phone = isTouchProject(info);
     await page.setViewportSize(phone ? { width: 390, height: 844 } : { width: 1280, height: 650 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
@@ -3225,18 +3228,21 @@ test('satin pages: Admin\'s many-days panel opens folded on a computer and open 
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const toggle = page.locator('#bulkBarToggle');
     await expect(toggle).toHaveText('Apply to multiple days at once');
-    await expect(toggle).toHaveAttribute('aria-expanded', phone ? 'true' : 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     const apply = page.locator('#bulkApplyBtn');
-    if (phone) await expect(apply).toBeVisible(); else await expect(apply).toBeHidden();
-    if (!phone) {
-        const bar = await page.locator('#bulkBar').boundingBox();
-        expect(Math.round(bar?.height ?? 0), 'folded, one row').toBeLessThanOrEqual(50);
-    }
+    await expect(apply).toBeHidden();
+    const bar = await page.locator('#bulkBar').boundingBox();
+    expect(Math.round(bar?.height ?? 0), 'folded, one row').toBeLessThanOrEqual(50);
     await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', phone ? 'false' : 'true');
-    if (phone) await expect(apply).toBeHidden(); else await expect(apply).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(apply).toBeVisible();
     await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', phone ? 'true' : 'false');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(apply).toBeHidden();
+    // The tick is the first step: a day ticked in the week opens the panel's other two.
+    await page.locator('.day-cb').first().check();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(apply).toBeVisible();
 });
 
 // THE CALENDAR'S FRONT DOOR SAYS WHAT SIGNING IN GIVES YOU (owner, 10 Dec 2026, "Add it"): one sentence under the head,

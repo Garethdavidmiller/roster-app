@@ -344,7 +344,9 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         + `<th scope="col">${esc(labels.old)}</th><th scope="col">${esc(labels.new)}</th></tr></thead><tbody>`
         + row('Trains a day', nowCell(s => s.total), decCell(d => d.total))
         + row('Daytime, trains an hour', hourCell(now) + dayNotes('now', hourWords, hourWords(now)), dec ? hourCell(dec) + dayNotes('dec', hourWords, hourWords(dec)) : notKnown)
-        + row(`Daytime, leaves ${leaving ? 'Marylebone' : name} at`, nowCell(pastHour), decCell(pastHour))
+        // The station is named in the note under the table ("Times are when trains leave Aylesbury"), so the
+        // label stays one line on a phone: "Daytime, leaves Birmingham Moor Street at" took three (20 Dec 2026).
+        + row('Daytime, leaves at', nowCell(pastHour), decCell(pastHour))
         + row('Fastest journey', nowCell(s => journey(s.fastest)), decCell(d => journey(d.fastest)))
         + row('First train', nowCell(s => s.first), decCell(d => d.first))
         + row('Last train', nowCell(s => s.last), decCell(d => d.last))

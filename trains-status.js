@@ -108,8 +108,9 @@ export function statusLine(state) {
     }
     // No station chosen yet: the card's own question, so pressing Stations says what the view is for (it said nothing, 6 Dec 2026).
     if (!state.station) return wordsOf(document.getElementById('trStationHint'));
-    // The journey as the subtitle draws it, spoken ("London Marylebone to Amersham"), then the answer's first line.
-    const journey = wordsOf(document.getElementById('trStationHint')).replace(/\s*→\s*/g, ' to ').replace(/\s*·\s*/g, ', ');
+    // The whole journey, spoken ("Weekdays, London Marylebone to Amersham" — the subtitle draws only the day and the
+    // direction, the title naming the station: trains-cards.js), then the answer's first line.
+    const journey = document.getElementById('trStationHint')?.dataset.journey ?? '';
     const answer = wordsOf(document.querySelector('#trStation .tr-verdict'), '.tr-verdict-also');
     return answer ? `${journey}. ${answer}` : journey;
 }

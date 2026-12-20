@@ -92,14 +92,14 @@ test.describe('trains', () => {
         await expect(hourly.locator('td').nth(0)).toHaveText('2 (1 in some hours)');
         await expect(hourly.locator('td').nth(1)).toHaveText('2');
         // The day is in the subtitle: the day tabs do not print (v24.83).
-        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · London Marylebone → Aylesbury');
+        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · from London Marylebone');
 
         // Coming back rewords the card and recounts it for trains INTO Marylebone — timed where the
         // passenger gets on, Aylesbury, since v24.83: today the middle of the day has hours with one
         // train to London, December two every hour.
         await page.locator('[data-sdir="arr"]').click();
-        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · Aylesbury → London Marylebone');
-        await expect(page.locator('#trStation')).toContainText('Daytime, leaves Aylesbury at');
+        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · to London Marylebone');
+        await expect(page.locator('#trStation')).toContainText('Times are when trains leave Aylesbury');
         await expect(page.locator('#trStation .tr-verdict')).toHaveText('More trains in the daytime: usually 2 an hour, was 1 to 3. 5 more trains a day: 42, was 37. Fastest journey 3 min shorter: 55 min, was 58.');
         // Train by train: only the trains that change, the rest one tap away.
         await page.locator('#trStation .tr-route-sum').click();
@@ -1801,7 +1801,7 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
         await redraw();
         await page.locator('#trStation .tr-verdict').evaluate(n => { /** @type {any} */ (n).__kept = true; });
         await redraw();
-        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · London Marylebone → Aylesbury');
+        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · from London Marylebone');
         expect(await page.locator('#trStation .tr-verdict').evaluate(n => /** @type {any} */ (n).__kept === true),
             'the unchanged card was written again — a live region would read it all out again').toBe(true);
         await expect(page.locator('#trStation .tr-route')).toHaveAttribute('open', '');
@@ -1814,10 +1814,10 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
         await page.locator('#trStation .tr-route-sum').click();
         await expect(list).toHaveAttribute('open', '');
         await page.locator('[data-sdir="arr"]').click();
-        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · Aylesbury → London Marylebone');
+        await expect(page.locator('#trStationHint')).toHaveText('Weekdays · to London Marylebone');
         await expect(list, 'open after Coming back').toHaveAttribute('open', '');
         await page.locator('[data-day="SO"]').click();
-        await expect(page.locator('#trStationHint')).toHaveText('Saturdays · Aylesbury → London Marylebone');
+        await expect(page.locator('#trStationHint')).toHaveText('Saturdays · to London Marylebone');
         await expect(list, 'open after Saturdays').toHaveAttribute('open', '');
         await page.locator('#trStationChange').click();
         await page.locator('#trStationInput').fill('amersham');
@@ -1828,7 +1828,7 @@ test.describe('trains — Back, the station card and the boxes, wired', () => {
         await page.locator('#trStation .tr-route-sum').click();
         await expect(list).not.toHaveAttribute('open', '');
         await page.locator('[data-sdir="dep"]').click();
-        await expect(page.locator('#trStationHint')).toHaveText('Saturdays · London Marylebone → Amersham');
+        await expect(page.locator('#trStationHint')).toHaveText('Saturdays · from London Marylebone');
         await expect(list, 'closed after Going there').not.toHaveAttribute('open', '');
     });
 
