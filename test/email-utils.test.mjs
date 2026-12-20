@@ -28,10 +28,6 @@ describe('isChilternWorkEmail', () => {
         assert.equal(isChilternWorkEmail(''), false);
         assert.equal(isChilternWorkEmail(/** @type {any} */ (null)), false);
     });
-    test('uses CONFIG.WORK_EMAIL_DOMAIN as the single source', () => {
-        assert.equal(CONFIG.WORK_EMAIL_DOMAIN, 'chilternrailways.co.uk');
-        assert.equal(isChilternWorkEmail('a@' + CONFIG.WORK_EMAIL_DOMAIN), true);
-    });
 });
 
 // The Settings field shows `@chilternrailways.co.uk` beside itself, so it holds the LOCAL

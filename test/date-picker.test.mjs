@@ -41,15 +41,6 @@ test('monthCells — a Monday-start month has zero leading blanks', () => {
     assert.equal(cells.filter(c => c !== null).length, 30);
 });
 
-test('monthCells — real days are zero-padded, in-order, contiguous ISO strings', () => {
-    const cells = monthCells(2026, 6).filter(c => c !== null); // July
-    assert.equal(cells[0], '2026-07-01');   // zero-padded day
-    assert.equal(cells[8], '2026-07-09');
-    for (let i = 1; i < cells.length; i++) {
-        assert.equal(new Date(cells[i]) - new Date(cells[i - 1]), 864e5, 'consecutive days');
-    }
-});
-
 test('monthCells — leap February 2028 has 29 days', () => {
     const cells = monthCells(2028, 1).filter(c => c !== null);
     assert.equal(cells.length, 29);

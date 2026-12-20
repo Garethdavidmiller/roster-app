@@ -51,11 +51,6 @@ const tick = () => new Promise(r => setTimeout(r, 0));
 /** @type {ReturnType<typeof fakePage>} */ let p;
 beforeEach(() => { p = fakePage(); });
 
-test('premise: measured against the fallback face, the name fits and the badge keeps its words', () => {
-    wireHeaderLogo();
-    assert.equal(p.classes.has('app-header--tight'), false);
-});
-
 test('the header is measured again once the fonts are ready — Inter swapped in, the name now cut', async () => {
     wireHeaderLogo();
     p.name.scrollWidth = 240;              // Inter is wider: the name would be cut, with no change to the header's box

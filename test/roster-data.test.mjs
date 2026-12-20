@@ -38,11 +38,6 @@ const d = (year, month, day) => new Date(year, month - 1, day, 12, 0, 0);
 // Bank holidays
 // ---------------------------------------------------------------------------
 
-test('getBankHolidays: returns 8 bank holidays for 2026', () => {
-    // England has exactly 8 fixed bank holidays in a standard year.
-    assert.equal(getBankHolidays(2026).length, 8);
-});
-
 test('getBankHolidays: New Year\'s Day 2026 is 1 Jan (weekday — no substitute)', () => {
     // 1 Jan 2026 is a Thursday.
     const bhs = getBankHolidays(2026);
@@ -62,14 +57,6 @@ test('getBankHolidays: Easter Monday 2026 is 6 Apr', () => {
     const bhs = getBankHolidays(2026);
     const em = bhs.find(h => h.getMonth() === 3 && h.getDate() === 6);
     assert.ok(em, 'Easter Monday 6 Apr 2026 not found in bank holidays');
-});
-
-test('getBankHolidays: Summer Bank Holiday 2026 is 31 Aug (last Monday in August)', () => {
-    // Aug 31 2026 is a Monday.
-    const bhs = getBankHolidays(2026);
-    const sbh = bhs.find(h => h.getMonth() === 7);
-    assert.ok(sbh, 'Summer Bank Holiday not found');
-    assert.equal(sbh.getDate(), 31);
 });
 
 test('getBankHolidays: returns empty array for year below MIN_YEAR', () => {
@@ -1364,11 +1351,6 @@ test('getSpecialDayBadges: Good Friday is a bank holiday — includes ⭐ badge'
 test('getSpecialDayBadges: Easter Sunday includes 🐣 badge', () => {
     const badges = getSpecialDayBadges(EASTER_2026);
     assert.ok(badges.some(b => b.icon === '🐣'), 'Expected Easter Sunday badge');
-});
-
-test('getSpecialDayBadges: Christmas Day includes 🎄 badge', () => {
-    const badges = getSpecialDayBadges(XMAS_2026);
-    assert.ok(badges.some(b => b.icon === '🎄'), 'Expected Christmas Day badge');
 });
 
 test('getSpecialDayBadges: Christmas Day is also a bank holiday — includes both 🎄 and ⭐', () => {

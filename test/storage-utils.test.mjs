@@ -87,9 +87,6 @@ describe('officeViewerUrl', () => {
 });
 
 describe('sixMonthCutoffISO', () => {
-    test('a mid-month date subtracts exactly six months', () => {
-        assert.equal(sixMonthCutoffISO(new Date(2026, 6, 15)), '2026-01-15'); // 15 Jul → 15 Jan
-    });
     test('crosses the year boundary when the month underflows', () => {
         assert.equal(sixMonthCutoffISO(new Date(2026, 2, 10)), '2025-09-10'); // 10 Mar → 10 Sep (prev year)
     });

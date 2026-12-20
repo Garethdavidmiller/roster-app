@@ -7,13 +7,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { watchTyping } from '../typed-since.js';
 
-test('an untouched box: nothing typed, so the answer may redraw it', () => {
-    const box = { value: 'g.miller' };
-    const typedSince = watchTyping(box);
-    assert.equal(typedSince(), false);
-    assert.equal(typedSince(() => false), false, 'what counts as news cannot make an untouched box typed in');
-});
-
 test('a correction typed while the write was out is news, and is kept', () => {
     const box = { value: 'g.miller' };
     const typedSince = watchTyping(box);

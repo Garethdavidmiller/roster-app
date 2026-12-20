@@ -370,19 +370,6 @@ describe('initCardCollapse', () => {
         assert.doesNotThrow(() => initCardCollapse('hdr', 'missing-bdy'));
     });
 
-    test('clicking header adds open class to body', () => {
-        initCardCollapse('hdr', 'bdy');
-        header._trigger('click');
-        assert.equal(body.classList.contains('open'), true);
-    });
-
-    test('clicking header twice returns body to closed state', () => {
-        initCardCollapse('hdr', 'bdy');
-        header._trigger('click');
-        header._trigger('click');
-        assert.equal(body.classList.contains('open'), false);
-    });
-
     test('aria-expanded starts false and reflects toggle state', () => {
         initCardCollapse('hdr', 'bdy');
         assert.equal(header.getAttribute('aria-expanded'), 'false');

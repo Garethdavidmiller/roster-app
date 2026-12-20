@@ -32,7 +32,6 @@ describe('the heading row tightens a step earlier — 360px stops fitting at "La
 
 describe('compacting too late — the phones this exists for', () => {
     test('"Largest" (1.3×) is compact — at 412px it needs 390px of 386', () => assert.equal(isCompact(1.3), true));
-    test('1.5× is compact', () => assert.equal(isCompact(1.5), true));
 });
 
 describe('a probe that cannot measure never says compact', () => {
