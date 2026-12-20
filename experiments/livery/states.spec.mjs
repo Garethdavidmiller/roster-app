@@ -15,13 +15,20 @@ import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNot
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
+import { loneSurvey } from '../../e2e/satin-lone.js';
+import { scaleText } from '../../e2e/helpers.js';
 import { anonymise } from './anonymise.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 // LEGACY=1 photographs the same states in today's design, to set beside Satin's (owner, 10 Dec 2026: "review each satin
 // page in each state against the legacy version to ensure it is an obvious step up"): out/states[-desk]-legacy/.
 const LEGACY = !!process.env.LEGACY;
-const OUT = new URL(`./out/states${process.env.DESK ? '-desk' : ''}${LEGACY ? '-legacy' : ''}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+// REF=1 is the REFERENCE PHONE (SATIN_DESIGN_LANGUAGE.md §0.4 step 5): 412×915, the owner's width, and SATIN_TEXT=1.15 or 1.3
+// sets Android's "Large"/"Larger" text. Each state then also writes <state>.first.png (the first screen) and prints SPACE:
+// the page head's height, an act on a band of its own, and every line spent on a lone word (e2e/satin-lone.js).
+const REF = !!process.env.REF;
+const TEXT = Number(process.env.SATIN_TEXT) || 1;
+const OUT = new URL(`./out/states${process.env.DESK ? '-desk' : ''}${LEGACY ? '-legacy' : ''}${REF ? `-ref-${TEXT}` : ''}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
 // DESK=1 walks them on a computer (1366×768, a mouse) — the large-screen layout's own audit (owner, 9 Dec 2026).
@@ -134,11 +141,18 @@ for (const [state, open] of Object.entries(STATES)) {
     if (only && !only.some(o => state.startsWith(o))) continue;
     test(`state ${state}`, async ({ page }) => {
         test.setTimeout(60_000);
-        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
+        await page.setViewportSize(DESK ? { width: 1366, height: 768 } : REF ? { width: 412, height: 915 } : { width: 375, height: 812 });
         // Today's design: the switch can never be set, whichever state's opener sets it.
         if (LEGACY) await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
         await open(page);
         await page.waitForTimeout(600);
+        if (TEXT !== 1) { await scaleText(page, TEXT); await page.waitForTimeout(200); }
+        if (REF) {
+            const sp = await page.evaluate(loneSurvey);
+            await page.screenshot({ path: `${OUT}${state}.first.png` });
+            console.log(`SPACE ${state} — head ${sp.head ? `${sp.head.height}px${sp.head.actOwnBand ? ', its act on a band of its own' : ''}` : 'none'}; `
+                + `${sp.lone.length} lone-word line(s)${sp.lone.map(l => `\n  lone ${l.el}: “…${l.text}”`).join('')}`);
+        }
         // From the top: a sticky bar scrolled away from its place leaves that place empty in a whole-page photo.
         await page.evaluate(() => scrollTo(0, 0));
         await page.waitForTimeout(200);
