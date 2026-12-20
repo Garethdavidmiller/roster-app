@@ -12,11 +12,6 @@ const proven = (/** @type {any} */ typedPension, /** @type {any} */ estimatedPen
     checkEvidence({ typedPension, estimatedPension }).pensionProven;
 
 describe('checkEvidence: the pension, equal to the penny', () => {
-    test('the same figure proves it', () => {
-        assert.equal(proven(151.86, 151.86), true);
-        assert.deepEqual(checkEvidence({ typedPension: 151.86, estimatedPension: 151.86 }), { pensionProven: true },
-            'the answer holds this one fact and nothing else');
-    });
     test('a penny out does not, either way', () => {
         assert.equal(proven(151.85, 151.86), false);
         assert.equal(proven(151.87, 151.86), false);

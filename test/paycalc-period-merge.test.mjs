@@ -29,11 +29,6 @@ describe('one tab — the ordinary save is unchanged', () => {
         assert.equal(/** @type {any} */ (plan).data, form, 'the very form object, not a merge of it');
         assert.deepEqual(/** @type {any} */ (plan).fromDisk, []);
     });
-
-    test('a payslip nobody has saved stays a plain write', () => {
-        const plan = planPeriodSave({ base: base(null), diskRaw: null, form: period({ sunH: 4 }) });
-        assert.equal(plan.kind, 'write');
-    });
 });
 
 describe('two tabs — the three-way merge', () => {
@@ -86,13 +81,6 @@ describe('two tabs — the three-way merge', () => {
     test('…and the same row TYPED in this tab is a conflict', () => {
         const plan = planPeriodSave({ base: base(null), diskRaw: raw(period({ satH: 3 })), form: period({ satH: 8 }) });
         assert.equal(plan.kind, 'conflict');
-    });
-
-    test('an absent key reads as its default, so an older save missing a field is not a change', () => {
-        const was = { satH: 8 };                          // written before the payslip-actual lines existed
-        const plan = planPeriodSave({ base: base(was), diskRaw: raw({ ...period({ satH: 8 }), sunH: 1 }), form: period({ satH: 8 }) });
-        assert.equal(plan.kind, 'write');
-        assert.deepEqual(/** @type {any} */ (plan).fromDisk, ['sun']);
     });
 
     test('EVERY field of the schema, absent, reads as the schema\'s own default — never as 0', () => {

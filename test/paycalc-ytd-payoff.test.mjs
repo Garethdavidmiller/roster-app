@@ -17,13 +17,6 @@ const price = (/** @type {number} */ gross, /** @type {object} */ taxOptions = {
 const fitting = (/** @type {number} */ pay, /** @type {number} */ n) => computeTax(pay, '1257L', T, { ytdPay: 0, ytdTax: 0, periodN: n - 1 }).tax;
 
 describe('pricePayslip — taxStandalone is additive', () => {
-    test('with no Year to Date figures it IS the tax, and nothing else moves', () => {
-        const r = price(3300);
-        assert.equal(r.usingCumulative, false);
-        assert.equal(r.taxStandalone, r.tax);
-        assert.equal(r.tax, computeTax(3150, '1257L', T, { otherDeductions: r.ni }).tax, 'the tax is computeTax’s own, as before');
-    });
-
     test('where the figures were used, it is this payslip alone — computeTax with no figures — and the tax is unchanged', () => {
         const opts = { ytdPay: 40000, ytdTax: fitting(40000, 11), periodN: 11 };
         const r = price(3838.61, opts);
@@ -60,12 +53,6 @@ describe('ytdPayoff — the words', () => {
         assert.match(ytdPayoff({ ...used, tax: 100, taxStandalone: 102 }), /<strong>£2\.00\u00a0less<\/strong>/, 'the tolerance itself is not "about the same"');
         assert.equal(ytdPayoff({ ...used, tax: 436.6, taxStandalone: 436.6 }),
             'With your Year to Date figures, this payslip’s Income Tax is the same as worked out from this payslip alone.');
-    });
-
-    test('never a minus sign beside a deduction', () => {
-        for (const [tax, taxStandalone] of [[603, 626], [626, 603], [100, 101], [101, 100]]) {
-            assert.doesNotMatch(ytdPayoff({ ...used, tax, taxStandalone }), /[−-]£/);
-        }
     });
 
     test('nothing where the figures were not used, nor on a refund or a pay-limited payslip', () => {

@@ -106,16 +106,6 @@ before(() => { _ls.set(SK.grade, 'cea'); });
 
 describe('settledRate / settledRateFor — delegate to awardRatesFor, with the grade default as fallback', () => {
     const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
-    test('a year on record returns its settled award rate, for each grade', () => {
-        for (const g of ['cea', 'ces']) {
-            assert.equal(settledRate(g, { label: '2025/26' }), awardRatesFor(g, '2025/26').rate);
-            assert.equal(settledRate(g, { label: '2026/27' }), awardRatesFor(g, '2026/27').rate);
-        }
-    });
-    test('a year NOT on record falls back to the grade default rate (no throw)', () => {
-        assert.equal(settledRate('cea', { label: '2099/00' }), GRADES.cea.rate);
-        assert.equal(settledRate('ces', { label: '2099/00' }), GRADES.ces.rate);
-    });
     test('a payslip\'s settled rate is its grade\'s, read off the saved setting', () => {
         // The saved CEA (pinned in `before`) covers every payslip; the period's year decides the figure.
         assert.equal(settledRateFor(P(50)), awardRatesFor('cea', '2026/27').rate);

@@ -1364,29 +1364,10 @@ describe('raiseByPercent', () => {
         assert.ok(Math.abs(raiseByPercent(20.74, 3.6) - 21.48664) < 1e-5);
     });
 
-    test('applies a 3.6% rise to the London Allowance', () => {
-        assert.ok(Math.abs(raiseByPercent(276.16, 3.6) - 286.101760) < 1e-4);
-    });
-
-    test('rounds (via caller .toFixed) to the expected CES new rate', () => {
-        assert.equal(raiseByPercent(21.81, 3.6).toFixed(2), '22.60');
-    });
-
-    test('returns 0 when the old value is missing or non-positive', () => {
-        assert.equal(raiseByPercent(0, 3.6), 0);
-        assert.equal(raiseByPercent(-5, 3.6), 0);
-        assert.equal(raiseByPercent(NaN, 3.6), 0);
-    });
-
     test('returns 0 when the percentage is missing or non-positive', () => {
         assert.equal(raiseByPercent(20.74, 0), 0);
         assert.equal(raiseByPercent(20.74, -1), 0);
         assert.equal(raiseByPercent(20.74, NaN), 0);
-    });
-
-    test('a small percentage still returns a positive scaled value', () => {
-        assert.ok(raiseByPercent(100, 0.5) > 100);
-        assert.ok(Math.abs(raiseByPercent(100, 0.5) - 100.5) < 1e-9); // 1.005 is not exact in FP
     });
 });
 

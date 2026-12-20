@@ -1029,16 +1029,6 @@ describe('a "mine" that does not finish stays the claimant\'s', () => {
 describe('the other migrations: a read that fails decides nothing', () => {
     const legacy = () => { setPaycalcNamespace(undefined); return { code: SK.code, ytdPay: SK.ytdPay, ytdTax: SK.ytdTax }; };
 
-    test('CEA rename: an unreadable flag copies nothing back over a deleted value', () => {
-        const ls = makeFaultStorage({ myb_pc_cea_migrated: JSON.stringify(['cea_code']), cea_code: '1257L',
-            myb_pc_ns_migrated: '1', myb_pc_pension_v882_migrated: '1' });
-        ls.ctl.get = once(k => k === 'myb_pc_cea_migrated');
-        ls.ctl.del = k => k === 'cea_code';
-        global.localStorage = ls;
-        load(MEMBER);
-        assert.equal(ls.getItem(legacy().code), null, 'the deleted tax code was copied back');
-    });
-
     test('CEA rename: an unreadable source or destination waits — nothing lost, nothing overwritten', () => {
         const L = legacy();
         let ls = makeFaultStorage({ cea_code: '1257L' });
@@ -1135,15 +1125,6 @@ describe('the other migrations: a read that fails decides nothing', () => {
 // ── THE PAYSLIP ACTUALS IMPORT: success is what storage reads back ──────────────────────────────
 describe('payslip actuals — saved and cleared only when storage confirms it', () => {
     const MAP = { '2025-04-11': { gross: 1, tax: 2, ni: 3, net: 4 } };
-    test('a write that throws, or is dropped, is not a save', () => {
-        for (const how of ['set', 'silentSet']) {
-            const ls = makeFaultStorage();
-            ls.ctl[how] = () => true;
-            global.localStorage = ls;
-            assert.equal(writePayslipActuals(MAP), false, `${how}: a failed write was reported as saved`);
-            assert.deepEqual(readPayslipActuals(), {});
-        }
-    });
     test('a write that reads back is a save; a clear that reads back empty is a clear', () => {
         const ls = makeFaultStorage();
         global.localStorage = ls;

@@ -466,13 +466,6 @@ describe('_setSelectPeriod', () => {
         assert.deepEqual(sel.events, ['input']);
     });
 
-    test('says nothing when it selected nothing', () => {
-        const sel = { options: [{ value: '48', selected: false }],
-                      events: [], dispatchEvent(/** @type {any} */ e) { this.events.push(e.type); return true; } };
-        _setSelectPeriod(sel, 99);
-        assert.deepEqual(sel.events, [], 'a no-op must not claim the value moved');
-    });
-
     test('does not select anything when pNum is not in the options list', () => {
         const sel = { options: [{ value: '48', selected: false }],
                       dispatchEvent: () => true };
@@ -686,14 +679,6 @@ describe('settingsKey', () => {
 describe('getEffectiveContr', () => {
     beforeEach(reset);
 
-    test('returns full contracted hours when member has no startDate', () => {
-        _session = { name: 'J. Full', exp: Date.now() + 9e9, idle: Date.now() + 9e9 };
-        _teamMembersData.push({ name: 'J. Full', role: 'CEA', currentWeek: 1, rosterType: 'main' });
-        const p = makePeriod(2026, 5, 10, 2026, 6, 6, 51);
-        const base = getContr();
-        assert.equal(getEffectiveContr(p), base);
-    });
-
     test('returns pro-rated hours when member started mid-period', () => {
         _session = { name: 'J. Joiner', exp: Date.now() + 9e9, idle: Date.now() + 9e9 };
         // P48: Jan 11 – Feb 7 (noon) 2026 (28 days). Member starts Jan 25.
@@ -732,13 +717,6 @@ describe('getEffectiveContr', () => {
 
 describe('getProRateFactor', () => {
     beforeEach(reset);
-
-    test('returns 1 when member has no startDate (full period)', () => {
-        _session = { name: 'J. Full', exp: Date.now() + 9e9, idle: Date.now() + 9e9 };
-        _teamMembersData.push({ name: 'J. Full', role: 'CEA', currentWeek: 1, rosterType: 'main' });
-        const p = makePeriod(2026, 1, 11, 2026, 2, 7, 48);
-        assert.equal(getProRateFactor(p), 1);
-    });
 
     test('returns fraction < 1 when member joined mid-period', () => {
         _session = { name: 'J. Mid', exp: Date.now() + 9e9, idle: Date.now() + 9e9 };

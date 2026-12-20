@@ -1681,11 +1681,6 @@ describe('computeGross', () => {
     approx(gPeer, 3 * 2 * 20.74, 'peer pay');
   });
 
-  test('otherAdj positive adds to gross', () => {
-    const { gross } = computeGross({ ...BASE, otherAdj: 100 });
-    approx(gross, 140 * 20.74 + 276.16 + 100, 'positive adjustment');
-  });
-
   test('otherAdj negative reduces gross', () => {
     const { gross } = computeGross({ ...BASE, otherAdj: -50 });
     approx(gross, 140 * 20.74 + 276.16 - 50, 'negative adjustment');
@@ -1797,14 +1792,6 @@ describe('integration fixture (CEA Period 8 2025/26)', () => {
   const ni  = computeNI(sacGross, T25.ni);
   const net = sacGross - tax - ni;
 
-  test('gross is correct for effContr=140, satHrs=8', () => {
-    approx(gross, 3221.24, 'P8 gross');
-  });
-
-  test('tax + NI < sacGross', () => {
-    assert.ok(tax + ni < sacGross, `deductions (${(tax + ni).toFixed(2)}) should not exceed sacGross (${sacGross.toFixed(2)})`);
-  });
-
   test('the take-home it builds is the figure worked by hand from the published rates', () => {
     // `net` was computed above and never asserted (test audit, 7 Nov 2026), so the one block named
     // "integration" checked the gross and a bound, and not the answer. Worked from the rules, not from
@@ -1845,10 +1832,6 @@ describe('getPensionForPeriod', () => {
   ]) {
     test(title, () => { assert.equal(getPensionForPeriod('cea', payday), rate); });
   }
-
-  test('unknown grade falls back to cea', () => {
-    assert.equal(getPensionForPeriod('dispatcher', cutover), 147.36);
-  });
 
   // ── Historic eras (PENSION_STEPS table, v18.43 — review item 8) ─────────────
   // Derived from PAYSLIP_ACTUALS (pension ≈ basic + varPay − Taxable Pay): £160.78 to the

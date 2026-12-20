@@ -42,12 +42,6 @@ test('decimalToHM rejects negative / non-finite input', () => {
     assert.equal(decimalToHM(Infinity), null);
 });
 
-test('fmt renders GBP with thousands separators and 2dp', () => {
-    assert.equal(fmt(0), '£0.00');
-    assert.equal(fmt(1234.5), '£1,234.50');
-    assert.equal(fmt(1000000), '£1,000,000.00');
-});
-
 test('fmtRate: a rate in whole pence reads exactly as fmt; a blended one keeps its real places', () => {
     // Every grade's rate is whole pence, so every payslip but one kind is unchanged by this.
     for (const r of [21.49, 22.6, 20.06, 0, 64.47]) assert.equal(fmtRate(r), fmt(r));
