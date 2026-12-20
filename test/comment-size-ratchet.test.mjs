@@ -1,4 +1,4 @@
-// @ts-check
+// @lane hygiene
 /**
  * comment-size-ratchet.test.mjs — the served code's comments may not quietly grow.
  *

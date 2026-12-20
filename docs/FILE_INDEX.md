@@ -888,6 +888,7 @@ roster-app/
 │   ├── any-ratchet.test.mjs ← a served script may not hold more `{any}` (or checker opt-outs) than it does today — a RATCHET, not a ban, and why
 │   ├── stylesheet-ratchet.test.mjs ← the stylesheet size ratchet
 │   ├── test-size-ratchet.test.mjs ← the test-suite size ratchet: `test/` and `e2e/` may not quietly grow; a raise is argued beside its figure
+│   ├── comment-size-ratchet.test.mjs ← the comment ratchet: the served code's comment lines may not quietly grow
 │   ├── doc-size-ratchet.test.mjs ← every document's size ceiling in characters, so a document cannot quietly grow
 │   ├── update-ratchets.test.mjs ← `scripts/update-ratchets.mjs`, run on a scratch tree: it lowers, never raises, keeps every comment
 │   ├── public-data-classification.test.mjs ← **`roster-data.js` is served to anyone who asks**: every field needs a classification
