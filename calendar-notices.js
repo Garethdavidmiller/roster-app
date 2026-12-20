@@ -128,7 +128,7 @@ const NEWLINK_VOTE_OPEN_RECORD = {
  */
 const NEWLINK_WEEK_RECORD = {
     id: 'newlink-week-2026', section: 'New CEA Link', date: '20 Dec 2026',
-    title: 'Balanced V6: send Resources your preferred week',
+    title: 'Your preferred week on Balanced V6',
     body: 'Balanced V6 was chosen as the new CEA link, from January 2027, and in December 2026 members were asked to email '
         + 'Resources with their preferred week. Its weeks are on the New CEA Link page — open it from the menu: '
         + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
@@ -674,7 +674,7 @@ export function initCalendarNotices({ after } = {}) {
             releaseInstallNoticeYield);   // refused at the open: the strip and the ask come back for this visit
     }());
 
-    // ── Balanced V6: send Resources your preferred week (owner, 20 Dec 2026) ── RE-POSTS the vote's result (8 Dec), which
+    // ── Your preferred week on Balanced V6 (owner, 20 Dec 2026) ── RE-POSTS the vote's result (8 Dec), which
     // replaced "Vote now" (4 Dec), in the same place, for the same people, on a NEW key: everybody who closed the result is
     // asked again, because the ask — email Resources your preferred week, as soon as you can — is new. Its
     // words name the design and the start month and nothing about how the vote was run, and its link opens that design's
