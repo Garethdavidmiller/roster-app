@@ -4,9 +4,8 @@
  * on screen, inert copies of them in every other month panel, and the name's line stacked only when it cannot fit.
  * The Calendar's, and the Links Selector's, which draws its month with the Calendar's own builders.
  *
- * Owns the run-time decisions the render code cannot make, each from what the page is NOW. Since the Calendar's move to
- * Satin only (docs/SATIN_ONLY_PLAN.md 2.11, 15 Dec 2026) they are the Calendar's own; until then Satin's dress made them
- * (satin-dress-calendar.js and satin-common.js, deleted and cut). The heading's shape is drawn by the render code
+ * Owns the run-time decisions the render code cannot make, each from what the page is NOW. With the Calendar Satin
+ * only (docs/SATIN_ONLY_PLAN.md 2.11) they are the Calendar's own. The heading's shape is drawn by the render code
  * (calendar-renderer.js → createCalendarHeader: the arrows' places either side of the title, the name and the weeks on
  * the quiet line beneath); index-loading.css draws each state. It writes no data.
  *
@@ -25,7 +24,7 @@
  * A MutationObserver answers each drawing before it is painted (its callback runs at the microtask checkpoint after the
  * change), and takes its own moves off the queue rather than answering them.
  *
- * ── THE NAME'S LINE STACKS ONLY WHEN IT CANNOT FIT (owner, 9 Dec 2026: "All longer names are dropping the cea weeks to
+ * ── THE NAME'S LINE STACKS ONLY WHEN IT CANNOT FIT (owner decision: "All longer names are dropping the cea weeks to
  * the next line, which looks bad") ──
  * "C. Francisco-Charles ▾ · CEA Weeks 10–14" wrapped and left its "·" hanging. The line has the sheet's width; where even
  * that is too narrow — a 320px phone, larger text — the weeks go under the name, centred, and the dot goes (`sp-stack`).
@@ -162,8 +161,8 @@ export function initMonthHeads(controls) {
         try { placeMonthControls({ ...controls, lastFocus, doc, fit }); } catch (err) { console.error('[calendar] the month\'s heading:', err); }
     };
     place();
-    // WATCHED WHERE A MONTH CAN BE DRAWN, NOT THE WHOLE PAGE (the Calendar audit's D4, 16 Dec 2026): on all of `body` this
-    // ran on every tooltip's words, every announcement and every drawer change. A month is drawn in two places only: the
+    // WATCHED WHERE A MONTH CAN BE DRAWN, NOT THE WHOLE PAGE: on all of `body` this would
+    // run on every tooltip's words, every announcement and every drawer change. A month is drawn in two places only: the
     // months in `#calendarDisplay`, and the stored copy, which the lock slot mounts as a child of its host
     // (calendar-lock-slot.js) and fills in the same step, before this hears of it.
     const seen = new MutationObserver(() => { place(); seen.takeRecords(); });

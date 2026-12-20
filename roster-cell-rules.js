@@ -48,8 +48,7 @@ export const isUnknownEncoded = /** @param {unknown} v */ v => typeof v === 'str
 export const stripUnknown     = /** @param {any} v */ v => v.slice(UNKNOWN_PREFIX.length);
 
 // ── THREE SMALL READINGS EVERY IMPORT MODULE MAKES, WRITTEN ONCE ────────────────────────────────
-// Each was written three to five times across the import, in two spellings of the time test, which is
-// how one of them comes to disagree with the rest (ops audit, 16 Dec 2026). The two time tests live in
+// Written once so no copy can come to disagree with the rest. The two time tests live in
 // override-utils.js, beside the display ladder that asks them too, and are re-exported here.
 export { isTimeRange, findTimeRange } from './override-utils.js';
 
@@ -65,9 +64,9 @@ export const normRest = v => (v === 'OFF' ? 'RD' : v);
  *  · SUNDAY (CLAUDE.md): Sundays are non-contracted for every grade, so a PDF marking one as AL,
  *    Absent, or an Other-family day is invalid — it becomes RD, matches the rest-day base, and is
  *    never written. A worked Sunday TIME is untouched (it becomes RDW downstream).
- *  · BASE REST DAY (owner, Jul 2026): full-pay absence applies only to days the member was
+ *  · BASE REST DAY (owner decision): full-pay absence applies only to days the member was
  *    rostered to WORK. This is the overpay guard for blanket Mon–Fri "OD" markings.
- *    ANNUAL LEAVE IS NOT GUARDED HERE (owner, 30 Nov 2026): "If an original roster upload has an
+ *    ANNUAL LEAVE IS NOT GUARDED HERE (owner decision): "If an original roster upload has an
  *    annual leave on a rest day then that should be treated as annual leave." AL printed on a base rest
  *    day passes as AL, and the save records it as leave that counts (roster-import-save.js). Only on
  *    25 and 26 December is it still turned into a rest day: the app's Christmas leave decides those.
@@ -78,13 +77,13 @@ export const normRest = v => (v === 'OFF' ? 'RD' : v);
  * and paycalc's RDW pre-fill.
  *
  * Two more guards, for 25 and 26 December:
- *  · CHRISTMAS DAY AND BOXING DAY ARE NEVER SPARE DAYS (owner, 19 Nov 2026), even in a spare week.
+ *  · CHRISTMAS DAY AND BOXING DAY ARE NEVER SPARE DAYS (owner decision), even in a spare week.
  *    A SPARE printed on either is rewritten to `RD` and reported as `christmas-spare`, and the review
  *    treats that like a Sunday training day: shown, and nothing written (`computeCellStates`).
- *  · NOR ARE THEY EVER OTHER DAYS (owner, 21 Nov 2026: "There cannot be training or meeting on
- *    December 25th or 26th"; Boxing Day already in Jul 2026). A Training, Meeting or other Other-family value printed on
- *    either is rewritten to `RD` and reported as `christmas-other`, handled exactly as `christmas-spare`
- *    (review, 21 Nov 2026 — it used to be recorded). Times or not: an Other day is not a value the two
+ *  · NOR ARE THEY EVER OTHER DAYS (owner decision: "There cannot be training or meeting on
+ *    December 25th or 26th"). A Training, Meeting or other Other-family value printed on
+ *    either is rewritten to `RD` and reported as `christmas-other`, handled exactly as `christmas-spare`.
+ *    Times or not: an Other day is not a value the two
  *    days may hold, and turning it into worked hours is a judgement the review leaves to the admin.
  *
  * @param {string} rawShift  parsed value, possibly "RDW|HH:MM-HH:MM"
@@ -92,12 +91,10 @@ export const normRest = v => (v === 'OFF' ? 'RD' : v);
  * @param {string} date      "YYYY-MM-DD"
  * @returns {{ value: string, display: string, guarded: 'sunday'|'sunday-other'|'rest-day'|'christmas-spare'|'christmas-other'|null }}
  *
- * `guarded` NAMES THE GUARD THAT CHANGED THE VALUE, and exists so the review can say so (v23.97).
- * Both guards silently rewrite a real thing the PDF said into `RD`, and until now the only record
- * of that was the rewrite itself — the classifier compared the RESULT against the base roster,
- * found `RD === RD`, and called the cell a MATCH. Deriving it a second time at the call site was
- * the alternative and is the pattern this module exists to prevent: two copies of a rule, one of
- * which eventually stops agreeing. Returning it is one authority, still pure.
+ * `guarded` NAMES THE GUARD THAT CHANGED THE VALUE, so the review can say so. The guards silently rewrite
+ * a real thing the PDF said into `RD`, so without it the classifier compares the RESULT against the base
+ * roster, finds `RD === RD`, and calls the cell a MATCH. Returned here rather than derived again at the
+ * call site: one authority, still pure, never two copies of a rule.
  *
  * Sunday wins over the rest-day guard when both could apply, because it runs first and leaves nothing
  * for the rest-day guard to act on — so the reported guard is always the one that actually moved the
@@ -108,7 +105,7 @@ export function normaliseCellValue(rawShift, baseShift, date) {
     const isSun       = isSunday(date);
     const sundaySafe0 = isSun ? sundaySafeValue(parsedValue) : parsedValue;
     // A spare day on 25 or 26 December is refused whatever the weekday — Sunday's guard lets a Spare
-    // turn through, so this runs after it (owner, 19 Nov 2026; christmas-leave.js, rule 1).
+    // turn through, so this runs after it (owner decision; christmas-leave.js, rule 1).
     const christmasSpare = sundaySafe0 === 'SPARE' && isChristmasRD(parseISODate(date));
     // An Other day is judged from what the roster PRINTED, before the Sunday guard runs: on a Sunday 25 or 26
     // December (Boxing Day 2027, Christmas Day 2033) that guard has already turned a timed Training day into
@@ -122,7 +119,7 @@ export function normaliseCellValue(rawShift, baseShift, date) {
     // turns into Sunday work at those times is recorded, not refused (`sundaySafeValue`), so it is
     // not reported as guarded — a review row saying nothing is recorded would then be untrue.
     const sundayGuarded = !christmasSpare && !christmasOther && sundaySafe !== parsedValue && sundaySafe === 'RD';
-    // A TRAINING OR MEETING DAY ON A SUNDAY IS ITS OWN REASON (owner, 7 Nov 2026: "You can't have
+    // A TRAINING OR MEETING DAY ON A SUNDAY IS ITS OWN REASON (owner decision: "You can't have
     // training or a meeting on a Sunday"). Leave or an absence there means the member is not at work,
     // so `RD` is the answer; an Other day there is a roster that cannot be right, so nothing is
     // recorded at all — `computeCellStates` holds the row, whatever the base or a saved record says.
@@ -157,7 +154,7 @@ export function shiftValueToOverrideType(value, date = null) {
         const safe = sundaySafeValue(value);
         if (safe === 'RD' && value !== 'RD') return 'correction';
         // A timed Other day is Sunday work at its times, which is rest-day working like any Sunday
-        // time — never an `other` record on a Sunday (6 Nov 2026 review).
+        // time — never an `other` record on a Sunday.
         value = safe;
     }
     if (value === 'AL')    return 'annual_leave';

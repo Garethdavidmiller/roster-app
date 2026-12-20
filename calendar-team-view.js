@@ -9,7 +9,7 @@
  * (calendar-team-chrome.js).
  * Edit here for: team grid layout, grade tab logic, week navigation, cell display, the "On with" card.
  *
- * THE "ON WITH" CARD (owner, 27 Nov 2026): the day panel's "Who’s on with me" opens this view on the date's
+ * THE "ON WITH" CARD (owner decision): the day panel's "Who’s on with me" opens this view on the date's
  * week (`showWhoIsOn`), the card above the grid (calendar-team-onwith.js). Its shifts are resolved by
  * `effectiveDay` and drawn by `getTeamCellDisplay`, as the cells are, through the shared fetch; Hide, another
  * week, a date gone past or leaving drops it.
@@ -37,7 +37,7 @@ import { worstKnowledge, decideDisplay, forget as forgetOverrideKnowledge } from
 const _unknownShiftWarned = new Set();
 
 /** This device has seen the week swiped sideways, so the swipe hint is not drawn again (`renderTeamView`). One
- *  spelling, read and written here alone — so a module constant, not a `storage-keys.js` entry (panels audit D4). */
+ *  spelling, read and written here alone — so a module constant, not a `storage-keys.js` entry. */
 const TEAM_SCROLL_SEEN = 'myb_team_scroll_seen';
 
 /**
@@ -52,8 +52,7 @@ const TEAM_SCROLL_SEEN = 'myb_team_scroll_seen';
  *   fetcher per month — see the eviction-race note on renderTeamView.
  * @param {Function} deps.monthKey            monthKey(year, month) — the ONE spelling of a month's
  *   cache/knowledge key. Injected alongside the two functions that consume it rather than re-derived
- *   here: this module used to build its own `${y}-${m}` week-dedupe key, which was harmless while it
- *   was only a local Set and would silently look up nothing at all now that the same string has to
+ *   here: a key of this module's own would silently look up nothing, because the same string has to
  *   match what calendar-overrides.js recorded.
  * @param {Function} deps.clearFetchedMonth   clearFetchedMonth(key) — releases a month so it can be
  *   fetched again. Used by the week's "Try again".
@@ -137,7 +136,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * its side (measured). `hidden` has a companion rule in index.css, because `.touch-only` sets
      * `display`. Called with nothing to stop watching: the Team view's exit.
      *
-     * THE BOX ALSO SAYS WHEN MORE NAMES LIE BELOW (owner, 11 Dec 2026, a phone's screenshot: "Does the area
+     * THE BOX ALSO SAYS WHEN MORE NAMES LIE BELOW (owner decision, a phone's screenshot: "Does the area
      * immediately above the bottom menu panel look a bit strange?"). Once the swipe line has been dismissed for
      * good, nothing stands under the box, so a grade taller than the screen ended in a row sliced flat against
      * the card's rounded foot, which reads as a fault rather than as "there is more". The shared fade
@@ -231,7 +230,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const onWithCard = buildOnWithCard({ onWith: _onWith, effectiveDay, cellDisplay: getTeamCellDisplay,
                                              monthKey: /** @type {any} */ (monthKey), today: new Date() });
         // Whether the date is still one the card is offered for is the CARD's own question (`onWithOffered`, asked in
-        // `buildOnWithCard`), asked once (panels audit D5): a card that drew nothing is dropped here.
+        // `buildOnWithCard`), asked once: a card that drew nothing is dropped here.
         if (!onWithCard.html) _onWith = null;
 
         // Save the scroll position before the innerHTML wipe, restored when skipFetch (a grade switch or a
@@ -336,7 +335,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             </div>`;
 
         // Grade tabs — click or arrow key switches grade without a new fetch (← → cycle, Home and End go to the first
-        // and the last: the ARIA tabs keyboard pattern, panels audit D9); after the re-render the newly active tab
+        // and the last: the ARIA tabs keyboard pattern); after the re-render the newly active tab
         // takes focus.
         const gradeTabList = calendarDisplay.querySelector('.grade-tabs');
         if (gradeTabList) {
@@ -486,14 +485,14 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     const cellLeft  = todayTh.getBoundingClientRect().left;
                     const nameWidth = nameTh.getBoundingClientRect().width;
                     // When today is late in the week this lands mid-column, so a sliver of the previous day
-                    // shows beside the sticky names. Snapping to the nearest column start was tried and
-                    // REVERTED — it pushed today itself off-screen, the point of this scroll. With a sticky
+                    // shows beside the sticky names. Not snapped to the nearest column start: that
+                    // pushes today itself off-screen, the point of this scroll. With a sticky
                     // first column a partial column somewhere is unavoidable; on the far side, away from
                     // today, is the better trade.
                     tableWrap.scrollLeft = cellLeft - wrapLeft - nameWidth;
                     // A table drawn with GAPS between its cells (the new design's border-spacing, under the names'
                     // paper) keeps that gap between the names and today, so today's own gold edge is never under
-                    // the names (owner, 8 Dec 2026: the edge had been lifted above them, and then scrolled across
+                    // the names (owner decision: the edge had been lifted above them, and then scrolled across
                     // the names). Measured once the names have stuck.
                     const cs = getComputedStyle(/** @type {Element} */ (tableWrap.querySelector('table') ?? tableWrap));
                     const gap = cs.borderCollapse === 'separate' ? parseFloat(cs.borderSpacing) || 0 : 0;

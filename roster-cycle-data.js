@@ -54,19 +54,17 @@ export const bilingualRoster = {
 //   1 — 12:00–19:00 Mon–Fri, RD weekends.
 //   2 — 09:00–16:00 Mon–Fri, RD weekends: pattern 1's shape with a 9am start, for a new starter's
 //                 line or anyone temporarily off a rotating link (through rosterChanges).
-//   3 — TRAINING, NO TIMES           'TRG' Mon–Fri, RD weekends (v25.40, owner 6 Nov 2026). A new
-//                 starter's initial training shown as training — the Other family's Training
-//                 (OTHER_DAYS.md) — and not as a shift time, which pattern 2 drew on every training
-//                 day (the owner: "Training flavour with no shift times"). A BARE 'TRG' and nothing
+//   3 — TRAINING, NO TIMES           'TRG' Mon–Fri, RD weekends (owner decision: "Training flavour with
+//                 no shift times"). A new starter's initial training shown as training — the Other
+//                 family's Training (OTHER_DAYS.md) — and not as a shift time. A BARE 'TRG' and nothing
 //                 else: no Sunday (an Other day can never be one), no 'RDW' marker and no times —
 //                 `validateRosterPatterns` refuses all three in a pattern.
 //                 Pay is unchanged by it: contracted hours come from the grade, never the pattern,
 //                 and a weekday contributes nothing to the roster-assist either way.
-//                 A 'TRG' day is WORKED (`isWorkedShift`). It once earned a Dispatcher trainee a day in
-//                 lieu on a bank holiday (owner, 16 Nov 2026); since 29 Nov 2026 the app counts none —
+//                 A 'TRG' day is WORKED (`isWorkedShift`). It earns no day in lieu on a bank holiday:
 //                 a Dispatcher's days in lieu are the roster clerks' figure, `lieuDays` (al-contract.js).
-//   4 — 09:00–16:00 Mon–Fri, RD weekends, and a REST DAY ON EVERY BANK HOLIDAY (v25.97, owner 13 Nov
-//                 2026): a placeholder line for somebody off a rotating link for the time being, who
+//   4 — 09:00–16:00 Mon–Fri, RD weekends, and a REST DAY ON EVERY BANK HOLIDAY (owner
+//                 decision): a placeholder line for somebody off a rotating link for the time being, who
 //                 does not work bank holidays while on it. Pattern 2's hours; the bank holidays are the
 //                 one difference, so it is a pattern of its own rather than an edit to 2, which others
 //                 sit on and which works them. FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS, below.
@@ -78,7 +76,7 @@ export const fixedRoster = {
 };
 
 /**
- * The fixed patterns on which a bank holiday is a REST DAY, whatever its weekday says (v25.97). A week of
+ * The fixed patterns on which a bank holiday is a REST DAY, whatever its weekday says. A week of
  * seven cells cannot say it: a bank holiday falls on a date, not a weekday. Read where every pattern is
  * read, `getPatternShift` (roster-data.js), so the Calendar, Team Week, Admin's grid and the Christmas
  * rules (nobody on the line is due at work on 25 December) all see the same day off.

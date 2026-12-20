@@ -4,20 +4,18 @@
  * index.html land HERE (`.claude/skills/new-notice/` holds the template and the "Current notices" table;
  * history is git and that table).
  *
- * Two rules, each a shipped bug once: a notice OPENS through `openNoticeIfClear`, never `open()` (one Escape
- * flagged a buried notice seen for good), and it waits for `calendarAccessReady` (on a locked Calendar it
- * covered the sign-in card).
+ * Two rules: a notice OPENS through `openNoticeIfClear`, never `open()` (else one Escape flags a buried notice
+ * seen for good), and it waits for `calendarAccessReady` (else it covers a locked Calendar's sign-in card).
  *
  * AND EVERY NOTICE DECLARES AN AUDIENCE: `noticeAudienceAllows` (calendar-access-core.js, pure and tested).
- * Since the staff PIN was retired (owner, 23 Nov 2026) the only audience is `'members'`; the rule refuses any
+ * With the staff PIN retired (owner decision) the only audience is `'members'`; the rule refuses any
  * other. Open through `_openWhenAudienceAllows`, which FORWARDS the declared audience, so a later notice
  * cannot skip the check.
  *
- * WHERE STORAGE WILL NOT KEEP A FLAG, NO NOTICE OPENS (24 Nov 2026): a silently failing `lsSet` made a
- * "one-time" notice open on every load. Asked once by write-and-read-back (`lsAvailable`) before anything is
- * wired.
+ * WHERE STORAGE WILL NOT KEEP A FLAG, NO NOTICE OPENS: a silently failing `lsSet` would open a "one-time" notice
+ * on every load. Asked once by write-and-read-back (`lsAvailable`) before anything is wired.
  *
- * TWO KINDS OF NOTICE (16 Dec 2026). A PLAIN one — a history notice, a seasonal message: dated, for every member,
+ * TWO KINDS OF NOTICE. A PLAIN one — a history notice, a seasonal message: dated, for every member,
  * answered by any close — is a ROW (`SEASON_NOTICES`, `HISTORY_NOTICES`) that one engine wires (`_wirePlainNotice`),
  * so a new one is its markup, its record and a row. A notice that ACTS (installs, opens Team View), changes its words
  * with the day, or asks a question of its own reader stays HAND-WRITTEN, in its own IIFE in `initCalendarNotices`:
@@ -34,7 +32,7 @@ import { teamMembers, hasTeamGradeLine } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
-// The three retired timetable notices' App Notices records (their code went on 20 Dec 2026), still corrected below.
+// The three retired timetable notices' App Notices records (their code is gone), still corrected below.
 import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD } from './timetable-notice-words.js';
 
 /**
@@ -57,23 +55,20 @@ import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_REC
  *   which is answered at once — still through this gate, so it is still refused to a locked Calendar
  */
 function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecided = () => {}, whenRefused = () => {}, deferMs = 1500) {
-    // Access first, then whatever the coordinator asked us to queue behind (v23.21: the forced
-    // set-password overlay a front-door sign-in may put up — see calendar-app.js). `_after` never
-    // rejects and never hangs (the coordinator bounds it), so this cannot silence a notice.
+    // Access first, then whatever the coordinator asked us to queue behind (the forced set-password
+    // overlay a front-door sign-in may put up — see calendar-app.js). `_after` never rejects and never
+    // hangs (the coordinator bounds it), so this cannot silence a notice.
     // The one audience question, asked at the decision AND again at the open (below).
     const addressed = () => noticeAudienceAllows(audience, getAccessType());
-    // A QUESTION THAT THROWS SKIPS THE NOTICE QUIETLY: an `alsoWhen` asks other
-    // modules (the New link and Selector doors, the Pay audience, the roster), and with no catch here a throw became an
+    // A QUESTION THAT THROWS SKIPS THE NOTICE QUIETLY: an `alsoWhen` asks other modules, and uncaught a throw is an
     // unhandled rejection reported as an app fault. Nothing has been flagged by then, so the next load asks again.
     calendarAccessReady.then(() => _after).then(() => {
         if (!addressed()) return;
         if (!alsoWhen()) return;
         whenDecided();
-        // ASKED AGAIN AT THE OPEN. Access can be taken back inside
-        // the defer — a member granted on a cached answer and re-locked half a second later ("Calendar
-        // access has expired. Sign in again to carry on.") — and the lock cards set no scroll lock,
-        // so `openNoticeIfClear` would open the notice over the very card this module waits for
-        // access to keep it off. Refused here, it is refused like any other: not opened, not flagged.
+        // ASKED AGAIN AT THE OPEN: access can be taken back inside the defer (granted on a cached answer,
+        // re-locked half a second later), and the lock cards set no scroll lock, so `openNoticeIfClear`
+        // would open the notice over the lock card. Refused here: not opened, not flagged.
         setTimeout(() => {
             if (!addressed() || !openNoticeIfClear(lb)) whenRefused();
         }, deferMs);
@@ -81,11 +76,10 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
 }
 
 /**
- * What App Notices keeps of the FIRST New link notice, retired on 26 Nov for the one below. Still revised
- * on every load, because a device that archived it keeps the record for 180 days. It used to add "Nothing is decided
- * yet", which the record would go on saying after the choice is made; the page itself says where things stand. Its route
- * names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js — "🔁 New CEA Link" since v27.15), which
- * calendar-notices.test.mjs block 14 holds it to.
+ * What App Notices keeps of the FIRST New link notice (retired). Still revised on every load, because a device that
+ * archived it keeps the record for 180 days. It says nothing about whether anything is decided, which would go stale; the
+ * page itself says where things stand. Its route names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js —
+ * "🔁 New CEA Link"), which calendar-notices.test.mjs block 14 holds it to.
  */
 const NEWLINK_RECORD = {
     id: 'newlink-2026', section: 'New CEA Link', date: '9 Nov 2026',
@@ -95,9 +89,8 @@ const NEWLINK_RECORD = {
 };
 
 /**
- * What App Notices keeps of the "starts soon" vote notice (26 Nov 2026; RETIRED 4 Dec 2026, replaced by "vote now"). Its
- * code is gone; this record stays because a device that archived it keeps it for 180 days, and it is corrected on every
- * load. It never said "starts soon" (the notice's title did): it says what to do BEFORE the vote, which stays true.
+ * What App Notices keeps of the "starts soon" vote notice (retired, replaced by "vote now"). Its code is gone; this
+ * record stays because a device that archived it keeps it for 180 days, and it is corrected on every load. It never said "starts soon" (the notice's title did): it says what to do BEFORE the vote, which stays true.
  */
 const NEWLINK_VOTE_RECORD = {
     id: 'newlink-vote-2026', section: 'New CEA Link', date: '26 Nov 2026',
@@ -107,10 +100,10 @@ const NEWLINK_VOTE_RECORD = {
 };
 
 /**
- * What App Notices keeps of the "vote now" notice (owner, 4 Dec 2026; RETIRED 7 Dec 2026, replaced by the result on 8 Dec). Listed
- * for 180 days, long after the vote has closed, so it never says "now" or "soon" (the notice's words did): it says when
- * voting opened, what it chose and where to look, which stay true. It no longer says how to vote, nor names whose
- * email told staff how (removed 19 Dec 2026, once voting had closed). Revised on every load, as the earlier New link records are.
+ * What App Notices keeps of the "vote now" notice (owner decision; retired, replaced by the result). Listed for 180 days,
+ * long after the vote has closed, so it never says "now" or "soon": it says when voting opened, what it chose and where to
+ * look, which stay true — not how to vote, nor whose email told staff how. Revised on every load, as the earlier New link
+ * records are.
  */
 const NEWLINK_VOTE_OPEN_RECORD = {
     id: 'newlink-vote-open-2026', section: 'New CEA Link', date: '4 Dec 2026',
@@ -121,9 +114,9 @@ const NEWLINK_VOTE_OPEN_RECORD = {
 };
 
 /**
- * What App Notices keeps of the preferred-week notice (20 Dec 2026, re-posting the 8 Dec result): which design was chosen,
+ * What App Notices keeps of the preferred-week notice (re-posting the vote's result): which design was chosen,
  * from when, what members were asked, and where to see it. Listed for 180 days, long after the link has started, so nothing
- * in it is "new", "now", "soon" or "starts". The 8 Dec record (`newlink-result-2026`) stays on the devices that have it, and
+ * in it is "new", "now", "soon" or "starts". The result's record (`newlink-result-2026`) stays on the devices that have it, and
  * stays true, so it needs no revising.
  */
 const NEWLINK_WEEK_RECORD = {
@@ -147,8 +140,7 @@ const TEAM_RECORD = {
 
 /**
  * What App Notices keeps of the Links Selector notice. Nothing in it dates — no count of proposals, no vote — so it stays
- * true for the 180 days the record is listed; since the vote's result (8 Dec 2026) it names the new link, which the page now
- * shows alone. Its route names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js), which the test holds it to.
+ * true for the 180 days the record is listed; it names the new link, which the page shows alone. Its route names the drawer pill by its label (`NAV_PAGES`, nav-destinations.js), which the test holds it to.
  */
 const SELECTOR_RECORD = {
     id: 'links-selector-2026', section: 'Links Selector', date: '28 Nov 2026',
@@ -298,15 +290,15 @@ let _after = Promise.resolve();
 const _readAgain = new Map();
 
 /**
- * Show an App Notices record's notice again in full (owner, 4 Dec 2026) — the drawer's "Read in full" on this page,
+ * Show an App Notices record's notice again in full (owner decision) — the drawer's "Read in full" on this page,
  * once the drawer has gone (nav-panel.js), and the Calendar's `?notice=` from any other. THROUGH THE ONE GATE, as
  * every notice opens: for a member only (a locked Calendar's drawer still lists this device's archive), and through
  * `openNoticeIfClear` (over another overlay it would share one Escape with it) — but at once, not after the queue's
  * defer, since the reader asked for it.
- * ONLY A NOTICE THIS DEVICE HAS ALREADY BEEN SHOWN (owner, 16 Dec 2026): its id must have a record in this device's
+ * ONLY A NOTICE THIS DEVICE HAS ALREADY BEEN SHOWN (owner decision): its id must have a record in this device's
  * archive (`readArchivedNotices`), as every link the drawer draws does. Every history notice builds its lightbox before
- * its own date checks, so a crafted or forwarded `?notice=christmas-carol-2026` opened the 24 December notice on the
- * 16th — and its close set the done flag, so the queue never offered it on that device.
+ * its own date checks, so else a crafted `?notice=` would open a notice before its day — and its close would set the
+ * done flag, so the queue never offered it on that device.
  * @param {string} id  the record's id
  * @returns {boolean} whether this page holds that notice (it opens once the gate allows)
  */
@@ -348,7 +340,7 @@ function _openRequestedNotice() {
  */
 const FOLLOWED_ENDS = {
     myb_notice_install_app_2026_done: ['22 Oct 2026', 90],
-    // The timetable notice: its code was retired on 20 Dec 2026, past its end, and Team View, the Links Selector and
+    // The timetable notice: its code is retired, past its end, and Team View, the Links Selector and
     // Balcombe Street still name its key — so the entry stays while they do, and its end lets them all through.
     myb_notice_timetable_soon_2026_done: ['12 Dec 2026', 1],
     myb_notice_team_view_2026_done: ['27 Nov 2026', 90],
@@ -383,11 +375,11 @@ function followedDone(doneKey) {
 /**
  * Wire a notice's link: pressing it answers the notice, and a plain click is followed by REPLACING the
  * notice's history entry with the page it opens (`followLinkOutOf`, overlay.js), as the drawer's links
- * replace the drawer's. Left a plain link, that page stacked on top of the notice's entry,
- * and one Back from it landed on a step of the Calendar that nothing answered. A member's own new tab
+ * replace the drawer's — else that page stacks on the notice's entry, and one Back from it lands on a step of the
+ * Calendar that nothing answers. A member's own new tab
  * (a middle or modified click) is left to the browser, with the notice still up for its own close; it is answered either way.
  *
- * A LINK OUT OF THE APP IS THE OTHER CASE (`target="_blank"`, the history notice's article, Dec 2026). Nothing
+ * A LINK OUT OF THE APP IS THE OTHER CASE (`target="_blank"`, e.g. a history notice's article). Nothing
  * replaces anything: the page opens in a NEW tab and the Calendar stays exactly where it is, so the notice is
  * answered and CLOSED — its own close, which takes its own history entry back as ✕ does — and the click is never
  * prevented, so the browser opens the tab from the member's own tap. Handed to `followLinkOutOf` instead, it would
@@ -426,8 +418,8 @@ function payCalcIsTheirs() {
  * The Team View notice's audience, and so also the question the Links Selector and history notices ask, "is the
  * Team View notice yours to wait for?". Read at OPEN time, as `payCalcIsTheirs` is: a front-door sign-in has no
  * session at wiring time.
- * NOT WIDER (owner, 16 Dec 2026): it was every row but an Other Staff login, so a manager login with no line was told
- * "See who you're on duty with" — words that are not true for somebody Team View does not draw.
+ * NOT WIDER (owner decision): a manager login with no line would be told "See who you're on duty with" — words that
+ * are not true for somebody Team View does not draw.
  * @returns {boolean}
  */
 function teamNoticeIsTheirs() {
@@ -447,7 +439,7 @@ const THEIRS = {
 };
 
 /**
- * A PLAIN NOTICE — one row, and `_wirePlainNotice` does the rest (16 Dec 2026). The shape every 📜 History notice and
+ * A PLAIN NOTICE — one row, and `_wirePlainNotice` does the rest. The shape every 📜 History notice and
  * both seasonal messages share: for every member (`'members'`); built from its markup's ids (`<overlay minus Lb>Content`,
  * `…Close`); archived on OPEN (a link may leave the app, and a member may never come back to close it); ANY close
  * answers it, and so does each link named (`_wireNoticeLink`, out of the app); offered from `starts` (before it,
@@ -469,26 +461,26 @@ const THEIRS = {
  * @type {readonly PlainNotice[]}
  */
 export const SEASON_NOTICES = Object.freeze([
-    // ── A thought for Christmas (owner, 5 Dec 2026) ── from Tuesday 22 December through the whole of Sunday the 27th.
+    // ── A thought for Christmas (owner decision) ── from Tuesday 22 December through the whole of Sunday the 27th.
     { overlay: 'christmasNoticeLb', record: CHRISTMAS_RECORD, doneKey: 'myb_notice_christmas_2026_done',
       starts: new Date(2026, 11, 22), lastDay: '27 Dec 2026' },
-    // ── A thought for the New Year (owner, 5 Dec 2026) ── its sibling, behind it (whose days are over by then): from
+    // ── A thought for the New Year (owner decision) ── its sibling, behind it (whose days are over by then): from
     // 05:00 on Thursday 31 December (owner) through the whole of Sunday 3 January.
     { overlay: 'newYearNoticeLb', record: NEW_YEAR_RECORD, doneKey: 'myb_notice_new_year_2027_done',
       starts: new Date(2026, 11, 31, 5, 0), lastDay: '3 Jan 2027' },
 ]);
 
 /**
- * THE 📜 HISTORY SERIES (owner, 2–5 Dec 2026), WIRED LAST, in this order, each straight after the one before: a
+ * THE 📜 HISTORY SERIES (owner decision), WIRED LAST, in this order, each straight after the one before: a
  * vendored photo a tap shows whole, links that open outside the app, re-readable from App Notices. What each says, and
  * why, is beside its markup in index.html; every one names nobody (staff-copy rules). All end with Sunday 31 January
- * 2027 (the first extended on 4 Dec 2026 to match), and each one's end is in `FOLLOWED_ENDS`.
+ * 2027, and each one's end is in `FOLLOWED_ENDS`.
  * @type {readonly PlainNotice[]}
  */
 export const HISTORY_NOTICES = Object.freeze([
     // ── The siege beside the station: Balcombe Street, 6–12 December 1975 ── The first: behind whatever THIS member's
-    // queue has before it, never a notice that is not theirs — the timetable notice (every member's; retired on 20 Dec
-    // 2026, so its end in `FOLLOWED_ENDS` lets it through), then Team View,
+    // queue has before it, never a notice that is not theirs — the timetable notice (every member's; retired, so its end in
+    // `FOLLOWED_ENDS` lets it through), then Team View,
     // the Links Selector and the install notice only where each is theirs. Its links: the article, and the BBC
     // programme told by people who were there.
     { overlay: 'historyNoticeLb', record: HISTORY_RECORD, doneKey: 'myb_notice_balcombe_street_2026_done',
@@ -581,15 +573,15 @@ function _wirePlainNotice(n) {
  * Wire every one-time notice this page carries. Called once from calendar-app.js.
  * @param {{ after?: Promise<any> }} [opts]  `after` — settle before any notice opens. The coordinator
  *   passes the forced set-password step's promise, so a notice can never race a mandatory overlay
- *   the way the paycalc YTD notice once did (paycalc-notice-order.test.mjs).
+ *   (paycalc-notice-order.test.mjs).
  */
 export function initCalendarNotices({ after } = {}) {
     // Words corrected since a device archived them, put on its record whether or not the notice is still
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
-    // The two New link records name the pill as it has been labelled since v27.15 ("🔁 New CEA Link"); the
-    // Great Central record says Marylebone OPENED in 1899, as its notice does (its first day said "built").
-    // The team record no longer says where its button is: it is read in either design. The launch record's title says the
-    // timetable STARTED (owner, 15 Dec 2026): it shared the timetable notice's title, two rows with one name.
+    // The two New link records name the pill by its label ("🔁 New CEA Link"); the Great Central record says Marylebone
+    // OPENED in 1899, as its notice does. The team record does not say where its button is: it is read in either design.
+    // The launch record's title says the timetable STARTED (owner decision), so it is not a second row with the
+    // timetable notice's title.
     for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
@@ -602,17 +594,16 @@ export function initCalendarNotices({ after } = {}) {
     // The two seasonal messages first (`SEASON_NOTICES`), then the hand-written notices, then the history series.
     for (const n of SEASON_NOTICES) _wirePlainNotice(n);
 
-    // ── Put the roster on your home screen (owner, 22 Oct 2026) ── The whole case for installing, made once
+    // ── Put the roster on your home screen (owner decision) ── The whole case for installing, made once
     // (the install strip, install-prompt.js, asks in one line). A ONE-OFF.
     // ONLY WHERE THERE IS SOMETHING TO INSTALL — a phone or tablet in a browser (`installRoute()`), asked at
     // open time; a refusal leaves it unflagged, so a member who meets the Calendar on a PC first still gets
     // it on their phone. Offered for 90 days, then flagged silently.
-    // IT FOLLOWS NOTHING NOW: the two October notices it waited for ended on 31 October 2026, so it waited for neither
-    // on any device, and their keys and end date have gone with the wait (calendar audit, 16 Dec 2026).
+    // IT FOLLOWS NOTHING.
     // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens (Chromium's offer can arrive after the gate):
     // one tap where Chromium handed its offer over; Share → Add to Home Screen on iOS; the browser menu
-    // elsewhere. (Its GitHub Pages mirror route went with the mirror, closed after 17 December 2026: from the 18th
-    // mirror-gate.js sends every device there to moved.html before this module runs.)
+    // elsewhere. (No GitHub Pages mirror route: mirror-gate.js sends every device there to moved.html before this
+    // module runs.)
     // ON AN iPHONE IT SAYS WHAT THE INSTALL COSTS: a Home Screen app has its own storage (sign-in, pay
     // figures, notice flags stay behind) — so the iOS route says where Share is on iOS 26 (under •••), that
     // an email or chat app has no Add to Home Screen, and the storage fact with the card that moves the
@@ -642,9 +633,9 @@ export function initCalendarNotices({ after } = {}) {
             closeBtn: /** @type {HTMLElement} */ (document.getElementById('installNoticeClose')),
             onOpen() {
                 const route = installRoute() ?? decided;
-                // PAY WORDS ONLY FOR A MEMBER THE PAY PAGE PRICES (App Notices review, 24 Nov 2026): an Other
-                // Staff login has no Pay page since v26.59, and a Dispatcher's is the refusal card, so "the pay
-                // figures you save" and "Move Your Pay Data" were about a page they cannot use.
+                // PAY WORDS ONLY FOR A MEMBER THE PAY PAGE PRICES: an Other Staff login has no Pay page, and a
+                // Dispatcher's is the refusal card, so "the pay figures you save" and "Move Your Pay Data" would be
+                // about a page they cannot use.
                 const pay = payCalcIsTheirs();
                 _showInstallRoute({ how: route.how, pay });
                 const how = route.how;
@@ -674,8 +665,8 @@ export function initCalendarNotices({ after } = {}) {
             releaseInstallNoticeYield);   // refused at the open: the strip and the ask come back for this visit
     }());
 
-    // ── Your preferred week on Balanced V6 (owner, 20 Dec 2026) ── RE-POSTS the vote's result (8 Dec), which
-    // replaced "Vote now" (4 Dec), in the same place, for the same people, on a NEW key: everybody who closed the result is
+    // ── Your preferred week on Balanced V6 (owner decision) ── RE-POSTS the vote's result, which
+    // replaced "Vote now", in the same place, for the same people, on a NEW key: everybody who closed the result is
     // asked again, because the ask — email Resources your preferred week, as soon as you can — is new. Its
     // words name the design and the start month and nothing about how the vote was run, and its link opens that design's
     // weeks on New CEA Link (`?weeks=`). A ONE-OFF; its body names the menu route, so any close loses nothing.
@@ -712,17 +703,17 @@ export function initCalendarNotices({ after } = {}) {
 
         _wireNoticeLink('newlinkNoticeGo', lb, markDone);
 
-        // 'members' — the page is signed-in only (owner, 2 Nov 2026), as every notice now is.
+        // 'members' — the page is signed-in only (owner decision), as every notice is.
         _openWhenAudienceAllows(lb, 'members',
             () => !isNoticeExpired(LAST_DAY, 1) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
     }());
 
-    // ── See who you're on duty with: Team Week View (owner, 27 Nov 2026) ── Team View answers two questions
+    // ── See who you're on duty with: Team Week View (owner decision) ── Team View answers two questions
     // members ask a manager instead (who am I on with; who is off on the day I want). The body says where the
     // button is, and its own button OPENS Team View.
     // FOR MEMBERS WITH A LINE ON A TEAM GRADE (`teamNoticeIsTheirs` — never an Other Staff login, nor a manager login
-    // with no line: owner, 16 Dec 2026), asked at OPEN time; refused → unflagged.
-    // IN SEQUENCE: after the timetable notice (`FOLLOWS` — retired on 20 Dec 2026, past its end, so it passes through
+    // with no line: owner decision), asked at OPEN time; refused → unflagged.
+    // IN SEQUENCE: after the timetable notice (`FOLLOWS` — retired, past its end, so it passes through
     // `FOLLOWED_ENDS`) and the install notice where that is this device's
     // (`FOLLOWS_INSTALL`); wired after every other notice but the Links Selector and history ones. Both followed ends are
     // in `FOLLOWED_ENDS`.
@@ -750,9 +741,8 @@ export function initCalendarNotices({ after } = {}) {
 
         // "Open Team Week View": answered, closed, and the page's own 👥 Team button pressed — the button's guards and
         // its announcement are then Team View's own, never a copy. Not pressed when Team View is already showing,
-        // which would toggle it back to the month. Pressed once the close's Back has landed (`whenHistorySettled`):
-        // pressed at once, Team View's own entry went on top of the notice's, the close's Back took it, and one
-        // Back from Team View left the page.
+        // which would toggle it back to the month. Pressed once the close's Back has landed (`whenHistorySettled`),
+        // else the close's Back takes Team View's own entry and one Back from Team View leaves the page.
         document.getElementById('teamNoticeShow')?.addEventListener('click', () => {
             markDone();
             lb.close();
@@ -771,16 +761,16 @@ export function initCalendarNotices({ after } = {}) {
         _openWhenAudienceAllows(lb, 'members', () => teamNoticeIsTheirs() && (installNoticeDone || !installRoute()));
     }());
 
-    // ── See the new link as a calendar: the Links Selector (owner, 28 Nov 2026) ── For two weeks: what the
+    // ── See the new link as a calendar: the Links Selector (owner decision) ── For two weeks: what the
     // page is in the reader's terms, what to choose, that their own roster stays as it is, and the drawer
-    // route; the link opens the page, whose first-visit panel explains the rest. Since the vote's result (8 Dec 2026) its
-    // words name the new link, which the page shows alone, on the same key: a member who has read it is not asked again.
+    // route; the link opens the page, whose first-visit panel explains the rest. Its words name the new link, which the
+    // page shows alone, on the original key: a member who has read it is not asked again.
     // FOR WHOEVER THE PAGE ADMITS (`canOpenSelector`, the pill's own question) — never an invitation the page
     // refuses. Asked at OPEN time; refused → unflagged.
     // IN SEQUENCE, last but for the history notice that follows it, as that one is: after the timetable notice
-    // (`FOLLOWS`, every member's; retired on 20 Dec 2026, its end in `FOLLOWED_ENDS`), then the Team View notice (`FOLLOWS_TEAM`) and the install notice (`FOLLOWS_INSTALL`)
-    // only where each is theirs — the page admits managers with no line, whom the Team View notice is not for (owner,
-    // 16 Dec 2026), and a hard wait would have held it back from them for good. All three ends in `FOLLOWED_ENDS`.
+    // (`FOLLOWS`, every member's; retired, its end in `FOLLOWED_ENDS`), then the Team View notice (`FOLLOWS_TEAM`) and the install notice (`FOLLOWS_INSTALL`)
+    // only where each is theirs — the page admits managers with no line, whom the Team View notice is not for (owner
+    // decision), and a hard wait would hold it back from them for good. All three ends in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` (before it, unflagged) through Friday 11 December (`LAST_DAY`). Archived on
     // OPEN.
     (function () {
@@ -853,7 +843,7 @@ function _showInstallRoute({ how, pay = true }) {
         installNoticeSafari:  how === 'ios',     // an email or chat app has no Add to Home Screen
         installNoticeMenu:    how === 'menu',
         // The Home Screen app's storage is its own — Android's is not. The sign-in half is everybody's; only the
-        // pay figures' half is gated (review of v26.67: gating the whole line took "you sign in there once" too).
+        // pay figures' half is gated (gating the whole line would take "you sign in there once" too).
         installNoticeIosStore: how === 'ios',
         installNoticePayIos:  pay && how === 'ios',
         installNoticeHave:    how === 'menu',     // Chromium offers only where it is not installed; the iPhone's line says it itself

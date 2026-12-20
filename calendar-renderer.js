@@ -107,7 +107,7 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
             const span = (/** @type {number} */ a, /** @type {number} */ b) => (a === b ? `${a}` : `${a}–${b}`);
             // A MONTH THAT WRAPS THE CYCLE: one that starts in week 19 of 20 ends in week 3, and "CEA
             // Weeks 19–3" reads as a range run backwards. It is the end of one cycle and the start of
-            // the next, so it says both. A THIN space after the comma (owner, 26 Nov 2026): this is the
+            // the next, so it says both. A THIN space after the comma (owner decision): this is the
             // note's longest form, and on the owner's phone it missed one line by a pixel.
             weekDisplay = firstWeekNum > lastWeekNum && cycleWeeks >= firstWeekNum
                 ? `${pluralPrefix} ${span(firstWeekNum, cycleWeeks)},\u2009${span(1, lastWeekNum)}`
@@ -119,14 +119,14 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     const weeks = `<div class="week-info">
             ${weekDisplay ? `<span class="week-info-text">${weekDisplay}</span>` : ''}
         </div>`;
-    // THE DOT SEPARATES THE NAME FROM THE WEEKS, SO IT IS DRAWN ONLY WHEN THERE ARE WEEKS (the Calendar audit's B2, 16 Dec
-    // 2026): a member on a fixed line, and any month a roster change runs through, has no week note, and the dot was left
-    // hanging after the name — "A. Name ·", which the owner's rule forbids (e2e/satin-calendar.spec.js).
+    // THE DOT SEPARATES THE NAME FROM THE WEEKS, SO IT IS DRAWN ONLY WHEN THERE ARE WEEKS: a member on a fixed line, and
+    // any month a roster change runs through, has no week note, and a dot hanging after the name — "A. Name ·" — is
+    // forbidden (owner decision; e2e/satin-calendar.spec.js).
     const dot = weekDisplay ? '<span class="sp-dot" aria-hidden="true">·</span>' : '';
     const line = named
         ? `<div class="sp-sub"><span class="sp-slot" data-slot="name"></span>${dot}${weeks}</div>`
         : weeks;
-    // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (screen-reader pass, owner, 16 Dec 2026): someone who
+    // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (owner decision): someone who
     // moves by headings jumps from "Marylebone Roster" straight to the month. Its visible name stays the month-jump button,
     // which a heading cannot also be, so the heading is drawn nowhere (.visually-hidden) and changes no layout.
     return '<span class="sp-slot" data-slot="prev"></span><div class="sp-title">'
@@ -223,22 +223,22 @@ export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', mar
         const [start, end] = t.split('-');
         words = [['sf-kind', word], ['sf-start', start], ['sf-end', end]];
     } else if (t && badge.cls === 'badge-unknown') {
-        // A VALUE THE APP CANNOT READ STAYS ON SHOW (the Satin check, 11 Dec 2026): it is the only clue a member has to
+        // A VALUE THE APP CANNOT READ STAYS ON SHOW: it is the only clue a member has to
         // what was meant — "07:00-1500" is a mistyped time. It takes the word's place: "Unknown" is 50px at 11px and a
         // phone's day is 38–46px, so it never fitted. The corner's ❓ says the app could not read it, and the cell's name
         // says "Unknown" in words. Broken after its first hyphen, as a time.
         const cut = t.indexOf('-') + 1;
         words = (cut > 1 && cut < t.length ? [t.slice(0, cut), t.slice(cut)] : [t]).map(piece => /** @type {[string, string]} */ (['sf-raw', piece]));
     } else if (t === 'RDW' && isOtherValue(shift)) {
-        // AN OTHER DAY PAID AS RDW SAYS SO (owner, 16 Dec 2026, the Calendar audit's O1). Training on a rest day, or one
+        // AN OTHER DAY PAID AS RDW SAYS SO (owner decision). Training on a rest day, or one
         // saved with the RDW tick, holds 'RDW' in its hours slot (`resolveEffectiveShift`): the print and the cell's name
-        // say it, and both kinds of Other day share one colour, so the face was the only place that could not tell
+        // say it, and both kinds of Other day share one colour, so without this the face could not tell
         // "Training paid as overtime" from "Training". It is drawn where a time would be, under the kind's word.
         words = [['sf-kind', word], ['sf-start', 'RDW']];
     } else {
         words = [['sf-word', word]];
     }
-    // THE CORNER SAYS ONE THING (owner, 8 Dec 2026: the bank holiday's star and the shift's emoji were "fighting for the
+    // THE CORNER SAYS ONE THING (owner decision: the bank holiday's star and the shift's emoji were "fighting for the
     // same position", and Christmas Day's tree was drawn twice). The date stands alone at the top left; the top right
     // holds what the day IS or PAYS when it is something you would otherwise miss — a bank holiday ⭐, Easter 🐣, payday
     // 💷, cut-off ✂️ — and otherwise the shift's emoji, which the day's word already says. Christmas Day's mark is the
@@ -254,7 +254,7 @@ export function cellFace({ shift, permanentShift, isWorkedDay, rdwTime = '', mar
  * Draw a cell's face (`cellFace`) into the cell `createDayCell` has just filled: the corner, then the words. A filler day
  * of the next or last month, and a Links Selector day before its proposal starts, have no face.
  *
- * THE WORDS ARE DRAWN, NOT WRITTEN (the audit of 8 Dec 2026): each one is its span's `data-t`, painted by CSS
+ * THE WORDS ARE DRAWN, NOT WRITTEN: each one is its span's `data-t`, painted by CSS
  * (`.sf-body [data-t]::before`). The cell's spoken name already says them — "Late 14:00-22:30" — and written as text,
  * start and end on lines of their own read "Late 14:0022:30", which is not in that name, so a voice command naming what
  * it sees could miss the day (WCAG 2.5.3, Label in Name). Drawn, there is nothing to miss; the corner and the words'
@@ -307,7 +307,7 @@ export function getSwipeDirection(/** @type {number} */ startX, /** @type {numbe
  * yet". A cell that might be wrong must not be on screen at all. The copy names what is missing,
  * because a rest day drawn without its overrides looks exactly like a rest day.
  *
- * THE MONTH'S SHAPE, EMPTY (owner, 11 Dec 2026: "Turn the prototypes into reality"). Under the message sits a ghost of
+ * THE MONTH'S SHAPE, EMPTY (owner decision: "Turn the prototypes into reality"). Under the message sits a ghost of
  * the month — its weekday row and one empty tile a day, the month's own weeks — with NO times, words or numbers in it:
  * what the month will look like, never what it holds. The page keeps the month's height while it waits, so nothing
  * jumps when the month arrives, and the message is a card over the ghost (index-loading.css, the `body.satinpage
@@ -378,10 +378,10 @@ export const RENDER_FAILED_WORDS = Object.freeze({
 /**
  * The panel drawn when a month's render THROWS — a month HEADING, then the error in place of the grid.
  *
- * THE HEADING IS KEPT FOR THE CONTROLS (the Calendar audit's B3, 16 Dec 2026). Since Satin, the real ‹ › and the name
- * picker live in the month on screen (calendar-month-head.js puts them in its heading's slots). An error panel with no
- * heading left them out of the page for the rest of the visit, so a reader whose month could not be drawn could neither
- * move the month nor pick another name, and a reload, which an installed iPhone app cannot do, was the only way out. With
+ * THE HEADING IS KEPT FOR THE CONTROLS. The real ‹ › and the name picker live in the month on screen
+ * (calendar-month-head.js puts them in its heading's slots). An error panel with no heading would leave them out of
+ * the page for the rest of the visit, so a reader whose month could not be drawn could neither
+ * move the month nor pick another name, and a reload, which an installed iPhone app cannot do, would be the only way out. With
  * a heading, the watcher puts them back, as it does for every month. Nothing of the roster is read here: the month's name
  * alone, so a heading that fails too is the one thing this cannot draw (the page then falls back to the bare error).
  * @param {number} month 0–11  @param {number} year
@@ -600,7 +600,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // different things. `getBaseShift` has already applied start-date suppression, the Christmas
         // rules and any scheduled roster change, so this is the member's real base.
         const baseShift = shift;
-        // CHRISTMAS LEAVE (owner 5 Nov 2026; CALENDAR_DATA.md 19): due at work on 25 or 26 December by
+        // CHRISTMAS LEAVE (owner decision; CALENDAR_DATA.md 19): due at work on 25 or 26 December by
         // the pattern shows as annual leave that is never counted, wherever nothing is recorded on the
         // day — christmas-leave.js has the rules. `isChristmasLeaveDay` already says no before a start date.
         const christmasDue = isChristmasLeaveDay(member, currentDate);

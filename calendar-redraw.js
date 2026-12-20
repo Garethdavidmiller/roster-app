@@ -25,9 +25,9 @@
  *      and the commit's cooldown — asking again at every tick, because a new gesture can begin
  *      before the tick that follows the last one.
  *   2. ONE WAIT, AND WHAT IS OWED IS SETTLED TOGETHER. A name change and a held repaint are one
- *      draw, of the new name (two timers drew twice, showing the old name's month under the new
- *      name for up to 60ms). A name change is never dropped, only held: the picker has already
- *      moved, and a dropped change left it showing one name over another's roster for good.
+ *      draw, of the new name (two timers would draw twice, showing the old name's month under the
+ *      new name for up to 60ms). A name change is never dropped, only held: the picker has already
+ *      moved, and a dropped change would leave it showing one name over another's roster for good.
  *   3. THE SURFACE IS ASKED WHEN THE WORK RUNS, not when it was asked for. Team View can be opened
  *      while a draw is held, and a Calendar draw then would paint into the display Team View is
  *      using. The held draw is dropped — leaving Team View draws the Calendar afresh — and the

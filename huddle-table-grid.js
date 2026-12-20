@@ -6,8 +6,7 @@
  * The Huddle viewer pins the first column so a row scrolled sideways still says whose it is. `td:first-child`
  * **does not mean "column 1"** — it means "the first cell written in this row's markup", and the real
  * Huddle's Gate line job cell carries `rowspan="3"`, so the two rows beneath it write no column-1 cell and
- * `td:first-child` resolves to the CALL SIGN (C17 and C18 were pinned over the job cell's text; reported from
- * a phone, twice). There is no CSS answer — `:nth-col()` is unimplemented everywhere — so the column is
+ * `td:first-child` resolves to the CALL SIGN (pinned over the job cell's text). There is no CSS answer — `:nth-col()` is unimplemented everywhere — so the column is
  * COMPUTED and marked. Switching the pin off for any table with a rowspan would cost it exactly where it is
  * worth most: the real Huddle has rowspans.
  *

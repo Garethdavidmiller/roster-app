@@ -4,8 +4,8 @@
  *
  * ── WHY IT IS ITS OWN MODULE ───────────────────────────────────────────────────────────
  * The only DESTRUCTIVE operation the browser performs on shared data, so it must be testable: inside
- * `firebase-client.js` (which imports the SDK from gstatic and cannot load in Node) it had no test, and an
- * external audit found two defects in it by reading. Every Firebase handle is INJECTED, so
+ * `firebase-client.js` (which imports the SDK from gstatic and cannot load in Node) it could have no test.
+ * Every Firebase handle is INJECTED, so
  * `doc-retention.test.mjs` drives the sweep against fakes — replaying the stale-delete interleaving, and a
  * clock months fast, neither reachable from a browser test.
  *
