@@ -373,17 +373,12 @@ describe('perfVerdict', () => {
     test('empty → none', () => {
         assert.equal(perfVerdict(summarisePerf({}).overall).tone, 'none');
     });
-    test('≥20% slow → bad', () => {
-        const r = summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 70], ['admin', 'domReady', 'over8s', 30]]));
-        assert.equal(perfVerdict(r.overall).tone, 'bad');   // 30% slow
-    });
-    test('≥80% quick (and little slow) → good', () => {
-        const r = summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 90], ['admin', 'domReady', '1-3s', 10]]));
-        assert.equal(perfVerdict(r.overall).tone, 'good');  // 90% quick, 0% slow
-    });
-    test('mixed but not slow-heavy → ok', () => {
-        const r = summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 50], ['admin', 'domReady', '1-3s', 50]]));
-        assert.equal(perfVerdict(r.overall).tone, 'ok');    // 50% quick, 0% slow, <80% quick
+    test('≥20% slow → bad, ≥80% quick → good, mixed → ok', () => {
+        for (const [bands, tone, title] of /** @type {[any[], string, string][]} */ ([
+            [[['admin', 'domReady', 'lt500ms', 70], ['admin', 'domReady', 'over8s', 30]], 'bad', '≥20% slow → bad'],                       // 30% slow
+            [[['admin', 'domReady', 'lt500ms', 90], ['admin', 'domReady', '1-3s', 10]], 'good', '≥80% quick (and little slow) → good'],   // 90% quick, 0% slow
+            [[['admin', 'domReady', 'lt500ms', 50], ['admin', 'domReady', '1-3s', 50]], 'ok', 'mixed but not slow-heavy → ok'],          // 50% quick, 0% slow, <80% quick
+        ])) assert.equal(perfVerdict(summarisePerf(samplesFrom(bands)).overall).tone, tone, title);
     });
 
     test('"mostly quick" only when quick IS the larger band (v24.85)', () => {

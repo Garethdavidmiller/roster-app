@@ -11,13 +11,13 @@ import assert from 'node:assert/strict';
 import { isSafeStorageUrl, isDocxUpload, officeViewerUrl, resolveDocumentOpenUrl, SIGNED_URL_MARGIN_MS, sixMonthCutoffISO, legacyDocPath, versionedDocPath, uploadMimeType } from '../storage-utils.js';
 
 describe('isSafeStorageUrl', () => {
-    test('accepts a Firebase download URL under this project bucket', () => {
-        assert.equal(isSafeStorageUrl('https://firebasestorage.googleapis.com/v0/b/myb-roster.firebasestorage.app/o/huddles%2F2026-06-25.pdf?alt=media&token=abc'), true);
-        assert.equal(isSafeStorageUrl('https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/circulars%2Fx.pdf?alt=media'), true);
-    });
-    test('accepts a GCS storage.googleapis.com URL under this project bucket', () => {
-        assert.equal(isSafeStorageUrl('https://storage.googleapis.com/myb-roster.firebasestorage.app/huddles/x.pdf'), true);
-        assert.equal(isSafeStorageUrl('https://storage.googleapis.com/myb-roster.appspot.com/x.pdf'), true);
+    test('accepts a Firebase download URL or a GCS storage.googleapis.com URL under this project bucket', () => {
+        for (const [url, title] of [
+            ['https://firebasestorage.googleapis.com/v0/b/myb-roster.firebasestorage.app/o/huddles%2F2026-06-25.pdf?alt=media&token=abc', 'accepts a Firebase download URL under this project bucket'],
+            ['https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com/o/circulars%2Fx.pdf?alt=media', 'accepts a Firebase download URL under this project bucket'],
+            ['https://storage.googleapis.com/myb-roster.firebasestorage.app/huddles/x.pdf', 'accepts a GCS storage.googleapis.com URL under this project bucket'],
+            ['https://storage.googleapis.com/myb-roster.appspot.com/x.pdf', 'accepts a GCS storage.googleapis.com URL under this project bucket'],
+        ]) assert.equal(isSafeStorageUrl(url), true, `${title}: ${url}`);
     });
     test('rejects http (non-TLS)', () => {
         assert.equal(isSafeStorageUrl('http://firebasestorage.googleapis.com/v0/b/myb-roster.firebasestorage.app/o/x.pdf'), false);
@@ -31,13 +31,13 @@ describe('isSafeStorageUrl', () => {
         assert.equal(isSafeStorageUrl('https://storage.googleapis.com/myb-rosterX-hacker/x.pdf'), false);
         assert.equal(isSafeStorageUrl('https://firebasestorage.googleapis.com/v0/b/myb-roster.appspot.com.evil/o/x.pdf'), false);
     });
-    test('rejects an unrelated https host entirely', () => {
-        assert.equal(isSafeStorageUrl('https://evil.example.com/myb-roster.appspot.com/x.pdf'), false);
-        assert.equal(isSafeStorageUrl('https://google.com'), false);
-    });
-    test('rejects a bucket in the QUERY or fragment rather than the path', () => {
-        assert.equal(isSafeStorageUrl('https://evil.com/x?b=/v0/b/myb-roster.appspot.com/'), false);
-        assert.equal(isSafeStorageUrl('https://storage.googleapis.com/evil/x#/myb-roster.appspot.com/'), false);
+    test('rejects an unrelated https host, and a bucket in the QUERY or fragment rather than the path', () => {
+        for (const [url, title] of [
+            ['https://evil.example.com/myb-roster.appspot.com/x.pdf', 'rejects an unrelated https host entirely'],
+            ['https://google.com', 'rejects an unrelated https host entirely'],
+            ['https://evil.com/x?b=/v0/b/myb-roster.appspot.com/', 'rejects a bucket in the QUERY or fragment rather than the path'],
+            ['https://storage.googleapis.com/evil/x#/myb-roster.appspot.com/', 'rejects a bucket in the QUERY or fragment rather than the path'],
+        ]) assert.equal(isSafeStorageUrl(url), false, `${title}: ${url}`);
     });
     test('rejects non-string / empty / malformed input', () => {
         assert.equal(isSafeStorageUrl(null), false);
@@ -58,14 +58,11 @@ describe('isDocxUpload', () => {
     test('true for the docx MIME even when the name lacks the extension (cloud/Android picker)', () => {
         assert.equal(isDocxUpload({ name: 'document', type: DOCX_MIME }), true);
     });
-    test('false for a PDF (neither extension nor MIME matches)', () => {
-        assert.equal(isDocxUpload({ name: 'circular.pdf', type: 'application/pdf' }), false);
-    });
-    test('false for a name that only CONTAINS "docx" mid-string', () => {
-        assert.equal(isDocxUpload({ name: 'my.docx.pdf', type: 'application/pdf' }), false);
-    });
-    test('false for application/zip (we intentionally do NOT broaden to zip — would accept xlsx/pptx)', () => {
-        assert.equal(isDocxUpload({ name: 'sheet', type: 'application/zip' }), false);
+    test('false for a PDF, a name that only CONTAINS "docx", and application/zip', () => {
+        assert.equal(isDocxUpload({ name: 'circular.pdf', type: 'application/pdf' }), false, 'false for a PDF (neither extension nor MIME matches)');
+        assert.equal(isDocxUpload({ name: 'my.docx.pdf', type: 'application/pdf' }), false, 'false for a name that only CONTAINS "docx" mid-string');
+        assert.equal(isDocxUpload({ name: 'sheet', type: 'application/zip' }), false,
+            'false for application/zip (we intentionally do NOT broaden to zip — would accept xlsx/pptx)');
     });
 });
 

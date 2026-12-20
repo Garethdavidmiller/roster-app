@@ -229,34 +229,19 @@ test('parseISODate: round-trips with formatISO', () => {
 // isSunday
 // ---------------------------------------------------------------------------
 
-test('isSunday: returns true for a known Sunday', () => {
-    assert.equal(isSunday('2026-06-14'), true);  // June 14 2026 is Sunday
-});
-
-test('isSunday: returns false for Monday', () => {
-    assert.equal(isSunday('2026-06-15'), false);  // June 15 2026 is Monday
-});
-
-test('isSunday: returns false for Saturday', () => {
-    assert.equal(isSunday('2026-06-20'), false);  // June 20 2026 is Saturday
-});
-
-test('isSunday: returns false for a mid-week day', () => {
-    assert.equal(isSunday('2026-06-17'), false);  // June 17 2026 is Wednesday
+test('isSunday: true on a Sunday, false on every other day', () => {
+    assert.equal(isSunday('2026-06-14'), true, 'returns true for a known Sunday');     // June 14 2026 is Sunday
+    assert.equal(isSunday('2026-06-15'), false, 'returns false for Monday');           // June 15 2026 is Monday
+    assert.equal(isSunday('2026-06-20'), false, 'returns false for Saturday');         // June 20 2026 is Saturday
+    assert.equal(isSunday('2026-06-17'), false, 'returns false for a mid-week day');   // June 17 2026 is Wednesday
 });
 
 // ---------------------------------------------------------------------------
 // isSameDay
 // ---------------------------------------------------------------------------
 
-test('isSameDay: same date returns true', () => {
-    assert.ok(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 15, 12)));
-});
-
-test('isSameDay: different dates return false', () => {
-    assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 16, 12)), false);
-});
-
-test('isSameDay: same day different times return true', () => {
-    assert.ok(isSameDay(new Date(2026, 5, 15, 0, 0), new Date(2026, 5, 15, 23, 59)));
+test('isSameDay: compares the calendar day only', () => {
+    assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 15, 12)), true, 'same date returns true');
+    assert.equal(isSameDay(new Date(2026, 5, 15, 12), new Date(2026, 5, 16, 12)), false, 'different dates return false');
+    assert.equal(isSameDay(new Date(2026, 5, 15, 0, 0), new Date(2026, 5, 15, 23, 59)), true, 'same day different times return true');
 });

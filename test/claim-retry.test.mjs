@@ -461,36 +461,32 @@ test('storage/unauthorized path uses the same runner with its own code', async (
 // answer, and everything else keeps the retry.
 describe('isAccessFailure', () => {
     describe('a refusal must be recognised — the direction that shipped wrong', () => {
-        it('recognises Firestore\'s own permission-denied code', () => {
-            assert.equal(isAccessFailure({ code: 'permission-denied' }), true);
-        });
-        it('recognises the Calendar gate\'s local sentinel, which never reaches Firestore', () => {
-            assert.equal(isAccessFailure({ code: 'calendar-access-required' }), true);
+        it('recognises Firestore\'s own code, the Calendar gate\'s local sentinel, and a denial in a longer sentence', () => {
+            for (const [code, title] of [
+                ['permission-denied', 'recognises Firestore\'s own permission-denied code'],
+                ['calendar-access-required', 'recognises the Calendar gate\'s local sentinel, which never reaches Firestore'],
+                ['firestore/permission-denied (read)', 'recognises a denial wrapped in a longer sentence'],
+            ]) assert.equal(isAccessFailure({ code }), true, title);
         });
         it('recognises a rejection carrying the code in its MESSAGE, not as a code', () => {
             // Not every rejection that reaches a caller is a FirebaseError — a wrapper may have
             // re-thrown, and `fetch-timeout.js` already documents that shape for the endpoints.
             assert.equal(isAccessFailure(new Error('permission-denied')), true);
         });
-        it('recognises a denial wrapped in a longer sentence', () => {
-            assert.equal(isAccessFailure({ code: 'firestore/permission-denied (read)' }), true);
-        });
     });
 
     describe('a network fault must NOT be dressed as a refusal', () => {
-        it('an offline rejection is not an access failure', () => {
-            assert.equal(isAccessFailure({ code: 'unavailable' }), false);
+        it('an offline rejection, a deadline-exceeded and an unauthenticated code are not access failures', () => {
+            for (const [code, title] of [
+                ['unavailable', 'an offline rejection is not an access failure'],
+                ['deadline-exceeded', 'a deadline-exceeded is not an access failure'],
+                ['unauthenticated', 'an unauthenticated code is NOT matched — it is a different answer with different words'],
+            ]) assert.equal(isAccessFailure({ code }), false, title);
         });
         it('the drawer\'s own 8s document timeout is not an access failure', () => {
             // The literal the nav drawer rejects with — pinned here because that timeout and a
             // refusal arrive at the SAME catch, and only one of them may blame the session.
             assert.equal(isAccessFailure(new Error('doc-fetch-timeout')), false);
-        });
-        it('a deadline-exceeded is not an access failure', () => {
-            assert.equal(isAccessFailure({ code: 'deadline-exceeded' }), false);
-        });
-        it('an unauthenticated code is NOT matched — it is a different answer with different words', () => {
-            assert.equal(isAccessFailure({ code: 'unauthenticated' }), false);
         });
     });
 

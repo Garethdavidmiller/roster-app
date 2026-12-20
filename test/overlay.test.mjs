@@ -425,25 +425,17 @@ describe('initCardCollapse', () => {
         assert.deepEqual(states, [true, false]);
     });
 
-    test('non-button/anchor header receives role=button', () => {
+    test('a non-button/anchor header receives role=button, tabindex=0 and aria-controls pointing to body id', () => {
         initCardCollapse('hdr', 'bdy'); // header is DIV
-        assert.equal(header.getAttribute('role'), 'button');
-    });
-
-    test('non-button/anchor header receives tabindex=0', () => {
-        initCardCollapse('hdr', 'bdy');
-        assert.equal(header.getAttribute('tabindex'), '0');
+        assert.equal(header.getAttribute('role'), 'button', 'non-button/anchor header receives role=button');
+        assert.equal(header.getAttribute('tabindex'), '0', 'non-button/anchor header receives tabindex=0');
+        assert.equal(header.getAttribute('aria-controls'), 'bdy', 'header gets aria-controls pointing to body id');
     });
 
     test('button header does not receive role=button', () => {
         header.tagName = 'BUTTON';
         initCardCollapse('hdr', 'bdy');
         assert.equal(header.getAttribute('role'), null);
-    });
-
-    test('header gets aria-controls pointing to body id', () => {
-        initCardCollapse('hdr', 'bdy');
-        assert.equal(header.getAttribute('aria-controls'), 'bdy');
     });
 });
 

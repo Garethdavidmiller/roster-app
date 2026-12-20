@@ -178,23 +178,14 @@ test('getPaydaysAndCutoffs: returns empty paydays for year below MIN_YEAR', () =
 // Annual Leave entitlement
 // ---------------------------------------------------------------------------
 
-test('getALEntitlement: CEA on main roster gets 32 days', () => {
-    assert.equal(getALEntitlement({ role: 'CEA', rosterType: 'main' }), 32);
-});
-
-test('getALEntitlement: a CEA on a FIXED roster gets 32, not 34 (pins the Jun-2026 correction)', () => {
+test('getALEntitlement: the base allowance for each contract', () => {
+    assert.equal(getALEntitlement({ role: 'CEA', rosterType: 'main' }), 32, 'CEA on main roster gets 32 days');
     // Guards the header comment in al-contract.js from re-diverging: a CEA on a fixed line holds a CEA
     // contract (not CEA-BL), so 32 — the same as every other CEA, regardless of the fixed rosterType.
-    assert.equal(getALEntitlement({ role: 'CEA', rosterType: 'fixed' }), 32);
-});
-
-test('getALEntitlement: CES gets 34 days', () => {
-    assert.equal(getALEntitlement({ role: 'CES', rosterType: 'ces' }), 34);
-});
-
-test('getALEntitlement: Dispatcher base entitlement is 22 days (no days in lieu credited)', () => {
+    assert.equal(getALEntitlement({ role: 'CEA', rosterType: 'fixed' }), 32, 'a CEA on a FIXED roster gets 32, not 34 (pins the Jun-2026 correction)');
+    assert.equal(getALEntitlement({ role: 'CES', rosterType: 'ces' }), 34, 'CES gets 34 days');
     // A Dispatcher's allowance is 22 plus the days in lieu the roster clerks credit (`lieuDays`; owner, 29 Nov 2026).
-    assert.equal(getALEntitlement({ role: 'Dispatcher', rosterType: 'dispatcher' }), 22);
+    assert.equal(getALEntitlement({ role: 'Dispatcher', rosterType: 'dispatcher' }), 22, 'Dispatcher base entitlement is 22 days (no days in lieu credited)');
 });
 
 // Format a Date to the YYYY-MM-DD override-key string (local time, matching the overrides' own keying).
@@ -349,14 +340,10 @@ describe('validateRosterPatterns: the Other family in a pattern', () => {
     test('never on a Sunday', () => {
         assert.equal(quietly(() => validateRosterPatterns(week({ sun: 'TRG' }))), 1);
     });
-    test('never with an RDW marker', () => {
-        assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'TRG RDW' }))), 1);
-    });
-    test('never with times', () => {
-        assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'TRG 09:00-16:00' }))), 1);
-    });
-    test('an unknown word is still refused', () => {
-        assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'TRAINING' }))), 1);
+    test('never with an RDW marker or times, and an unknown word is still refused', () => {
+        assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'TRG RDW' }))), 1, 'never with an RDW marker');
+        assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'TRG 09:00-16:00' }))), 1, 'never with times');
+        assert.equal(quietly(() => validateRosterPatterns(week({ mon: 'TRAINING' }))), 1, 'an unknown word is still refused');
     });
 });
 
@@ -487,16 +474,10 @@ test('isNightShift: 14:00-22:00 is not a night shift', () => {
     assert.equal(isNightShift('14:00-22:00'), false);
 });
 
-test('getShiftClass: early shift returns "early-shift"', () => {
-    assert.equal(getShiftClass('06:00-14:00'), 'early-shift');
-});
-
-test('getShiftClass: night shift returns "night-shift"', () => {
-    assert.equal(getShiftClass('22:00-06:00'), 'night-shift');
-});
-
-test('getShiftClass: late shift returns "late-shift"', () => {
-    assert.equal(getShiftClass('14:00-22:00'), 'late-shift');
+test('getShiftClass: an early, night and late shift each return their class', () => {
+    assert.equal(getShiftClass('06:00-14:00'), 'early-shift', 'early shift returns "early-shift"');
+    assert.equal(getShiftClass('22:00-06:00'), 'night-shift', 'night shift returns "night-shift"');
+    assert.equal(getShiftClass('14:00-22:00'), 'late-shift', 'late shift returns "late-shift"');
 });
 
 test('getShiftClass: every training grammar form returns "other-day" (never unknown-day)', () => {
@@ -686,28 +667,15 @@ test('getShiftBadge: Other-family flavours get 🏷️ + the SHORT word (Train/I
 // getShiftKind
 // ---------------------------------------------------------------------------
 
-test('getShiftKind: 04:00 start is early (lower boundary)', () => {
-    assert.equal(getShiftKind('04:00-12:00'), 'early');
-});
-
-test('getShiftKind: 10:59 start is early (upper boundary)', () => {
-    assert.equal(getShiftKind('10:59-18:59'), 'early');
-});
-
-test('getShiftKind: 11:00 start is late (boundary)', () => {
-    assert.equal(getShiftKind('11:00-19:00'), 'late');
-});
-
-test('getShiftKind: 20:59 start is late (upper boundary)', () => {
-    assert.equal(getShiftKind('20:59-04:59'), 'late');
-});
-
-test('getShiftKind: 21:00 start is night (boundary)', () => {
-    assert.equal(getShiftKind('21:00-05:00'), 'night');
-});
-
-test('getShiftKind: 03:59 start is night (wraps past midnight)', () => {
-    assert.equal(getShiftKind('03:59-11:59'), 'night');
+test('getShiftKind: each boundary of the early, late and night bands', () => {
+    for (const [shift, kind, title] of [
+        ['04:00-12:00', 'early', '04:00 start is early (lower boundary)'],
+        ['10:59-18:59', 'early', '10:59 start is early (upper boundary)'],
+        ['11:00-19:00', 'late', '11:00 start is late (boundary)'],
+        ['20:59-04:59', 'late', '20:59 start is late (upper boundary)'],
+        ['21:00-05:00', 'night', '21:00 start is night (boundary)'],
+        ['03:59-11:59', 'night', '03:59 start is night (wraps past midnight)'],
+    ]) assert.equal(getShiftKind(shift), kind, title);
 });
 
 test('getShiftKind: permanentShift early wins over a late time', () => {
@@ -726,24 +694,16 @@ test('getShiftKind: member without permanentShift falls back to time-based', () 
 // getShiftBadge
 // ---------------------------------------------------------------------------
 
-test('getShiftBadge: RD returns rest badge', () => {
-    const badge = getShiftBadge('RD');
-    assert.ok(badge.includes('🏠'), `Expected 🏠 in "${badge}"`);
-});
-
-test('getShiftBadge: AL returns annual leave badge', () => {
-    const badge = getShiftBadge('AL');
-    assert.ok(badge.includes('🏖️'), `Expected 🏖️ in "${badge}"`);
-});
-
-test('getShiftBadge: SPARE returns spare badge', () => {
-    const badge = getShiftBadge('SPARE');
-    assert.ok(badge.includes('📋'), `Expected 📋 in "${badge}"`);
-});
-
-test('getShiftBadge: RDW returns RDW badge', () => {
-    const badge = getShiftBadge('RDW');
-    assert.ok(badge.includes('💼'), `Expected 💼 in "${badge}"`);
+test('getShiftBadge: RD, AL, SPARE and RDW each return their badge', () => {
+    for (const [shift, emoji, title] of [
+        ['RD', '🏠', 'RD returns rest badge'],
+        ['AL', '🏖️', 'AL returns annual leave badge'],
+        ['SPARE', '📋', 'SPARE returns spare badge'],
+        ['RDW', '💼', 'RDW returns RDW badge'],
+    ]) {
+        const badge = getShiftBadge(shift);
+        assert.ok(badge.includes(emoji), `${title}: expected ${emoji} in "${badge}"`);
+    }
 });
 
 test('getShiftBadge: early worked shift shows early badge', () => {
@@ -786,22 +746,12 @@ test('getWeekNumberForDate: G. Miller on the main reference date (8 Feb 2026) �
     assert.equal(getWeekNumberForDate(d(2026, 2, 8), miller), 3);
 });
 
-test('getWeekNumberForDate: G. Miller one week after reference (15 Feb 2026) → week 4', () => {
+test('getWeekNumberForDate: G. Miller a week either side of the reference, and 8 weeks after', () => {
     const miller = teamMembers.find(m => m.name === 'G. Miller');
     assert.ok(miller);
-    assert.equal(getWeekNumberForDate(d(2026, 2, 15), miller), 4);
-});
-
-test('getWeekNumberForDate: G. Miller one week before reference (1 Feb 2026) → week 2', () => {
-    const miller = teamMembers.find(m => m.name === 'G. Miller');
-    assert.ok(miller);
-    assert.equal(getWeekNumberForDate(d(2026, 2, 1), miller), 2);
-});
-
-test('getWeekNumberForDate: G. Miller 8 weeks after reference (5 Apr 2026) → week 11', () => {
-    const miller = teamMembers.find(m => m.name === 'G. Miller');
-    assert.ok(miller);
-    assert.equal(getWeekNumberForDate(d(2026, 4, 5), miller), 11);
+    assert.equal(getWeekNumberForDate(d(2026, 2, 15), miller), 4, 'one week after reference (15 Feb 2026) → week 4');
+    assert.equal(getWeekNumberForDate(d(2026, 2, 1), miller), 2, 'one week before reference (1 Feb 2026) → week 2');
+    assert.equal(getWeekNumberForDate(d(2026, 4, 5), miller), 11, '8 weeks after reference (5 Apr 2026) → week 11');
 });
 
 // The wrap tests take INVENTED members on the line they need (test-fixtures/invented-members.mjs): the arithmetic is
@@ -821,17 +771,11 @@ test('getWeekNumberForDate: a member on week 1 goes back before reference → wr
 // CES roster — separate reference date (Sun 15 Feb 2026, CES Week 1)
 const CES_WEEK_1 = inventedRow({ rosterType: 'ces', role: 'CES', currentWeek: 1 });
 
-test('getWeekNumberForDate: CES week 1 on the CES reference date (15 Feb 2026) → week 1', () => {
-    assert.equal(getWeekNumberForDate(d(2026, 2, 15), CES_WEEK_1), 1);
-});
-
-test('getWeekNumberForDate: CES week 1 one week after the CES reference (22 Feb 2026) → week 2', () => {
-    assert.equal(getWeekNumberForDate(d(2026, 2, 22), CES_WEEK_1), 2);
-});
-
-test('getWeekNumberForDate: CES week 1 one week before the CES reference (8 Feb 2026) → wraps to week 10', () => {
+test('getWeekNumberForDate: CES week 1 on its own reference date, a week after, and a week before', () => {
+    assert.equal(getWeekNumberForDate(d(2026, 2, 15), CES_WEEK_1), 1, 'on the CES reference date (15 Feb 2026) → week 1');
+    assert.equal(getWeekNumberForDate(d(2026, 2, 22), CES_WEEK_1), 2, 'one week after the CES reference (22 Feb 2026) → week 2');
     // CES cycle is 10 weeks.  Week 1 minus 1 = week 10.
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8), CES_WEEK_1), 10);
+    assert.equal(getWeekNumberForDate(d(2026, 2, 8), CES_WEEK_1), 10, 'one week before the CES reference (8 Feb 2026) → wraps to week 10');
 });
 
 // ---------------------------------------------------------------------------
@@ -1181,22 +1125,16 @@ test('getALEntitlement: nothing on record for a year before the member joined', 
 // computeEaster
 // ---------------------------------------------------------------------------
 
-test('computeEaster: 2026 Easter Sunday is 5 April', () => {
-    const e = computeEaster(2026);
-    assert.equal(e.getMonth(), 3);  // April = month index 3
-    assert.equal(e.getDate(), 5);
-});
-
-test('computeEaster: 2025 Easter Sunday is 20 April', () => {
-    const e = computeEaster(2025);
-    assert.equal(e.getMonth(), 3);
-    assert.equal(e.getDate(), 20);
-});
-
-test('computeEaster: 2024 Easter Sunday is 31 March', () => {
-    const e = computeEaster(2024);
-    assert.equal(e.getMonth(), 2);  // March = month index 2
-    assert.equal(e.getDate(), 31);
+test('computeEaster: Easter Sunday in 2026, 2025 and 2024', () => {
+    for (const [year, month, day, title] of [
+        [2026, 3, 5, '2026 Easter Sunday is 5 April'],     // April = month index 3
+        [2025, 3, 20, '2025 Easter Sunday is 20 April'],
+        [2024, 2, 31, '2024 Easter Sunday is 31 March'],   // March = month index 2
+    ]) {
+        const e = computeEaster(/** @type {number} */ (year));
+        assert.equal(e.getMonth(), month, title);
+        assert.equal(e.getDate(), day, title);
+    }
 });
 
 // ---------------------------------------------------------------------------
@@ -1266,25 +1204,15 @@ test('avatarInitials: null returns "?"', () => {
     assert.equal(avatarInitials(null), '?');
 });
 
-test('avatarInitials: empty string returns "?"', () => {
-    assert.equal(avatarInitials(''), '?');
-});
-
-test('avatarInitials: "G. Miller" → "GM"', () => {
-    assert.equal(avatarInitials('G. Miller'), 'GM');
-});
-
-test('avatarInitials: "C. Example" → "CE"', () => {
-    assert.equal(avatarInitials('C. Example'), 'CE');
-});
-
-test('avatarInitials: single word uses first letter only', () => {
-    assert.equal(avatarInitials('Alice'), 'A');
-});
-
-test('avatarInitials: hyphenated surname uses first letter of last token', () => {
-    // 'C. Sample-Example' → parts = ['C.','Sample-Example'], first='C', last='S'
-    assert.equal(avatarInitials('C. Sample-Example'), 'CS');
+test('avatarInitials: empty, two-word, one-word and hyphenated names', () => {
+    for (const [name, initials, title] of [
+        ['', '?', 'empty string returns "?"'],
+        ['G. Miller', 'GM', '"G. Miller" → "GM"'],
+        ['C. Example', 'CE', '"C. Example" → "CE"'],
+        ['Alice', 'A', 'single word uses first letter only'],
+        // 'C. Sample-Example' → parts = ['C.','Sample-Example'], first='C', last='S'
+        ['C. Sample-Example', 'CS', 'hyphenated surname uses first letter of last token'],
+    ]) assert.equal(avatarInitials(name), initials, title);
 });
 
 test('avatarInitials: result is always uppercase', () => {

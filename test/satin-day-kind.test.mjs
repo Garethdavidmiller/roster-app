@@ -15,12 +15,13 @@ import { daySheetKind } from '../calendar-day-sheet.js';
 
 const cell = (/** @type {string} */ cls) => /** @type {Element} */ (/** @type {unknown} */ ({ className: `calendar-day ${cls}` }));
 
-test('the tapped cell decides: a Training day on a rest day is the Other green, not RDW pink', () => {
-    assert.equal(daySheetKind(cell('other-day dd-open-day'), 'Training — Rest Day Working'), 'other');
-});
-
-test('a value the app cannot read stays the unknown grey', () => {
-    assert.equal(daySheetKind(cell('unknown-day dd-open-day'), 'Not recognised: 07:00-1500'), 'unknown');
+test('the tapped cell decides, never the words, and only a real kind class counts', () => {
+    assert.equal(daySheetKind(cell('other-day dd-open-day'), 'Training — Rest Day Working'), 'other',
+        'the tapped cell decides: a Training day on a rest day is the Other green, not RDW pink');
+    assert.equal(daySheetKind(cell('unknown-day dd-open-day'), 'Not recognised: 07:00-1500'), 'unknown',
+        'a value the app cannot read stays the unknown grey');
+    assert.equal(daySheetKind(cell('christmas-day easter-day dd-open-day other-month'), 'Late shift 14:00-22:30'), 'late',
+        'a class that only looks like a kind is not one: Christmas, Easter, the open marker, another month');
 });
 
 test('every kind the renderer gives a cell is read from its class', () => {
@@ -28,10 +29,6 @@ test('every kind the renderer gives a cell is read from its class', () => {
         ['rdw-day', 'rdw'], ['al-day', 'al'], ['sick-day', 'sick'], ['other-day', 'other'], ['rest-day', 'rest'], ['unknown-day', 'unknown']]) {
         assert.equal(daySheetKind(cell(cls), 'Early shift'), kind, cls);
     }
-});
-
-test('a class that only looks like a kind is not one: Christmas, Easter, the open marker, another month', () => {
-    assert.equal(daySheetKind(cell('christmas-day easter-day dd-open-day other-month'), 'Late shift 14:00-22:30'), 'late');
 });
 
 test('with no cell marked open, the words decide', () => {

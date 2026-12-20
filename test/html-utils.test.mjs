@@ -7,36 +7,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { escapeHtml } from '../html-utils.js';
 
-test('escapeHtml: null returns empty string', () => {
-    assert.equal(escapeHtml(null), '');
-});
-
-test('escapeHtml: undefined returns empty string', () => {
-    assert.equal(escapeHtml(undefined), '');
-});
-
-test('escapeHtml: plain string with no special chars is unchanged', () => {
-    assert.equal(escapeHtml('Hello world'), 'Hello world');
-});
-
-test('escapeHtml: escapes < and >', () => {
-    assert.equal(escapeHtml('<b>bold</b>'), '&lt;b&gt;bold&lt;/b&gt;');
-});
-
-test('escapeHtml: escapes &', () => {
-    assert.equal(escapeHtml('fish & chips'), 'fish &amp; chips');
-});
-
-test('escapeHtml: escapes double-quotes', () => {
-    assert.equal(escapeHtml('"quoted"'), '&quot;quoted&quot;');
-});
-
-test('escapeHtml: escapes all four special chars together', () => {
-    assert.equal(escapeHtml('<a href="x">&</a>'), '&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;');
-});
-
-test('escapeHtml: number is coerced to string', () => {
-    assert.equal(escapeHtml(42), '42');
+test('escapeHtml: every input, one row each', () => {
+    for (const [input, expected, title] of /** @type {[any, string, string][]} */ ([
+        [null, '', 'null returns empty string'],
+        [undefined, '', 'undefined returns empty string'],
+        ['Hello world', 'Hello world', 'plain string with no special chars is unchanged'],
+        ['<b>bold</b>', '&lt;b&gt;bold&lt;/b&gt;', 'escapes < and >'],
+        ['fish & chips', 'fish &amp; chips', 'escapes &'],
+        ['"quoted"', '&quot;quoted&quot;', 'escapes double-quotes'],
+        ['<a href="x">&</a>', '&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;', 'escapes all four special chars together'],
+        [42, '42', 'number is coerced to string'],
+    ])) assert.equal(escapeHtml(input), expected, title);
 });
 
 test('escapeHtml: escapes a single quote, once (mutation audit, Dec 2026)', () => {
