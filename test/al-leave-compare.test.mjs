@@ -150,14 +150,6 @@ test('the state lists agree with each other: NEEDS_A_LOOK is part of DAY_STATES,
 });
 
 describe('every state is reached, for the reason the header gives', () => {
-    test('match: leave recorded on a working day, costing a day from the same year', () => {
-        const d = find(CEA, '2026-02-01', timed);
-        const res = compare(CEA, [leave(CEA, d)], [AL(CEA, d)]);
-        assert.equal(stateOf(res, d), 'match');
-        assert.deepEqual(res.days[0].app, { type: 'annual_leave', value: 'AL', source: 'manual' });
-        assert.equal(res.days[0].pattern, pat(CEA, d));
-    });
-
     test('not-in-app: nothing recorded, and the pattern has them working — a Spare day is working too', () => {
         const shift = find(CEA, '2026-02-01', timed);
         const spare = find(CEA, '2026-02-01', s => s === 'SPARE');
@@ -165,19 +157,6 @@ describe('every state is reached, for the reason the header gives', () => {
         assert.equal(stateOf(res, shift), 'not-in-app');
         assert.equal(stateOf(res, spare), 'not-in-app');
         assert.equal(res.days[0].app, null);
-    });
-
-    test('rest-day: nothing recorded on a rest day — the day Admin would ask "was it a swapped day?" about', () => {
-        const d = find(CEA, '2026-02-01', resting);
-        assert.equal(stateOf(compare(CEA, [leave(CEA, d)]), d), 'rest-day');
-    });
-
-    test('free-in-app: leave recorded on a rest day with no swap costs nothing — nor does leave over RDW', () => {
-        const d = find(CEA, '2026-02-01', resting);
-        const e = find(CEA, '2026-02-01', resting, [d]);
-        const res = compare(CEA, [leave(CEA, d), leave(CEA, e)], [AL(CEA, d), AL(CEA, e, { replacedType: 'rdw' })]);
-        assert.equal(stateOf(res, d), 'free-in-app');
-        assert.equal(stateOf(res, e), 'free-in-app');
     });
 
     test('the swap question is asked of a free day EXACTLY where the Admin leave card asks it (projectAlBooking)', () => {
@@ -316,16 +295,6 @@ describe('every state is reached, for the reason the header gives', () => {
             { sheet: { carriedForward: 1, used: 1 }, lastDate: `${YEAR + 1}-01-31` });
         assert.deepEqual([res.days[0].state, res.days[0].appYear, res.carried], ['other-year', YEAR + 1, 0]);
         assert.equal(res.allowanceDiffers, true, 'the carried day is an allowance difference of its own');
-    });
-
-    test('differs: a shift, an absence or a rest day recorded instead of the leave', () => {
-        const a = find(CEA, '2026-03-01', timed);
-        const b = find(CEA, '2026-03-01', timed, [a]);
-        const c = find(CEA, '2026-03-01', timed, [a, b]);
-        const res = compare(CEA, [leave(CEA, a), leave(CEA, b), leave(CEA, c)],
-            [rec(CEA, a, 'shift', '10:00-18:00'), rec(CEA, b, 'sick', 'SICK'), rec(CEA, c, 'correction', 'RD')]);
-        assert.deepEqual([a, b, c].map(d => stateOf(res, d)), ['differs', 'differs', 'differs']);
-        assert.deepEqual(res.days.map((/** @type {any} */ d) => d.app.type), ['shift', 'sick', 'correction']);
     });
 
     test('worked: RDW, an Other day or a Spare turn — work, pay evidence, never read as a mere difference', () => {

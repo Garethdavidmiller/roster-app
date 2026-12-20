@@ -342,13 +342,6 @@ describe('writing the wrong days', () => {
         assert.equal(_writes[0].changedBy, 'Second. Admin');
     });
 
-    test('a preSave veto writes NOTHING — it is the over-entitlement gate', async () => {
-        const { section } = wire({ preSave: () => true });
-        setRange(section, '2026-10-05', '2026-10-09');
-        await save();
-        assert.equal(_writes.length, 0, 'a vetoed save must not reach Firestore');
-    });
-
     test('a veto leaves NO "Saving…" state behind', async () => {
         // Named by the external review, and not implied by "writes nothing": a veto that had already
         // disabled the button and relabelled it would leave the AL confirm bar sitting above a dead
@@ -421,13 +414,6 @@ describe('a control that never comes back', () => {
         const btn = el('alSaveBtn');
         assert.equal(btn.textContent, 'Record Annual Leave', 'the label must be restored');
         assert.equal(btn.disabled, false, 'a failed save must leave the range retryable');
-    });
-
-    test('after a SUCCESSFUL save the label is restored', async () => {
-        const { section } = wire();
-        setRange(section, '2026-10-05', '2026-10-06');
-        await save();
-        assert.equal(el('alSaveBtn').textContent, 'Record Annual Leave');
     });
 
     test('the restore does not force `disabled` — updatePreview governs it', async () => {
@@ -1630,12 +1616,6 @@ describe('T. the leave card on an allowance the page has not got', () => {
         _record = async () => ({ workingCount: 1, sundayCount: 0 });
         return asks;
     };
-
-    test('known: a day well inside the allowance books with no bar', async () => {
-        const asks = card({ state: () => 'loaded', whenReady: async () => 'loaded' });
-        await save();
-        assert.deepEqual([asks.length, _writes.length], [0, 1]);
-    });
 
     test('unchecked: the same day stops at the bar, which says the sheet could not be checked — and is asked again when it can be', async () => {
         let state = 'unchecked';

@@ -11,12 +11,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDateRange } from '../admin-rangepicker.js';
 
-test('getDateRange: empty from returns []', () => {
-    assert.deepEqual(getDateRange('', '2026-06-10'), []);
-});
-
-test('getDateRange: empty to returns []', () => {
-    assert.deepEqual(getDateRange('2026-06-10', ''), []);
+test('getDateRange: an empty end returns []', () => {
+    assert.deepEqual(getDateRange('', '2026-06-10'), [], 'empty from returns []');
+    assert.deepEqual(getDateRange('2026-06-10', ''), [], 'empty to returns []');
 });
 
 test('getDateRange: reversed range (to before from) returns null', () => {
@@ -41,25 +38,12 @@ test('getDateRange: crosses a month boundary', () => {
     );
 });
 
-test('getDateRange: crosses a year boundary', () => {
-    assert.deepEqual(
-        getDateRange('2026-12-31', '2027-01-01'),
-        ['2026-12-31', '2027-01-01']
-    );
-});
-
-test('getDateRange: non-leap February has no Feb 29', () => {
-    assert.deepEqual(
-        getDateRange('2026-02-28', '2026-03-01'),
-        ['2026-02-28', '2026-03-01']
-    );
-});
-
-test('getDateRange: leap-year February includes Feb 29', () => {
-    assert.deepEqual(
-        getDateRange('2028-02-28', '2028-03-01'),
-        ['2028-02-28', '2028-02-29', '2028-03-01']
-    );
+test('getDateRange: a year boundary, and February with and without a leap day', () => {
+    for (const [from, to, want, why] of /** @type {[string, string, string[], string][]} */ ([
+        ['2026-12-31', '2027-01-01', ['2026-12-31', '2027-01-01'], 'crosses a year boundary'],
+        ['2026-02-28', '2026-03-01', ['2026-02-28', '2026-03-01'], 'non-leap February has no Feb 29'],
+        ['2028-02-28', '2028-03-01', ['2028-02-28', '2028-02-29', '2028-03-01'], 'leap-year February includes Feb 29'],
+    ])) assert.deepEqual(getDateRange(from, to), want, why);
 });
 
 // THE TWO CLOCK CHANGES RUN IN LONDON TIME, whatever zone the run is in (test audit, 7 Nov 2026).
@@ -74,25 +58,15 @@ function inZone(/** @type {string} */ tz, /** @type {() => void} */ fn) {
     try { fn(); } finally { if (prev === undefined) delete process.env.TZ; else process.env.TZ = prev; }
 }
 
-test('getDateRange: no skipped/duplicated day across BST spring-forward (29 Mar 2026)', () => {
+test('getDateRange: no skipped/duplicated day across either BST change (29 Mar and 25 Oct 2026)', () => {
     inZone('Europe/London', () => {
-        assert.notEqual(new Date(2026, 2, 28).getTimezoneOffset(), new Date(2026, 2, 30).getTimezoneOffset(),
-            'premise: the clocks go forward in this zone on 29 March 2026');
-        assert.deepEqual(
-            getDateRange('2026-03-28', '2026-03-30'),
-            ['2026-03-28', '2026-03-29', '2026-03-30']
-        );
-    });
-});
-
-test('getDateRange: no skipped/duplicated day across BST fall-back (25 Oct 2026)', () => {
-    inZone('Europe/London', () => {
-        assert.notEqual(new Date(2026, 9, 24).getTimezoneOffset(), new Date(2026, 9, 26).getTimezoneOffset(),
-            'premise: the clocks go back in this zone on 25 October 2026');
-        assert.deepEqual(
-            getDateRange('2026-10-24', '2026-10-26'),
-            ['2026-10-24', '2026-10-25', '2026-10-26']
-        );
+        for (const [before, after, change, days] of /** @type {[Date, Date, string, string[]][]} */ ([
+            [new Date(2026, 2, 28), new Date(2026, 2, 30), 'forward in this zone on 29 March 2026 (spring-forward)', ['2026-03-28', '2026-03-29', '2026-03-30']],
+            [new Date(2026, 9, 24), new Date(2026, 9, 26), 'back in this zone on 25 October 2026 (fall-back)',       ['2026-10-24', '2026-10-25', '2026-10-26']],
+        ])) {
+            assert.notEqual(before.getTimezoneOffset(), after.getTimezoneOffset(), `premise: the clocks go ${change}`);
+            assert.deepEqual(getDateRange(days[0], days[2]), days, `no skipped/duplicated day across BST ${change}`);
+        }
     });
 });
 

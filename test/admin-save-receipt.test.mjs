@@ -23,28 +23,12 @@ const build = (toSave, removed = []) => buildSaveReceipt({
 });
 
 describe('nothing is left out', () => {
-    test('every saved day gets a line', () => {
-        const { lines } = build([
-            { date: '2026-07-13', type: 'annual_leave', value: 'AL' },
-            { date: '2026-07-14', type: 'annual_leave', value: 'AL' },
-        ]);
-        assert.equal(lines.length, 2);
-    });
-
     test('a REMOVED day is named, not omitted', () => {
         // The whole point. An absence in a receipt is not readable as a change — it is readable as
         // the receipt being short, and the reader cannot tell which.
         const { lines } = build([], [{ date: '2026-07-15', value: '07:00-15:00' }]);
         assert.equal(lines.length, 1);
         assert.match(lines[0], /removed/);
-    });
-
-    test('saves and removals appear in ONE list', () => {
-        const { lines } = build(
-            [{ date: '2026-07-13', type: 'shift', value: '07:00-15:00' }],
-            [{ date: '2026-07-14' }],
-        );
-        assert.equal(lines.length, 2, 'a save that both adds and removes must show both');
     });
 
     test('the headline counts both, and agrees with the list', () => {

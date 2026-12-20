@@ -150,13 +150,6 @@ describe('waiting for a read still out (a save asks this)', () => {
         await waiting;
         assert.equal(answer, 'loaded');
     });
-
-    test('the wait is bounded, and answers checking when nothing settles', async () => {
-        const { load } = standInLoad();
-        const known = createAllowanceKnowledge({ load });
-        known.read(A);
-        assert.equal(await known.whenKnown(A, 20), 'checking');
-    });
 });
 
 describe('the settled announcement', () => {

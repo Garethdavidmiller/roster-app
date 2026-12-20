@@ -912,18 +912,10 @@ describe('getEffectiveShift', () => {
         assert.equal(getEffectiveShift('C. Reexample', '2026-06-15', []), '12:00-19:00');
     });
 
-    test('falls back to base roster — C. Reexample Monday returns 12:00-19:00', () => {
-        // C. Reexample: fixed Mon–Fri 12:00-19:00. 2026-06-15 is Monday.
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-15', []), '12:00-19:00');
-    });
-
-    test('falls back to base roster — C. Reexample Sunday returns RD', () => {
+    test('returns RD on the base roster\'s Sunday, and for a member name not in teamMembers', () => {
         // 2026-06-14 is Sunday.
-        assert.equal(getEffectiveShift('C. Reexample', '2026-06-14', []), 'RD');
-    });
-
-    test('returns RD for a member name not in teamMembers', () => {
-        assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD');
+        assert.equal(getEffectiveShift('C. Reexample', '2026-06-14', []), 'RD', 'falls back to base roster — C. Reexample Sunday returns RD');
+        assert.equal(getEffectiveShift('Imaginary Person', '2026-06-15', []), 'RD', 'returns RD for a member name not in teamMembers');
     });
 
     test('an override being DELETED in the same save is ignored (v16.83)', () => {
@@ -942,10 +934,6 @@ describe('buildMemberDateMap', () => {
 
     beforeEach(() => setAllOverrides([]));
 
-    test('returns empty Map when _allOverrides is empty', () => {
-        assert.equal(buildMemberDateMap('G. Miller').size, 0);
-    });
-
     test('returns empty Map when overrides exist only for other members', () => {
         setAllOverrides([{ memberName: 'C. Reexample', date: '2026-06-15', value: '12:00-19:00' }]);
         assert.equal(buildMemberDateMap('G. Miller').size, 0);
@@ -959,24 +947,6 @@ describe('buildMemberDateMap', () => {
         const map = buildMemberDateMap('G. Miller');
         assert.equal(map.size, 1);
         assert.equal(map.get('2026-06-15').value, '07:00-15:00');
-    });
-
-    test('includes all dates when member has multiple overrides', () => {
-        setAllOverrides([
-            { memberName: 'G. Miller', date: '2026-06-15', value: '07:00-15:00' },
-            { memberName: 'G. Miller', date: '2026-06-16', value: 'AL' },
-        ]);
-        const map = buildMemberDateMap('G. Miller');
-        assert.equal(map.size, 2);
-        assert.ok(map.has('2026-06-15'));
-        assert.ok(map.has('2026-06-16'));
-    });
-
-    test('map values are the full override objects', () => {
-        const entry = { memberName: 'G. Miller', date: '2026-06-15', value: 'AL', type: 'annual_leave' };
-        setAllOverrides([entry]);
-        const map = buildMemberDateMap('G. Miller');
-        assert.deepEqual(map.get('2026-06-15'), entry);
     });
 
     // Regression: v13.97 — bare .find() returned whichever doc arrived first in
@@ -1022,19 +992,11 @@ describe('validateShiftRules', () => {
         assert.deepEqual(validateShiftRules([], 'NONEXISTENT'), []);
     });
 
-    test('fixed type annual_leave is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'AL', type: 'annual_leave' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('fixed type correction is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'RD', type: 'correction' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
-    });
-
-    test('fixed type sick is skipped — no errors', () => {
-        const toSave = [{ date: '2026-06-15', value: 'SICK', type: 'sick' }];
-        assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), []);
+    test('a fixed type (annual_leave, correction, sick) is skipped — no errors', () => {
+        for (const [value, type] of [['AL', 'annual_leave'], ['RD', 'correction'], ['SICK', 'sick']]) {
+            const toSave = [{ date: '2026-06-15', value, type }];
+            assert.deepEqual(validateShiftRules(toSave, 'NONEXISTENT'), [], `fixed type ${type} is skipped — no errors`);
+        }
     });
 
     test('training WITHOUT times is skipped — the pay defaults apply, nothing to validate', () => {

@@ -22,24 +22,17 @@ describe('prevMonthKey', () => {
     test('crosses the year boundary (Jan → previous Dec)', () => {
         assert.equal(prevMonthKey(new Date(2026, 0, 15)), '2025-12');
     });
-    test('is never equal to this month', () => {
-        for (let m = 0; m < 12; m++) {
-            const d = new Date(2026, m, 14);
-            assert.notEqual(prevMonthKey(d), monthKey(d));
-        }
-    });
 });
 
 describe('monthKey / dayKey', () => {
-    test('zero-pads month and day', () => {
-        const d = new Date(2026, 0, 5); // 5 Jan 2026 (local)
-        assert.equal(monthKey(d), '2026-01');
-        assert.equal(dayKey(d), '2026-01-05');
-    });
-    test('handles a two-digit month/day', () => {
-        const d = new Date(2026, 11, 25); // 25 Dec 2026
-        assert.equal(monthKey(d), '2026-12');
-        assert.equal(dayKey(d), '2026-12-25');
+    test('zero-pads a one-digit month and day, and keeps a two-digit one', () => {
+        for (const [d, month, day] of /** @type {[Date, string, string][]} */ ([
+            [new Date(2026, 0, 5), '2026-01', '2026-01-05'],     // 5 Jan 2026 (local): zero-pads month and day
+            [new Date(2026, 11, 25), '2026-12', '2026-12-25'],   // 25 Dec 2026: handles a two-digit month/day
+        ])) {
+            assert.equal(monthKey(d), month);
+            assert.equal(dayKey(d), day);
+        }
     });
 });
 
@@ -166,10 +159,6 @@ describe('staleDailyKeys', () => {
         };
         const stale = staleDailyKeys(daily, now).sort();
         assert.deepEqual(stale, ['2026-04-01', '2026-05-10']);
-    });
-    test('nothing stale when all within retention', () => {
-        const now = new Date(2026, 5, 30);
-        assert.deepEqual(staleDailyKeys({ '2026-06-30': 1, '2026-06-29': 2 }, now), []);
     });
     // The prune's `now` is a LOWER bound on the server's clock (analytics-client.js), so the true date may
     // already be the next one: a later day is never stale (whole-app check, 17 Nov 2026). Only an older

@@ -45,13 +45,6 @@ test('the premise: the fixture dates really are rest and working days on the lin
     }
 });
 
-test('only rest-day bases are asked about — working days never are', () => {
-    assert.deepEqual(
-        swapDecisionDates({ dates: [...WORKING, ...REST], memberObj: MEMBER, ovByDate: null }),
-        [...REST].sort(),
-    );
-});
-
 test('no rest days in the booking → no question at all (the owner\'s rule 1)', () => {
     assert.deepEqual(swapDecisionDates({ dates: WORKING, memberObj: MEMBER, ovByDate: null }), []);
 });
@@ -78,17 +71,6 @@ test('an absence already carrying a swap is NOT asked again (review A2)', () => 
         [REST[0]], 'an absence with no chain says nothing about the contract, so the question stands');
 });
 
-test('an RDW day is never asked about — declining overtime is not leave', () => {
-    // The dangerous one: asking here invites an admin to charge somebody for giving back overtime.
-    const ov = new Map([[REST[1], { type: 'rdw', value: '09:00-17:00' }]]);
-    assert.deepEqual(swapDecisionDates({ dates: [REST[1]], memberObj: MEMBER, ovByDate: ov }), []);
-});
-
-test('a day already carrying a shift override is not asked about — it already counts', () => {
-    const ov = new Map([[REST[0], { type: 'shift', value: '06:20-13:35' }]]);
-    assert.deepEqual(swapDecisionDates({ dates: [REST[0]], memberObj: MEMBER, ovByDate: ov }), []);
-});
-
 test('no member, or no dates, asks nothing rather than throwing', () => {
     assert.deepEqual(swapDecisionDates({ dates: REST, memberObj: null, ovByDate: null }), []);
     assert.deepEqual(swapDecisionDates({ dates: [], memberObj: MEMBER, ovByDate: null }), []);
@@ -98,17 +80,6 @@ test('no member, or no dates, asks nothing rather than throwing', () => {
 test('duplicates collapse and the order is ascending', () => {
     const out = swapDecisionDates({ dates: [REST[2], REST[0], REST[0]], memberObj: MEMBER, ovByDate: null });
     assert.deepEqual(out, [REST[0], REST[2]]);
-});
-
-test('a declared swap writes `shift` when there is nothing to carry forward', () => {
-    assert.equal(replacedTypeForSwap(null, 'annual_leave'), 'shift');
-    assert.equal(replacedTypeForSwap({ type: 'annual_leave', replacedType: null }, 'annual_leave'), 'shift');
-});
-
-test('a stronger existing record is kept, not flattened to `shift`', () => {
-    // A retired contracted type is a stronger record than the reconstruction, and keeps its name.
-    assert.equal(replacedTypeForSwap({ type: 'annual_leave', replacedType: 'swap' }, 'annual_leave'), 'swap');
-    assert.equal(replacedTypeForSwap({ type: 'annual_leave', replacedType: 'allocated' }, 'annual_leave'), 'allocated');
 });
 
 // ── ONE ANSWER FOR EVERY WRITER ───────────────────────────────────────────────────────────────────

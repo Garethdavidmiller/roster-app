@@ -18,24 +18,19 @@ test('no Spare days → no line at all', () => {
     }
 });
 
-test('a one-day booking says "This is", never "1 of these days"', () => {
-    const s = spareShiftNote(1, 1);
-    assert.match(s, /^📋 This is a Spare day —/);
-    assert.doesNotMatch(s, /of these/, 'a single date has no "these" to be one of');
-});
-
-test('one Spare day inside a longer booking agrees in number', () => {
-    const s = spareShiftNote(1, 5);
-    assert.match(s, /1 of these days is a Spare day/);
-    // The shipped defect, exactly: "1 of these day is".
-    assert.doesNotMatch(s, /these day\b/, 'singular "day" after "these" is the v11.35 defect');
-});
-
-test('several Spare days agree in number on BOTH sides of the verb', () => {
-    const s = spareShiftNote(3, 6);
-    assert.match(s, /3 of these days are Spare days/);
-    // The other half of the same defect: a plural subject with a singular complement.
-    assert.doesNotMatch(s, /are an? /, '"are an unconfirmed shift" is not English');
+test('the line agrees in number: one day alone, one of several, and several (the v11.35 defect)', () => {
+    // A one-day booking says "This is", never "1 of these days".
+    const one = spareShiftNote(1, 1);
+    assert.match(one, /^📋 This is a Spare day —/, 'a one-day booking says "This is"');
+    assert.doesNotMatch(one, /of these/, 'a single date has no "these" to be one of');
+    // One Spare day inside a longer booking. The shipped defect, exactly: "1 of these day is".
+    const oneOf = spareShiftNote(1, 5);
+    assert.match(oneOf, /1 of these days is a Spare day/, 'one Spare day inside a longer booking agrees in number');
+    assert.doesNotMatch(oneOf, /these day\b/, 'singular "day" after "these" is the v11.35 defect');
+    // Several, on BOTH sides of the verb. The other half of the same defect: a plural subject with a singular complement.
+    const several = spareShiftNote(3, 6);
+    assert.match(several, /3 of these days are Spare days/, 'several Spare days agree in number on both sides of the verb');
+    assert.doesNotMatch(several, /are an? /, '"are an unconfirmed shift" is not English');
 });
 
 test('every branch states the cost, and states it as exactly one day', () => {

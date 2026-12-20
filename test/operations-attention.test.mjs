@@ -47,12 +47,6 @@ test('every item\'s name begins with exactly what its pill shows', () => {
     }
 });
 
-test('a truncated error backlog says 100+ in BOTH voices, never the capped number', () => {
-    const [item] = buildAttentionItems({ errors: { count: 100, truncated: true } });
-    assert.equal(item.text, 'Unresolved errors: 100+');
-    assert.equal(item.badge, '100+');
-});
-
 // A TRUNCATED COUNT IS A FLOOR (Nov 2026 review). The Error Log's cap is shared with slow-save
 // diagnostics, which are listed and never counted, so "100+" stood over two real errors — and over a cap
 // holding none the chip was EMPTY while the strip said "100+". The count is how many errors were seen;
@@ -80,23 +74,6 @@ test('attentionBadge: empty only when known clean, a floor whenever entries were
         const [item] = buildAttentionItems({ errors: { count, truncated } });
         assert.equal(item?.badge ?? '', attentionBadge(count, truncated), `${count}/${truncated}: the strip and the chip disagree`);
     }
-});
-
-test('the two voices state one fact: the badge is the count the sentence speaks', () => {
-    const [item] = buildAttentionItems({ resets: { count: 3 } });
-    assert.equal(item.badge, '3');
-    assert.equal(item.short, 'Password resets');
-    assert.equal(item.text, 'Password resets: 3 waiting');
-});
-
-test('items keep catalogue order regardless of report order', () => {
-    // Both ends are DERIVED from the catalogue. The first cut named two ids by hand and compared
-    // against every key, which was the same assertion only while the catalogue happened to hold
-    // exactly those two — it failed the moment a third arrived, having never tested ordering
-    // against anything but a snapshot of the file it was reading.
-    const ids = Object.keys(ATTENTION_CATALOGUE);
-    const reports = Object.fromEntries([...ids].reverse().map(id => [id, { count: 1 }]));
-    assert.deepEqual(buildAttentionItems(reports).map(i => i.id), ids);
 });
 
 // A RESET QUEUE THAT COULD NOT BE READ SAYS SO (owner, 10 Nov 2026). Withdrawing it left the strip

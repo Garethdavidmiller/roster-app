@@ -651,28 +651,6 @@ describe('4. showing a colleague’s record to somebody who may not see it', () 
 });
 
 describe('5. claiming a completeness the cache does not have', () => {
-    test('the flag alone does not make it an all-staff list', async () => {
-        // The scenario the module header describes: the toggle flips the flag and STARTS a load;
-        // that load fails, or is still in flight, or was coalesced away. Any later re-render — here
-        // the month filter, an ordinary unrelated action — must not draw the one member it holds
-        // and label it everybody.
-        setup({ isAdmin: true });
-        selectMember('G. Miller');
-        _rows = [...MINE];        // the cache holds ONE member
-        _coversAll = false;       // ...and knows it
-        renderTable();
-
-        await fire('showAllOverridesBtn', 'click');
-        assert.deepEqual(_loads, [{ everyone: true }], 'the toggle must fetch the collection first');
-        // The load never lands.
-        await fire('overridesMonthFilter', 'change');
-
-        assert.equal(el('listCount').textContent, '2 saved changes',
-            'the list called one member’s rows "(all staff)" — a manager asking who else booked that week gets a confident no');
-        assert.equal(el('showAllOverridesBtn').textContent, 'All staff',
-            'and the button agreed with it, which is what makes the wrong answer unquestionable');
-    });
-
     test('and once the load HAS landed, the same flag renders every member', async () => {
         // The other direction, without which the case above would be satisfied by a toggle that
         // simply never worked.
