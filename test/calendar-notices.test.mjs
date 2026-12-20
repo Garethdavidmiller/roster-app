@@ -1157,17 +1157,16 @@ describe('11 · the New link notice: only where the page would let them in, afte
         // the notice and the page cannot name two different designs.
         const { CHOSEN, STARTS, chosenProposal } = await import('../newlink-config.js');
         assert.ok(CHOSEN, 'premise: the page names the chosen design');
-        assert.match(text, new RegExp(`${CHOSEN}: send Resources your preferred week `), 'its title names the design and the ask');
-        assert.match(text, new RegExp(`${CHOSEN} has been chosen as the new CEA link\\.`));
-        const [y, mo] = String(STARTS).split('-').map(Number);
+        assert.match(text, new RegExp(`Your preferred week on ${CHOSEN} `), 'its title names the ask and the design');
+                const [y, mo] = String(STARTS).split('-').map(Number);
         const month = new Date(y, mo - 1, 1).toLocaleString('en-GB', { month: 'long' });
-        assert.match(text, new RegExp(`It starts in ${month} ${y}, and until then you work today’s link\\.`), 'the start month is the page\'s');
+        assert.match(text, new RegExp(`${CHOSEN} is the new CEA link from ${month} ${y}\\. Until then, you work today’s link\\.`), 'the start month is the page\'s');
         assert.ok(block.includes(`href="./newlink.html?weeks=${chosenProposal()?.code}"`), 'its link opens the chosen design\'s weeks');
         const { NAV_PAGES } = await import('../nav-destinations.js');
         const pill = /** @type {any} */ (NAV_PAGES.find(p => p.id === 'newlink'));
         assert.ok(text.includes(`then ${pill.label}`), `the menu route names the pill as the drawer labels it: ${pill.label}`);
         assert.ok(block.includes(`<div class="notice-badge notice-badge--newlink">${pill.label}</div>`), 'the badge is the pill, word for word');
-        assert.match(text, /Please email Resources with your preferred week of the new link, as soon as you can\./, 'the ask (owner, 20 Dec 2026)');
+        assert.match(text, /Please email Resources with your preferred week as soon as you can\./, 'the ask (owner, 20 Dec 2026)');
         // Nothing about how the vote was run, nor any other design, nor an exclamation mark.
         const prose = (block.match(/<p class="notice-body">[\s\S]*?<\/p>/g) ?? []).join(' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
         assert.doesNotMatch(prose, /\bvot(?:e|ed|ing)\b|ballot|\bwon\b|\bwinner\b|\badmin\b/i);
