@@ -523,10 +523,20 @@ describe('the short-lived document URL', () => {
     // Held twice, and a mutation proved it: deleting the `if (!user) return null` guard leaves this
     // green, because the token getter then fails and document-url.js turns that into null before any
     // request. The guard buys a signed-out visitor an instant open; the CONTRACT below — no request,
-    // fall back to the stored URL — is what this asserts, and it holds either way.
+    // fall back to the stored URL — is what this asserts, and it holds either way. What the guard ALONE
+    // decides — no failure logged for a visitor who is simply signed out — is the test after it.
     test('signed out, there is no request — the stored URL is used', async () => {
         assert.equal(await fc.fetchSignedDocumentUrl('huddle'), null);
         assert.equal(fetches.length, 0);
+    });
+
+    test('…and a signed-out open is not logged as a failure to mint one (mutation audit, Dec 2026)', async (t) => {
+        // What the guard alone decides, and the reason it is held: without it the token getter throws on a null
+        // user and document-url.js logs "could not mint a short-lived url" for every signed-out open — a
+        // fault line in the console of a station PC for something that is not a fault.
+        const warn = t.mock.method(console, 'warn', () => {});
+        assert.equal(await fc.fetchSignedDocumentUrl('circular'), null);
+        assert.deepEqual(warn.mock.calls.map((c) => String(c.arguments[0])), [], 'a signed-out open was reported as a failure');
     });
 });
 
@@ -929,6 +939,15 @@ describe('authBootstrap — a restored member is kept on this device', () => {
         assert.equal(boot.persistence, 'indexeddb');
         assert.equal(boot.user, state.currentUser, 'and the restored user is handed on, not re-asked');
         assert.deepEqual(persistenceCalls(), ['indexeddb']);
+    });
+
+    test('the boot restore stops listening once it has its answer (mutation audit, Dec 2026)', async () => {
+        // The ONE boot subscription answers one question. Left attached, it is called on every later sign-in
+        // and sign-out for the life of the page with nobody waiting on it; its detach had no test.
+        signIn();
+        assert.equal(state.authListeners.size, 0, 'premise: nothing listening before the boot');
+        await (await import('../firebase-client.js?boot-detach')).authBootstrap;
+        assert.equal(state.authListeners.size, 0, 'the boot restore left its auth-state listener attached');
     });
 });
 
