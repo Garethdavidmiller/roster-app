@@ -8,9 +8,10 @@
  *
  * ── WHAT IT SHOWS ─────────────────────────────────────────────────────────────────────────────────
  *
- * Three sections: Signing in; Opening pages — "Usable", with last month beside it, then each page's three
- * moments; and a closer look at the busiest page — the stored copy of a member's own roster, the wait after a
- * release, and "Usable" by device, by how the page was opened and by app version. Each has a live question
+ * Four sections: Signing in; Opening pages — "Usable", with last month beside it and the opens left before they
+ * were usable, then each page's three moments; a closer look at the busiest page — the stored copy of a member's
+ * own roster, the wait after a release, and "Usable" by device, by how the page was opened and by app version; and
+ * Opening documents, the Daily Huddle, Circular and Newsletter from the tap (the last two, 20 Dec 2026). Each has a live question
  * behind it; what served only the closed sign-in speed investigation (`LATENCY.md`) went, with its writes
  * (perf-reporter.js). The connection class that every key carried went on 19 Dec 2026: the kind of device
  * took its slot (`deviceClass`, perf-stats.js).
@@ -32,7 +33,7 @@ import { withClaimRetry, getPerfStats } from './firebase-client.js';
 import {
     SPEED_GROUPS, perfVerdict, summarisePerfBy, PERF_DIMENSIONS, summariseEarlyRoster, earlyRosterShareLabel,
     summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness,
-    compactPct, THIN_SAMPLE,
+    compactPct, THIN_SAMPLE, summariseLeftBeforeReady, summariseDocOpens,
 } from './perf-stats.js';
 import { escapeHtml } from './html-utils.js';
 import { PRIVACY_FOOTER, PAGE_META, metaFor, reportHeading, cardLoadError, monthToggle, monthLabel } from './operations-reports.js';
@@ -367,6 +368,65 @@ const closerLook = (samples, byPage, windowLabel) => {
     return frag;
 };
 
+/**
+ * OPENS NOBODY STAYED FOR, under "Usable" (App Speed, 20 Dec 2026): the opens that figure cannot see, because
+ * nobody waited for them. One sentence — how many, what share, how many had waited over 3 seconds, and the page
+ * left most — or nothing before there is anything to say.
+ * @param {Record<string, number>} samples @param {string} windowLabel
+ */
+const leftLine = (samples, windowLabel) => {
+    const l = summariseLeftBeforeReady(samples);
+    if (!l.opens) return null;
+    const p = document.createElement('p');
+    p.className = 'speed-note speed-note--left';
+    if (!l.left) {
+        p.textContent = `No open was left before it was usable ${windowLabel}.`;
+        return p;
+    }
+    const n = (/** @type {number} */ x) => x.toLocaleString('en-GB');
+    const meta = l.top ? metaFor(PAGE_META, l.top.page) : null;
+    const where = l.top && l.left > 1 ? ` Most on ${meta ? meta.label : 'one page'} (${n(l.top.total)}).` : '';
+    const slow = l.slow ? ` ${l.slow === l.left ? (l.left === 1 ? 'It' : 'All of them') : n(l.slow)} had waited over 3s.` : '';
+    const strong = document.createElement('strong');
+    strong.textContent = `${n(l.left)} ${l.left === 1 ? 'open was' : 'opens were'} left before ${l.left === 1 ? 'it was' : 'they were'} usable`;
+    p.append(strong, `${l.share ? ` — ${l.share} of opens` : ''} ${windowLabel}.${slow}${where}`);
+    return p;
+};
+
+/**
+ * OPENING DOCUMENTS (App Speed, 20 Dec 2026): the Daily Huddle, Retail Circular and Newsletter, each timed from the
+ * tap — or the notification that opened the app — until it is on screen or its "Open" button is ready. A row each,
+ * in the card's own "quick · opens" shape, then the opens that never got there. Last month with nothing in it
+ * shows no section; this month says it fills in.
+ * @param {Record<string, number>} samples @param {string} windowLabel @param {boolean} isThisMonth
+ */
+const docsSection = (samples, windowLabel, isThisMonth) => {
+    const d = summariseDocOpens(samples);
+    if (!d.rows.length && !isThisMonth) return null;
+    const frag = document.createDocumentFragment();
+    frag.appendChild(reportHeading(3, '📋', 'Opening documents', { rule: true }));
+    frag.appendChild(noteLine('From a tap on the Daily Huddle, Retail Circular or Newsletter — or the notification that opened the app — until it is on screen, or its Open button is ready.'));
+    if (!d.rows.length) {
+        frag.appendChild(noteLine(`None timed ${windowLabel} yet — the figures fill in as staff open them.`));
+        return frag;
+    }
+    if (d.shown) frag.appendChild(rowList(d.rows.filter(r => r.total)));
+    const n = (/** @type {number} */ x) => x.toLocaleString('en-GB');
+    const misses = [
+        d.failed ? `${n(d.failed)} couldn’t load` : '',
+        d.left ? `${n(d.left)} ${d.left === 1 ? 'was' : 'were'} closed before ${d.left === 1 ? 'it' : 'they'} appeared` : '',
+    ].filter(Boolean);
+    if (misses.length) {
+        const p = document.createElement('p');
+        p.className = 'speed-note speed-note--left';
+        const strong = document.createElement('strong');
+        strong.textContent = misses.join(', and ');
+        p.append(`Not shown: `, strong, ` ${windowLabel}.`);
+        frag.appendChild(p);
+    }
+    return frag;
+};
+
 /** How full this month's record is (`perfRecordFullness`): once full, every later write that
  *  month is refused and the card simply stops changing, which nothing else would show.
  *  @param {Record<string, number>} samples */
@@ -451,6 +511,8 @@ async function initPageSpeedCard() {
             }
             // Only beside a figure it explains. Every page reports "Usable"; what it leaves out is an open that
             // stopped to ask somebody to type or to say the connection was lost, and a page left too soon.
+            const left = leftLine(samples, windowLabel);
+            if (left) body.appendChild(left);
             if (w.ready.total) {
                 body.appendChild(noteLine('“Usable” leaves out opens that stopped for a sign-in or a lost connection, and pages left before they were ready — so it counts fewer opens than the table below.'));
             }
@@ -461,6 +523,10 @@ async function initPageSpeedCard() {
             // Section 3 — a closer look at the busiest page.
             const closer = closerLook(samples, w.pages.byPage, windowLabel);
             if (closer) body.appendChild(closer);
+
+            // Section 4 — opening a document: its own journey, as signing in is.
+            const docs = docsSection(samples, windowLabel, active === 'thisMonth');
+            if (docs) body.appendChild(docs);
 
             const record = active === 'thisMonth' ? recordLine(samples) : null;
             if (record) body.appendChild(record);

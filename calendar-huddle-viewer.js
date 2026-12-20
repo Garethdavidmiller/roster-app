@@ -39,6 +39,7 @@ import {
 } from './overlay.js';
 import { savedCopyNote, takeCarriedTap, carryTapAcrossUnload, consumeHashEntry } from './doc-viewer-common.js';
 import { recordOpen } from './usage-reporter.js';
+import { startDocTiming, NO_DOC_TIMING } from './perf-reporter.js';
 import { getSession } from './session.js';
 import { firstColumnMask } from './huddle-table-grid.js';
 import { recordDocDate, recordHuddleForm, huddleForDate } from './doc-dates.js';
@@ -245,6 +246,16 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     /** Is the waiting tap this load's COLD one, not yet answered? Until the access decision answers it, or a tap on
      *  the page supersedes it — see "A COLD TAP ON A LOCKED CALENDAR" at the foot of this function. */
     let _coldTap = _autoOpen;
+    /**
+     * This tap's App Speed timing (perf-reporter.js → `startDocTiming`): settled once — the Huddle drawn or its
+     * "Open Huddle" button, "Couldn't load", or the viewer closed first — and cancelled by a newer tap, a lock (a
+     * sign-in is not the Huddle being slow) or "none uploaded". A cold tap is timed from the start of the load: the
+     * notification opened the app, and that whole wait was the reader's. A tap an earlier load carried is not timed.
+     * @type {import('./perf-reporter.js').DocTiming}
+     */
+    let _docTiming = _autoOpen ? startDocTiming('huddle', getSession()?.name ?? null, { fromLoad: true }) : NO_DOC_TIMING;
+    /** Settle this tap's timing with `how`, and hold nothing after. @param {'shown'|'failed'|'closed'|'cancel'} how */
+    const _settleTiming = (how) => { _docTiming[how](); _docTiming = NO_DOC_TIMING; };
     if (_autoOpen) history.replaceState(null, '', window.location.pathname + window.location.search);
     else if (held) { _autoOpen = true; _openCountPending = held.countPending; _carriedTap = true; }
     let _autoOpened = false;
@@ -311,6 +322,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         // purpose — closing it is how the sign-in form is reached; see showLockedMessage.)
         if (_disarmOnClose && !_autoOpened) _autoOpen = false;
         _disarmOnClose = false;
+        _settleTiming('closed');
         const focusReturn = _viewerFocusReturn;
         _viewerFocusReturn = null;
         _pendingFinish = dismissOverlay(viewer, {
@@ -416,6 +428,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
         const openBtn = document.getElementById('huddleOpenFileBtn');
         const minting = _wireOpenFile(openBtn, huddle, seq);
         openBtn?.focus();
+        _settleTiming('shown');
         await minting;
     }
 
@@ -465,6 +478,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _tableWatch?.disconnect();
             _tableWatch = _watchWideTables(body);
             close?.focus();
+            _settleTiming('shown');
         } catch (err) {
             if (seq !== _bodySeq) return;   // overtaken: whatever replaced it stands
             // DOMPurify failed to load (offline + evicted) or sanitise threw: never render unsanitised HTML,
@@ -483,6 +497,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
     // NOT A DEAD TAP. A `#huddle` tap while locked is told why nothing came — the reason is one
     // the visitor can act on. Neutral prompt styling, not the error class — this is not a fault.
     function showLockedMessage() {
+        _settleTiming('cancel');   // a sign-in stands between the tap and the Huddle now
         ++_bodySeq;
         _disarmOnClose = false;
         body.innerHTML = '<div class="huddle-open-prompt">'
@@ -503,6 +518,7 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
      */
     function showStateMessage(state) {
         ++_bodySeq;
+        _settleTiming(state === 'none' ? 'cancel' : 'failed');
         body.innerHTML = state === 'none'
             ? '<div class="huddle-open-prompt"><p>No Daily Huddle has been uploaded yet.</p></div>'
             : '<div class="huddle-open-prompt"><p class="huddle-error">Couldn’t load the Daily Huddle.</p>'
@@ -615,6 +631,8 @@ export function initHuddleViewer({ authReady = Promise.resolve(), accessDecided 
             _autoOpened = false;
             _carriedTap = false; _coldTap = false;   // this load's own tap now, answered below
             _openCountPending = true;   // a fresh user gesture — arm one open count
+            _docTiming.cancel();
+            _docTiming = startDocTiming('huddle', getSession()?.name ?? null);
             // Locked: say so, and keep `_autoOpen` armed so the grant that follows finishes the tap.
             if (!docAccess.has()) { showLockedMessage(); return; }
             if (_huddleState === 'ready' && _huddleData && !_mustWaitForServer()) _triggerAutoOpen(_huddleData);

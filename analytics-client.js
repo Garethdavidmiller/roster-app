@@ -215,11 +215,14 @@ export function buildAnalyticsClient({ db, collections, fs, writeWithClaimRetry,
      * `analytics/perf_<YYYY-MM>`, `{ month, samples: { <key>: int } }`. The key bundles only non-identifying
      * dimensions (app version, page, metric, duration BUCKET, PWA mode, kind of device). The maths is
      * perf-stats.js. Fire-and-forget.
-     * @param {{ page: string, metric: string, bucket: string, mode: string, device: string }} sample
+     * @param {{ page: string, metric: string, bucket: string, mode: string, device: string, flush?: boolean }} sample — `flush` sends it at once
      */
-    function recordPerfSample({ page, metric, bucket, mode, device }) {
+    function recordPerfSample({ page, metric, bucket, mode, device, flush = false }) {
         if (!bucket) return;
         _perfBatch.add(monthKey(new Date()), perfSampleKey({ version: appVersion, page, metric, bucket, mode, device }));
+        // A sample taken AS THE PAGE GOES (perf-reporter.js → an open left before it was usable, a document closed
+        // unread) is sent now: the batcher's own drain on `pagehide` has already run by the time it is taken.
+        if (flush) _perfBatch.flush();
     }
     // ONE merged write per open, 1s after its first sample and then at idle — behind the roster's own reads
     // (createPerfBatcher). SHORT on purpose: the pagehide/hidden drain below is only an async setDoc, and on

@@ -7,7 +7,7 @@
  * `beforeEach`, so each test still starts signed in as a member. The Calendar's access gate is
  * calendar-access.spec.js.
  */
-import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter } from './fixtures.js';
+import { test, expect, isoDaysAgo, withKnownNewsletter, withServerNewsletter, withInventedMember } from './fixtures.js';
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import { seedMember, seedCalendarMember, seedMemberSession, clickInView, trackEndpointUse, endpointUse } from './helpers.js';
 import { openMenu, drawerAsDialog } from './admin-helpers.js';
@@ -759,4 +759,41 @@ test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking abo
     await expect(page.getByText('Your unsaved changes on this page will be lost.', { exact: true })).toHaveCount(0);
     await expect(page).toHaveURL(/admin\.html/);
     await expect(row.locator('.day-start')).toHaveValue('06:00');
+});
+
+// ── A DOCUMENT OPEN IS TIMED, THROUGH THE REAL VIEWERS (App Speed, 20 Dec 2026) ──────────────────────────
+// The timing's rules are pinned in perf-reporter.test.mjs; what only a page can show is that the viewers SETTLE
+// it — a document on screen writes `docOpen`, "Couldn't load" writes `docFailed` — and that the admin's own opens
+// write nothing. A NON-ADMIN member: the admin's would pass on an empty list.
+const perfKeys = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => (window.__E2E?.setWrites || [])
+    .filter(w => String(w.path || '').includes('perf_'))
+    .flatMap(w => Object.keys((w.data && w.data.samples) || {})));
+
+test('documents: a Newsletter opened from its notification writes how long it took', async ({ page }) => {
+    const name = await withInventedMember(page, { name: 'S. Siexample' });
+    await seedCalendarMember(page, name);
+    await withServerNewsletter(page, isoDaysAgo(3));
+    await page.goto('/index.html#newsletter');
+    await expect(page.locator('#docViewer .doc-open-btn')).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => (await perfKeys(page)).some(k => k.includes('|newsletter|docOpen|')), { timeout: 15_000 }).toBe(true);
+});
+
+test('documents: a Huddle tap that could not load writes `docFailed`, not a time', async ({ page }) => {
+    const name = await withInventedMember(page, { name: 'S. Siexample' });
+    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true, huddleError: true }; });
+    await seedMemberSession(page, name);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.evaluate(() => { location.hash = '#huddle'; });
+    await expect(page.locator('#huddleViewerBody')).toContainText('Couldn’t load the Daily Huddle', { timeout: 15_000 });
+    await expect.poll(async () => (await perfKeys(page)).some(k => k.includes('|huddle|docFailed|')), { timeout: 15_000 }).toBe(true);
+    expect((await perfKeys(page)).filter(k => k.includes('|huddle|docOpen|'))).toEqual([]);
+});
+
+test('documents: the admin\'s own document opens are not timed', async ({ page }) => {
+    await withServerNewsletter(page, isoDaysAgo(3));
+    await page.goto('/index.html#newsletter');
+    await expect(page.locator('#docViewer .doc-open-btn')).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(2500);   // past the batch's own one-second wait
+    expect((await perfKeys(page)).filter(k => /\|(newsletter|huddle|circular)\|doc/.test(k))).toEqual([]);
 });

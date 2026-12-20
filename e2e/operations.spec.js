@@ -367,7 +367,7 @@ test('operations: App speed explains each moment and row on screen, under real h
         if (b && !b.classList.contains('open')) document.getElementById('pageSpeedToggleHeader')?.click();
     });
     const speed = page.locator('#pageSpeedContent');
-    await expect(speed.locator('h3')).toHaveText([/Signing in/, /Opening pages/, /A closer look/]);
+    await expect(speed.locator('h3')).toHaveText([/Signing in/, /Opening pages/, /A closer look/, /Opening documents/]);
     await expect(speed.locator('h4.speed-subhead--sub')).toHaveText([/Usable/, /By page/]);
     for (const line of ['ready to use', 'help tell a slow connection from a slow page']) {
         await expect(speed.getByText(line, { exact: false }).first()).toBeVisible();
@@ -543,6 +543,57 @@ test('operations: App speed lists the newest versions and adds the rest up as on
     const block = speed.locator('.speed-rows').filter({ hasText: 'v30.06' });
     await expect(block.locator('.speed-row--why .speed-row-name')).toHaveText(['v30.06', 'v30.05', 'v30.04', 'v30.03', 'Earlier versions']);
     await expect(block.locator('.speed-row--why', { hasText: 'Earlier versions' }).locator('.speed-row-sub')).toHaveText(/^360\b/);
+});
+
+// ── OPENS LEFT BEFORE USABLE, AND DOCUMENT OPENS (App Speed, 20 Dec 2026) ───────────────────────────
+// Each through the real read (`getDocData`) and the real summaries: the sentence under Usable says how many
+// opens were left, what share, how many had waited over 3s and which page; the documents section has a row per
+// document opened and says what never appeared. Counted only from the version that records them.
+test('operations: App speed says how many opens were left before they were usable', async ({ page }) => {
+    await page.addInitScript(() => {
+        const samples = {
+            '30_12|calendar|ready|lt500ms|standalone|ios': 90,
+            '30_12|calendar|leftBeforeReady|3-8s|standalone|ios': 6,
+            '30_12|paycalc|leftBeforeReady|lt500ms|browser|android': 4,
+            '30_09|calendar|ready|lt500ms|standalone|ios': 900,   // before it could be said: not in the share
+        };
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const line = page.locator('#pageSpeedContent .speed-note--left').first();
+    await expect(line).toHaveText('10 opens were left before they were usable — 10% of opens this month. 6 had waited over 3s. Most on Calendar (6).');
+});
+
+test('operations: App speed times each document, and says what never appeared', async ({ page }) => {
+    await page.addInitScript(() => {
+        const samples = {
+            '30_12|calendar|ready|lt500ms|standalone|ios': 50,
+            '30_12|huddle|docOpen|lt500ms|standalone|ios': 30,
+            '30_12|huddle|docOpen|1-3s|standalone|ios': 10,
+            '30_12|huddle|docFailed|over8s|standalone|ios': 2,
+            '30_12|newsletter|docOpen|lt500ms|browser|computer': 3,
+            '30_12|circular|docLeft|3-8s|browser|android': 1,
+        };
+        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples } };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const speed = page.locator('#pageSpeedContent');
+    await expect(speed).toContainText('Opening documents');
+    const rows = speed.locator('.speed-rows').filter({ hasText: 'Daily Huddle' });
+    await expect(rows.locator('.speed-row--why .speed-row-name')).toHaveText(['Daily Huddle', 'Marylebone Newsletter']);
+    await expect(rows.locator('.speed-row--why', { hasText: 'Daily Huddle' }).locator('.speed-row-count')).toHaveText('75% quick');
+    await expect(speed.locator('.speed-note--left').last()).toHaveText('Not shown: 2 couldn’t load, and 1 was closed before it appeared this month.');
+});
+
+test('operations: App speed with no document opens yet says this month fills in', async ({ page }) => {
+    await stubPerfReads(page);
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    const speed = page.locator('#pageSpeedContent');
+    await expect(speed).toContainText('None timed this month yet — the figures fill in as staff open them.');
+    await expect(speed.locator('.speed-note--left'), 'no opens from the version that records a leaving: no sentence').toHaveCount(0);
 });
 
 test('operations: App speed splits Usable by device, and says what it could not place', async ({ page }) => {
