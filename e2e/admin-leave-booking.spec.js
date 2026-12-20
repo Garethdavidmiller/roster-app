@@ -400,15 +400,18 @@ test('admin: the first tap on a day after a touch swipe of the leave picker choo
     // A thumb dragged right to left across the month: next month, and no click (it moved past the tap slop).
     await touch('touchStart', [{ x: box.x + box.width - 20, y }]);
     for (let i = 1; i <= 8; i++) await touch('touchMove', [{ x: box.x + box.width - 20 - i * (box.width - 40) / 8, y }]);
+    // …and holds still before lifting, as a thumb does. Lifted at speed, Chromium starts its own fling, and a tap that
+    // lands while it settles is swallowed (a press and a release, no click) — which no page code can see. A fixed wait
+    // after a fast lift was the old guard, and a slow CI runner's fling outlasted it (#2225, 20 Dec 2026).
+    const end = { x: box.x + 20, y };
+    for (let i = 0; i < 3; i++) { await page.waitForTimeout(60); await touch('touchMove', [end]); }
     await touch('touchEnd', []);
     await expect(label, 'premise: the swipe turned the month').toHaveText('August 2026');
     // The swipe's end — and its cooldown, which ignores a press straight after it.
     await expect.poll(() => grid.evaluate(g => g.style.willChange), { message: 'the swipe settles' }).toBe('');
     await expect(page.locator('#alRpFrom'), 'premise: nothing chosen yet').toHaveText('Choose start');
-    // …and the BROWSER's own fling after so fast a drag: Chromium swallows a tap that lands while one is
-    // settling (it sends the press and the release, and no click), which no page code can see. A thumb lifts
-    // and comes back slower than this test's eight instant moves; a second is past it.
-    await page.waitForTimeout(1000);
+    // A thumb comes back a moment later; the held lift above means no fling is settling when it does.
+    await page.waitForTimeout(300);
     const day = /** @type {any} */ (await page.locator('#alRpGrid .rp-day[data-iso="2026-08-14"]').boundingBox());
     const at = { x: day.x + day.width / 2, y: day.y + day.height / 2 };
     await touch('touchStart', [at]);

@@ -850,7 +850,8 @@ where any date's is: at 5px a two-digit today ran into the corner's emoji on a 3
 **A one-line choice is the compact segment** (owner, 10 Dec 2026: "Do the year buttons need to be this padded?"). Team's
 grade switch is the recipe: a 32px segment in its sunken track, a 44px reach by an invisible pseudo-element, growing
 only if larger text wraps it. Pay's tax years (50px of track), Trains' days (52) and New CEA Link's proposals (58) now
-wear it. An icon-over-word choice (Trains' views, the Selector's bar) keeps its height: it holds two lines by design.
+wear it. An icon-over-word choice (Trains' views, the Selector's bar) keeps its height: it holds two lines by design — except the
+floating bar on a short screen (§8, "A short screen slims the floating bar").
 
 **Sign-in's two choices — approved by the owner (6 Dec 2026),** and refined the same day: the family's head leads
 with the page's tile (📅, 📝) — the 🔑 it replaced said "sign in" twice — and 🔒 for setting a password. And a page's masthead shows
@@ -1453,6 +1454,12 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   1024 × 520 to the page, at 150% 853 × 433, at 200% 640 × 325 — under the rail's line and, at 200%, under THE ROOM's
   500px height, so it gets the phone's bar. Nothing asks for zoom; every band is a width, so zoom is covered by the
   widths — check them at the zoomed sizes, not only the window's.
+- **A short screen slims the floating bar** (owner, 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and under
+  560px high — a laptop at 150% (853 × 533, 911 × 512), a phone on its side — the bar's tiles over their words took 70px, a
+  sixth of the screen, over the month and the Selector's "You start on". There each button is its tile BESIDE its word on one
+  44px line: 70 → 52px, and the page keeps that much less room under its last row. The Calendar's dock is the same bar and
+  slims with it; the Selector's row in the page (from 1024px) is not floating and is left alone; an upright phone never
+  matches. `shared-cards.css`; `satin-pages.spec.js` → "a short screen slims the floating bar".
 - **The short laptop is the test, not the big monitor.** 1280 × 650 is a 14-inch laptop with its browser's bars: what
   a page is FOR (the month, the week to change, the pay result, the save) must be on that first screen, and a pop-up's
   title and acts both in it.
