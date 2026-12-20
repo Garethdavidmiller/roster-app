@@ -856,14 +856,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # ROOM ON THE DISK (20 Dec 2026). Shard 5 ran out of space ("ENOSPC: no space left on device") eight times on
-      # 19-20 Dec, always late in the shard, in the Pay Calculator specs it runs last — a re-run did not help, and the
-      # logs never said what had filled it. So: the runner's preinstalled toolchains this job never touches go first
-      # (.NET, Haskell, Boost, CodeQL: about 10 GB, in seconds), and the step after the tests says where the space went.
-      - name: Free disk space
+      # CRASH DUMPS OFF THE DISK (20 Dec 2026). Shard 5 ran out of space ("ENOSPC") eight times on 19-20 Dec, and a re-run
+      # did not help. Measured on #2213/#2214: WebKit processes crash during a shard (two to six times), and the runner's
+      # systemd-coredump wrote a 6.6 GB dump for EACH — 40 GB on shard 4 — onto a disk that usually has about 14 GB free.
+      # The tests pass regardless. So the crash is still RECORDED (which program, when: the step after the tests lists
+      # them) but its memory is not written.
+      - name: Record crashes, without writing their dumps
         run: |
-          df -h /
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo mkdir -p /etc/systemd/coredump.conf.d
+          printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/no-dumps.conf
           df -h /
 
       - name: Install Node.js
@@ -911,22 +912,12 @@ jobs:
           # Where the cut falls: the entry's `weights` (the smoke job above says why; the measurements are below).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
 
-      # Where the space went — every run, so the next shortfall names its cause (Free disk space, above, says why).
-      - name: Disk use after the tests
+      # What crashed, and the disk it left (the step that keeps dumps off the disk says why).
+      - name: Crashes during the tests
         if: ${{ !cancelled() }}
-        # 20 Dec 2026: a shard used ~49 GB while the folders above held under 400 MB — so the whole disk is walked too,
-        # bounded, to name the folder that grows (the system log, the journal, the runner's home, the work tree).
         run: |
           df -h /
-          du -xsh test-results playwright-report /tmp "$HOME/.cache"/* 2>/dev/null | sort -h | tail -8 || true
-          sudo journalctl --disk-usage 2>/dev/null || true
-          # #2213's run: shard 5 grew 33 GB that no folder on the disk held — the signature of files DELETED but still
-          # held open by a process that outlived the tests. Name them, their size, and who holds them.
-          echo "Deleted files still open (largest first):"
-          sudo lsof -nP +L1 2>/dev/null | awk 'NR>1 {print $7, $1, $2, $10}' | sort -rn | head -15 || true
-          echo "Processes still running:"
-          ps -eo pid,etimes,rss,comm --sort=-rss | head -12 || true
-          sudo timeout 90 du -xh -d 2 /home /var /opt /tmp /root /mnt 2>/dev/null | sort -h | tail -15 || true
+          coredumpctl list --no-pager 2>/dev/null | tail -15 || echo "No crashes recorded."
 
       - name: Upload Playwright report on failure
         if: failure()

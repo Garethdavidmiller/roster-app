@@ -55,6 +55,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # WebKit's crashes would write a 6.6 GB dump each (e2e.yml's webkit job says how that was found): recorded, not dumped.
+      - name: Record crashes, without writing their dumps
+        run: |
+          sudo mkdir -p /etc/systemd/coredump.conf.d
+          printf '[Coredump]\nStorage=none\nProcessSizeMax=0\n' | sudo tee /etc/systemd/coredump.conf.d/no-dumps.conf
+
       - name: Install Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -85,6 +91,10 @@ jobs:
         env:
           CI: true
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
+
+      - name: Crashes during the tests
+        if: ${{ !cancelled() }}
+        run: coredumpctl list --no-pager 2>/dev/null | tail -15 || echo "No crashes recorded."
 
       - name: Upload Playwright report on failure
         if: failure()
