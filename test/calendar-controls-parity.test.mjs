@@ -233,6 +233,8 @@ test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
 // The overlay bands are `--z-*` tokens in shared.css. A literal there is a guess about everybody else's
 // layer: the month jump's 7000 sat under the drawer (7800) and the slow-save notice (7500). The small
 // literals left are stacking WITHIN a cell, a header or a table, and stay well under the bands.
+// The Calendar is held tighter (under 100) than the app: css-scale-parity block 6 refuses a band
+// literal (8000 and up) in every app stylesheet, where Admin's bottom bars legitimately sit at 7400/7600.
 test('10. no literal z-index reaches the overlay bands — those are the --z-* scale', () => {
     const literal = NESTED.flatMap(r => [...r.body.matchAll(/z-index\s*:\s*(-?\d+)/g)].map(m => ({ s: r.selector, z: Number(m[1]) })));
     assert.ok(literal.length >= 3, 'the local stacking literals are found');
