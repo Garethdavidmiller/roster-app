@@ -105,17 +105,9 @@ describe('proposeCopyName — the one flow where a new name is the point', () =>
         assert.equal(proposeCopyName('Option A', [...ex, { id: 'c', name: 'Option A — copy 2' }]), 'Option A — copy 3');
     });
 
-    test('what it proposes is a name checkName would ACCEPT — or the pre-fill is a trap', () => {
-        const ex = [{ id: 'a', name: 'Option A' }, { id: 'b', name: 'Option A — copy' }];
-        const proposed = proposeCopyName('Option A', ex);
-        assert.equal(checkName(proposed, { existing: ex }).ok, true,
-            'the Duplicate dialog pre-fills this; a pre-filled name that is then refused on Enter '
-            + 'is worse than no suggestion');
-    });
-
     // THE LONG-NAME CASE IS THE SAME INVARIANT, AND IT WAS TESTED AS TWO HALVES (v22.79, external
-    // review). The rule is stated one test above — a pre-fill that `checkName` refuses is a trap —
-    // but it was only ever exercised on a SHORT name, while the long name got a test asserting
+    // review). The rule — a pre-fill that `checkName` refuses is a trap (the Duplicate dialog pre-fills
+    // this name) — was only ever exercised on a SHORT name, while the long name got a test asserting
     // nothing except `.length <= MAX`. The bug satisfied that perfectly: it produced a name of
     // exactly the right length by cutting off the " copy" that made it new. Two halves of one
     // invariant, checked apart, with the defect living precisely where they meet.

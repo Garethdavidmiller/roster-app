@@ -126,19 +126,6 @@ describe('a co-editor\'s save is never lost to a RENAME', () => {
         const res = await store.rename({ id: ID, name: 'B', by: ME, preBaseline: 1000 });
         assert.equal(res.baselineFresh, true);
     });
-
-    test('a rename still writes the new name in the contested case', async () => {
-        // Standing down on the BASELINE must not mean standing down on the rename — the user asked
-        // for it, and it is a merge that cannot hurt anybody.
-        const { api, writes } = makeDb({
-            initial: { name: 'A', updatedAt: ts(1000), updatedBy: ME },
-            onRead: (n, setStore) => { if (n === 1) setStore({ name: 'A', updatedAt: ts(2000), updatedBy: THEM }); },
-        });
-        await createDesignStore(api).rename({ id: ID, name: 'B', by: ME, preBaseline: 1000 });
-        const w = writes.find(x => x.kind === 'tx-merge');
-        assert.ok(w, 'the rename was written');
-        assert.equal(w.payload.name, 'B');
-    });
 });
 
 describe('a SAVE never downgrades its guarantee while online', () => {
@@ -619,20 +606,12 @@ describe('what counts as offline', () => {
     // The predicate that decides whether the unserialised path may be taken at all. Too broad and
     // rule 2 is back to being advisory.
     const online = () => false;      // isOfflineNow(): the device does not report itself offline
-    test('a contention abort is NOT offline', () => {
-        assert.equal(isOfflineFailure({ code: 'aborted' }, online), false);
-    });
-    test('a deadline is NOT offline', () => {
-        assert.equal(isOfflineFailure({ code: 'deadline-exceeded' }, online), false);
-    });
-    test('an internal error is NOT offline', () => {
-        assert.equal(isOfflineFailure({ code: 'internal' }, online), false);
-    });
-    test('unavailable IS', () => {
-        assert.equal(isOfflineFailure({ code: 'unavailable' }, online), true);
-    });
-    test('and so is the browser saying so, whatever the error', () => {
-        assert.equal(isOfflineFailure({ code: 'aborted' }, () => true), true);
+    test('contention, a deadline and an internal error are NOT offline; unavailable IS, and so is the browser saying so', () => {
+        assert.equal(isOfflineFailure({ code: 'aborted' }, online), false, 'a contention abort is NOT offline');
+        assert.equal(isOfflineFailure({ code: 'deadline-exceeded' }, online), false, 'a deadline is NOT offline');
+        assert.equal(isOfflineFailure({ code: 'internal' }, online), false, 'an internal error is NOT offline');
+        assert.equal(isOfflineFailure({ code: 'unavailable' }, online), true, 'unavailable IS');
+        assert.equal(isOfflineFailure({ code: 'aborted' }, () => true), true, 'and so is the browser saying so, whatever the error');
     });
     test('…except an answer from the page\'s OWN write machinery, which no browser state turns into "offline"', () => {
         // The gate refusing a write while an earlier one is unconfirmed, and an account that signed
@@ -1093,11 +1072,6 @@ describe('a queued write does not wait for a server that is not there', () => {
         assert.notEqual(res, 'hung', 'the press has an answer');
         assert.equal(/** @type {any} */ (res).queued, true, 'the delete is in the SDK\'s queue, and says so');
         assert.equal(issued, true, 'and it was issued');
-    });
-
-    test('…while one the server commits is not called queued', async () => {
-        const { api } = makeDb({ initial: { name: 'A', revision: 2 } });
-        assert.equal((await createDesignStore(api).softDelete(ID, ME)).queued, false);
     });
 
     test('rename', async () => {

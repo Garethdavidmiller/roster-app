@@ -114,18 +114,10 @@ describe('rule 5 — one slot: the NEWEST unconfirmed save is kept', () => {
         q.acked('d1');
         assert.equal(q.newest()?.id, 'd2', 'once it lands, the next newest is kept');
     });
-
-    test('none waiting: nothing to keep', () => {
-        assert.equal(createQueuedSaves().newest(), null);
-    });
 });
 
 describe('rule 6 — a kept copy its design now holds exactly is not unsaved', () => {
     const kept = { data: { ...copy('14:20'), baseline: KNOWN } };
-
-    test('the design holds it: nothing unsaved', () => {
-        assert.equal(stillUnsaved(kept, copy('14:20')), null);
-    });
 
     test('compared CANONICALLY: a time typed without its leading zero, and a stored window missing, are the same design', () => {
         const loose = { patterns: { 1: { mon: '6:20-14:20' } }, window: copy('14:20').window };

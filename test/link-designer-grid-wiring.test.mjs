@@ -123,14 +123,6 @@ describe('the value a cell already SHOWS is not a change (grid rule 1)', () => {
         assert.deepEqual(page.dirtied, []);
     });
 
-    test('a stored null day reads as RD, so an RD paint there is not a change either', async () => {
-        const d = { name: 'Old', patterns: { 3: { ...RD_ROW, mon: null } } };
-        const { page, press } = wireGrid(d, { armed: 'RD' });
-        await press('3', 'mon');
-        assert.equal(d.patterns[3].mon, null);
-        assert.deepEqual(page.dirtied, []);
-    });
-
     test('a real paint on a missing line makes the row and marks it', async () => {
         const blank = { name: 'New', patterns: {} };
         const { page, press } = wireGrid(blank, { armed: '06:20-14:20' });

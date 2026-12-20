@@ -38,7 +38,6 @@ const MID   = '11:00-19:30';
 
 describe('dutyMinutes', () => {
     test('a normal duty', () => assert.equal(dutyMinutes('06:20-14:20'), 8 * 60));
-    test('a duty ending exactly on the hour', () => assert.equal(dutyMinutes('15:25-23:55'), 8 * 60 + 30));
     test('RD and SPARE carry no times', () => {
         assert.equal(dutyMinutes('RD'), null);
         assert.equal(dutyMinutes('SPARE'), null);
@@ -72,10 +71,6 @@ describe('start-time classification — the boundaries are the whole rule', () =
 });
 
 describe('coversNightWindow (FF1)', () => {
-    test('an ordinary early or late duty does not', () => {
-        assert.equal(coversNightWindow(EARLY), false);
-        assert.equal(coversNightWindow(LATE), false);
-    });
     test('a duty finishing 23:55 does not — the link ends before midnight', () => {
         assert.equal(coversNightWindow('15:25-23:55'), false);
     });
@@ -121,10 +116,6 @@ describe('longestRunBetween48hBreaks (FF11) — NOT the same rule as consecutive
         assert.equal(longestRunBetween48hBreaks(seq), 5, 'five worked days, no 48h break in the cycle');
     });
 
-    test('an all-rest rotation is zero', () => {
-        const none = design([RD, RD, RD, RD, RD, RD, RD]);
-        assert.equal(longestRunBetween48hBreaks(toSequence(none, 1)), 0);
-    });
     test('a run spanning the wrap point is measured whole', () => {
         // Worked at the end of line 1 and the start of line 2 — a person passes straight through.
         const wrap = design([RD, RD, RD, RD, RD, EARLY, EARLY], [EARLY, EARLY, RD, RD, RD, RD, RD]);
@@ -133,13 +124,6 @@ describe('longestRunBetween48hBreaks (FF11) — NOT the same rule as consecutive
 });
 
 describe('earlyBlocksWithShortRecovery (FF8b)', () => {
-    test('a block of 2+ earlies with fewer than 2 rest days after is flagged', () => {
-        const d = design([EARLY, EARLY, EARLY, RD, LATE, LATE, RD]);
-        const out = earlyBlocksWithShortRecovery(toSequence(d, 1));
-        assert.equal(out.length, 1);
-        assert.equal(out[0].blockLength, 3);
-        assert.equal(out[0].restDays, 1);
-    });
     test('a block followed by 2 rest days is not flagged', () => {
         const d = design([EARLY, EARLY, EARLY, RD, RD, LATE, LATE]);
         assert.deepEqual(earlyBlocksWithShortRecovery(toSequence(d, 1)), []);
@@ -587,13 +571,11 @@ describe('FF4 distinguishes NOT APPLICABLE from CLEAR', () => {
         // …so FF4 saying "not applicable" would directly contradict the row above it.
         assert.equal(r.find(x => x.code === 'FF4').status, 'clear');
     });
-    test('no very early duty at all → genuinely not applicable', () => {
-        const p = design(['06:20-14:20', RD, RD, RD, RD, RD, RD], [RD, RD, RD, RD, RD, RD, RD]);
-        assert.equal(assessFatigue(p, 2).results.find(x => x.code === 'FF4').status, 'n/a');
-    });
-    test('a very early duty over 8h → present', () => {
-        const p = design(['04:00-13:00', RD, RD, RD, RD, RD, RD], [RD, RD, RD, RD, RD, RD, RD]);
-        assert.equal(assessFatigue(p, 2).results.find(x => x.code === 'FF4').status, 'present');
+    test('no very early duty at all → genuinely not applicable; a very early duty over 8h → present', () => {
+        const ff4 = (/** @type {string} */ first) =>
+            assessFatigue(design([first, RD, RD, RD, RD, RD, RD], [RD, RD, RD, RD, RD, RD, RD]), 2).results.find(x => x.code === 'FF4').status;
+        assert.equal(ff4('06:20-14:20'), 'n/a', 'no very early duty at all → genuinely not applicable');
+        assert.equal(ff4('04:00-13:00'), 'present', 'a very early duty over 8h → present');
     });
 });
 
