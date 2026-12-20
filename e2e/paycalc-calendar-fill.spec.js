@@ -719,6 +719,10 @@ test('paycalc: the calendar rows fit a 360px phone when the hours differ, longes
 // the glyph, across the phone widths where a long label just fits, with the rows unfilled (→) and matched (✓).
 test('paycalc: no word in a calendar row runs under its → or ✓, at any phone width', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a phone');
+    // 26 widths × 3 states is 78 relayouts, measured line by line: about 18s on a CI runner, so the default 30s left
+    // no room for a slow one — a runner 1.65× slower overall (a 17-minute shard against 10) ran it to 33s twice
+    // (20 Dec 2026). The sweep is the point, so it keeps every width and gets the budget it needs.
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 360, height: 800 });
     await page.clock.setFixedTime(new Date('2026-09-02T09:00:00Z'));
     await seedSession(page);
