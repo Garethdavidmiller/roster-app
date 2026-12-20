@@ -220,7 +220,7 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
 }
 .rr-status { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .rr-status-lbl {
-    font-size: 10px;
+    font-size: 11px;   /* the floor: nothing under 11px (SATIN_DESIGN_LANGUAGE.md §5; device audit, 20 Dec 2026) */
     font-weight: 700;
     color: var(--light);
 }
@@ -389,7 +389,7 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
     background: var(--navy);
     color: var(--white);
     font-weight: 700;
-    font-size: 10px;
+    font-size: 11px;
     display: flex;
     align-items: center;
     justify-content: center;

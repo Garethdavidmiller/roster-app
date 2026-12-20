@@ -19,8 +19,9 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 
 const DESK = !!process.env.DESK;
 const PHASE = process.env.PHASE || 'before';
-const OUT = new URL(`./out/coverage/${PHASE}/${DESK ? 'desk' : 'phone'}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
-test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1, viewport: { width: 1366, height: 900 } }
+const TAB = !!process.env.TAB;   // a tablet upright: 820 × 1180 (an iPad Air), touch
+const OUT = new URL(`./out/coverage/${PHASE}/${TAB ? 'tablet' : DESK ? 'desk' : 'phone'}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+test.use(TAB ? { isMobile: true, hasTouch: true, deviceScaleFactor: 1, viewport: { width: 820, height: 1180 } } : DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1, viewport: { width: 1366, height: 900 } }
     : { isMobile: true, hasTouch: true, deviceScaleFactor: 2, viewport: { width: 390, height: 844 } });
 
 /** @typedef {import('@playwright/test').Page} Page */
