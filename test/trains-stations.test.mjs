@@ -1394,14 +1394,16 @@ describe('the whole-app fix (Nov 2026): the overview\'s words by date, and the s
     // Short where it stands over an answer — Next out and a Find a train answer (polish pass 2, 19 Dec 2026): the fact, and
     // the planner; why is the ? panels' (renderFurtherChanges, above). Before the change it names both dates, since
     // "until 10 January" would take in the trains running today.
-    test('the further-changes note, short: the fact and the journey planner, in two sentences', () => {
+    // "And some other days" (owner, 20 Dec 2026): the fact names the ordinary days in the window too, so a colleague on
+    // Monday 4 January is not left reading "it is not Christmas, so the times are fine".
+    test('the further-changes note, short: the fact, ordinary days included, and the journey planner, in two sentences', () => {
         const link = `<a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>`;
         assert.equal(furtherChangesShort(CHANGE_DATE, FURTHER_CHANGES_UNTIL, true),
-            `<strong>Christmas and New Year times are not on this page.</strong> Until 10&nbsp;January, check ${link}.`);
+            `<strong>Christmas and New Year times, and some other days until 10&nbsp;January, are not on this page.</strong> Check ${link}.`);
         assert.equal(furtherChangesShort(CHANGE_DATE, FURTHER_CHANGES_UNTIL, false),
-            `<strong>Christmas and New Year times are not on this page.</strong> From 13&nbsp;December to 10&nbsp;January, check ${link}.`);
+            `<strong>Christmas and New Year times, and some other days from 13&nbsp;December to 10&nbsp;January, are not on this page.</strong> Check ${link}.`);
         assert.equal(furtherChangesShort('2027-05-16', '2027-06-13', true),
-            `<strong>Chiltern’s further changes are not on this page.</strong> Until 13&nbsp;June, check ${link}.`);
+            `<strong>Chiltern’s further changes until 13&nbsp;June are not on this page.</strong> Check ${link}.`);
     });
 
     // ONE LANGUAGE in Train by train's "What changed" (polish pass 2, 19 Dec 2026): every change a chip in its status —
