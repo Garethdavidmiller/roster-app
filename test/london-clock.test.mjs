@@ -59,11 +59,17 @@ describe('the London clock — an hour wrong twice a year', () => {
         assert.equal(londonWallClock(clock.londonTimestamp('2026-12-22', 12)), '22/12/2026, 12:00');
     });
 
-    test('and it is a DIFFERENT instant in BST than in GMT', () => {
+    test('it is a DIFFERENT instant in BST than in GMT — at noon, on the transition Sundays, and at midnight', () => {
         // The wall-clock assertion passes even for a build that ignores timezones, because a naive UTC
         // implementation also reads "12:00" in winter. The absolute instant is what catches it.
-        assert.equal(new Date(clock.londonTimestamp('2026-08-18', 12)).toISOString(), '2026-08-18T11:00:00.000Z');
-        assert.equal(new Date(clock.londonTimestamp('2026-12-22', 12)).toISOString(), '2026-12-22T12:00:00.000Z');
+        for (const [date, hour, iso, label] of [
+            ['2026-08-18', 12, '2026-08-18T11:00:00.000Z', 'and it is a DIFFERENT instant in BST than in GMT'],
+            ['2026-12-22', 12, '2026-12-22T12:00:00.000Z', 'and it is a DIFFERENT instant in BST than in GMT'],
+            ['2026-03-29', 12, '2026-03-29T11:00:00.000Z', 'noon on the transition SUNDAYS themselves resolves cleanly'],
+            ['2026-10-25', 12, '2026-10-25T12:00:00.000Z', 'noon on the transition SUNDAYS themselves resolves cleanly'],
+            ['2026-12-05', 0, '2026-12-05T00:00:00.000Z', 'midnight is correct in both halves'],
+            ['2026-07-10', 0, '2026-07-09T23:00:00.000Z', 'midnight is correct in both halves'],
+        ]) assert.equal(new Date(clock.londonTimestamp(String(date), Number(hour))).toISOString(), iso, `${label}: ${date} ${hour}:00`);
     });
 
     test('a week apart, either side of a change, each date takes its own offset', () => {
@@ -81,11 +87,6 @@ describe('the London clock — an hour wrong twice a year', () => {
         assert.equal(clock.londonOffsetMinutes(Date.UTC(2026, 6, 15, 12)), 60, 'July is BST');
     });
 
-    test('noon on the transition SUNDAYS themselves resolves cleanly', () => {
-        assert.equal(new Date(clock.londonTimestamp('2026-03-29', 12)).toISOString(), '2026-03-29T11:00:00.000Z');
-        assert.equal(new Date(clock.londonTimestamp('2026-10-25', 12)).toISOString(), '2026-10-25T12:00:00.000Z');
-    });
-
     test('the two-pass solve is load-bearing at the hours a caller may add', () => {
         // For 00:00 and 12:00 a single pass is already right everywhere. The guard is for the next hour somebody
         // adds: 01:00 on spring-forward does not exist (01:00 → 02:00), and one pass lands an hour EARLIER, in
@@ -95,11 +96,6 @@ describe('the London clock — an hour wrong twice a year', () => {
             'a gap time resolves FORWARD, not backwards into the previous day');
         // The autumn overlap (01:00 happens twice) resolves to the second, GMT occurrence.
         assert.equal(new Date(clock.londonTimestamp('2026-10-25', 1)).toISOString(), '2026-10-25T01:00:00.000Z');
-    });
-
-    test('midnight is correct in both halves', () => {
-        assert.equal(new Date(clock.londonTimestamp('2026-12-05', 0)).toISOString(), '2026-12-05T00:00:00.000Z');
-        assert.equal(new Date(clock.londonTimestamp('2026-07-10', 0)).toISOString(), '2026-07-09T23:00:00.000Z');
     });
 
     test('londonIsoDate names the LONDON day, not the UTC one', () => {

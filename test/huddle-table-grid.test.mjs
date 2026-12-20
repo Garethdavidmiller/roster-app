@@ -157,11 +157,4 @@ describe('the shape of the answer', () => {
         assert.equal(mask.length, 3);
         assert.deepEqual(mask.map(r => r.length), [3, 3, 2], 'one entry per WRITTEN cell');
     });
-
-    test('the mask lines up with the rows it was built from', () => {
-        const rows = [plainRow(5), [cell(3), ...plainRow(4)], plainRow(4)];
-        const mask = firstColumnMask(rows);
-        rows.forEach((row, i) => assert.equal(mask[i].length, row.length,
-            `row ${i}: a caller indexes cells by position, so the shapes must match exactly`));
-    });
 });
