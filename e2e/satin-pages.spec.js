@@ -922,6 +922,42 @@ test('satin pages: on a computer the Links Selector\'s controls are a row under 
     expect(await where()).toMatchObject({ afterPickers: true, position: 'static' });
 });
 
+// A SHORT SCREEN SLIMS THE FLOATING BAR (owner, 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and under 560px
+// high — a laptop at 150% (853 × 533), a phone on its side — the tiles-over-words bar took 70px of 533, laid over the
+// month and the Selector's "You start on". There each button is its tile beside its word on one 44px line (shared-cards.css
+// → "A SHORT SCREEN SLIMS THE BAR"), on both pages that carry the bar. An upright phone keeps its two-line buttons.
+test('satin pages: a short screen slims the floating bar, on the Calendar and the Links Selector — an upright phone keeps it', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'windows set to a laptop at 150%, a phone on its side and upright');
+    await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await seedCalendarMember(page, ADMIN);
+    await suppressCalendarNotices(page);
+    const bar = () => page.evaluate(() => {
+        const b = /** @type {HTMLElement} */ (document.querySelector('nav.sp-bar:not([hidden])'));
+        const buttons = [...b.querySelectorAll('button')].filter(x => x.offsetParent);
+        return {
+            height: Math.round(b.getBoundingClientRect().height),
+            rows: [...new Set(buttons.map(x => getComputedStyle(x).flexDirection))],
+            shortest: Math.min(...buttons.map(x => Math.round(x.getBoundingClientRect().height))),
+        };
+    });
+    for (const [url, ready] of /** @type {const} */ ([['/', '#calendarDisplay .calendar-day'], ['/links-selector.html?proposal=MB-26-V6&line=7', '#calendarDisplay .calendar-day']])) {
+        for (const [width, height] of [[853, 533], [844, 390]]) {
+            await page.setViewportSize({ width, height });
+            await page.goto(url);
+            await page.locator(ready).first().waitFor({ state: 'attached' });
+            await expect(page.locator('nav.sp-bar:not([hidden])')).toBeVisible();
+            expect(await bar(), `${url} at ${width}×${height}: one line, a 44px reach, no taller than 56px`).toEqual({ height: expect.any(Number), rows: ['row'], shortest: 44 });
+            expect((await bar()).height, `${url} at ${width}×${height}`).toBeLessThanOrEqual(56);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(url);
+        await page.locator(ready).first().waitFor({ state: 'attached' });
+        expect((await bar()).rows, `${url} on an upright phone: the tile over its word`).toEqual(['column']);
+    }
+    await info.attach('bar-853x533.png', { body: await page.setViewportSize({ width: 853, height: 533 }).then(() => page.screenshot()), contentType: 'image/png' });
+});
+
 test('satin pages: a guide wears it, and its back link and PDF button keep their labels', async ({ page }, info) => {
     onPhone(info);
     await page.goto('/railcard-guide.html?from=admin.html');
