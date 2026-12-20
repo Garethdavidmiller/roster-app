@@ -652,6 +652,30 @@ test('satin pages: Trains at 320px under 1.3× text — Last trains scrolls in i
     expect(m.chipsOut, 'a station chip runs past its card').toEqual([]);
 });
 
+// THE COMMONEST PHONES (polish pass 1, 19 Dec 2026). After the change the heads read "Until 12 Dec" and "What changed", and
+// one line each they need 352px of the table's 322 (360px) and 337 (375px): asked of the CARD, whose padding hid that, the
+// wrap step stood down, and "What changed" and its chips were cut at the card's edge. The table's own box is asked now.
+test('satin pages: Trains after the change — Last trains fits a 360px and a 375px phone at the normal size', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-21T16:50:00Z'));
+    await seedSession(page, 'G. Miller');
+    await page.goto('/trains.html');
+    await page.locator('[data-view="stations"]').click();
+    await page.locator('#trLastChevron').click();
+    await expect(page.locator('#trLast thead')).toContainText('What changed');
+    for (const width of [360, 375]) {
+        await page.setViewportSize({ width, height: 900 });
+        const over = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.getElementById('trLast')); return f.scrollWidth - f.clientWidth; });
+        expect(over, `at ${width}px the table fits its card, nothing behind a sideways scroll`).toBeLessThanOrEqual(0);
+    }
+    // The second step (17.2em, the card's old 19.5em measured on the table's own box) stays clear of a 320px phone at Android's
+    // "Large" text: at 18em it switched `overflow-wrap: anywhere` on there and broke "Beaconsfie|ld" mid-word (review, pass 1).
+    await page.setViewportSize({ width: 320, height: 900 });
+    await scaleText(page, 1.15);
+    const wrap = await page.locator('#trLast .tr-last tbody th').first().evaluate(th => getComputedStyle(th).overflowWrap);
+    expect(wrap, 'at 320px under 1.15× text no station name may break inside a word').not.toBe('anywhere');
+});
+
 test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone under 1.5× text', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 320, height: 800 });

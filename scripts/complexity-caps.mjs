@@ -79,10 +79,10 @@ export const CAPS = {
     'trains-cards.js':                    83,
     'trains-change.js':                  44,
     'trains-journey.js':                 39,
-    'trains-next-card.js':               68,
+    'trains-next-card.js':               57,
     'trains-question.js':                50,
     'trains-render-journey.js':          119,
-    'trains-render.js':                  58,
+    'trains-render.js':                  57,
     'trains-stations.js':                40,
 };
 

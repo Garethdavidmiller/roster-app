@@ -25,7 +25,7 @@ import { busiestStations, matchStations, searchOrder } from './trains-station-se
 import { headlineChanges } from './trains-headlines.js';
 import { sayLookup } from './trains-status.js';
 import { renderHeadlines, renderStation, renderGrid, renderLookup as lookupHtml, renderTotals, renderPicks, renderLastTrains, DAYTIME, DAY_NAMES,
-    leadWords, renderFurtherChanges, partialStopsNote } from './trains-render.js';
+    leadWords, furtherChangesShort, partialStopsNote } from './trains-render.js';
 import { holidayOf } from './trains-service-day.js';
 import { renderJourney, renderChoice, renderNoStation, renderWhichStation, timeHint, journeyHint, CHRISTMAS_ANSWER, holidayNote, unreadNote,
     NO_TRAINS_CHRISTMAS } from './trains-render-journey.js';
@@ -76,16 +76,16 @@ const HEADLINES = new Map(), LAST = new Map();
  * today".
  * @returns {string} HTML
  */
-function festiveLine() {
+function festiveLine(/** @type {boolean} */ started) {
     // No Chiltern train runs on Christmas Day (owner, 28 Nov 2026): said first, on the day, over the books'
     // ordinary Friday — and only inside the festive weeks this note is worded for (the callers show it only then).
     // "Today" is the CALENDAR's: from 00:00 to 03:00 on the 26th the railway day is still the 25th, and by the
     // railway day the line stood on Boxing Day and was missing for Christmas Day's first three hours.
     const christmas = holidayOf(londonNow()) === 'Christmas Day' ? `<strong>${NO_TRAINS_TODAY}</strong> ` : '';
     // …and where those days' trains ARE, one tap away (owner, 14 Dec 2026): the line said what the page lacks and left
-    // the colleague on the gateline to find the planner for themselves.
-    return christmas + renderFurtherChanges(CHANGE_DATE, FURTHER_CHANGES_UNTIL)
-        + ` For those days, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.`;
+    // the colleague on the gateline to find the planner for themselves. SHORT (polish pass 2, 19 Dec 2026): it stood four
+    // lines above the first train on a phone; why Chiltern's times are changing is the ? panel's (`furtherChangesShort`).
+    return christmas + furtherChangesShort(CHANGE_DATE, FURTHER_CHANGES_UNTIL, started);
 }
 
 /** The countdown chip, the opening line, the notes that depend on the date, and the three totals. @param {ReturnType<typeof phase>} p */
@@ -99,7 +99,7 @@ export function renderOverview(p) {
     // Chiltern's further changes are not in its books; the note, worded from their dates, goes once they end.
     const festive = el('trFestive');
     // It stands under Next out's header (trains.html), the page's first card.
-    if (festive) { festive.hidden = !p.festive; setHTML(festive, festiveLine()); }
+    if (festive) { festive.hidden = !p.festive; setHTML(festive, festiveLine(p.started)); }
     // "What changed … from 13 December" read as a change still going on; it happened ON the day (words review, Nov 2026).
     setText('trOverviewHint', p.started ? `What changed at Marylebone on ${dateWords(CHANGE_DATE)}` : `What changes at Marylebone from ${dateWords(CHANGE_DATE)}`);
     const ended = el('trEnded');   // the journey planner as a link; the static words named Chiltern's
@@ -195,7 +195,8 @@ export function renderStationCard(state) {
         // line says how to find one then (`renderPicks`). The matches the chips were just drawn from (`stationMatches`).
         const typed = /** @type {HTMLInputElement|null} */ (el('trStationInput'))?.value.trim() ?? '';
         const none = !!typed && !stationMatches(typed, p.started).length;
-        setHTML(el('trStation'), none ? '' : '<p class="card-explainer tr-lead tr-pick-hint">Pick a station above, or start typing its name.</p>');
+        // Typing already begun, "or start typing its name" asked for what was being done (polish pass 1, 19 Dec 2026).
+        setHTML(el('trStation'), none ? '' : `<p class="card-explainer tr-lead tr-pick-hint">${typed ? 'Pick a station above.' : 'Pick a station above, or start typing its name.'}</p>`);
         return;
     }
     lsSet(LAST_STATION_KEY, state.station);   // remembered for the chips, and for where the page opens once it opens on Stations

@@ -101,6 +101,13 @@ export const changesTitle = (started) => started ? 'What changed' : 'What’s ch
  *  (trains-app.js → `refocus`), so the two read one number (whole-app review, 24 Nov 2026). */
 export const HEADLINES_SHOWN = 5;
 
+/**
+ * What a "Show more" button says it will add — in figures, the one form for every list on the page (polish pass 2,
+ * 19 Dec 2026): What changed said "Show 4 more" and Next out "Show six more", and a figure reads at a glance.
+ * @param {number} n  how many it adds, never more than it will
+ */
+export const showMoreWords = (n) => `Show ${n} more`;
+
 /** The note shown until the new timetable's stops are published, its month from the change date. */
 export const partialStopsNote = () => `Where ${monthWords(CHANGE_DATE)}’s trains stop is not published yet, `
     + 'so each train is compared by where it ends. Through stations fill in when it is.';
@@ -121,9 +128,24 @@ export function leadWords(change, started) {
         + 'Both are Chiltern’s published timetables, not live running information.';
 }
 
+/** The note's first sentence, the fact a reader must not miss: which times the page lacks. @param {string} holidays */
+const furtherChangesLead = (holidays) => holidays
+    ? `<strong>${esc(holidays)} times are not on this page.</strong>`
+    : '<strong>Chiltern’s further changes are not on this page.</strong>';
+
 /**
- * The note for the weeks after the change in which Chiltern says it will change times again (`#trFestive`,
- * shown until `FURTHER_CHANGES_UNTIL`). Its dates and the holidays it names come from the two dates
+ * A Train by train row's chip words. Its two time columns already show a train that leaves at the same time, so one that
+ * gets there differently says only that — "Gets there 3 min later" — where the lookup's answer, which has no columns,
+ * keeps `changeLabel`'s "Same time, gets there 3 min later" (polish pass 2, 19 Dec 2026: the long form wrapped its chip
+ * onto two lines even on a computer, as the only chip in the column that did).
+ * @param {string} label  `changeLabel`'s words
+ */
+const rowChipWords = (label) => label.replace(/^Same time, g/, 'G');
+
+/**
+ * The note for the weeks after the change in which Chiltern says it will change times again, in full — the `?`
+ * panels' (trains-tips.js), shown until `FURTHER_CHANGES_UNTIL`; over an answer the page says it short
+ * (`furtherChangesShort`). Its dates and the holidays it names come from the two dates
  * (`holidaysWithin`), so the next books' dates never leave it saying "Christmas" in May.
  * @param {string} change  'YYYY-MM-DD'
  * @param {string} until   'YYYY-MM-DD', the last day of the further changes
@@ -138,9 +160,24 @@ export function renderFurtherChanges(change, until) {
     // It is the holidays' TIMES that are missing, not the holidays — and "changing times again" had no "first
     // time" before the change. The present tense holds on both sides of 13 December: an arrangement before
     // it, what is happening during it.
-    return holidays
-        ? `<strong>${esc(holidays)} times are not on this page.</strong> Chiltern is changing some times ${when}, most of all over the holidays.`
-        : `<strong>Chiltern’s further changes are not on this page.</strong> Chiltern is changing some times ${when}.`;
+    return `${furtherChangesLead(holidays)} Chiltern is changing some times ${when}${holidays ? ', most of all over the holidays' : ''}.`;
+}
+
+/**
+ * The same note SHORT, where it stands over an answer — Next out (#trFestive) and a Find a train answer for one of those
+ * dates: the fact, and what to do, in two short sentences with the planner a tap away (polish pass 2, 19 Dec 2026: four
+ * lines above the first train until 10 January, and two more in every answer, for a colleague in a hurry). Why — Chiltern
+ * changing some times, most of all over the holidays — is the `?` panels' (trains-tips.js, `renderFurtherChanges`), as is
+ * every other depth on the page. Before the change it names both dates, as "until" alone would take in today's trains too.
+ * @param {string} change  'YYYY-MM-DD'
+ * @param {string} until   'YYYY-MM-DD', the last day of the further changes
+ * @param {boolean} started  the new timetable has started
+ * @returns {string} HTML
+ */
+export function furtherChangesShort(change, until, started) {
+    const together = (/** @type {string} */ words) => esc(words).replace(/ /g, '&nbsp;');
+    const when = started ? `Until ${together(dateWords(until))}` : `From ${together(dateWords(change))} to ${together(dateWords(until))}`;
+    return `${furtherChangesLead(holidaysWithin(change, until))} ${when}, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.`;
 }
 
 /**
@@ -209,7 +246,7 @@ export function renderHeadlines(items, { showAll, partial }) {
     // say how many more LINES, and where the small changes are. A row is "a change", as the `?` panel calls
     // it: on a railway page, "choose a line" read as the Aylesbury line.
     const more = !showAll && items.length > shown.length
-        ? `<button type="button" class="tr-more" id="trHeadsMore">Show ${items.length - shown.length} more</button>` : '';
+        ? `<button type="button" class="tr-more" id="trHeadsMore">${showMoreWords(items.length - shown.length)}</button>` : '';
     const small = items.length
         ? '<p class="card-explainer tr-note">The biggest changes only. A train a few minutes earlier or later is on its station’s card — choose a change above, or use Stations.</p>'
         : '';
@@ -312,8 +349,8 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         + row('First train', nowCell(s => s.first), decCell(d => d.first))
         + row('Last train', nowCell(s => s.last), decCell(d => d.last))
         + '</tbody></table>';
-    /** ":27 means 27 minutes past every hour", or nothing with no minute. @param {number|undefined} m */
-    const minuteMeaning = (m) => m === undefined ? '' : ` :${String(m).padStart(2, '0')} means ${m ? `${m} minute${m === 1 ? '' : 's'} past` : 'on'} every hour.`;
+    /** ":27 means 27 min past every hour", or nothing with no minute. @param {number|undefined} m */
+    const minuteMeaning = (m) => m === undefined ? '' : ` :${String(m).padStart(2, '0')} means ${m ? `${m} min past` : 'on'} every hour.`;
     const minutesNote = '<p class="card-explainer tr-note">'
         + (leaving ? 'Times are when trains leave Marylebone.' : `Times are when trains leave ${esc(name)}; the small time under each is when it gets into Marylebone.`)
         + ` Daytime means ${DAYTIME}.`
@@ -325,13 +362,13 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     const leafNote = leafFall && !leaving
         // The route is named ("on this line" was untrue on Aylesbury's card, which holds trains via High
         // Wycombe too), and what the season is, in one clause.
-        ? `<p class="card-explainer tr-note"><strong>Leaf fall:</strong> until ${esc(leafFall.until)}, trains to London via Amersham leave up to ${leafFall.minutes} minutes earlier than usual `
+        ? `<p class="card-explainer tr-note"><strong>Leaf fall:</strong> until ${esc(leafFall.until)}, trains to London via Amersham leave up to ${leafFall.minutes} min earlier than usual `
             + '(Chiltern’s autumn timetable: fallen leaves make the rails slippery, so these trains leave earlier to give them more time). '
             // Only a LATER December time can be the season: leaf fall moves today's trains earlier, so a
             // December train earlier still is a real change. "Check the journey planner before 10 January"
             // read as a deadline and left out the 10th, the last leaf-fall day — the note is still up on it
             // (trains-cards.js).
-            + `The ${esc(labels.old)} column includes that and the ${esc(labels.new)} column does not, so a train up to ${leafFall.minutes} minutes later in the ${esc(labels.new)} column may be leaf fall, not a real change. For trains up to and including ${esc(leafFall.until)}, check the journey planner.</p>`
+            + `The ${esc(labels.old)} column includes that and the ${esc(labels.new)} column does not, so a train up to ${leafFall.minutes} min later in the ${esc(labels.new)} column may be leaf fall, not a real change. For trains up to and including ${esc(leafFall.until)}, check the journey planner.</p>`
         : '';
     if (!trains) return endedNote + verdict + planner + table + minutesNote + leafNote;
     const changed = trains.filter(t => t.kind !== 'same' || (/** @type {any} */ (t).farShift ?? 0) !== 0);
@@ -340,7 +377,13 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // taps to a list with nothing to hide.
     const whole = allTrains || !changed.length;
     const shown = whole ? trains : changed;
-    const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'rerouted', passes: 'gone', calls: 'new' });
+    // ONE LANGUAGE FOR WHAT CHANGED (polish pass 2, 19 Dec 2026): every change is a chip in its status (Satin §3.4) —
+    // green a train this station gains, red one it loses, orange one MOVED: its time here, where it ends or starts, or
+    // when it gets there. The column drew three looks: those chips, a navy-edged chip for a new end (navy is an act or
+    // a choice, never a meaning) and plain grey words for "Same time, gets there 3 min later" (now "Gets there 3 min later", `rowChipWords`) — a change, listed and
+    // counted as one, that read as the trains that stayed the same. Plain quiet words are now only what is not a change
+    // worth finding: "No change", and a time that may be leaf fall.
+    const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'moved', rerouted: 'moved', passes: 'gone', calls: 'new' });
     // Coming back on a leaf-fall line, a December time LATER by no more than the leaf-fall minutes may be the
     // season rather than the timetable, as the note above the list says. Such rows (nine of Aylesbury's 42
     // coming back, measured) read as quiet text that says why, and the tally counts them, so the chips left
@@ -354,7 +397,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         // A train whose end moves is styled as a route change; one that stops or starts calling here
         // as a train lost or gained, because to this station that is what it is.
         const quiet = mayBeLeaf(s);
-        const chip = quiet ? 'same' : CHIP[s.kind] ?? s.kind;
+        const chip = quiet ? 'same' : s.kind === 'same' && s.farShift ? 'moved' : CHIP[s.kind] ?? s.kind;
         const end = (/** @type {string|undefined} */ to) => {
             const words = endWords(to, view.crs, stations, leaving);
             return words ? `<span class="tr-days">${esc(words)}</span>` : '';
@@ -368,7 +411,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         const route = trainRoute(s.decTo ?? s.nowTo ?? view.crs, s.via ?? '');
         return `<tr class="tr-row tr-row--${chip}" data-route="${route}"><td>${nowT ? esc(nowT) : none}${s.now && days ? small(days) : ''}${nowT ? end(s.nowTo) : ''}${!leaving && s.nowIn ? small(`in ${s.nowIn}`) : ''}</td>`
             + `<td>${decT ? esc(decT) : none}${!s.now && days ? small(days) : ''}${decT ? end(s.decTo) : ''}${!leaving && s.decIn ? small(`in ${s.decIn}`) : ''}</td>`
-            + `<td><span class="tr-chip tr-chip--${chip}">${esc(changeLabel(s, stations, dir, { started, withTime: false, here: view.crs }) + (quiet ? ' · may be leaf fall' : ''))}</span></td></tr>`;
+            + `<td><span class="tr-chip tr-chip--${chip}">${esc(rowChipWords(changeLabel(s, stations, dir, { started, withTime: false, here: view.crs })) + (quiet ? ' · may be leaf fall' : ''))}</span></td></tr>`;
     }).join('');
     // Never "0 stay the same" (Amersham coming back read "38 change, 0 stay the same").
     // THE TENSE FOLLOWS THE CHANGE, as the chips beside it do (`changeLabel`): "5 change" read as a
@@ -387,7 +430,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     const tally = (changedN && !sameN ? (changedN === 1 ? was('Its one train changes', 'Its one train changed') : `All ${changedN} ${was('change', 'changed')}`)
         : changedN ? `${changedN} ${was(changedN === 1 ? 'changes' : 'change', 'changed')}, ${sameN} ${was(sameN === 1 ? 'stays' : 'stay', 'stayed')} the same`
         : sameN === 1 ? was('Its one train stays the same', 'Its one train stayed the same') : `All ${sameN} ${was('stay', 'stayed')} the same`)
-        + (leafFall && leafy ? ` · ${leafy} of them by ${leafFall.minutes} minute${leafFall.minutes === 1 ? '' : 's'} or less, which may be leaf fall` : '');
+        + (leafFall && leafy ? ` · ${leafy} of them by ${leafFall.minutes} min or less, which may be leaf fall` : '');
     const list = shown.length
         ? `<table class="tr-trains"><thead><tr><th scope="col">${esc(labels.old)}</th><th scope="col">${esc(labels.new)}</th><th scope="col">${was('What changes', 'What changed')}</th></tr></thead>`
             + `<tbody>${rowsHtml}</tbody></table>`
@@ -724,7 +767,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
     // A time after midnight, named by the date it falls on, from the evening before's trains (external review, 2 Dec 2026).
     const evening = date && askedOn && isoDate(askedOn) !== isoDate(date)
         ? `<p class="card-explainer tr-lead tr-lead-note">After midnight, trains run in the timetable of the evening before, ${esc(dateWords(isoDate(date), 0, { weekday: true }))}.</p>` : '';
-    const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} minutes of ${esc(at)}`;
+    const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} min of ${esc(at)}`;
     const endedNote = (ended ? ENDED_NOTE : '') + evening;
     if (same) {
         // "In both timetables": the two labels lower-cased read "the same trains until 12 dec and from 13 dec"
