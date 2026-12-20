@@ -60,6 +60,7 @@ describe('paintMoneyWarning', () => {
         const pfx = row.appendChild(Object.assign(new Node(), { className: pair ? 'pfx field-col' : 'pfx' }));
         const input = Object.assign(new Node('input'), { id: 'ytdPay', value });
         pfx.appendChild(input); nodes.ytdPay = input;
+        input.ownerDocument = global.document; global.document.activeElement = input;   // being typed in, unless a test says not
         input.setAttribute('aria-describedby', 'ytdHint');
         return { wrap, row, pfx, input, warn: () => nodes.ytdPayUnreadable ?? null };
     }
@@ -105,6 +106,15 @@ describe('paintMoneyWarning', () => {
             paintMoneyWarning('ytdPay');
             assert.equal(f.warn().classList.contains('show'), false, `${v} while typed`);
         }
+    });
+    test('a box nobody is typing in counts as left, though no change said so — a "." restored on load is warned', () => {
+        const f = field('.');
+        global.document.activeElement = null;
+        paintMoneyWarning('ytdPay');
+        assert.equal(f.warn()?.classList.contains('show'), true, 'restored unfinished, not focused');
+        f.input.value = '12.50';
+        paintMoneyWarning('ytdPay');
+        assert.equal(f.warn().classList.contains('show'), false, 'a finished figure there reads');
     });
     test('a figure that reads, or one on its way, builds nothing', () => {
         for (const v of ['', '21,000.40', '£1,234', '12.', '-', '−5', ',5']) {

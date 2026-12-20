@@ -382,6 +382,19 @@ function holidayNoteNear(on, at, nowRows, decRows) {
 }
 
 /**
+ * Is a time alone, with no day typed, answered for its DATE — the railway day a holiday, Christmas Eve's (whose trains
+ * after midnight leave on Christmas Day), or a train asked for or listed near it leaving on a holiday (`holidayNoteNear`)?
+ * At 23:50 on New Year's Eve "00:05" said nothing of New Year's Day, while "today 00:05" did (24h review, 20 Dec 2026).
+ * @param {Date} bare the railway day the time falls in @param {string|null} at the time asked (null with none)
+ * @param {typeof TIMETABLES} timetables @returns {boolean}
+ */
+function holidayNear(bare, at, timetables) {
+    if (holidayOf(bare) || runsIntoChristmas(bare)) return true;
+    const k = dayKindOf(bare);
+    return !!at && !!holidayNoteNear(bare, at, timetables.now[k].dep, timetables.dec[k].dep);
+}
+
+/**
  * The answer to a question read (`readLookup`): the costly half.
  * @param {ReturnType<typeof readLookup>} reading
  * @param {typeof TIMETABLES} [timetables]
@@ -404,7 +417,7 @@ function answerTo({ typed, now, today, ask, by, named, askedOn, kind, date, isTo
         // "00:05" was the 00:05 to Banbury). Christmas Eve's railway day is dated too, so no train listed near midnight leaves
         // on Christmas Day (5 Dec 2026: "23:50" listed the 00:01 to Oxford and the 00:05 to Banbury).
         const bare = at ? journeyDateAt(now, kind, at) : today;
-        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && (!!holidayOf(bare) || runsIntoChristmas(bare));
+        const holidayToday = !named && !todayWord && kind === dayKindOf(today) && holidayNear(bare, at, timetables);
         const on = named ?? (todayWord && at ? journeyDateAt(now, dayKindOf(today), at) : holidayToday ? bare : null);
         const onKind = on ? dayKindOf(on) : kind;
         // The calendar date the time falls on: after midnight, the day after the railway day (`renderLookup`, `askedOn`).

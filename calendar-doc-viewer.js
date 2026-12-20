@@ -140,6 +140,9 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
      *  @type {string|null}
      */
     let _pendingKey = null;
+    /** Whether the held tap was the notification that opened the app: the grant's open is then timed from the load,
+     *  as the Huddle's is — a cold load is never granted yet, so every such open went through the lock. */
+    let _pendingFromLoad = false;
     /** Whether access has been ANSWERED — see `accessDecided`. Not bounded: while there is no answer a tap
      *  waits on "Loading…" for the grant, never told to sign in. */
     let _decided = false;
@@ -196,8 +199,8 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
             return;
         }
         if (!open || !_pendingKey) return;
-        const key = _pendingKey; _pendingKey = null;
-        openDoc(key);
+        const key = _pendingKey, fromLoad = _pendingFromLoad; _pendingKey = null; _pendingFromLoad = false;
+        openDoc(key, { fromLoad });
     });
 
     // A TAP THE LOCK HELD SURVIVES A RELOAD. A sign-in on a Calendar granted before still reloads
@@ -233,13 +236,13 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
         // LOCKED: no read is attempted — not from the server, not from the cache the rules cannot
         // see — and the message says what unlocks it. The key is kept so the unlock can finish this.
         if (!docAccess.has()) {
-            _pendingKey = key;
+            _pendingKey = key; _pendingFromLoad = fromLoad;
             if (_decided) showMessage(lockedText(d), 'doc-viewer-empty');
             else { _waitingSeq = seq; showMessage('Loading…', 'doc-viewer-loading'); }
             lb.open();
             return;
         }
-        _pendingKey = null;   // an unlocked open supersedes anything a lock held back
+        _pendingKey = null; _pendingFromLoad = false;   // an unlocked open supersedes anything a lock held back
         _viewing = key;
         const timing = _timing = startDocTiming(key, getSession()?.name ?? null, { fromLoad });
         showMessage('Loading…', 'doc-viewer-loading');

@@ -1132,6 +1132,9 @@ body:not(.auth-ready) #trainsMain { display: none; }
     @media (min-width: 600px) {
         body.satintrains .sp-page-head { grid-template-columns: 48px minmax(0, 1fr) auto; }
         body.satintrains .sp-page-head > .tr-head-find { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin-top: 0; }
+        /* The button holds both rows here, so the line cannot also run under it (the container rule above): spanning,
+           it fell to a third row under both. */
+        body.satintrains .sp-page-head > .sp-door-line { grid-column: 2; }
     }
     body.satintrains .tr-picks .tr-pick { padding: 8px 10px; font-size: var(--type-small); }
     body.satintrains .tr-pick-lines { margin-inline-start: 6px; }

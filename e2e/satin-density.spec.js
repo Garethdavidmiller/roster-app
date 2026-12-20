@@ -48,6 +48,25 @@ for (const k of [1.15, 1.3]) {
     });
 }
 
+// From 600px "Find a train" stands at the head's right across both its rows; the name's line stays under the name. The
+// phone's rule that runs the line under the button too (grid-column 2 / span 2) also matched here, and a spanning line
+// cannot share a row with the button, so it fell to a third row under both (24h review, 20 Dec 2026).
+for (const width of [768, 1280]) {
+    test(`density: Trains at ${width}px — the page name's line sits straight under the name, beside "Find a train"`, async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'a tablet or computer width: the desktop engine');
+        await seedSession(page, 'G. Miller');
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/trains.html');
+        await expect(page.locator('.tr-head-find')).toBeVisible();
+        const m = await page.evaluate(() => {
+            const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
+            return { titleBottom: r('.sp-door-title').bottom, lineTop: r('.sp-page-head > .sp-door-line').top, findBottom: r('.tr-head-find').bottom };
+        });
+        expect(m.lineTop - m.titleBottom, 'the line under the name, no row between').toBeLessThan(12);
+        expect(m.lineTop, 'the line beside the button, not below it').toBeLessThan(m.findBottom);
+    });
+}
+
 // Every card page's head, at the larger text (§0.4 step 5, "the page head is one band"): its name, its line and any act
 // beside the name. Measured 20 Dec 2026 at 1.3×: Operations 75px, Admin, Settings, Pay and the Selector 98px, Trains 105px,
 // New link 122px (its line runs to three). A head past 125px has gained a band of its own.

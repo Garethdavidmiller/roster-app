@@ -839,6 +839,22 @@ describe('one figure per tax year, from storage, and one year per block (Release
         assert.equal(_ls.get(hppActualKey(TY25)), undefined, 'cleared, back to the estimate');
     });
 
+    // Unfinished text stays in the box for the payslip it was typed for — not carried to another: a "." left under
+    // 2025/26's lead hid 2026/27's confirmed premium, and clearing the box then deleted it (24h review, 20 Dec 2026).
+    test('a "." left in the box is not carried to another year\'s premium; that year\'s own figure is shown', (t) => {
+        _ls.set(hppActualKey(TY25), '401.10');
+        _ls.set(hppActualKey(TY26), '55.00');
+        paintAt(t, new Date(2026, 11, 19, 10), 58);
+        assert.equal(_els.priorHppActualInput.value, '401.10', 'premise: 2025/26 leads');
+        _els.priorHppActualInput.value = '.';
+        calcHPP();
+        assert.equal(_els.priorHppActualInput.value, '.', 'on its own payslip the unfinished text stays, its reason under it');
+        _proRate = (/** @type {any} */ p) => (p.num - 48 >= TY26.first ? 1 : 0);   // a 2026/27 joiner: 2026/27 leads
+        calcHPP();
+        assert.equal(_els.priorHppActualInput.value, '55.00', '2026/27\'s premium, not 2025/26\'s "."');
+        _proRate = 1;
+    });
+
     // An outside review of v30.19 (20 Dec 2026): 401.10 confirmed, replaced with "." and Tab — the confirmation was
     // DELETED, because "." passes as a figure being typed and then reads as nothing. Only a blank box clears it.
     test('a confirmed premium survives anything left in its box that is not a figure; a blank clears it, a 0 confirms', (t) => {
