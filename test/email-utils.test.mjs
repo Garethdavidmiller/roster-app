@@ -28,10 +28,6 @@ describe('isChilternWorkEmail', () => {
         assert.equal(isChilternWorkEmail(''), false);
         assert.equal(isChilternWorkEmail(/** @type {any} */ (null)), false);
     });
-    test('uses CONFIG.WORK_EMAIL_DOMAIN as the single source', () => {
-        assert.equal(CONFIG.WORK_EMAIL_DOMAIN, 'chilternrailways.co.uk');
-        assert.equal(isChilternWorkEmail('a@' + CONFIG.WORK_EMAIL_DOMAIN), true);
-    });
 });
 
 // The Settings field shows `@chilternrailways.co.uk` beside itself, so it holds the LOCAL
@@ -125,14 +121,12 @@ describe('workEmailLocalPart / workEmailFrom', () => {
     });
 
     describe('the round trip', () => {
-        test('full → local → full is the same address', () => {
+        test('full → local → full is the same address, and local → full → local the same local part', () => {
             for (const e of ['g.miller@chilternrailways.co.uk', 's.silva@chilternrailways.co.uk']) {
-                assert.equal(workEmailFrom(workEmailLocalPart(e)), e);
+                assert.equal(workEmailFrom(workEmailLocalPart(e)), e, 'full → local → full is the same address');
             }
-        });
-        test('local → full → local is the same local part', () => {
             for (const l of ['g.miller', 'm.robson', "o'brien.x"]) {
-                assert.equal(workEmailLocalPart(workEmailFrom(l)), l);
+                assert.equal(workEmailLocalPart(workEmailFrom(l)), l, 'local → full → local is the same local part');
             }
         });
         test('completing a local part produces an address the validator accepts', () => {

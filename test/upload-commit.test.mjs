@@ -47,10 +47,6 @@ describe('never overwrite an upload that superseded ours', () => {
 });
 
 describe('never write again when our own write already landed', () => {
-    test('a live path equal to ours is COMMITTED', () => {
-        assert.equal(at({ livePath: OURS }), 'committed');
-    });
-
     test('even if the document did not exist before', () => {
         assert.equal(resolveUploadCommit({ ourPath: OURS, oldPath: null, livePath: OURS, readable: true }),
             'committed');

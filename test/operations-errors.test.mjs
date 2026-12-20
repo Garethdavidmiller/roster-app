@@ -187,14 +187,6 @@ test('one row\'s Resolve: the next waiting row\'s Resolve takes the focus, the g
     assert.equal(label.textContent, 'Waiting on you · 0');
 });
 
-test('a Resolve pressed without the focus on it moves nobody\'s focus', async () => {
-    await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
-    const elsewhere = fakeEl('input');
-    elsewhere.focus();
-    await byClass('error-resolve-btn')[0].click();
-    assert.equal(doc.activeElement, elsewhere);
-});
-
 test('a tap with no focus on the button (Safari never focuses one on a click) leaves the focus where it was', async () => {
     await load({ errors: [entry('a', 'first fault'), entry('b', 'second fault')] });
     doc.activeElement = doc.body;

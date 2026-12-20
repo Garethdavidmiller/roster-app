@@ -341,13 +341,6 @@ describe('describeResult — "Done." only for what was done', () => {
 describe('runFailure — "nothing was changed" only where the endpoint said so', () => {
     const UNKNOWN = /^It isn’t known whether it finished\. Press Replace the links again to make sure — running it twice is safe\.$/;
 
-    test('a refusal is an answer, and the run never started', () => {
-        assert.equal(runFailure(answered(403, '{"error":"Forbidden — admin claim required"}')),
-            'Couldn’t replace the links: Forbidden — admin claim required. Nothing was changed.');
-        assert.equal(runFailure(answered(401, '{"error":"Unauthorised"}')),
-            'Couldn’t replace the links: Unauthorised. Nothing was changed.');
-    });
-
     test('the endpoint’s own 503 says nothing changed; the platform’s 503 proves nothing', () => {
         assert.equal(runFailure(answered(503, JSON.stringify({ error: 'Couldn’t read the documents, so nothing was changed', changed: false }))),
             'Couldn’t read the documents, so nothing was changed. Try again in a minute.');

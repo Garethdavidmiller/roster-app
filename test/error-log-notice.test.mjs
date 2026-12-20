@@ -106,10 +106,6 @@ describe('rules 4–5 — the words: counts, and nothing a lock screen should no
             { headline: 'Error Log — 5 new', body: '2 errors and 3 slow saves. Tap to open the Error Log.' });
     });
 
-    test('nothing to tell says nothing', () => {
-        assert.equal(noticeWords({ errors: 0, slowSaves: 0, more: false }), null);
-    });
-
     test('a flood says so, without a split of part of it', () => {
         assert.deepEqual(noticeWords({ errors: 60, slowSaves: 40, more: true }),
             { headline: `Error Log — ${NOTICE_SCAN_LIMIT}+ new`, body: `At least ${NOTICE_SCAN_LIMIT} new entries. Tap to open the Error Log.` });

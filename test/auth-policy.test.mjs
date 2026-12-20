@@ -6,8 +6,9 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { requirePageAuth, requirePage, rolesFor, PAGE_POLICIES, DECISIONS } from '../auth-policy.js';
-import { CONFIG } from '../roster-data.js';
+import { requirePageAuth, requirePage, rolesFor, PAGE_POLICIES, DECISIONS, navGatesFor, canOpenNewlink, canOpenSelector, linkDesignerEnabled } from '../auth-policy.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
+import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // Real role names, derived from CONFIG so the tests don't hard-code (and don't break if a name
 // changes). A synthetic name guaranteed to hold NO role.
@@ -73,9 +74,11 @@ describe('requirePageAuth — soft page (paycalc) never blocks', () => {
 describe('requirePageAuth — hard page, no role (admin / settings)', () => {
     const policy = PAGE_POLICIES.admin;   // requireNamed, role null
     test('named (any member) → allow', () => assert.equal(requirePageAuth(snap('named', PLAIN), policy, ROLES.none).decision, 'allow'));
-    test('signedOut → login', () => assert.equal(requirePageAuth(snap('signedOut'), policy).decision, 'login'));
-    test('anonymous → login (named required)', () => assert.equal(requirePageAuth(snap('anonymous'), policy).decision, 'login'));
-    test('error → login', () => assert.equal(requirePageAuth(snap('error'), policy).decision, 'login'));
+    test('signedOut, anonymous and error → login', () => {
+        for (const [state, title] of [['signedOut', 'signedOut → login'], ['anonymous', 'anonymous → login (named required)'], ['error', 'error → login']]) {
+            assert.equal(requirePageAuth(snap(state), policy).decision, 'login', title);
+        }
+    });
     for (const status of ['initialising', 'resolving', 'degraded']) {
         test(`${status} → pending (still establishing / transient)`, () => {
             assert.equal(requirePageAuth(snap(status), policy).decision, 'pending');
@@ -245,5 +248,105 @@ describe('the Other Staff grade — the Calendar, Trains and Settings, nothing e
     test('only a NAMED session is refused by grade: before identity settles, the usual answers', () => {
         assert.equal(requirePage(snap('resolving', OTHER), 'settings').decision, 'pending');
         assert.equal(requirePage(snap('signedOut', OTHER), 'admin').decision, 'login');
+    });
+});
+
+// ── THE DRAWER'S PAGE GATES, ON THEIR OWN (mutation audit, Dec 2026) ────────────────────────────────────────────
+// nav-gates.test.mjs holds the pills drawn to the pages admitted for every name on the roster — but each half of an
+// equality can move with the other, and run with this file alone most of these lines could be inverted with every
+// test green: who is on a normal CEA contract, the switch read, the Other Staff gate, which list the selector asks.
+// So each gate is asserted here as an ANSWER, for an invented colleague of each kind (test-fixtures/invented-members.mjs).
+describe('navGatesFor, canOpenNewlink and canOpenSelector — each gate\'s own answer', () => {
+    const CEA       = 'A. Ceaexample';     // a normal CEA contract: the new link's audience
+    const BILINGUAL = 'B. Bilexample';     // a CEA on a bilingual contract keeps their own link
+    const HIDDEN    = 'C. Hidexample';     // a leaver's hidden row
+    const MGR_ROW   = 'D. Mgrexample';     // a manager's login-only row, whatever role it carries
+    const DISPATCH  = 'E. Dispexample';    // another grade
+    const OTHER     = 'H. Othexample';     // an Other Staff login
+    /** @type {() => void} */ let unserve = () => {};
+    /** @type {Array<() => void>} */ const restores = [];
+    before(() => {
+        unserve = serveInventedRows(teamMembers, [
+            inventedRow({ name: CEA }),
+            inventedRow({ name: BILINGUAL, rosterType: 'bilingual', bilingualContract: true }),
+            inventedRow({ name: HIDDEN, hidden: true }),
+            inventedRow({ name: MGR_ROW, managerOnly: true, hidden: false }),
+            inventedRow({ name: DISPATCH, role: 'Dispatcher', rosterType: 'dispatcher' }),
+            inventedRow({ name: OTHER, role: 'Other Staff', hidden: true, otherStaff: true }),
+        ]);
+    });
+    after(() => unserve());
+    /** Put a value on CONFIG for one test. @param {string} key @param {unknown} value */
+    const withConfig = (key, value) => {
+        const had = Object.prototype.hasOwnProperty.call(CONFIG, key), was = /** @type {any} */ (CONFIG)[key];
+        if (value === undefined) delete /** @type {any} */ (CONFIG)[key]; else /** @type {any} */ (CONFIG)[key] = value;
+        restores.push(() => { if (had) /** @type {any} */ (CONFIG)[key] = was; else delete /** @type {any} */ (CONFIG)[key]; });
+    };
+    const g = /** @type {any} */ (globalThis);
+    const done = () => { restores.splice(0).reverse().forEach(fn => fn()); delete g.__E2E; };
+
+    test('the new link: a normal CEA contract and a manager may open it; a bilingual contract, a leaver, a manager\'s row and another grade may not', () => {
+        assert.equal(canOpenNewlink(CEA), true, 'a colleague on a normal CEA contract');
+        assert.equal(canOpenNewlink(MANAGER), true, 'a manager');
+        for (const name of [BILINGUAL, HIDDEN, MGR_ROW, DISPATCH, OTHER, PLAIN]) assert.equal(canOpenNewlink(name), false, name);
+        assert.equal(canOpenNewlink(null), false);
+    });
+
+    test('…and so may the admin and a named previewer, though neither is the audience', () => {
+        try {
+            withConfig('ADMIN_NAMES', [...CONFIG.ADMIN_NAMES, 'F. Adminexample']);
+            withConfig('NEWLINK_PREVIEW', ['G. Prevexample']);
+            assert.equal(rolesFor('F. Adminexample').newlinkAudience, false, 'premise: an admin with no row is not the audience');
+            assert.equal(canOpenNewlink('F. Adminexample'), true, 'the admin');
+            assert.equal(canOpenNewlink('G. Prevexample'), true, 'a previewer');
+            assert.equal(canOpenSelector('F. Adminexample'), true, 'the selector follows the same list');
+            assert.equal(canOpenSelector('G. Prevexample'), true);
+        } finally { done(); }
+    });
+
+    test('the Links Selector answers exactly as the new link does, for every kind of person', () => {
+        for (const name of [ADMIN, MANAGER, CEA, BILINGUAL, HIDDEN, MGR_ROW, DISPATCH, OTHER, PLAIN, null]) {
+            assert.equal(canOpenSelector(name), canOpenNewlink(name), String(name));
+        }
+        assert.equal(canOpenSelector(CEA), true, 'premise: the equality is not all one answer');
+        assert.equal(canOpenSelector(PLAIN), false);
+    });
+
+    test('navGatesFor carries each answer under its own name', () => {
+        assert.equal(navGatesFor(ADMIN).isAdmin, true);
+        assert.equal(navGatesFor(MANAGER).isAdmin, false, 'a manager is not the admin');
+        assert.equal(navGatesFor(CEA).canOpenNewlink, true);
+        assert.equal(navGatesFor(CEA).canOpenSelector, true);
+        assert.equal(navGatesFor(DISPATCH).canOpenNewlink, false);
+        assert.equal(navGatesFor(DISPATCH).canOpenSelector, false);
+        assert.equal(navGatesFor(OTHER).isNotOtherStaff, false, 'an Other Staff login loses Admin and Pay');
+        assert.equal(navGatesFor(CEA).isNotOtherStaff, true);
+    });
+
+    test('the Link Designer pill follows the switch as well as the list', () => {
+        try {
+            assert.ok(DESIGNERS.length, 'premise: somebody is a designer');
+            g.__E2E = { linkDesignerEnabled: false };
+            assert.equal(navGatesFor(DESIGNERS[0]).isLinksDesigner, false, 'paused, the pill leaves every menu');
+            g.__E2E = { linkDesignerEnabled: true };
+            assert.equal(navGatesFor(DESIGNERS[0]).isLinksDesigner, true, 'switched on, a designer has it');
+            assert.equal(navGatesFor(CEA).isLinksDesigner, false, 'and nobody off the list does');
+        } finally { done(); }
+    });
+
+    test('the switch: the test seam when it is a boolean, else only a literal true in CONFIG — an absent one is OFF', () => {
+        try {
+            withConfig('LINK_DESIGNER_ENABLED', undefined);
+            assert.equal(linkDesignerEnabled(), false, 'a switch nobody set is off');
+            withConfig('LINK_DESIGNER_ENABLED', 'yes');
+            assert.equal(linkDesignerEnabled(), false, 'only true switches it on');
+            withConfig('LINK_DESIGNER_ENABLED', true);
+            assert.equal(linkDesignerEnabled(), true);
+            g.__E2E = { linkDesignerEnabled: false };
+            assert.equal(linkDesignerEnabled(), false, 'the seam, when set, decides');
+            withConfig('LINK_DESIGNER_ENABLED', false);
+            g.__E2E = { linkDesignerEnabled: 'yes' };
+            assert.equal(linkDesignerEnabled(), false, 'a seam that is not a boolean is ignored, and CONFIG decides');
+        } finally { done(); }
     });
 });

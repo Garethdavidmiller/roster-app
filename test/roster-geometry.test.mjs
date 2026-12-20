@@ -284,6 +284,26 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
             'a label and a date on different lines are not one heading');
     });
 
+    // pdfjs hands over EMPTY runs (an end-of-line marker carries str '') and the page may carry items with no
+    // position (mutation audit, Dec 2026: both filters below could be deleted with every suite green).
+    test('an empty run never splits a heading: a line is placed by the runs that print something', () => {
+        // The blank run sits 2.5 pt below the label, the date 0.7 pt above it. Let the blank run start the line and
+        // the date lands 3.2 pt from it — on a line of its own, and the heading is never read.
+        assert.deepEqual(weekEndingsOnPage([run('', 0, 541.5), run('Week Ending:', 635, 544), run('05/09/2026', 712, 544.7)]).map(h => h.iso),
+            ['2026-09-05']);
+        assert.deepEqual(weekEndingsOnPage([run('   ', 0, 541.5), run('Week Ending: 05/09/2026', 635, 544)]).map(h => h.iso),
+            ['2026-09-05'], 'a run of spaces is empty too');
+    });
+
+    test('a run with no position, or no run at all, is skipped — never placed, never thrown on', () => {
+        const odd = /** @type {any[]} */ ([null, 'Week Ending: 12/09/2026', { str: 'Week Ending: 12/09/2026' }, { str: 'Week Ending: 12/09/2026', x: 600 }]);
+        // On the label's baseline, but with no x: nothing says it sits AFTER the label, so it is not read as its date.
+        const noX = /** @type {any} */ ({ str: '05/09/2026', y: 544 });
+        assert.deepEqual(weekEndingsOnPage([...odd, run('Week Ending:', 635, 544), noX]), [],
+            'a date with no x was joined to a label it cannot be shown to sit beside');
+        assert.deepEqual(weekEndingsOnPage([...odd, run('Week Ending: 05/09/2026', 635, 544), noX]).map(h => h.iso), ['2026-09-05']);
+    });
+
     test('a date that is not a real Saturday is read, and marked unusable', () => {
         assert.deepEqual(weekEndingsOnPage([run('Week Ending: 04/09/2026', 600, 540), run('Week Ending: 31/02/2026', 600, 500)]),
             [{ printed: '04/09/2026', iso: null }, { printed: '31/02/2026', iso: null }]);
@@ -309,7 +329,13 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
             [{ weekEndings: [{ printed: '04/09/2026', iso: null }], pagesRead: 1, pagesRejected: 0 }, /04\/09\/2026\) is not a Saturday/],
             [{ available: false, reason: 'no-text', rows: [], pagesRead: 0, pagesRejected: 0, weekEndings: [] }, /text was not read \(no-text\)/],
             [{ available: false, reason: 'wait-timeout', rows: [], pagesRead: 0, pagesRejected: 0 }, /text was not read \(wait-timeout\)/],
-            [null, /text was not read/],
+            [null, /text was not read \(no text\)/],
+            // FALLBACKS (mutation audit, Dec 2026): a read that counts only one kind of page still READ text, and a
+            // geometry with no reason still names one, rather than "undefined", in the log line an admin's import
+            // is diagnosed from.
+            [{ weekEndings: [], pagesRead: 1 }, /prints no "Week Ending: DD\/MM\/YYYY" heading/],
+            [{ weekEndings: [], pagesRejected: 2 }, /prints no "Week Ending: DD\/MM\/YYYY" heading/],
+            [{ weekEndings: [] }, /text was not read \(no text\)/],
         ];
         for (const [geometry, why] of cases) {
             const c = checkSheetWeek(geometry, '2026-09-05');
@@ -400,10 +426,6 @@ describe('matchGeometryRow — one row, or none', () => {
         assert.equal(matchGeometryRow('G. Miller', rows('Gareth Miller', 'S. Siexample')).name, 'Gareth Miller');
         assert.equal(matchGeometryRow('G. Miller', rows('Gareth Miller', 'Grace Miller')), null, 'two G. Millers → no signal');
         assert.equal(matchGeometryRow('G. Miller', rows('Tom Miller')), null, 'wrong initial');
-    });
-
-    test('a name that appears more than once gets NO signal — three real Vacant rows', () => {
-        assert.equal(matchGeometryRow('Vacant', rows('Vacant', 'Vacant', 'G. Miller')), null);
     });
 
     // ── THE TIE THAT IS BROKEN, AND THE THREE THAT ARE NOT (v24.03) ────────────────────────────

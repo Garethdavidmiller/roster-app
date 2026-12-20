@@ -20,16 +20,14 @@ import { normaliseSurname, nameToEmail, surnamePassword, credentialCandidatesFor
 const ts = (/** @type {number} */ ms) => ({ toMillis: () => ms });
 
 describe('normaliseSurname', () => {
-    test('everything after the first word, lowercased, letters only', () => {
-        assert.equal(normaliseSurname('G. Miller'), 'miller');
-        assert.equal(normaliseSurname('C. Example-Sample'), 'examplesample');
-        assert.equal(normaliseSurname('L. Exampleviciene'), 'exampleviciene');
-    });
-    test('joins a multi-word surname without spaces', () => {
-        assert.equal(normaliseSurname('A. Van Der Berg'), 'vanderberg');
-    });
-    test('strips apostrophes and other non-alpha', () => {
-        assert.equal(normaliseSurname("S. O'Brien"), 'obrien');
+    test('everything after the first word, lowercased, letters only — joined, apostrophes stripped', () => {
+        for (const [name, surname, title] of [
+            ['G. Miller', 'miller', 'everything after the first word, lowercased, letters only'],
+            ['C. Example-Sample', 'examplesample', 'everything after the first word, lowercased, letters only'],
+            ['L. Exampleviciene', 'exampleviciene', 'everything after the first word, lowercased, letters only'],
+            ['A. Van Der Berg', 'vanderberg', 'joins a multi-word surname without spaces'],
+            ["S. O'Brien", 'obrien', 'strips apostrophes and other non-alpha'],
+        ]) assert.equal(normaliseSurname(name), surname, `${title}: ${name}`);
     });
     test('a name with no surname yields an empty string (padding is applied elsewhere)', () => {
         assert.equal(normaliseSurname('Madonna'), '');
@@ -37,17 +35,16 @@ describe('normaliseSurname', () => {
 });
 
 describe('nameToEmail', () => {
-    test('initial.surname@myb-roster.local', () => {
-        assert.equal(nameToEmail('G. Miller'), 'g.miller@myb-roster.local');
-        assert.equal(nameToEmail('C. Example-Sample'), 'c.examplesample@myb-roster.local');
-        assert.equal(nameToEmail('L. Exampleviciene'), 'l.exampleviciene@myb-roster.local');
-    });
-    test('the initial is the first letter of the first word, non-alpha stripped', () => {
-        assert.equal(nameToEmail('A. Van Der Berg'), 'a.vanderberg@myb-roster.local');
-    });
-    test('two DIFFERENT members must not collapse to the same email (identity collision guard)', () => {
-        assert.notEqual(nameToEmail('G. Miller'), nameToEmail('S. Miller'));
-        assert.equal(nameToEmail('S. Miller'), 's.miller@myb-roster.local');
+    test('initial.surname@myb-roster.local — the initial non-alpha stripped, two members never one email', () => {
+        for (const [name, email, title] of [
+            ['G. Miller', 'g.miller@myb-roster.local', 'initial.surname@myb-roster.local'],
+            ['C. Example-Sample', 'c.examplesample@myb-roster.local', 'initial.surname@myb-roster.local'],
+            ['L. Exampleviciene', 'l.exampleviciene@myb-roster.local', 'initial.surname@myb-roster.local'],
+            ['A. Van Der Berg', 'a.vanderberg@myb-roster.local', 'the initial is the first letter of the first word, non-alpha stripped'],
+            ['S. Miller', 's.miller@myb-roster.local', 'two DIFFERENT members must not collapse to the same email (identity collision guard)'],
+        ]) assert.equal(nameToEmail(name), email, `${title}: ${name}`);
+        assert.notEqual(nameToEmail('G. Miller'), nameToEmail('S. Miller'),
+            'two DIFFERENT members must not collapse to the same email (identity collision guard)');
     });
     test('no two roster names share a login, leavers included', () => {
         // The ROSTER half of the guard above (12 Nov 2026). nameToEmail keeps only the letters a–z,

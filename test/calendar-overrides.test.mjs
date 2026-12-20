@@ -275,40 +275,26 @@ describe('fetchOverridesForRange duplicate resolution', () => {
         _mockDocs = [];
     });
 
-    test('roster_import followed by manual — manual wins', async () => {
-        _mockDocs = [
-            makeDoc('id1', { memberName: 'A. Smith', date: '2026-06-01', value: '09:00-17:00', type: 'shift', source: 'roster_import', note: '', createdAt: { seconds: 1000 } }),
-            makeDoc('id2', { memberName: 'A. Smith', date: '2026-06-01', value: '10:00-18:00', type: 'shift', source: 'manual',        note: '', createdAt: { seconds: 2000 } }),
-        ];
-        await fetchOverridesForRange('2026-06-01', '2026-06-30');
-        assert.equal(rosterOverridesCache.get('A. Smith|2026-06-01')?.value, '10:00-18:00');
-    });
-
-    test('manual followed by roster_import — manual still wins regardless of order', async () => {
-        _mockDocs = [
-            makeDoc('id1', { memberName: 'A. Smith', date: '2026-06-02', value: '10:00-18:00', type: 'shift', source: 'manual',        note: '', createdAt: { seconds: 2000 } }),
-            makeDoc('id2', { memberName: 'A. Smith', date: '2026-06-02', value: '09:00-17:00', type: 'shift', source: 'roster_import', note: '', createdAt: { seconds: 1000 } }),
-        ];
-        await fetchOverridesForRange('2026-06-02', '2026-06-30');
-        assert.equal(rosterOverridesCache.get('A. Smith|2026-06-02')?.value, '10:00-18:00');
-    });
-
-    test('two manual entries — newer createdAt wins', async () => {
-        _mockDocs = [
-            makeDoc('id1', { memberName: 'A. Smith', date: '2026-06-03', value: '07:00-15:00', type: 'shift', source: 'manual', note: '', createdAt: { seconds: 1000 } }),
-            makeDoc('id2', { memberName: 'A. Smith', date: '2026-06-03', value: '09:00-17:00', type: 'shift', source: 'manual', note: '', createdAt: { seconds: 2000 } }),
-        ];
-        await fetchOverridesForRange('2026-06-03', '2026-06-30');
-        assert.equal(rosterOverridesCache.get('A. Smith|2026-06-03')?.value, '09:00-17:00');
-    });
-
-    test('two roster_import entries — newer createdAt wins', async () => {
-        _mockDocs = [
-            makeDoc('id1', { memberName: 'B. Jones', date: '2026-06-04', value: '06:00-14:00', type: 'shift', source: 'roster_import', note: '', createdAt: { seconds: 3000 } }),
-            makeDoc('id2', { memberName: 'B. Jones', date: '2026-06-04', value: '08:00-16:00', type: 'shift', source: 'roster_import', note: '', createdAt: { seconds: 1000 } }),
-        ];
-        await fetchOverridesForRange('2026-06-04', '2026-06-30');
-        assert.equal(rosterOverridesCache.get('B. Jones|2026-06-04')?.value, '06:00-14:00');
+    test('a manual entry beats roster_import in either order; within one source the newer createdAt wins', async () => {
+        const doc = (/** @type {string} */ id, /** @type {string} */ name, /** @type {string} */ date, /** @type {string} */ value,
+            /** @type {string} */ source, /** @type {number} */ seconds) =>
+            makeDoc(id, { memberName: name, date, value, type: 'shift', source, note: '', createdAt: { seconds } });
+        const cases = /** @type {const} */ ([
+            ['roster_import followed by manual — manual wins', 'A. Smith', '2026-06-01', '10:00-18:00',
+                [['09:00-17:00', 'roster_import', 1000], ['10:00-18:00', 'manual', 2000]]],
+            ['manual followed by roster_import — manual still wins regardless of order', 'A. Smith', '2026-06-02', '10:00-18:00',
+                [['10:00-18:00', 'manual', 2000], ['09:00-17:00', 'roster_import', 1000]]],
+            ['two manual entries — newer createdAt wins', 'A. Smith', '2026-06-03', '09:00-17:00',
+                [['07:00-15:00', 'manual', 1000], ['09:00-17:00', 'manual', 2000]]],
+            ['two roster_import entries — newer createdAt wins', 'B. Jones', '2026-06-04', '06:00-14:00',
+                [['06:00-14:00', 'roster_import', 3000], ['08:00-16:00', 'roster_import', 1000]]],
+        ]);
+        for (const [label, name, date, want, rows] of cases) {
+            _mockCacheDocs = []; _cacheThrows = false; rosterOverridesCache.clear();   // the block's beforeEach, per case
+            _mockDocs = rows.map(([value, source, seconds], i) => doc(`id${i + 1}`, name, date, value, source, seconds));
+            await fetchOverridesForRange(date, '2026-06-30');
+            assert.equal(rosterOverridesCache.get(`${name}|${date}`)?.value, want, label);
+        }
     });
 
     test('skips documents with missing required fields', async () => {

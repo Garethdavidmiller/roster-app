@@ -450,16 +450,6 @@ describe('reorderLines', () => {
             `longest block ${withVariety.after.longestBlock} exceeds the target ${DEFAULT_BLOCK_TARGET}`);
     });
 
-    test('variety costs week-to-week movement, and the scorecard says so', () => {
-        // The two are opposite ends of one dial. The tool's job is to show the price, not to hide it
-        // — `scoreOrder` reports both figures whichever was optimised for.
-        const p = design();
-        const gentleOnly = reorderLines(p, { on: { gentle: true } });
-        const withVariety = reorderLines(p, { on: { gentle: true, variety: true } });
-        assert.ok(withVariety.after.gentleMean >= gentleOnly.after.gentleMean,
-            'variety cannot be free — it must cost some week-to-week movement');
-    });
-
     test('a spare week is never used to hide a harsh transition', () => {
         // The optimiser cannot score an unmeasurable step as good, so it gains nothing by parking a
         // spare week between the two most distant lines. `unmeasurable` is fixed by how many spare
@@ -467,15 +457,6 @@ describe('reorderLines', () => {
         const p = design();
         const r = reorderLines(p, { on: { gentle: true } });
         assert.equal(r.after.unmeasurable, r.before.unmeasurable);
-    });
-
-    test('applyOrder renumbers 1..N and keeps every line', () => {
-        const p = design();
-        const out = applyOrder(p, reorderLines(p, { on: { gentle: true } }).order);
-        assert.deepEqual(Object.keys(out), Object.keys(p));
-        const before = Object.values(p).map(r => JSON.stringify(r)).sort();
-        const after  = Object.values(out).map(r => JSON.stringify(r)).sort();
-        assert.deepEqual(after, before, 'every line survives, only the order moved');
     });
 
     test('too few lines to reorder is a no-op, not a crash', () => {

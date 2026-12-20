@@ -1,0 +1,175 @@
+// @ts-check
+// @lane unit
+/**
+ * nav-panel-markup.test.mjs — what the drawer DRAWS (`injectNavPanel`), read off a real DOM (test/fake-dom.mjs):
+ * the pills a member may open with the current page inert, the Latest rows each as its kind, the Reference list
+ * and its count, the footer only for a member, the bell only where push works, and the member's name and badge.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/nav-panel-markup.test.mjs   (part of test:unit)
+ *
+ * WHY THIS EXISTS. nav-panel.test.mjs drives the drawer's WIRING and mostly asks for ids; a mutation audit (Dec
+ * 2026) found 91% of nav-panel-markup.js unguarded — a Circular row drawn as a plain link to nowhere, the Newsletter
+ * offered with a six-week-old issue, a footer with no name in it, a bell for a device that cannot take a
+ * notification, or a member's name pasted into the template (XSS), all with every suite green. The rules are
+ * nav-drawer.md's; this holds the markup to them.
+ *
+ * notif.js, newsletter-recency.js and doc-dates.js are recorders (each reaches Firebase or the page's storage);
+ * nav-destinations.js and roster-data.js are the real ones, so a row added there is drawn here.
+ */
+import { test, beforeEach, afterEach, mock } from 'node:test';
+import assert from 'node:assert/strict';
+import { domFrom, installDom } from './fake-dom.mjs';
+
+let pushWorks = true;
+mock.module('../notif.js', { namedExports: { notifSupported: () => pushWorks } });
+let newsletterRecent = true;
+mock.module('../newsletter-recency.js', { namedExports: { newsletterInMenu: () => newsletterRecent } });
+/** @type {string[]} */ const dated = [];
+mock.module('../doc-dates.js', { namedExports: { docDateLabel: (/** @type {string} */ kind) => { dated.push(kind); return `date-of-${kind}`; } } });
+
+const { injectNavPanel } = await import('../nav-panel-markup.js');
+const { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES } = await import('../nav-destinations.js');
+const { APP_VERSION, avatarInitials, avatarHue } = await import('../roster-data.js');
+
+/** @type {(() => void)|null} */ let restoreDom = null;
+/** @type {any} */ let doc;
+beforeEach(() => {
+    const { document, window } = domFrom('<header id="pageHeader"></header>');
+    restoreDom = installDom(document, window);
+    doc = document;
+    pushWorks = true; newsletterRecent = true; dated.length = 0;
+});
+afterEach(() => { restoreDom?.(); restoreDom = null; });
+
+const ALL_GATES = { isAdmin: true, isLinksDesigner: true, canOpenNewlink: true, canOpenSelector: true, isNotOtherStaff: true };
+const signOut = () => {};
+/** @param {string} sel */
+const $ = (sel) => /** @type {any} */ (doc.querySelector(sel));
+/** @param {string} sel */
+const $$ = (sel) => /** @type {any[]} */ ([...doc.querySelectorAll(sel)]);
+
+test('everything goes into the page body, the overlay and the drawer first and the two lightboxes after', () => {
+    injectNavPanel('admin', 'Q. Examplar', signOut, ALL_GATES);
+    const ids = [...doc.body.children].map((/** @type {any} */ el) => el.id);
+    assert.deepEqual(ids, ['pageHeader', 'navPanelOverlay', 'navPanel', 'navComingSoonLightbox', 'navNoticesLightbox']);
+    assert.equal($('#navPanel').getAttribute('role'), 'dialog');
+    assert.match($('#navPanelBrand').getAttribute('aria-label'), new RegExp(`Version ${APP_VERSION.replace('.', '\\.')}`));
+    assert.equal($('.nav-panel-version').textContent, `Version ${APP_VERSION}`);
+});
+
+test('every page a member may open is a pill in menu order, and the page they are on is an inert "you are here" pill', () => {
+    injectNavPanel('paycalc', 'Q. Examplar', signOut, ALL_GATES);
+    const pills = $$('.nav-panel-pills > *');
+    assert.deepEqual(pills.map(p => p.textContent), NAV_PAGES.map(p => p.label));
+    const here = pills[NAV_PAGES.findIndex(p => p.id === 'paycalc')];
+    assert.equal(here.tagName, 'SPAN', 'the current page was drawn as a link to itself');
+    assert.equal(here.getAttribute('aria-current'), 'page');
+    assert.ok(here.classList.contains('nav-panel-pill--current'));
+    assert.ok(here.classList.contains('nav-panel-pill--pay'), 'the current pill lost its page colour');
+    for (const [i, p] of NAV_PAGES.entries()) {
+        if (p.id === 'paycalc') continue;
+        assert.equal(pills[i].tagName, 'A', p.id);
+        assert.equal(pills[i].getAttribute('href'), p.url, p.id);
+        assert.ok(pills[i].classList.contains(p.colorClass), p.id);
+        assert.equal(pills[i].hasAttribute('aria-current'), false, p.id);
+    }
+});
+
+test('a pill behind a gate the member has not got is not drawn at all', () => {
+    injectNavPanel('calendar', 'Q. Examplar', signOut, { isNotOtherStaff: true });
+    const hrefs = $$('.nav-panel-pills a').map(a => a.getAttribute('href'));
+    for (const url of ['./operations.html', './link-designer.html', './newlink.html', './links-selector.html']) {
+        assert.ok(!hrefs.includes(url), `${url} was offered to a member who may not open it`);
+    }
+    assert.ok(hrefs.includes('./admin.html'));
+});
+
+test('Latest: the Huddle is a link to its viewer, the Circular and the Newsletter are buttons — each dated, each with its words for when there is none', () => {
+    injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
+    const rows = $$('.nav-panel-section .nav-panel-links:not(.nav-panel-guides-list) > li > *');
+    assert.equal(rows.length, NAV_INFORMATION.length);
+    const [huddle, circular, newsletter] = NAV_INFORMATION;
+    const h = $('.nav-panel-link--huddle');
+    assert.equal(h.tagName, 'A');
+    assert.equal(h.getAttribute('href'), huddle.url);
+    assert.equal(h.getAttribute('data-cs-body'), huddle.body);
+    assert.equal(h.getAttribute('data-cs-title'), huddle.label);
+    const c = $('.nav-panel-link--circular');
+    assert.equal(c.tagName, 'BUTTON', 'the Circular row was drawn as a link');
+    assert.equal(c.getAttribute('data-cs-body'), circular.body);
+    assert.equal(c.getAttribute('data-cs-icon'), circular.icon);
+    const n = $('.nav-panel-link--newsletter');
+    assert.equal(n.tagName, 'BUTTON');
+    assert.equal(n.getAttribute('data-cs-title'), newsletter.label);
+    for (const [el, kind] of [[h, 'huddle'], [c, 'circular'], [n, 'newsletter']]) {
+        const date = el.querySelector('.nav-doc-date');
+        assert.equal(date?.getAttribute('data-doc-date'), kind, `${kind}: the date line is not marked for the drawer to refresh`);
+        assert.equal(date?.textContent, `date-of-${kind}`);
+        assert.ok(el.querySelector('.nav-doc-text').textContent.startsWith(kind === 'huddle' ? huddle.label : kind === 'circular' ? circular.label : newsletter.label));
+    }
+    assert.deepEqual(dated, ['huddle', 'circular', 'newsletter']);
+});
+
+test('the Newsletter\'s row is drawn hidden while its latest issue is too old to offer', () => {
+    newsletterRecent = false;
+    injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
+    assert.equal($('.nav-panel-link--newsletter').parentNode.hasAttribute('hidden'), true, 'a six-week-old issue was offered as the latest');
+    assert.equal($('.nav-panel-link--circular').parentNode.hasAttribute('hidden'), false);
+    newsletterRecent = true;
+    restoreDom?.();
+    const { document, window } = domFrom('');
+    restoreDom = installDom(document, window);
+    doc = document;
+    injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
+    assert.equal($('.nav-panel-link--newsletter').parentNode.hasAttribute('hidden'), false, 'a recent issue was hidden');
+});
+
+test('Reference: every guide with its line, counted for when it is folded — the guides plus the Glossary and App Notices', () => {
+    injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
+    const links = $$('#navGuidesList .nav-panel-link--guide');
+    assert.deepEqual(links.map(a => a.getAttribute('href')), NAV_GUIDES.map(g => g.url));
+    assert.deepEqual(links.map(a => a.getAttribute('data-open-id')), NAV_GUIDES.map(g => g.openId), 'a guide opened would be counted under nothing');
+    assert.deepEqual(links.map(a => a.querySelector('.nav-link-sub').textContent), NAV_GUIDES.map(g => g.sub));
+    const rows = $$('#navGuidesList > li');
+    assert.equal(rows.length, NAV_GUIDES.length + 2);
+    assert.equal($('.nav-panel-guides-count').textContent, String(NAV_GUIDES.length + 2), 'the folded Reference states a stale count');
+    assert.ok($('#navGuidesList .nav-panel-link--glossary'));
+    assert.ok(rows.at(-1).querySelector('.nav-panel-link--notices'), 'App Notices is not the last row');
+    assert.equal($('#navGuidesToggle').getAttribute('aria-expanded'), 'true', 'Reference starts folded away');
+});
+
+test('a member\'s footer: their name and initials badge on its colour, the bell where push works, and Sign out', () => {
+    injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
+    assert.equal($('#navPanelMember').textContent, 'Q. Examplar');
+    const badge = $('#navPanelAvatar');
+    assert.equal(badge.textContent, avatarInitials('Q. Examplar'));
+    assert.ok(String(badge.getAttribute('style')).includes(avatarHue('Q. Examplar')), 'the badge lost its per-name colour');
+    assert.ok($('#navNotifBell'), 'the bell is missing on a device that takes notifications');
+    assert.equal($('#navSignOutBtn').textContent, 'Sign out');
+});
+
+test('no bell where the device cannot take a notification', () => {
+    pushWorks = false;
+    injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
+    assert.equal($('#navNotifBell'), null);
+    assert.ok($('#navSignOutBtn'), 'the footer went with the bell');
+});
+
+test('signed out: no footer at all — no name, no bell, no Sign out', () => {
+    injectNavPanel('calendar', null, null, {});
+    assert.equal($('.nav-panel-footer'), null);
+    assert.equal($('#navNotifBell'), null, 'a bell was offered whose subscription the rules would deny');
+    assert.equal($('#navSignOutBtn'), null);
+});
+
+test('a footer with nobody to name drops the badge rather than drawing an empty circle', () => {
+    injectNavPanel('calendar', '', signOut, ALL_GATES);
+    assert.equal($('#navPanelAvatar'), null);
+    assert.equal($('#navPanelMember').textContent, '');
+});
+
+test('the member\'s name is text, never markup', () => {
+    const name = '<img src=x onerror="alert(1)">';
+    injectNavPanel('calendar', name, signOut, ALL_GATES);
+    assert.equal($('#navPanelMember').textContent, name);
+    assert.equal($('#navPanelMember img'), null, 'a name was parsed as HTML');
+});

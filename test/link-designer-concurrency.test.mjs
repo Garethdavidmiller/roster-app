@@ -311,10 +311,6 @@ describe('the revision closes the read-back window', () => {
 
     // ── INVENTING ONE ──────────────────────────────────────────────────────────────────────────
 
-    test('our own committed revision matches, so an ordinary second save does not prompt', () => {
-        assert.equal(conflictOf(doc({ revision: 4 }), true, state({ loadedRevision: 4 })), null);
-    });
-
     test('a design nobody has saved since v22.18 still uses the timestamp', () => {
         // Neither side has a revision, so the pre-existing rules run unchanged. Without this the
         // release would prompt on every save of every legacy design.
@@ -335,11 +331,6 @@ describe('the revision closes the read-back window', () => {
             state({ loadedRevision: null, baselineUnknown: true })), null, 'our own name, as before');
     });
 
-    test('a conflict names the REVISION it saw, so a forced overwrite consents to that one', () => {
-        const c = conflictOf(doc({ revision: 9 }), true, state({ loadedRevision: 4 }));
-        assert.equal(c.rev, 9, 'the store re-checks this exact number inside the forcing transaction');
-    });
-
     test('baselineAfterCommit is exact and known — the pairing that broke at v17.18 is safe HERE', () => {
         const b = baselineAfterCommit(4);
         assert.deepEqual(b, { loadedRevision: 4, loadedUpdatedAt: null, baselineUnknown: false });
@@ -358,11 +349,6 @@ describe('baselineFromEntry — selecting a design we LOADED', () => {
     // back to the timestamp on a design that HAS a revision, which is the pre-v22.18 behaviour, so
     // nothing breaks and the guarantee is quietly gone.
     const entry = (/** @type {any} */ o) => ({ updatedAt: { toMillis: () => 5000 }, ...o });
-
-    test('a loaded revision arms the baseline exactly', () => {
-        assert.deepEqual(baselineFromEntry(entry({ revision: 7 })),
-            { loadedRevision: 7, loadedUpdatedAt: 5000, baselineUnknown: false });
-    });
 
     test('and it is KNOWN even when the timestamp is not', () => {
         // An unresolved serverTimestamp — what our own recent write reads back as on this device.

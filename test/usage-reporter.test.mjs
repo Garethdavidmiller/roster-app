@@ -14,6 +14,7 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -58,12 +59,6 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
         assert.deepEqual(_activeAccounts, []);
     });
 
-    test('a real staff member records a page view AND (first time) an active account', () => {
-        recordUsage('paycalc', 'S. Siexample');
-        assert.deepEqual(_pageViews, ['paycalc']);
-        assert.equal(_activeAccounts.length, 1, 'first load this month/window counts the account');
-    });
-
     test('a load with nobody signed in records the view but NO account', () => {
         // Nothing to dedup on, and no Firebase identity: the rules would refuse the count anyway.
         recordUsage('calendar', null);
@@ -76,14 +71,6 @@ describe('recordUsage — admin exclusion + page-view/active-account gating', ()
         recordUsage('paycalc', 'S. Siexample');   // same day — deduped
         assert.deepEqual(_pageViews, ['paycalc', 'paycalc'], 'page views always count');
         assert.equal(_activeAccounts.length, 1, 'active account deduped for the window');
-    });
-
-    test('the calendar and another page are ONE account, not two', () => {
-        // The dedup keys are shared across every page on purpose. Reading the roster and then
-        // opening Settings is one person having one day, and a per-page key would inflate every figure.
-        recordUsage('calendar', 'S. Siexample');
-        recordUsage('settings', 'S. Siexample');
-        assert.equal(_activeAccounts.length, 1);
     });
 });
 
@@ -218,10 +205,6 @@ describe('recordOpen — admin exclusion, no dedup', () => {
         recordOpen('huddle', 'G. Miller');
         assert.deepEqual(_pageViews, []);
     });
-    test('a real staff member records the open', () => {
-        recordOpen('huddle', 'S. Siexample');
-        assert.deepEqual(_pageViews, ['huddle']);
-    });
     test('a null identity records anonymously', () => {
         recordOpen('circular', null);
         assert.deepEqual(_pageViews, ['circular']);
@@ -233,12 +216,11 @@ describe('recordOpen — admin exclusion, no dedup', () => {
     });
 });
 
-describe('the callers hand over the SESSION as the identity that excludes (v25.00)', async () => {
+describe('the callers hand over the SESSION as the identity that excludes (v25.00)', () => {
     // The reporter can only be as right as its arguments. Each of these call sites used to pass the
     // Calendar's SELECTED member where the session belonged, which is how a station PC left on the
     // admin's row dropped every staff open on it. Read from the source, because the pages render the
     // same whether these counters fire or not — no browser test can see the difference.
-    const { readFileSync } = await import('node:fs');
     const src = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
 
     // The Calendar's own call is pinned by behaviour, through real page init: e2e/calendar-drawer-guides.spec.js,

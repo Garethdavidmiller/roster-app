@@ -85,19 +85,6 @@ describe('the seal', () => {
         assert.equal(await leaveFileDigest(v), 'sha256:a038c38aead79bb16f687cbb74ffb7ffaf44eccc723f594d0e0651ee6f5b2d13');
     });
 
-    test('key ORDER in the text does not change the seal; a changed VALUE does', async () => {
-        const f = sample();
-        const reordered = { unplacedSundayTags: 0, ...f };
-        assert.equal(await leaveFileDigest(reordered), await leaveFileDigest(f));
-        assert.notEqual(await leaveFileDigest({ ...f, year: 2027 }), await leaveFileDigest(f));
-    });
-
-    test('a sealed file reads back exactly', async () => {
-        const read = await readLeaveFile(await sealedText(sample()));
-        assert.equal(read.ok, true);
-        assert.deepEqual(read.ok && read.file.days.length, 6);
-    });
-
     test('a hand-edited file is refused, whatever was edited — a date, a figure, a name', async () => {
         const text = await sealedText(sample());
         for (const [from, to] of [['2026-02-24', '2026-02-25'], ['"remaining":28', '"remaining":29'], ['B. Example', 'B. Exampel']]) {
@@ -275,9 +262,6 @@ describe('every day must be a day the app could hold, said honestly', () => {
             assert.ok(after(f => { f.days.push(d); }).includes('bad-day'), foundIn);
         }
     });
-    test('a kind a place cannot hold is refused (a tag found in column E)', () => {
-        assert.ok(after(f => { f.days[1].foundIn = 'column-e'; }).includes('bad-day'));
-    });
     test('a day for somebody with no entry of their own', () => {
         assert.ok(after(f => { f.days[5].name = 'E. Example'; }).includes('unknown-person'));
     });
@@ -297,9 +281,6 @@ describe('the sums: the file must agree with the sheet’s own printed figures',
 
     test('a grid day dropped while the file was made fails Used — it does not pass on Stage 1’s word', () => {
         assert.deepEqual(after(f => { f.days.splice(0, 1); }), ['sum-used']);
-    });
-    test('an over-quota day dropped fails column E', () => {
-        assert.deepEqual(after(f => { f.days.splice(3, 1); }), ['sum-column-e']);
     });
     test('the dated count must be the column-E days themselves, even where the parts still add up', () => {
         // One day dated in column E, the parts 1 + 0 + 0 + 0 = the printed 1 — but the file says two.

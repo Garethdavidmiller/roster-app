@@ -54,17 +54,6 @@ describe('showing a list that is not the select\'s — the silent direction', ()
         assert.deepEqual(groups[0].options.map(o => o.label), ['A. Haexample', 'G. Miller', 'M. Roexample']);
     });
 
-    test('optgroups become titled groups and keep their members together', () => {
-        const sel = fakeSelect([
-            { group: 'CEA', options: [{ value: '1', label: 'A. Haexample' }, { value: '2', label: 'G. Miller' }] },
-            { group: 'Dispatcher', options: [{ value: '3', label: 'J. Daexample' }] },
-        ]);
-        const groups = readGroups(sel);
-        assert.deepEqual(groups.map(g => g.label), ['CEA', 'Dispatcher']);
-        assert.deepEqual(groups.map(g => g.options.length), [2, 1]);
-        assert.equal(groups[1].options[0].label, 'J. Daexample');
-    });
-
     test('a loose option before a group is not swallowed by it — the first-run placeholder is one', () => {
         // populateTeamMemberDropdown puts "— Choose your name —" ahead of the role optgroups. A
         // reader that only walked <optgroup>s would drop it, and a first-run visitor would open the

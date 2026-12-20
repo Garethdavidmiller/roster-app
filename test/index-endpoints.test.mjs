@@ -1232,3 +1232,85 @@ describe('parseRosterPDF refuses a request it cannot place on the right days, be
         });
     }
 });
+
+describe('parseRosterPDF refuses a body it cannot read and an answer it cannot place (mutation audit, Dec 2026)', () => {
+    // Each check below could be deleted with every suite green: the request then failed one line further
+    // down under ANOTHER check's message, or — for the charset check, the empty-roster check and the
+    // column mapping — went on to spend the model call or to place a week by headers nobody could read.
+    // So each case asserts the refusal's OWN message as well as its status. Each request differs from
+    // the accepted one (`rosterRequest`) in ONE thing.
+    const withBody = (/** @type {string|Buffer} */ body) => withHelpers({
+        method: 'POST',
+        headers: { origin: 'https://myb-roster.web.app', authorization: 'Bearer tok', 'x-week-ending': WEEK_ENDING, 'x-roster-type': 'cea' },
+        rawBody: Buffer.isBuffer(body) ? body : Buffer.from(body, 'utf8'),
+    });
+
+    for (const [what, body, error] of /** @type {Array<[string, string, RegExp]>} */ ([
+        ['an empty body', '', /^Request body is empty$/],
+        // Buffer.from(…, 'base64') SKIPS what it cannot decode, so without the charset check this decodes to
+        // "%PDF-1" — a valid signature — and the model is asked about a body nobody sent as base64.
+        ['a body that is not base64', 'JVBERi0x!!!', /^Body must be valid base64$/],
+        // One base64 character decodes to no bytes at all.
+        ['a body that decodes to nothing', 'A', /^Decoded PDF is empty$/],
+    ])) {
+        test(`${what}: refused (400) under its own reason, and the model is never asked`, async () => {
+            build();
+            const out = await call(index.parseRosterPDF, withBody(body));
+            assert.equal(out.code, 400);
+            assert.match(String(out.body?.error), error);
+            assert.equal(modelCalls().length, 0);
+        });
+    }
+
+    test('a PDF over the 20 MB limit is refused (413) before the model is asked, though its base64 fits the body cap', async () => {
+        // The raw-body cap (28 MB of base64) is the looser of the two, so a decoded PDF just over 20 MB reaches
+        // this check — and only this check stands between it and the model.
+        build();
+        const pdf = Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(20 * 1024 * 1024 + 1024, 0x20)]);
+        const out = await call(index.parseRosterPDF, withBody(pdf.toString('base64')));
+        assert.equal(out.code, 413);
+        assert.match(String(out.body?.error), /^File exceeds 20 MB limit$/);
+        assert.equal(modelCalls().length, 0);
+    });
+
+    test('a roster type with nobody on it is refused before the model is asked — no names, nothing to match', async () => {
+        // The served roster is the cached stub index.js required; emptied for this test only.
+        const served = require('./functions/roster-members.json');
+        const kept = served.dispatcher;
+        served.dispatcher = [];
+        try {
+            build();
+            const req = withBody(FAKE_PDF_BASE64);
+            req.headers['x-roster-type'] = 'dispatcher';
+            const out = await call(index.parseRosterPDF, req);
+            assert.equal(out.code, 400);
+            assert.match(String(out.body?.error), /^No roster members found for type "dispatcher"/);
+            assert.equal(modelCalls().length, 0, 'the model was asked to read a roster for nobody');
+        } finally {
+            served.dispatcher = kept;
+        }
+    });
+
+    test('an answer whose rows are not a list is the AI\'s unexpected format — not "no recognisable staff"', async () => {
+        build({ aiReply: JSON.stringify({ columnHeaders: DAY_HEADERS, parsed: { [MEMBER]: PARSED_ROW } }) });
+        const out = await call(index.parseRosterPDF, rosterRequest());
+        assert.equal(out.code, 502);
+        assert.match(String(out.body?.error), /^The AI returned an unexpected format/);
+    });
+
+    // The LEGACY path places every day by the header the model reported over its column. A header no day
+    // rule reads, or two columns claiming one day, leaves a column with no certain day — refused whole,
+    // never placed by a guess (.claude/rules/roster-import.md → Day drift).
+    for (const [what, headers, error] of /** @type {Array<[string, string[], RegExp]>} */ ([
+        ['a column header that names no day', ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Duty'], /unrecognised column header: "Duty"/],
+        ['two columns claiming one day', ['Sun', 'Mon', 'Mon', 'Wed', 'Thu', 'Fri', 'Sat'], /duplicate day columns/],
+    ])) {
+        test(`legacy path, ${what}: refused (502) under the column mapping's own reason`, async () => {
+            const row = { memberName: MEMBER, ...Object.fromEntries(headers.map((h, i) => [h, i % 2 ? '05:30-11:30' : 'RD'])) };
+            build({ aiReply: JSON.stringify({ columnHeaders: headers, parsed: [row] }) });   // GEO.usable stays false
+            const out = await call(index.parseRosterPDF, rosterRequest());
+            assert.equal(out.code, 502, `a week was answered (${out.code}) from columns no day rule could place`);
+            assert.match(String(out.body?.error), error);
+        });
+    }
+});

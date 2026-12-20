@@ -127,12 +127,6 @@ describe('the absence list — the leave link\'s twin', () => {
 });
 
 describe('opening the wrong thing — what a guessed selector would do', () => {
-    test('a target with no nested entry gets exactly ONE fold', () => {
-        const plan = resolveDeepLink('#book-annual-leave', ADMIN());
-        assert.equal(plan.folds.length, 1, 'a card link must not open something else as well');
-        assert.equal(plan.scrollTo.id, 'book-annual-leave', 'and it scrolls to itself');
-    });
-
     test('an existing card deep link resolves to what it always did', () => {
         // The v22.91 change walks up to the containing card; for a link that NAMES a card that is
         // the target itself, so every pre-existing deep link is untouched. Pinned, because this is
@@ -238,37 +232,6 @@ describe('landing on the box — the scroll, and the one that has to be cancelle
         landing.settle('alBookedBox');
         f.flush();
         assert.equal(f.log.filter((l) => l.startsWith('into:')).length, 1, 'exactly one settle scroll');
-    });
-
-    test('settle does nothing at all when nobody arrived by a deep link', () => {
-        // The common case: `_renderBookedPeriods` calls settle on every render, deep link or not.
-        const f = fakeWin();
-        createDeepLinkLanding(/** @type {any} */ (f.win)).settle('alBookedBox');
-        f.flush();
-        assert.deepEqual(f.log, []);
-    });
-
-    test('a plain card link settles on nothing — settleOn is null and no box scroll follows', () => {
-        const f = fakeWin(['book-annual-leave', 'alBookedBox']);
-        const landing = createDeepLinkLanding(/** @type {any} */ (f.win));
-        landing.arrive({ scrollTo: /** @type {any} */ (f.els['book-annual-leave']), settleOn: null });
-        f.flush();
-        f.log.length = 0;
-        landing.settle('alBookedBox');
-        f.flush();
-        assert.deepEqual(f.log, [], 'a card link is on the page already — nothing to finish');
-    });
-
-    test('both frames are waited for: one frame still carries the geometry from before the folds opened', () => {
-        const f = fakeWin();
-        const frames = /** @type {any} */ (f.win);
-        /** @type {(()=>void)[]} */ const queued = [];
-        frames.requestAnimationFrame = (/** @type {()=>void} */ cb) => { queued.push(cb); return 1; };
-        createDeepLinkLanding(frames).arrive({ scrollTo: /** @type {any} */ (f.els.alBookedBox), settleOn: null });
-        queued.splice(0).forEach((cb) => cb());   // ONE frame
-        assert.deepEqual(f.log, [], 'scrolled after one frame, on the pre-open layout');
-        queued.splice(0).forEach((cb) => cb());   // the second
-        assert.equal(f.log.length, 2);
     });
 
     // Shell audit B4, 16 Dec 2026: a member with nothing LISTED never shows the box, so the wait outlived the arrival

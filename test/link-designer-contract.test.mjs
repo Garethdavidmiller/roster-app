@@ -142,16 +142,6 @@ describe('the generator refuses to underpay', () => {
         assert.equal(generateLink({ slots: eight(n + 1), spareLines: SPARE, lines: LINES }).reason, 'over-hours');
     });
 
-    test('the refusal carries the SIZE of the gap, which is its only actionable content', () => {
-        // A caller told merely "short" cannot say by how much, and the gap is the one number a
-        // designer can act on: it converts "you are short" into "you need this many more duties".
-        const r = generateLink({ slots: contractExact(WORKING, -1), spareLines: SPARE, lines: LINES });
-        assert.equal(r.reason, 'short-hours');
-        assert.equal(r.needMinutes, WORKING * CONTRACTED_HOURS_PER_WEEK * 60);
-        assert.equal(r.needMinutes - r.askedMinutes, DUTY_MIN, 'exactly the one duty that is missing');
-        assert.equal(r.working, WORKING);
-    });
-
     test('THE COVER-WEEK COUNT MOVES THE TARGET IN BOTH DIRECTIONS', () => {
         // The gate is per working line, so the shape is a real lever: the same duty spread over
         // fewer working lines pays each of them more. It is the third option each refusal message

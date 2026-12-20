@@ -13,7 +13,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
@@ -37,6 +37,42 @@ test('the Google sign-in helper hosts stay out of the policy', () => {
     const csp = cspValue();
     assert.doesNotMatch(csp, /apis\.google\.com/, 'the popup helper script is never loaded — nothing to allow');
     assert.doesNotMatch(csp, /frame-src[^;]*firebaseapp\.com/, 'and nor is its iframe');
+});
+
+// ── NO GOOGLE FONTS: Inter is self-hosted, and `font-src 'self'` is the policy (hygiene audit, 20 Dec 2026) ──
+// CLAUDE.md → "Self-hosted Inter is the app's ONLY text typeface" and css-tokens.md say "Do not re-add a
+// Google Fonts <link>": the CDN would loosen `style-src` and `font-src`, add a third-party request on every
+// open and a font that is missing offline. Re-adding one to admin.html was caught only by accident
+// (generated-copies and css-var-parity, for reasons of their own). So: no served page, stylesheet or module
+// names either Google Fonts host — a `<link>`, an `@import`, a `url()` or a string — and the policy names neither.
+const GOOGLE_FONTS = /fonts\.(?:googleapis|gstatic)\.com/gi;
+
+/** Comments blanked, keeping line breaks, so a note may name what it forbids. The `//` rule spares `https://`. */
+const withoutComments = (/** @type {string} */ src) => src
+    .replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' '))
+    .replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, ' '))
+    .replace(/(^|[^:\\'"])\/\/[^\n]*/g, '$1 ');
+
+test('no served page, stylesheet or module loads Google Fonts, and the CSP allows neither host', () => {
+    // Guard the guard: each way back in is seen, and a comment naming the rule is not a load.
+    for (const s of ['<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto">',
+        "@import url('https://fonts.googleapis.com/css2?family=Inter');", 'src: url(https://fonts.gstatic.com/s/inter/v1.woff2)',
+        "link.href = 'https://FONTS.GOOGLEAPIS.COM/css2';"]) {
+        assert.equal([...withoutComments(s).matchAll(GOOGLE_FONTS)].length, 1, `the check misses ${JSON.stringify(s)}`);
+    }
+    assert.deepEqual([...withoutComments('/* never fonts.googleapis.com */ <!-- nor fonts.gstatic.com --> // fonts.googleapis.com')
+        .matchAll(GOOGLE_FONTS)], [], 'a comment that names the rule is not a load');
+
+    const served = readdirSync(ROOT).filter(f => /\.(html|css|js)$/.test(f) && !f.includes('.test.'));
+    assert.ok(APP_PAGES.every(p => served.includes(p.file)) && served.includes('guide-shell.css') && served.length > 300,
+        `premise: the served files were found (${served.length})`);
+    const found = served.flatMap(f => {
+        const src = withoutComments(readFileSync(join(ROOT, f), 'utf8'));
+        return [...src.matchAll(GOOGLE_FONTS)].map(m => `${f}:${src.slice(0, m.index).split('\n').length}  ${m[0]}`);
+    });
+    assert.deepEqual(found, [], 'Inter is self-hosted (fonts/inter-latin.woff2, font-src \'self\'): do not re-add a '
+        + `Google Fonts <link> or @import (CLAUDE.md → Architecture decisions):\n  ${found.join('\n  ')}`);
+    assert.doesNotMatch(cspValue(), new RegExp(GOOGLE_FONTS.source, 'i'), 'the CSP allows a Google Fonts host — the app loads no font from it');
 });
 
 /** The runtime source files whose network calls the CSP must permit. */

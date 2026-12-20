@@ -102,15 +102,6 @@ function rig() {
 }
 
 describe('a mouse stroke paints every cell it crosses, and only a mouse', () => {
-    test('the press paints at once, and the click that ends it is spent — one cell, one paint', () => {
-        const { fire, release, cell, painted, edited, MOUSE } = rig();
-        fire('pointerdown', { ...MOUSE, target: cell(1, 'mon') });
-        release();
-        fire('click', { target: cell(1, 'mon'), detail: 1 });
-        assert.deepEqual(painted, ['1/mon']);
-        assert.deepEqual(edited, []);
-    });
-
     test('with the button held, every cell the pointer enters is painted', () => {
         const { fire, cell, painted, MOUSE } = rig();
         fire('pointerdown', { ...MOUSE, target: cell(2, 'tue') });

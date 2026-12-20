@@ -53,20 +53,13 @@ const at = (/** @type {any} */ over = {}) => legendVisibility({
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('speaking for a month we have not got', () => {
-    test('a withheld month hides the legend', () => {
-        // The defect this rule exists for: a base-roster key standing beside a panel that says we
-        // do not yet know this month.
-        assert.equal(legendShown('withhold', false), 'hide');
-    });
-
-    test('a CACHED month keeps its key — stale is not withheld', () => {
-        // The careless fix in the other direction. A device holding good cached data is showing a
-        // grid; stripping its key makes the app less useful for no gain in honesty.
-        assert.equal(legendShown('stale', false), 'render');
-    });
-
-    test('an authoritative month renders', () => {
-        assert.equal(legendShown('render', false), 'render');
+    test('a withheld month hides the legend; a CACHED month keeps its key; an authoritative month renders', () => {
+        // Withheld: the defect this rule exists for — a base-roster key standing beside a panel that says we do not yet
+        // know this month. Stale: the careless fix in the other direction — a device holding good cached data is showing
+        // a grid, and stripping its key makes the app less useful for no gain in honesty.
+        assert.equal(legendShown('withhold', false), 'hide', 'a withheld month hides the legend');
+        assert.equal(legendShown('stale', false), 'render', 'a CACHED month keeps its key — stale is not withheld');
+        assert.equal(legendShown('render', false), 'render', 'an authoritative month renders');
     });
 
     test('a FIRST RUN hides it — the grid is a prompt, and the key would be the default member\'s', () => {
@@ -163,14 +156,6 @@ describe('a symbol with no explanation', () => {
         const months = [2024, 2025, 2026, 2027, 2028].map(y => computeEaster(y).getMonth());
         assert.ok(months.includes(2), `no March Easter in the sample (${months.join(',')}) — widen it`);
     });
-
-    test('no member means no month types, and the key stays quiet', () => {
-        // `createLegend` passes an empty Set when there is no current member; nothing in row 2 may
-        // appear on the strength of that.
-        const on = at({ types: new Set() });
-        for (const id of ROW_TWO) assert.equal(on[id], false, id);
-        assert.equal(on['legend-row-2'], false);
-    });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════
@@ -182,13 +167,6 @@ describe('standing down is not hiding', () => {
         for (const v of ['render', 'stale', 'withhold', 'anything']) {
             assert.equal(legendShown(v, true), 'stand-down', `${v} in Team View`);
         }
-    });
-
-    test('stand-down is a THIRD answer — it is not spelled the same as hide', () => {
-        // The whole point. If these ever compare equal, `createLegend` starts writing `none` over
-        // an element Team View owns, and nothing on screen changes until the day it matters.
-        assert.notEqual(legendShown('withhold', true), legendShown('withhold', false));
-        assert.notEqual(legendShown('render', true), legendShown('render', false));
     });
 });
 

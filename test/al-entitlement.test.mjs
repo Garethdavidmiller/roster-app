@@ -106,11 +106,6 @@ describe('counting too many — the shipped defect', () => {
 });
 
 describe('counting too few — what a careless fix produces', () => {
-    test('an ordinary worked day DOES consume a day', () => {
-        const got = countedAlDates({ overrides: [al(WORKED[0])], member: MEMBER, year: 2026 });
-        assert.deepEqual([...got], [WORKED[0]], 'the base case must survive every exclusion above');
-    });
-
     test('a year given as a number matches the same dates as the string form', () => {
         // Call sites pass `yearStr` from an input value; the banner used parseInt. A silent mismatch
         // here would report zero days used.

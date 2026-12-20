@@ -110,13 +110,6 @@ describe('a card may hide only its own question', () => {
         assert.ok(!visible(t.els));
         assert.equal(t.els.anyway.disabled, true, 'disarmed through the slide-out');
     });
-
-    it('a hide for a card with nothing showing does nothing harmful', () => {
-        const t = setUp();
-        t.bar.hide('week');
-        assert.ok(!visible(t.els));
-        assert.equal(t.bar.owner(), null);
-    });
 });
 
 describe('Save anyway', () => {

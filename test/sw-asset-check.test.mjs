@@ -7,6 +7,7 @@
 //  3. every version-stamped doc is current to the latest 0.10 milestone — makes the
 //     "update docs every 0.10 version" policy (CLAUDE.md) self-enforcing
 //     instead of relying on someone remembering to do the sweep.
+//     And nothing else writes a release number: no comment stamp, no ?v= cache-buster.
 //  4. functions/roster-members.json matches what scripts/generate-roster-members.mjs would write,
 //     field by field — catches the "changed roster-data.js but forgot to regenerate" mistake.
 import { test } from 'node:test';
@@ -422,6 +423,59 @@ test('APP_VERSION matches in the 2 runtime bump locations', () => {
         sw.includes(`APP_VERSION = '${version}'`),
         `service-worker.js APP_VERSION const is not '${version}'`
     );
+});
+
+// NO VERSION COMMENT STAMPS AND NO ?v= STRINGS (CLAUDE.md → Version bumping; hygiene audit, 20 Dec 2026).
+// The two runtime locations above are the ONLY places a release number is written. A comment stamp atop a
+// file (`// v30.18`, `<!-- MYB Roster v30.18 -->`) does nothing at runtime, goes stale at the next bump and
+// puts every release's number into a diff; a `?v=` cache-buster is the freshness scheme this app replaced
+// with `Cache-Control: no-cache` and the version-named cache — and a query string is a different cache key,
+// which the worker's lists would miss. Both were dropped (v16.81) and nothing stopped either coming back:
+// `// v30.18` typed atop service-worker.js stayed green everywhere, and `?v=` was caught only by accident,
+// on a page's boot shim. A HISTORY note that names a release ("the old address (v27.10)", "retired v19.36")
+// is not a stamp: a stamp is a WHOLE-LINE comment of a few words that ENDS on the number.
+/** Every file the app serves or deploys as code: the root's .js, .css and .html, and the Cloud Functions. */
+const SERVED_CODE = [
+    ...readdirSync(ROOT).filter(f => /\.(js|css|html)$/.test(f) && !f.includes('.test.')),
+    ...readdirSync(join(ROOT, 'functions')).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
+];
+/** A version stamp: a whole-line comment, up to five words, ending on a release number — or, inside a block
+ *  comment, a ` * ` line that is the number alone (a longer one there is the tail of a sentence). */
+const VERSION_STAMP = /^[ \t]*(?:(?:\/\/|\/\*|<!--)[ \t]*(?:[^\s()]+[ \t]+){0,5}?|\*(?!\/)[ \t]*)(?:v|version[ \t]*:?[ \t]*)?\d{1,2}\.\d{2}[ \t]*(?:\*\/|-->)?[ \t]*$/gim;
+/** A cache-busting query: `?v=` or `&v=` carrying a value — a number, a `${…}` or a `' + …` join. */
+const VERSION_QUERY = /[?&]v=(?:\d|\$\{|['"`]\s*\+)/g;
+
+/** Every stamp and cache-buster in one source, as "line  text". @param {string} src */
+function versionMarks(src) {
+    const lineOf = (/** @type {number} */ i) => src.slice(0, i).split('\n').length;
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' ')).replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, ' '))
+        .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
+    return [
+        ...[...src.matchAll(VERSION_STAMP)].map(m => `${lineOf(m.index)}  ${m[0].trim()}`),
+        ...[...code.matchAll(VERSION_QUERY)].map(m => `${lineOf(m.index)}  ${m[0]}`),
+    ];
+}
+
+test('no served file carries a version comment stamp or a ?v= cache-buster', () => {
+    // Guard the guard: each shape refused, and a history note, a query that is not a version, and this
+    // rule written in a comment left alone.
+    for (const s of ['// v30.18', '/* v30.18 */', '<!-- v30.18 -->', '// MYB Roster — Service Worker v30.18', '  // Version: 30.18',
+        ' * v30.18', '<!-- MYB Roster v30.18 -->', '<script src="./page-boot.js?v=30.18">', "import('./x.js?v=' + APP_VERSION)",
+        'const u = `./x.css?a=1&v=${APP_VERSION}`;']) {
+        assert.equal(versionMarks(s).length, 1, `the check misses ${JSON.stringify(s)}`);
+    }
+    for (const s of ['x(); // retired v19.36', ' *   nobody has saved since v22.18', '// A MODULE since v24.61 (it was',
+        '/* subtle lift (v18.80) */', '// No ?v= query strings: HTTP freshness is', "fetch('/api?view=1&verbose=2')",
+        "const APP_VERSION = '30.18';"]) {
+        assert.deepEqual(versionMarks(s), [], `the check wrongly flags ${JSON.stringify(s)}`);
+    }
+    assert.ok(SERVED_CODE.includes('service-worker.js') && APP_PAGE_ENTRIES.every(p => SERVED_CODE.includes(p.file)) && SERVED_CODE.includes('functions/index.js')
+        && SERVED_CODE.length > 300, `premise: the served files were found (${SERVED_CODE.length})`);
+
+    const found = SERVED_CODE.flatMap(f => versionMarks(readFileSync(join(ROOT, f), 'utf8')).map(m => `${f}:${m}`));
+    assert.deepEqual(found, [], 'the release number lives in APP_VERSION alone (roster-data.js and service-worker.js, '
+        + 'written by `npm run bump`): no comment stamp, no ?v= — freshness is Cache-Control: no-cache plus the '
+        + `version-named cache (CLAUDE.md → Version bumping):\n  ${found.join('\n  ')}`);
 });
 
 // EXACTLY TWO DECIMALS (tooling-4, whole-app review, Nov 2026). The worker orders its caches by integer

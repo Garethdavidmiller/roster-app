@@ -16,12 +16,11 @@ import { PILL_TYPES } from '../admin-shift-types.js';
 const SUN = '2026-07-12', MON = '2026-07-13', TUE = '2026-07-14';
 
 describe('bulkApplyWaitingFor — Apply is greyed out until it can do something', () => {
-    test('nothing ticked and no type: both are asked for, in one line', () => {
-        assert.equal(bulkApplyWaitingFor([], ''), 'Tick at least one day and choose a type');
-    });
-
-    test('a type but nothing ticked: the days are asked for', () => {
-        assert.equal(bulkApplyWaitingFor([], 'annual_leave'), 'Tick the days to apply it to');
+    test('nothing ticked: the days are asked for, with the type too when there is none', () => {
+        assert.equal(bulkApplyWaitingFor([], ''), 'Tick at least one day and choose a type',
+            'nothing ticked and no type: both are asked for, in one line');
+        assert.equal(bulkApplyWaitingFor([], 'annual_leave'), 'Tick the days to apply it to',
+            'a type but nothing ticked: the days are asked for');
     });
 
     test('days ticked but no type: the type is asked for, one day or several', () => {

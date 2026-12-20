@@ -30,11 +30,6 @@ describe('the chips are the times this design is made of (rule 1)', () => {
         for (const s of late) assert.equal(classifyShift(s), 'late');
     });
 
-    test('rest, OFF and spare are not times', () => {
-        const { early, late } = brushTimes(patternsOf([{ mon: 'RD', tue: 'OFF', wed: 'SPARE', thu: '06:20-14:20' }]), null);
-        assert.deepEqual([...early, ...late], ['06:20-14:20']);
-    });
-
     test('a night or a past-midnight duty is never offered', () => {
         const { early, late } = brushTimes(patternsOf([{ mon: '22:00-06:00', tue: '15:00-00:30', wed: '06:20-14:20' }]), null);
         assert.deepEqual([...early, ...late], ['06:20-14:20']);

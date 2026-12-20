@@ -130,7 +130,15 @@ function stripComments(/** @type {string} */ src) {
     return src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
 }
 
+/** The corpus and the module list are read once and shared by the tests below (the hygiene audit's C3,
+ *  20 Dec 2026: each test re-read and re-stripped every test file and spec, about a second apiece). */
+let corpusOnce = /** @type {string | null} */ (null);
 function testCorpus() {
+    corpusOnce ??= readCorpus();
+    return corpusOnce;
+}
+
+function readCorpus() {
     return [
         ...readdirSync(here('test/')).filter(f => f.endsWith('.test.mjs') && !NAMES_WITHOUT_TESTING.has(f)).map(f => read('test/' + f)),
         ...readdirSync(here('e2e')).filter(f => f.endsWith('.js'))
@@ -138,11 +146,12 @@ function testCorpus() {
     ].map(stripComments).join('\n');
 }
 
-/** Every runtime module: the root's, and the Cloud Functions' as `functions/<name>.js`. */
-const runtimeModules = () => [
+/** Every runtime module: the root's, and the Cloud Functions' as `functions/<name>.js`. Read once. */
+let modulesOnce = /** @type {string[] | null} */ (null);
+const runtimeModules = () => (modulesOnce ??= [
     ...readdirSync(here('')).filter(f => f.endsWith('.js') && !f.includes('.test.') && !NOT_RUNTIME.has(f)),
     ...readdirSync(here('functions/')).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
-];
+]);
 /** Does the corpus name `m`? A Functions module is required without its `.js` (`require('../functions/push')`), so it
  *  counts with or without it — but never as the start of a longer name. @param {string} corpus @param {string} m */
 const names = (corpus, m) => (m.startsWith('functions/')
