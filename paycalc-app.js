@@ -67,7 +67,7 @@ import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js
 import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
-import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning, paintMoneyWarning, MONEY_BOXES } from './paycalc-inputs.js';
+import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
@@ -764,6 +764,8 @@ export function init() {
     // year's confirmed premium commits on `change`, never on `input`.
     wireBackPayInputs();
     wireHppInputs({ calculate });
+    // A money box LEFT holding a shape on the way to a figure (".", "-") says so under it (paycalc-inputs.js).
+    wireMoneyBoxesLeft(document, MONEY_BOXES);
 
     // Card collapse toggles (overlay.js): the shared chevron is each card's focusable control.
     initCardCollapse('settingsToggle',    'settingsBody',    'settingsChevron');

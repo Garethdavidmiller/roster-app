@@ -1310,8 +1310,37 @@ describe('the Trains page check, round three (2 December 2026)', () => {
         assert.doesNotMatch(text, /11 December/);
         assert.match(text, /Friday 4 December/);
     });
+    // ONE RULE FOR BOTH FORMS (an outside review of v30.19, 20 Dec 2026): "00:01 on 1 January 2027" said nothing of New
+    // Year's Day, because the note was asked of the railway day (31 December), while "Oxford 00:01 on 1 January 2027" said
+    // it; and Good Friday the same. And a window across midnight named only one date over trains that leave on two.
+    test('a time alone says the holiday its trains leave on, as a station\'s question does, and names both dates across midnight', () => {
+        for (const [ask, holiday, dates] of [
+            ['00:01 on 1 January 2027', 'New Year’s Day', 'Thursday 31 December into Friday 1 January'],
+            ['23:55 on 31 December 2026', 'New Year’s Day', 'Thursday 31 December into Friday 1 January'],
+            ['00:01 on 26 March 2027', 'Good Friday', 'Thursday 25 March into Friday 26 March'],
+        ]) {
+            const note = `${holiday}’s trains are not on this page — these are an ordinary Thursday’s.`;
+            assert.ok(onPage(ask, '2026-12-20T12:00:00Z').text.includes(note), `${ask}: the holiday said`);
+            assert.ok(onPage(`Oxford ${ask}`, '2026-12-20T12:00:00Z').text.includes(note), `Oxford ${ask}: as the station form says it`);
+            assert.match(onPage(ask, '2026-12-20T12:00:00Z').text, new RegExp(`${dates}, leaving within 15 min of`), `${ask}: both dates`);
+        }
+        const plain = onPage('17:15 on 31 December 2026', '2026-12-20T12:00:00Z').text;
+        assert.doesNotMatch(plain, /trains are not on this page/, 'a time that leaves nowhere near midnight is an ordinary day\'s');
+        assert.match(plain, /Thursday 31 December, leaving within/, 'one date where every train leaves on it');
+        assert.match(onPage('00:20 on 1 January 2027', '2026-12-20T12:00:00Z').text, /\. Friday 1 January, leaving within/,
+            'every train after midnight: the date they leave on, alone');
+        assert.match(onPage('00:30 on 26 March 2027', '2026-12-20T12:00:00Z').text, /Good Friday’s trains are not on this page/,
+            'with no train near it, the time asked still falls on Good Friday');
+    });
+    // As a station's question says it (`pastBooksAnswer`): the ended books' trains were listed under "Tuesday 1 June" (an
+    // outside review of v30.19, 20 Dec 2026). With no date named the comparison stays, opened by "have ended".
     test('a time alone for a date past the books says the timetables have ended, never lists trains as if they covered it', () => {
-        assert.match((onPage('tomorrow 17:00', '2027-05-15T13:00:00Z')).text, /^These times come from timetables that have ended\./);
+        for (const [ask, clock, date] of [['tomorrow 17:00', '2027-05-15T13:00:00Z', 'Sunday 16 May'], ['17:15 on 1 June 2027', '2026-12-20T12:00:00Z', 'Tuesday 1 June']]) {
+            const text = onPage(ask, clock).text.replace(/ \./g, '.');
+            assert.equal(text, `The timetables on this page end on Saturday 15 May, so they have no trains for ${date}. Check the journey planner.`, ask);
+            assert.equal(text, onPage(`Oxford ${ask}`, clock).text.replace(/ \./g, '.').replace(/^“[^”]+” is read as [^.]+\. /, '').replace(/ All trains to and from.*$/, ''), `${ask}: as the station form says it`);
+        }
+        assert.match((onPage('17:00', '2027-06-01T13:00:00Z')).text, /^These times come from timetables that have ended\..*leaving within/, 'no date named: the comparison stays');
     });
     test('twelve o\'clock read as night: the way to ask for midday works', () => {
         assert.match((onPage('Banbury tonight 12.30', '2026-12-04T14:00:00Z')).text, /For 12:30, type “12:30pm today”\./);

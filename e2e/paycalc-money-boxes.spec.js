@@ -136,6 +136,33 @@ test('money boxes: the premium off the January payslip keeps the figure already 
     expect(errors).toHaveLength(0);
 });
 
+// An outside review of v30.19 (20 Dec 2026): 401.10 confirmed, replaced with "." and Tab — the confirmation was DELETED,
+// because "." passes as a figure on its way and then read as no figure. A box LEFT is held to a finished figure.
+test('money boxes: a "." left in the premium box keeps the confirmed figure and says why; only a blank clears it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await openInvented(page, { name: 'M. Moneyexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15', size: SIZE,
+        seed: { ...payslips(37, 59), hpp_actual_2025_26: '401.10' } });
+    const stored = () => page.evaluate(k => localStorage.getItem(k), `${pc}hpp_actual_2025_26`);
+    await openCard(page, 'hppCardToggle', 'hppCardBody');
+    await expect(page.locator('#priorHppActualInput')).toHaveValue('401.10');
+    await page.locator('#priorHppActualInput').fill('.');
+    await expect(page.locator('#priorHppActualInputUnreadable'), 'nothing is said while it is typed').toBeHidden();
+    await page.locator('#priorHppActualInput').press('Tab');
+    await saysWhy(page, 'priorHppActualInput');
+    await expect(page.locator('#priorHppActualInput'), 'the member\'s text stays for them to mend').toHaveValue('.');
+    expect(await stored(), 'the confirmed figure is kept').toBe('401.10');
+    await expect(page.locator('#hppLedgerPayslip')).toHaveText('£401.10');
+    await type(page, 'priorHppActualInput', '+151,86');
+    await expect(page.locator('#priorHppActualInputUnreadable')).toBeHidden();
+    expect(await stored(), 'a signed decimal comma is the figure it says').toBe('151.86');
+    await type(page, 'priorHppActualInput', '0');
+    expect(await stored(), 'a typed 0 is a confirmed figure').toBe('0.00');
+    await type(page, 'priorHppActualInput', '');
+    expect(await stored(), 'a box cleared on purpose goes back to the estimate').toBeNull();
+    await expect(page.locator('#hppLedger')).toBeHidden();
+    expect(errors).toHaveLength(0);
+});
+
 test('money boxes: back pay — the payslip’s figure, and the rates a CES 2025/26 award needs typed', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await openInvented(page, { name: 'M. Moneyexample', clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', size: SIZE, seed: payslips(50, 54) });

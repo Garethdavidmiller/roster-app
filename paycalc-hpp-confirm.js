@@ -30,7 +30,7 @@ import { hppActualKey } from './paycalc-migrations.js';
 import { fmt, fdLong } from './paycalc-format.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { priorHppToStore } from './paycalc-hpp-reads.js';
-import { moneyTextReads } from './number-utils.js';
+import { moneyTextComplete } from './number-utils.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./paycalc-hpp.js').HppFigure} HppFigure */
@@ -38,13 +38,19 @@ import { moneyTextReads } from './number-utils.js';
 /**
  * Commit the premium typed from the January payslip into the LEAD year `ty`. The caller commits on `change`
  * (leaving the field), never per keystroke, which would flash "£8.00" on the way to 843 and let a stray key delete
- * a confirmed figure. Blank or not a figure clears it; a typed 0 is a confirmed figure (a year of absence).
+ * a confirmed figure. ONLY A BLANK BOX CLEARS IT; a typed 0 is a confirmed figure (a year of absence).
+ * ANYTHING ELSE THAT IS NOT A FIGURE KEEPS IT — "12abc", and the shapes on the way to one ("." "-" "1,234,5"): an
+ * outside review of v30.19 (20 Dec 2026) replaced 401.10 with "." and pressed Tab, and the confirmation was DELETED,
+ * because "." passes as a figure being typed and then reads as nothing. The box keeps the member's text and says why
+ * under it (paycalc-inputs.js → moneyBoxUnread), and the painter leaves that text alone (`renderHppConfirm`).
  * @param {TaxYear|null} ty  the lead year (hppLeadYear) @param {string} raw - the field's text
  */
 export function commitHppActual(ty, raw) {
-  if (!ty || !moneyTextReads(raw)) return;   // "12abc" is said under the box (paintMoneyWarning) and the stored figure kept
+  if (!ty) return;
+  // the write gate refuses either while anything is unread
+  if (String(raw ?? '').trim() === '') { payDel(hppActualKey(ty)); return; }
   const v = priorHppToStore(raw);
-  if (v != null) paySet(hppActualKey(ty), v); else payDel(hppActualKey(ty));   // the write gate refuses while anything is unread
+  if (v != null) paySet(hppActualKey(ty), v);   // no `else`: not a figure deletes nothing
 }
 
 /** The estimate's name in the rows, by where it came from. @param {'hours'|'ytd'|'exact'} choice */
@@ -122,7 +128,8 @@ export function renderHppConfirm(ty, r, { hold = false } = {}) {
   if (label) label.textContent = `Holiday Pay Premium on ${on}`;
   const input = /** @type {HTMLInputElement|null} */ ($('priorHppActualInput'));
   if (input) {
-    if (document.activeElement !== input) input.value = r.actualRaw || '';
+    // Never over the member's own text while it is not a figure: it stays, with its reason under it, until they mend it.
+    if (document.activeElement !== input && moneyTextComplete(input.value)) input.value = r.actualRaw || '';
     input.disabled = hold || !open;
   }
   const hint = $('priorHppActualHint');
