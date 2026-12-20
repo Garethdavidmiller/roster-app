@@ -275,7 +275,7 @@ export function initInitialFetch({ isTeamViewMode, renderCalendar, renderTeamVie
   // THE FIRST LOAD STANDS DOWN (`standing` → 'superseded'). The access it began under has gone, so its
   // outcome is nobody's news: nothing is recorded, no claim released, and the chip goes. The months are
   // HANDED to whoever holds the Calendar now: that grant's own repaint ran while this load was out, and the
-  // month grid does not read while the first load is in progress, so else a re-unlocked Calendar sits on
+  // month grid does not read while the first load is in progress, so otherwise a re-unlocked Calendar sits on
   // "Checking this month" until somebody navigates. So the flag comes down first, then the grid is drawn again. A
   // Calendar still locked has nothing to draw and must not be made to read. ONE action for the load's
   // failure, its retry's failure and both time limits.

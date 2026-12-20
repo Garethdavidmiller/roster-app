@@ -448,7 +448,7 @@ function answerTimeAlone({ typed, now, today, ask, named, kind, p }, timetables)
 function whichReading({ now, ask, isToday }, found, ask0, j0) {
     if (!ask.unclear || !ask.time || holidayOf(j0.date) === 'Christmas Day') return null;
     // The "first train" reading as it would really be answered: today, once the day's first has left, the next from now
-    // (`firstLeft`, in `answerStation`) — compared with the first of the day, both chips gave the same train.
+    // (`firstLeft`, in `firstTrainToday`) — compared with the first of the day, both chips gave the same train.
     const dayFirst = journey({ ...ask0, by: false, leaveBy: false, at: null });
     const firstGone = isToday && !!dayFirst.trains[0]?.dep && serviceMinutes(dayFirst.trains[0].dep) < serviceMinutes(clockOf(now));
     const other = ask.unclear === 'firstOrBy' ? (firstGone ? journey({ ...ask0, by: false, leaveBy: false, at: clockOf(now) }) : dayFirst)

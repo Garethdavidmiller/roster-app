@@ -297,7 +297,7 @@ const _readAgain = new Map();
  * defer, since the reader asked for it.
  * ONLY A NOTICE THIS DEVICE HAS ALREADY BEEN SHOWN (owner decision): its id must have a record in this device's
  * archive (`readArchivedNotices`), as every link the drawer draws does. Every history notice builds its lightbox before
- * its own date checks, so else a crafted `?notice=` would open a notice before its day — and its close would set the
+ * its own date checks, as otherwise a crafted `?notice=` would open a notice before its day — and its close would set the
  * done flag, so the queue never offered it on that device.
  * @param {string} id  the record's id
  * @returns {boolean} whether this page holds that notice (it opens once the gate allows)

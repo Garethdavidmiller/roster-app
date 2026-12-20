@@ -154,7 +154,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
             await authReady;
             // Permission already granted → straight to subscribe. Its answer is READ: 'off-lapsed' is a
             // subscription that failed, and the strip says so rather than vanishing. And 'on' is SAID (owner
-            // decision): the strip leaves the screen as the system asks, so else a screen reader hears nothing
+            // decision): the strip leaves the screen as the system asks, so otherwise a screen reader hears nothing
             // come of the tap.
             const answer = await enableNotifications();
             if (answer === 'off-lapsed') showFailed();

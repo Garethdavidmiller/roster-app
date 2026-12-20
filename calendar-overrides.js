@@ -54,7 +54,7 @@ onCalendarAccess(({ open }) => {
     // under the old session is not news the new one has heard. EVERY grant, one over an open Calendar
     // included: the grant number has moved, so no read still out can settle the months it claimed.
     // The FIRST LOAD's hold on its months goes with the claims: it belongs to the grant it began under, and
-    // while it stands the month grid reads nothing, so else a Calendar re-granted under a first load still
+    // while it stands the month grid reads nothing, so otherwise a Calendar re-granted under a first load still
     // out (hung past its deadline) says "Checking this month" until that read settles
     // (calendar-sequences.test.mjs). Its late answer stands down (`standDown`).
     if (open) { fetchedMonths.clear(); _settledAt.clear(); _failureRepainted.clear(); _monthOwner.clear(); _recheckOwed.clear(); _answeredAt.clear(); _initialFetchInProgress = false; }

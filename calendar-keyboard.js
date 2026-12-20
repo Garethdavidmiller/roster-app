@@ -68,7 +68,7 @@ export function initCalendarTooltip() {
     place(e);
   });
 
-  // THE POINTER LEAVING THE WINDOW TAKES THE TIP DOWN: no mouseover follows it there, so else the tip of the last
+  // THE POINTER LEAVING THE WINDOW TAKES THE TIP DOWN: no mouseover follows it there, so otherwise the tip of the last
   // day crossed stays up at the window's edge. A `mouseout` with nowhere to go (`relatedTarget` null) is it.
   document.addEventListener('mouseout', e => { if (!e.relatedTarget) tip.hidden = true; });
 

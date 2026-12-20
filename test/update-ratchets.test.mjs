@@ -233,6 +233,8 @@ describe('ratchets:update', () => {
         tree.put('huge.js', linesOf(1_000));                                 // a new large module
         tree.put('docs/A.md', charsOf(11_500));                              // over 11_000
         tree.put('e2e/big.spec.js', linesOf(3_100));                         // a suite over its 3_000
+        tree.put('notes.js', '// a comment\n'.repeat(800));                 // comment lines over the 1_500,
+        tree.put('notes2.js', '// a comment\n'.repeat(800));                // each file under LARGE_THRESHOLD
         tree.put('functions/fn.js', linesOf(800));                           // and one that IS due: 1000 → 850
         const before = TESTS.map(tree.read);
         const r = run(tree.root);
@@ -243,7 +245,8 @@ describe('ratchets:update', () => {
         assert.match(r.err, /huge\.js is 1000 lines, over LARGE_THRESHOLD/);
         assert.match(r.err, /docs\/A\.md is 11500 characters, over its figure of 11000/);
         assert.match(r.err, /e2e\/ is 3100 lines, over its figure of 3000/);
-        assert.equal(r.errors.length, 6, r.err);
+        assert.match(r.err, /served code has \d+ comment lines, over its figure of 1500/);
+        assert.equal(r.errors.length, 7, r.err);
 
         // The refused rows are untouched; the one lowering in the same run is still written.
         const coordinator = tree.read('test/coordinator-ratchet.test.mjs');
