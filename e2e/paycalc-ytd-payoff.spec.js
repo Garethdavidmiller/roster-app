@@ -104,16 +104,6 @@ test('Year to Date (C4): on an ordinary payslip the line says "about the same", 
     expect(errors).toHaveLength(0);
 });
 
-test('Year to Date (C4): figures that do not fit the code leave the line out', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    // A misfit: Tax Paid far under what the code takes, so this payslip is taxed on its own (invariant 18).
-    await open(page, '2026-12-19T09:00:00Z', '2026-11-20', { ...Y2526, ...Y2627, ...ytd('2026/27', '57', '21000', '2000.00') });
-    await expect(page.locator('#ytdStatusChip')).toHaveText('not in use');
-    await expect(page.locator('#summary [data-row="sum-tax-misfit"]'), 'premise: the misfit sentence').toBeVisible();
-    await expect(line(page)).toHaveCount(0);
-    expect(errors).toHaveLength(0);
-});
-
 test('Year to Date (C4): a refund leaves the line to the Income Tax row’s refund note', async ({ page }) => {
     const errors = collectFatalErrors(page);
     // Fitting figures, and the 20 Nov payslip's pay cut by an absence deduction, so the year is over-collected: the

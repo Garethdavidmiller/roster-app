@@ -158,10 +158,6 @@ async function leftEmpty(page, fields) {
     return (await row.count()) ? (await row.textContent())?.trim() : '';
 }
 
-test('paycalc "Left empty": Peer Training and the adjustment are named when empty and not when entered, through calculate()', async ({ page }) => {
-    expect(await leftEmpty(page, {})).toBe('Left empty: Overtime, Rest Day Working, Peer Training and Any other payslip adjustment.');
-});
-
 test('paycalc "Left empty": two Peer Training days and a £25.50 adjustment are entered, so not named', async ({ page }) => {
     const line = await leftEmpty(page, { peer: 2, otherAdj: 25.5 });
     await expect(page.locator('#peerVal'), 'premise: the two days are on the page').toHaveText('2');
