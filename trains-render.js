@@ -7,7 +7,7 @@
  * trains-render-journey.js's.
  *
  * ── FOR DUMMIES, AT A GLANCE ───────────────────────────────────────────────────────────────────
- * Every view answers first and explains on tap (owner brief, 7 Oct 2026): a station card opens on its
+ * Every view answers first and explains on tap (owner decision): a station card opens on its
  * one-sentence verdict, the basic hour is a single picture, and the changes list is sentences a colleague can
  * repeat to a customer. Station names, never codes; numbers people already use (trains an hour, minutes past
  * the hour, journey minutes, first and last train). Colour never carries a meaning alone — every tone has its word.
@@ -34,11 +34,11 @@ const SHORT = /** @type {Record<string, string>} */ ({
 });
 
 /**
- * A PLACE NAME IS ONE UNIT ON SCREEN (5 Dec 2026). A colleague reads a station's name to a customer whole; in a
- * sentence the browser broke "Stratford-upon- / Avon" and "on to Snow / Hill". So a name of more than one word goes
+ * A PLACE NAME IS ONE UNIT ON SCREEN. A colleague reads a station's name to a customer whole, so it must not break
+ * ("Stratford-upon- / Avon", "on to Snow / Hill"). So a name of more than one word goes
  * in a `.tr-name` span, which does not wrap (trains.css), and the sentence around it still does. The name's own
- * characters are untouched: a non-breaking hyphen in their place was drawn by another font (the app's has none), was
- * missed by find-in-page and went out with copied text (6 Dec 2026). Kept out of the near lists' destinations, whose
+ * characters are untouched: a non-breaking hyphen in their place is drawn by another font (the app's has none), is
+ * missed by find-in-page and goes out with copied text. Kept out of the near lists' destinations, whose
  * phone column is narrower than "Birmingham Moor Street", and out of the pure modules, which write words, not HTML.
  * @param {string} name @returns {string} HTML, escaped
  */
@@ -72,7 +72,7 @@ export function wholeNamesHtml(text, stations) {
     return html + esc(text.slice(done));
 }
 
-/** The daytime window in words — "10:00 until 16:00", a window a 16:00 train is outside (owner, 15 Dec 2026) — from the constant, never typed. */
+/** The daytime window in words — "10:00 until 16:00", a window a 16:00 train is outside (owner decision) — from the constant, never typed. */
 export const DAYTIME = `${String(PATTERN_HOURS.from).padStart(2, '0')}:00 until ${String(PATTERN_HOURS.to).padStart(2, '0')}:00`;
 
 /** The two columns' names before the change, as `timetablePhase` gives them; the page always passes its own.
@@ -98,12 +98,12 @@ const ENDED_NOTE = '<p class="card-explainer tr-lead tr-ended"><strong>These tim
 export const changesTitle = (started) => started ? 'What changed' : 'What’s changing';
 
 /** How many headline changes show before "Show more"; Show more hands focus to the first one it revealed
- *  (trains-app.js → `refocus`), so the two read one number (whole-app review, 24 Nov 2026). */
+ *  (trains-app.js → `refocus`), so the two read one number. */
 export const HEADLINES_SHOWN = 5;
 
 /**
- * What a "Show more" button says it will add — in figures, the one form for every list on the page (polish pass 2,
- * 19 Dec 2026): What changed said "Show 4 more" and Next out "Show six more", and a figure reads at a glance.
+ * What a "Show more" button says it will add — in figures, the one form for every list on the page: a figure reads at
+ * a glance.
  * @param {number} n  how many it adds, never more than it will
  */
 export const showMoreWords = (n) => `Show ${n} more`;
@@ -121,7 +121,7 @@ export const partialStopsNote = () => `Where ${monthWords(CHANGE_DATE)}’s trai
  * @returns {string}
  */
 export function leadWords(change, started) {
-    // The day and its month stay on one line ("Sunday 13 / December" broke at 320 and 375px, the 29 Nov 2026 polish),
+    // The day and its month stay on one line (else "Sunday 13 / December" breaks at 320 and 375px),
     // as `renderFurtherChanges` keeps its dates. A no-break space, not `&nbsp;`: trains-cards.js writes this as text.
     const on = (/** @type {number} */ offset) => dateWords(change, offset, { weekday: true }).replace(/(\d+) /, '$1\u00a0');
     return `This page compares ${started ? `the timetable that ran until ${on(-1)} with the new one, which started on` : 'today’s timetable with the new one that starts on'} ${on(0)}. `
@@ -136,8 +136,7 @@ const furtherChangesLead = (holidays) => holidays
 /**
  * A Train by train row's chip words. Its two time columns already show a train that leaves at the same time, so one that
  * gets there differently says only that — "Gets there 3 min later" — where the lookup's answer, which has no columns,
- * keeps `changeLabel`'s "Same time, gets there 3 min later" (polish pass 2, 19 Dec 2026: the long form wrapped its chip
- * onto two lines even on a computer, as the only chip in the column that did).
+ * keeps `changeLabel`'s "Same time, gets there 3 min later" (the long form wraps its chip onto two lines, even on a computer).
  * @param {string} label  `changeLabel`'s words
  */
 const rowChipWords = (label) => label.replace(/^Same time, g/, 'G');
@@ -154,7 +153,7 @@ const rowChipWords = (label) => label.replace(/^Same time, g/, 'G');
 export function renderFurtherChanges(change, until) {
     const holidays = holidaysWithin(change, until);
     // Each date stays on one line, as the typed copy kept it with `&nbsp;`: generated with plain
-    // spaces, "13 December" broke after the 13 on a 390px phone (whole-app check, Nov 2026).
+    // spaces, "13 December" breaks after the 13 on a 390px phone.
     const together = (/** @type {string} */ words) => esc(words).replace(/ /g, '&nbsp;');
     const when = `between ${together(dateWords(change))} and ${together(dateWords(until))}`;
     // It is the holidays' TIMES that are missing, not the holidays — and "changing times again" had no "first
@@ -165,12 +164,11 @@ export function renderFurtherChanges(change, until) {
 
 /**
  * The same note SHORT, where it stands over an answer — Next out (#trFestive) and a Find a train answer for one of those
- * dates: the fact, and what to do, in two short sentences with the planner a tap away (polish pass 2, 19 Dec 2026: four
- * lines above the first train until 10 January, and two more in every answer, for a colleague in a hurry). Why — Chiltern
+ * dates: the fact, and what to do, in two short sentences with the planner a tap away, for a colleague in a hurry. Why — Chiltern
  * changing some times, most of all over the holidays — is the `?` panels' (trains-tips.js, `renderFurtherChanges`), as is
  * every other depth on the page.
  *
- * "AND SOME OTHER DAYS" (owner, 20 Dec 2026). "Christmas and New Year times are not on this page" alone let a colleague on
+ * "AND SOME OTHER DAYS" (owner decision). "Christmas and New Year times are not on this page" alone lets a colleague on
  * Monday 4 January read "it is not Christmas, so the times on screen are fine": the changes take in ordinary days in the
  * window too. So the fact names them, at about the same length. Before the change it names both dates, as "until" alone
  * would take in today's trains too.
@@ -189,13 +187,11 @@ export function furtherChangesShort(change, until, started) {
 
 /**
  * What the Trains sign-in card says (login-overlay.js → `about`): what the page is for, as every page's card
- * says it (login-core.js). Only a member's own sign-in opens this page (owner, 23 Nov 2026: the staff PIN's
- * line and link went with the PIN).
+ * says it (login-core.js). Only a member's own sign-in opens this page (owner decision: no staff PIN line or link).
  *
- * WORDED FOR THE PHASE (owner, 13 Dec 2026). Before the change, and once both books have ended, the page is about the
+ * WORDED FOR THE PHASE (owner decision). Before the change, and once both books have ended, the page is about the
  * two timetables, "before and after". While the new one RUNS the page opens as that timetable (Next out, then
- * Stations), so the card leads with it. The date is derived, and holds together: at 390px "13" ended a line and
- * "December" began the next.
+ * Stations), so the card leads with it. The date is derived, and holds together (else at 390px "13" ends a line).
  * @param {boolean} running  the new timetable is running — started and not ended (`timetablePhase`)
  * @returns {{ lines: readonly string[] }}
  */
@@ -317,7 +313,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         ? `<p class="card-explainer tr-note">For a journey with a change of train, check <a href="${JOURNEY_PLANNER_URL}" target="_blank" rel="noopener noreferrer">the journey planner</a>.</p>`
         : '';
     // No train either side: the sentence is the whole answer. A table of noughts under "No change."
-    // read as a service carrying on (v24.83).
+    // reads as a service carrying on.
     if (dec && !now.total && !dec.total) return endedNote + verdict + planner;
     const label = ending ? `<p class="tr-sub">${esc(leaving ? `Trains that end at ${name}` : `Trains that start at ${name}`)}</p>` : '';
     const throughNote = ending && ending.through > 0
@@ -349,13 +345,13 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         x.minutes.length ? minutesWords(x.minutes) : x.hourRange[1] ? 'Varies' : null;
     // THE ROLES ARE SPELLED OUT because a box too narrow for its text lays each row out as a grid, the label on a line of its
     // own above its two figures (trains.css, "A LABEL ABOVE ITS FIGURES"), and a browser may stop reading a table as a table
-    // once its rows are not drawn as one. The FIP guide's table does the same, for the same reason (20 Dec 2026).
+    // once its rows are not drawn as one. The FIP guide's table does the same, for the same reason.
     const table = '<table class="tr-st-table" role="table"><thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader"><span class="sr-only">Figure</span></th>'
         + `<th scope="col" role="columnheader">${esc(labels.old)}</th><th scope="col" role="columnheader">${esc(labels.new)}</th></tr></thead><tbody role="rowgroup">`
         + row('Trains a day', nowCell(s => s.total), decCell(d => d.total))
         + row('Daytime, trains an hour', hourCell(now) + dayNotes('now', hourWords, hourWords(now)), dec ? hourCell(dec) + dayNotes('dec', hourWords, hourWords(dec)) : notKnown)
         // The station is named in the note under the table ("Times are when trains leave Aylesbury"), so the
-        // label stays one line on a phone: "Daytime, leaves Birmingham Moor Street at" took three (20 Dec 2026).
+        // label stays one line on a phone ("Daytime, leaves Birmingham Moor Street at" takes three).
         + row('Daytime, leaves at', nowCell(pastHour), decCell(pastHour))
         + row('Fastest journey', nowCell(s => journey(s.fastest)), decCell(d => journey(d.fastest)))
         + row('First train', nowCell(s => s.first), decCell(d => d.first))
@@ -366,7 +362,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     const minutesNote = '<p class="card-explainer tr-note">'
         + (leaving ? 'Times are when trains leave Marylebone.' : `Times are when trains leave ${esc(name)}; the small time under each is when it gets into Marylebone.`)
         + ` Daytime means ${DAYTIME}.`
-        // What a minute in the table means, said once: ":27" is shorthand a colleague new to timetables may not read (4 Dec 2026).
+        // What a minute in the table means, said once: ":27" is shorthand a colleague new to timetables may not read.
         + minuteMeaning((dec?.minutes.length ? dec : now).minutes[0])
         + (dec && dec.total && dec.fastest === null && now.fastest !== null ? ` ${esc(monthWords(CHANGE_DATE))} journey times arrive with Chiltern’s published timetable.` : '') + '</p>';
     // Today's Amersham-line book is Chiltern's leaf-fall timetable and December's is not (trains-data.js,
@@ -389,11 +385,10 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
     // taps to a list with nothing to hide.
     const whole = allTrains || !changed.length;
     const shown = whole ? trains : changed;
-    // ONE LANGUAGE FOR WHAT CHANGED (polish pass 2, 19 Dec 2026): every change is a chip in its status (Satin §3.4) —
-    // green a train this station gains, red one it loses, orange one MOVED: its time here, where it ends or starts, or
-    // when it gets there. The column drew three looks: those chips, a navy-edged chip for a new end (navy is an act or
-    // a choice, never a meaning) and plain grey words for "Same time, gets there 3 min later" (now "Gets there 3 min later", `rowChipWords`) — a change, listed and
-    // counted as one, that read as the trains that stayed the same. Plain quiet words are now only what is not a change
+    // ONE LANGUAGE FOR WHAT CHANGED: every change is a chip in its status (Satin §3.4) — green a train this station
+    // gains, red one it loses, orange one MOVED: its time here, where it ends or starts, or when it gets there ("Gets
+    // there 3 min later", `rowChipWords`). Never a navy chip (navy is an act or a choice, never a meaning), and never plain
+    // grey words for a change, which read as a train that stayed the same. Plain quiet words are only what is not a change
     // worth finding: "No change", and a time that may be leaf fall.
     const CHIP = /** @type {Record<string, string>} */ ({ earlier: 'moved', later: 'moved', terminus: 'moved', rerouted: 'moved', passes: 'gone', calls: 'new' });
     // Coming back on a leaf-fall line, a December time LATER by no more than the leaf-fall minutes may be the
@@ -449,7 +444,7 @@ export function renderStation(view, { stations, dir, showTrains, allTrains = fal
         : `<p class="card-explainer tr-lead">${was('Every train keeps its time.', 'Every train kept its time.')}</p>`;
     const more = !whole && same
         // No count: the list's rows are not the tally's trains (a Mondays-and-Fridays train and its Tuesday-to-Thursday twin are
-        // two rows and one train), and "21 change, 22 stay the same" sat over "Show the 23 that stay the same" (4 Dec 2026).
+        // two rows and one train), so a count would disagree with the tally above it.
         ? `<button type="button" class="tr-more" id="trAllTrains">Show ${same === 1 ? 'the one' : 'the trains'} that ${was(same === 1 ? 'stays' : 'stay', 'stayed')} the same</button>` : '';
     // The figures and their notes are ONE block: on a desktop the left column beside the train list
     // (trains.css) — as separate grid items every note took the same cell, the leaf-fall note drawn over the
@@ -591,12 +586,11 @@ export function renderTotals(timetables) {
  * with no label read as a random selection.
  * @param {string[]} offered
  * @param {{ typed: boolean, selected: string|null, stations: Readonly<Record<string, string>>, last?: string|null }} ctx
- *   last: the station this device looked at last, offered first before anything is typed (v24.94)
+ *   last: the station this device looked at last, offered first before anything is typed
  * @returns {string}
  */
 export function renderPicks(offered, { typed, selected, stations, last = null }) {
-    // Nothing to pick, so it says how to find one (Trains audit, 4 Dec 2026): the line under it read "Pick a station
-    // above" with nothing above. The short forms are the ones the Tips panel teaches.
+    // Nothing to pick, so it says how to find one. The short forms are the ones the Tips panel teaches.
     if (!offered.length) return '<p class="card-explainer tr-lead">No station matches that. Check the spelling, or try a short form such as Gerrards X or HWY.</p>';
     // Each station's lines as dots after its name (trains-routes.js; drawn on screen, left off paper): one
     // or two lines a dot each, three or more the one "Main line" dot. Hidden from a screen reader — the name is the
@@ -621,12 +615,11 @@ export function renderPicks(offered, { typed, selected, stations, last = null })
  * about answered in a sentence first.
  *
  * Which train is "the 17:15" depends on WHICH TIMETABLE IS RUNNING: today's until the change, December's from
- * it (always today's, a train that ran from 13 December read "No train leaves at exactly …"). The answer
+ * it (always today's, a train that runs from 13 December would read "No train leaves at exactly …"). The answer
  * names a train's days when it has them (a Mondays-and-Fridays train and its partner read as two trains four
  * minutes apart), the day the member chose rather than "today", and the stops a kept train gains or loses on the way.
- * A DATE NAMED IS THAT DATE'S TRAINS (external review, 2 Dec 2026): "Friday 17:33" is asked of a Friday, so only the
- * trains that run on its weekday are answered and listed (`rowsOn`), and the day is named rather than "Weekdays" — the
- * Tuesday-to-Thursday 17:33 was once the first answer.
+ * A DATE NAMED IS THAT DATE'S TRAINS: "Friday 17:33" is asked of a Friday, so only the trains that run on its weekday
+ * are answered and listed (`rowsOn`), and the day is named rather than "Weekdays".
  * @param {{ at: string, day: 'SX'|'SO'|'SU', nowRows: TrainRow[], decRows: TrainRow[], started: boolean, ended?: boolean,
  *   labels: { old: string, new: string }, change: string, stations: Readonly<Record<string, string>>, date?: Date|null, askedOn?: Date|null }} o
  *   at: the parsed time · change: the change date, 'YYYY-MM-DD' · ended: both timetables have ended, so the
@@ -709,7 +702,7 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
         const on = days ? ` ${onWeekdayWords(WEEKDAYS.filter(w => runsOn(t.days, w)))}` : '';
         const o = t.other;
         // A new end that came with a new time keeps the old time too, as the before-change answer
-        // does — "it ended at Birmingham Moor Street" of a train that was the 17:07 (v24.89).
+        // does — "it ended at Birmingham Moor Street" of a train that was the 17:07.
         const was = t.kind === 'same' ? `Same time as before ${from}${on}${far ? `, but gets there ${mins(Math.abs(far))} ${far > 0 ? 'later' : 'earlier'} than it did` : ''}`
             : t.kind === 'earlier' || t.kind === 'later' ? `Until ${until} it left at ${t.now}${on}`
             : t.kind === 'new' ? `New from ${from}`
@@ -775,30 +768,28 @@ export function renderLookup({ at, day, nowRows: allNow, decRows: allDec, starte
                 + `${daysLabel(days) ? ` <span class="tr-days">${esc(daysLabel(days))}</span>` : ''}`
                 + `${mark ? '<span class="sr-only"> — only in this timetable</span>' : ''}</li>`; }).join('')}</ul>`
         : '<p class="card-explainer tr-lead">No trains.</p>';
-    // A window across midnight names BOTH dates: "Friday 1 January" over the 23:57, which leaves on the Thursday, and
-    // "Thursday 31 December" over the 00:01, which leaves on New Year's Day, each named one train's date wrongly (an
-    // outside review of v30.19, 20 Dec 2026). Only of a date named — a day tab's kind of day has no date to get wrong.
+    // A window across midnight names BOTH dates: "Friday 1 January" alone names the 23:57, which leaves on the Thursday,
+    // wrongly. Only of a date named — a day tab's kind of day has no date to get wrong.
     const listed = [...near.now, ...near.dec].map(r => r[0]);
     const across = !!date && listed.some(inSmallHours) && listed.some(t => !inSmallHours(t));
     const dayWords = (/** @type {Date} */ d) => dateWords(isoDate(d), 0, { weekday: true });
     const dayName = across && date ? `${dayWords(date)} into ${dayWords(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 12))}`
         : askedOn ? dayWords(askedOn) : DAY_NAMES[day];
-    // A time after midnight, named by the date it falls on, from the evening before's trains (external review, 2 Dec 2026).
+    // A time after midnight, named by the date it falls on, from the evening before's trains.
     const evening = date && askedOn && isoDate(askedOn) !== isoDate(date)
         ? `<p class="card-explainer tr-lead tr-lead-note">After midnight, trains run in the timetable of the evening before, ${esc(dateWords(isoDate(date), 0, { weekday: true }))}.</p>` : '';
     const within = `${esc(dayName)}, leaving within ${NEAR_WINDOW_MIN} min of ${esc(at)}`;
     const endedNote = (ended ? ENDED_NOTE : '') + evening;
     if (same) {
-        // "In both timetables": the two labels lower-cased read "the same trains until 12 dec and from 13 dec"
-        // (words review, Nov 2026).
+        // "In both timetables": the two labels lower-cased read "the same trains until 12 dec and from 13 dec".
         return endedNote + answer + noExact
             + (near.now.length ? `<p class="card-explainer tr-lead">${within} — <strong>the same trains</strong> in both timetables:</p>`
                 : `<p class="card-explainer tr-lead">${within}:</p>`)
             + `<div class="tr-near-cols tr-near-cols--one"><div>${list(near.now)}</div></div>`;
     }
     // The mark is said in words beneath the lists, not only to a screen reader: drawn alone, a navy edge and
-    // bold type meant nothing to a colleague who had not read the `?` panel (words review, Nov 2026). "Highlighted",
-    // not "a bar": the screen draws a shaded tile and paper a bar down its left (11 Dec 2026), and the words are true of both.
+    // bold type mean nothing to a colleague who has not read the `?` panel. "Highlighted", not "a bar": the screen draws
+    // a shaded tile and paper a bar down its left, and the words are true of both.
     const onlyNow = onlyIn(near.now, near.dec), onlyDec = onlyIn(near.dec, near.now);
     const barNote = onlyNow.size || onlyDec.size
         ? '<p class="card-explainer tr-note">A highlighted train is in only one of the two lists: a new train, one that stops running, or one whose time or destination is different.</p>'
@@ -829,7 +820,7 @@ export function renderLastTrains(rows, { stations, labels, bands = [], started =
     const bandOf = (/** @type {string} */ crs) => bands.findIndex(b => b.stations.includes(crs));
     const banded = new Set(rows.map(r => bandOf(r.crs)).filter(i => i >= 0)).size > 1;
     // An empty cell is a dash to the eye and "none" to a screen reader, as on a station card: a bare "—"
-    // was read aloud as "dash", or not at all (words review, Nov 2026).
+    // is read aloud as "dash", or not at all.
     const dash = none;
     let lastBand = -1;
     const body = rows.map((r) => {
@@ -840,7 +831,7 @@ export function renderLastTrains(rows, { stations, labels, bands = [], started =
         return `${head}<tr><th scope="row">${esc(stations[r.crs] ?? r.crs)}</th><td>${r.now ? esc(r.now) : dash}</td><td>${dec}</td><td>${what(r)}</td></tr>`;
     }).join('');
     return `<table class="tr-last"><thead><tr><th scope="col">Station</th><th scope="col">${esc(labels.old)}</th><th scope="col">${esc(labels.new)}</th>`
-        // The chips' column is headed on screen as Train by train's is (words review, Nov 2026): unheaded, a
-        // "4 mins later" chip did not say WHICH last train moved, the old one or the new.
+        // The chips' column is headed on screen as Train by train's is: unheaded, a "4 mins later" chip does not
+        // say WHICH last train moved, the old one or the new.
         + `<th scope="col">${started ? 'What changed' : 'What changes'}</th></tr></thead><tbody>${body}</tbody></table>`;
 }

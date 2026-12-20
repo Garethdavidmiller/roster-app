@@ -79,7 +79,7 @@ export function tokeniseText(text) {
 /**
  * A heading's own leading emoji — a flag (two regional indicators) or a pictograph with its variation
  * selector, skin tone or joined parts. A result row already leads with its GUIDE's emoji, so a second
- * one read "🇪🇺 📋 Can International Rail book it?" (28 Nov 2026); the guide page keeps its own.
+ * one would read "🇪🇺 📋 Can International Rail book it?"; the guide page keeps its own.
  */
 const LEADING_EMOJI = /^(?:\p{Regional_Indicator}{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*)\s*/u;
 

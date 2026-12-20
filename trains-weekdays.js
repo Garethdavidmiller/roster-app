@@ -8,7 +8,7 @@
  * happens. Every COUNT is of one real day (`aRealDay`) — a weekday's is a Tuesday-to-Thursday's, three days
  * of five — while a station's train list still shows both versions, each with its days.
  *
- * AND WHERE THE DAYS DISAGREE, THE PAGE NAMES THEM (external review, 18 Nov 2026): "Weekdays 145 → 158, +13"
+ * AND WHERE THE DAYS DISAGREE, THE PAGE NAMES THEM: "Weekdays 145 → 158, +13"
  * is a Tuesday to Thursday's, while a Monday or Friday has 144 and gains 14. So the weekdays are grouped by
  * what a figure says on each (`weekdayGroups`): one group — the usual case — and nothing changes; more than
  * one, and the overview gives each its own row, and a station's card names the days its sentence is about and

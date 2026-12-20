@@ -6,11 +6,10 @@
  *
  * ── THE CAVEATS LIVE HERE ───────────────────────────────────────────────────────────────────────
  * Every page keeps the depth of its limits behind its cards' `?`, and so does this one: none stands beneath
- * the tabs (owner, 2 Nov 2026; trains-change.js → JOURNEY_PLANNER_URL). The journey planner's link is the
+ * the tabs (owner decision; trains-change.js → JOURNEY_PLANNER_URL). The journey planner's link is the
  * overview panel's, still one tap from the page. Live running is named ONE way in every panel: Next out's
- * <strong>Live departures on Realtime Trains</strong> (trains.html → #trNextLive; owner, 15 Dec 2026) — the panels once
- * sent staff to "the live departure boards" in the About panel instead. (The About panel keeps its own live links; the
- * panels no longer point to them.)
+ * <strong>Live departures on Realtime Trains</strong> (trains.html → #trNextLive; owner decision). (The About panel keeps
+ * its own live links; the panels do not point to them.)
  *
  * ── EVERY LINE HOLDS ON BOTH SIDES OF THE CHANGE ────────────────────────────────────────────────
  * These panels are built once, at import, with no phase, so a sentence true only before the change ("December

@@ -12,7 +12,7 @@
  * THE ROUTE IS PART OF WHERE A TRAIN GOES: via High Wycombe and via Amersham differ by most of an hour, so a
  * route change is one gone and one new.
  *
- * A LINE THAT RUNS ON IS ONE LINE (owner, 7 Oct 2026): AVP trains are Amersham-line Aylesbury trains one stop
+ * A LINE THAT RUNS ON IS ONE LINE (owner decision): AVP trains are Amersham-line Aylesbury trains one stop
  * further; Snow Hill and Stourbridge trains are Moor Street trains run on. `LINES` folds onward stops into
  * the line, so a train whose time holds but end moves is a 'terminus' change ("Will end at Aylesbury",
  * `changeLabel`); each train still says where it ends.
@@ -49,8 +49,7 @@ export const RAILWAY_DAY_LAST = `${String(RAILWAY_DAY_START_HOUR - 1).padStart(2
 
 /**
  * Is this "HH:MM" in the small hours — after midnight and before the railway day starts, so filed under the day
- * before? Every Trains module asks this rather than reading the hour against its own `3` (an outside audit of v29.65,
- * 17 Dec 2026: seven copies of the rule, which would each have stayed behind if the hour ever moved).
+ * before? Every Trains module asks this rather than reading the hour against its own `3`, so the hour can move in one place.
  * @param {string} hhmm
  * @returns {boolean}
  */
@@ -70,7 +69,7 @@ export const smallHoursNow = (now) => now.getHours() < RAILWAY_DAY_START_HOUR;
  * @type {Readonly<Record<string, Readonly<{ station: string, via: string, onward: ReadonlyArray<{ station: string, short: string }> }>>>}
  */
 export const LINES = Object.freeze({
-    // "Aylesbury Vale", not "Parkway": five stations on the page are Parkways (v24.83).
+    // "Aylesbury Vale", not "Parkway": five stations on the page are Parkways.
     AYSA: Object.freeze({ station: 'AYS', via: 'A', onward: Object.freeze([{ station: 'AVP', short: 'Aylesbury Vale' }]) }),
     BMO:  Object.freeze({ station: 'BMO', via: '',  onward: Object.freeze([
         { station: 'BSW', short: 'Snow Hill' }, { station: 'SBJ', short: 'Stourbridge' }]) }),
@@ -96,8 +95,8 @@ export function lineDepth(station) {
 }
 
 /** The hours the basic pattern is read from — the middle of the day, which the page calls DAYTIME: from 10:00
- *  UNTIL 16:00, so a train at 16:00 is not in it (`to` is the first hour outside; the page says "until", owner,
- *  15 Dec 2026). Never "off-peak" on screen: at a ticket office that word means a fare (v24.83). */
+ *  UNTIL 16:00, so a train at 16:00 is not in it (`to` is the first hour outside; the page says "until", owner
+ *  decision). Never "off-peak" on screen: at a ticket office that word means a fare. */
 export const PATTERN_HOURS = Object.freeze({ from: 10, to: 16 });
 
 /** @typedef {[string, string, string, string, string]} TrainRow  [time 'HH:MM', station, route, days, stops] */
@@ -210,8 +209,8 @@ const OPPOSITE_DAYS = /** @type {Readonly<Record<string, string>>} */ (Object.fr
  * "no longer runs", which is wrong: it still runs, at the December time. So a left-over train with
  * a day exception is paired to its partner's December time when the partner carries the opposite
  * exception and the gap is within MAX_SHIFT_MIN — the NEAREST such partner, as `foldVariantsAt` takes
- * at a station: the first in time order made a 17:37 "17 mins earlier" onto a 17:20 while its own
- * Tuesday-to-Thursday twin at 17:33 became December's 17:33 (Trains audit, 15 Dec 2026).
+ * at a station: the first in time order would make a 17:37 "17 mins earlier" onto a 17:20 while its own
+ * Tuesday-to-Thursday twin at 17:33 became December's 17:33.
  *
  * @param {PairedTrain[]} trains  one route, aligned
  * @returns {PairedTrain[]}
@@ -290,7 +289,7 @@ const stopCodes = (row) => (row?.[4] ?? '').split(' ').filter(Boolean).map(s => 
  * Every route on one day and direction, compared: each route's trains paired (`alignTimes`), and a train that left
  * one route paired with one new on another (`relinkAcrossRoutes`). The routes come in the order the rows first name
  * them; every reader flattens them (trains-render.js → the lookup, trains-stations.js → `stationTrains`), so no
- * order and no count is kept here for a reader that does not exist (Trains audit, 15 Dec 2026).
+ * order and no count is kept here for a reader that does not exist.
  *
  * @param {TrainRow[]} nowRows
  * @param {TrainRow[]} decRows
@@ -318,10 +317,9 @@ export function compareRoutes(nowRows, decRows) {
     });
     // Two trains on different routes are one train going somewhere else only if they share a stop
     // beyond Marylebone. Coming back, two DIFFERENT trains reach Marylebone within minutes of each
-    // other: the withdrawn 07:54 from Gerrards Cross was paired with a Banbury fast that calls at none
-    // of its stations, so the Gerrards Cross card said a train that no longer runs "Will no longer
-    // stop here", and Banbury's said a brand-new one "Will stop here" (v24.89, the 48-hour review).
-    // Where either side's stops are not known, the time alone decides, as before.
+    // other (a withdrawn Gerrards Cross train and a Banbury fast that calls at none of its stations),
+    // and pairing them would tell each card the other's story.
+    // Where either side's stops are not known, the time alone decides.
     const nowBy = new Map(nowRows.map(r => [`${r[0]} ${r[1]} ${r[3] ?? ''}`, r]));
     const decBy = new Map(decRows.map(r => [`${r[0]} ${r[1]}`, r]));
     /** @returns {[TrainRow|undefined, TrainRow|undefined]} */
@@ -338,8 +336,8 @@ export function compareRoutes(nowRows, decRows) {
  * How far apart two trains are where both stop: the largest difference, in minutes, at any station they share — or
  * Infinity when either's stops are not known or they share none. COMING BACK, the time at Marylebone is the ARRIVAL,
  * not where the passenger gets on: the 14:05 from Banbury became December's 14:08 from Birmingham Snow Hill, the same
- * five stops each 1–4 minutes later, yet 6 minutes apart into Marylebone, so its cards said "Will stop running" and
- * "New train" of one train (external review, 2 Dec 2026). Going out the stops are arrivals, and Marylebone's gap — the
+ * five stops each 1–4 minutes later, yet 6 minutes apart into Marylebone — one train, never "Will stop running" and
+ * "New train". Going out the stops are arrivals, and Marylebone's gap — the
  * smaller — still decides.
  * @param {TrainRow|undefined} a @param {TrainRow|undefined} b
  * @returns {number}
@@ -427,8 +425,7 @@ export function trainsNear(nowRows, decRows, hhmm, window = NEAR_WINDOW_MIN) {
 
 /**
  * Read a typed time the way people type one — "17:15", "17.15", "1715", "715", "7:05" — or SAY one:
- * "5.15pm", "515pm", "5:15 pm", "5pm", "12am" (v24.79), or write one short, "5.15p", "515a" (24-hour
- * check, 22 Nov 2026: refused, "5.15p" left the last answer up beneath it — a 05:15 one). An a.m./p.m.
+ * "5.15pm", "515pm", "5:15 pm", "5pm", "12am", or write one short, "5.15p", "515a". An a.m./p.m.
  * tail decides the half of the day; without one a bare hour is refused, because "5" is 05:00 to a
  * parser and 17:00 to the person typing it. Returns 'HH:MM', or null when it is not a time — never a
  * guess at what was meant.
@@ -459,16 +456,15 @@ export function parseTypedTime(text) {
 export const clockOf = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
 /**
- * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO (v27.61): a phone set to Paris answered with the
- * 18:30 where London's gave the 17:30. A Date whose LOCAL fields are London's wall clock (`londonDate`,
+ * NOW, ON A LONDON CLOCK, WHATEVER THE DEVICE IS SET TO, else a phone set to Paris answers with the
+ * 18:30 where London's gives the 17:30. A Date whose LOCAL fields are London's wall clock (`londonDate`,
  * `londonClock`, via `Intl` Europe/London); only its fields are read, never its time value.
  * One hour a year cannot be held exactly: when the device's OWN zone skips forward while London's clock reads a time
  * that does not exist on the device, the railway day still follows London's. Where London reads before 03:00 (Paris:
  * last Sunday of March, at 02:00–02:59; New York/LA: second Sunday of March) the time is held at the last minute before
  * the device's gap, still the night before; where London reads 03:00 or later (Athens, Helsinki, Kyiv, Bucharest, Sofia
  * skip 03:00–03:59 on the last Sunday of March, London's 03:00–03:59 that morning) it goes on to the first minute after
- * it, as the railway day has already turned — held back, it was 02:59, Saturday's timetable all that hour (Trains
- * audit, 15 Dec 2026). A device on London time is never affected.
+ * it, as the railway day has already turned (held back, it would be 02:59, Saturday's timetable, all that hour). A device on London time is never affected.
  * @param {number|Date} [at]  the instant, now by default
  * @returns {Date}
  */
@@ -476,8 +472,8 @@ export function londonNow(at = Date.now()) {
     const d = londonDate(at);
     const [h, m] = londonClock(at).split(':').map(Number);
     d.setHours(h, m, new Date(at).getSeconds(), 0);
-    // In the device's gap (the header) the Date lands an hour on: before 03:00 London, past the railway day's turn, which
-    // came early (external review, 3 Dec 2026) — held back to the gap's last minute; from 03:00, left after the gap, on
+    // In the device's gap (the header) the Date lands an hour on: before 03:00 London, past the railway day's turn too
+    // early — held back to the gap's last minute; from 03:00, left after the gap, on
     // the side of the turn London is on. The minutes are taken off whole, so the hour stays the gap's end.
     if (d.getHours() !== h && h < RAILWAY_DAY_START_HOUR) d.setTime(d.getTime() - (d.getMinutes() + 1) * 60_000);
     else if (d.getHours() !== h) d.setTime(d.getTime() - d.getMinutes() * 60_000);
@@ -487,9 +483,8 @@ export function londonNow(at = Date.now()) {
 /**
  * Today's date AS THE RAILWAY COUNTS IT: before 03:00 it is still yesterday (the header's rule). The
  * books file the 00:01, 00:05 and 00:10 departures under the evening before, so a page choosing its
- * day by the calendar answered from the wrong timetable for the first minutes after midnight — "no
- * Saturday train at 00:05" while Friday's 00:05 to Banbury had not gone (whole-app review, Oct
- * 2026). Wall-clock, not "now minus three hours", so a clock change cannot move the boundary.
+ * day by the calendar would answer from the wrong timetable for the first minutes after midnight — "no
+ * Saturday train at 00:05" while Friday's 00:05 to Banbury has not gone. Wall-clock, not "now minus three hours", so a clock change cannot move the boundary.
  * The clock is LONDON's (`londonNow`), whatever the device is set to.
  * @param {Date} [now]
  * @returns {Date}
@@ -516,8 +511,7 @@ export function daysUntil(today, changeDate) {
 
 /**
  * A number of minutes in a change's words — "1 min", "6 min" — whichever way it moved: the sign is said
- * by the word after it ("later", "earlier"). ONE FORM ON THE PAGE (polish pass 2, 19 Dec 2026): the change
- * said "2 mins earlier" beside the countdown's "in 13 min" and the journey's "53 min". THE RULE, for every
+ * by the word after it ("later", "earlier"). ONE FORM ON THE PAGE. THE RULE, for every
  * word the page and its ? panels write: after a figure it is "min", no plural, as a timetable prints it —
  * in a chip and in a sentence alike ("leave up to 3 min earlier", ":27 means 27 min past every hour").
  * "Minutes" is spelled out only with no figure before it ("a few minutes earlier").
@@ -559,8 +553,8 @@ export function changeLabel(t, stations = {}, dir = 'dep', { started = false, wi
         case 'later':   return `${mins(t.shift)} later`;
         case 'earlier': return `${mins(-t.shift)} earlier`;
         case 'new':     return 'New train';
-        // A train that goes is still running until the change: "No longer runs" said so of twelve trains
-        // a member could catch that evening (Trains review, Nov 2026).
+        // A train that goes is still running until the change: "No longer runs" before it would be said of
+        // trains a member can still catch that evening.
         case 'gone':    return started ? 'No longer runs' : 'Will stop running';
         case 'passes':  return started ? 'No longer stops here' : 'Will no longer stop here';
         case 'calls':   return started ? 'Now stops here' : 'Will stop here';
@@ -581,8 +575,8 @@ export function changeLabel(t, stations = {}, dir = 'dep', { started = false, wi
             const verb = dir === 'dep' ? (started ? 'Now runs to' : 'Will run to') : (started ? 'Now comes from' : 'Will come from');
             return t.shift && withTime ? `${verb} ${where}, ${o.time}` : moved(`${verb} ${where}`);
         }
-        // Every kind is named above. A new ChangeKind fails the typecheck here (`unworded` takes `never`) — it once fell
-        // into the rerouted words and would have thrown on a train with no `other` (Trains audit, 15 Dec 2026).
+        // Every kind is named above. A new ChangeKind fails the typecheck here (`unworded` takes `never`), rather than
+        // falling into the rerouted words and throwing on a train with no `other`.
         default: return unworded(t.kind);
     }
 }
@@ -617,8 +611,8 @@ export function timetablePhase(today, { change, festiveUntil, validUntil }, cale
     const toChange = daysUntil(today, change);
     const phase = daysUntil(today, validUntil) < 0 ? 'ended' : toChange <= 0 ? 'running' : 'before';
     const away = daysUntil(calendarDay, change);
-    // Running from the RAILWAY day's turn (03:00 on the day): it said "Starts today" all through the day it was running
-    // (owner, 13 Dec 2026: "Today the new timetable is live"). Before 03:00 the night's trains are still the old ones.
+    // Running from the RAILWAY day's turn (03:00 on the day), never "Starts today" on the day it runs (owner decision).
+    // Before 03:00 the night's trains are still the old ones.
     const countdown = phase === 'ended' ? 'Timetables ended' : toChange <= 0 ? 'Now running'
         : away > 1 ? `${away} days to go` : away === 1 ? 'Starts tomorrow' : 'Starts today';
     return {
@@ -632,7 +626,7 @@ export function timetablePhase(today, { change, festiveUntil, validUntil }, cale
 /**
  * A 'YYYY-MM-DD' date, moved by `offset` days, as the page writes one: "13 December", "13 Dec",
  * "Sunday 13 December". Derived, never typed: the next timetable change moves CHANGE_DATE and every
- * sentence follows (v24.83 — seventeen visible strings had the day written in by hand).
+ * sentence follows.
  * @param {string} iso
  * @param {number} [offset]
  * @param {{ short?: boolean, weekday?: boolean }} [opts]
@@ -657,9 +651,8 @@ export const monthWords = (iso) => dateWords(iso).replace(/^\d+ /, '');
 /**
  * The holidays inside a window of dates, as the page names them: 'Christmas and New Year',
  * 'Christmas', 'New Year' or ''. For the weeks after the change in which Chiltern says it will change
- * times again (`FURTHER_CHANGES_UNTIL`): the note about them named Christmas in typed words while a
- * generated date switched it on, so moving the dates for the next books would have had it talk of
- * Christmas in May (whole-app fix, Nov 2026). Compared as ISO strings, which sort as dates.
+ * times again (`FURTHER_CHANGES_UNTIL`). Derived from the dates, never typed, so the next books' dates never
+ * talk of Christmas in May. Compared as ISO strings, which sort as dates.
  * @param {string} from   'YYYY-MM-DD', the window's first day
  * @param {string} until  'YYYY-MM-DD', its last
  * @returns {string}
@@ -710,10 +703,9 @@ export function viaWords(via) {
  * Where "check the journey planner" goes: National Rail's planner takes a December date. Here, not in trains-app.js —
  * the overview's `?` panel links it too, and the panels read their values from the page's modules rather than retyping them.
  *
- * NO CAVEAT LINE BENEATH THE TABS, IN ANY PHASE (owner, 2 Nov 2026: "Can we lose the December times can still change
- * card. This is the confirmed final timetable."). Each later warning is already said on the page: "not live running" is
+ * NO CAVEAT LINE BENEATH THE TABS, IN ANY PHASE (owner decision: this is the confirmed final timetable). Each later warning is already said on the page: "not live running" is
  * the overview's own first line (`#trLead`), the Christmas changes have `#trFestive` (outside a fold — Next out's, the
- * first card, since 13 Dec 2026; inside one, a second visit never saw it), the end has `#trEnded` (with this link), and the `?` panel keeps the planner. From the
+ * first card; inside one, a second visit never sees it), the end has `#trEnded` (with this link), and the `?` panel keeps the planner. From the
  * end of the books, the lookup's answer and the station card open with a line of their own (trains-render.js →
  * `ENDED_NOTE`), as both would otherwise answer from the ended timetables in the present tense.
  */

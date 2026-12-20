@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * trains-next.js — "Next out": the next trains to leave London Marylebone, from the clock, for the front of the Trains page
- * (ROADMAP.md → "Trains page — what comes after the preview", B; built 13 Dec 2026 as option A — timetabled, and
+ * (ROADMAP.md → "Trains page — what comes after the preview", B; built as option A — timetabled, and
  * says so, with live running handed to Realtime Trains).
  *
  * Pure: no DOM, no storage, no clock of its own — the page passes `now` (`londonNow`). The rules are the page's, not new
@@ -17,11 +17,11 @@
  * When the day's trains run out the list carries on into the next railway day, each of those marked with its day
  * ("Tomorrow", or the date), so a late turn sees the morning's first trains rather than an empty card.
  *
- * ── EACH TRAIN CARRIES THE SHARED DECISION (outside reviews of v29.64 and v29.65, 17 Dec 2026) ──
+ * ── EACH TRAIN CARRIES THE SHARED DECISION ──
  * Whether a train's time is a countdown or only a reference is decided per TRAIN, by the rule every card on the page
  * uses (`referenceOf`, trains-service-day.js): the railway day it is filed under, or the date it actually leaves on, is a
- * holiday. Decided per card from the clock instead, the same 00:01 to Oxford was "in 2 min" at 23:59 on New Year's Eve
- * and "Usual" a minute later, and Find a train disagreed with both. Each train also carries the kind of day it is filed
+ * holiday. Decided per card from the clock instead, the same 00:01 to Oxford would be "in 2 min" at 23:59 on New Year's
+ * Eve and "Usual" a minute later. Each train also carries the kind of day it is filed
  * under (`kind`) and that day's own holiday (`filed`), so the card's clock line describes the trains it SHOWS — at 00:11
  * on 2 January, after New Year's Day's last train, Saturday's, not "New Year's Day's late trains".
  */
@@ -51,7 +51,7 @@ const DAYS_LOOKED_AHEAD = 3;
  * @property {number} inMinutes  minutes from now until it leaves
  * @property {string|null} day  null: the railway day now running; else 'Tomorrow', 'Today' (after midnight) or 'Sat 26 Dec'
  * @property {string} date  the railway day it runs on, 'YYYY-MM-DD' — what identifies it, with `dep` and `to`, while `day`,
- *   the words, change under it: "Tomorrow" becomes "Today" at midnight (an outside review, 14 Dec 2026)
+ *   the words, change under it: "Tomorrow" becomes "Today" at midnight
  * @property {ReadonlyArray<{ crs: string, time: string }>} stops  every stop after Marylebone
  * @property {'SX'|'SO'|'SU'} kind  the kind of day it is filed under
  * @property {string|null} filed  that railway day's own holiday (`holidayOf`), if any

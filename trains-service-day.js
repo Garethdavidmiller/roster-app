@@ -2,10 +2,8 @@
 /**
  * trains-service-day.js — WHAT A TIMETABLED DEPARTURE IS, decided ONCE for every card on the Trains page.
  *
- * An outside review of v29.65 (17 Dec 2026) found each card deciding for itself, each reasonably, and the page then
- * contradicting itself: the 00:01 to Oxford was "in 2 min" at 23:59 on New Year's Eve and "Usual" at 00:00 on New
- * Year's Day — the same train, a minute apart — and at 00:00 on Good Friday Next out called it a reference time while
- * Find a train gave it as the next scheduled train with no word of the holiday. The decision lives here, and every
+ * Each card deciding for itself contradicts the others: the 00:01 to Oxford would be "in 2 min" at 23:59 on New
+ * Year's Eve and "Usual" at 00:00 on New Year's Day — the same train, a minute apart. The decision lives here, and every
  * card asks it:
  *
  *   · THE RAILWAY DAY a train is filed under (the books', and `railwayToday`'s): 00:00–02:59 is the evening before's.
@@ -27,10 +25,9 @@ import { addDays } from './trains-journey.js';
  * The day a date is when the books hold an ordinary day's trains for it that may not run: 'Christmas Day',
  * 'Boxing Day', 'New Year’s Day' or another of England's bank holidays, else null. The bank holidays are the roster's
  * own list (`isBankHoliday`, roster-data.js), worked out for any year — Easter, the May and August Mondays and the
- * Christmas and New Year substitutes — so a new issue of the timetable can never miss one (Trains check, 18 Dec 2026: a
- * second list, typed by hand into the timetable data, had to be checked with each issue). Each is named by where it
- * falls; a one-off the government adds is "a bank holiday". When Boxing Day 2026 fell on a Saturday its bank holiday was
- * Monday 28 December, and that Monday's answer had read as an ordinary Monday's "Scheduled" trains.
+ * Christmas and New Year substitutes — so a new issue of the timetable can never miss one, and no hand-typed second
+ * list needs checking. Each is named by where it falls; a one-off the government adds is "a bank holiday". A substitute
+ * counts: Boxing Day 2026 is a Saturday, so Monday 28 December is the bank holiday, never ordinary "Scheduled" trains.
  * @param {Date} date @returns {string|null}
  */
 export function holidayOf(date) {
