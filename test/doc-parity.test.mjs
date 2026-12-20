@@ -502,6 +502,20 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // folder, a new rule file (operations.md, that day) is under this guard the moment it exists.
     ...readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(f => f.endsWith('.md')).sort().map(f => `./.claude/rules/${f}`)];
 
+// ── EVERY LIVE_DOCS ENTRY IS ON DISK (20 Dec 2026) ─────────────────────────────────────────────
+//
+// The scans below read each entry with a bare read(), and this is why they can. Four of them used to
+// wrap it in `try { read(doc) } catch { continue; }`, so a renamed or deleted document dropped out of
+// every guard SILENTLY — the scan passed by reading less. The hygiene audit of 20 Dec 2026 renamed
+// DECISIONS.md's entry to a missing path, and the only test that went red was the VAL/EXC citation
+// check, which reads it bare by accident. A list entry that names nothing is a guard that is off.
+test('every LIVE_DOCS entry exists — a missing document is never silently skipped', () => {
+    const missing = LIVE_DOCS.filter(doc => !existsSync(new URL(doc, REPO_ROOT_URL)));
+    assert.deepEqual(missing, [],
+        'these LIVE_DOCS entries name no file — re-point each at the document\'s new home, or remove ' +
+        'it if the document was retired:\n  ' + missing.join('\n  '));
+});
+
 // ── CONTRACT 1c: the export lines ARE the code's exports — generated, never hand-kept ──────────
 //
 // At v21.62 70 exports (8.6% of the surface) had no mention in the export catalogue, because the
@@ -612,9 +626,7 @@ test('no live doc names a symbol the source does not contain', () => {
     const IDENT = /`(_?[a-z][A-Za-z0-9_]{4,})`/g;
     const problems = [];
     for (const doc of LIVE_DOCS) {
-        let text;
-        try { text = read(doc); } catch { continue; }
-        const lines = text.split('\n');
+        const lines = read(doc).split('\n');
         lines.forEach((line, i) => {
             // The PREVIOUS line counts too. Markdown prose wraps, so "the names ... / survived" puts
             // the marker one line above the identifier — which flagged a correct historical note in
@@ -824,8 +836,7 @@ test('no live doc restates a count that a constant owns', () => {
     const problems = [];
     for (const [name, home, re] of OWNED_COUNTS) {
         for (const doc of LIVE_DOCS) {
-            let text;
-            try { text = prose(read(doc)); } catch { continue; }
+            const text = prose(read(doc));
             for (const m of text.matchAll(re)) {
                 // A doc stating the RULE has to be able to name the number it forbids. Judged on
                 // the sentence, so "Do not describe a 30-day window" passes and a bare promise of
@@ -935,14 +946,13 @@ test('no live doc states how many tests or test files exist', () => {
     ];
     const problems = [];
     for (const doc of LIVE_DOCS) {
-        let text;
         // RAW, not prose(). CONTRACT 2 strips fenced code because a filename inside an example is
         // not a listing — but a suite size inside a fence is still a suite size, and the first
         // draft of THIS contract used prose() and therefore could not see the line that prompted
         // it: CLAUDE.md's figure sits in the ```npm test``` block. Teeth-verification caught that
         // (reintroducing the count did not fail the test), which is the only reason it is not
         // still decorative — the same written-but-never-called shape as the v20.12 sweep.
-        try { text = read(doc); } catch { continue; }
+        const text = read(doc);
         for (const re of SUITE_SIZE) {
             re.lastIndex = 0;
             for (const m of text.matchAll(re)) {
@@ -1020,8 +1030,7 @@ test('no doc states a guide-page total that disagrees with NAV_GUIDES', () => {
 
     const problems = [];
     for (const doc of DOCS) {
-        let text;
-        try { text = read(doc); } catch { continue; }
+        const text = read(doc);
         for (const m of text.matchAll(RE)) {
             const n = NUMBER_WORD[m[1].toLowerCase()] ?? Number(m[1]);
             if (n === real) continue;
