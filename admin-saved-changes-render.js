@@ -3,7 +3,7 @@
  * admin-saved-changes-render.js — PURE: the Saved Changes list's words and markup. Each saved change's card, the
  * count line, and the three states with no rows to show: not read yet, could not be read, and nothing saved.
  *
- * Moved out of admin-saved-changes.js on 4 December 2026, which keeps the decisions: WHICH rows are listed (the
+ * admin-saved-changes.js keeps the decisions: WHICH rows are listed (the
  * header's one invariant, that it never claims completeness it does not have), and deleting them. Everything
  * here is a string from its arguments, escaped, so it is tested without a page (admin-saved-changes-render.test.mjs).
  */
@@ -26,7 +26,7 @@ export function savedChangeCardHtml(o, formatDisplay) {
     const edate = escapeHtml(o.date || '');
     const etype = escapeHtml(o.type || '');
     const ename = escapeHtml(o.memberName || '');
-    // A control's name says the date in words, as the row shows it, never the stored ISO (whole-app review, 24 Nov 2026).
+    // A control's name says the date in words, as the row shows it, never the stored ISO.
     const eday  = escapeHtml(formatDisplay(/** @type {string} */ (o.date)));
     const value = /** @type {string} */ (o.value);   // as stored: rowValueText reads a missing one itself
     return `

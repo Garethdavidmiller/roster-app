@@ -63,12 +63,10 @@ function _rereadOnNotificationTap(opts) {
  *
  *   ── `opts` IS FORWARDED THROUGH EVERY RE-ENTRY, AND THAT IS THE WHOLE POINT ──────────
  *   This card re-invokes ITSELF twice — the in-place refresh after "Resolve all shown", and the
- *   retry button on a failed load — and both used to call `initErrorLog()` bare. The refreshed
- *   render then re-looked-up the header chip by id and set it correctly while `onAttention` was
- *   undefined, so the chip and the strip disagreed in both directions: after a resolve-all the
- *   card read "No errors recorded" under a strip still listing them, and after a failed load
- *   followed by a successful retry the strip was ABSENT ENTIRELY over a card showing four errors
- *   — a false all-clear on the page's own index of what needs attention.
+ *   retry button on a failed load. Called bare, the re-render sets the header chip while
+ *   `onAttention` is undefined, so the chip and the strip disagree in both directions — up to a
+ *   strip ABSENT over a card showing errors, a false all-clear on the page's own index of what
+ *   needs attention.
  *
  *   `operations-account-setup.js` never had this because its `loadGaps` is a CLOSURE over `onAttention`; this is
  *   a module-level function re-invoked by name, so the options have to travel by hand. If you add
@@ -125,7 +123,7 @@ async function initErrorLog(opts = {}) {
         const _countChip = document.getElementById('errorLogCountChip');
         const _setCountChip = () => {
             // A resolve pressed in THIS list can land after the card has read again; the newer read owns the
-            // chip and the strip then, and this list's count would overwrite theirs (slow-save audit, 14 Dec 2026).
+            // chip and the strip then, and this list's count would overwrite theirs.
             if (superseded()) return;
             // Diagnostics are listed and resolvable, but never COUNTED as errors.
             const n = unresolvedShown.filter(e => !isDiagnosticEntry(e)).length;
@@ -218,9 +216,9 @@ async function initErrorLog(opts = {}) {
             content.appendChild(note);
             resolvedCapSaid = true;
         };
-        // ONE ROW A FAULT (v28.79, owner, 11 Dec 2026). The same fault on ten phones was ten rows; it is one now,
-        // saying how often and how many people, and its Resolve resolves every copy (client-errors.js →
-        // groupClientErrors). A resolved fault that comes back is a new row: "it came back" is the finding.
+        // ONE ROW A FAULT (owner decision): the same fault on ten phones is one row, saying how often and how
+        // many people, and its Resolve resolves every copy (client-errors.js → groupClientErrors). A resolved fault
+        // that comes back is a new row: "it came back" is the finding.
         /** The heading over each run of rows — what is waiting, then what was resolved. */
         let labelled = '';
         /** "Waiting on you · N", kept, so a row resolved in this list takes its count down at once. */
@@ -328,7 +326,7 @@ async function initErrorLog(opts = {}) {
                 const pre = document.createElement('pre');
                 pre.className = 'error-stack';
                 // The stack scrolls inside its own box (Satin §6.9), so a keyboard must be able to reach it:
-                // a named region in the Tab order (axe: scrollable-region-focusable; drawing audit B7). Its
+                // a named region in the Tab order (axe: scrollable-region-focusable). Its
                 // ring is the page's `.error-stack:focus-visible` (operations-accounts.css).
                 pre.tabIndex = 0;
                 pre.setAttribute('role', 'region');
@@ -449,8 +447,8 @@ async function initErrorLog(opts = {}) {
 
 /**
  * The header chip's text. `attentionBadge`'s spelling — "3", or "3+" when the read was cut — with one
- * exception (owner's call, 16 Dec 2026): a cut list in which no SHOWN entry is a counted error (all slow-save
- * diagnostics, or every error shown already resolved one by one) is BLANK, never "0+", which read as nonsense
+ * exception (owner decision): a cut list in which no SHOWN entry is a counted error (all slow-save
+ * diagnostics, or every error shown already resolved one by one) is BLANK, never "0+", which reads as nonsense
  * on a folded card. The card's amber note says the rest are still to load, and the strip says it in words.
  * @param {number} n counted errors shown and unresolved @param {boolean} truncated the read was cut
  * @returns {string}

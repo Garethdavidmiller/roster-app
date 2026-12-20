@@ -34,13 +34,11 @@
  *
  * A day before the member's start date: the Calendar, its legend and Team Week never show a change there
  * (`isBeforeMemberStart`), so one saved would be receipted and then invisible for ever. An Other day on
- * Christmas Day or Boxing Day — "Sundays and Boxing Day can never be training/Other days" (owner, Jul 2026);
- * "There cannot be training or meeting on December 25th or 26th" (owner, 21 Nov 2026). And a Spare turn on
- * Christmas Day or Boxing Day — "Christmas days and Boxing days cannot be spare days even if they fall in a
- * usually spare week" (owner, 19 Nov 2026). All are refused at the grid's pills as a Sunday's are; this is
+ * Christmas Day or Boxing Day (owner decision). And a Spare turn on Christmas Day or Boxing Day, even in a
+ * usually Spare week (owner decision). All are refused at the grid's pills as a Sunday's are; this is
  * the backstop at Save, for a row that reaches it another way. And an absence on Christmas Day or Boxing Day,
- * refused at Save, as the Absence card skips both days (owner, 16 Dec 2026). That one is not taken off at the
- * pill: the owner's call was the Save refusal, and the pill is how an absence saved there before is removed.
+ * refused at Save, as the Absence card skips both days (owner decision). That one is not taken off at the
+ * pill: the refusal is at Save, and the pill is how an absence already saved there is removed.
  *
  * And the weeks the grid may be moved to at all — the configured years (`weekStepAllowed`, `linkableDate`),
  * below — and whether a date picked is a move at all (`sameWeek`), over the one week start (`weekSunday`).
@@ -117,7 +115,7 @@ function restGapLine(day, gap, side, other) {
     const [mine, theirs, past] = side === 'after' ? ['starts', 'ends', 'before'] : ['ends', 'starts', 'after'];
     if (gap < 0)   return `${day}: ${mine} ${past} the ${other} shift ${theirs} — ${rule}`;
     if (gap === 0) return `${day}: ${mine} as the ${other} shift ${theirs} — ${rule}`;
-    // The unit is said in full here too (owner, 16 Dec 2026): "…there must be at least 12 hours’ rest", so a
+    // The unit is said in full here too (owner decision): "…there must be at least 12 hours’ rest", so a
     // reader new to the rule is not left with a bare "12".
     return `${day}: only ${rest(gap)} ${side} the ${other} shift — there must be at least ${rest(MIN_REST_MINS)}`;
 }
@@ -196,8 +194,8 @@ export function checkShiftRules({ toSave, isFixedType, resolveShift, baseShiftFo
  *
  *  THE TARGET WEEK DECIDES, NOT THE DAY SELECTED. A week is open when any of its days is inside the years: a
  *  step forward asks about the target week's SUNDAY, a step back its SATURDAY. Asked of "selected day + 7"
- *  instead, the week of 29 Dec 2030–4 Jan 2031 opened from a Monday and not from a Thursday (audit, 16 Dec
- *  2026), and 31 Dec 2023–6 Jan 2024 never opened going back. Landing on such a week, the date is the week's
+ *  instead, a week across the last New Year opens from some weekdays and not others, and the first never
+ *  opens going back. Landing on such a week, the date is the week's
  *  first or last day INSIDE the years, so the date field never holds a year the picker and the Calendar refuse.
  *  @param {string} iso @param {number} days @returns {string|null} */
 export function weekStepTarget(iso, days) {
@@ -259,7 +257,7 @@ export function checkDayRules({ toSave, member, formatDate }) {
             : type === 'spare_shift' && christmasDayName(date) ? `a Spare turn cannot be recorded on ${christmasDayName(date)}`
             // As the Absence card skips both days ("Christmas Day and Boxing Day skipped", admin-sick.js): the
             // station is closed, and for a member due at work the Calendar shows the day as leave never counted
-            // (owner, 16 Dec 2026: refused at the grid's Save as the card skips it).
+            // (owner decision: refused at the grid's Save as the card skips it).
             : type === 'sick' && christmasDayName(date) ? `an absence cannot be recorded on ${christmasDayName(date)}` : '';
         if (!why) continue;
         if (!failedDates.includes(date)) failedDates.push(date);

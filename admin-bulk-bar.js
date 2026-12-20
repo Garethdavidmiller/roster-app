@@ -34,8 +34,8 @@ let _deps = {
     /** @type {() => void} */ recount: () => {},
 };
 
-/** What a press of Apply did or refused, said BESIDE the bar — at the card's foot it sat ~560px below the button
- *  and under the Unsaved bar (desktop audit; a receipt went there too until December 2026). '' clears; the next
+/** What a press of Apply did or refused, said BESIDE the bar — at the card's foot it would sit ~560px below the
+ *  button and under the Unsaved bar. '' clears; the next
  *  change to the bar clears it (`updateBulkSelCount`), because it describes a press the bar has moved on from. */
 const _bulkSay = (/** @type {string} */ msg, /** @type {'error'|'success'} */ tone = 'error') => { const el = document.getElementById('bulkFeedback');
     if (el) { el.className = msg ? `feedback ${tone}` : 'feedback'; setStatus(el, msg ? (tone === 'error' ? '⚠ ' : '✓ ') + msg : ''); } };
@@ -77,8 +77,8 @@ function _leftAloneBy(type) {
  * True when the bar holds the admin's own choices: a day ticked (the choice of days for Apply, which stages nothing),
  * a type pressed, or a time typed. A full redraw of the week unticks every day and calls `resetBulkPills`, so a
  * BACKGROUND one — a load landing, or one of the page's own writes (admin-own-write.js) — asks this beside the staged
- * rows (`holdsWork`, admin-overrides.js): a manager who ticked Mon–Fri and chose a type while a slow delete was out
- * lost both the moment it landed (slow-save audit, 14 Dec 2026). The unsaved-changes guard does not: a tick is not data.
+ * rows (`holdsWork`, admin-overrides.js): else a manager who ticked Mon–Fri and chose a type while a slow delete
+ * was out would lose both the moment it landed. The unsaved-changes guard does not: a tick is not data.
  * @returns {boolean}
  */
 export function bulkWorkOnScreen() {
@@ -148,7 +148,7 @@ export function initBulkBar(deps) {
      *  · EDITED row — a saved record changed (existingId, prefilled class removed) or a change staged on an
      *    empty day (dataset.type): leave the checkbox CHECKED and the edit staged. Unchecked while the collector
      *    still saves it, the box would lie; deactivated, a saved row stages a silent delete and an empty day's
-     *    staged change is thrown away (records audit B2, 16 Dec 2026: Mon–Fri un-staged a Saturday's RDW).
+     *    staged change is thrown away (Mon–Fri would un-stage a Saturday's RDW).
      *  · Plain ticked row, nothing staged: deactivate (untick, clear any times typed).
      * @param {HTMLElement} row @param {HTMLInputElement} checkbox
      */
@@ -235,7 +235,7 @@ export function initBulkBar(deps) {
             const endEl   = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
             // User-edited — cleared FIRST, so _activateRow sees a staged row (the rest-day warning shows only on one).
             row.classList.remove('prefilled-existing');
-            // …and any acceptance of the rest-day warning goes with it (owner, 30 Nov 2026): the bulk bar may not
+            // …and any acceptance of the rest-day warning goes with it (owner decision): the bulk bar may not
             // accept the warning for a row, so leave applied to a ticked rest day shows it UNACCEPTED, and Save
             // refuses the day until it is accepted on the row (admin-week-collect.js).
             delete row.dataset.alSwap;

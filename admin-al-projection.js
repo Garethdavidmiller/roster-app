@@ -2,14 +2,14 @@
 // admin-al-projection.js — what an Annual Leave booking WILL do, decided once for every surface.
 //
 // One pure answer to "what will this save mean?", from the stored state AND the admin's current answers, so
-// the preview, the over-allowance warning and the write cannot disagree (a preview once called a day
-// "skipped" that Save then counted). It decides; it does not render or touch Firestore.
+// the preview, the over-allowance warning and the write cannot disagree (never a day the preview calls
+// "skipped" that Save then counts). It decides; it does not render or touch Firestore.
 //
 // The rule it adds to `consumesEntitlement`: a day consumes entitlement if the admin has DECLARED it swapped,
 // or the record already says it is contracted work. Without the first a swapped day is invisible until
 // written; without the second the week grid would re-ask a question its `shift` override already answered.
 //
-// Both surfaces ask this one module, by option (owner, 30 Nov 2026): the range card SKIPS every rest day it
+// Both surfaces ask this one module, by option (owner decision): the range card SKIPS every rest day it
 // would have asked about (`skipRestDays`); the week grid WARNS about each, a recorded rest day included
 // (`askRecordedRest`), and counts an accepted one; the leave sheet's comparison passes neither
 // (al-leave-compare.js).
@@ -40,7 +40,7 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  * a deliberate row edit. `skipped` must never include a `consuming` date — the bug this module exists for.
  *   `lieuLost`    — a written day whose WORK earned a day in lieu (a worked Boxing Day, every grade): the allowance
  *                   drops by one. Read off the allowance itself (`lowersAllowance`). A Dispatcher's bank holiday is
- *                   not one (owner, 29 Nov 2026: `lieuDays` is the clerks' figure).
+ *                   not one (owner decision: `lieuDays` is the clerks' figure).
  *   `alreadyBooked` — a day already holding leave, written again at the same cost; still in `consuming`/`freeWritten`
  *                   (the check never charged it twice), named so the preview says "2 new days, 3 already booked".
  *                   A free rest day answered "swapped" is NOT in it: its cost changes.
@@ -56,11 +56,10 @@ import { carriedFrom, leaveYearOf } from './leave-year.js';
  * @param {Map<string, any>|null} [args.ovByDate] the overrides in play, keyed by date
  * @param {Map<string, boolean>|null} [args.swapAnswers] date → `true` (swapped, counts) /
  *        `false` (genuine rest, free). A date ABSENT is unanswered, which is a state, not a default.
- * @param {boolean} [args.skipRestDays] THE RANGE CARD (owner, 30 Nov 2026: "The multi-day annual leave
- *        pickers should continue to skip rest days"): every asked day is skipped, as one answered "free"
+ * @param {boolean} [args.skipRestDays] THE RANGE CARD (owner decision): every asked day is skipped, as one answered "free"
  *        is — nothing written, named in `answeredFree` for the preview and the receipt — and none is
  *        unanswered. `swapAnswers` is not read.
- * @param {boolean} [args.askRecordedRest] THE WEEK GRID (owner, 30 Nov 2026): the asked days are
+ * @param {boolean} [args.askRecordedRest] THE WEEK GRID (owner decision): the asked days are
  *        `restDayLeaveDates` — a rest day recorded on the day (a `correction`) is warned about too, and
  *        an accepted warning (`true`) writes the leave as counting. Off, `asked` is `swapDecisionDates`'
  *        days, which the leave sheet's comparison reads (al-leave-compare.js).
@@ -238,7 +237,7 @@ export function bookingTally(projection) {
 }
 
 /**
- * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — one list for the preview and the receipt (30 Nov 2026), so
+ * THE DAYS A LEAVE RANGE LEAVES ALONE, BY KIND — one list for the preview and the receipt, so
  * both name the same days. A rest day already holding leave keeps it — skipping never deletes — and both say
  * so (.claude/rules/admin.md → "AL on a rest day").
  *   `rest`        — rest days, Sundays and days set as rest, that get nothing, in date order;
@@ -294,8 +293,7 @@ export function rangeSundayCorrections({ dates, memberObj, ovByDate = null }) {
  * @param {Map<string, any>|null} [args.ovByDate] the member's overrides in play, keyed by date
  * @param {string[]} args.dates every date the range covers
  * @param {boolean} [args.figuresUnchecked] the clerks' allowances are not known this visit: a day in lieu it
- *        takes back is warned about as unchecked (`projectAlOverage`; review, 1 Dec 2026 — the leave card did,
- *        this card did not)
+ *        takes back is warned about as unchecked (`projectAlOverage`), as the leave card does
  * @param {boolean} [args.figuresLastChecked] with it, the page holds the clerks' figures as last checked
  * @returns {{ writing: string[], lieuLost: string[], leftAlone: string[],
  *             overage: {over:number, projectedTotal:number, headline:string, detail:string}|null }}
@@ -338,8 +336,8 @@ export function lieuGoesWords(dates, as = 'leave') {
 /**
  * The days a range preview names beside its headline that the headline does not count — "Also: 1 rest day not
  * counted; 1 Sunday shift set as a rest day (Sundays aren’t contracted)". A sentence after the range rather than a
- * bracket, because a part can carry a bracket of its own; empty when there is nothing to add. Upright, not italic
- * (5 Dec 2026): it is the longest sentence on either card, and a whole italic sentence on a phone is the hardest
+ * bracket, because a part can carry a bracket of its own; empty when there is nothing to add. Upright, not italic:
+ * it is the longest sentence on either card, and a whole italic sentence on a phone is the hardest
  * line to read — the Spare note below it is kept upright for the same reason (admin-al.js). "Also:" marks it.
  * @param {string[]} parts @returns {string}
  */
@@ -414,13 +412,13 @@ export function overridesAfterSave(overrides, { memberName, writes = [], deleteI
  *        over-allowance save through in silence, and a throw is found by the first test that drives the caller.
  * @param {boolean} [args.figuresUnchecked] the clerks' stored allowances could not be read, or have not
  *        arrived (admin-override-store.js → `allowanceFiguresState`), so the entitlement is the code's own.
- *        A save that fits it is then not passed in silence (review, 30 Nov 2026): a stored LOWER figure could
+ *        A save that fits it is then not passed in silence: a stored LOWER figure could
  *        have it over. A year whose counted leave RISES, or whose allowance FALLS, returns a warning that says
  *        the sheet could not be checked (`unchecked: true`, `over: 0`) — the safe side. A save that leaves every
  *        year as it was (a shift change, a day re-booked) still raises nothing, and a real overage is said as one.
  * @param {boolean} [args.figuresLastChecked] with `figuresUnchecked`: the page holds the clerks' figures as an
- *        earlier read gave them, and the latest could not refresh them (admin-override-store.js → 'stale'; external
- *        review of v27.70). The entitlement is then that last known figure, not the app's own, and the warning says so.
+ *        earlier read gave them, and the latest could not refresh them (admin-override-store.js → 'stale'). The
+ *        entitlement is then that last known figure, not the app's own, and the warning says so.
  * @returns {{over:number, projectedTotal:number, headline:string, detail:string, unchecked?: boolean}|null}
  */
 export function projectAlOverage({ member, memberName, overrides, consuming, after, figuresUnchecked = false, figuresLastChecked = false }) {
@@ -441,9 +439,9 @@ export function projectAlOverage({ member, memberName, overrides, consuming, aft
     // the allowance, and a save that spends nothing and leaves a member better off must not tell them they
     // will be "1 day over". A year this save spends in is checked above whichever way its allowance went. A
     // changed record touches every year it can reach: its own, and for a Boxing Day the NEXT year too, whose
-    // allowance holds that day's lieu (owner, 15 Nov 2026) — AND THE REST OF THE CHAIN (`allowanceYearsReached`):
-    // December leave that moves one year's day in lieu back can take a day from the year after next (admin
-    // audit, 16 Dec 2026: a day booked in December 2028 left 2030 one over, and no bar was raised).
+    // allowance holds that day's lieu (owner decision) — AND THE REST OF THE CHAIN (`allowanceYearsReached`):
+    // December leave that moves one year's day in lieu back can take a day from the year after next (a day
+    // booked in December 2028 can leave 2030 one over).
     const before = new Set(overrides), later = new Set(after);
     const changed = [
         ...after.filter(o => o && o.memberName === member.name && !before.has(o)),

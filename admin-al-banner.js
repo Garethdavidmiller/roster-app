@@ -84,8 +84,8 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         // checked — they are null together — so the type checker can prove the arithmetic never sees one.
         if (entitlement === null || remaining === null) { showNothing(); return; }
 
-        // OVER, NOT MINUS, as the Calendar's leave panel says it (`balanceFace`; owner, 25 Nov 2026): past
-        // the allowance the figure loses its minus and its label says "Over" — "-3" read as an error code.
+        // OVER, NOT MINUS, as the Calendar's leave panel says it (`balanceFace`; owner decision): past
+        // the allowance the figure loses its minus and its label says "Over" — "-3" reads as an error code.
         const face = balanceFace(remaining);
         remEl.textContent    = face.figure;
         const remLbl = doc.getElementById('alBannerLblRemaining');
@@ -93,7 +93,7 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         takenEl.textContent  = String(taken);
         bookedEl.textContent = String(booked);
         entEl.textContent    = String(entitlement);
-        // …AND WHICH YEAR (admin-2-14): a save keeps the picker on the year it booked.
+        // …AND WHICH YEAR: a save keeps the picker on the year it booked.
         const entLbl = doc.getElementById('alBannerLblEntitlement');
         if (entLbl) entLbl.textContent = `${yearStr} allowance`;   // the Calendar's word for it
 
@@ -108,7 +108,7 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         }
         // …and whether it is the clerks' figure at all: unread, it is the app's own, said so; a refresh that failed
         // keeps the last known figure, said to be as last checked (al-allowance-state.js → `allowanceSheetLine`).
-        // THAT FIGURE IS THE CLERKS' (admin audit, 16 Dec 2026, O2): the sheet never holds a Boxing Day day in
+        // THAT FIGURE IS THE CLERKS': the sheet never holds a Boxing Day day in
         // lieu, so the line names the allowance WITHOUT it — `entitlement` less `boxingDayLieuIn`, as the leave
         // sheet's comparison takes it off — and the breakdown line above says what the day in lieu adds.
         const figuresEl = doc.getElementById('alBannerUnchecked');

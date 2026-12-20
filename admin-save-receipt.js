@@ -45,8 +45,8 @@ export function dayWords(shift) {
 }
 
 /**
- * What a change does to one day, before → after: "06:20–14:20 → 14:30–22:30" (owner, 27 Nov 2026:
- * show the consequence beside Save, and say it the same way in the receipt).
+ * What a change does to one day, before → after: "06:20–14:20 → 14:30–22:30" (owner decision: the
+ * consequence beside Save, said the same way in the receipt).
  * @param {string} before @param {string} after @returns {string}
  */
 export function changeWords(before, after) {
@@ -147,7 +147,7 @@ export function buildSaveReceipt({ toSave, removed, memberName, formatDate, desc
     // written at all, and quietly dropping a staged row would be a silent decision. It is named, and NOT
     // counted as a change.
     // …AND "NOTHING WAS WRITTEN" IS NOT "THIS DAY HAS NO LEAVE". A skipped rest day may already hold a leave
-    // document, and skipping never deletes it (nor does an untick, owner, 10 Nov 2026); the Calendar will
+    // document, and skipping never deletes it (nor does an untick, owner decision); the Calendar will
     // still show 🏖️ AL there. So the line names what remains and how to clear it (`leftAloneWords`): the
     // receipt is the last thing read before the grid is trusted.
     const kept = new Set(keptLeave);

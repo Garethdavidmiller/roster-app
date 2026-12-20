@@ -24,8 +24,8 @@ async function initUsageCard() {
         const stats = await withClaimRetry(getUsageStats);
         content.innerHTML = '';
 
-        // ── PEOPLE FIRST (19 Dec 2026) ───────────────────────────────────────────────────────────────
-        // The question the admin brings to this card is "how many staff use the app?", and since the server
+        // ── PEOPLE FIRST ─────────────────────────────────────────────────────────────────────────────
+        // The question the admin brings to this card is "how many staff use the app?", and as the server
         // reads each account's last token refresh (`getSignInStats`, functions/account-rules.js) that has an
         // EXACT answer: one person, however many devices. It leads; the device trend below it is the history
         // that answer does not have. Appended detached, holding its place — see `_appendPeopleSection`.
@@ -77,7 +77,7 @@ async function initUsageCard() {
                 // could write one) is escaped before it reaches innerHTML.
                 const label = meta ? meta.label : escapeHtml(page);
                 // A sliver keeps a page opened once visible beside a busy one; a 0 draws an EMPTY track
-                // (every page open to staff is listed, 28 Nov 2026, and a stub would read as "a few").
+                // (every page open to staff is listed, and a stub would read as "a few").
                 const pct   = count > 0 ? Math.max(4, Math.round((count / max) * 100)) : 0;
                 const row = document.createElement('div');
                 row.className = 'usage-bar-row';
@@ -171,10 +171,10 @@ function _stat(num, label) {
  * Append the EXACT figures, from the server (`getSignInStats`): people who used the app in the last 7 and 30
  * days, accounts never signed in, and the devices notifications reach.
  *
- * ── PEOPLE, NOT SIGN-INS (19 Dec 2026) ──────────────────────────────────────────────────────────────────
+ * ── PEOPLE, NOT SIGN-INS ───────────────────────────────────────────────────────────────────────────────
  * "Active" here is an account's last token refresh (Firebase's `lastRefreshTime`, "the time at which the user
  * was last active"), which every open after an hour away renews — so a member on a 60-day session who opens
- * the app daily counts, where the sign-in count it replaces missed them. One account, however many devices.
+ * the app daily counts, where a sign-in count would miss them. One account, however many devices.
  * `neverSignedIn` stays beside it: the one figure the admin can act on.
  *
  * Runs detached and swallows its own failure: it is a second network call (a Cloud Function, not Firestore)

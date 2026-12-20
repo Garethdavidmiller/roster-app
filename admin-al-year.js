@@ -7,7 +7,7 @@
 // — can be tested without a page.
 //
 // The defect it guards is quiet: a manager scrolls the range picker to February 2027 and the banner still
-// reads 2026's "2 remaining", so next year's untouched 32 days look almost spent (owner report). The SAVE
+// reads 2026's "2 remaining", so next year's untouched 32 days look almost spent. The SAVE
 // path reads the dates actually picked (`admin-al.js`), so nothing is written wrong — but a manager refuses a
 // leave request from the number on screen, not from the save.
 //

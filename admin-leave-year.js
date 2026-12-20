@@ -18,13 +18,13 @@
  * A REFUSAL IS NEVER HIDDEN WITH THE PANEL. The line sits inside `#alLeaveYear`, which hides when nothing is
  * listed — and a refusal can arrive with the very redraw that empties the list (the day was deleted while
  * the save was out). So the panel stays shown while its line holds an error, until the member changes or
- * the next tap (Admin audit, 16 Dec 2026).
+ * the next tap.
  *
  * ── THE CAP IS SHOWN, NOT SURPRISED ─────────────────────────────────────────────────────────────
  *
  * A day may move back while the earlier year has a day left — or while it stays at 0 or above once the day has
  * moved, because a January day charged back can spend that year's Boxing Day day in lieu (`leaveYearChoices`
- * → `prevOpen`, al-entitlement.js `movesBackWithin`; Admin audit, 16 Dec 2026). When neither holds, the earlier
+ * → `prevOpen`, al-entitlement.js `movesBackWithin`). When neither holds, the earlier
  * year's button is disabled on every day still on the later year, and one line says why; when only the day in
  * lieu holds, the button stays open beside "0 days left" and one line says what pays for the move. A day
  * already moved can always move forward again — that is never refused. The figures are the banner's own
@@ -74,8 +74,8 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
         const prevLeft = /** @type {number} */ (g.positions[g.prev].remaining);
         const ownLeft  = /** @type {number} */ (g.positions[g.january].remaining);
         const note = !g.prevOpen
-            // "these days stay on 2027's" was untrue of a day already moved to 2026, which the panel lists
-            // too (external review of v26.55). True of every day listed: no MORE can go.
+            // Never "these days stay on 2027's": untrue of a day already moved to 2026, which the panel lists
+            // too. True of every day listed: no MORE can go.
             ? `<p class="ly-note">${g.prev} has no days left, so no more days can be moved to ${g.prev}.</p>`
             : unchecked ? `<p class="ly-note">The allowance figures could not be checked yet, so no more days can be moved to ${g.prev} for now.</p>`
             // OPEN AT "0 DAYS LEFT" (header): without a word, an open button beside "no days left" reads as a fault.
@@ -85,7 +85,7 @@ export function leaveYearPanelHtml(groups, { busyDate = null, unchecked = false 
             const label = fmtPeriodDate(d.date);
             // EVERY day's pair is closed while one saves, not only that day's: the click is refused until the
             // save lands (`busyDate` in the handler), and a button that looks pressable but does nothing is
-            // worse than one that says it is waiting (Admin audit, 16 Dec 2026).
+            // worse than one that says it is waiting.
             const busy = busyDate !== null;
             const opt = (/** @type {number} */ y) => {
                 const pressed = d.from === y;

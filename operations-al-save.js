@@ -36,11 +36,11 @@
  * those answers leave them nothing to confirm (`answeredNoWords`): with no box, nothing else on the screen
  * says what became of those days.
  *
- * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner, 29 Nov 2026): the same radiogroup under the
+ * SHEET LEAVE OVER AN ABSENCE IS ASKED LIKE A REST DAY (owner decision): the same radiogroup under the
  * day, "was it leave?" in its own words, never defaulted, and an unanswered one holds the person back exactly
  * as an unanswered rest day does (al-leave-plan.js → `isAbsenceQuestion`). So is sheet leave over a timed
- * shift, "was it leave?" with "No, keep the shift" (al-leave-plan.js → `isShiftQuestion`; owner, 29 Nov
- * 2026). So is leave only the app holds, recorded over a swapped or changed day (owner, 29 Nov 2026): "remove
+ * shift, "was it leave?" with "No, keep the shift" (al-leave-plan.js → `isShiftQuestion`; owner
+ * decision). So is leave only the app holds, recorded over a swapped or changed day (owner decision): "remove
  * this leave?" under its row in the app-only list, the same radiogroup, never defaulted, and unanswered it
  * removes nothing (`isReplacedQuestion`).
  *
@@ -65,7 +65,7 @@
  * and its copy of the workbook protect what comes later — and the Undo on offer passes over it to the latest
  * Save that added leave (`judgeUploads`'s `undoable`).
  *
- * ── AN ALLOWANCE RIDES WITH ITS PERSON (owner, 30 Nov 2026) ─────────────────────────────────────
+ * ── AN ALLOWANCE RIDES WITH ITS PERSON (owner decision) ──────────────────────────────────────────
  *
  * Where a person's allowance differs from the sheet's on the contract figure (al-leave-compare.js →
  * `allowanceSet`), setting it is part of their confirmation, never a box of its own: the box counts it ("set
@@ -214,7 +214,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
 
     // EACH PERSON IS PLANNED ONCE PER ANSWER, NOT ONCE PER ROW: a plan depends on this check (fixed for the
     // review) and on the person's answers alone, so it is kept until an answer of theirs changes (`answer`).
-    // Unkept, every drawn day and every redraw of the Save button planned every person again.
+    // Unkept, every drawn day and every redraw of the Save button would plan every person again.
     /** @type {Map<string, PersonPlan>} */ const planned = new Map();
     /** One person's part, as it stands or as if confirmed. @param {string} name @param {boolean} asConfirmed @returns {PersonPlan} */
     const planOf = (name, asConfirmed) => {
@@ -415,7 +415,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
                 answeredNo.hidden = !answeredNo.textContent;
                 for (const n of [label, after, still]) n.hidden = !said;
                 if (!said) { confirmed.delete(p.name); ticks.delete(p.name); box.checked = false; return; }
-                // The name one piece (polish, 29 Nov 2026): "…leave for A." / "Surname" at 320px. Same words.
+                // The name one piece, never "…leave for A." / "Surname" at 320px. Same words.
                 const at = said.words.lastIndexOf(p.name);
                 if (at < 0) words.textContent = said.words;
                 else words.replaceChildren(said.words.slice(0, at), el('span', 'al-sheet-whole', p.name), said.words.slice(at + p.name.length));
@@ -465,7 +465,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
 
 /**
  * The Save: the confirmed people's plans sent, read back, recorded, and the receipt drawn over a fresh check.
- * THE COPY'S AGE IS ASKED AGAIN WHEN SAVE IS PRESSED (audit, 16 Dec 2026): the review keeps the day it was
+ * THE COPY'S AGE IS ASKED AGAIN WHEN SAVE IS PRESSED: the review keeps the day it was
  * drawn, and an answer on screen holds an update's reload, so the card can sit open overnight. A copy that
  * has since passed the age limit (decision 4), or a sheet whose year has since gone out of reach, is not
  * saved: the card is checked again, and the fresh review says why it cannot be.

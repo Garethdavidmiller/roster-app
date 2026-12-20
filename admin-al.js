@@ -2,7 +2,7 @@
 // admin-al.js — Annual Leave Booking section for admin.html
 // Thin wrapper over the shared createRangeBookingSection factory (admin-range-booking.js):
 // it supplies the AL-specific config — the 60-day range cap, the 🏖️ preview with the
-// spare-shift warning, the rest days it skips and names (owner, 30 Nov 2026), the projection of what
+// spare-shift warning, the rest days it skips and names (owner decision), the projection of what
 // the save will write (admin-al-projection.js), and the over-entitlement pre-save check that
 // drives the confirm bar. It owns none of those rules; it brings them to the shared factory.
 // Imports data and Firebase directly; receives admin-app.js-owned DOM handles and shared
@@ -52,8 +52,8 @@ function recordedCore(n, m, held, free, capFreed, lieu = []) {
             + (held || free ? ` (${[held ? `${held} already booked` : '', free ? `${free} day${free > 1 ? 's' : ''} at no cost` : ''].filter(Boolean).join(', ')})` : '')
             + goes;
     }
-    // Days recorded at no cost are named as the preview names them: "Recorded 6 days"
-    // over a Spare week the preview had called "4 days (+ 2 days recorded at no cost)" contradicted it.
+    // Days recorded at no cost are named as the preview names them: never "Recorded 6 days" under a
+    // preview of "4 days (+ 2 days recorded at no cost)".
     const noCost = free > 0 ? `${free} day${free > 1 ? 's' : ''} at no cost` : '';
     // NOTHING CHARGED IS NOT NOTHING RECORDED. The Monday of a Spare week whose other four days were booked
     // is written and costs nothing on balance, and "Recorded 0 days" would say no day was written. It says
@@ -134,18 +134,18 @@ export function initALSection({
      * AL over-entitlement check.
      *
      * **It is the projection the preview renders and the save writes** (`projectAlBooking`), so the check
-     * cannot count a day the save skips or miss one it writes — the rest days this card skips (owner, 30 Nov
-     * 2026) included.
+     * cannot count a day the save skips or miss one it writes — the rest days this card skips (owner
+     * decision) included.
      *
      * …AND IT NEVER PASSES ON AN ALLOWANCE THE PAGE HAS NOT GOT: with the clerks' figures unread or failed, a
      * booking that spends a day warns that the sheet could not be checked (`figuresUnchecked`), and the bar
      * it raises is asked again when they arrive (`recheck`, admin-confirm-bar.js).
      *
-     * …AND "SAVE ANYWAY" AGREES TO THE ANSWER IT WAS SHOWN, NOT TO WHATEVER ARRIVES AFTER IT (admin audit, 16 Dec
-     * 2026, B3). Pressed while the figures are still being read, the save waits for them (`beforeCheck`) — and the
-     * bar's own re-check only redraws a bar still up, so a LOWER stored figure landing in that wait was saved
-     * past unasked. So a press that waited asks again, once, when the figures it waited for give a REAL overage
-     * that is not the one the manager agreed to. A "couldn't be checked" answer after the wait (the read failed)
+     * …AND "SAVE ANYWAY" AGREES TO THE ANSWER IT WAS SHOWN, NOT TO WHATEVER ARRIVES AFTER IT. Pressed while the
+     * figures are still being read, the save waits for them (`beforeCheck`) — and the bar's own re-check only
+     * redraws a bar still up, so a LOWER stored figure landing in that wait would be saved past unasked. So a
+     * press that waited asks again, once, when the figures it waited for give a REAL overage that is not the one
+     * the manager agreed to. A "couldn't be checked" answer after the wait (the read failed)
      * is what they agreed to, and is not asked twice.
      * @param {{ member: string, dates: string[], memberObj: any }} ctx
      */
@@ -188,13 +188,13 @@ export function initALSection({
      *
      * **IT DESCRIBES THE SAVE, NOT THE ROSTER**. The counts come from `projection`, the one
      * the save writes; nothing here may call a date skipped when Save will count it. The rest days it
-     * skips are NAMED, not only counted (owner, 30 Nov 2026), so the reader sees which days get nothing.
+     * skips are NAMED, not only counted (owner decision), so the reader sees which days get nothing.
      *
      * Two parts, in the order a reader meets them:
      *   how many days of leave this will record;
      *   days that cost nothing → named separately, never folded into the total.
      * Nothing is ever left to answer: the card projects with `skipRestDays` (`project` below), so a rest day
-     * is skipped and named rather than asked (owner, 30 Nov 2026).
+     * is skipped and named rather than asked (owner decision).
      *
      * `projection` is always given: `project` below is always supplied, and `projectAlBooking`
      * returns counts even with no member resolved.
@@ -206,9 +206,9 @@ export function initALSection({
         // A day that is STILL Spare — not one a roster upload has since assigned (admin-al-spare-note.js).
         const spareDays = spareDaysOf(memberObj, dates, memberOvByDate);
         // …the days of a Spare week AS ROSTERED, assigned ones included — what the week's cap counts
-        // (owner, 22 Nov 2026), so the note's figure is the headline's…
+        // (owner decision), so the note's figure is the headline's…
         const spareWeek = spareWeekDaysOf(memberObj, dates, memberOvByDate);
-        // …and how many of those it CHARGES: a Spare week stops costing at four (owner, 21 Nov 2026) — on
+        // …and how many of those it CHARGES: a Spare week stops costing at four (owner decision) — on
         // BALANCE: a day charged that frees a day of the week already booked (`capFreed`) costs nothing.
         // DAYS THAT ALREADY HOLD LEAVE ARE NOT NEW DAYS: the save writes them again at the cost they already
         // had. Every figure here is the ONE tally the receipt says too (`bookingTally`), so the two cannot
@@ -233,7 +233,7 @@ export function initALSection({
         const shift = yearShiftWords(projection.byYear);
         if (shift) parts.push(shift);
         // A written day that costs nothing is an RDW day — worked, but declining overtime is not leave —
-        // or a Spare day past its week's four (owner, 21 Nov 2026). It is reported because it IS being
+        // or a Spare day past its week's four (owner decision). It is reported because it IS being
         // recorded, just not charged.
         // …EXCEPT A WORKED BOXING DAY: its leave is free, but the work it replaces earned a day in lieu,
         // which goes with it, so it is named on its own and the over-allowance check counts the day it
@@ -247,9 +247,9 @@ export function initALSection({
         // Christmas Day and Boxing Day are named as themselves: never counted, and for a member due at
         // work already shown as leave, so "rest day" would be the wrong word. A worked Sunday is not
         // skipped either: the save sets it as a rest day. Nor is a day before the member's start date a
-        // rest day: they had not started (10 Nov 2026); the range writer never writes one, so it is
+        // rest day: they had not started; the range writer never writes one, so it is
         // skipped all the same.
-        // NAMED (owner, 30 Nov 2026): the card skips every rest day and asks nothing, so the preview says
+        // NAMED (owner decision): the card skips every rest day and asks nothing, so the preview says
         // which — "Sat 13 Jun", as the range's own chips say it, the WEEKDAY being what tells a rest day.
         // From the ONE list the receipt names too (`rangeSkippedDays`), and a rest day already holding
         // leave apart: it stays.
@@ -299,9 +299,8 @@ export function initALSection({
         successToast:    (n, m, held = 0, free = 0, capFreed = 0, shift = '', lieu = []) => recordedWords(n, m, held, free, capFreed, shift, lieu),
         getCurrentUser, showInChangeAShift, showSuccess,
         beforePreview: () => hideALConfirm?.(),
-        // THE RANGE SKIPS EVERY REST DAY, AND ASKS NOTHING (owner, 30 Nov 2026: "The multi-day annual leave
-        // pickers should continue to skip rest days"): nothing is written on such a day, and the preview and
-        // the receipt name each one. Leave on one rest day that should count is the week grid's, behind its
+        // THE RANGE SKIPS EVERY REST DAY, AND ASKS NOTHING (owner decision): nothing is written on such a day, and the
+        // preview and the receipt name each one. Leave on one rest day that should count is the week grid's, behind its
         // warning (admin-week-editor.js). The SAME projection the over-entitlement check and the write use
         // (admin-al-projection.js).
         project: ({ dates, memberObj, ovByDate }) =>
@@ -318,7 +317,7 @@ export function initALSection({
         // for 2027 above a list still showing 2026 (pinned by e2e).
         onViewYearChange: (/** @type {number} */ y) => { setALPickerYear(y); updateALBanner(); updateALBookedBox(); },
         // EVERY view of the member's leave and absence, the Absence card's preview included — a hand-typed
-        // list here left it drawn over the days just booked.
+        // list here would leave one drawn over the days just booked.
         afterSave: () => refreshLeaveViews(),
         onClick: () => { confirmedOverLimit = _alBookingConfirmed; _alBookingConfirmed = false; waitedForFigures = false; },
         // The clerks' allowances still being read: the check waits for them, bounded (admin-override-store.js),

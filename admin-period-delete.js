@@ -72,7 +72,7 @@ import { setStatus } from './status-text.js';
 export function createPeriodDelete(deps) {
     return async function deletePeriodOverrides(type, memberName, start, end, feedbackEl, btn, listedCount, ask = {}) {
         // WHICH RECORDS GO, AND WHAT THE LINE SAYS: `periodDelete` (admin-booked-periods.js) — scoped so a Sunday RD
-        // correction another range still needs is kept (edge Sunday, A1), a stored Christmas day stays the Christmas
+        // correction another range still needs is kept (an edge Sunday), a stored Christmas day stays the Christmas
         // row's, and the line counts the DAYS the row listed (not documents), naming any uncounted ones it takes too.
         const allForDelete = deps.getOverrides();
         const memberObj = deps.members.find(m => m.name === memberName);
@@ -113,25 +113,25 @@ export function createPeriodDelete(deps) {
             // The rows this card LISTED are compared with the server and deleted in ONE transaction.
             await deps.commit(shown);
             deps.removeFromCache(idSet);   // drops the deleted rows; does NOT widen coverage
-            // …and the page redrawn — the previews too: a range already picked was drawn over the deleted days (admin-2-2).
+            // …and the page redrawn — the previews too: a range already picked was drawn over the deleted days.
             deps.afterDelete();
             // The week follows the delete (admin-own-write.js): a change staged on a deleted day is cleared, named below.
             const cleared = deps.syncWeek(shown);
             if (feedbackEl) {
-                // An earlier delete's fade must not take this line down: one naming a cleared change stays (admin-2-7).
+                // An earlier delete's fade must not take this line down: one naming a cleared change stays.
                 holdFeedback(feedbackEl);
                 setStatus(feedbackEl, withClearedDays(said, cleared));
                 feedbackEl.className = 'feedback success';
-                if (!cleared.length) fadeFeedback(feedbackEl, 'feedback', 6000);   // the line's ONE fade, which a later message cancels (admin-2-7)
+                if (!cleared.length) fadeFeedback(feedbackEl, 'feedback', 6000);   // the line's ONE fade, which a later message cancels
             }
             // The inline line can be a screen above the deleted row, so the same toast Save gets.
             deps.showToast(said);
         } catch (err) {
             console.error('[Admin] Period delete failed:', err);
             if (feedbackEl) {
-                // Never blamed on the connection when it was a refusal (admin-2-10), and never "Couldn't save":
+                // Never blamed on the connection when it was a refusal, and never "Couldn't save":
                 // a delete's words are `deleteFailureLine`'s, as every Admin delete's are.
-                holdFeedback(feedbackEl);   // an earlier delete's fade must not take this error down (admin-2-7)
+                holdFeedback(feedbackEl);   // an earlier delete's fade must not take this error down
                 setStatus(feedbackEl, deleteFailureLine(err, 'Could not delete'));   // the ⚠ is decoration, not a word to announce (status-text.js)
                 feedbackEl.className = 'feedback error';
                 // An error has to be READ, so it stays inline rather than in a 4s toast — and is

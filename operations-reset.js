@@ -46,19 +46,19 @@
  *  - A body that is MARKUP — an HTML error page from in front of the function — is never shown as a reason.
  *  - A failure BEFORE ANYTHING WAS SENT — the admin's own sign-in could not be renewed (`RESET_NOT_SENT`) — is the one
  *    that knows nothing changed, so it says so beside Retry, never a bare Retry with no reason.
- *  - EVERY OTHER FAILURE IS AN ANSWER NOBODY HAS (owner, 16 Dec 2026): a connection that dropped ("Failed to fetch",
+ *  - EVERY OTHER FAILURE IS AN ANSWER NOBODY HAS (owner decision): a connection that dropped ("Failed to fetch",
  *    Safari's "Load failed"), a 502 or 504 from in front of the function, a 5xx with no sentence. The request may have
  *    landed, exactly as with the timeout, so it says what the timeout says — it may have gone through — and keeps Retry
  *    beside it, because resetting again is harmless (operations-doc-links.js argues the same rule for its runs). A bare
- *    "Try again" with no words implied nothing had happened, and an admin who did not try again was never told the
- *    member's password might already be the surname.
+ *    "Try again" with no words would imply nothing had happened, and an admin who did not try again would never be
+ *    told the member's password might already be the surname.
  *
  * ── A SENTENCE, OR MARKUP ─────────────────────────────────────────────────────────────────────────────────────────
  *
  * `endpointSentence` and `isMarkup` are the page's ONE reading of an error body: the endpoint's own `{ error }`
  * sentence is shown as written, and a body that is markup — an error page from in front of the function — never is.
  * Set up accounts (operations-account-setup.js) and Document links (operations-doc-links.js) read their bodies with
- * them too: three hand-written copies had drifted into two different tests for markup (an audit, 16 Dec 2026).
+ * them too: hand-written copies drift into different tests for markup.
  */
 import { isFetchTimeout, serverRefusal } from './fetch-timeout.js';
 import { RESET_NOT_SENT } from './account-calls.js';
@@ -159,7 +159,7 @@ export function resetFailure(name, err) {
         return { retry: true, note: { title: answered[1] === '503' ? 'The reset didn’t go through' : 'The reset ran into a problem', message: line } };
     }
     // Nobody knows: a dropped connection, a 502 or 504 from in front of the function, a 5xx with no sentence. Said as
-    // the timeout is, but beside Retry, because resetting again is harmless (the header; owner, 16 Dec 2026).
+    // the timeout is, but beside Retry, because resetting again is harmless (the header; owner decision).
     return { retry: true, note: unconfirmed(name,
         `The reset for ${name} may have reached the server, but no answer came back that this page can read — the connection may have dropped, or the server ran into a problem.`) };
 }

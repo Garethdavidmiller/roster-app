@@ -16,9 +16,9 @@
  * A day that needs a person's knowledge asks Admin's own question, "was it a swapped working day?", only
  * where Admin would (`swapQuestion`), because only the booker knows (al-swapped-days.js). Sheet leave over an
  * absence or a timed shift the Calendar draws is asked "was it leave?" (`absenceQuestion`, `shiftQuestion`;
- * owner, 29 Nov 2026), saying "absence", never its reason (CLAUDE.md → wording conventions). App-only leave
- * recorded over a swapped or changed day is asked "remove this leave?" (the `replaced` verdict; owner, 29 Nov
- * 2026), because that leave is the only record of the swap.
+ * owner decision), saying "absence", never its reason (CLAUDE.md → wording conventions). App-only leave
+ * recorded over a swapped or changed day is asked "remove this leave?" (the `replaced` verdict; owner
+ * decision), because that leave is the only record of the swap.
  *
  * The allowance is explained from each side's OWN parts, never from a rule restated here: the sheet's printed
  * figures, and the app's own note (`entitlementNote`, Admin's banner words) — a restated rule once blamed a
@@ -122,7 +122,7 @@ export function appWords(day, year, asked = false) {
     case 'free-in-app': return day.swapQuestion
         ? `In the app, but on a rest day on their pattern, so it costs nothing there${asked ? '. Was it a swapped working day?' : ''}`
         // Recorded over a rest day the pattern does not have says which shift the pattern has, or it reads as
-        // a contradiction beside Admin's row (owner, 30 Nov 2026).
+        // a contradiction beside Admin's row (owner decision).
         : day.pattern && day.pattern !== 'RD' && day.pattern !== 'OFF'
             ? `In the app, but recorded over a rest day, so it costs nothing there — their pattern has ${patternWords(day.pattern)} that day`
             : 'In the app, but recorded over a rest day, so it costs nothing there';
@@ -180,7 +180,7 @@ function correctionWords(p) {
     // A day its over-quota column dates that the grid already counts: taken off twice (al-leave-file.js → `countedTwice`).
     const again = s.countedTwice ?? 0;
     if (again) parts.push(`its over-quota column counts ${again} ${plural(again, 'day', 'days')} the grid already counts, so ${plural(again, 'that day is', 'those days are')} taken off twice`);
-    // In the Admin banner's words, as the figures line above it is: a bare "-1" read as a typo (review, 15 Nov 2026).
+    // In the Admin banner's words, as the figures line above it is: a bare "-1" reads as a typo.
     return `Corrected, the sheet says ${leftWords(s.corrected)}, not ${leftWords(s.remaining)}: ${parts.join('; ')}.`;
 }
 
@@ -317,7 +317,7 @@ export const CARD_WORDS = Object.freeze({
 /**
  * Whether a Save takes away a day of leave the sheet lacks, and if not, why not — one line per verdict
  * (al-leave-compare.js → "App-only leave"). Each says what the Save does and what, if anything, is left
- * to the admin: the clerks' sheet is the highest authority (owner, 29 Nov 2026). `replaced` is the
+ * to the admin: the clerks' sheet is the highest authority (owner decision). `replaced` is the
  * question the Save asks of that day, with its answers under it (`SAVE_WORDS.removeReplaced`, `keepReplaced`).
  */
 /** @type {Readonly<Record<string, string>>} */
@@ -484,7 +484,7 @@ export const SAVE_WORDS = Object.freeze({
     undoOffline: 'You’re offline, so nothing was taken back. Press Undo again with a connection.',
     undoUnread: 'The app’s records couldn’t be read, so nothing was taken back. Check your connection and press Undo again.',
     recheckFailed: 'The check after it stopped part way. Check again to see what the app now holds.',
-    // A title and a line (confirm review, Nov 2026): untitled, the dialog's accessible name was the whole sentence.
+    // A title and a line: untitled, the dialog's accessible name would be the whole sentence.
     clearTitle: 'Clear the check?',
     clearAsk: 'Your answers, and the people you have confirmed, go with it.',
 });
@@ -521,7 +521,7 @@ const overSwapWords = (remove, over) => (!over ? ''
 /**
  * What a person's confirmation does: days added — and how many of them over an absence — days already
  * booked that a swap now makes count, days of leave the sheet lacks taken away — and how many of
- * those were recorded over a swapped or changed day — and the allowance set from the sheet (owner, 30 Nov 2026).
+ * those were recorded over a swapped or changed day — and the allowance set from the sheet (owner decision).
  * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overShift?: number, overSwap?: number,
  *           allowance?: { next: number, app: number }|null }} a
  *   `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`; `allowance`: the sheet's figure and the app's
@@ -573,7 +573,7 @@ export const saveButtonWords = (t, settled = false) => {
 
 /**
  * What a person's allowance is, where it differs from the sheet's on the contract figure (al-leave-compare.js →
- * `allowanceSet`; owner, 30 Nov 2026): the sheet's figure and why, in the sheet's own parts, then what a Save
+ * `allowanceSet`; owner decision): the sheet's figure and why, in the sheet's own parts, then what a Save
  * does with it — sets it, would set it on a copy that can be saved, or cannot, and why.
  * @param {import('./al-leave-compare.js').AllowanceSet} a @param {{ checkOnly?: boolean }} [o]
  * @returns {string}
@@ -673,7 +673,7 @@ export function savedCounts({ plans, saved }) {
  * landed anyway (a part whose answer was lost, re-run after a colleague's change), in `landedFor`, where
  * "nothing was saved" would be untrue.
  * And the allowances: each one set, by name, with what the app had; each one refused, because it changed
- * after the check (owner, 30 Nov 2026).
+ * after the check (owner decision).
  * @param {{ days: number, people: number, refused: Map<string, string[]>, unsure?: boolean,
  *           landedFor?: Set<string>, removed?: number,
  *           allowances?: { set: Array<{ name: string, year: number, next: number, app: number }>, refused: string[] } }} a
@@ -706,7 +706,7 @@ export function receiptWords({ days, people, refused, unsure = false, landedFor 
  * reached, and the record's own lines (`logLines`). Pure, so every combination is tested in node.
  * READ BACK WHOLE, IT DID NOT STOP PART WAY: when the read after the Save shows every chosen person's days and
  * allowance landed (or refused), the stop is not reported.
- * A SAVE THAT SENT NOTHING SAYS SO ONCE (audit, 16 Dec 2026): a stop line that itself says nothing was saved
+ * A SAVE THAT SENT NOTHING SAYS SO ONCE: a stop line that itself says nothing was saved
  * stands alone, and one that failed before sending never says "part way" — it stopped at no part, so there
  * is nothing to check or finish.
  * @param {{ plans: import('./al-leave-plan.js').PersonPlan[], saved: Map<string, string[]>, setNames: string[],

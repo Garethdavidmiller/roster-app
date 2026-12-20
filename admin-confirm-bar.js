@@ -32,7 +32,7 @@
  * `recheck()` asks it and puts the new answer on the bar. When the booking now fits, the bar says so and
  * keeps the save held: nothing is saved that the admin did not press for, and nothing they pressed for is
  * thrown away. The same holds when the LEAVE ON RECORD changes under the question — a range booked or a day
- * deleted on another card while it is up (owner, 16 Dec 2026): the page asks `recheck('records')`.
+ * deleted on another card while it is up (owner decision): the page asks `recheck('records')`.
  *
  * ── THE BUTTON IS DISARMED WHILE THE BAR GOES ───────────────────────────────────────────────────
  *
@@ -43,7 +43,7 @@
  * ── ESCAPE IS CANCEL, WHILE THE BAR IS THE TOPMOST QUESTION ─────────────────────────────────────
  *
  * The page's unsaved banner tells a keyboard user that Escape declines every question, so this one must too
- * (4 Dec 2026: it ignored the key, and the question looked stuck). Only while the bar is up, and only
+ * (else the question looks stuck). Only while the bar is up, and only
  * when nothing above it owns that Escape (`escapeTakenElsewhere`): a dialog, the drawer or a picker sheet, which
  * each close on it themselves, or the unsaved banner, which sits above the bar and answers it "Keep editing".
  * One key answers one question.
@@ -67,7 +67,7 @@
 const RECHECK_FITS = Object.freeze({ msg: 'Now checked against the clerks’ leave sheet: within the allowance',
     sub: 'Select Save anyway to go ahead, or Cancel.' });
 /** …and when what changed was the leave ON RECORD (a range booked, or a day deleted, while the question was up), not
- *  the clerks' figures: the bar must not claim a check of the sheet that did not happen (shell audit, 16 Dec 2026). */
+ *  the clerks' figures: the bar must not claim a check of the sheet that did not happen. */
 const RECHECK_FITS_RECORDS = Object.freeze({ msg: 'Checked again on the leave now on record: within the allowance',
     sub: RECHECK_FITS.sub });
 
@@ -88,7 +88,7 @@ const RECHECK_FITS_RECORDS = Object.freeze({ msg: 'Checked again on the leave no
  * }} deps
  *   `fallbackOpener` — the control Cancel returns to when nothing was focused (Safari focuses no button
  *   on a tap): the ASKING card's own control, keyed on `owner` — never guessed from whether a resume was
- *   handed, which a Recorded-dates or Saved Changes delete hands too (shell audit B2, 16 Dec 2026). `beforeShow` — an earlier
+ *   handed, which a Recorded-dates or Saved Changes delete hands too. `beforeShow` — an earlier
  *   success line's fade must not take the question down. `resumeDefault` — the Annual Leave card's
  *   "Save anyway" (admin-al.js), run when the asker handed no resume of its own. `keyTarget` — where
  *   Escape is heard (the document); `escapeTakenElsewhere` — true while something above the bar owns

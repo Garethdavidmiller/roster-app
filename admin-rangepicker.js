@@ -274,14 +274,13 @@ export function buildRangePicker(prefix, opts = {}) {
     /** @param {number} delta */
     function buildAdjPanel(delta) {
         const savedMo = mo, savedYr = yr;
-        // The month is moved here only to RENDER an off-screen neighbour, and moved straight back. Nothing
-        // outside may hear about it: on a swipe that starts in January or December the neighbour is in
-        // another year, and a listener told so is never corrected if the reader snaps back. The suppression
-        // is here rather than at the call site because it belongs to this function's trick — and it is what
-        // keeps the obvious simplification, notifying from `moveMonth`, harmless. TODAY NOTHING HERE NOTIFIES, so
-        // deleting the suppression alone changes nothing a test can see (Admin audit, 16 Dec 2026, which found the
-        // old "mutation-checked" claim untrue); what IS held is the behaviour — a swipe from January that snaps
-        // back announces no year (test/admin-rangepicker.test.mjs) — which fails once both are changed.
+        // The month is moved here only to RENDER an off-screen neighbour, and moved straight back. Nothing outside may
+        // hear about it: on a swipe that starts in January or December the neighbour is in another year, and a listener
+        // told so is never corrected if the reader snaps back. The suppression is here rather than at the call site
+        // because it belongs to this function's trick — and it is what keeps the obvious simplification, notifying from
+        // `moveMonth`, harmless. TODAY NOTHING HERE NOTIFIES, so deleting the suppression alone changes nothing a test
+        // can see; what IS held is the behaviour — a swipe from January that snaps back announces no year
+        // (test/admin-rangepicker.test.mjs) — which fails once both are changed.
         notifySuppressed = true;
         moveMonth(delta);
         const panel = document.createElement('div');
@@ -487,7 +486,7 @@ export function buildRangePicker(prefix, opts = {}) {
         /**
          * Clear the range. `keepView` leaves the month on screen where it is — what a save wants: the reader
          * is still looking at the year they just booked in, and moving the picker back to today would switch
-         * the banner's year under "✓ Recorded" (owner's decided default, 10 Nov 2026).
+         * the banner's year under "✓ Recorded" (owner decision).
          * @param {{ keepView?: boolean }} [o]
          */
         reset({ keepView = false } = {}) {

@@ -90,7 +90,7 @@ export function rosteredWords(baseShift) {
 
 /**
  * Show the "originally rostered" warning only when the RDW tick is ON for a day whose
- * base roster is NOT a rest day (owner decision, Jul 2026: allow it — the admin may know
+ * base roster is NOT a rest day (owner decision: allow it — the admin may know
  * the roster is wrong — but say plainly that a real rostered shift is being repaid as RDW).
  * Rest-day rows never warn (the tick is the normal state there, pre-ticked).
  * @param {HTMLElement} row
@@ -176,7 +176,7 @@ export function _activateRow(row, checkbox, pills, startEl, endEl, type) {
 }
 
 /**
- * The rest-day warning (owner, 30 Nov 2026) follows the row's state on EVERY path that changes it — the pill,
+ * The rest-day warning (owner decision) follows the row's state on EVERY path that changes it — the pill,
  * bulk apply, the checkbox and the bulk tick buttons. Left to the pill handler alone, bulk-applied leave on a
  * rest day was refused at Save with the question still hidden. Shown for staged leave on a day
  * `restDayLeaveDates` warns about; hidden AND cleared otherwise, because a stale acceptance would charge the
@@ -198,8 +198,8 @@ export function _syncAlSwap(row) {
 /**
  * The rest-day Shift hint ("On your roster this is a rest day — if you worked it, choose RDW"; on a Christmas
  * day due at work, "The station is closed…") follows the row on EVERY path, as the rest-day warning above does
- * (owner, 16 Dec 2026). Left to the pill handler alone it stayed on a row unticked or bulk-deselected to
- * nothing, and never showed for Shift that arrived by bulk apply or a restored draft. Shown for a STAGED Shift
+ * (owner decision). Left to the pill handler alone it would stay on a row unticked or bulk-deselected to
+ * nothing, and never show for Shift that arrived by bulk apply or a restored draft. Shown for a STAGED Shift
  * on a base rest day; a prefilled (saved, untouched) row is not being changed, so it is not hinted.
  * @param {HTMLElement} row
  */
@@ -226,7 +226,7 @@ export function _syncOverwriteBadge(row) {
         : '⚠ Removing');
 }
 
-// ── A SAVED RECORD THE DAY NO LONGER TAKES CAN STILL BE REMOVED (owner, 20 Nov 2026: "Fix") ─────────
+// ── A SAVED RECORD THE DAY NO LONGER TAKES CAN STILL BE REMOVED (owner decision) ──────────────────────
 //
 // A saved day is removed by selecting its type again (or ✕ in Saved Changes). A record saved before a day
 // refused its type — a Spare on Boxing Day, a legacy Sunday leave — sits under a pill `restrictDayPills`
@@ -269,9 +269,9 @@ function _offAgainUnlessHeld(pills) {
  * shows as Other → Spare (there is no top-level Spare pill), and an Other day is read through its grammar: a
  * naive `value.split('-')` would shred 'TRG RDW 08:00-16:00'.
  *
- * UNTICKED (owner, 10 Nov 2026): a tick means the manager chose the day for "Apply to ticked days" on this
- * visit, and a saved change is not that — opened ticked, Apply re-typed it unasked, and unticking it also
- * staged its deletion.
+ * UNTICKED (owner decision): a tick means the manager chose the day for "Apply to ticked days" on this
+ * visit, and a saved change is not that — opened ticked, Apply would re-type it unasked, and unticking it
+ * would stage its deletion.
  * @param {HTMLElement} row
  * @param {{ id?: string, type: string, value?: string }} existing  the record that wins the day
  */
@@ -413,8 +413,8 @@ export function applyRowDraft(row, d) {
     // A pill on only to REMOVE a saved record the day no longer takes (`_onToRemove`) offers that, and
     // nothing a draft could put back — the day's rule is what the pill was off for.
     if (d.remove ? !row.dataset.existingId : (!pill || pill.disabled || pill.dataset.removeOnly === '1')) return false;
-    // …nor an Other flavour the row has turned off (a Spare on Christmas Day, owner 19 Nov 2026): put back
-    // pressed, it read as available and Save then refused it.
+    // …nor an Other flavour the row has turned off (a Spare on Christmas Day, owner decision): put back
+    // pressed, it would read as available and Save then refuse it.
     if (d.type === 'other' && d.flavour) {
         const chip = /** @type {HTMLButtonElement|null} */ ([...row.querySelectorAll('.other-flavour-btn')]
             .find(b => /** @type {HTMLElement} */ (b).dataset.flavour === d.flavour) ?? null);
@@ -438,7 +438,7 @@ export function applyRowDraft(row, d) {
         _syncOtherSpareMode(row);   // Spare hides the tick and the times; it re-syncs the RDW warning too
     }
     // Only where the warning shows on this row now: `_activateRow` has just shown or hidden it. Only an
-    // ACCEPTANCE comes back — a draft kept before 30 Nov 2026 may hold the old "no", which has no button now.
+    // ACCEPTANCE comes back — an older kept draft may hold a "no", which has no button now.
     const asked = !/** @type {HTMLElement|null} */ (row.querySelector('.col-al-swap'))?.hidden;
     if (asked && d.swap === 'yes') {
         row.dataset.alSwap = 'yes';

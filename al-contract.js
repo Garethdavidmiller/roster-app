@@ -12,7 +12,7 @@
  * A RULE, so not in the data module roster-data.js — which does NOT re-export these names: this module
  * imports it, so a re-export would be an import cycle (import-graph.test.mjs).
  *
- * ── THE GRADE THAT DECIDES A YEAR (owner, 16 Nov 2026: "role at the time") ──────────────────────
+ * ── THE GRADE THAT DECIDES A YEAR (owner decision: "role at the time") ──────────────────────────
  *
  * `role` is the grade NOW; read for every year, a member promoted on 22 November into a grade with no leave
  * on record (Management) would read `null` for a year they spent eleven months in a graded post, and one
@@ -21,7 +21,7 @@
  * leave figure here, by the most recent grade held DURING the year that does. A member with no `roleHistory`
  * reads `role`.
  *
- * ── A DISPATCHER'S DAYS IN LIEU ARE THE CLERKS' COUNT, NOT THE APP'S (owner, 29 Nov 2026) ───────
+ * ── A DISPATCHER'S DAYS IN LIEU ARE THE CLERKS' COUNT, NOT THE APP'S (owner decision) ────────────
  *
  * Counted by the app (one per bank holiday the pattern had a Dispatcher at work), they disagreed with the
  * roster clerks' annual-leave sheet on most Dispatcher rows, and the owner chose the sheet: "The additional
@@ -30,7 +30,7 @@
  * member's row (roster-member-data.js) — 0 where the row has none. Nothing here reads a roster or an
  * override: leave on a bank holiday neither earns nor takes back a Dispatcher's day.
  *
- * A worked BOXING DAY is a separate owner rule (5 and 15 Nov 2026) and applies to every grade alike, a
+ * A worked BOXING DAY is a separate owner rule (owner decision) and applies to every grade alike, a
  * Dispatcher included (christmas-leave.js). When Boxing Day is itself a bank holiday (next in 2028), a
  * `lieuDays` figure must leave that day out, or the Dispatcher is credited it twice.
  *
@@ -45,7 +45,7 @@
  *   anything else → null: no entitlement on record, never a guessed figure.
  * A joining year's `proRatedAL` replaces the grade's figure — for a Dispatcher, the 22 only.
  *
- * ── A FIGURE FROM THE CLERKS' SHEET REPLACES ALL OF THAT (owner, 30 Nov 2026) ───────────────────
+ * ── A FIGURE FROM THE CLERKS' SHEET REPLACES ALL OF THAT (owner decision) ────────────────────────
  *
  * The leave sheet's Save (Operations → Annual Leave sheet) stores a year's allowance where the sheet's
  * differs from the app's — a Dispatcher's days in lieu, a joiner's first year, any other — in Firestore
@@ -66,7 +66,7 @@ import { storedAllowance } from './al-allowance-figures.js';
 const GRADES_WITH_LEAVE = Object.freeze(['CEA', 'CES', 'Dispatcher']);
 
 /**
- * The grade that decides `member`'s leave allowance for `year` (owner, 16 Nov 2026 — header): the
+ * The grade that decides `member`'s leave allowance for `year` (owner decision — header): the
  * grade on 31 December, or, when that grade has no leave figure, the most recent grade held during
  * the year that does. Without a `roleHistory` it is `role`, for every year, as it always was.
  * @param {TeamMember|null|undefined} member  teamMembers entry
@@ -92,7 +92,7 @@ export function allowanceRole(member, year) {
 export function dispatcherBaseAL(member, year) { return member?.proRatedAL?.[year] ?? 22; }
 
 /** A Dispatcher's days in lieu for bank holidays worked in `year`, as the roster clerks credit them: the
- *  member row's `lieuDays[year]`, else 0 (owner, 29 Nov 2026 — header). Never counted from the roster.
+ *  member row's `lieuDays[year]`, else 0 (owner decision — header). Never counted from the roster.
  *  @param {TeamMember|null|undefined} member @param {number} year @returns {number} */
 export function dispatcherLieuDays(member, year) { return member?.lieuDays?.[year] ?? 0; }
 
@@ -157,7 +157,7 @@ function codeALEntitlement(member, year) {
     // branch comes FIRST and `proRatedAL` scales only the base. The lieu days are the clerks' figure,
     // `lieuDays`, not a count (header).
     if (role === 'Dispatcher') return dispatcherBaseAL(member, year) + dispatcherLieuDays(member, year);
-    // NO GRADE WITH LEAVE, NO FIGURE — `proRatedAL` included (admin audit, 16 Dec 2026; CLAUDE.md: anything
+    // NO GRADE WITH LEAVE, NO FIGURE — `proRatedAL` included (CLAUDE.md: anything
     // else → null). A joining year's figure scales a grade's allowance; it cannot give one to a grade that has
     // none, so the role is asked FIRST (the refusal itself is argued at the foot of this function).
     if (role !== 'CES' && role !== 'CEA') return null;
@@ -165,7 +165,7 @@ function codeALEntitlement(member, year) {
     // and there is no earned component to protect.
     if (member.proRatedAL && member.proRatedAL[year] !== undefined) return member.proRatedAL[year];
     if (role === 'CES') return 34;
-    // A CEA's entitlement follows the CONTRACT THEY HOLD, NOT THE LINE THEY ARE ON (owner, 6 Sep 2026): a
+    // A CEA's entitlement follows the CONTRACT THEY HOLD, NOT THE LINE THEY ARE ON (owner decision): a
     // bilingual contract is 34 days, every other CEA 32, whatever pattern they work.
     //
     // **`rosterType === 'bilingual'` IS THE WRONG TEST AND IT LOOKS RIGHT** — a plain CEA is routinely put on

@@ -50,8 +50,8 @@ reportWork('the roster upload', rosterUploadWork);
 
 // WOULD LEAVING THIS PAGE LOSE WORK? `workAtRisk` (unsaved-work.js): whatever a card REPORTS — the leave sheet's answers,
 // roster work at risk, a work email typed, saving, refused or unconfirmed. Every way off the page asks it — sign-out, the
-// logo, the drawer, the unload question, an update's reload. It was a hand-kept list the email editor was never on, so a
-// refused address went with the drawer's Calendar link unasked (an outside audit of v29.65, 17 Dec 2026).
+// logo, the drawer, the unload question, an update's reload. Never a hand-kept list: a card left off it loses its work
+// to the drawer's Calendar link unasked.
 
 /**
  * The coordinator body, called by operations-boot.js (CSP `script-src 'self'` blocks an inline module
@@ -135,7 +135,7 @@ export function init() {
 
     // Brand-styled date pickers over the four upload date fields, AFTER the card inits above, which set each
     // field's default value (today / next Saturday) that the trigger label reads. Every Operations date
-    // shares its line with a file button, so all four take the short month (owner, 24 Nov 2026 —
+    // shares its line with a file button, so all four take the short month (owner decision —
     // date-picker.js → `shortLabel`).
     initDatePickers(['huddleDate', 'circularDate', 'newsletterDate', 'rosterWeekEnding'], { shortMonth: true });
 

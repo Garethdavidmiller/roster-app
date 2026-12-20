@@ -36,10 +36,10 @@ import { reportWork } from './unsaved-work.js';
  * work email (Set/Edit/Remove) and the password posture with a break-glass Reset. AUTH_AND_SESSIONS.md → "Password
  * migration status". A failed load offers Try again, which runs this again.
  *
- * Returns `refresh`, which reads the password statuses again and redraws the rows (5 Dec 2026): Set up
- * accounts can take an account back to the surname default, and the rows read once at load went on saying
- * "Own" until a reload. It always reaches the card that is drawn now, a Try again's included, and leaves an
- * open email form alone (the admin may be typing in it).
+ * Returns `refresh`, which reads the password statuses again and redraws the rows: Set up accounts can take an account
+ * back to the surname default, and rows read once at load would go on saying "Own" until a reload. It always reaches
+ * the card that is drawn now, a Try again's included, and leaves an open email form alone (the admin may be typing in
+ * it).
  * @returns {Promise<{ refresh: () => Promise<void> }>}
  */
 export async function initAccountStatus() {
@@ -80,7 +80,7 @@ export async function initAccountStatus() {
     /** @type {HTMLElement|null} */ let parkedEl = null;   // whose email form the filter is hiding (`parked`)
 
     /**
-     * Where an email form is, as its `data-state` says (outside reviews of v29.64 and v29.65, 17 Dec 2026): 'editing' —
+     * Where an email form is, as its `data-state` says: 'editing' —
      * open, and the admin's to close, or any other form's opening closes it; 'saving' — its save is out, so it stays open
      * and its row's Cancel is held; 'failed' — its save was REFUSED, so it stays, address and failure, until the admin
      * cancels it or tries again; 'unconfirmed' — its OUTCOME IS UNKNOWN (signed out mid-save, `isUnknownOutcome`): it may
@@ -93,11 +93,10 @@ export async function initAccountStatus() {
     const sayEmailOf = (btn, nm) => sayEmail(btn, nm, emailMap.has(nm));
 
     // Close every open email form and restore each Set/Edit button to its resting label — except a form whose save is
-    // still out (an outside review, 14 Dec 2026), or whose save FAILED (an outside review of v29.64, 17 Dec 2026): each
-    // stays where it is, the one so its answer has somewhere to be said, the other because its address was never saved
-    // and is the admin's work — opening another colleague's form had thrown a failed one away, parked or shown, with
-    // nothing left to say it. Only the admin's Cancel or Escape, or a save that lands, closes one (`formState`).
-    // Opening another member's form beside it is fine; the two never touch.
+    // still out, or whose save FAILED: each stays where it is, the one so its answer has somewhere to be said, the
+    // other because its address was never saved and is the admin's work, which opening another colleague's form must
+    // not throw away, parked or shown. Only the admin's Cancel or Escape, or a save that lands, closes one
+    // (`formState`). Opening another member's form beside it is fine; the two never touch.
     function closeAllEmailForms() {
         for (const [name, f] of parked) if (formState(f) === 'editing') parked.delete(name);
         sayParked();
@@ -157,10 +156,9 @@ export async function initAccountStatus() {
     }
 
     /**
-     * The open email forms of members the filter has stopped listing, by member (an outside review, 14 Dec 2026). A grade
-     * filter that left a colleague out threw their form away with their row — a half-typed address, or a save still on
-     * a slow connection whose failure then went to a form nobody could see, so on All grades again the address was gone
-     * and nothing said it had not saved. Parked, the form goes on working (its save still answers into it), comes back
+     * The open email forms of members the filter has stopped listing, by member. A grade filter that leaves a colleague
+     * out must not throw their form away with their row — a half-typed address, or a save still out whose failure would
+     * go to a form nobody can see. Parked, the form goes on working (its save still answers into it), comes back
      * with the row, and the note under the counts says whose is waiting.
      * @type {Map<string, HTMLElement>}
      */
@@ -169,9 +167,8 @@ export async function initAccountStatus() {
     // ── WHAT LEAVING WOULD LOSE (unsaved-work.js) ──
     // The forms are this card's work, so the card reports them, and every way off the page asks (unsaved-work.js →
     // `workAtRisk`): an address refused or unconfirmed, one still saving, or one typed that differs from what is stored.
-    // The page's list was kept by hand and the card was never on it, so a refused address was kept against another
-    // editor opening and then lost to the drawer's Calendar link without a word (an outside audit of v29.65, 17 Dec 2026).
-    // A form opened and left as it was holds nothing. Shown and parked forms alike; the worst is reported.
+    // Without it a refused address would be lost to the drawer's Calendar link without a word. A form opened and
+    // left as it was holds nothing. Shown and parked forms alike; the worst is reported.
     /** @type {import('./unsaved-work.js').WorkState[]} */
     const WORST_FIRST = ['unconfirmed', 'failed', 'saving', 'editing'];
     reportWork('a work email', () => {
@@ -187,11 +184,11 @@ export async function initAccountStatus() {
     function sayParked() {
         if (!parkedEl) return;
         const names = [...parked.keys()];
-        // A form whose save failed says so in as many words (an outside review of v29.64, 17 Dec 2026): "any answer is
-        // waiting in it" left the admin to guess that the answer was a failure.
+        // A form whose save failed says so in as many words: "any answer is waiting in it" would leave the admin to
+        // guess that the answer was a failure.
         const stateOf = (/** @type {string} */ n) => formState(/** @type {HTMLElement} */ (parked.get(n)));
         const failed = names.filter(n => stateOf(n) === 'failed');
-        // …and one whose outcome is unknown says THAT, never "wasn't saved": it may have been (an outside review of v29.65).
+        // …and one whose outcome is unknown says THAT, never "wasn't saved": it may have been.
         const unknown = names.filter(n => stateOf(n) === 'unconfirmed');
         const open = names.filter(n => !failed.includes(n) && !unknown.includes(n));
         // …and an answer to a Reset or a Remove that landed with the member's row off the page (the ledger's `unseen`).
@@ -229,10 +226,10 @@ export async function initAccountStatus() {
     }
 
     /**
-     * Redraw ONE member's row, and the counts, once a write about them has landed — never the whole list (an outside
-     * review, 14 Dec 2026). The admin may have opened another colleague's form while this save was out on a slow
-     * connection, and redrawing every row took that half-typed address away. A form still open on THIS member's row (one
-     * opened again after its save started, or the Edit form under a removal) is carried into the new row, typing and all.
+     * Redraw ONE member's row, and the counts, once a write about them has landed — never the whole list: the admin may
+     * have opened another colleague's form while this save was out, and redrawing every row would take that half-typed
+     * address away. A form still open on THIS member's row (one opened again after its save started, or the Edit form
+     * under a removal) is carried into the new row, typing and all.
      * @param {string} name
      * @returns {HTMLElement|null}  the new row, or null where the filter does not list them
      */
@@ -291,7 +288,7 @@ export async function initAccountStatus() {
         form.setAttribute('role', 'group');
         form.setAttribute('aria-label', `Work email for ${m.name}`);
 
-        // AN OTHER STAFF LOGIN'S ADDRESS MAY BE ON ANY DOMAIN (owner, 12 Dec 2026), as the staffContact rule
+        // AN OTHER STAFF LOGIN'S ADDRESS MAY BE ON ANY DOMAIN (owner decision), as the staffContact rule
         // allows for their record alone: the whole address is typed, and nothing completes it to Chiltern's.
         const anyDomain = emailMayBeAnyDomain(m.name);
         const full = (/** @type {string} */ v) => (anyDomain ? v.trim() : workEmailFrom(v));
@@ -320,7 +317,7 @@ export async function initAccountStatus() {
         const errorEl = document.createElement('span');
         errorEl.className = 'email-set-error';
         // `role="alert"` alone, as the removal's and the Clear's lines are: it is assertive by definition, and an
-        // `aria-live="polite"` beside it contradicted it (an audit, 16 Dec 2026).
+        // `aria-live="polite"` beside it would contradict it.
         errorEl.setAttribute('role', 'alert');
 
         form.append(input, saveBtn, errorEl);
@@ -339,7 +336,7 @@ export async function initAccountStatus() {
                     : 'Please enter a valid email address';
                 input.focus(); return;
             }
-            // The box is held while the save is out (an outside review, 12 Dec 2026): the row is redrawn when it lands,
+            // The box is held while the save is out: the row is redrawn when it lands,
             // so a correction typed meanwhile would vanish under the address that was saved.
             saveBtn.disabled = true; saveBtn.textContent = 'Saving…'; errorEl.textContent = ''; input.readOnly = true;
             // While it is out the form stays open whatever else is opened (`closeAllEmailForms`), and its row's Cancel
@@ -476,7 +473,7 @@ export async function initAccountStatus() {
             // page, as it does from a disabled button) follows the row rather than vanishing.
             const follow = document.activeElement === btn || document.activeElement === document.body;
             // This member's row alone, as for an email (`redrawMember`): another row may hold a form being typed in.
-            redrawMember(name);   // and a row on its default looks just as it did, so it says so (whole-app review)
+            redrawMember(name);   // and a row on its default looks just as it did, so it says so
             if (follow) resetBtnOf(name)?.focus();
         } catch (e) {
             console.warn('[Operations] status refresh after reset failed (reset itself succeeded):', e);
@@ -641,7 +638,7 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
         } catch {
             content.removeAttribute('aria-busy');
             if (chip) chip.textContent = '';   // a stale count above an error panel
-            // The strip says it couldn't check: an absent item would read as nothing outstanding (owner, 10 Nov 2026).
+            // The strip says it couldn't check: an absent item would read as nothing outstanding (owner decision).
             attention.unchecked('resets');
             cardLoadError(content, 'Couldn’t load the password reset requests — check your connection.', () => initResetRequests());
         } finally {
