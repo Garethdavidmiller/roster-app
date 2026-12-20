@@ -11,6 +11,10 @@
  *   readyUpdate    — the same moment on a load a RELEASE caused, timed as the wait a person had
  *   rosterSnapshot — the Calendar painting a member's own stored roster before the sign-in check
  *   loginTotal     — from pressing "Sign in" until the page was usable (page id 'login')
+ *   leftBeforeReady — a watched open LEFT before it was usable, bucketed by how long it had waited
+ *                    (`_armLeftBeforeReady`): the opens `ready` cannot see, because nobody stayed for them
+ *   docOpen / docFailed / docLeft — a Daily Huddle, Retail Circular or Newsletter tap (page id = the
+ *                    document): on screen, "Couldn't load", or closed or left before either (`startDocTiming`)
  *
  * ── A SAMPLE IS TIME SOMEBODY SPENT WAITING, AND NOTHING ELSE ─
  *   · TIME NOBODY WAS WATCHING. The Calendar's release reload runs while hidden by design (sw-register.js,
@@ -110,6 +114,19 @@ const _pageReady = new Promise((resolve) => { _resolveReady = resolve; });
 let _firstHiddenAt = Infinity;
 /** The first moment it was hidden AFTER somebody had seen it (a page that loaded hidden, then shown). */
 let _hiddenAgainAt = Infinity;
+/** The LATEST moment it was hidden: -Infinity while never. A document open is timed only if this is still before
+ *  the tap when it ends — hidden at any moment in between, and the reading is a frozen tab, not a wait. */
+let _lastHiddenAt = -Infinity;
+/** Called once each, with the moment, the next time the page is hidden or unloads (`_onNextHide`). @type {Array<(t: number) => void>} */
+let _hideWaiters = [];
+/** @param {number} t */
+function _hidden(t) {
+    _lastHiddenAt = t;
+    const waiters = _hideWaiters; _hideWaiters = [];
+    for (const fn of waiters) { try { fn(t); } catch { /* telemetry never breaks the page */ } }
+}
+/** Run `fn` the next time the page is hidden or unloads. @param {(t: number) => void} fn */
+function _onNextHide(fn) { _hideWaiters.push(fn); }
 /** The first moment it was visible: 0 when it loaded visible; null until then. */
 let _firstVisibleAt = /** @type {number|null} */ (null);
 /** @type {(t: number) => void} */
@@ -127,14 +144,14 @@ const _visible = new Promise((resolve) => { _resolveVisible = resolve; });
         // A prerendered page reports itself hidden until it is shown; the flag is checked as well
         // because the two are separate properties and an engine may set one without the other.
         const hiddenNow = doc.visibilityState === 'hidden' || doc.prerendering === true;
-        if (hiddenNow) _firstHiddenAt = 0;
+        if (hiddenNow) { _firstHiddenAt = 0; _lastHiddenAt = 0; }
         else {
             // A hide BEFORE this module ran — between the navigation and the first script — is read
             // back from the browser's own visibility timeline where it keeps one (Chrome 115+).
             let earlier;
             try { earlier = performance.getEntriesByType?.('visibility-state')?.find((e) => e.name === 'hidden')?.startTime; }
             catch { /* no timeline — the listener below covers everything from here on */ }
-            if (typeof earlier === 'number') _firstHiddenAt = earlier;
+            if (typeof earlier === 'number') { _firstHiddenAt = earlier; _lastHiddenAt = earlier; }
             seen(0);
         }
         doc.addEventListener('visibilitychange', () => {
@@ -143,10 +160,19 @@ const _visible = new Promise((resolve) => { _resolveVisible = resolve; });
             if (doc.visibilityState === 'hidden') {
                 if (_firstHiddenAt === Infinity) _firstHiddenAt = now;
                 if (_firstVisibleAt !== null && _hiddenAgainAt === Infinity) _hiddenAgainAt = now;
+                _hidden(now);
             } else {
                 seen(now);
             }
         });
+        // An unload that is not preceded by a hide (a same-tab navigation on some engines) is a leaving too.
+        try {
+            if (typeof addEventListener === 'function') addEventListener('pagehide', () => {
+                let now = 0;
+                try { now = performance.now(); } catch { /* no clock */ }
+                _hidden(now);
+            });
+        } catch { /* no window: a test or a worker */ }
     } catch { /* best-effort — a page we cannot observe is treated as watched */ }
 })();
 
@@ -406,6 +432,9 @@ export function recordPageLatency(page, identity = null) {
             else _milestone[id]?.then(write).catch(() => { /* never rejects */ });
         }
 
+        // An open nobody stayed for: left before it was usable.
+        _armLeftBeforeReady(page, mode, device);
+
         // The app's code having loaded (DOMContentLoaded). It cannot include typing, so only the
         // watched rule applies.
         _whenDomReadyKnown((nav) => {
@@ -415,6 +444,103 @@ export function recordPageLatency(page, identity = null) {
             if (bucket) recordPerfSample({ page, metric: 'domReady', bucket, mode, device });
         });
     } catch { /* best-effort — latency telemetry must never affect the app */ }
+}
+
+/**
+ * AN OPEN NOBODY STAYED FOR (App Speed, 20 Dec 2026). `ready` is recorded only for an open watched until usable,
+ * so a page slow enough that people gave up on it was invisible: the slower it got, the fewer of its opens were
+ * counted, and its figure looked no worse. This records the other side — an open watched from its start and
+ * LEFT (hidden, or unloaded) before it was usable, bucketed by how long it had waited, so the card can say what
+ * share of opens never got there.
+ *
+ * NOT COUNTED, by the same rules as `ready`: a load that started hidden (nobody was waiting); an open that had
+ * already asked somebody to type (`markAwaitingInput` — the sign-in form, a Calendar lock card: they left a form,
+ * not a slow page); and a page that never marks `ready` at all, which records nothing here because only the pages
+ * that call `markPageReady` call `recordPageLatency` too (perf-reporter.test.mjs pins it). The write is sent at
+ * once (`flush`): this is the moment a page is most likely to go. A FLOOR, not a count — an unload can still take
+ * the write with it, as it can any sample (analytics-client.js → the perf batcher).
+ * @param {string} page @param {string} mode @param {string} device
+ */
+function _armLeftBeforeReady(page, mode, device) {
+    if (_readyRequested || _firstHiddenAt === 0) return;
+    let done = false;
+    const left = (/** @type {number} */ t) => {
+        if (done) return;
+        done = true;
+        if (_readyRequested || !_beforeTyping(t)) return;
+        const bucket = bucketDuration(t);
+        if (bucket) recordPerfSample({ page, metric: 'leftBeforeReady', bucket, mode, device, flush: true });
+    };
+    // Hidden before this ran (the reading waits on the session): left at its first hide if it is STILL hidden. One
+    // that is visible again was come back to, and the open goes on — not counted, rather than counted as a leaving
+    // that a glance at another app made (a hide 50ms in, read back from the browser's timeline).
+    if (_firstHiddenAt !== Infinity) {
+        let hiddenNow = false;
+        try { hiddenNow = globalThis.document?.visibilityState === 'hidden'; } catch { /* no document */ }
+        if (hiddenNow) left(_firstHiddenAt);
+        return;
+    }
+    _onNextHide(left);
+}
+
+/** @typedef {{ shown: () => void, failed: () => void, closed: () => void, cancel: () => void }} DocTiming */
+/** A timing that records nothing — what a viewer holds between opens. @type {DocTiming} */
+export const NO_DOC_TIMING = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
+
+/**
+ * TIME A DOCUMENT OPEN (App Speed, 20 Dec 2026) — a Daily Huddle, Retail Circular or Newsletter tap, from the tap
+ * (or, for a notification that opened the app, from the start of the load: `fromLoad`) until the reader has
+ * something: the Huddle drawn, or the "Open" button ready. Recorded under the document's id in the page slot.
+ * The viewer settles it ONCE with the outcome:
+ *   · shown()  → `docOpen`, the wait, bucketed — only if the page was watched throughout and nobody was asked to
+ *                type in between (a sign-in is not the document being slow);
+ *   · failed() → `docFailed`: "Couldn't load", timed to the message, by the same rules;
+ *   · closed() → `docLeft`: closed before either, timed to the close; leaving the page does the same, sent at once;
+ *   · cancel() → nothing: superseded by another tap, locked, or there was no document to show.
+ * The admin's own opens are not timed, as everywhere else. Never throws.
+ * @param {string} kind 'huddle' | 'circular' | 'newsletter'
+ * @param {string|null} identity the signed-in member, for the admin exclusion
+ * @param {{ fromLoad?: boolean }} [opts]
+ * @returns {DocTiming}
+ */
+export function startDocTiming(kind, identity, { fromLoad = false } = {}) {
+    try {
+        if (identity && CONFIG.ADMIN_NAMES.includes(identity)) return NO_DOC_TIMING;
+        const t0 = fromLoad ? 0 : performance.now();
+        if (_lastHiddenAt >= t0 || globalThis.document?.visibilityState === 'hidden') return NO_DOC_TIMING;
+        const typedBefore = _awaitingInputAt !== null && _awaitingInputAt <= t0;
+        const { mode, device } = envContext();
+        let settled = false;
+        /** @param {string} metric @param {number} t */
+        const write = (metric, t) => {
+            const bucket = bucketDuration(Math.max(1, t - t0));
+            if (bucket) recordPerfSample({ page: kind, metric, bucket, mode, device, flush: metric !== 'docOpen' });
+        };
+        /** Typed in between: the wait includes a person, not the document. @param {number} t */
+        const typedSince = (t) => !typedBefore && _awaitingInputAt !== null && _awaitingInputAt <= t;
+        /** @param {'docOpen'|'docFailed'|'docLeft'|null} metric */
+        const settle = (metric) => {
+            if (settled) return;
+            settled = true;
+            if (!metric) return;
+            let t;
+            try { t = performance.now(); } catch { return; }
+            // No hide check here: a hide settles the open itself, as `docLeft` (below), before anything else can.
+            if (typedSince(t)) return;
+            write(metric, t);
+        };
+        _onNextHide((t) => {
+            if (settled) return;
+            settled = true;
+            if (!typedSince(t)) write('docLeft', t);
+        });
+        return {
+            shown: () => settle('docOpen'),
+            failed: () => settle('docFailed'),
+            closed: () => settle('docLeft'),
+            cancel: () => settle(null),
+        };
+    } catch { return NO_DOC_TIMING; }
 }
 
 /**

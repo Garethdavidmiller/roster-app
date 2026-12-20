@@ -3,7 +3,7 @@
 // Run with: node scripts/run-tests.mjs test/perf-stats.test.mjs   (part of test:hygiene)
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness, createPerfBatcher, deviceClass } from '../perf-stats.js';
+import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness, createPerfBatcher, deviceClass, summariseLeftBeforeReady, summariseDocOpens } from '../perf-stats.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 
@@ -886,5 +886,59 @@ describe('a version label never doubles its "v"', () => {
         const rows = summarisePerfBy(Object.fromEntries([at('v24.98', 30), at('24.97', 30)]),
             { page: 'calendar', metric: 'ready', dimension: 'version', minSamples: 20 }).rows;
         assert.deepEqual(rows.map(r => r.label), ['v24.98', 'v24.97'], 'it printed "vv24.98"');
+    });
+});
+
+// ── OPENS LEFT BEFORE USABLE, AND DOCUMENT OPENS (App Speed, 20 Dec 2026) ───────────────────────────
+describe('summariseLeftBeforeReady', () => {
+    const key = (/** @type {string} */ v, /** @type {string} */ page, /** @type {string} */ metric, /** @type {string} */ bucket) =>
+        perfSampleKey({ version: v, page, metric, bucket, mode: 'standalone', device: 'ios' });
+
+    test('a share of the opens that got there OR were left — counted only from the version that can say', () => {
+        const samples = {
+            [key('30.12', 'calendar', 'ready', '1-3s')]: 90,
+            [key('30.12', 'calendar', 'leftBeforeReady', '3-8s')]: 6,
+            [key('30.12', 'paycalc', 'leftBeforeReady', 'lt500ms')]: 4,
+            // An older version had no way to report a leaving: its `ready` must not dilute the share.
+            [key('30.09', 'calendar', 'ready', '1-3s')]: 900,
+        };
+        const l = summariseLeftBeforeReady(samples);
+        assert.equal(l.left, 10);
+        assert.equal(l.opens, 100);
+        assert.equal(l.share, '10%');
+        assert.equal(l.slow, 6, 'the ones that had waited over 3s');
+        assert.deepEqual(l.top, { page: 'calendar', total: 6 });
+    });
+
+    test('too few opens: the count stands, the share is withheld', () => {
+        const l = summariseLeftBeforeReady({ [key('30.12', 'calendar', 'ready', '1-3s')]: 5, [key('30.12', 'calendar', 'leftBeforeReady', '1-3s')]: 1 });
+        assert.equal(l.left, 1);
+        assert.equal(l.share, null);
+    });
+});
+
+describe('summariseDocOpens', () => {
+    const key = (/** @type {string} */ page, /** @type {string} */ metric, /** @type {string} */ bucket) =>
+        perfSampleKey({ version: '30.12', page, metric, bucket, mode: 'browser', device: 'android' });
+
+    test('a row per document opened, in the drawer\'s order, with what failed and what was left', () => {
+        const d = summariseDocOpens({
+            [key('newsletter', 'docOpen', 'lt500ms')]: 3,
+            [key('huddle', 'docOpen', '1-3s')]: 10,
+            [key('huddle', 'docOpen', 'lt500ms')]: 30,
+            [key('huddle', 'docFailed', 'over8s')]: 2,
+            [key('circular', 'docLeft', '3-8s')]: 1,
+        });
+        assert.deepEqual(d.rows.map(r => [r.label, r.total, r.pctQuick, r.failed, r.left]), [
+            ['Daily Huddle', 40, 75, 2, 0],
+            ['Weekly Retail Circular', 0, 0, 0, 1],
+            ['Marylebone Newsletter', 3, 100, 0, 0],
+        ]);
+        assert.deepEqual([d.shown, d.failed, d.left], [43, 2, 1]);
+    });
+
+    test('a page id in the document slot is not a document', () => {
+        const d = summariseDocOpens({ [key('calendar', 'docOpen', 'lt500ms')]: 9 });
+        assert.deepEqual(d.rows, []);
     });
 });

@@ -72,6 +72,10 @@ mock.module('../firebase-client.js', {
 /** @type {any[][]} every recordOpen call, so the open counter's IDENTITY can be asserted (v25.00) */
 const _opens = [];
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (...a) => { _opens.push(a); } } });
+// The App Speed document timing (perf-reporter.js): its rules are perf-reporter.test.mjs's, and the page proves the
+// viewer settles it (calendar-documents.spec.js); here it records nothing, so the viewer's own behaviour is all that is read.
+const _noTiming = Object.freeze({ shown() {}, failed() {}, closed() {}, cancel() {} });
+mock.module('../perf-reporter.js', { namedExports: { startDocTiming: () => _noTiming, NO_DOC_TIMING: _noTiming } });
 // The SESSION, not the Calendar's selected member, is the open counter's identity (v25.00): on the
 // station PC the selection is whichever row was picked last, and excluding on it dropped staff opens.
 let _session = null;

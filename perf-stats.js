@@ -418,6 +418,65 @@ export function summariseUpdateOpens(samples, { page }) {
 }
 
 /**
+ * THE FIRST VERSION THAT RECORDS AN OPEN LEFT BEFORE IT WAS USABLE, AND TIMES DOCUMENT OPENS (perf-reporter.js →
+ * `_armLeftBeforeReady`, `startDocTiming`). MUST be the release that ships them: a share of "left before usable"
+ * over every version's `ready` would count, as opens nobody left, the opens of versions that could not say.
+ */
+export const LEFT_AND_DOCS_FROM = '30.12';
+
+/**
+ * OPENS NOBODY STAYED FOR — how many watched opens were left before they were usable, as a share of every
+ * watched open that either got there or was left (both counted from LEFT_AND_DOCS_FROM). `slow` is how many of
+ * those had waited over 3 seconds: gave up on a slow page, rather than tapped away at once. `top` is the page
+ * left most. The share is withheld below THIN_SAMPLE opens, as every claim on the card is.
+ * @param {Record<string, number>} samples
+ * @returns {{ left: number, opens: number, share: string|null, slow: number, top: { page: string, total: number }|null }}
+ */
+export function summariseLeftBeforeReady(samples) {
+    const counted = _fromVersion(samples, LEFT_AND_DOCS_FROM);
+    const left = summarisePerf(counted, { metric: 'leftBeforeReady' });
+    const ready = summarisePerf(counted, { metric: 'ready' });
+    const opens = left.total + ready.total;
+    const top = left.byPage[0];
+    return {
+        left: left.total,
+        opens,
+        share: opens >= THIN_SAMPLE ? shareLabel(left.total, opens) : null,
+        slow: left.overall.slow,
+        top: top ? { page: top.page, total: top.total } : null,
+    };
+}
+
+/** The three documents a tap opens, in the drawer's order and words. Their ids are the sample's page slot. */
+export const DOC_KINDS = /** @type {const} */ ([
+    { kind: 'huddle',     label: 'Daily Huddle' },
+    { kind: 'circular',   label: 'Weekly Retail Circular' },
+    { kind: 'newsletter', label: 'Marylebone Newsletter' },
+]);
+
+/**
+ * DOCUMENT OPENS — each document's time from the tap until it was on screen (or its "Open" button ready), as a
+ * band row, with how many opens failed ("Couldn't load") and how many were closed or left before either. A
+ * document nobody opened has no row. Only the three known ids are read: the page slot is writable by any
+ * signed-in session, and a page's open is never a document's.
+ * @param {Record<string, number>} samples
+ * @returns {{ rows: Array<ReturnType<typeof _withPct> & { kind: string, label: string, failed: number, left: number }>, shown: number, failed: number, left: number }}
+ */
+export function summariseDocOpens(samples) {
+    const shown = summarisePerf(samples, { metric: 'docOpen' });
+    const failed = summarisePerf(samples, { metric: 'docFailed' });
+    const left = summarisePerf(samples, { metric: 'docLeft' });
+    const zero = _withPct({ quick: 0, ok: 0, slow: 0 });
+    const countOf = (/** @type {ReturnType<typeof summarisePerf>} */ s, /** @type {string} */ kind) => s.byPage.find(p => p.page === kind)?.total ?? 0;
+    const rows = DOC_KINDS.map(({ kind, label }) => {
+        const bands = shown.byPage.find(p => p.page === kind);
+        return { ...(bands ? _withPct(bands) : zero), kind, label, failed: countOf(failed, kind), left: countOf(left, kind) };
+    }).filter(r => r.total || r.failed || r.left);
+    const sum = (/** @type {'total'|'failed'|'left'} */ f) => rows.reduce((n, r) => n + r[f], 0);
+    return { rows, shown: sum('total'), failed: sum('failed'), left: sum('left') };
+}
+
+/**
  * THE MONTH THE MEASUREMENT CHANGED. From CLEAN_TIMINGS_FROM a load nobody watched, and time spent typing,
  * are left out of every page timing (perf-reporter.js); older versions counted both, so no version row on
  * the App Speed card crosses it (`_bucketVersions`). Like UPDATE_OPENS_FROM, this MUST be the release that
