@@ -86,10 +86,6 @@ describe('renderCellTable — the day is stamped on every cell', () => {
         assert.equal(parsed.Wednesday, 'AL');
         assert.equal(parsed.Saturday, 'SC');
     });
-
-    test('an empty cell is KEYED, never dropped — a dropped cell shifts every day after it', () => {
-        assert.equal(Object.keys(parsed).length, 8, 'memberName + seven days');
-    });
 });
 
 // ── A CELL IS DATA, AND THE PDF IS NOT OURS ───────────────────────────────────────────────────

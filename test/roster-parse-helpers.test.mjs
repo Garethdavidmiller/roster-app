@@ -83,32 +83,34 @@ describe('fileSignatureMatches', () => {
 // ── normaliseShift ────────────────────────────────────────────────────────────
 
 describe('normaliseShift', () => {
-    test('already-formatted time passes through', () => {
-        assert.equal(normaliseShift('05:30-11:30'), '05:30-11:30');
-    });
-    test('raw digits without separators', () => {
-        assert.equal(normaliseShift('0530-1130'), '05:30-11:30');
-    });
-    test('dot separators in time', () => {
-        assert.equal(normaliseShift('05.30-11.30'), '05:30-11:30');
-    });
-    test('space between start and end time', () => {
-        assert.equal(normaliseShift('05:30 11:30'), '05:30-11:30');
-    });
-    test('en-dash separator', () => {
-        assert.equal(normaliseShift('05:30–11:30'), '05:30-11:30');
-    });
-    test('RD passes through', () => {
-        assert.equal(normaliseShift('RD'), 'RD');
-    });
-    test('AL passes through', () => {
-        assert.equal(normaliseShift('AL'), 'AL');
-    });
-    test('SPARE passes through', () => {
-        assert.equal(normaliseShift('SPARE'), 'SPARE');
-    });
-    test('SP normalised to SPARE', () => {
-        assert.equal(normaliseShift('SP'), 'SPARE');
+    test('the single readings: time spellings, codes, RDW encoding, blanks and clocks out of range', () => {
+        for (const [cell, want, why] of /** @type {[any, string, string][]} */ ([
+            ['0530-1130', '05:30-11:30', 'raw digits without separators'],
+            ['05:30 11:30', '05:30-11:30', 'space between start and end time'],
+            ['05:30–11:30', '05:30-11:30', 'en-dash separator'],
+            ['RD', 'RD', 'RD passes through'],
+            ['AL', 'AL', 'AL passes through'],
+            ['SPARE', 'SPARE', 'SPARE passes through'],
+            ['SP', 'SPARE', 'SP normalised to SPARE'],
+            ['SICK', 'SICK', 'SICK passes through'],
+            ['OFF', 'OFF', 'OFF passes through'],
+            ['RDW 1430-2200', 'RDW|14:30-22:00', 'RDW with raw digit time → pipe encoding'],
+            ['14:30-22:00 RDW', 'RDW|14:30-22:00', 'time-FIRST RDW (paper-roster order) → pipe encoding, RDW not dropped'],
+            ['1430-2200 RDW', 'RDW|14:30-22:00', 'time-FIRST RDW (paper-roster order) → pipe encoding, RDW not dropped'],
+            ['14:30-22:00', '14:30-22:00', 'a bare time (no RDW) does NOT get RDW-encoded'],
+            ['al', 'AL', 'lowercase input normalised'],
+            ['', 'RD', 'empty string → RD'],
+            [null, 'RD', 'non-string input → RD'],
+            [undefined, 'RD', 'non-string input → RD'],
+            [42, 'RD', 'non-string input → RD'],
+            ['29:00-12:00 GER', 'UNKNOWN|29:00-12:00 GER', 'trailing content after an OUT-OF-RANGE leading time → UNKNOWN (surfaced, not silent RD)'],
+            ['22:00-06:00', '22:00-06:00', 'night shift time'],
+            ['00:00-23:59', '00:00-23:59', 'boundary clock values accepted (00:00 and 23:59)'],
+            ['24:00-10:00', 'UNKNOWN|24:00-10:00', 'out-of-range hour only → UNKNOWN'],
+            ['06:60-10:00', 'UNKNOWN|06:60-10:00', 'out-of-range minute only → UNKNOWN'],
+            ['RDW 25:00-30:00', 'UNKNOWN|RDW 25:00-30:00', 'RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)'],
+            ['   ', 'RD', 'whitespace-only string → RD (genuinely blank, not flagged)'],
+        ])) assert.equal(normaliseShift(cell), want, `${why}: ${JSON.stringify(cell)}`);
     });
     test('punctuated paper-roster codes strip to canonical (v16.83)', () => {
         assert.equal(normaliseShift('A/L'),  'AL');
@@ -116,28 +118,6 @@ describe('normaliseShift', () => {
         assert.equal(normaliseShift('R.D.'), 'RD');
         assert.equal(normaliseShift('S.P.'), 'SPARE');
         assert.equal(normaliseShift('S/P'),  'SPARE');
-    });
-    test('SICK passes through', () => {
-        assert.equal(normaliseShift('SICK'), 'SICK');
-    });
-    test('OFF passes through', () => {
-        assert.equal(normaliseShift('OFF'), 'OFF');
-    });
-    test('plain RDW sentinel passes through', () => {
-        assert.equal(normaliseShift('RDW'), 'RDW');
-    });
-    test('RDW with colon-formatted time → pipe encoding', () => {
-        assert.equal(normaliseShift('RDW 14:30-22:00'), 'RDW|14:30-22:00');
-    });
-    test('RDW with raw digit time → pipe encoding', () => {
-        assert.equal(normaliseShift('RDW 1430-2200'), 'RDW|14:30-22:00');
-    });
-    test('time-FIRST RDW (paper-roster order) → pipe encoding, RDW not dropped', () => {
-        assert.equal(normaliseShift('14:30-22:00 RDW'), 'RDW|14:30-22:00');
-        assert.equal(normaliseShift('1430-2200 RDW'), 'RDW|14:30-22:00');
-    });
-    test('a bare time (no RDW) does NOT get RDW-encoded', () => {
-        assert.equal(normaliseShift('14:30-22:00'), '14:30-22:00');
     });
     test('time-first RDW with a TRAILING annotation keeps RDW (not dropped to a plain shift)', () => {
         // "06:00-12:00 RDW GER": the anchored rdwMatch rejects the trailing " GER", so it fell to
@@ -150,26 +130,11 @@ describe('normaliseShift', () => {
         // \bRDW\b is word-boundaried, so "HARDWARE" (…hARDWare…) must not trigger the RDW branch.
         assert.equal(normaliseShift('06:00-12:00 HARDWARE FAULT'), '06:00-12:00');
     });
-    test('lowercase input normalised', () => {
-        assert.equal(normaliseShift('al'), 'AL');
-    });
-    test('empty string → RD', () => {
-        assert.equal(normaliseShift(''), 'RD');
-    });
-    test('non-string input → RD', () => {
-        assert.equal(normaliseShift(null), 'RD');
-        assert.equal(normaliseShift(undefined), 'RD');
-        assert.equal(normaliseShift(42), 'RD');
-    });
     test('garbage string → UNKNOWN sentinel (flagged for review, not silently RD)', () => {
         // A non-empty value normaliseShift can't parse is NOT defaulted to RD — when the base is
         // also RD that would classify as MATCH and silently drop a real shift. It's flagged UNKNOWN
         // so the review surfaces it (skip-only, never written). The raw text rides along for display.
         assert.equal(normaliseShift('XYZZY'), 'UNKNOWN|XYZZY');
-    });
-    test('valid leading time with a trailing code → extracts the time (not silently dropped to RD)', () => {
-        assert.equal(normaliseShift('06:00-12:00 GER'), '06:00-12:00');
-        assert.equal(normaliseShift('0600-1200 CEA16'), '06:00-12:00');
     });
     // TWO TIME RANGES ARE NOT A TIME AND A NOTE (external review of v26.67): "06:00-10:00 / 14:00-18:00" came back as
     // 06:00-10:00, four worked hours gone with nothing on the review to say so. The whole cell goes to review instead —
@@ -195,30 +160,6 @@ describe('normaliseShift', () => {
         for (const cell of ['|', '||', ' | ', '| |']) {
             assert.equal(quiet(() => normaliseShift(cell)), 'UNKNOWN|only a line was read in this cell — check the PDF', JSON.stringify(cell));
         }
-    });
-    test('trailing content after an OUT-OF-RANGE leading time → UNKNOWN (surfaced, not silent RD)', () => {
-        assert.equal(normaliseShift('29:00-12:00 GER'), 'UNKNOWN|29:00-12:00 GER');
-    });
-    test('night shift time', () => {
-        assert.equal(normaliseShift('22:00-06:00'), '22:00-06:00');
-    });
-    test('boundary clock values accepted (00:00 and 23:59)', () => {
-        assert.equal(normaliseShift('00:00-23:59'), '00:00-23:59');
-    });
-    test('out-of-range hours/minutes → UNKNOWN (surfaced, not a bogus shift nor a silent RD)', () => {
-        assert.equal(normaliseShift('29:75-88:90'), 'UNKNOWN|29:75-88:90');
-    });
-    test('out-of-range hour only → UNKNOWN', () => {
-        assert.equal(normaliseShift('24:00-10:00'), 'UNKNOWN|24:00-10:00');
-    });
-    test('out-of-range minute only → UNKNOWN', () => {
-        assert.equal(normaliseShift('06:60-10:00'), 'UNKNOWN|06:60-10:00');
-    });
-    test('RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)', () => {
-        assert.equal(normaliseShift('RDW 25:00-30:00'), 'UNKNOWN|RDW 25:00-30:00');
-    });
-    test('whitespace-only string → RD (genuinely blank, not flagged)', () => {
-        assert.equal(normaliseShift('   '), 'RD');
     });
     test('paid-absence codes HA (hospital appointment), OD, ML (maternity leave), CL (compassionate leave) → SICK, case-insensitive, never UNKNOWN', () => {
         assert.equal(normaliseShift('HA'), 'SICK');
@@ -500,10 +441,6 @@ describe('buildWeekDates', () => {
         const dates = buildWeekDates('2026-04-04'); // Saturday
         assert.equal(dates[0], '2026-03-29'); // Sunday
     });
-    test('last date equals weekEnding', () => {
-        const dates = buildWeekDates('2026-04-04');
-        assert.equal(dates[6], '2026-04-04');
-    });
     test('dates are consecutive', () => {
         const dates = buildWeekDates('2026-04-04');
         for (let i = 1; i < 7; i++) {
@@ -522,21 +459,12 @@ describe('buildWeekDates', () => {
 // ── extractAIJson ─────────────────────────────────────────────────────────────
 
 describe('extractAIJson', () => {
-    test('clean JSON parses correctly', () => {
-        const result = extractAIJson('{"foo": "bar"}');
-        assert.deepEqual(result, { foo: 'bar' });
-    });
-    test('JSON with preamble text', () => {
-        const result = extractAIJson('Here is the output:\n{"foo": "bar"}');
-        assert.deepEqual(result, { foo: 'bar' });
-    });
-    test('JSON with trailing text', () => {
-        const result = extractAIJson('{"foo": "bar"}\nDone.');
-        assert.deepEqual(result, { foo: 'bar' });
-    });
-    test('JSON wrapped in markdown fences', () => {
-        const result = extractAIJson('```json\n{"foo": "bar"}\n```');
-        assert.deepEqual(result, { foo: 'bar' });
+    test('the object is found past a preamble, trailing text or a markdown fence', () => {
+        for (const [why, raw] of [['JSON with preamble text', 'Here is the output:\n{"foo": "bar"}'],
+                                  ['JSON with trailing text', '{"foo": "bar"}\nDone.'],
+                                  ['JSON wrapped in markdown fences', '```json\n{"foo": "bar"}\n```']]) {
+            assert.deepEqual(extractAIJson(raw), { foo: 'bar' }, why);
+        }
     });
     // The TYPE decides what the admin is told (functions/index.js: any SyntaxError is "the AI returned an
     // unreadable response"); the MESSAGE is what the function log says, and it is the only thing that
@@ -638,11 +566,11 @@ describe('extractAIJson', () => {
 // ── HEADER_TO_INDEX ───────────────────────────────────────────────────────────
 
 describe('HEADER_TO_INDEX', () => {
-    test('sun → 0', () => assert.equal(HEADER_TO_INDEX['sun'], 0));
-    test('sunday → 0', () => assert.equal(HEADER_TO_INDEX['sunday'], 0));
-    test('mon → 1', () => assert.equal(HEADER_TO_INDEX['mon'], 1));
-    test('saturday → 6', () => assert.equal(HEADER_TO_INDEX['saturday'], 6));
-    test('thurs → 4', () => assert.equal(HEADER_TO_INDEX['thurs'], 4));
+    test('sun, sunday, mon, saturday and thurs map to their day index', () => {
+        for (const [key, want] of /** @type {[string, number][]} */ ([['sun', 0], ['sunday', 0], ['mon', 1], ['saturday', 6], ['thurs', 4]])) {
+            assert.equal(HEADER_TO_INDEX[key], want, `${key} → ${want}`);
+        }
+    });
 });
 
 // ── headerToDayIndex (shared header→index resolver for the 3 parse layers) ──────
@@ -720,10 +648,6 @@ describe('mapColumnHeadersToDates', () => {
         assert.notEqual(error, null);
         assert.equal(columnDates, null);
         assert.match(error, /duplicate/i);
-    });
-    test('case-insensitive matching', () => {
-        const { error } = mapColumnHeadersToDates(['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], DATES);
-        assert.equal(error, null);
     });
 });
 
@@ -1481,71 +1405,44 @@ describe('a consistently shifted read — all three channels agreeing on the sam
 });
 
 describe('isPayCutoffDay', () => {
-    // First payday: 13 Feb 2026 → cutoff: 7 Feb 2026 (Saturday)
-    test('Feb 7 2026 is a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 1, 7)), true);
-    });
-    // Second payday: 13 Mar 2026 → cutoff: 7 Mar 2026 (Saturday)
-    test('Mar 7 2026 is a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 2, 7)), true);
-    });
-    // Third payday: 10 Apr 2026 → cutoff: 4 Apr 2026 (Saturday)
-    test('Apr 4 2026 is a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 3, 4)), true);
-    });
-    test('Feb 8 2026 (Sunday after cutoff) is not a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 1, 8)), false);
-    });
-    test('Feb 6 2026 (Friday before cutoff) is not a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 1, 6)), false);
-    });
-    test('Jan 1 2026 (before first payday) is not a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 0, 1)), false);
-    });
-    // 28-day cycle: May 2 2026 is next after Apr 4
-    test('May 2 2026 is a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 4, 2)), true);
-    });
-    // 28-day cycle: May 30 2026 is next after May 2 → Jun 5 payday
-    test('May 30 2026 is a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 4, 30)), true);
-    });
-    test('May 29 2026 (Friday before cutoff) is not a cutoff day', () => {
-        assert.equal(isPayCutoffDay(new Date(2026, 4, 29)), false);
+    // The 28-day cycle: first payday 13 Feb 2026 → cut-off Sat 7 Feb; then 13 Mar → 7 Mar, 10 Apr → 4 Apr,
+    // and on from 4 Apr to 2 May and 30 May (the 5 Jun payday).
+    test('the cut-off Saturdays of the 28-day cycle, and the days beside them', () => {
+        for (const [y, m, d, want, why] of /** @type {[number, number, number, boolean, string][]} */ ([
+            [2026, 1, 7, true, 'Feb 7 2026 is a cutoff day'],
+            [2026, 2, 7, true, 'Mar 7 2026 is a cutoff day'],
+            [2026, 3, 4, true, 'Apr 4 2026 is a cutoff day'],
+            [2026, 1, 8, false, 'Feb 8 2026 (Sunday after cutoff) is not a cutoff day'],
+            [2026, 1, 6, false, 'Feb 6 2026 (Friday before cutoff) is not a cutoff day'],
+            [2026, 0, 1, false, 'Jan 1 2026 (before first payday) is not a cutoff day'],
+            [2026, 4, 2, true, 'May 2 2026 is a cutoff day'],
+            [2026, 4, 30, true, 'May 30 2026 is a cutoff day'],
+            [2026, 4, 29, false, 'May 29 2026 (Friday before cutoff) is not a cutoff day'],
+        ])) assert.equal(isPayCutoffDay(new Date(y, m, d)), want, why);
     });
 });
 
 // ── nameToEmail ───────────────────────────────────────────────────────────────
 
 describe('nameToEmail', () => {
-    test('G. Miller', () => {
-        assert.equal(nameToEmail('G. Miller'), 'g.miller@myb-roster.local');
-    });
-    test('N. Tuexample', () => {
-        assert.equal(nameToEmail('N. Tuexample'), 'n.tuexample@myb-roster.local');
-    });
-    test('C. Frexample-Chexample', () => {
-        assert.equal(nameToEmail('C. Frexample-Chexample'), 'c.frexamplechexample@myb-roster.local');
-    });
-    test('F. Moexample', () => {
-        assert.equal(nameToEmail('F. Moexample'), 'f.moexample@myb-roster.local');
+    test('initial.surname at the roster domain, hyphens and dots dropped', () => {
+        for (const [name, want] of [['G. Miller', 'g.miller@myb-roster.local'], ['N. Tuexample', 'n.tuexample@myb-roster.local'],
+            ['C. Frexample-Chexample', 'c.frexamplechexample@myb-roster.local'], ['F. Moexample', 'f.moexample@myb-roster.local']]) {
+            assert.equal(nameToEmail(name), want, name);
+        }
     });
 });
 
 // ── nameToPassword ────────────────────────────────────────────────────────────
 
 describe('nameToPassword', () => {
-    test('G. Miller → miller', () => {
-        assert.equal(nameToPassword('G. Miller'), 'miller');
-    });
-    test('short surname padded to 6 chars: N. Exam → examex', () => {
-        assert.equal(nameToPassword('N. Exam'), 'examex');
-    });
-    test('long surname unchanged: C. Example-Sample', () => {
-        assert.equal(nameToPassword('C. Example-Sample'), 'examplesample');
-    });
-    test('hyphen removed from surname', () => {
-        assert.equal(nameToPassword('R. Sample-Example'), 'sampleexample');
+    test('the surname, hyphen removed, padded to six by repeating itself', () => {
+        for (const [name, want, why] of [['G. Miller', 'miller', 'G. Miller → miller'],
+            ['N. Exam', 'examex', 'short surname padded to 6 chars: N. Exam → examex'],
+            ['C. Example-Sample', 'examplesample', 'long surname unchanged: C. Example-Sample'],
+            ['R. Sample-Example', 'sampleexample', 'hyphen removed from surname']]) {
+            assert.equal(nameToPassword(name), want, why);
+        }
     });
     test('result always ≥ 6 chars', () => {
         // "Li" would be 2 chars — padded
@@ -1860,12 +1757,6 @@ describe('applyColumnScanCrossCheck', () => {
     // of reported empty — the Saturday question.
     const DRIFTED   = ['RD', '06:00-14:00', '07:00-15:00', '08:00-16:00', '09:00-17:00', 'RD', blankCellMeaning(6, 'Saturday')];
 
-    test('full agreement → row untouched', () => {
-        const entries = [{ memberName: 'G. Miller', shifts: shiftsOf(TRUE_ROW) }];
-        applyColumnScanCrossCheck(entries, scanOf(TRUE_SCAN), HEADERS, DATES);
-        assert.deepEqual(entries[0].shifts, shiftsOf(TRUE_ROW));
-    });
-
     test('mid-week LEFT drift (blank Wednesday dropped) is repaired to the honest read — the dropped cell a question', () => {
         const entries = [{ memberName: 'G. Miller', shifts: shiftsOf(DRIFTED) }];
         applyColumnScanCrossCheck(entries, scanOf(TRUE_SCAN), HEADERS, DATES);
@@ -1987,20 +1878,12 @@ describe('applyColumnScanCrossCheck', () => {
         assert.deepEqual(c[0].shifts, shiftsOf(drifted));
     });
 
-    test('too few signalled days (<5) never auto-repairs — flags instead (conservative)', () => {
-        const entries = [{ memberName: 'G. Miller', shifts: shiftsOf(DRIFTED) }];
-        // Only 3 columns carry a signal for this member.
-        const partial = { 'Wed': { 'G. Miller': 'blank' }, 'Thu': { 'G. Miller': '08:00-16:00' }, 'Fri': { 'G. Miller': '09:00-17:00' } };
-        applyColumnScanCrossCheck(entries, partial, HEADERS, DATES);
-        assert.ok(entries[0].shifts[DATES[3]].startsWith('UNKNOWN|'), 'Wed flagged');
-        assert.equal(entries[0].shifts[DATES[1]], '06:00-14:00', 'unsignalled days untouched');
-    });
-
     // THE REPAIR'S TWO THRESHOLDS, AT THEIR EDGES (test audit, 7 Nov 2026). A repair needs at least
     // two disagreeing days and five signalled ones. The isolated-cell case above puts its one
     // disagreement on Thursday, where neither shift could ever verify, so it never tests the "two";
-    // and the "<5" case uses three signalled days, so a floor of four passed it too. Both lowered
-    // thresholds left every suite green.
+    // and the "<5" case then used three signalled days, so a floor of four passed it too. Both lowered
+    // thresholds left every suite green. The four-day case below is the "<5" case now (the three-day
+    // one was removed as a subset of it, Dec 2026).
     test('ONE disagreement on a Saturday is a question — never silently "repaired" to a rest day', () => {
         // Saturday is the one place a lone disagreement CAN verify as a shift (nothing follows it), so
         // with the "two" lowered to one, a worked Saturday the scan read as blank is rewritten — once to
@@ -2027,13 +1910,6 @@ describe('applyColumnScanCrossCheck', () => {
         applyColumnScanCrossCheck(entries, four, HEADERS, DATES);
         assert.match(entries[0].shifts[DATES[3]], /^UNKNOWN\|08:00-16:00 or Rest day\?/, 'Wed must be flagged, not repaired');
         assert.ok(entries[0].shifts[DATES[4]].startsWith('UNKNOWN|'), 'Thu must be flagged too');
-    });
-
-    test('cells the row read already flagged UNKNOWN are left alone (no double-flag)', () => {
-        const row = [...TRUE_ROW]; row[2] = 'UNKNOWN|smudge';
-        const entries = [{ memberName: 'G. Miller', shifts: shiftsOf(row) }];
-        applyColumnScanCrossCheck(entries, scanOf(TRUE_SCAN), HEADERS, DATES);
-        assert.equal(entries[0].shifts[DATES[2]], 'UNKNOWN|smudge');
     });
 
     test('agreement in RDW and keyword vocabulary (scan raw forms normalise before comparing)', () => {

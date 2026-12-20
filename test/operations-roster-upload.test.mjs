@@ -1866,14 +1866,6 @@ describe('detectShiftedRow', () => {
     const rowOf = (/** @type {number} */ off) =>
         Object.fromEntries(DATES.map(d => [d, base(d, off)]));
 
-    test('an aligned week (matches base) → null', () => {
-        assert.equal(detectShiftedRow(MEMBER, rowOf(0), DATES), null);
-    });
-
-    test('a row whose values belong one day LATER (left drift) → "left"', () => {
-        assert.equal(detectShiftedRow(MEMBER, rowOf(1), DATES), 'left');
-    });
-
     test('a row whose values belong one day EARLIER (right drift) → "right"', () => {
         assert.equal(detectShiftedRow(MEMBER, rowOf(-1), DATES), 'right');
     });

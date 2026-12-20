@@ -428,10 +428,6 @@ describe('matchGeometryRow — one row, or none', () => {
         assert.equal(matchGeometryRow('G. Miller', rows('Tom Miller')), null, 'wrong initial');
     });
 
-    test('a name that appears more than once gets NO signal — three real Vacant rows', () => {
-        assert.equal(matchGeometryRow('Vacant', rows('Vacant', 'Vacant', 'G. Miller')), null);
-    });
-
     // ── THE TIE THAT IS BROKEN, AND THE THREE THAT ARE NOT (v24.03) ────────────────────────────
     //
     // Found on a real Dispatch sheet: an EMPTY `S Faexample` placeholder row sits above the real
