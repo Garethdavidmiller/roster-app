@@ -1595,9 +1595,12 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
                 // outline (links-selector.css → `.sp-choice > .control-group--stacked:has(.fieldpick:focus-visible)`).
                 // And a picker drawn as a HEADING, not a field — Pay's payslip between its arrows (Satin only since 2.8,
                 // paycalc-fields.css → `#periodSelectTrigger:focus-visible`) — wears the focus outline on itself.
-                // Settings' work email from 381px is ONE field, the row with its "@chilternrailways.co.uk" (settings.css →
-                // "THE JOINED FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it.
-                const joined = matchMedia('(min-width: 381px)').matches && el.closest('.contact-email-row');
+                // Settings' work email, side by side, is ONE field, the row with its "@chilternrailways.co.uk" (settings.css →
+                // "THE JOINED FIELD IS FOCUSED AS ONE"), so the row wears the outline, and the ring beside it. Whether it is
+                // side by side is the row's own container query (settings.css → "THE ROW STACKS WHEN ITS TEXT NEEDS IT"), so
+                // it is read from the row, not from the viewport.
+                const emailRow = el.closest('.contact-email-row');
+                const joined = emailRow && getComputedStyle(emailRow).flexDirection === 'row' && emailRow;
                 const row = el.id === 'periodSelectTrigger' ? el : joined || el.closest('.sp-choice > .control-group--stacked');
                 if (joined && !getComputedStyle(joined).boxShadow.includes(ring)) bad.push(`${name}: no --focus-ring on its joined row`);
                 const rs = row && getComputedStyle(row);

@@ -601,7 +601,8 @@ test('recorded-dates rows keep the chip and ✕ on the row, at every width and t
     }
 });
 
-// THE WORK EMAIL FIELD AT A PHONE'S WIDTH (v25.20). Below 381px the domain drops beneath the field, and
+// THE WORK EMAIL FIELD AT A PHONE'S WIDTH (v25.20). Where the row is too narrow for its text (below 24.75em of the card body, about 386px with the
+// default text — settings.css) the domain drops beneath the field, and
 // that block kept the old 8px corner and a 1.5px pale left edge after v25.12 moved every field to the
 // shared edge and corner — invisible at the 390px most specs use, and exactly what a 360 or 375px phone,
 // the commonest two, showed: an email box squarer than the password boxes under it, and a domain whose
@@ -627,10 +628,42 @@ for (const width of [360, 375]) {
                 domFill: dom.backgroundColor,
             };
         });
-        expect(m.stacked, 'below 381px the domain sits beneath the field').toBe('column');
+        expect(m.stacked, 'at a phone this narrow the domain sits beneath the field').toBe('column');
         expect(m.email, 'the email box has the password boxes\' corner').toBe(m.pw);
         expect(m.emailEdge, 'and their edge').toBe(m.pwEdge);
         expect(m.domBorder, 'the domain beneath it draws no box').toEqual(['none', 'none', 'none', 'none']);
         expect(m.domFill, 'and no fill').toBe('rgba(0, 0, 0, 0)');
+    });
+}
+
+// THE PLACEHOLDER IS NEVER CUT (Satin audit pass 2, 20 Dec 2026). The row stacked at a SCREEN width (380px), but what has
+// to fit is text, so from 381 to about 386px — and on a 412px phone with larger text — "firstname.surname" was cut to
+// "firstname.su". The row now stacks by its own container query in em (settings.css → "THE ROW STACKS WHEN ITS TEXT
+// NEEDS IT"). Whichever way it lays out, the field holds its placeholder; 390px with the default text stays side by side.
+for (const [width, k, joined] of /** @type {const} */ ([[384, 1, false], [390, 1, true], [412, 1, true], [412, 1.3, false]])) {
+    test(`settings @${width}px, text ×${k}: the work email field holds "firstname.surname"`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/settings.html');
+        // Visible, not attached: the page is laid out only once its access is decided, and a width read before then is 0.
+        // And Inter loaded, or the domain is measured in the fallback face.
+        await expect(page.locator('#workEmailInput')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        if (k !== 1) await scaleText(page, k);
+        const m = await page.evaluate(() => {
+            const input = /** @type {HTMLInputElement} */ (document.getElementById('workEmailInput'));
+            const cs = getComputedStyle(input);
+            const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
+            ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+            return {
+                // From the box, not clientWidth: Chromium's clientWidth for an <input> already leaves the padding out.
+                room: input.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)
+                    - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth),
+                need: ctx.measureText(input.placeholder).width,
+                dir: getComputedStyle(/** @type {Element} */ (input.parentElement)).flexDirection,
+            };
+        });
+        expect(m.dir, joined ? 'the domain sits beside the field' : 'the domain drops beneath the field').toBe(joined ? 'row' : 'column');
+        expect(m.room, `the field has room for its placeholder (${Math.round(m.need)}px)`).toBeGreaterThanOrEqual(m.need);
     });
 }

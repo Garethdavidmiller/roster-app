@@ -419,6 +419,29 @@
                 max-height: 100dvh;
             }
         }
+        /* …BUT A TALL TABLET HAS ROOM TO SPARE (device audit, 20 Dec 2026): at 768 × 1024 the CEA table is 566px
+           and the box was given 719, so the card ran on 150px past its last name, paper with nothing on it. Here the
+           card is as tall as its table, as the month is; the ceiling is where the box ended before (298px measured
+           round it), so a longer table still scrolls in the same box. */
+        @media (min-width: 600px) and (max-width: 1023px) and (min-height: 900px) {
+            .team-view-container { flex: none; }
+            .team-table-wrap {
+                flex: none;
+                min-height: 0;
+                max-height: max(calc(100vh - 298px), 50vh);
+                max-height: max(calc(100dvh - 298px), 50dvh);
+            }
+        }
+        /* THE TABLE'S RIGHT EDGE MATCHES ITS LEFT where it is not swiped (device audit, 20 Dec 2026): the box runs to the
+           card's edges and the names stand 8px in, but the last day stood 2px from the card's right edge on every tablet
+           and computer. WHERE IT IS SWIPED (a phone opens on today, the day before half under the names) the names cast
+           the stuck column's shadow, so the days read as passing beneath them, not sliced against them. On screen only: an
+           A4 page is 1123px wide, so without `screen` the printed week lost 8px across its columns too. */
+        @media screen and (min-width: 600px) { body.satinteam .team-table-wrap { padding-inline-end: 8px; } }
+        @media (max-width: 767px) {
+            body.satinteam .team-table tbody th.tv-name-col { box-shadow: var(--shadow-stuck-side); }
+            body.satinteam .team-table thead th.tv-name-col { box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light), var(--shadow-stuck-side); }
+        }
         /* 272px is what stands round the box, measured: its top at 255px in both engines, the body's 16px
            foot, and 1px so a fraction never scrolls the page (e2e "the Team View card ends where the month does"). */
         @media (min-width: 1024px) {

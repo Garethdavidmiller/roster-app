@@ -540,7 +540,7 @@ hues would cost more than they gain.
 **Depth is three levels** (owner, "Do 4", v28.25). **Flat**: inside a card (day headers, shift
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
-`--shadow-up`; a stuck bar `--shadow-stuck` (`-up` at the foot; Satin §6.10). The app stylesheets
+`--shadow-up`; a stuck bar `--shadow-stuck` (`-up` at the foot, `-side` a column stuck at the left; Satin §6.10). The app stylesheets
 carry **16** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property: two
 white rings round the app icon, three Link Designer EDGE shadows, and eleven Satin soft drops (day
 hovers, chosen segments, app icons, the Today button, the waiting card). **The figure is measured, not remembered** —

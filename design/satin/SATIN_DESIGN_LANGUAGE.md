@@ -1217,7 +1217,7 @@ and "no paper with nothing on it".
 
 (Owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?") A bar that holds its place while the page moves
 under it is **paper, a hairline under it, and the soft navy shadow** — `--shadow-stuck` (`shared.css`: a hairline and
-`0 6px 12px -8px` navy at 25%; `--shadow-stuck-up` for the Link Designer's save row at the foot) — never today's grey card shadow; a bar at the foot is the **navy frame's** (Pay's take-home, Admin's
+`0 6px 12px -8px` navy at 25%; `--shadow-stuck-up` for the Link Designer's save row at the foot; `--shadow-stuck-side` for a column stuck at the left while the rest swipes under it, Team's names on a phone) — never today's grey card shadow; a bar at the foot is the **navy frame's** (Pay's take-home, Admin's
 unsaved changes), white words on navy, its act white. A bar's look while it is stuck is a state like any other (§6), so
 each is photographed doing its job, Satin and today's side by side: `experiments/livery/states.spec.mjs` → "stuck"
 (Admin's week and its unsaved bar, Pay's take-home, Trains' grid heads, Team's names, New CEA Link's tabs, a guide's
@@ -1408,6 +1408,10 @@ query. Three widths, each answering one fault the desktop report (9 Dec 2026) ph
   its words a step up: a big tile with small words is the "huge box" again. **Size a month for six weeks, always** — a
   five-week month that fits proves nothing (the short laptop's six-week key sat behind the dock until v28.76).
 - **1600px and up — THE BAND WIDENS** to 1320px, so the sheet stands beside its menu rather than adrift in navy.
+- **A TALL PORTRAIT SCREEN GROWS THE DAYS, NOT THE MONTH** (device audit, 20 Dec 2026): from 1024px wide, upright and
+  1200px tall (an iPad Pro held upright), the days are square and their words a step up; the window is the month's width,
+  so 16:10 days left half the screen navy. On a tall tablet under 1024px, Team's card is as tall as its table, as the month is.
+- **The app's name stands beside ☰ at every width.** Nothing centres it on a tablet; the rail replaces the masthead.
 - **A page's head spans the sheet, first.** Two columns (Admin, Settings, Operations, Pay) placed it in column one, or
   at the very bottom of the sheet; the head names the whole page.
 - **A mouse gets hover** — the thing's own colour a shade deeper, never a new one.
