@@ -14,6 +14,7 @@
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -233,12 +234,11 @@ describe('recordOpen — admin exclusion, no dedup', () => {
     });
 });
 
-describe('the callers hand over the SESSION as the identity that excludes (v25.00)', async () => {
+describe('the callers hand over the SESSION as the identity that excludes (v25.00)', () => {
     // The reporter can only be as right as its arguments. Each of these call sites used to pass the
     // Calendar's SELECTED member where the session belonged, which is how a station PC left on the
     // admin's row dropped every staff open on it. Read from the source, because the pages render the
     // same whether these counters fire or not — no browser test can see the difference.
-    const { readFileSync } = await import('node:fs');
     const src = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
 
     // The Calendar's own call is pinned by behaviour, through real page init: e2e/calendar-drawer-guides.spec.js,

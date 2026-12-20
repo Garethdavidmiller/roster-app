@@ -1192,8 +1192,8 @@ describe('prefillRow draws a row as its saved record', () => {
 
 // ── THE WEEK LABEL NAMES ITS YEAR (owner, 10 Dec 2026: "The year is missing from the admin date picker") ──────
 // From 29 Nov 2026 to 10 Dec 2026 a week in this year named none.
-describe('the week label', async () => {
-    const { shortWeekLabel } = await import('../admin-week-editor.js');
+const { shortWeekLabel } = await import('../admin-week-editor.js');
+describe('the week label', () => {
     /** The label as read: no-break spaces and word joiners as plain text. @param {string} s */
     const read = s => s.replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
     const week = (/** @type {string} */ sun) => { const a = new Date(`${sun}T12:00:00`); const b = new Date(a); b.setDate(a.getDate() + 6); return [a, b]; };
