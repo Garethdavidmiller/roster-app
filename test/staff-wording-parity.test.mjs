@@ -97,11 +97,11 @@
  *
  * Measured on 20 Dec 2026: no date and no exclamation mark in copy broke the rule, and one 12-hour time
  * fell outside both constructions — Find a train's tip "It reads a date too … such as Oxford 26 December
- * 10am" (trains-tips.js), an input example whose sentence says "reads", not "type", and has no quotation
- * marks. It is in OWNER_TO_DECIDE below rather than in a wider construction ("reads" would also spare
- * "the panel reads 6pm", which is the app stating a time). That list is a RATCHET: it fails the day an
- * entry no longer occurs, or no longer breaks the rule, so it can only shrink. Quoting the example, or
- * writing it as 10:00, empties it.
+ * 10am" (trains-tips.js), an input example whose sentence said "reads", not "type". "reads" is not added
+ * to the constructions: it would also spare "the panel reads 6pm", which is the app stating a time. The
+ * tip now says "You can type a date too", which is the plainer instruction anyway, and OWNER_TO_DECIDE
+ * below is empty. That list is a RATCHET: it fails the day an entry no longer occurs, or no longer breaks
+ * the rule, so it can only shrink.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -304,14 +304,7 @@ function isInputExample(/** @type {string} */ src, /** @type {number} */ at) {
 
 /** Copy that breaks a rule here and is the OWNER's to decide, each with the exact text it covers. Not a
  *  place to put a new hit: it only shrinks (the ratchet test below), and a hit belongs in the copy. */
-const OWNER_TO_DECIDE = [
-    {
-        file: './trains-tips.js',
-        text: 'Oxford 26 December 10am',
-        why: 'an example of a date and time Find a train reads, unquoted, in a sentence that says "reads" — '
-            + 'quote it (&ldquo;…&rdquo;) or write 10:00 and this entry goes (listed 20 Dec 2026)',
-    },
-];
+const OWNER_TO_DECIDE = /** @type {{ file: string, text: string, why: string }[]} */ ([]);
 
 /** Is the hit at `at` in `file` inside the text an OWNER_TO_DECIDE entry covers?
  *  @param {string} file @param {string} src @param {number} at */
