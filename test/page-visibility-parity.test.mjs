@@ -222,6 +222,9 @@ test('the runtime-hidden extractor still finds elements — guard the guard', ()
 test('a JS-hidden element with a display rule also has its [hidden] companion', () => {
     const sheets = [...new Set(APP_PAGES.flatMap(stylesheetsFor))]
         .map(f => ({ file: f, css: stripCss(read(`./${f}`)) }));
+    // Read and stripped ONCE, not once per hidden id: inside the loop this re-read every root page and
+    // module for each of the ids, which was nearly all of the file's four seconds (20 Dec 2026).
+    const sources = markupSources();
     /** @type {string[]} */
     const broken = [];
     for (const [id, files] of runtimeHiddenIds()) {
@@ -234,7 +237,7 @@ test('a JS-hidden element with a display rule also has its [hidden] companion', 
         // so an id-only lookup misses every class they carry — and the class is where a `display`
         // usually lives. Leaving the JS out is what let the first teeth-check pass with the
         // `.pwf-escape[hidden]` companion deleted.
-        for (const src of markupSources()) {
+        for (const src of sources) {
             const tag = src.match(new RegExp(`<[a-z][^>]*\\sid="${id}"[^>]*>`));
             const cls = tag && tag[0].match(/\sclass="([^"]+)"/);
             if (cls) for (const c of cls[1].trim().split(/\s+/)) sels.add(`.${c}`);
