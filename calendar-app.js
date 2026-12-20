@@ -159,7 +159,7 @@ const ownCopy = createOwnCopy({
     currentMemberName: () => /** @type {any} */ (getCurrentMember())?.name,
     cache: rosterOverridesCache,
     monthKey,
-    answeredAt: monthAnsweredAt,   // each kept month is dated by its server answer, not by this render (D4)
+    answeredAt: monthAnsweredAt,   // each kept month is dated by its server answer, not by this render
     buildCalendarContainer,
     markMilestone,
 });
@@ -195,7 +195,7 @@ function changeMonth(delta) {
 // compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
 applyTextScale(document);
 
-// THE NEW DESIGN IS THE CALENDAR'S OWN (docs/SATIN_ONLY_PLAN.md 2.11, 15 Dec 2026): index.html carries the body classes,
+// THE NEW DESIGN IS THE CALENDAR'S OWN (docs/SATIN_ONLY_PLAN.md 2.11): index.html carries the body classes,
 // the masthead and the bar; index-loading.css the rules; the render code the month's heading and each day's face. What
 // still runs here is what the page decides as it lives: the real ‹ › and name picker in the month on screen
 // (calendar-month-head.js), and what every page shares — the menu as a rail on a wide screen, Satin's paper, the shared
@@ -290,8 +290,8 @@ function renderCalendar() {
     try {
         // Every draw replaces #calendarDisplay, where a finger resting on the grid has the months either side parked. A
         // press reaches here with the cooldown clear, so the gesture has not yet become a swipe: it is let go first, its
-        // panels with it, so the finger cannot then slide them in a second time (calendar-swipe.js → abandonPendingGesture;
-        // the Calendar audit's O2). A background draw never gets here under a finger (calendar-redraw.js).
+        // panels with it, so the finger cannot then slide them in a second time (calendar-swipe.js → abandonPendingGesture).
+        // A background draw never gets here under a finger (calendar-redraw.js).
         abandonPendingGesture();
         // First run (nobody has chosen a roster to show — a new visitor, or a signed-in login with no roster
         // row of its own: Other Staff, a hidden manager; `isFirstRun`): the choose-a-name prompt instead of
@@ -362,8 +362,8 @@ function renderCalendar() {
         const calendarDisplay = document.getElementById('calendarDisplay');
         if (calendarDisplay) {
             // WITH A MONTH HEADING, so the real ‹ › and name picker go back into the page (calendar-month-head.js puts
-            // them in the heading's slots): without one they were left out of it for the rest of the visit (the
-            // Calendar audit's B3). The bare panel is the fallback should the heading itself fail.
+            // them in the heading's slots): without one they are left out of it for the rest of the visit.
+            // The bare panel is the fallback should the heading itself fail.
             let panel;
             try { panel = buildRenderErrorPanel(getDisplayMonth(), getDisplayYear()); } catch (err) {
                 console.error('[calendar] the error panel\'s heading:', err);
@@ -534,7 +534,7 @@ try {
             renderTeamView: _repaintAfterFirstLoad,
             refetchTeamView: () => teamView.refetchShownWeek(),   // stale months released: re-READ, not repaint
             // A return to the page, the ten-minute check and a Back restore are BACKGROUND repaints, not the
-            // first load's: the first load's callback also times the ready metric (data audit T7).
+            // first load's: the first load's callback also times the ready metric.
             repaint: _repaintAfterMonthRead,
             // Phase 2 (the server read) waits for this; phase 1 (the local-cache paint) does not —
             // AUTH_AND_SESSIONS.md → "The two-phase load (E1)". Already resolved whenever this runs, but
@@ -674,12 +674,12 @@ registerServiceWorker({
 // finishes once the member signs in. calendar-doc-access.js carries the argument, including why the local
 // Firestore cache meant a rules change alone could not do this.
 // `accessDecided` — ONE promise for both viewers: a cold deep link waits for it before it says "Sign in to read …",
-// the Huddle's as the Circular's (calendar audit B1, 16 Dec 2026). It settles at the first ANSWER on access — the
+// the Huddle's as the Circular's. It settles at the first ANSWER on access — the
 // grant (`calendarAccessReady`) or a refusal (`onRefused`, below) — and NEVER at no answer, which also ends
 // `initCalendarAccess` with 'none': under the no-connection card a held tap waits for the grant the connection's
 // return brings (CALENDAR_DATA.md 11), rather than being told to sign in or dropped. Every answer comes from the
-// access module's own bounded waits, so the viewers keep no time limit to fall out of step with them — theirs was
-// 8 s, under the decision's 10.5 s worst case (calendar audit 1-1, 18 Dec 2026).
+// access module's own bounded waits, so the viewers keep no time limit to fall out of step with them (one of their
+// own would end under the decision's 10.5 s worst case).
 /** @type {() => void} */ let _answeredNo = () => {};
 const accessDecided = Promise.race([calendarAccessReady, new Promise(r => { _answeredNo = () => r(undefined); })]);
 initHuddleViewer({ authReady, accessDecided, docAccess: documentAccess });
@@ -730,7 +730,7 @@ wireCalendarDrawer({
     canReadDocuments: hasDocumentAccess,
     onReadNotice: readNoticeAgain,
 });
-// THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (newsletter-recency.js, owner, 14 Nov 2026). Asked
+// THE NEWSLETTER'S ☰ BUTTON FOLLOWS ITS LATEST ISSUE (newsletter-recency.js, owner decision). Asked
 // HERE, once a load, as the documents open, through the gate a tap passes. Every page's drawer then
 // reads the answer this device keeps; a locked Calendar asks nothing.
 checkLatest('newsletter', { ready: calendarAuthReady, canRead: hasDocumentAccess, fetchLatest: getLatestNewsletter });
@@ -768,8 +768,8 @@ initCalendarAccess({
     // The sign-in card says so itself.
     onAwaitingInput: markAwaitingInput,
     // The answer is NO — nothing held, or the member's account refused: the stored copy is not shown again. NO ANSWER
-    // keeps it, under the no-connection card (calendar audit O1, 16 Dec 2026: a train with no signal is where it helps;
-    // the owner's 24 Nov "a sign-in that fails" is the refusal, and is still deleted here).
+    // keeps it, under the no-connection card (a train with no signal is where it helps; "a sign-in that fails" (owner
+    // decision) is the refusal, and is deleted here).
     onRefused: () => { clearSnapshot(); _answeredNo(); },
     // A sign-in on a card, granted WITHOUT a reload (calendar-access.js → `finishSignIn`): rebuild what
     // this page built at load for whoever was signed in then — the menu (pills, name, Sign out) and

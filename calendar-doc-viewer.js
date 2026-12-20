@@ -94,7 +94,7 @@ function _orAfter(p, ms) {
 /**
  * Wire up the document viewer and open it if the page loaded on a #circular/#newsletter deep link.
  * @param {{ authReady?: Promise<any>, accessDecided?: Promise<any>, docAccess?: { has: () => boolean, onChange: (fn: (open: boolean) => void) => (() => void) } }} [deps]
- *   docAccess — THE DOCUMENT GATE (v23.17, calendar-doc-access.js). A tap while it is shut shows
+ *   docAccess — THE DOCUMENT GATE (calendar-doc-access.js). A tap while it is shut shows
  *   what to do and issues NO read, cached or live; the tap is remembered and finished when access
  *   arrives, so a notification deep link that landed on a sign-in card still opens the document once
  *   the member signs in — in place, or across the reload a sign-in still makes on a page granted
@@ -103,11 +103,11 @@ function _orAfter(p, ms) {
  *   Awaited before the document read (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). Defaults to already-resolved.
  *   accessDecided — settles at the Calendar's first ANSWER on access: a grant, or a refusal. This viewer
  *   is wired BEFORE that answer, so a cold deep link finds the gate shut only because nothing is
- *   answered yet; until this settles a shut gate reads "Loading…", not "sign in", which told
- *   a signed-in member to sign in for the second their identity took to restore. NO ANSWER never settles
+ *   answered yet; until this settles a shut gate reads "Loading…", not "sign in", which would tell
+ *   a signed-in member to sign in for the second their identity takes to restore. NO ANSWER never settles
  *   it (CALENDAR_DATA.md 11: the no-connection card is the message, and the grant finishes the tap), so this
- *   viewer puts no time limit of its own on it — the 8 s one it had told a member whose decision took its full
- *   10.5 s to sign in (calendar audit 1-1, 18 Dec 2026).
+ *   viewer puts no time limit of its own on it — a shorter one would tell a member whose decision takes its full
+ *   10.5 s to sign in.
  */
 export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise.resolve()), accessDecided = /** @type {Promise<any>} */ (Promise.resolve()), docAccess = { has: () => true, onChange: () => () => {} } } = {}) {
     const overlay  = /** @type {HTMLElement|null} */ (document.getElementById('docViewer'));
@@ -372,7 +372,7 @@ export function initDocViewer({ authReady = /** @type {Promise<any>} */ (Promise
     // minute, so the record is written on every unload while the lock holds a tap. What tells them apart is the NEXT
     // load: after a sign-in it is granted, and the grant opens the document (`onChange`); otherwise it is still locked.
     // So a carried tap is HELD, not shown, until the decision: granted, it opens; still locked, it is dropped without
-    // a word, and the reader is not met by a "Sign in" message for a tap made on an earlier load (calendar audit B3).
+    // a word, and the reader is not met by a "Sign in" message for a tap made on an earlier load.
     // A tap made on THIS load — a cold deep link — is answered as before.
     // The answer comes: a tap still held on "Loading…" (same open, not closed or superseded)
     // now says what unlocks it. A grant got there first through `onChange` and cleared the key.

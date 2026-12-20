@@ -65,12 +65,12 @@ export function showStaleMemberBanner(staleName, fallbackName, inTeamView = fals
  * The first-run prompt's words, for the two readers `isFirstRun` (calendar-member.js) lets through.
  * A brand-new visitor, signed out, is asked for their own name. A SIGNED-IN login with no roster row of
  * its own (Other Staff, a hidden manager) is asked whose roster to see instead: its name is not in the
- * list (`populateTeamMemberDropdown` leaves hidden rows out), and "your name" sent it looking for itself
- * and concluding its account was broken (5 Dec 2026). A signed-in reader WITH a visible row never meets the
+ * list (`populateTeamMemberDropdown` leaves hidden rows out), and "your name" would send it looking for itself
+ * and concluding its account was broken. A signed-in reader WITH a visible row never meets the
  * prompt — `isFirstRun` selects their own calendar — so any session name here means "no row of its own".
- * `signedOut` stays although the grid draws only after a NAMED grant since the staff PIN retired (23 Nov 2026):
+ * `signedOut` stays although, with the staff PIN retired, the grid draws only after a NAMED grant:
  * the prompt reads the session as it is drawn, and a session cleared on this page by a sign-out in another tab is
- * still asked for a name in words that do not assume it is signed in (calendar audit, debt 3).
+ * still asked for a name in words that do not assume it is signed in.
  */
 const FIRST_RUN_WORDS = {
     signedOut: {

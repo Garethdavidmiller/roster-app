@@ -14,9 +14,9 @@
 import { isSwipeCooldown } from './calendar-swipe.js';
 import { paydayForCutoff } from './roster-data.js';
 
-/** The month's arrows, found once and KEPT (the review of 10 Dec 2026). The Satin Calendar moves the real buttons into the
+/** The month's arrows, found once and KEPT. The Satin Calendar moves the real buttons into the
  *  month panel, and a redraw detaches them until the next frame puts them back (satin-common.js), so a PageDown or ←/→ in
- *  that frame looked them up, found nothing and was lost. They are written once in index.html and never rebuilt, and a
+ *  that frame would look them up, find nothing and be lost. They are written once in index.html and never rebuilt, and a
  *  click on a button out of the page still reaches its handler. @type {Record<string, HTMLElement|null>} */
 const _monthArrows = {};
 /** @param {'prevMonth'|'nextMonth'} id */
@@ -53,9 +53,9 @@ export function initCalendarTooltip() {
     tip.style.top  = Math.min(e.clientY + 16, window.innerHeight - _tipH - 8) + 'px';
   };
 
-  // A MOUSEOVER PLACES THE TIP TOO (5 Dec 2026). A panel closing under a still pointer sends a mouseover and no
-  // mousemove, so a tip placed only on a move came back where the LAST move left it: one day's line drawn over
-  // the next day's cell.
+  // A MOUSEOVER PLACES THE TIP TOO. A panel closing under a still pointer sends a mouseover and no mousemove,
+  // so a tip placed only on a move would come back where the LAST move left it: one day's line over the next
+  // day's cell.
   document.addEventListener('mouseover', e => {
     if (!_byMouse) { tip.hidden = true; return; }
     const cell = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.calendar-day[data-tooltip]'));
@@ -68,8 +68,8 @@ export function initCalendarTooltip() {
     place(e);
   });
 
-  // THE POINTER LEAVING THE WINDOW TAKES THE TIP DOWN (the audit's D10): no mouseover follows it there, so the tip of
-  // the last day crossed stayed up at the window's edge. A `mouseout` with nowhere to go (`relatedTarget` null) is it.
+  // THE POINTER LEAVING THE WINDOW TAKES THE TIP DOWN: no mouseover follows it there, so else the tip of the last
+  // day crossed stays up at the window's edge. A `mouseout` with nowhere to go (`relatedTarget` null) is it.
   document.addEventListener('mouseout', e => { if (!e.relatedTarget) tip.hidden = true; });
 
   document.addEventListener('mousemove', e => {
@@ -104,7 +104,7 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
     // A BROWSER CHORD IS THE BROWSER'S (Alt+← is Back, Ctrl+PageDown the next tab), as the page shortcuts below refuse it.
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
-    // THE FOCUSED DAY'S OWN MONTH (the Calendar audit's D2): a document-wide list also held the months a resting finger
+    // THE FOCUSED DAY'S OWN MONTH: a document-wide list also holds the months a resting finger
     // has parked either side, and the stored copy's, so an arrow could step into a month nobody can see.
     const grid = focused.closest('.calendar-grid') ?? document;
     const cells = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.calendar-day:not(.other-month)')]);
@@ -198,8 +198,8 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
     if (isSwipeCooldown()) return; // Don't interrupt a swipe animation
     if (isTeamViewMode()) {
       // The week table is a tab stop on a narrow screen so that a keyboard can SCROLL it
-      // (axe scrollable-region-focusable, v25.43) — and ← → are how it scrolls. Turned into
-      // week changes, they re-rendered the grid and the off-screen days stayed out of reach.
+      // (axe scrollable-region-focusable) — and ← → are how it scrolls. Turned into week
+      // changes, they would re-render the grid and leave the off-screen days out of reach.
       if (/** @type {Element} */ (e.target).closest?.('#gradeTabPanel')) return;
       if (e.key === 'ArrowLeft')  document.getElementById('tvPrevWeek')?.click();
       if (e.key === 'ArrowRight') document.getElementById('tvNextWeek')?.click();
@@ -207,7 +207,7 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
       return;
     }
     // Below Team View, which draws a first run itself (no "my row"), so its keys work there.
-    if (isFirstRun()) return;      // don't drift the hidden month behind the first-run prompt (v16.21)
+    if (isFirstRun()) return;      // don't drift the hidden month behind the first-run prompt
     // Guard: when a calendar day cell has focus, arrow keys move between cells
     // (handled by initCalendarKeyboard). Only navigate months when no cell is focused.
     const onCell = !!document.activeElement?.classList.contains('calendar-day');

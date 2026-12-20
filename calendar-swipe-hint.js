@@ -1,7 +1,6 @@
 // @ts-check
 /**
- * calendar-swipe-hint.js — the Calendar's one-time "swipe for the next month" hint on a touch screen (left
- * calendar-app.js on 1 Dec 2026).
+ * calendar-swipe-hint.js — the Calendar's one-time "swipe for the next month" hint on a touch screen.
  *
  * Owns: whether the hint is offered (touch only, never seen before on this device), when it appears (once the
  *   Calendar is open, and after the first name is picked on a first run), and retiring it for good

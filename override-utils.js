@@ -31,14 +31,14 @@ export const CONTRACTED_WORK_TYPES = new Set([
 ]);
 
 /** Work a member VOLUNTEERED for. Declining it is not leave. (`overtime` is the retired `rdw` — above.)
- *  Owner, 26 Aug 2026 (VAL-AL-001): leave reaches a rest day only over a SWAP. This branch is kept because
+ *  Owner decision (VAL-AL-001): leave reaches a rest day only over a SWAP. This branch is kept because
  *  falling through to the base roster would charge a day for declining overtime. */
 export const VOLUNTARY_WORK_TYPES = new Set(['rdw', 'overtime']);
 
 /**
  * Was the member CONTRACTED to work the day this override describes? The one home of the swap-vs-overtime
  * distinction. A rest-valued override (`correction`/RD) is not work, checked first.
- * AN OTHER DAY OR A SPARE TURN ON A BASE REST DAY IS NOT CONTRACTED (owner, 10 Nov 2026: "Free, like plain
+ * AN OTHER DAY OR A SPARE TURN ON A BASE REST DAY IS NOT CONTRACTED (owner decision: "Free, like plain
  * RDW"), so leave over it is free; only its TYPE survives leave, so the base roster is the witness (the leave
  * paths pass it).
  * @param {{type?:string, value?:string}|null|undefined} ov
@@ -80,7 +80,7 @@ export function contractEvidence(ov) {
  * a rest-day base (unless it replaced contracted work) or any Sunday; `annual_leave` / `other` on any Sunday
  * (legacy data — every write path refuses it). A rest-day absence is recordable but hidden
  * (`absenceHiddenDates`, al-swapped-days.js). `rdw`, `correction` and `shift` never suppressed; `spare_shift`
- * and `other` only on 25/26 December in any year (owner, 19 and 20 Nov 2026).
+ * and `other` only on 25/26 December in any year (owner decision).
  * Takes booleans, not the date, so this module needs no roster-data import (a cycle); both REQUIRED, so an
  * omission fails the typecheck.
  * @param {{type: string, replacedType?: string|null}} override
@@ -96,7 +96,7 @@ export function isOverrideDisplaySuppressed(override, baseShift, sunday, christm
         case 'sick':         return sunday || (isRestShift(baseShift)
             && isContractedWorkOverride(override.replacedType ? { type: override.replacedType } : null) !== true);
         case 'annual_leave': return sunday;
-        // An Other day on 25 or 26 December too (owner, 24 Nov 2026: "yes"), exactly as a Spare there.
+        // An Other day on 25 or 26 December too (owner decision: "yes"), exactly as a Spare there.
         case 'other':        return sunday || christmasDay === true;
         case 'spare_shift':  return christmasDay === true;
         default:             return false;

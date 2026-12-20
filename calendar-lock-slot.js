@@ -18,8 +18,7 @@
  * `unmountLockCard` is the only teardown, so the skeleton's timer can never orphan a panel it did not build.
  *
  * ── ONE EXCEPTION, AND IT IS NOT A CARD: THE MEMBER'S STORED ROSTER UNDER "NO CONNECTION" ─────────
- * The no-connection card asks to KEEP the member's own stored roster (`keepSnapshot`; calendar audit O1, 16 Dec
- * 2026): no answer is not a refusal, and the labelled copy is what a member on a train can still use. The copy is
+ * The no-connection card asks to KEEP the member's own stored roster (`keepSnapshot`): no answer is not a refusal, and the labelled copy is what a member on a train can still use. The copy is
  * not taken down; it becomes the card's COMPANION, placed after it, and it goes when the card goes — every teardown
  * is still `unmountLockCard`, and still one card. Any other card replaces both.
  *

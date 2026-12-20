@@ -37,7 +37,7 @@
  * and ambiguous.
  *
  * Text does not weaken the guard: `manualCellValue` requires a REAL clock time on both boxes — the shape AND
- * hours 00–23, minutes 00–59 (shape alone once let `29:00` through) — so a half-typed or impossible time
+ * hours 00–23, minutes 00–59 (shape alone would let `29:00` through) — so a half-typed or impossible time
  * writes nothing. What it needs instead is to SAY so: the hint under the boxes, which `patchEntryRow` keeps
  * true as the admin types, because a re-render would destroy the field being typed into.
  */
@@ -71,7 +71,7 @@ const Q_OTHER = 'Which kind of Other day?';
  * — right for a real rest day, wrong for a swapped week — so, unasked, Save would write a Rest Day over any
  * record already on the day. A GUARDED row asks the roster's own absence the same question with the same two
  * answers, and so does this: only "Swapped" writes, as covering a swapped-in working day. LEAVE there is not
- * guarded (owner, 30 Nov 2026: it is leave, and counts), so it asks nothing — .claude/rules/roster-import.md
+ * guarded (owner decision: it is leave, and counts), so it asks nothing — .claude/rules/roster-import.md
  * → the `GUARDED` row.
  */
 const Q_SWAP = 'A rest day on the base roster. Was it a swapped working day?';
@@ -79,7 +79,7 @@ const HINT_SWAP_ASK = 'Answer the question above \u2014 nothing is saved for thi
 const HINT_SWAP_YES = '\u2713 this day will be saved, as a swapped working day';
 const HINT_SWAP_NO  = 'A rest day \u2014 nothing will be recorded for this day.';
 /** Leave or an absence entered on 25 or 26 December from 2026 is never asked about and never
- *  recorded: the app's Christmas leave decides those days (owner, 10 Nov 2026). */
+ *  recorded: the app's Christmas leave decides those days (owner decision). */
 const HINT_CHRISTMAS = 'The app\u2019s Christmas leave decides 25 and 26 December \u2014 nothing is recorded for this day.';
 /** A rest day entered where the base roster already rests is no record at all (`restOverRest`). */
 const HINT_REST_AS_BASE = '\u2713 A rest day on the base roster too \u2014 nothing new is recorded for this day.';
@@ -88,8 +88,8 @@ const HINT_SAME_AS_BASE = '\u2713 The same as the base roster \u2014 nothing new
 
 /**
  * An UNREADABLE row's tag — its words and style — from its state. ONE rule for the first draw
- * (roster-review-rows.js) and every patch after it (`patchEntryRow`): the two used to disagree, so a row
- * redrawn after a refused Save came back saying "Your choice" over an entry, tinted as unanswered.
+ * (roster-review-rows.js) and every patch after it (`patchEntryRow`), so a row redrawn after a refused Save
+ * never says "Your choice" over an entry, tinted as unanswered.
  *  · an entered value → "Your entry", the decision style;
  *  · an entry answered "Rest day — leave it" (or leave on 25/26 December) → "Not recorded", no style;
  *  · a picked reading → "Your choice", the decision style;
@@ -114,7 +114,7 @@ export function unreadableTag(st) {
 export function entryControlHtml(key, s, date) {
     const d = s.draft || { type: null, from: '', to: '' };
     const sun = isSunday(date);
-    // 25 and 26 December can never be Other days (owner, Jul 2026), so the pill is not offered — the guard
+    // 25 and 26 December can never be Other days (owner decision), so the pill is not offered — the guard
     // (`christmas-other`) would refuse it anyway.
     const xmas = isChristmasRD(parseISODate(date));
     const pills = PILL_TYPES.map(t => {
@@ -379,7 +379,7 @@ export function commitEntry(s) {
     // An absence on a base rest day: written only when answered "swapped", and then as what
     // the admin entered, marked as covering a swapped-in working day (`swapped` → replacedType at the
     // save, exactly as a GUARDED row's answer is). Unanswered or "rest day" writes nothing at all —
-    // and neither does Christmas Day or Boxing Day, where nothing is asked (owner, 10 Nov 2026).
+    // and neither does Christmas Day or Boxing Day, where nothing is asked (owner decision).
     if (n.guarded === 'rest-day') {
         if (d.swap === 'yes' && !s.christmas) { s.entered = { value: raw, display: raw, guarded: null, swapped: true }; s.chosen = 'entered'; }
         else { s.entered = null; if (s.chosen === 'entered') s.chosen = null; }

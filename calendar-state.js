@@ -26,7 +26,7 @@ const VIEWED_YEAR  = 'myb_roster_year';
 const VIEWED_AT    = 'myb_roster_month_at';
 
 /**
- * How long a stored month is kept once the member stops looking at it (owner, 15 Nov 2026).
+ * How long a stored month is kept once the member stops looking at it (owner decision).
  * Today's month is what opening the roster is for; a kept month is only for coming straight back — Android or
  * iOS reloading the app behind another one, or a quick trip to another page and back through the drawer. Half
  * an hour covers those, and anything longer opens on today. (Kept until the member came back to today's
@@ -47,7 +47,7 @@ let _year  = new Date().getFullYear();
 // Restore last-viewed month: a `?date=` the link named first, else localStorage (if valid, within app bounds
 // and stored in the last BROWSED_MONTH_KEPT_MS). Only a month the member moved AWAY from today to is ever
 // stored (`persistViewedMonth`), so nothing stored means today.
-// AHEAD OF TODAY OR BEHIND IT, ALIKE (owner, 18 Nov 2026). The half hour already keeps a planning trip ahead
+// AHEAD OF TODAY OR BEHIND IT, ALIKE (owner decision). The half hour already keeps a planning trip ahead
 // from opening the next shift on the wrong month — the next shift is hours away. Refusing future months only
 // made a reload and a resume disagree inside the half hour: swipe to December, go to Trains and back through
 // the drawer (a fresh load) and the Calendar opened on November, while the same trip with the app kept in
@@ -119,9 +119,9 @@ export function addMonths(month, year, delta) {
  * yesterday. It fires only when the DATE changed, so an ordinary resume costs a string comparison, not a render.
  *
  * A display on the month the old date fell in is moved to the new date's month FIRST, so the repaint draws
- * today (cal-data-1, 10 Nov 2026) — a phone resumed on 1 December must not show November with no today in it.
- * A month the member had browsed to stays — unless they were AWAY longer than BROWSED_MONTH_KEPT_MS (owner,
- * 15 Nov 2026): an app left in memory is not reloaded when reopened, just shown, so without this the
+ * today (cal-data-1) — a phone resumed on 1 December must not show November with no today in it.
+ * A month the member had browsed to stays — unless they were AWAY longer than BROWSED_MONTH_KEPT_MS (owner
+ * decision): an app left in memory is not reloaded when reopened, just shown, so without this the
  * restore's half-hour rule would hold only when the phone happened to have closed it. Back after longer than
  * that, the display returns to today's month and repaints, whether or not the date has turned.
  *
@@ -182,9 +182,9 @@ export function watchLocalDate(onChange, env = {}) {
 /**
  * Persist the display position after each render, so the member returns to a month they moved to.
  *
- * The CURRENT month is not stored — it is cleared (cal-data-1, 10 Nov 2026): every render saves, so a stored
- * "this month" could not be told, once the month ended, from a month browsed back to, and the Calendar opened
- * on November all December. With nothing stored the restore falls back to today.
+ * The CURRENT month is not stored — it is cleared (cal-data-1): every render saves, so a stored "this month"
+ * could not be told, once the month ended, from a month browsed back to, and the Calendar would open on
+ * November all December. With nothing stored the restore falls back to today.
  *
  * A browsed month is stored WITH THE TIME, which the restore holds to BROWSED_MONTH_KEPT_MS. And only a page
  * somebody can see stores anything: a copy in the background — a second tab, or the app behind another one —

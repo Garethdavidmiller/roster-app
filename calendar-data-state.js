@@ -70,11 +70,10 @@ export function noteKnowledge(keys, k) {
 }
 
 /**
- * The NEWEST check of a month failed, so what was current is now only the last-known copy (10 Nov 2026,
- * external review F1).
+ * The NEWEST check of a month failed, so what was current is now only the last-known copy.
  * `authoritative` → `cached`, and nothing else moves. `noteKnowledge` is monotonic, so without this a month
- * read at 09:00 and re-checked at 14:00 with no signal stayed drawn as current — "As rostered" included — and
- * the "Saved copy — couldn't check for changes" label was never reached. The grid is KEPT (that is what
+ * read at 09:00 and re-checked at 14:00 with no signal stays drawn as current — "As rostered" included — and
+ * the "Saved copy — couldn't check for changes" label is never reached. The grid is KEPT (that is what
  * `cached` is for); the claim to be current goes.
  * Only `authoritative` is touched: `cached` is already this answer, `unknown` has nothing to label, and
  * `error` must keep its Retry — a "saved copy" label on either would draw a base roster as though somebody

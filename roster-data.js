@@ -28,17 +28,17 @@ export const CONFIG = {
     NIGHT_START_THRESHOLD:            21,                                        // Shifts starting 21:00–03:59 are Night
     DEFAULT_MEMBER_NAME:              'G. Miller',                               // Default selection in index.html
     ADMIN_NAMES:                      ['G. Miller'],                              // Names with elevated admin access (roster upload, huddle upload, auth setup) — add names here to grant full admin rights
-    // The Link Designer design workspace — the owner alone (owner, 9 Nov 2026). Regenerate (`npm run
+    // The Link Designer design workspace — the owner alone (owner decision). Regenerate (`npm run
     // generate:roster-members`) with any change, and run Operations → Set up accounts after the deploy: the
     // server's `linksDesigner` claim is what lets a design be SAVED.
     LINKS_DESIGNERS:                  ['G. Miller'],
-    // THE LINK DESIGNER IS PAUSED (owner, 27 Nov 2026) — paused, never deleted. `false` takes the pill off
+    // THE LINK DESIGNER IS PAUSED (owner decision) — paused, never deleted. `false` takes the pill off
     // every menu and makes link-designer.html (and links.html) a "paused" note for everyone, the admin
     // included; saved designs and target sets stay in Firestore and the tests switch it back on. Client only
     // (no endpoints, no server copy). auth-policy.js → `linkDesignerEnabled`.
     LINK_DESIGNER_ENABLED:            false,
     // Who besides the page's audience (auth-policy.js → `newlinkAudience`) may open the New link page — the
-    // colleague who leads the change (owner, 4 Nov 2026). Page access only (public files), so no claim and no
+    // colleague who leads the change (owner decision). Page access only (public files), so no claim and no
     // server copy; `canOpenNewlink` reads it.
     NEWLINK_PREVIEW:                  ['S. Silva'],
     MANAGER_NAMES:                    ['D. Watts', 'D. Harris', 'S. Gumbo', 'N. Bedingfield', 'H. Croft', 'N. Sobers', 'W. Cummings'], // Managers & clerks — can view/edit all staff data but cannot access master admin features (upload, auth setup)
@@ -786,7 +786,7 @@ export function signInMembers() {
 }
 
 /**
- * Is this row an "Other Staff" login (roster-member-data.js → `otherStaff`, owner, 23 Nov 2026)? Read through
+ * Is this row an "Other Staff" login (roster-member-data.js → `otherStaff`, owner decision)? Read through
  * here: the inferred row type does not know `m.otherStaff` until a row carries it.
  * @param {TeamMember|null|undefined} member  a teamMembers row
  * @returns {boolean}

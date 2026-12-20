@@ -31,7 +31,7 @@ export function memberOnReview(name) {
 }
 
 /**
- * The week ending the upload form offers before anybody picks one (owner, 10 Nov 2026).
+ * The week ending the upload form offers before anybody picks one (owner decision).
  *
  * The roster is normally uploaded on a Thursday or a Friday for the FOLLOWING week — the final roster for the
  * week ending Sat 21 Nov is released on Thu 12 Nov. So from Thursday the default is the Saturday after next,

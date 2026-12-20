@@ -66,11 +66,10 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   const nextYearBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('alLbNextYear'));
   const viewLink    = /** @type {HTMLAnchorElement|null} */ (document.getElementById('alLbViewLink'));
 
-  // THE PANEL'S OWN YEAR (owner: "as we are nearing the end of the year I would like to be able to tap right
-  // and see 2027's"). It OPENS on the year the calendar shows, and ‹ › move it without moving the calendar —
+  // THE PANEL'S OWN YEAR (owner decision: the next year's leave is wanted before the year ends). It OPENS on the year the calendar shows, and ‹ › move it without moving the calendar —
   // paging the month grid a whole year to ask about leave would lose the reader's place. Bounded by the
   // calendar's own CONFIG years.
-  // IN TEAM VIEW TOO, IT OPENS ON THE MONTH GRID'S YEAR (panels audit O2, owner 16 Dec 2026: kept), not the year of the
+  // IN TEAM VIEW TOO, IT OPENS ON THE MONTH GRID'S YEAR (owner decision), not the year of the
   // week on screen: a week can straddle two years, so Team View has no one year to give, and ‹ › move it anyway.
   let alYear = getDisplayYear();
 
@@ -87,7 +86,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('alLightboxClose')),
     onOpen:   () => { alYear = getDisplayYear(); loadALStats(); },
   });
-  // On a phone this panel is a bottom sheet too (owner, 29 Nov 2026), with the day panel's handle and drag,
+  // On a phone this panel is a bottom sheet too (owner decision), with the day panel's handle and drag,
   // closing through the lightbox's own close (sheet-drag.js). No lift: it is opened from a button, not a day.
   wireSheetDrag({ handle: document.getElementById('alLightboxGrab'), panel: alPanel, close: alLb.close });
   // ITS TWO LINKS LEAVE THROUGH `followLinkOutOf` (overlay.js), as a notice's link does. "Record leave" and
@@ -167,7 +166,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     remEl.textContent    = face.figure;
     if (remLblEl) remLblEl.textContent = face.label;
     remEl.className      = 'al-lb-val' + (face.tone === 'none' ? ' empty' : face.tone === 'low' ? ' low' : '');
-    // A footnote under the figures since 22 Nov 2026, not a caption inside the Entitlement cell, so it
+    // A footnote under the figures, not a caption inside the Entitlement cell, so it
     // names the figure it explains: "Allowance 33: includes 1 day in lieu for working Boxing Day 2026".
     if (breakdownEl) {
       const note = s.breakdown ?? '';
@@ -200,19 +199,19 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
    *  the saved copy it may stand in from, the CLERKS' figure it named (`sheet` — never with a Boxing Day day in lieu,
    *  below) and whether that figure is the saved copy's, the clerks' as last checked (`lastChecked`). ALWAYS THE NEWEST
    *  LOAD'S: every load empties it before anything else, and only a load still the newest fills it, so it carries no
-   *  generation of its own (a check of one could never fail — panels audit G3).
+   *  generation of its own (a check of one could never fail).
    *  @type {{ scope: { name: string }, member: TeamMember, year: number, overrides: any[], memo: any,
    *  memoShown: boolean, sheet: number, lastChecked: boolean }|null} */
   let _drawnUnchecked = null;
 
   /** The line under the figures for a balance drawn without a checked allowance — one expression for the draw and
-   *  the late answer (panels audit D1), so the two cannot name different figures. It names the CLERKS' figure, which
+   *  the late answer, so the two cannot name different figures. It names the CLERKS' figure, which
    *  never holds a Boxing Day day in lieu: Admin's banner says the same of the same state (admin-al-banner.js,
    *  `boxingDayLieuIn`). @param {NonNullable<typeof _drawnUnchecked>} drawn @param {import('./al-allowance-state.js').AllowanceState} known */
   const sheetLineFor = (drawn, known) => allowanceSheetLine({ state: drawn.lastChecked && known !== 'checking' ? 'stale' : known,
     held: drawn.lastChecked || allowanceHeld(drawn.scope), entitlement: drawn.sheet });
 
-  /** The footnote while a saved copy's clerks' figure stands in (panels audit B3): the sheet's figure AS LAST CHECKED —
+  /** The footnote while a saved copy's clerks' figure stands in: the sheet's figure AS LAST CHECKED —
    *  the plain "from the clerks' leave sheet" claims it NOW (al-allowance-state.js) — and each Boxing Day day in lieu
    *  THIS read finds, in `entitlementNote`'s words (al-entitlement.test.mjs pins them there; the panel's suite pins
    *  that these match). The saved copy's own footnote described the day in lieu as it stood when it was saved.
@@ -228,9 +227,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
 
   // ANY read of that member's figures settling says how it ended — this open's, or an earlier open's still out
   // (al-allowance-state.js keeps both): landed, the panel is drawn again as a confirmed balance — FROM THE RECORDS IT
-  // ALREADY DREW (panels audit B4). It used to run the whole load again, which painted the OLDER saved copy over
-  // records it had just drawn and read them a second time; a second read that failed left the panel on that older
-  // copy. Failed, its line says so, naming a figure an earlier read landed as last checked.
+  // ALREADY DREW. Not the whole load again, which would paint the OLDER saved copy over records it had just drawn and
+  // read them a second time (and a second read that failed would leave the panel on that older copy). Failed, its line says so, naming a figure an earlier read landed as last checked.
   onAllowanceSettled((key) => {
     const drawn = _drawnUnchecked;
     if (!drawn || scopeKey(drawn.scope) !== key || !lb?.classList.contains('open')) return;
@@ -281,7 +279,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // it is: back in the month view. "📅 Month" is that view's button, word for word.
     // A signed-in login on a first run has no roster row of its own (Other Staff, a hidden manager —
     // `isFirstRun`), so its name is not in the list and it has no leave here: it is asked for A name, and
-    // told whose leave that shows, never sent looking for "your name" (5 Dec 2026). Signed out, a new
+    // told whose leave that shows, never sent looking for "your name". Signed out, a new
     // visitor is still asked for their own, as the first-run prompt asks (calendar-member-messages.js).
     if (!member) {
       paintPlaceholder('—');
@@ -296,9 +294,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       return;
     }
 
-    // NO ACCESS, NO READ (CALENDAR_DATA.md 3; panels audit O3, owner 16 Dec 2026). Every other override read asks
-    // the one access state before it goes out; this one went out whatever it said, held in only by the lock card
-    // hiding the button and by the server's rules. So it asks too, and draws the dashes — no saved copy either, which
+    // NO ACCESS, NO READ (CALENDAR_DATA.md 3; owner decision). Every override read asks the one access state before
+    // it goes out — not only the lock card hiding the button and the server's rules. So this one asks too, and draws the dashes — no saved copy either, which
     // is part of the stored copy access guards (invariant 17). A grant landing while the panel is up loads it (the
     // access listener at the foot of this function's module).
     if (!hasCalendarAccess()) { paintPlaceholder('—'); return; }
@@ -313,13 +310,13 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       renderALStats(memo);
       noteLine('Saved copy — checking for changes…');
     } else {
-      paintPlaceholder('…');   // also resets a prior load's low/empty colour (v16.22)
+      paintPlaceholder('…');   // also resets a prior load's low/empty colour
     }
 
     /** @type {ReturnType<typeof setTimeout>|undefined} */
     let _alTimer;
 
-    // THE ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026; al-contract.js): the member's stored figures,
+    // THE ALLOWANCE FROM THE CLERKS' SHEET (owner decision; al-contract.js): the member's stored figures,
     // read beside their records and never holding the panel up for long. Failed, slow or offline, the code's
     // figures are drawn (al-allowance-read.js) but NOT as a confirmed balance: the line under the figures
     // says the sheet could not be checked, and nothing is saved, so the saved copy keeps the clerks' figure
@@ -421,10 +418,10 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // opens on the calendar's year, which can be before a joiner started, and a change of grade can step
     // into a year with no leave figures.
     if (entitlement === null) { paintPlaceholder('—'); noteLine(noAllowanceLine(member, year)); return; }
-    // CHRISTMAS LEAVE (v25.37, owner 5 Nov 2026) — shown on the calendar and listed here, because
+    // CHRISTMAS LEAVE (owner decision) — shown on the calendar and listed here, because
     // the figures above leave it out: it is never counted (al-entitlement.js).
     const christmas = christmasLeaveLine(christmasLeaveDates({ member, year, overrides }));
-    // THE CLERKS' FIGURE NEVER HOLDS A BOXING DAY DAY IN LIEU (panels audit B1/B2, owner 16 Dec 2026, as Admin's O2):
+    // THE CLERKS' FIGURE NEVER HOLDS A BOXING DAY DAY IN LIEU (owner decision, as on Admin):
     // the sheet's figure is the contract's, and the day in lieu is the app's own, added on top from the records.
     // So the figure a line names "when last checked", and the figure a saved copy keeps, is `entitlement` LESS the
     // day in lieu (`boxingDayLieuIn`), and the day in lieu beside it is always THIS read's — a day earned since a
@@ -584,7 +581,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     closeBtn: /** @type {HTMLElement} */ (document.getElementById('dayDetailClose')),
     onClose:  refocusRebuiltDay,
   }) : null;
-  // On a phone the panel is a bottom sheet (owner, 29 Nov 2026): its handle closes it by a press or a drag
+  // On a phone the panel is a bottom sheet (owner decision): its handle closes it by a press or a drag
   // down, always through the lightbox's own close (sheet-drag.js says why).
   if (detailLb) wireSheetDrag({ handle: document.getElementById('dayDetailGrab'), panel: dayPanel, close: detailLb.close });
   // "Leave dates" leaves through `followLinkOutOf`, for the leave panel's reason (above).
@@ -610,9 +607,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     if (dayWhoEl) { dayWhoEl.textContent = whose; dayWhoEl.hidden = !whose; }
     dayLb?.setAttribute('aria-label', whose ? `Day details, ${whose}` : 'Day details');
     // The words and the TIME are separate spans so a 320px wrap breaks between them, never inside the value
-    // (`splitShiftLine`, calendar-renderer.js), which writes both on every day. (Its fall-back for a dataset from an
-    // older renderer, "a page held open across a deploy", is gone — panels audit D6: a release's modules are served
-    // together from one version-named cache, so a renderer and this panel are never of two releases.)
+    // (`splitShiftLine`, calendar-renderer.js), which writes both on every day. No fall-back for an older renderer's
+    // dataset: a release's modules are served together from one version-named cache, so a renderer and this panel are
+    // never of two releases.
     wordsEl.textContent = d.detailShiftWords || '';
     if (timeEl) {
       timeEl.textContent = d.detailShiftTime || '';
@@ -632,7 +629,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       leaveYrEl.textContent = from ? `From the ${from} allowance` : '';
       leaveYrEl.hidden = !from;
     }
-    // CHRISTMAS LEAVE (owner, 5 Nov 2026) — why a Christmas day reads as leave that costs nothing, or why a
+    // CHRISTMAS LEAVE (owner decision) — why a Christmas day reads as leave that costs nothing, or why a
     // worked Boxing Day adds a day. The renderer decides which (christmas-leave.js has the rules); the
     // wording is neutral because this panel also shows a colleague's calendar.
     if (xmasEl) {
@@ -643,9 +640,9 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       const kept = name(d.detailChristmasRecorded);
       const lieu = /^\d{4}$/.test(d.detailBoxingLieu || '') ? d.detailBoxingLieu : '';
       const boxingYear = /^\d{4}$/.test(d.detailBoxingYear || '') ? d.detailBoxingYear : '';
-      // The day can be taken from 27 December (owner, 25 Nov 2026): leave after it that December which the
+      // The day can be taken from 27 December (owner decision): leave after it that December which the
       // year's allowance cannot cover uses it, and otherwise it is in the next year's (boxingDayLieuYear,
-      // al-entitlement.js). Every grade alike, a Dispatcher included (owner, 29 Nov 2026).
+      // al-entitlement.js). Every grade alike, a Dispatcher included (owner decision).
       const lieuLine = !lieu ? ''
         : !boxingYear || lieu === boxingYear ? `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, is added to the ${lieu} allowance.`
         : `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
@@ -756,7 +753,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // panel's kind glyph comes from, so it appears for exactly the days that show 🏖️. A real link with a
     // href, not a scripted navigation: a member may want it in a new tab, and the destination is a page, not an action.
     recordedDatesLink(leaveBtn, personal && d.detailShiftValue === 'AL', d.detailYear, 'alYear', 'alBookedBox');
-    // ABSENCE: the same route to Admin's Recorded Absence dates (owner, 19 Dec 2026), on the same two rules — the
+    // ABSENCE: the same route to Admin's Recorded Absence dates (owner decision), on the same two rules — the
     // reader's own calendar only, and the EFFECTIVE value, so a display-suppressed absence on a rest day (which
     // shows 🏠) offers nothing. `?absenceYear=`, not `sickYear`: the address bar is staff-facing copy.
     recordedDatesLink(absenceBtn, personal && d.detailShiftValue === 'SICK', d.detailYear, 'absenceYear', 'sickBookedBox');
@@ -789,12 +786,12 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
         payBtn.onclick = null;
       }
     }
-    // WHO'S ON WITH ME (owner, 27 Nov 2026) — a day worked WITH times, the renderer's call
+    // WHO'S ON WITH ME (owner decision) — a day worked WITH times, the renderer's call
     // (`detailWorkedTimes`), on a Calendar the reader is admitted to: Team View is everybody's who is, so
     // this is not a personal action. From today to the Saturday ending the week three weeks on, and Boxing
-    // Day (owner, 28 Nov 2026): the card's own rule, `onWithOffered`, asked here too so no button opens
+    // Day (owner decision): the card's own rule, `onWithOffered`, asked here too so no button opens
     // nothing. It waits for the close's Back like the pay jump: pushed before the panel's `history.back()`
-    // had landed, Team View's entry was the one that Back took.
+    // has landed, Team View's entry is the one that Back takes.
     if (teamBtn) {
       const name = d.detailWho || '';
       if (openWhoIsOn && d.detailWorkedTimes && d.detailIso && onWithOffered(d.detailIso, new Date()) && name && getAccessType() === 'named') {

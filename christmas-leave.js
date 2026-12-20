@@ -2,18 +2,18 @@
 /**
  * christmas-leave.js — CHRISTMAS DAY AND BOXING DAY: who is on leave, what it costs, and the day in lieu.
  *
- * ── THE OWNER'S RULES (5 Nov 2026) ── The station is closed, so `getBaseShift` makes both rest days for
+ * ── THE OWNER'S RULES (owner decision) ── The station is closed, so `getBaseShift` makes both rest days for
  * everybody (`isChristmasRD`, still applied before every override). On top, from Christmas 2026:
  *   1. Somebody DUE AT WORK on either day by their pattern — a SHIFT — is shown on annual leave, listed in
- *      their leave records, at no cost. A spare day is NOT due at work (owner, 19 Nov 2026: "Christmas days
+ *      their leave records, at no cost. A spare day is NOT due at work (owner decision: "Christmas days
  *      and Boxing days cannot be spare days even if they fall in a usually spare week"): it is a rest day, no
  *      leave, no day in lieu. Nor can a Spare turn be recorded or imported there (admin-day-pills.js,
  *      checkDayRules in admin-shift-rules.js, normaliseCellValue in roster-cell-rules.js).
  *   2. Never on a Sunday (uncontracted: nobody is due at work).
  *   3. Somebody due at work on Boxing Day who WORKS it earns one day of annual leave in lieu, from 27
- *      December to the end of the next year — every grade alike, Dispatchers included since 29 Nov 2026
- *      (their bank-holiday lieu days are the clerks' `lieuDays` now). Working it from a rest day is overtime
- *      and earns none. The day is SPENT WHERE IT IS NEEDED (owner, 25 Nov 2026): its own year when December
+ *      December to the end of the next year — every grade alike, Dispatchers included
+ *      (their bank-holiday lieu days are the clerks' `lieuDays`). Working it from a rest day is overtime
+ *      and earns none. The day is SPENT WHERE IT IS NEEDED (owner decision): its own year when December
  *      leave after it runs past that year's allowance, else the next (`boxingDayLieuYear`, al-entitlement.js,
  *      which needs the leave count).
  *
@@ -61,7 +61,7 @@ export function isChristmasDueByPattern(date, pattern) {
     if (date.getFullYear() < CHRISTMAS_LEAVE_FROM_YEAR) return false;
     if (date.getDay() === 0) return false;               // rule 2: Sundays are uncontracted
     // A shift is due at work; a rest day and a spare day are not — 25 and 26 December cannot be spare
-    // days, even in a spare week (owner, 19 Nov 2026).
+    // days, even in a spare week (owner decision).
     return pattern !== 'RD' && pattern !== 'OFF' && pattern !== 'SPARE';
 }
 
@@ -97,9 +97,9 @@ export function isUncountedChristmasLeave(shift, dateStr, christmasLeave) {
 
 /**
  * The allowance a day in lieu for working Boxing Day `year` goes to when December leave does not need it: the
- * NEXT year's (owner, 15 Nov 2026; the clerk: valid for a year — in its own year it could be taken only in
+ * NEXT year's (owner decision; the clerk: valid for a year — in its own year it could be taken only in
  * the last days of December). Where it IS spent is `boxingDayLieuYear`. The surfaces that word a worked
- * Boxing Day name both years. The same for every grade (owner, 29 Nov 2026), so it asks for no member.
+ * Boxing Day name both years. The same for every grade (owner decision), so it asks for no member.
  * @param {number|string} year  the Boxing Day's year
  * @returns {number}  the allowance year
  */
@@ -140,7 +140,7 @@ export function allowanceYearsOf(dateStr) {
  * The day in lieu that `year`'s ALLOWANCE holds — 1 or 0 — for the Boxing Day before it
  * (`boxingDayForAllowance`: the 2027 allowance holds 26 December 2026's). Earned when due at work by pattern
  * (`isChristmasLeaveDay`) and the day's WINNING override (`shouldReplaceOverride`) is a worked shift. Every
- * grade alike (owner, 29 Nov 2026).
+ * grade alike (owner decision).
  * @param {TeamMember|null|undefined} member  teamMembers entry
  * @param {number|string} year  the ALLOWANCE year, not the Boxing Day's
  * @param {Array<any>} [overrides] the member's overrides (any others are ignored)
@@ -154,7 +154,7 @@ export function boxingDayLieuDays(member, year, overrides = []) {
     if (!isChristmasLeaveDay(member, boxingDay)) return 0;   // also every Boxing Day before 2026
     const dateStr = formatISO(boxingDay);
     const winner = winnersByDate(overrides, member.name).get(dateStr) ?? null;
-    // A record the Calendar does not DRAW earns nothing (owner, 25 Nov 2026): an Other day saved there before Save
+    // A record the Calendar does not DRAW earns nothing (owner decision): an Other day saved there before Save
     // refused one (`isOverrideDisplaySuppressed`) shows as Christmas leave, so it cannot also be work that earns a day.
     if (!winner || isOverrideDisplaySuppressed(winner, getPatternShift(member, boxingDay), boxingDay.getDay() === 0, true)) return 0;
     return isWorkedShift(winner.value) ? 1 : 0;

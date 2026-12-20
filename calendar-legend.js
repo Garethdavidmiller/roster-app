@@ -58,8 +58,7 @@ export function legendVisibility({ types, isDispatcher, displayMonth, easterMont
     return {
         ...rowTwo,
         'legend-row-2':     Object.values(rowTwo).some(Boolean),
-        // THE NIGHT KEY FOLLOWS THE DAYS SHOWN (the Calendar audit's drawing D5, 16 Dec 2026): a CEA with a changed night
-        // got a dark Night cell and no key for it. `NIGHT` is a day drawn as one (getShiftTypesInMonth); a Dispatcher's
+        // THE NIGHT KEY FOLLOWS THE DAYS SHOWN: else a CEA with a changed night gets a dark Night cell and no key for it. `NIGHT` is a day drawn as one (getShiftTypesInMonth); a Dispatcher's
         // months keep the key, nights being their grade's work (the Staff Guide counts it among the keys always shown).
         'legend-night':     has('NIGHT') || !!isDispatcher,
         'legend-christmas': displayMonth === 11,

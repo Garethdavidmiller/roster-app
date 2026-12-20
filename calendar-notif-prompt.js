@@ -63,8 +63,8 @@ function announce(words) {
 /**
  * @param {{ authReady: Promise<any>, getAccessType: () => string }} deps
  *   `authReady` — the Calendar's AUTH promise (persistence configured, session resolved), not its
- *   access promise; `getAccessType` — 'named' | 'none' ('viewer' went with the staff PIN, retired
- *   23 Nov 2026), read when each promise settles rather than at init, because access is decided
+ *   access promise; `getAccessType` — 'named' | 'none' ('viewer' went with the retired staff
+ *   PIN), read when each promise settles rather than at init, because access is decided
  *   asynchronously.
  */
 export function initNotifPrompt({ authReady, getAccessType }) {
@@ -105,7 +105,7 @@ export function initNotifPrompt({ authReady, getAccessType }) {
         _prompt.style.display = 'flex';
     }).catch((/** @type {unknown} */ err) => console.warn('[Notifications] The offer could not be shown:', err));   // never an unhandled rejection: the strip simply stays down
     function hide() { _prompt.style.display = 'none'; }
-    // TURNED ON ELSEWHERE IN THIS VISIT (owner, 26 Nov 2026) — the drawer's bell: the strip still offered
+    // TURNED ON ELSEWHERE IN THIS VISIT (owner decision) — the drawer's bell: the strip still offered
     // Turn on for something already on. notif.js announces every toggle; only an 'on' retires the strip
     // here (notif.js has already set the done flag, once the subscription was saved).
     document.addEventListener?.('myb:notif-changed', (e) => {
@@ -153,8 +153,8 @@ export function initNotifPrompt({ authReady, getAccessType }) {
             // explicit where it matters.
             await authReady;
             // Permission already granted → straight to subscribe. Its answer is READ: 'off-lapsed' is a
-            // subscription that failed, and the strip says so rather than vanishing. And 'on' is SAID (owner,
-            // 26 Nov 2026): the strip left the screen as the system asked, so a screen reader heard nothing
+            // subscription that failed, and the strip says so rather than vanishing. And 'on' is SAID (owner
+            // decision): the strip leaves the screen as the system asks, so else a screen reader hears nothing
             // come of the tap.
             const answer = await enableNotifications();
             if (answer === 'off-lapsed') showFailed();

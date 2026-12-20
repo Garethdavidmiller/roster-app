@@ -68,7 +68,7 @@ export const IMPORT_CHANGED_CODE = 'roster-import/changed';
 
 
 /** What the admin reads, after "Couldn't save — ", when this device's earlier saves have not reached
- *  the server in time and the part that deletes was never started (v25.95). */
+ *  the server in time and the part that deletes was never started. */
 export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t sent yet. Check the connection, then save again.';
 
 /**
@@ -78,8 +78,8 @@ export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t 
 
 /**
  * The `replacedType` an import record carries: what the day WAS, which decides whether leave on it costs a
- * day and whether an absence on it shows (`contractEvidence`, override-utils.js). Two owner rules (30 Nov
- * 2026) on top of what every writer does (`replacedTypeOnWrite`):
+ * day and whether an absence on it shows (`contractEvidence`, override-utils.js). Two owner rules (owner decision)
+ * on top of what every writer does (`replacedTypeOnWrite`):
  *
  *   1. THE LATER UPLOAD WINS. A record an EARLIER UPLOAD wrote (`source: 'roster_import'`) is superseded
  *      by this one, so it is no evidence of what the day was: the base roster is. Carried, an earlier
@@ -93,7 +93,7 @@ export const UNSENT_SAVES_DETAIL = 'this device has earlier changes it hasn’t 
  * A HAND-MADE record that says what the day was — a swapped-in shift, a rest day set by hand, Rest Day
  * Working, an Other day or a Spare turn on a rest day — is still evidence, and carried as before, so leave
  * the review writes over it ("Use new roster" on a conflict) costs what leave over it always has: a day over
- * the swapped-in shift, nothing over the others (owner, 10 Nov 2026; rule 5 of 30 Nov 2026, "leave whose
+ * the swapped-in shift, nothing over the others (owner decision: "leave whose
  * record carries correction/rdw evidence written by hand stays free"). A hand-made record that says nothing
  * about the contract (an absence with no chain) is no evidence, and rule 2 applies.
  *
@@ -142,7 +142,7 @@ function planChunk(chunk, currentUser) {
         // The import deletes the record it replaces like every other write path, so it keeps what that record
         // SAID: over a swapped-in day the evidence the member was contracted to work it, over a moved January
         // leave day which year's allowance it comes out of — less what an earlier upload said, which this one
-        // supersedes, and with the roster's leave counting (`importReplacedType`, owner 30 Nov 2026).
+        // supersedes, and with the roster's leave counting (`importReplacedType`, owner decision).
         sets.push({ ref: doc(collection(db, COLLECTIONS.overrides)), data: buildOverrideWrite(
             { memberName, date, type, value: savedValue, note: '', source: 'roster_import', changedBy: currentUser,
               replacedType: importReplacedType({ replacedFrom, type, swapped, baseShift }),
@@ -161,7 +161,7 @@ function planChunk(chunk, currentUser) {
  * @param {string} currentUser                    written to `changedBy`
  * @param {Map<string, any>} [shown]              every record the review LOADED, by id — what each
  *                                                deleted record must still be
- * @returns {Promise<number>} how many rows were REFUSED as zero-length and not written (v24.38)
+ * @returns {Promise<number>} how many rows were REFUSED as zero-length and not written
  * @throws an error with `code: IMPORT_CHANGED_CODE`, `days` and `savedEarlier` when a part was refused
  *         for a changed day; one marked `partialCommit` when what landed is unknown
  */
@@ -206,7 +206,7 @@ export async function saveRosterWrites(toWrite, currentUser, shown = new Map()) 
                     apply(tx);
                 });
             // A part that deletes is a TRANSACTION, which no device holds: its slow notice asks the admin to
-            // keep the page open, and never says the change is held and will send by itself (v25.94).
+            // keep the page open, and never says the change is held and will send by itself.
             }), { batched: chunks.length > 1, held: !deletes.length });
             committed++;
         } catch (err) {
