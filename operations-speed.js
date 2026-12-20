@@ -218,6 +218,9 @@ const byPageRows = (fcpByPage, pagesByPage, readyByPage, windowLabel) => {
     const frag = document.createDocumentFragment();
     // The window as the toggle names it ("this month"), not "December 2026" beside a toggle that says "This month".
     frag.appendChild(reportHeading(4, '📑', `By page — ${windowLabel}`));
+    // Under its own heading, not above it beside the Usable note (Operations polish, 19 Dec 2026): two notes in a
+    // row between the panel and the table read as one block, and this one is about the table.
+    frag.appendChild(noteLine('Beside “usable”, each page shows when it first appears and when its code has loaded — together they help tell a slow connection from a slow page.'));
 
     const fcpMap   = new Map(fcpByPage.map(p => [p.page, p]));
     const pagesMap = new Map(pagesByPage.map(p => [p.page, p]));
@@ -452,7 +455,6 @@ async function initPageSpeedCard() {
                 body.appendChild(noteLine('“Usable” leaves out opens that stopped for a sign-in or a lost connection, and pages left before they were ready — so it counts fewer opens than the table below.'));
             }
             if (w.fcp.total || w.pages.total || w.ready.total) {
-                body.appendChild(noteLine('The table adds when each page first appears and when its code has loaded, which help tell a slow connection from a slow page.'));
                 body.appendChild(byPageRows(w.fcp.byPage, w.pages.byPage, w.ready.byPage, windowLabel));
             }
 
