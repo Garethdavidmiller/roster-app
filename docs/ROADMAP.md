@@ -472,6 +472,16 @@ comes**, has three parts, each bound by a rule found while planning it:
 
 ## LATER — conditional; no work before the trigger
 
+### The Link Designer as a standalone app
+**Status:** Idea · **Owner:** Gareth · **Trigger:** the link tools leave the main app (end of January 2027) ·
+**Review:** when a link needs designing again
+
+The Link Designer is used only when a link is being redesigned, and between times its code, rules and tests are
+carried by every release of the main app. The idea (owner, 20 Dec 2026): move it, with whatever of the link tools'
+code it needs, into an app of its own, detached from the roster until the next redesign calls for it. To settle
+first: where its saved designs live, and which shared modules (the roster data, the design system, sign-in) it
+takes a copy of rather than shares.
+
 ### Calendar export — WebCal subscription
 **Status:** Conditional · **Trigger:** at least a few staff ask · **Effort:** small-to-medium (not "~1 day")
 

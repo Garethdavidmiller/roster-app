@@ -78,6 +78,25 @@ export const NAV_INFORMATION = Object.freeze([
 ].map(l => Object.freeze(l)));
 
 /**
+ * Live Trains — four websites that show the railway as it is running NOW, under Latest. The Trains page answers from
+ * the printed timetable; these can see engineering work, cancellations and today's platforms. Each opens in a NEW
+ * TAB: the member leaves the app for a site the app does not control, and comes back to it with Done or Back.
+ *
+ * Labels are in TITLE CASE, like every other title in the drawer ("Daily Huddle", "Railcard Guide" — owner,
+ * 20 Dec 2026); `sub` says what the site answers, as a guide's does. `openId` is the anonymous open counter, the
+ * same contract as a guide's (below): stamped on the link, allowed by `firestore.rules`, named in `OPEN_META`,
+ * and checked across all three by firestore-contract-parity.test.mjs. Every `url` is https.
+ * @type {ReadonlyArray<{ icon: string, label: string, sub: string, url: string, openId: string }>}
+ */
+export const NAV_LIVE_TRAINS = Object.freeze([
+    { icon: '🚉', label: 'Marylebone Board', sub: 'What passengers see, live',  url: 'https://www.nationalrail.co.uk/live-trains/departures/myb/',             openId: 'live-board'   },
+    { icon: '🔎', label: 'Realtime Trains',  sub: 'Platforms, delays and why',  url: 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB',              openId: 'live-rtt'     },
+    { icon: '🧭', label: 'Journey Planner',  sub: 'Any route, any day',         url: 'https://www.nationalrail.co.uk/journey-planner/',                       openId: 'live-planner' },
+    // On trial (owner, 20 Dec 2026): a hobbyist site, last in the list so it is the easy one to drop.
+    { icon: '📡', label: 'Signal Map',       sub: 'Trains on their way in',     url: 'https://www.opentraintimes.com/maps/signalling/me_1#T_MARYLBN',         openId: 'live-signals' },
+].map(l => Object.freeze(l)));
+
+/**
  * Reference — collapsible submenu (tap "Reference" to fold or unfold it). Static reference pages, grouped so
  * the Latest section stays focused on live docs. Adding a guide = one entry here, with an `openId` — and that
  * id in the `firestore.rules` analytics allowlist and in `OPEN_META` (operations-reports.js);

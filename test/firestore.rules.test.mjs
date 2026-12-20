@@ -3073,6 +3073,15 @@ describe('analytics', () => {
         }));
     });
 
+    test('auth can write the four Live Trains link counters, and only as whole numbers (20 Dec 2026)', async () => {
+        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
+            month: monthAt(), counts: { 'live-board': 1, 'live-rtt': 2, 'live-planner': 3, 'live-signals': 4 },
+        }));
+        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(1)), {
+            month: monthAt(1), counts: { 'live-board': 'one' },
+        }));
+    });
+
     test('an UNKNOWN counts key is still rejected (open-id allowlist has teeth)', async () => {
         // This used 'guide-staff' until v19.95, when that became a real id — a teeth test whose
         // example is promoted to legal quietly stops having teeth, and would have gone green here

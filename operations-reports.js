@@ -13,7 +13,7 @@
  * way — a heading, a month, a page's name.
  */
 import { formatDayMonth, formatClock } from './date-format.js';
-import { NAV_PAGES, NAV_GUIDES, pageName } from './nav-destinations.js';
+import { NAV_PAGES, NAV_GUIDES, NAV_LIVE_TRAINS, pageName } from './nav-destinations.js';
 import { linkDesignerEnabled } from './auth-policy.js';
 
 /** The privacy footer both reporting cards end on — ONE declaration, as a promise worded twice reads approximate.
@@ -49,7 +49,7 @@ function staffPageIds({ linkDesigner = linkDesignerEnabled() } = {}) {
 
 /** Document/guide OPEN counters — in the pv_ counts map with the page ids, drawn as their own "opens" group.
  *  The three documents are written here (no list of them carries an id); every GUIDE is read from `NAV_GUIDES`
- *  by the `openId` the drawer stamps on its link, for the reason `PAGE_META` reads `NAV_PAGES` — a hand copy
+ *  — and every Live Trains link from `NAV_LIVE_TRAINS` — by the `openId` the drawer stamps on its link, for the reason `PAGE_META` reads `NAV_PAGES` — a hand copy
  *  drifts, or is missing, until the guide has opens. `firestore-contract-parity.test.mjs` checks each id
  *  against the rules' analytics allowlist.
  * @type {Record<string, { emoji: string, label: string }>}
@@ -59,6 +59,7 @@ const OPEN_META = Object.fromEntries([
     ['circular',   { emoji: '📰', label: 'Weekly Retail Circular' }],
     ['newsletter', { emoji: '🗞️', label: 'Marylebone Newsletter' }],
     ...NAV_GUIDES.map((guide) => [guide.openId, { emoji: guide.icon, label: guide.label }]),
+    ...NAV_LIVE_TRAINS.map((link) => [link.openId, { emoji: link.icon, label: link.label }]),
 ]);
 
 /**

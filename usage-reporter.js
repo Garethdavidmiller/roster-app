@@ -116,6 +116,7 @@ function _undoIfRefused(written, undo) {
  * many times"). Item ids (also allowlisted in firestore.rules):
  *   'huddle' | 'circular' | 'newsletter'
  *   'guide-staff' | 'guide-paycalc' | 'guide-railcard' | 'guide-rangers' | 'guide-fip'
+ *   'live-board' | 'live-rtt' | 'live-planner' | 'live-signals'   (NAV_LIVE_TRAINS, the drawer's Live Trains links)
  * The guide ids come from NAV_GUIDES in nav-destinations.js; nav-panel-markup.js stamps each onto its own
  * link — never matched from the href: './paycalc-guide.html'.includes('guide.html') is true, and a filename
  * is not a stable key.

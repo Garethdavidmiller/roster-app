@@ -17,7 +17,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { NAV_GUIDES } from '../nav-destinations.js';
+import { NAV_GUIDES, NAV_LIVE_TRAINS } from '../nav-destinations.js';
 import { PILL_TYPES } from '../admin-shift-types.js';
 import { OTHER_FLAVOURS, composeOtherValue } from '../other-day.js';
 import { OPEN_META } from '../operations-reports.js';
@@ -115,6 +115,22 @@ test('every guide in the nav drawer has an open counter, and every guide counter
         'the guide link no longer carries data-open-id — the open counter has lost its id source');
     assert.doesNotMatch(NAV + NAV_HANDLER, /_href\.includes\('(guide|fip)/,
         'guide open ids must not be matched from the href — see the substring trap above');
+});
+
+// The Live Trains links (20 Dec 2026) carry the same contract as a guide: an openId on the entry, allowed by the rules
+// (the first test, through OPEN_META), and — being links to sites the app does not control — an https address.
+// FOUR is the tripwire, as FIVE is for the guides: a fifth link comes through here with its counter wired.
+test('every Live Trains link has its own open counter and an https address', () => {
+    assert.equal(NAV_LIVE_TRAINS.length, 4, `expected the four Live Trains links, found ${NAV_LIVE_TRAINS.length}`);
+    const ids = NAV_LIVE_TRAINS.map(l => l.openId);
+    for (const link of NAV_LIVE_TRAINS) {
+        assert.match(link.openId ?? '', /^live-[a-z-]+$/, `a Live Trains link has no openId, so opening it counts nothing: ${link.url}`);
+        assert.match(link.url, /^https:\/\/[a-z0-9.-]+\//, `a Live Trains link is not https: ${link.url}`);
+        assert.ok(link.label && link.sub, `a Live Trains link has no title or no line saying what it answers: ${link.url}`);
+        // Title Case, like every other title in the drawer — "Marylebone Board", never "Marylebone board" (owner, 20 Dec 2026).
+        assert.ok(link.label.split(' ').every(word => /^[A-Z0-9&]/.test(word)), `a Live Trains title is not in Title Case: ${link.label}`);
+    }
+    assert.equal(new Set(ids).size, ids.length, 'two Live Trains links share one counter, so neither count means anything');
 });
 
 // The rules file's ONE maintained answer to "when did this last change" is its "Last swept" line,

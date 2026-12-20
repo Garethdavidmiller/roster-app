@@ -121,7 +121,7 @@ async function initUsageCard() {
             if (counts.length) popBody.appendChild(_bars(counts, PAGE_META, scaleMax));
             if (opens.length) {
                 // One rank down — the opens share Page popularity's month and its scale.
-                popBody.appendChild(reportHeading(4, '\u{1F4C4}', 'Documents & guides — opens', { rule: true }));
+                popBody.appendChild(reportHeading(4, '\u{1F4C4}', 'Documents, guides & links — opens', { rule: true }));
                 popBody.appendChild(_bars(opens, OPEN_META, scaleMax));
             }
         };
