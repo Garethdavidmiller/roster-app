@@ -104,7 +104,6 @@ const CAPS = {
     'admin-app.js':            972,
     'link-designer-design.js':          650,   // a DOMAIN module: large is less alarming here, but still capped
     'link-designer-generate.js':        600,
-    'trains-question.js':               1050,   // a DOMAIN module, Find a train's reader: crossed 900 when parseQuestion was split into phases, each argued in its own header (v29.71)
     'override-utils.js':        700,
     'firebase-client.js':       750,
     'session.js':               750,
@@ -112,12 +111,10 @@ const CAPS = {
     'calendar-notices.js':     900,    // ← 20 Dec 2026, when the three timetable notices were retired (1150 before)
     'roster-data.js':          830,   // mostly data, not logic
     'operations-roster-upload.js':  1040,
-    'nav-panel.js':             530,
+    'nav-panel.js':             550,   // ← 20 Dec 2026, raised: the Trains links' tap counter, a listener of its own (wiring — when to count is recordOpen's and the rules')
     'overlay.js':               650,
     'settings-app.js':          569,
     'operations-app.js':        320,
-    'trains-app.js':            400,
-    'trains-stations.js':       700,
     'operations-reports.js':    200,
     'service-worker.js':       750,
     'calendar-access.js':      450,

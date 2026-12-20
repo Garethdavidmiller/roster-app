@@ -35,8 +35,6 @@ export const settings = async (/** @type {Page} */ p) => { await seedMemberSessi
 export const pay = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(p, ME); await on(p);
     await p.goto('/paycalc.html'); await p.locator('#netDisplay').filter({ hasText: '£' }).waitFor(); await wait(p, 600); };
 
-export const trains = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(p, ME); await on(p);
-    await p.goto('/trains.html'); await p.locator('#trChanges *').first().waitFor({ state: 'attached' }); await wait(p, 600); };
 
 export const ops = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p);
     await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await wait(p, 800); };

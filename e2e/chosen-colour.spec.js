@@ -9,18 +9,18 @@
  * that switched it on, for exactly that reason. So each case reads the painted colour off a real
  * control and compares it with the same token resolved by the same engine on the same page.
  *
- * The surfaces v25.21 moved to the colour their rule names, four of them still read here:
+ * The surfaces v25.21 moved to the colour their rule names, three of them still read here (a fourth, Trains'
+ * chosen timetable column, went with the Trains page, 20 Dec 2026):
  *   · Operations' hand-entry type pills, which had been the page's orange for every type since
  *     v25.16 — a chosen AL was orange there and teal on Admin, and orange is Admin's Rest day;
  *   · the swapped-day answer, which was orange in that box and the review's green in a guarded row —
  *     three colours for one question about annual leave across two pages;
- *   · Admin's leave range, whose days were navy, the old "chosen" — now leave's colour, ends and days between;
- *   · the underline on Trains' chosen timetable column, navy for the same reason, now its route's colour.
+ *   · Admin's leave range, whose days were navy, the old "chosen" — now leave's colour, ends and days between.
  * The date picker's chosen DAY went back to navy as Satin's ring, and its test here asserts that; Admin's week
  * picker is read in satin-pages.spec.js.
  * Windows High Contrast is the other half of the same release, and `forced-colors.spec.js` reads it.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { seedSession, openRosterReview, ROSTER_REVIEW_PARSE } from './helpers.js';
 
 /**
@@ -170,28 +170,4 @@ test('operations: the date picker\'s chosen day is Satin\'s navy ring', async ({
     const ring = await sel.evaluate(el => getComputedStyle(el, '::before').boxShadow);
     expect(ring, 'the ring round it').toContain(navy);
     expect(ring).toContain('inset');
-});
-
-// Satin only since its move (SATIN_ONLY_PLAN.md 2.4): a column wears its ROUTE's colour, so the chosen one is marked by a
-// deeper bar in that colour, not the page's. The rule that wins must be the route's, never navy.
-test('trains: the chosen timetable column is marked in its own route\'s colour', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2026-10-23T09:00:00Z'));
-    await seedSession(page, await withInventedMember(page));
-    await page.goto('/trains.html');
-    await page.locator('[data-view="grid"]').click();
-    const oxford = page.locator('#trPattern .tr-grid-colbtn', { hasText: /^:06/ });
-    await oxford.click();
-    await expect(oxford).toHaveAttribute('aria-pressed', 'true');
-    const head = page.locator('#trPattern .tr-grid thead th.tr-col-on[data-route]').first();
-    const { shadow } = await paint(head);
-    const route = await head.evaluate(th => {
-        const probe = th.appendChild(document.createElement('i'));
-        probe.style.background = 'var(--r)';
-        const c = getComputedStyle(probe).backgroundColor;
-        probe.remove();
-        return c;
-    });
-    expect(shadow, `the chosen column's heading is marked in its route's colour (${route})`).toContain(route);
-    expect(shadow, 'a deeper bar than an unchosen column\'s').toContain('4px');
-    expect(shadow).not.toContain(await resolve(page, 'var(--primary-blue)'));
 });

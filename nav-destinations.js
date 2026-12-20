@@ -24,7 +24,7 @@
  * colour and one emoji"); `label` is its emoji and name, which its header and About badges repeat.
  * `name` — the page's full name where the pill's is short ("Pay"): the Operations reports and a guide's
  * back arrow read the name from here (`pageName`), so a new page is named once.
- * `otherStaffHidden` — not drawn for an "Other Staff" login (owner decision), who is shown the Calendar, Trains
+ * `otherStaffHidden` — not drawn for an "Other Staff" login (owner decision), who is shown the Calendar
  * and Settings; drawn for everyone else, signed out included. auth-policy.js refuses the same pages. Its
  * gate, `isNotOtherStaff`, is the one `initNavPanel` defaults to TRUE: a page that passes no gates (signed out) keeps
  * Admin and Pay as it always has, and every page that knows its member spreads `navGatesFor`.
@@ -37,9 +37,6 @@ export const NAV_PAGES = Object.freeze([
     { id: 'operations', label: '🔧 Operations',   url: './operations.html', colorClass: 'nav-panel-pill--operations', adminOnly: true },
     // PAUSED (owner decision): `isLinksDesigner` is false for everyone while CONFIG.LINK_DESIGNER_ENABLED is off.
     { id: 'links',      label: '📐 Link Designer', url: './link-designer.html',      colorClass: 'nav-panel-pill--links',      linksDesignerOnly: true },
-    // Trains is every member's (owner decision). A gate here and the auth-policy role always move
-    // together — nav-gates.test.mjs checks it.
-    { id: 'trains',     label: '🚆 Trains',        url: './trains.html',     colorClass: 'nav-panel-pill--trains'     },
     // The new link's shortlisted proposals: every colleague on a normal CEA contract and the managers since it opened, with
     // the admin and the named previewers (`canOpenNewlink`) — the gate and auth-policy.js's role move together (nav-gates.test.mjs).
     { id: 'newlink',    label: '🔁 New CEA Link', url: './newlink.html',    colorClass: 'nav-panel-pill--newlink',    newlinkAudienceOnly: true },
@@ -78,8 +75,9 @@ export const NAV_INFORMATION = Object.freeze([
 ].map(l => Object.freeze(l)));
 
 /**
- * Trains — four websites that show the railway as it is running NOW, under Latest. The Trains page answers from
- * the printed timetable; these can see engineering work, cancellations and today's platforms. Each opens in a NEW
+ * Trains — four websites that show the railway as it is running NOW, under Latest. They replaced the Trains page,
+ * retired on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): they see engineering work, cancellations and
+ * today's platforms, which its printed timetable could not. Each opens in a NEW
  * TAB: the member leaves the app for a site the app does not control, and comes back to it with Done or Back.
  *
  * Labels are in TITLE CASE, like every other title in the drawer ("Daily Huddle", "Railcard Guide" — owner,

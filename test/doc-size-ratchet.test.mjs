@@ -106,17 +106,16 @@ const CAPS = {
     'docs/links-bilingual/README.md':          4_000,
     'docs/links-bilingual/RULES.md':           6_000,
     'docs/LINK_DESIGNER_REFERENCE.md':              4_000,   // 1 Dec 2026: a stub while the Link Designer is paused; the reference is docs/archive/
-    'docs/MAINTENANCE_CALENDAR.md':          19_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/MAINTENANCE_CALENDAR.md':          17_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OPERATIONS_REFERENCE.md':          94_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/PAYCALC_BACKPAY.md':               16_700,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)
     'docs/PAYCALC_REFERENCE.md':             58_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md. 19 Dec 2026: one figure per tax year and the lead year (Release 1 of the evolution plan)
     'docs/RECOVERY_RUNBOOK.md':              41_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/ROADMAP.md':                       53_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ROADMAP.md':                       50_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/SATIN_ONLY_PLAN.md':              21_500,   // 12 Dec 2026: + how the code is laid out for removal (where each page's Satin is, when it goes). 11 Dec 2026: new — from Satin by default to Satin only, three passes; + why legacy is not kept switched off, and the settling window (owner's question); + a fourth and fifth pass
     'docs/SECURITY_RELEASE_PLAN.md':         32_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/timetable-dec26/tooling/README.md': 10_000,
     'docs/VALIDATION_REGISTER.md':           16_000,
 };
 

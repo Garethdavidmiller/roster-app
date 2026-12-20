@@ -162,7 +162,6 @@
 
     /* Team view toggle */
     --raspberry:       oklch(51.0% 0.2180 357.0deg);
-    --raspberry-hover: color-mix(in oklch, var(--raspberry) 91%, black);
 
     /* RDW — Rest Day Working */
     --rdw:       oklch(53.1% 0.2015 5.6deg);

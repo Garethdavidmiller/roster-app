@@ -467,7 +467,6 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
 // table in css-tokens.md, and it carries meaning. A new grey chip joins a list here.
 const GREY_CHIPS = /** @type {const} */ ([
     ['shared-cards.css', '.card-year-chip', 'standard'],
-    ['trains.css', '.tr-jr-sched', 'quiet'],
     ['link-designer.css', '.sum-chip', 'quiet'],
     ['link-designer-tools.css', '.design-chip', 'quiet'],
 ]);

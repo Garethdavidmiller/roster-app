@@ -91,9 +91,6 @@ only, or make them look lighter rather than hiding anything.
   block in one release. Write-only telemetry is not kept. The connection class, which every key carried
   and nothing read, gave its slot to the KIND OF DEVICE on 19 Dec 2026 (`deviceClass`) — read by the card's
   "By device" rows, for a platform question the owner serves both phones equally on.
-- **The Trains page is every member's** (owner, 20 Oct 2026) · **Trigger:** the page showing anything that is
-  somebody's own. Narrowing it is one line in `auth-policy.js` and one gate on its entry in `nav-destinations.js`,
-  moved together (`nav-gates.test.mjs`).
 - **The documents keep their stored permanent link as a FALLBACK** (owner, 7 Oct 2026) · **Trigger:** a
   leaked document link, or `getDocumentUrl` failures making the fallback the usual path. The 15-minute
   signed link is what a member normally opens; EXC-007 stays open. Operations → Document links rotates
@@ -119,16 +116,6 @@ only, or make them look lighter rather than hiding anything.
   in `paused-nightly.yml` (the `-paused` projects), and the iPhone's `mobile-safari-links` in
   `webkit-nightly.yml`. `workflow-hygiene.test.mjs` fails the moment it is switched back on, until its specs
   run on every push again. Cost: a break in a paused page is found the next morning.
-- **Trains' leaf-fall margin stays 3 minutes** (owner, 4 Dec 2026): Chiltern's own figure ("up to three minutes
-  earlier"). December's weekend books run +6 at Aylesbury, but that is leaf fall and the new timetable together,
-  and nothing separates them: 6 would call real timetable changes "may be leaf fall". `LEAF_FALL` in `build.py`.
-- **The stopping grid's column buttons stay as wide as their columns** (owner, 4 Dec 2026): 44px tall on a phone
-  (`trains.css`, the coarse-pointer block), 33–73px wide, clear of WCAG 2.5.8's 24px. Widening every column to 44
-  takes a train off a phone's screen, which is what the grid is for.
-- **"Get to Aylesbury from London 5pm" is asked, not guessed** (owner, 4 Dec 2026): the time follows London, so it
-  may be when the train leaves there or when it gets there by. Find a train asks which (`leaveOrBy`); "by", "latest"
-  or a leaving word settles it. The station card says what ":27" means beneath its minutes; the grid's help names
-  the half dot and its key says "some hours only" — the shape and its meaning, kept as they are.
 - **A few Safari tests gate the release** (owner, 17 Nov 2026; superseded "WebKit stays OUT of the deploy
   gate"). One job, `safari` in `deploy-hosting.yml`: `e2e/every-page.spec.js` and the signed-in journeys'
   iPhone half. Not a hand-picked list: pages come from `scripts/app-pages.mjs`. **The pull request's Safari
@@ -485,6 +472,17 @@ phone lent to a colleague is the only shared case, and a wipe would cost every r
 offline first paint. **Reopen:** a shared login or profile, or a second reader of that cache that does not go
 through the gate. With it, the fallback that read a device with NO whole-month record as holding every month
 was retired (data audit O2): such a device now draws "Couldn't check" offline until its first whole read.
+
+## The Trains page retired (owner, 20 Dec 2026)
+
+The page answered from Chiltern's printed timetables, and the usage report showed it little used for a great deal of
+code (about 5% of the app's code and tests) and a re-import of Chiltern's books every spring and autumn. Four websites
+under **Trains** in the drawer (`NAV_TRAIN_SITES`, nav-destinations.js) replace it: they see delays, cancellations and
+today's platforms, which no timetable can, and nobody here keeps them. Each opens in a new tab and is counted on the
+tap (`train-*` in `pvCountIds()`). `trains.html` stays as a redirect stub to the Calendar, as `overtime.html` does, and
+firebase.json 301s it; old `counts.trains` page views stay as history. The page's own decisions (who it was for, the
+leaf-fall margin, its grid's buttons) went with it: `git log -- trains.html`. The link tools' removal is a separate,
+later project (ROADMAP.md → "The Link Designer as a standalone app").
 
 ## Three choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 Dec 2026)
 

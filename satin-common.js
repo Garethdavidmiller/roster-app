@@ -212,7 +212,7 @@ function dressViewers() {
 const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
     calendar: ['📅', 'calendar', 'Calendar'], admin: ['📝', 'admin', 'Admin'], settings: ['⚙️', 'settings', 'Settings'],
     selector: ['🗓️', 'selector', 'Links Selector'], newlink: ['🔁', 'newlink', 'New CEA Link'],
-    trains: ['🚆', 'trains', 'Trains'], pay: ['💷', 'pay', 'Pay Calculator'], ops: ['🔧', 'ops', 'Operations'],
+    pay: ['💷', 'pay', 'Pay Calculator'], ops: ['🔧', 'ops', 'Operations'],
     links: ['📐', 'links', 'Link Designer'],
 });
 
@@ -268,7 +268,7 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
 //
 // IT SAYS NOTHING THE PAGE DOES NOT: every word is read from what the page already stamps for its own printout (the
 // Calendar's `data-member-name` and `data-print-date`, Team View's print header, the Selector's print line, Pay's
-// `data-print-line`) or from the Satin page head. Only Trains and New CEA Link, which printed no time, get one made here.
+// `data-print-line`) or from the Satin page head. Only New CEA Link, which printed no time, gets one made here.
 //
 // BUILT AT LOAD AND KEPT CURRENT, NEVER ONLY AT `beforeprint`: Safari fires no `beforeprint` for AirPrint (CLAUDE.md, the
 // iOS hazards), so a masthead built only then would be missing from exactly the phones that print that way. It is
@@ -328,7 +328,7 @@ function printDocument(doc = document) {
         const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
         return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || printedStamp() };
     }
-    for (const [cls, tool] of /** @type {const} */ ([['satintrains', 'Trains'], ['satinnewlink', 'New CEA Link']])) {
+    for (const [cls, tool] of /** @type {const} */ ([['satinnewlink', 'New CEA Link']])) {
         if (!b.classList.contains(cls)) continue;
         const head = doc.querySelector('.sp-page-head');
         return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: printedStamp() };

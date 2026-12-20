@@ -40,7 +40,7 @@
  * ── TWO WAYS A PAGE HANDS OVER ITS START ──────────────────────────────────────────────────────────
  *
  * `run(member, { inPlace })` — the page's start as a function, called after an 'allow', at load and after an
- * in-place sign-in alike. Admin, Settings, Trains, New link and the Links Selector.
+ * in-place sign-in alike. Admin, Settings, New link and the Links Selector.
  * `again` — the page's whole `init`, for a coordinator whose start is the rest of `init` itself (Operations,
  * Link Designer, the Pay Calculator): `if (!startPage({ …, again: init })) return;`. After an in-place
  * sign-in the continuation runs `init` again and its `startPage` decides afresh, so the page's body is

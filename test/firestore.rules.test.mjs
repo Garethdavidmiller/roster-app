@@ -3049,8 +3049,9 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), VALID_PV()));
     });
 
-    test('auth can write the Trains page-view counter (v24.71)', async () => {
-        await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
+    // The Trains page retired on 20 Dec 2026: a device still on an older release writes its page view, and is refused.
+    test('auth can no longer write the retired Trains page-view counter', async () => {
+        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId()), {
             month: monthAt(), counts: { trains: 1 },
         }));
     });

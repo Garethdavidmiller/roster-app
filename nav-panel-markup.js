@@ -57,10 +57,11 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
         </ul>`;
 
     // Trains — four websites, each in a NEW TAB (the member leaves for a site the app does not control, and
-    // Done or Back brings them home). The ↗ says so before the tap; the hidden words say it to a screen reader.
+    // Done or Back brings them home). The ↗ says so before the tap, beside the name so the subtitle keeps the row's whole
+    // width (a column of its own wrapped two subtitles on a laptop's rail); the hidden words say it to a screen reader.
     // `noopener noreferrer`: the site gets no handle on this page and no address it came from.
     const liveLinks = NAV_TRAIN_SITES
-        .map(l => `<li><a href="${l.url}" target="_blank" rel="noopener noreferrer" class="nav-panel-link nav-panel-link--out nav-panel-link--stacked" data-open-id="${l.openId}"><span aria-hidden="true">${l.icon}</span><span class="nav-link-text"><span class="nav-link-title">${l.label}</span><span class="nav-link-sub">${l.sub}</span></span><span class="nav-link-out" aria-hidden="true">↗</span><span class="visually-hidden"> (opens another website)</span></a></li>`)
+        .map(l => `<li><a href="${l.url}" target="_blank" rel="noopener noreferrer" class="nav-panel-link nav-panel-link--out nav-panel-link--stacked" data-open-id="${l.openId}"><span aria-hidden="true">${l.icon}</span><span class="nav-link-text"><span class="nav-link-title">${l.label}<span class="nav-link-out" aria-hidden="true">↗</span></span><span class="nav-link-sub">${l.sub}</span></span><span class="visually-hidden"> (opens another website)</span></a></li>`)
         .join('');
 
     // Guides — expanded by default; the toggle can collapse the list. They navigate in the SAME TAB,

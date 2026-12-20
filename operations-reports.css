@@ -517,7 +517,6 @@
     body.satinops :is(.error-row, .usage-bar-row)[data-page="calendar"] { --k: var(--accent-gold); }
     body.satinops :is(.error-row, .usage-bar-row)[data-page="paycalc"] { --k: var(--green); }
     body.satinops :is(.error-row, .usage-bar-row)[data-page="operations"] { --k: var(--orange); }
-    body.satinops :is(.error-row, .usage-bar-row)[data-page="trains"] { --k: var(--raspberry); }
     body.satinops :is(.error-row, .usage-bar-row)[data-page="newlink"] { --k: var(--al); }
     body.satinops :is(.error-row, .usage-bar-row)[data-page="selector"] { --k: var(--blue-sky); }
     body.satinops :is(.error-row, .usage-bar-row)[data-page="links"] { --k: var(--purple); }

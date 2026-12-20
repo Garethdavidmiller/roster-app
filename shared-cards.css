@@ -412,7 +412,6 @@ label.field-eyebrow { display: block; }
     body.satinpage .nav-notices-empty, body.satinpage #navComingSoonContent .nav-cs-body, body.satinadmin .nav-notices-empty, body.satinadmin #navComingSoonContent .nav-cs-body { text-wrap: wrap; }
     body.satinpage .picker-head, body.satinadmin .picker-head { border-bottom: 0; }
     body.satinpage .sp-ptile, body.satinadmin .sp-ptile { --k: var(--border-mid); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinpage .sp-ptile[data-page="trains"], body.satinadmin .sp-ptile[data-page="trains"] { --k: var(--raspberry); }
     body.satinpage .sp-ptile[data-page="calendar"], body.satinadmin .sp-ptile[data-page="calendar"] { --k: var(--accent-gold); }
     body.satinpage .sp-ptile[data-page="pay"], body.satinadmin .sp-ptile[data-page="pay"] { --k: var(--green); }
     body.satinpage .sp-ptile[data-page="settings"], body.satinadmin .sp-ptile[data-page="settings"] { --k: var(--indigo); }
@@ -727,7 +726,6 @@ label.field-eyebrow { display: block; }
     body.satinnav .nav-panel-pill--pay { --k: var(--green); }
     body.satinnav .nav-panel-pill--operations { --k: var(--orange); }
     body.satinnav .nav-panel-pill--links { --k: var(--purple); }
-    body.satinnav .nav-panel-pill--trains { --k: var(--raspberry); }
     body.satinnav .nav-panel-pill--newlink { --k: var(--al); }
     body.satinnav .nav-panel-pill--selector { --k: var(--blue-sky); }
     body.satinnav .nav-panel-pill--settings { --k: var(--indigo); }
@@ -784,8 +782,6 @@ label.field-eyebrow { display: block; }
     body.satinnewlink #newlinkBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinnewlink #newlinkBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinnewlink #newlinkBadge .badge-name-short, body.satinnewlink #newlinkBadge .badge-name-full { display: none; }
-    body.satintrains #trainsBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satintrains #trainsBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinpay #paycalcBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
     body.satinpay #paycalcBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     body.satinops #opsBadge { --k: var(--orange); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
@@ -888,7 +884,6 @@ label.field-eyebrow { display: block; }
     body.satinadmin.satinmast .card-header + .card-explainer, body.satinadmin.satinmast .card-header-toggle + .card-explainer { padding-top: 3px; margin-top: 0; }
     body.satinadmin strong, body.satinadmin b, body.satinpage strong, body.satinpage b { font-weight: 700; }
     body.satinops .usage-note, body.satinops .speed-note, body.satinops #usageCard li { font-size: var(--type-small); }
-    body.satintrains .tr-grid-end, body.satintrains .tr-grid-via { font-size: var(--type-badge); }
     body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
     body.satinpay .btn-action.btn-primary { font-weight: 600; }
     body.satinpay .btn-action.btn-secondary { font-size: var(--type-button); }

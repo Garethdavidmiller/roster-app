@@ -47,7 +47,7 @@ const NEWLINK_ROLES = /** @type {string[]} */ (Object.freeze(['admin', 'newlinkP
  * There is no `staffPin` flag: the shared staff PIN is retired (owner decision) and its account deleted.
  *
  * `otherStaff: true` — an "Other Staff" login may open this page (owner decision): somebody with no
- * roster and no manager or admin rights, signed in under their own name, shown the Calendar, Trains and their
+ * roster and no manager or admin rights, signed in under their own name, shown the Calendar and their
  * own Settings. Every other NAMED page refuses them (`requirePageAuth`), the Pay Calculator included. The
  * pill gate that hides the rest from their drawer is `isNotOtherStaff` (`navGatesFor`), and
  * nav-gates.test.mjs holds the two to one answer. UX like the rest: the rules treat them as a member with no
@@ -64,9 +64,6 @@ export const PAGE_POLICIES = Object.freeze({
     admin:      { requireNamed: true,  role: null },
     operations: { requireNamed: true,  role: ['admin'] },
     links:      { requireNamed: true,  role: ['designer'] },
-    // Trains: every named member's (owner decision). Public data, so the sign-in is the app's ordinary front
-    // door rather than a protection.
-    trains:     { requireNamed: true,  role: null, otherStaff: true },
     // The new link: OPEN (owner decision) — `newlinkAudience`, every colleague on a normal CEA contract, and the
     // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). This line IS the switch: 'newlinkAudience' out of
     // it closes the page, and newlink-config.test.mjs holds it to newlink-config.js → audienceNames(). Signed-in
@@ -99,7 +96,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
     //    data; this is page access only.
     if (!p.requireNamed) return decide('allow', 'public page');
 
-    // 1b. An "Other Staff" login opens only the pages marked for it (`otherStaff` above): the Calendar, Trains and
+    // 1b. An "Other Staff" login opens only the pages marked for it (`otherStaff` above): the Calendar and
     //     Settings. Asked BEFORE the soft rule, so the Pay Calculator refuses them too — it never prices a grade
     //     it has no rates for, and its own role card says so on the page (paycalc-role-card.js).
     if (status === 'named' && /** @type {{ otherStaff?: boolean }} */ (roles).otherStaff && !p.otherStaff) {

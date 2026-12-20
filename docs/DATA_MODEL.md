@@ -392,7 +392,7 @@ counters** — `huddle`, `circular`, `newsletter`, one `guide-*` id per `NAV_GUI
 `NAV_TRAIN_SITES` link (the drawer's Trains websites, counted on the tap, from 20 Dec 2026). The
 authoritative list is `pvCountIds()` in `firestore.rules`, judged against the ids a write adds or
 changes — so an id can come off it as soon as no client writes it (the month's document keeps the old
-key, untouched). Extend it when adding a page or a guide: `firestore-contract-parity.test.mjs` checks it
+key, untouched: older months' `trains`, the Trains page's, retired 20 Dec 2026, stays as history). Extend it when adding a page or a guide: `firestore-contract-parity.test.mjs` checks it
 against the app both ways, so a missing id is a test failure rather than a silently dropped counter. A
 page id also needs an entry in `PAGE_META` (`operations-reports.js`), or BOTH reporting cards print the
 bare id and a generic 📄; `page-contract-parity.test.mjs` fails on either omission. Opens are

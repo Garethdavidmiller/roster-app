@@ -110,7 +110,7 @@ binds, then delete it, naming the last commit that held it. Deleted that way: `R
         admin · operations ·      index.html
         settings · paycalc ·      (+ its access gate)
         link-designer ·
-        trains · newlink ·
+        newlink ·
         selector
 ```
 

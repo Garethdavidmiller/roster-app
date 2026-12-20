@@ -1,9 +1,9 @@
 // @lane hygiene
 /**
- * trains-timetable-notice-words.test.mjs — the App Notices records the Calendar's three retired notices about the new
+ * timetable-notice-words.test.mjs — the App Notices records the Calendar's three retired notices about the new
  * timetable left behind (timetable-notice-words.js). The notices and their day-by-day words were retired on 20 Dec 2026;
  * the records stay, listed for 180 days and corrected on every load (calendar-notices.test.mjs block 14).
- * Run: node scripts/run-tests.mjs test/trains-timetable-notice-words.test.mjs
+ * Run: node scripts/run-tests.mjs test/timetable-notice-words.test.mjs
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

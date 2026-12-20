@@ -1130,29 +1130,6 @@ test('calendar — front door: the sign-in card @390', async ({ page }) => {
     await expect(page).toHaveScreenshot('calendar-lock-mobile-390.png');
 });
 
-// Trains (every member's since v24.81). The clock is pinned to a Wednesday, so the page opens on Weekdays. Mobile
-// is the station card — the view a member lands on from any change — and desktop is the basic hour
-// today, the one picture on the page.
-test('trains — weekdays, a station open (mobile 390)', async ({ page }) => {
-    await prep(page, { width: 390, height: 1500 });
-    await page.goto('/trains.html');
-    await settle(page, '#trChanges .tr-head');
-    await page.locator('#trChanges .tr-head', { hasText: 'to Aylesbury' }).click();
-    await settle(page, '#trStation .tr-st-table');
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page).toHaveScreenshot('trains-mobile-390.png');
-});
-
-test('trains — weekdays, the basic hour today (desktop 1280)', async ({ page }) => {
-    await prep(page, { width: 1280, height: 1300 });
-    await page.goto('/trains.html');
-    await settle(page, '#trChanges .tr-head');
-    await page.locator('[data-view="grid"]').click();
-    await page.locator('[data-grid="now"]').click();
-    await settle(page, '#trPattern .tr-grid');
-    await expect(page).toHaveScreenshot('trains-desktop-1280.png');
-});
-
 // The new link (v25.06, an admin preview; the December link until v25.10). Mobile is a way of working chosen — the tiles, the sentence and its
 // figures, the page's one idea; desktop is the top of the page: the status, the three names, what has changed.
 test('newlink — a way of working chosen (mobile 390)', async ({ page }) => {

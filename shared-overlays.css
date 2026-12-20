@@ -726,7 +726,7 @@ button.lightbox-bug-link {
 /* Page-identity badge — coloured to match the page's nav pill.
    Use class="notice-badge notice-badge--[page]" on every notice lightbox.
    Modifier classes: --pay (green) · --links (purple) · --settings (indigo) · --ops (orange)
-                     --calendar (gold) · --trains (raspberry) · --newlink (teal) · --selector (sky) · --history
+                     --calendar (gold) · --newlink (teal) · --selector (sky) · --history
                      · --season (the two seasonal cards: index-panels.css) · none = neutral */
 .notice-badge {
     display: inline-flex;
@@ -744,7 +744,6 @@ button.lightbox-bug-link {
 .notice-badge--settings { background: var(--indigo);      color: white; }
 .notice-badge--ops      { background: var(--orange);      color: var(--primary-blue); }
 .notice-badge--calendar { background: var(--accent-gold); color: var(--primary-blue); }
-.notice-badge--trains   { background: var(--raspberry);   color: white; }
 /* The New link pill's teal under white type, as the drawer wears it (5.19:1 — css-tokens.md); first worn by
    `newlink-2026`. */
 .notice-badge--newlink  { background: var(--al);          color: white; }

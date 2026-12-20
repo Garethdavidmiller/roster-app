@@ -182,7 +182,7 @@ export function releasePasswordMarker(name, signedIn) {
 }
 
 // ── WHAT A PAGE IS, ON ITS SIGN-IN CARD (owner decision) ─────────────────────────────────────────
-// Admin, Pay, New link, Trains and the Links Selector pass their own explanation (`about`) to initLoginOverlay; the pages below
+// Admin, Pay, New link and the Links Selector pass their own explanation (`about`) to initLoginOverlay; the pages below
 // are read here by page label, so the card says the same thing at load AND when a session is lost mid-visit
 // (page-session.js passes no `about` for these pages). Each says what the page holds, that you sign in as
 // yourself to use it, and has the shared-screen footnote. `e2e/auth.spec.js` holds every page's card to it.

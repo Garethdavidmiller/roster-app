@@ -90,7 +90,6 @@ export const APP_PAGES = Object.freeze([
     // The id stays 'links' (analytics counters, the auth policy, the draft slot); the files took the page's
     // name, Link Designer, in v27.10.
     app('link-designer.html', 'links', { coordinator: 'link-designer-app.js', boot: 'link-designer-boot.js', preloads: true, pausedBy: 'LINK_DESIGNER_ENABLED' }),
-    app('trains.html', 'trains'),
     // The new link (the December link until v25.10): the chosen design and the other two shortlisted, for the colleagues who will work the new
     // link. An admin preview from v25.06; open to the normal CEA contract and the managers since v25.60 (auth-policy.js → PAGE_POLICIES.newlink).
     app('newlink.html', 'newlink'),
@@ -142,6 +141,8 @@ export const REDIRECT_PAGES = Object.freeze([
     // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
     // whose modules no longer link, so the old address answers with the Calendar instead.
     { file: 'overtime.html', kind: 'redirect', to: './' },
+    // Trains, retired 20 Dec 2026 for four websites under Trains in the drawer (NAV_TRAIN_SITES): the same reason.
+    { file: 'trains.html', kind: 'redirect', to: './' },
 ]);
 
 /**
@@ -195,7 +196,6 @@ export const STYLESHEET_PARTS = Object.freeze({
     'settings.css': Object.freeze(['settings.css']),
     'links-selector.css': Object.freeze(['links-selector.css']),
     'newlink.css': Object.freeze(['newlink.css']),
-    'trains.css': Object.freeze(['trains.css']),
     'operations.css': Object.freeze(['operations.css', 'operations-roster.css', 'operations-review.css',
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-hours.css', 'paycalc-layouts.css',

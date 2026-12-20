@@ -167,7 +167,7 @@ export function resetNavPanel() {
 
 /**
  * Initialise the navigation panel for the current page.
- * @param {{ currentPage?: 'calendar'|'admin'|'paycalc'|'operations'|'settings'|'links'|'trains'|'newlink'|'selector', memberName?: string|null, onSignOut?: (() => void)|null, beforeSignOut?: (() => boolean|Promise<boolean>)|null, isAdmin?: boolean, isLinksDesigner?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean, onLogoClick?: (() => void)|null, onReadNotice?: ((id: string) => boolean)|null, authReady?: Promise<any>, canReadDocuments?: () => boolean }} opts
+ * @param {{ currentPage?: 'calendar'|'admin'|'paycalc'|'operations'|'settings'|'links'|'newlink'|'selector', memberName?: string|null, onSignOut?: (() => void)|null, beforeSignOut?: (() => boolean|Promise<boolean>)|null, isAdmin?: boolean, isLinksDesigner?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean, onLogoClick?: (() => void)|null, onReadNotice?: ((id: string) => boolean)|null, authReady?: Promise<any>, canReadDocuments?: () => boolean }} opts
  *   canReadDocuments — a THUNK: may the two document links read? With none it is `!!memberName`, never
  *   "yes": offline the cache answers with no rule asked (calendar-doc-access.js).
  *   authReady — resolves once a Firebase session exists; awaited before the Circular/Newsletter
@@ -331,40 +331,12 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     // Close the panel before navigating so it doesn't flash behind the new page. The document rows and "App
     // Notices" are buttons: they open the latest issue or a lightbox instead.
-    /**
-     * The two rows that open an overlay of THIS page rather than leaving it. The glossary opens in the page's own ?
-     * panel (tips-lightbox.js) once the drawer's popped entry has landed, as About does — imported at the tap: the
-     * page already holds it, and the drawer keeps no dependency on it.
-     * @param {Element} target the click's target @returns {boolean} true when the click was one of them, now handled
-     */
-    const _openPanelOverlay = (target) => {
-        if (target.closest('.nav-panel-link--glossary')) {
-            closePanel();
-            whenHistorySettled(() => { import('./tips-lightbox.js').then(m => m.openGlossary()).catch(err => console.error('[nav-panel] glossary:', err)); });
-            return true;
-        }
-        if (!target.closest('.nav-panel-link--notices')) return false;
-        _closePanelVisualOnly();
-        _openNotices();
-        return true;
-    };
-
-    /**
-     * A TRAINS link opens another website in a NEW TAB, and this page stays — so the default is left to happen, the
-     * drawer closes properly (popping its entry, or a dead one swallows the next Back), and the tap is counted ON the
-     * tap, by `data-open-id`, once a Firebase session exists: an early tap would otherwise be refused by the rules and
-     * lost. Counted before the `_panelOpen` check, so a hand-off click still counts.
-     * @param {Element} target the click's target @returns {boolean} true when the click was a link out, now handled
-     */
-    const _leaveForSite = (target) => {
-        const outLink = /** @type {HTMLElement|null} */ (target.closest('.nav-panel-link--out'));
-        if (!outLink) return false;
-        const openId = outLink.dataset.openId;
+    // A TRAINS link opens a new tab, so the branch for one below closes the drawer properly; this counts the tap, by
+    // `data-open-id`, once a Firebase session exists (an earlier write is refused by the rules, and lost).
+    panel.addEventListener('click', e => {
+        const openId = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--out'))?.dataset.openId;
         if (openId) authReady.then(() => recordOpen(openId, _usageId)).catch(() => { /* best-effort analytics */ });
-        if (_panelOpen) closePanel();
-        return true;
-    };
-
+    });
     panel.addEventListener('click', e => {
         const readAgainLink = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.nav-panel-read-again'));
         if (readAgainLink) { e.preventDefault(); _leaveToReadAgain(readAgainLink.href); return; }
@@ -376,8 +348,18 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         // Why on the tap, from what the device last heard: doc-dates.js. Locked, the viewer says why it cannot.
         const huddle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--huddle'));
         if (huddle && huddleOpensAsFile() && canReadDocuments()) { e.preventDefault(); _openLatestDoc(huddle, getLatestHuddle, 'huddle'); return; }
-        if (_openPanelOverlay(/** @type {Element} */ (e.target))) return;
-        if (_leaveForSite(/** @type {Element} */ (e.target))) return;
+        // The glossary opens in the page's own ? panel (tips-lightbox.js) once the drawer's popped entry has landed,
+        // as About does. Imported at the tap: the page already holds it, and the drawer keeps no dependency on it.
+        if (/** @type {Element} */ (e.target).closest('.nav-panel-link--glossary')) {
+            closePanel();
+            whenHistorySettled(() => { import('./tips-lightbox.js').then(m => m.openGlossary()).catch(err => console.error('[nav-panel] glossary:', err)); });
+            return;
+        }
+        if (/** @type {Element} */ (e.target).closest('.nav-panel-link--notices')) {
+            _closePanelVisualOnly();
+            _openNotices();
+            return;
+        }
         // Guide links navigate IN THE SAME WINDOW: from the installed PWA a new tab leaves the standalone
         // window (Android's Custom Tab, iOS's in-app Safari sheet). The same replace-the-drawer-entry dance
         // as the page pills below; an unsaved-changes guard intercepts these like any same-tab navigation.

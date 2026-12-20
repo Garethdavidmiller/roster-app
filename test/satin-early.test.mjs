@@ -121,7 +121,7 @@ test('on a Satin device a page that names itself asks for its own starter and it
     assert.ok(runEarlyOnPage('pay').length > 0, 'the old key is not read');
     store.clear();
     assert.equal(runEarlyOnPage(null).length, 0, 'a tag that names no page starts nothing');
-    for (const [wait, html] of /** @type {const} */ ([['pay', 'paycalc.html'], ['trains', 'trains.html']])) {
+    for (const [wait, html] of /** @type {const} */ ([['pay', 'paycalc.html'], ['settings', 'settings.html']])) {
         const added = runEarlyOnPage(wait);
         assert.ok(added.classes.has('satin-wait'), `${html}: a card page waits behind the sheet`);
         const script = added.at(-1);
@@ -167,7 +167,7 @@ test('the starter imports its dress statically, never with import()', () => {
 // The page and the name its own app module starts Satin with: one page, one name, or the early start dresses it as
 // another page (and the app's own call, finding the guard set, never corrects it).
 const WAITING_PAGES = /** @type {const} */ ([['admin.html', 'admin-app.js'], ['settings.html', 'settings-app.js'],
-    ['links-selector.html', 'links-selector-app.js'], ['newlink.html', 'newlink-app.js'], ['trains.html', 'trains-app.js'],
+    ['links-selector.html', 'links-selector-app.js'], ['newlink.html', 'newlink-app.js'],
     ['paycalc.html', 'paycalc-app.js'], ['operations.html', 'operations-app.js'], ['link-designer.html', 'link-designer-app.js']]);
 
 // THE CALENDAR STARTS ITSELF (docs/SATIN_ONLY_PLAN.md 2.11): its markup and rules draw it in Satin from the first frame, the

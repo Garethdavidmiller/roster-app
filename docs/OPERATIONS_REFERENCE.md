@@ -480,8 +480,8 @@ read its header before relying on this summary:
 
 1. Staff tap ☰ → **Weekly Retail Circular** or **Marylebone Newsletter** (the Newsletter only while its
    latest issue is under six weeks old).
-2. A visitor without access (`canReadDocuments()`) is asked to sign in, and no tab opens. The Calendar,
-   Pay and Trains pass their own check; every other page takes `initNavPanel`'s default, a
+2. A visitor without access (`canReadDocuments()`) is asked to sign in, and no tab opens. The Calendar
+   and Pay pass their own check; every other page takes `initNavPanel`'s default, a
    named member.
 3. A blank tab is opened **synchronously** in the click (`window.open('', '_blank')`) — required for
    Safari/iOS to allow it.
@@ -786,7 +786,7 @@ way through should have had its use first.
 ## Adding an Other Staff login
 
 For somebody who needs the roster but has none of their own and no manager rights (owner, 23 Nov 2026).
-They sign in under their own name and see everyone's roster read-only, Trains, and the Huddle, Circular
+They sign in under their own name and see everyone's roster read-only, the Trains links, and the Huddle, Circular
 and Newsletter, plus their own Settings (password, notifications). No Admin, Pay Calculator,
 Link Designer, New CEA Link or Links Selector: the drawer hides those pills, and Admin and the Pay Calculator each show a card saying
 why if reached another way (owner, 24 Nov 2026).
@@ -1086,7 +1086,7 @@ against their leave.
 
 **Retired 23 Nov 2026 (owner)**; the three releases have shipped and the owner's manual steps were done on 26 Nov
 2026 (DECISIONS.md → "The staff PIN retired"; the steps: `git show 7823f9953:docs/archive/OPERATIONS_REFERENCE.md`).
-The Calendar and Trains open only to somebody signed in under their own name; somebody with no roster gets an Other
+The Calendar opens only to somebody signed in under their own name; somebody with no roster gets an Other
 Staff login ("Adding an Other Staff login", above). **Keep** `roles/iam.serviceAccountTokenCreator` on the runtime
 service account: `getDocumentUrl` needs it. Turning off Anonymous sign-in, the one optional step left: KNOWN_LIMITATIONS.md
 → "The member claim". `calendar-viewer-parity.test.mjs` keeps every piece of the PIN from coming back. **Never write the
@@ -1116,45 +1116,8 @@ previous design is kept for good at the tag `legacy-design-final`.
 
 ## The Trains page's timetables
 
-`trains.html` compares two Chiltern timetables held in one generated file, `trains-data.js`. Nothing about
-it is live: its times change only when somebody regenerates that file. Every signed-in member can open
-it, an Other Staff login included.
-
-- **What it holds:** the previous books, valid until Saturday 12 December 2026, and December's (running), valid 13
-  December 2026 to Saturday 15 May 2027 — Chiltern's public timetables, every stop included. The generator
-  still accepts the roster office's simplifier as a fallback for a side whose books are not out (no stops).
-- **When to regenerate:** whenever Chiltern issues new books — a correction, or the May 2027 timetable
-  (deadline in `MAINTENANCE_CALENDAR.md`). The steps and the figures the tests hold to the printed books:
-  `docs/timetable-dec26/tooling/README.md`. If a hand-checked figure moves, check the books before
-  changing the test — a new issue and a parser fault look the same. The Staff Guide's Trains section
-  (`#sg-trains`) names the December 2026 change in words, so May 2027 needs it reworded by hand.
-- **Christmas and New Year are not in the books.** Chiltern says times will still change between
-  13 December and 10 January, so the overview says so until `FURTHER_CHANGES_UNTIL` (10 January 2027),
-  above its fold, then drops the note by itself.
-- **Never commit the inputs.** The PDFs and simplifier spreadsheets stay out (the tooling's `.gitignore`
-  refuses them); the spreadsheets hold platforms, lengths and diagrams that are not passenger facts.
-- **It turned over by itself on 13 December 2026**: the first column reads "Until 12 Dec", a typed time is
-  looked up in the running timetable, and a new end reads "Now goes on to …"; after `DEC_VALID_UNTIL`
-  (15 May 2027) the page says both have ended.
-  **From the change it opens as the timetable** (owner, 13 Dec 2026): **Next out** first — the next six trains
-  from the running timetable, labelled as timetabled, with a button to Realtime Trains' live departures for
-  Marylebone (`trains-next-card.js`) — then Find a train, and the Stations tab, with the comparison folded.
-- **A weekday's figures are a Tuesday to Thursday's — and where the days disagree, the page says so.** A
-  few weekday trains run only Monday and Friday, or only Tuesday to Thursday; the totals then give each
-  its own row, and a station's card names the days its answer is for (`weekdayGroups`,
-  `trains-weekdays.js`). The headlines and Last trains read the same every weekday, so they name no days;
-  `trains-stations.test.mjs` fails if a new timetable changes that.
-- **A station's answer is followed by the rest of what changed** — fastest journey (2 minutes or more),
-  first and last train (10 minutes or more), and the day's count when the answer was the daytime hour —
-  the facts in its favour first, so a gain is never read without its cost (`balanceFacts`,
-  `trains-verdict.js`).
-- **Coming back is timed at the station** the passenger boards at, with the Marylebone time as small
-  print.
-- **Leaf fall.** Until 10 January Chiltern runs London-bound Amersham-line trains up to 3 minutes early;
-  the previous book carried that and December's does not, so those cards say so. `LEAF_FALL` in `build.py` —
-  read it off Chiltern's timetable page each autumn.
-- **What the books print that a list of stops cannot** (pick-up-only and set-down-only stops, early
-  arrivals, buses, weekday variants): the tooling README → "What each step knows".
+Retired with the page on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): nothing is imported any more. The
+generator and its README are in git: `git log -- docs/timetable-dec26`.
 
 ### The one-off timetable push, and the Calendar's timetable notice
 

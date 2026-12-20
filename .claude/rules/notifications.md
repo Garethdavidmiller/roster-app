@@ -268,8 +268,6 @@ round.
   of collapsed cards). A tap while Operations is ALREADY open re-reads the queue, and the hash is
   stripped once followed, so the next tap is a hash change rather than a repeat that fires nothing —
   `DEEP_LINK_CARDS` in `operations-app.js`.
-- Timetable change → `trains.html`. No sender today (OPERATIONS_REFERENCE.md → "The one-off timetable push").
-  The page stays allowed, so a tap on that notification lands.
 - New link → `newlink.html`. No sender today: the one push to it, before the vote (26 Nov 2026), was removed once
   it had gone (27 Nov 2026). The page stays allowed, so a tap on that notification still lands there, and the next
   push to the page needs no change here.

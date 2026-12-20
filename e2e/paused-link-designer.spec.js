@@ -56,9 +56,9 @@ test('paused: signed out, the page says so and asks nobody to sign in, and the o
     const errors = collectFatalErrors(page);
     await pauseLinkDesigner(page);
     const script = page.waitForResponse(r => r.url().endsWith('/legacy-redirect.js'));
-    await page.goto('/links.html?from=trains.html#plan');
+    await page.goto('/links.html?from=settings.html#plan');
     expect((await script).status(), 'the stub fetched its script').toBe(200);
-    await expect(page).toHaveURL(/\/link-designer\.html\?from=trains\.html#plan$/);
+    await expect(page).toHaveURL(/\/link-designer\.html\?from=settings\.html#plan$/);
     expect(await page.evaluate(() => history.length), 'the stub left an entry of its own in the history').toBe(2);
     await expect(page.locator('#linksPausedCard')).toBeVisible();
     await expect(page.locator('#loginOverlay')).toBeHidden();

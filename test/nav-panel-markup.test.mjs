@@ -127,7 +127,7 @@ test('Trains: under Latest, each site a new-tab link with its line, its counter,
         assert.deepEqual(a.getAttribute('rel').split(' ').sort(), ['noopener', 'noreferrer'], `${l.label} hands the site a handle on this page`);
         assert.equal(a.getAttribute('data-open-id'), l.openId, `${l.label} is not counted`);
         assert.ok(a.classList.contains('nav-panel-link--out'), `${l.label} misses the class the tap counter reads`);
-        assert.equal(a.querySelector('.nav-link-title').textContent, l.label);
+        assert.equal(a.querySelector('.nav-link-title').firstChild.textContent, l.label);
         assert.equal(a.querySelector('.nav-link-sub').textContent, l.sub);
         assert.equal(a.querySelector('.nav-link-out').textContent, '↗');
         assert.equal(a.querySelector('.nav-link-out').getAttribute('aria-hidden'), 'true');

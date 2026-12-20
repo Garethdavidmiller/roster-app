@@ -72,7 +72,7 @@ export function unsupportedRoleCopy(role) {
             what: WHAT_IT_DOES,
             why: 'It works out pay from a roster line and a grade’s rates, so it has nothing to work from for your sign-in.',
             // Admin refuses this login too, so "everything else" would be untrue: Admin's own card says the same line.
-            help: 'The Calendar, Trains and Settings work as normal.',
+            help: 'The Calendar and Settings work as normal.',
         };
     }
     return {

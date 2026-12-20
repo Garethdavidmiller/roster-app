@@ -6,7 +6,7 @@ paths:
 # CSS token and surface rules
 
 **`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX, and
-`settings.css`, `links-selector.css`, `newlink.css` and `trains.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
+`settings.css`, `links-selector.css` and `newlink.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (app pages' links are generated). Below, "shared.css" means the sheet.
 
@@ -66,7 +66,7 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
 
 - **Header context chips** go only where a card is often COLLAPSED and has one clear datum (Admin's
   leave chip, `2026: N left`, with `.al-left-chip` low/none recolours, and the Saved Changes count; Operations' Error
-  Log and reset-request counts, `.errorlog-count-chip`, red; Settings and Trains carry their
+  Log and reset-request counts, `.errorlog-count-chip`, red; Settings carries its
   own) — never on default-open cards.
 - **Card titles are `h2` on every page, and every card title leads with an emoji** — both enforced by
   `card-header-parity.test.mjs`. There is no `h3` in the shared title selector, so a stray `h3` looks
@@ -195,7 +195,7 @@ would change meaning, not tidy it.
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Trains' `.tr-tab`, Team View's `.grade-tab`); a SHOW-MORE is a button (Pay's `.show-more-btn`, Trains' `.tr-more`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
+| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`); a SHOW-MORE is a button (Pay's `.show-more-btn`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
 | `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator, the Operations email table |
 | `--field-border` | `2px solid var(--border-mid)` | the field's edge |
@@ -205,10 +205,8 @@ as assembled rather than designed. A field that is the second half of another (S
 wears the same edge, or the join it exists to hide shows.
 
 **Use the tokens, never a literal**: `css-scale-parity.test.mjs` refuses a corner literal a token
-names (12px offers both `--radius-button` and `--radius`). Where a corner drifted it is pinned too: the Calendar's two pairs of arrows (`calendar-controls-parity.test.mjs` 9), every
-Trains tab (`e2e/trains.spec.js`), and every show-more button on Trains and Pay (`e2e/trains.spec.js`,
-`e2e/paycalc-calendar-fill.spec.js`). Trains' "Change station" and the grid's "Show every station" stay PILLS by
-decision: they act rather than reveal (`trains.css` says why); the Trains test leaves them out by name.
+names (12px offers both `--radius-button` and `--radius`). Where a corner drifted it is pinned too: the Calendar's two pairs of arrows (`calendar-controls-parity.test.mjs` 9), and Pay's show-more buttons
+(`e2e/paycalc-calendar-fill.spec.js`).
 
 ## Overlay sizing — two sizes, one cap, one idiom
 
@@ -250,8 +248,7 @@ month panels. Pinned by `e2e/picker-sheets.spec.js` (each against the day sheet,
 ## Spacing — `--space-*` is a card rhythm, NOT a general scale
 
 `shared.css :root` defines `--space-2/3/4/5` (8/12/16/24px). In `shared.css` they name two
-things — the card-body padding, and the nav-drawer gaps. `trains.css` has adopted
-them widely, and `link-designer.css`, `admin.css` and `paycalc.css` in a
+things — the card-body padding, and the nav-drawer gaps. `link-designer.css`, `admin.css` and `paycalc.css` use them in a
 rule or two, so **changing a `--space-*`
 value moves those pages too**. The app has no general spacing scale.
 
@@ -390,7 +387,7 @@ neutrals. Alpha values are tuned for WCAG AA on navy (0.70 ≈ 7:1, 0.55 ≈ 5:1
 separated from the scrolling body by hairline `--nav-border` borders, not by a colour change.
 
 **Pills:** every page pill wears its page's solid colour — Calendar gold, Pay green, Operations orange,
-Link Designer purple, Trains raspberry, New link teal, Settings indigo. The **Admin pill** uses
+Link Designer purple, New link teal, Settings indigo. The **Admin pill** uses
 `--nav-raised` with gold text (not a navy fill, which would vanish on navy). Sign-out mixes
 `--error-red` 65% with white to clear AA on the dark footer. Do not revert the drawer to a white body.
 
@@ -451,14 +448,12 @@ listed classes, in the test): a new spelling joins the pattern in the same commi
 unseen. The walk skips a
 `::before`/`::after`: today's dot on a chosen date is drawn ON the control, and is not its fill.
 
-**The date pickers, Trains and Operations follow it too** (owner, 3 Nov 2026):
+**The date pickers and Operations follow it too** (owner, 3 Nov 2026):
 - **The date pickers.** The chosen day is the page's colour with its ink; a chosen WEEK a 20% tint
   across the row with the day a full-colour disc on it (a gradient, so `background-color` reads
   transparent); a hovered week 10%. Admin's range picker: full colour on the two ends, 20% between,
   10%/30% while being drawn. Today's dot takes the ink on a chosen day, or a gold dot vanishes on
   Admin's gold. Their focus rings are `--focus-outline` — gold is ~1.5:1 on the white panel.
-- **Trains' chosen timetable column** keeps its light tint (the times must stay readable), with the
-  page's raspberry underline on its heading; in `MEANING`.
 - **Operations' hand-entry type pills wear ADMIN'S type colours**, type by type (idle: the type's text
   colour on its outline; chosen: its fill under white), so a chosen AL matches Change a Shift.
   `page-identity-parity.test.mjs` test 5 compares the two restated mappings.
@@ -541,7 +536,7 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`; a stuck bar `--shadow-stuck` (`-up` at the foot, `-side` a column stuck at the left; Satin §6.10). The app stylesheets
-carry **16** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property: two
+carry **15** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property: two
 white rings round the app icon, three Link Designer EDGE shadows, and eleven Satin soft drops (day
 hovers, chosen segments, app icons, the Today button, the waiting card). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
@@ -602,7 +597,7 @@ narrow FOR ITS TEXT?" An em in a container query is the container's own font siz
 phone gives a row 21.4em at the normal size and 16.5em at 1.3 times: the query answers for width AND
 text size, where a width query sees neither the text nor the box. Set each threshold BELOW what a 320px
 phone measures at 1 times, and the normal-size page cannot change (screenshot it). The worked
-example, with the measurements, is `trains.css` → "A phone's larger text". Ask in both engines:
+example, with the measurements, is `admin.css` → "TWO BY TWO WHEN THE BANNER IS NARROW FOR ITS TEXT". Ask in both engines:
 Safari draws a 1.5px border at full width and Chromium's test browser rounds it to 1px. `text-scale.js` stays the Calendar's answer — it stamps a tier on `<html>` — and is not a pattern
 to copy: a container query needs no probe and no script.
 

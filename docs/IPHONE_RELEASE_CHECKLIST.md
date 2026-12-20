@@ -50,7 +50,7 @@ keeping if an unrun check looks different from a passed one.
 ## B · Current iPhone — the engine staff meet next
 
 - [ ] **Every page loads past the splash**: Calendar, Admin, Pay Calculator, Settings, Operations,
-      Trains, New link (a normal CEA contract, a manager, the admin, or a name in `CONFIG.NEWLINK_PREVIEW`), the Links
+      New link (a normal CEA contract, a manager, the admin, or a name in `CONFIG.NEWLINK_PREVIEW`), the Links
       Selector — and the Link Designer, which is paused and should show a paused note rather than a form
       (`LINK_DESIGNER_REFERENCE.md` → Paused). A stuck splash is the exact failure the hourly currency
       check answers "yes" to, so it has to be looked at.
@@ -63,10 +63,9 @@ keeping if an unrun check looks different from a passed one.
       Share is behind •••), then again from a link opened in Outlook, Teams or WhatsApp — both
       routes say what to do.
 - [ ] **The keyboard and search:** in the drawer, type "fip coupon " (with the space) in *Search the
-      guides*; on the sign-in card, type four letters of a surname in the name picker's search; on
-      Trains, type "haddenham " in the station box. Results stay visible above the keyboard and
-      nothing is autocorrected. In the drawer and the picker the keyboard's Search key puts the
-      keyboard away; on Trains its Go key opens the first match.
+      guides*; on the sign-in card, type four letters of a surname in the name picker's search.
+      Results stay visible above the keyboard and nothing is autocorrected. In both the keyboard's
+      Search key puts the keyboard away.
 - [ ] **The keyboard's ‹ › arrows** inside an open dialog (the picker's search over the sign-in card; a Link
       Designer name prompt once that page is back) keep focus inside the dialog. The DRAWER is not guarded yet — its own
       trap catches Tab only — so note what the arrows do from its search box rather than failing it.
@@ -96,6 +95,8 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 - [ ] **There is no system Back.** So every overlay must close on its own ✕ or backdrop: the day
       panel, the About panel, the nav drawer, a one-time notice, the Huddle viewer. Open two at
       once and confirm closing the top one leaves the one beneath.
+- [ ] **The drawer's Trains links** (Marylebone Board, Realtime Trains, Journey Planner, Signal Map)
+      each open in a Safari sheet over the app, and Done returns to the page as it was.
 - [ ] **Notifications.** Enable from Settings → Notifications (Web Push exists **only** in an
       installed PWA on iOS). Then send one — the Huddle is the easiest — and check on the LOCK
       SCREEN: the emoji leads the title, and the tap lands on the right surface rather than the app

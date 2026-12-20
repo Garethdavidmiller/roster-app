@@ -669,6 +669,5 @@ export async function releasePushForEndingHold() {
     }
 }
 
-/** The whole access decision's deadline, in ms — the Calendar's (`resolveAccess`), and Trains' wait
- *  for its own; it lives here so calendar-access.js and trains-app.js share one value. */
+/** The whole access decision's deadline, in ms — the Calendar's (`resolveAccess`). */
 export const ACCESS_DECISION_BUDGET_MS = 6500;

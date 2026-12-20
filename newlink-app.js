@@ -185,7 +185,7 @@ function showNotForYou(member) {
             ? 'It is the new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
             : 'It is the new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
         about: NOT_FOR_YOU,
-        help: other ? 'The Calendar, Trains and Settings work as normal.' : 'Your own roster carries on as it is.',
+        help: other ? 'The Calendar and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
 }
 

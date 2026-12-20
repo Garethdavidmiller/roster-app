@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * satin-dress-cards.js — THE NEW DESIGN (Satin) at run time on every app page: Admin, Settings, the Links Selector, New CEA
- * Link, Trains, Pay, Operations, the Link Designer and the Calendar. The menu, pop-ups and sign-in cards every page shares
+ * Link, Pay, Operations, the Link Designer and the Calendar. The menu, pop-ups and sign-in cards every page shares
  * are satin-common.js.
  *
  * Owns: what every card page's dress shares — the sub-page masthead, chips beside titles, the rail on a wide screen and
@@ -39,7 +39,6 @@ const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
     settings: { PRINT_MAST: true },   // 2.1
     selector: { PRINT_MAST: true },   // 2.2
     newlink: { PRINT_MAST: true },    // 2.3
-    trains: { PRINT_MAST: true },     // 2.4
     ops: { PRINT_MAST: true },        // 2.5
     links: { PRINT_MAST: false },     // 2.6: its paper keeps its own masthead (link-designer-print-masthead.js)
     pay: { PRINT_MAST: true },        // 2.8
@@ -50,7 +49,7 @@ const MOVED = /** @type {Record<string, { PRINT_MAST: boolean }>} */ ({
 
 /**
  * Switch a page to Satin. Safe to call more than once; only the first does anything.
- * @param {'admin'|'settings'|'selector'|'newlink'|'trains'|'pay'|'ops'|'links'|'calendar'} page
+ * @param {'admin'|'settings'|'selector'|'newlink'|'pay'|'ops'|'links'|'calendar'} page
  */
 export function startSatinPage(page) {
     if (document.body.dataset.satinPage) return;

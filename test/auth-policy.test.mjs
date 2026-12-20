@@ -199,15 +199,15 @@ describe('the staff PIN is retired (owner, 23 Nov 2026) — no page admits it', 
         const policy = await import('../auth-policy.js');
         assert.equal('admitsStaffPin' in policy, false, 'admitsStaffPin is gone with the PIN');
     });
-    test('Trains asks a signed-out browser to sign in, and only that', () => {
-        assert.equal(requirePage({ status: 'signedOut', member: null }, 'trains').decision, 'login');
+    test('Settings asks a signed-out browser to sign in, and only that', () => {
+        assert.equal(requirePage({ status: 'signedOut', member: null }, 'settings').decision, 'login');
     });
 });
 
 // ── THE "OTHER STAFF" GRADE (owner, 23 Nov 2026) ────────────────────────────────────────────────────────────
-// A login with no roster and no rights beyond a member's, shown the Calendar, Trains and their own Settings.
+// A login with no roster and no rights beyond a member's, shown the Calendar and their own Settings.
 // The person here is INVENTED and lives only for the test (tests use invented people only).
-describe('the Other Staff grade — the Calendar, Trains and Settings, nothing else', () => {
+describe('the Other Staff grade — the Calendar and Settings, nothing else', () => {
     const OTHER = 'Q. Example';
     /** @type {any[]} */ let members;
     before(async () => {
@@ -223,15 +223,15 @@ describe('the Other Staff grade — the Calendar, Trains and Settings, nothing e
         assert.equal(rolesFor(MANAGER).otherStaff, false, 'a manager is not Other Staff');
     });
 
-    test('the pages: exactly the Calendar, Trains and Settings admit them; every other named page refuses', () => {
+    test('the pages: exactly the Calendar and Settings admit them; every other named page refuses', () => {
         for (const page of Object.keys(PAGE_POLICIES)) {
             const d = requirePage(snap('named', OTHER), page).decision;
             const theirs = PAGE_POLICIES[page].otherStaff === true || !PAGE_POLICIES[page].requireNamed;
             assert.equal(d, theirs ? 'allow' : 'forbidden', `${page}: ${d}`);
         }
         assert.deepEqual(Object.keys(PAGE_POLICIES).filter(p => PAGE_POLICIES[p].otherStaff).sort(),
-            ['calendar', 'settings', 'trains'],
-            'the grade is the Calendar, Trains and Settings — owner, 23 Nov 2026');
+            ['calendar', 'settings'],
+            'the grade is the Calendar and Settings — owner, 23 Nov 2026 (Trains too, until it retired on 20 Dec 2026)');
     });
 
     test('the Pay Calculator refuses them though it is soft — and still never blocks anybody else', () => {

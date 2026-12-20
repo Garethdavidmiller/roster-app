@@ -50,7 +50,8 @@ test('calendar: a Trains link opens its website in a new tab and closes the menu
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
     const group = page.locator('#navTrainSites');
     await expect(group.locator('.nav-panel-section-heading')).toHaveText('Trains');
-    await expect(group.locator('.nav-link-title')).toHaveText(['Marylebone Board', 'Realtime Trains', 'Journey Planner', 'Signal Map']);
+    // Each name ends in the ↗ that says, before the tap, that it opens another website.
+    await expect(group.locator('.nav-link-title')).toHaveText(['Marylebone Board↗', 'Realtime Trains↗', 'Journey Planner↗', 'Signal Map↗']);
     const link = group.locator('a', { hasText: 'Realtime Trains' });
     await expect(link).toHaveAttribute('target', '_blank');
     const [tab] = await Promise.all([page.context().waitForEvent('page'), link.click()]);

@@ -3,7 +3,7 @@
 `SATIN_DESIGN_LANGUAGE.md`, here, is the design: the rules every page shares and the reasons for them.
 
 Every page draws itself in Satin since its move to Satin only (`docs/SATIN_ONLY_PLAN.md`, Part 2): Settings, the Links
-Selector, New CEA Link, Trains, Operations, the Link Designer, the five guides, the Pay Calculator, Admin, the layer every
+Selector, New CEA Link, Operations, the Link Designer, the five guides, the Pay Calculator, Admin, the layer every
 page shares (the Satin block that closes `shared-cards.css`, step 10) and, last, the Calendar (the end of
 `index-loading.css`, step 11). Each page's Satin rules are its own stylesheet's, edited there like any other rule.
 

@@ -90,7 +90,6 @@ const CAPS = {
     'paycalc-layouts.css':     350,   // the widths, paper, the Year to Date notice, reduced motion
     'paycalc-panels.css':      400,   // converter, collapsibles, tax-year tabs, ticks, take-home bar, roster suggestion
     'paycalc-fields.css':      800,   // field utilities, Back up, refusals, Fill the year, the comparison; then Satin's rules
-    'trains.css':     1200,   // Trains, a phone's larger text (container queries in em), its Satin rules (2.4)
     'newlink.css':    900,    // New CEA Link, its Satin rules (2.3)
 };
 

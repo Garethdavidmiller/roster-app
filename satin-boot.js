@@ -45,7 +45,7 @@ import * as flag from './satin-flag.js';
 import { startSatinPage } from './satin-dress-cards.js';
 
 /** The card pages that ask for it, by the name startSatinPage knows them by. */
-export const BOOT_PAGES = /** @type {const} */ (['admin', 'settings', 'selector', 'newlink', 'trains', 'pay', 'ops', 'links']);
+export const BOOT_PAGES = /** @type {const} */ (['admin', 'settings', 'selector', 'newlink', 'pay', 'ops', 'links']);
 
 /**
  * The page this document names on satin-early.js's tag, if it is one Satin dresses.

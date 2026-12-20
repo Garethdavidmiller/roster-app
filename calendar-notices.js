@@ -252,13 +252,13 @@ const EVERGREEN_RECORD = {
         + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
 };
 
-/** What App Notices keeps of the Trains notice: where the links are, and what they can see. Kept for the usual six
- *  months, and true after its run: it names the menu route, not a date. */
+/** What App Notices keeps of the Trains notice: the page closed, where its replacement is, and what it can see. Kept for
+ *  the usual six months, and true after its run: it names the menu route, not a date. */
 const TRAIN_SITES_RECORD = {
     id: 'train-sites-2026', section: 'General', date: '20 Dec 2026',
-    title: 'Trains, now in the menu',
-    body: 'Four websites that show the trains as they are running today — the Marylebone Board, Realtime Trains, a '
-        + 'Journey Planner and a Signal Map — are in the menu (☰), under Trains. Unlike the printed timetable, they '
+    title: 'Trains, now live',
+    body: 'The Trains page has closed. In its place, four websites that show the trains as they are running today — the '
+        + 'Marylebone Board, Realtime Trains, a Journey Planner and a Signal Map — are in the menu (☰), under Trains. They '
         + 'can see delays, cancellations and today’s platforms. Each opens in a new tab.',
 };
 
@@ -479,7 +479,7 @@ export const SEASON_NOTICES = Object.freeze([
     // 05:00 on Thursday 31 December (owner) through the whole of Sunday 3 January.
     { overlay: 'newYearNoticeLb', record: NEW_YEAR_RECORD, doneKey: 'myb_notice_new_year_2027_done',
       starts: new Date(2026, 11, 31, 5, 0), lastDay: '3 Jan 2027' },
-    // ── Trains, now in the menu (owner, 20 Dec 2026) ── third, behind both (so a seasonal day keeps its message), and
+    // ── Trains, now live (owner, 20 Dec 2026) ── third, behind both (so a seasonal day keeps its message), and
     // ahead of the history series: where the four websites are, from 20 December through the whole of 31 January.
     { overlay: 'trainSitesNoticeLb', record: TRAIN_SITES_RECORD, doneKey: 'myb_notice_train_sites_2026_done',
       starts: new Date(2026, 11, 20), lastDay: '31 Jan 2027' },

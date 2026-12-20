@@ -73,8 +73,7 @@ export const startQualifier = (confirmed = START_DAY_CONFIRMED) => (confirmed ? 
 
 /**
  * When the new TIMETABLE starts, 'YYYY-MM-DD' — the day the status line's "comes first, in December" becomes "started
- * in December". The Trains page owns it (`CHANGE_DATE`, trains-data.js); this copy keeps the timetable out of this
- * page, and newlink-config.test.mjs fails if the two differ.
+ * in December". Chiltern's December 2026 timetable change.
  */
 export const TIMETABLE_STARTS = '2026-12-13';
 

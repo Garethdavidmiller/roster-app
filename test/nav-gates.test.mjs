@@ -88,13 +88,13 @@ for (const paused of [true, false]) {
             }
         });
 
-        test('an Other Staff login (invented): exactly the Calendar, Trains and Settings, drawn ⇔ admitted', () => {
+        test('an Other Staff login (invented): exactly the Calendar and Settings, drawn ⇔ admitted', () => {
             const name = 'Q. Example';
             withOtherStaff(name);
             seam();
             assert.deepEqual(drawn(name), admitted(name), 'the pills drawn and the pages admitted differ');
-            assert.deepEqual(drawn(name), ['calendar', 'trains', 'settings'],
-                'what the staff PIN read until it was retired (23 Nov 2026), and Settings beside it');
+            assert.deepEqual(drawn(name), ['calendar', 'settings'],
+                'what the staff PIN read until it was retired (23 Nov 2026), and Settings beside it; Trains went on 20 Dec 2026');
         });
 
         test('every name on the roster: drawn ⇔ admitted, in both directions', () => {

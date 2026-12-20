@@ -386,9 +386,9 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await page.keyboard.press('Escape');
     await expect(page.locator('#navPanel')).not.toHaveClass(/\bopen\b/);
 
-    // A window where the body fits only with Reference folded: the fold alone moves the answer. 900px: Satin's rows are
-    // taller than today's, whose drawer fitted folded at 800 (measured, 15 Dec 2026: ~640px folded, ~1,100 open).
-    await page.setViewportSize({ width: W, height: 900 });
+    // A window where the body fits only with Reference folded: the fold alone moves the answer. 1,000px since the Trains
+    // links (measured, 20 Dec 2026: the body's content ~810px folded, ~1,275 open, under ~130px of head and footer).
+    await page.setViewportSize({ width: W, height: 1000 });
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -400,29 +400,33 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await expect(body, 'Reference open again: more below again').toHaveClass(/\bhas-more\b/);
     await page.keyboard.press('Escape');
 
-    await page.setViewportSize({ width: W, height: 1300 });
+    await page.setViewportSize({ width: W, height: 1500 });
     await openMenu(page);
     await expect(page.locator('#navPanel')).toHaveClass(/\bopen\b/);
     await page.waitForTimeout(100);   // two frames for the first measure
     await expect(body, 'a drawer that fits wears no fade').not.toHaveClass(/\bhas-more\b/);
 });
 
-// …and with a mouse, on a short laptop window, Reference itself is on screen (laptop polish, 13 Nov 2026):
-// an admin's eight pills put it under the fold at 650px, so the fade fell across empty navy and the
-// guides gave no sign of being there. A short window with a fine pointer draws the drawer a step denser.
+// …and with a mouse, on a short laptop window, a section heading is on screen above the fold, not empty navy (laptop
+// polish, 13 Nov 2026): an admin's pills put Reference under the fold at 650px, so the fade fell across nothing and the
+// guides gave no sign of being there. A short window with a fine pointer draws the drawer a step denser. Since the Trains
+// links (20 Dec 2026) sit under Latest — the owner's order — Reference is a scroll away on these windows, so the test
+// holds what the polish was for: the Trains heading on screen, and the fade saying there is more below it.
 for (const [width, height] of [[1366, 650], [1280, 593]]) {
-    test(`drawer: an admin's Reference heading is on screen in a ${width}×${height} window`, async ({ page }, info) => {
+    test(`drawer: an admin's Trains heading is on screen in a ${width}×${height} window, and the fade says more is below`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'the denser drawer is for a mouse');
         await page.setViewportSize({ width, height });
         await openSharedLayer(page);
         // Satin's rail at these widths (from RAIL_MIN_WIDTH): the menu stands beside the page, always open.
         await expect(page.locator('body')).toHaveClass(/\bsp-rail\b/);
-        // Nine since the Links Selector's pill (27 Nov 2026), which the admin alone has during its beta.
-        expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s nine pages').toBe(9);
+        // Nine since the Links Selector's pill (27 Nov 2026), which the admin alone has during its beta; eight since the
+        // Trains pill went with its page (20 Dec 2026).
+        expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s eight pages').toBe(8);
         const at = await page.evaluate(() => ({
-            reference: Math.round(/** @type {Element} */ (document.getElementById('navGuidesToggle')).getBoundingClientRect().bottom),
+            trains: Math.round(/** @type {Element} */ (document.querySelector('#navTrainSites .nav-panel-section-heading')).getBoundingClientRect().bottom),
             fold: Math.round(/** @type {Element} */ (document.querySelector('.nav-panel-body')).getBoundingClientRect().bottom) }));
-        expect(at.reference, `Reference ends ${at.reference - at.fold}px under the drawer's fold`).toBeLessThanOrEqual(at.fold);
+        expect(at.trains, `the Trains heading ends ${at.trains - at.fold}px under the drawer's fold`).toBeLessThanOrEqual(at.fold);
+        await expect(page.locator('.nav-panel-body'), 'Reference is below the fold and the body does not say so').toHaveClass(/\bhas-more\b/);
     });
 }
 
@@ -640,7 +644,7 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
             const bad = found.filter(f => f && (f.under || f.clipped));
             expect(bad, `${p.url} at ${width}px in ${k}× text → ${bad.map(b => b && `"${b.title}" ${b.under ? 'runs under' : 'is clipped beside'} "${b.chip}"`).join(' · ')}`).toEqual([]);
         }
-        // Settings, the Pay Calculator, Admin and Trains each show a chip in this state; a walk that
+        // Settings, the Pay Calculator and Admin each show a chip in this state; a walk that
         // found none measured nothing.
         expect(chips, `at ${width}px no card header with a chip was measured — this proves nothing`).toBeGreaterThanOrEqual(8);
     }
@@ -1211,37 +1215,8 @@ test.describe('touch-only on a touch screen', () => {
     });
 });
 
-// A LINK IN PROSE IS THE APP'S LINK (whole-app review, Nov 2026). Nothing styled a link in a Tips panel or in a
-// card's explainer, so Trains' two journey-planner links were the browser's own blue, and purple once followed:
-// the one in its Tips today, and the one in the line that says both timetables have ended, from 16 May 2027. Each
-// is read in its own state, so each has its own clock.
-test.describe('a link in a Tips panel or a card explainer', () => {
-    const navy = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => {
-        const probe = document.body.appendChild(document.createElement('span'));
-        probe.style.color = 'var(--primary-blue)';
-        const c = getComputedStyle(probe).color;
-        probe.remove();
-        return c;
-    });
-    const look = (/** @type {import('@playwright/test').Locator} */ link) => link.evaluate(a => {
-        const s = getComputedStyle(a);
-        return { colour: s.color, weight: s.fontWeight };
-    });
-    for (const { when, at, open, link } of [
-        { when: 'in Trains\' Tips', at: '2026-11-10T09:00:00Z', open: '.btn-card-tips[data-card="overview"]', link: '#tipsLightboxContent a' },
-        { when: 'once both timetables have ended', at: '2027-05-20T09:00:00Z', open: null, link: '#trEnded a' },
-    ]) {
-        test(`wears the app's navy, not the browser's blue — ${when}`, async ({ page }) => {
-            await page.clock.setFixedTime(new Date(at));
-            await seedSession(page, 'G. Miller');
-            await page.goto('/trains.html');
-            if (open) await page.locator(open).click();
-            const a = page.locator(link, { hasText: 'the journey planner' });
-            await expect(a).toBeVisible();
-            expect(await look(a)).toEqual({ colour: await navy(page), weight: '600' });
-        });
-    }
-});
+// ("A link in a Tips panel or a card explainer wears the app's navy" went with the Trains page, 20 Dec 2026: its two
+// journey-planner links were the only ones it read.)
 
 // A SIGNED-OUT VISIT STILL TAKES AN UPDATE (whole-app review, Oct 2026). Pay, Trains and Overtime
 // registered the service worker only after their sign-in gate, so a release landing while somebody
@@ -1689,7 +1664,7 @@ const KNOWN_SMALL = {
 //
 // A `<summary>` IS A CONTROL TOO (whole-app check, 10 Nov 2026): it is the button that opens its
 // `<details>`, and the selector never named it, so no fold in the app was measured. The walk reaches
-// the Link Designer check card's quiet fold; the others — Trains' "Train by train", Link Designer's compare fold,
+// the Link Designer check card's quiet fold; the others — Link Designer's compare fold,
 // Admin's save receipt, Operations' stack trace — appear only after a choice, a save or an error
 // that this walk does not make.
 test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
@@ -2383,8 +2358,8 @@ for (const width of [320, 360, 430]) {
 // NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just the
 // emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
 // page's tile alone, so the page's whole name is its head's title, at every width — and the app's name stays whole.
-// Trains joined at 2.4, where it replaced a check that the name kept clear of a badge Satin no longer shows.
-for (const [file, key, title, badge] of [['newlink.html', 'newlink', 'New CEA Link', '#newlinkBadge'], ['trains.html', 'trains', 'Trains', '#trainsBadge'],
+// (Trains joined at 2.4, and left with its page, 20 Dec 2026.)
+for (const [file, key, title, badge] of [['newlink.html', 'newlink', 'New CEA Link', '#newlinkBadge'],
     ['operations.html', 'ops', 'Operations', '#opsBadge']])
 for (const width of [320, 340, 360, 390, 800]) {
     test(`${title} is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
