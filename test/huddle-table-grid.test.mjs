@@ -106,9 +106,17 @@ describe('a row group ends every span that is still open', () => {
     });
 
     test('every tbody after the first is its own group, not just thead→tbody', () => {
-        //  tbody A:  X↓9 | a          tbody B:  b | c
-        const rows = [[cell(9), cell()], plainRow(2)];
-        assert.deepEqual(firstColumnMask(rows, { groupStarts: [1] })[1], [true, false]);
+        // A SECOND boundary, which the first-boundary tests above cannot see: a span that starts inside tbody A
+        // must stop at tbody B as well as the header's own boundary stopped it at A (owner's call from the test
+        // audit, 20 Dec 2026: this test named a second tbody and only ever drew one).
+        //  thead:    h | h
+        //  tbody A:  X↓9 | a
+        //            b            ← inside X's span
+        //  tbody B:  c | d        ← column 1 again
+        const rows = [plainRow(2), [cell(9), cell()], [cell()], plainRow(2)];
+        const mask = firstColumnMask(rows, { groupStarts: [1, 3] });
+        assert.deepEqual(mask[2], [false], 'still inside the span, within tbody A');
+        assert.deepEqual(mask[3], [true, false], 'tbody B starts a fresh grid');
     });
 
     test('WITHOUT the boundary the span runs on — which is why the caller must pass it', () => {
