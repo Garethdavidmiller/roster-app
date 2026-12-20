@@ -76,7 +76,6 @@ export const CAPS = {
     'roster-review-states.js':           119,
     'session.js':                        49,
     'trains-app.js':                     37,
-    'trains-cards.js':                    83,
     'trains-change.js':                  44,
     'trains-journey.js':                 39,
     'trains-next-card.js':               57,
