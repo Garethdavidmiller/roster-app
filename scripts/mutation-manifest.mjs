@@ -574,7 +574,7 @@ export const MUTATIONS = [
         find: "if (isChristmasRD(date)) return 'RD'; // Rule",
         replace: '// Rule',
         // Its test moved at v30.31: christmas-leave.test.mjs, "getBaseShift is UNCHANGED" (roster-data.test.mjs points there).
-        test: unit('christmas-leave.test.mjs'),
+        test: plain('christmas-leave.test.mjs'),
         breaks: 'a member is shown rostered to work Christmas Day, when the station is closed',
     },
 
