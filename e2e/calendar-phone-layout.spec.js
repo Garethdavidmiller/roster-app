@@ -75,7 +75,7 @@ test('calendar: a legend that wraps at 1024px wraps into EVEN lines', async ({ p
 // more than a 62px column holds "Admin" in — no word over its neighbour's. Scaled as the OS scales (`scaleText`, every
 // size × k), with no seam: the bar reads no text-scale stamp.
 for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320, 1.3], [360, 1.3], [412, 1.3],
-                          [320, 1.5], [360, 1.5], [412, 1.75], [320, 2], [360, 2], [412, 2]]) {
+                          [320, 1.5], [360, 1.5], [412, 1.75], [320, 2], [360, 2], [393, 2], [412, 2]]) {
     test(`calendar: the bar's five stay on one row, on screen, at ${width}px under ${k}× text`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);

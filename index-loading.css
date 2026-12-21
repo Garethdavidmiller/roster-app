@@ -500,8 +500,8 @@
     body.spsub #swipeHint { order: 1; padding: 0 16px 8px; }
     body.spsub .legend { order: 2; }
     body.spsub .sp-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    /* ≤340px (an older phone at a larger Display size): at 2× text Travel and Admin, the bar's widest words, are 65–68px in 62px columns. AL and Pay give way (e2e/calendar-phone-layout.spec.js → the bar's five). */
-    @media (max-width: 340px) { body.spsub .sp-bar:not(.sp-selbar) { grid-template-columns: minmax(0, 1.1fr) minmax(0, .65fr) minmax(0, 1.2fr) minmax(0, 1.25fr) minmax(0, .8fr); } }
+    /* Equal columns until a word needs more: at 2× text Travel and Admin, the bar’s widest words, are 65–68px, over an equal column at 320px and within 2px of the next word at 360px on CI’s fonts. min-content widens only the column whose word needs it; the 3px each side keeps 6px between words, and the five still fit 320px (e2e/calendar-phone-layout.spec.js → the bar's five). */
+    body.spsub .sp-bar:not(.sp-selbar) { grid-template-columns: repeat(5, minmax(min-content, 1fr)); } body.spsub .sp-bar:not(.sp-selbar) > button:not(#backPill) { padding-inline: 3px; }
     body.satinpage .month-year { font-size: 20px; letter-spacing: -0.02em; }
     body.spsub .sp-sub .fieldpick { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.spsub .sp-sub .week-info { font-size: var(--type-label); }
