@@ -156,7 +156,7 @@ async function settled(page, sel) {
             test.setTimeout(120_000);
             await withInventedMember(page, { name: STAFF, currentWeek: 8 });
             if (p.who === ADMIN) await seedSession(page, ADMIN); else await seedMemberSession(page, p.who);
-            await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', `myb_pc_${memberSlug(STAFF)}_setup`, SELECTOR_WELCOME_SEEN]);
+            await page.addInitScript((keys) => { try { for (const f of keys) localStorage.setItem(f, '1'); } catch { /* */ } }, ['myb_pc_ns_migrated', `myb_pc_${memberSlug(STAFF)}_setup`, SELECTOR_WELCOME_SEEN]);
             /** @type {string[]} */ const findings = [];
             for (const size of sizes) {
                 await page.setViewportSize({ width: size.width, height: size.height });

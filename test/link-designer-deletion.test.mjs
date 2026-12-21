@@ -70,11 +70,12 @@ describe('deletedLabel — the staff-facing line', () => {
         assert.equal(deletedLabel(binned(30), NOW), 'Deleted 30 days ago by S. Siexample');
         assert.equal(deletedLabel(binned(400), NOW), 'Deleted 400 days ago by S. Siexample');
     });
-    test('no row anywhere counts down, at any age', () => {
+    test('no row anywhere counts down, at any age — nor raises its voice (wording conventions)', () => {
         // The generic form, so a countdown cannot come back through a branch these cases miss.
         for (const d of [binned(0), binned(1), binned(29), binned(30), binned(31), binned(365), UNRESOLVED]) {
             assert.doesNotMatch(deletedLabel(d, NOW), /removed|deleted in|days left|expire/i,
                 `the bin promises an automatic removal that does not happen: "${deletedLabel(d, NOW)}"`);
+            assert.doesNotMatch(deletedLabel(d, NOW), /[!]|permanent|forever|lost/i, 'no exclamation marks or alarm language');
         }
     });
     // CALENDAR DAYS (test audit, 7 Nov 2026). The age was counted in elapsed 24-hour blocks, so the
@@ -109,11 +110,6 @@ describe('deletedLabel — the staff-facing line', () => {
     });
     test('says only what it knows when the timestamp has not resolved', () => {
         assert.equal(deletedLabel(UNRESOLVED, NOW), 'Deleted by S. Siexample');
-    });
-    test('no exclamation marks or alarm language (wording conventions)', () => {
-        for (const d of [binned(0), binned(30), UNRESOLVED]) {
-            assert.doesNotMatch(deletedLabel(d, NOW), /[!]|permanent|forever|lost/i);
-        }
     });
 });
 

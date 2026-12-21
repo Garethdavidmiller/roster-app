@@ -1156,7 +1156,10 @@ describe('the order warning is for a London pair typed the wrong way round, and 
 
     test('London inverted, rates fine: the lump is priced and the warning says London is left out', () => {
         const out = typed(['20.00', '21.00', '280.00', '270.00']);
-        assert.ok(out.bpAmount > 0, 'premise: the rate pair prices a lump');
+        // Priced on the £1.00 rise alone — the inverted London pair contributes nothing, never a negative step.
+        const rateOnly = expectedLump({ rates: { rateDiff: 1, londonDiff: 0 } }).total;
+        assert.ok(rateOnly > 100, 'premise: the rate pair prices a lump');
+        assert.ok(Math.abs(out.bpAmount - rateOnly) < 0.005, `£${out.bpAmount.toFixed(2)}, not the rate's own £${rateOnly.toFixed(2)}`);
         assert.equal(els.bpOrderWarn.style.display, 'block', 'the London part dropped out with nothing said');
     });
 
@@ -1225,7 +1228,8 @@ describe('a saved manual choice for a payslip not yet in hand works the lump out
         openCard({ mode: 'manual' });
         const out = calcBackPay();
         assert.equal(els.bpModeCompute.checked, true, 'a manual choice stayed on a payslip nobody holds');
-        assert.ok(out.bpAmount > 0, 'the lump was left at £0 behind a disabled choice');
+        assert.ok(Math.abs(out.bpAmount - expectedLump().total) < 0.005,
+            `the lump was £${out.bpAmount.toFixed(2)} behind a disabled choice, not the window's £${expectedLump().total.toFixed(2)}`);
     });
 });
 

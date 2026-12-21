@@ -88,6 +88,27 @@ test('premium (C1): on 19 Dec the card leads with 2025/26 — named, on the 15 J
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+// THE PREMIUM FROM THE HOURS, AGAINST A FIGURE WORKED BY HAND (test audit, 21 Dec 2026). Its rule is unit-tested
+// (paycalc-hpp.test.mjs → _varPayForPeriod); nothing in a browser said what the card's £ should BE. Every 2025/26 payslip
+// holds 8h of Saturday, 8h of Sunday and 10h of overtime and nothing else, at that year's settled CEA rate, £20.74 (on
+// record from a payslip). The premium is 4/52 of the year's premium pay, and thirteen payslips × 4/52 is one, so it is
+// one payslip's premium pay:
+//   Saturday's premium part 8 × £20.74 × 0.25 = £41.48 · Sunday 8 × £20.74 × 1.5 = £248.88 · overtime 10 × £20.74 × 1.25 = £259.25
+//   = £549.61
+// Basic hours and the London Allowance never accrue it (invariant 6), so a premium counted on either moves the £.
+test('premium: worked out from the hours, the card shows the figure worked by hand — £549.61', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const slip = JSON.stringify({ satH: 8, satM: 0, sunH: 8, sunM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 10, otM: 0,
+        rdwH: 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0, noSpecialHours: false, actualNet: null });
+    const seed = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`p${37 + i}`, slip]));
+    await open(page, CEA, '2026-12-19T09:00:00Z', seed, '2026-12-18');
+    await expect(page.locator('#hppLabel')).toHaveText('2025/26 premium');
+    await expect(page.locator('#hppModeHours')).toBeChecked();
+    await expect(page.locator('#hppBasis')).toContainText('13 of 13');
+    await expect(page.locator('#hppAmount')).toHaveText('£549.61');
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
 test('premium (C2): the fill from a 2026/27 payslip fills 2025/26 — what the same act stores on a 2025/26 payslip — and leaves 2026/27 alone', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);

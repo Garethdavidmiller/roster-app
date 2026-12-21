@@ -27,7 +27,7 @@
  * the leaver Confirm — through the real fetch-timeout.js over a recorded `fetch` (18 Dec 2026: it was a
  * mock of the whole module, with a hand copy of `serverRefusal`). What the run DOES is covered server-side.
  */
-import { test, describe, mock, beforeEach, afterEach } from 'node:test';
+import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
@@ -97,9 +97,6 @@ let _calls = 0;
 /** @type {any} */ let _setupReply = new Error('unused');
 /** Every setupRosterAuth request body, parsed — what the card actually SENT. @type {any[]} */
 let _setupSent = [];
-/** What getAllPasswordStatus answers next — rows, or an Error to throw — and how often it was asked. @type {any} */
-let _statuses = [];
-let _statusReads = 0;
 /** The claims on the admin's fresh ID token. @type {Record<string, any>} */
 let _claims = { admin: true };
 /** Whether this device has a Firebase user at all (5 Dec 2026). */
@@ -121,22 +118,8 @@ mock.module('../firebase-client.js', {
             if (_next instanceof Error) throw _next;
             return _next;
         },
-        // Account status's reads (operations-accounts.js), for the block at the end of this file.
-        withClaimRetry: (/** @type {Function} */ fn) => fn(),
-        getAllStaffContacts: async () => [],
-        getAllPasswordStatus: async () => {
-            _statusReads += 1;
-            if (_statuses instanceof Error) throw _statuses;
-            return _statuses;
-        },
-        saveStaffContact: async () => {}, deleteStaffContact: async () => {}, resetMemberPassword: async () => ({}),
-        getResetRequests: async () => [], clearResetRequest: async () => {},
     },
 });
-mock.module('../select-sheet.js', { namedExports: { enhanceSelect: () => {} } });
-mock.module('../overlay.js', { namedExports: {
-    confirmDialog: async () => false, confirmWithOption: async () => ({ confirmed: false, option: false }), createLightbox: () => ({}),
-} });
 mock.module('../session.js', {
     namedExports: {
         sessionReady: Promise.resolve(),
@@ -163,8 +146,6 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {string} */ _url, /** @t
 });
 
 const { initAuthSetup } = await import('../operations-account-setup.js');
-const { initAccountStatus } = await import('../operations-accounts.js');
-const { signInMembers } = await import('../roster-data.js');
 
 /** Let the audit's promise chain settle: sessionReady → loadGaps, then the awaited read inside it. */
 async function drain() { for (let i = 0; i < 10; i++) await Promise.resolve(); }
@@ -201,15 +182,11 @@ beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _sign
 const confirmButton = () => els.authSetupResult.find((/** @type {any} */ c) => c.tag === 'button');
 
 describe('a false all-clear — the failure this card exists to prevent', () => {
-    test('a FAILED check reports nothing to the strip', async () => {
-        const { reported } = await wire(new Error('offline'));
+    test('a FAILED check reports nothing to the strip, and says so rather than showing the tick', async () => {
+        const { reported, gaps } = await wire(new Error('offline'));
         assert.deepEqual(reported, [],
             'reporting {setUp:0, leavers:0} here would tell the strip the roster is clean on the '
             + 'authority of a request that never completed');
-    });
-
-    test('a failed check says so, rather than showing the tick', async () => {
-        const { gaps } = await wire(new Error('offline'));
         assert.match(gaps.textContent, /Couldn’t check/);
         assert.ok(!/Everyone on the roster/.test(gaps.textContent));
         assert.equal(gaps.hidden, false, 'and it is visible — a silent failure is the same as a tick');
@@ -251,29 +228,16 @@ describe('a false all-clear — the failure this card exists to prevent', () => 
 });
 
 describe('and the gaps themselves reach both the card and the strip', () => {
-    test('the two groups are reported separately, never as one total', async () => {
-        const { reported } = await wire(GAPPY);
+    test('the strip hears two groups, never one total; the block NAMES each person, says WHY in words, and which BUTTON fixes it', async () => {
+        const { reported, gaps } = await wire(GAPPY);
         assert.deepEqual(reported, [{ setUp: 2, leavers: 1 }]);
-    });
-
-    test('the block NAMES people — a count alone cannot be acted on', async () => {
-        const { gaps } = await wire(GAPPY);
-        assert.match(gaps.textContent, /B\. Toexample/);
-        assert.match(gaps.textContent, /S\. Siexample/);
-        assert.match(gaps.textContent, /B\. Khexample/);
-    });
-
-    test('each name carries WHY, in words rather than the wire value', async () => {
-        const { gaps } = await wire(GAPPY);
+        // A count alone cannot be acted on.
         assert.match(gaps.textContent, /B\. Toexample \(no account\)/);
         assert.match(gaps.textContent, /S\. Siexample \(wrong permissions\)/);
+        assert.match(gaps.textContent, /B\. Khexample/);
         assert.ok(!/no-account/.test(gaps.textContent), 'the code is for the wire, not for a person');
-    });
-
-    test('each line says which BUTTON fixes it', async () => {
         // The grouping is by remedy; a group that does not state its remedy has thrown away the
         // only thing that made the grouping worth doing.
-        const { gaps } = await wire(GAPPY);
         assert.match(gaps.textContent, /Press Set up accounts below/);
         assert.match(gaps.textContent, /Tick the leavers box below/);
     });
@@ -364,11 +328,6 @@ describe('the gap Set up accounts cannot mend says so, with its own remedy', () 
         const r = remedies(gaps);
         assert.equal(r[0], 'Press Set up accounts below.');
         assert.match(r[1], /^S\. Siexample: the account at that address is claimed for another member/);
-    });
-
-    test('a reason no server sends any more reads as itself, never as the PIN account (27 Nov 2026)', async () => {
-        const { gaps } = await wire({ setUp: [{ name: 'B. Toexample', why: 'viewer-linked' }], leavers: [] });
-        assert.doesNotMatch(gaps.textContent, /staff PIN/);
     });
 });
 
@@ -542,22 +501,6 @@ test('a page without the block still initialises', async () => {
     assert.deepEqual(_setupSent, [{ removeOrphans: false }]);
     assert.match(els.authSetupResult.textContent, /Created \(1\): N\. Ew/);
     assert.equal(els.authSetupBtn.textContent, 'Set up accounts');
-});
-
-// ── THE RETIRED STAFF PIN IS NOT ON THE CARD (its server release, Nov 2026) ─────────────────────
-// The audit's answer carried `pinLockout` (getAccountSetupGaps), and the card drew a line from it and
-// reported a third count. Both went with the PIN's endpoint. The page and the Functions deploy in
-// parallel, so a server from before the release can still send the field for minutes: the card must
-// draw nothing from it and report the two counts it has.
-describe('the retired staff PIN lockout is not on the card', () => {
-    test('an answer still carrying the field draws no PIN line and reports only the two counts', async () => {
-        const NOW = Date.now();
-        const { gaps, reported } = await wire({ ...CLEAN,
-            pinLockout: { active: true, blockedUntil: NOW + 10 * 60_000, lastBlockedAt: NOW - 5 * 60_000, blocks: 1 } });
-        assert.doesNotMatch(gaps.textContent, /staff PIN/);
-        assert.match(gaps.textContent, /Everyone on the roster has a login/, 'the audit\'s own answer still shows');
-        assert.deepEqual(reported, [{ setUp: 0, leavers: 0 }]);
-    });
 });
 
 // ── ASKED AGAIN (whole-app check, 17 Nov 2026) ──────────────────────────────────────────────────
@@ -786,147 +729,4 @@ test('an earlier check that FAILS after a later one answered draws nothing, and 
     assert.match(gaps.textContent, /B\. Toexample/, '"Couldn’t check" was painted over the answer after it');
     assert.equal(withdrawals.length, 0, 'and the strip lost counts the later check had just given it');
     assert.deepEqual(reported.at(-1), { setUp: 2, leavers: 1 });
-});
-
-// ── ACCOUNT STATUS, READ AGAIN AFTER A RUN (5 Dec 2026) ─────────────────────────────────────────
-// The card read the password statuses once, at load. Set up accounts can take an account back to the
-// surname default (`setupRosterAuth` stamps `resetAt`), and the row went on saying "✓ Own" beside a run
-// result that said the member had been reset, until the page was reloaded. `initAccountStatus` now
-// returns `refresh`, which the page calls through `onRun` (above) and on a return to the tab. This drives
-// the REAL card with a fake DOM of its own (it asks more of one than the setup card does) and fakes only
-// at the Firebase boundary. The member is picked by position from `signInMembers()`, never written down.
-
-/** Does one simple selector (`.a.b`, `tag`, `tag:disabled`, `.a:not(.b)`) match? @param {any} el @param {string} sel */
-function matches(el, sel) {
-    const m = /^([a-z]*)((?:\.[\w-]+)*)(:disabled)?(?::not\(\.([\w-]+)\))?$/i.exec(sel.trim());
-    if (!m) throw new Error(`the fake DOM cannot read the selector "${sel}"`);
-    const [, tag, cls, disabled, not] = m;
-    if (tag && el.tag !== tag) return false;
-    const have = String(el.className).split(/\s+/);
-    if (cls && !cls.split('.').filter(Boolean).every(c => have.includes(c))) return false;
-    if (not && have.includes(not)) return false;
-    return !disabled || el.disabled === true;
-}
-
-function acctEl(tag = 'div') {
-    /** @type {any} */
-    const el = {
-        tag, className: '', dataset: {}, style: {}, disabled: false, type: '', value: '',
-        attrs: /** @type {Record<string, string>} */ ({}), children: /** @type {any[]} */ ([]),
-        listeners: /** @type {Record<string, Function[]>} */ ({}), _text: '',
-        set textContent(v) { this._text = String(v); this.children = []; },
-        get textContent() { return this._text + this.children.map(c => (typeof c === 'string' ? c : c.textContent)).join(''); },
-        set innerHTML(v) { this._text = String(v); this.children = []; },
-        get innerHTML() { return this.textContent; },
-        append(/** @type {any[]} */ ...kids) { for (const k of kids) if (k && typeof k === 'object') k._parent = this; this.children.push(...kids); },
-        appendChild(/** @type {any} */ k) { k._parent = this; this.children.push(k); return k; },
-        remove() { if (this._parent) this._parent.children = this._parent.children.filter((/** @type {any} */ c) => c !== this); },
-        // A redraw carries an open email form into the member's new row (`carryForm`, operations-accounts.js):
-        // it asks whether focus is inside the form, and places it after the row's email line.
-        contains(/** @type {any} */ n) { for (let x = n; x; x = x._parent) if (x === this) return true; return false; },
-        after(/** @type {any} */ k) {
-            k.remove?.(); const sibs = this._parent?.children; if (!sibs) return;
-            sibs.splice(sibs.indexOf(this) + 1, 0, k); k._parent = this._parent;
-        },
-        setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this.attrs[k] = String(v); },
-        removeAttribute(/** @type {string} */ k) { delete this.attrs[k]; },
-        getAttribute(/** @type {string} */ k) { return this.attrs[k] ?? null; },
-        addEventListener(/** @type {string} */ ev, /** @type {Function} */ fn) { (this.listeners[ev] ||= []).push(fn); },
-        fire(/** @type {string} */ ev) { return Promise.all((this.listeners[ev] || []).map(fn => fn({}))); },
-        focus() {},
-        /** @param {string} sel */
-        querySelectorAll(sel) {
-            const parts = sel.split(',');
-            /** @type {any[]} */ const out = [];
-            (function walk(/** @type {any} */ n) {
-                for (const c of n.children) {
-                    if (typeof c === 'string') continue;
-                    if (parts.some(p => matches(c, p))) out.push(c);
-                    walk(c);
-                }
-            })(this);
-            return out;
-        },
-        /** @param {string} sel */
-        querySelector(sel) { return this.querySelectorAll(sel)[0] ?? null; },
-        classList: { add() {}, remove() {}, contains() { return false; } },
-    };
-    return el;
-}
-
-const stamp = (/** @type {number} */ ms) => ({ toMillis: () => ms });
-const WHO = signInMembers()[0].name;
-/** The card's content element, made fresh per test. @type {{ content: any }} */
-const acct = { content: null };
-const OWN   = [{ memberName: WHO, passwordSetAt: stamp(2000) }];
-const RESET = [{ memberName: WHO, passwordSetAt: stamp(2000), resetAt: stamp(3000) }];
-
-/** The password chip on the member's row. */
-function chipOf(/** @type {string} */ name) {
-    const row = acct.content.querySelectorAll('.acct-row').find((/** @type {any} */ r) => r.dataset.member === name);
-    assert.ok(row, 'premise: the member has a row');
-    return row.querySelector('.acct-pw');
-}
-
-describe('Account status is read again on demand, so a reset member stops reading "Own"', () => {
-    /** @type {any} */ let saved;
-    beforeEach(() => {
-        acct.content = acctEl('div');
-        _statusReads = 0;
-        saved = globalThis.document;
-        globalThis.document = /** @type {any} */ ({
-            getElementById: (/** @type {string} */ id) => (id === 'accountStatusContent' ? acct.content : null),
-            createElement: (/** @type {string} */ tag) => acctEl(tag),
-            activeElement: null, body: null,
-        });
-    });
-    afterEach(() => { globalThis.document = saved; });
-
-    test('refresh reads the statuses again and redraws the row', async () => {
-        _statuses = OWN;
-        const card = await initAccountStatus();
-        assert.match(chipOf(WHO).textContent, /Own/, 'premise: the load drew their own password');
-        _statuses = RESET;                       // Set up accounts took the account back to the default
-        await card.refresh();
-        assert.equal(_statusReads, 2);
-        assert.equal(chipOf(WHO).textContent, 'Default', 'the row still says "Own" after a run that reset them');
-    });
-
-    test('an open email form is left alone, and the next draw shows the new status', async () => {
-        _statuses = OWN;
-        const card = await initAccountStatus();
-        const form = acctEl('div');
-        form.className = 'email-set-form';
-        acct.content.querySelector('.acct-row').appendChild(form);
-        _statuses = RESET;
-        await card.refresh();
-        assert.ok(acct.content.querySelector('.email-set-form'), 'a redraw would throw away what the admin is typing');
-        acct.content.querySelector('select').value = '';
-        await acct.content.querySelector('select').fire('change');
-        assert.equal(chipOf(WHO).textContent, 'Default');
-        // …and that filter redraw carries the open form across, rather than dropping it (slow-save audit, 14 Dec 2026).
-        assert.equal(acct.content.querySelectorAll('.email-set-form').length, 1, 'the redraw dropped (or doubled) the open form');
-    });
-
-    test('a refresh that cannot read keeps the rows as they were, and throws nothing', async () => {
-        _statuses = OWN;
-        const card = await initAccountStatus();
-        _statuses = new Error('offline');
-        await card.refresh();
-        assert.match(chipOf(WHO).textContent, /Own/);
-    });
-
-    test('after a failed load, the handle reaches the card a Try again draws', async () => {
-        _statuses = new Error('offline');
-        const card = await initAccountStatus();
-        const retry = acct.content.querySelector('.card-retry-btn');
-        assert.ok(retry, 'premise: a failed load offers Try again');
-        _statuses = OWN;
-        await retry.fire('click');
-        for (let i = 0; i < 10; i++) await Promise.resolve();
-        assert.match(chipOf(WHO).textContent, /Own/, 'premise: the retry drew the card');
-        _statuses = RESET;
-        await card.refresh();
-        assert.equal(chipOf(WHO).textContent, 'Default');
-    });
 });

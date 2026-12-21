@@ -5,7 +5,7 @@
 import { test, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { isClaimRetryable, runWithClaimRetry, isAccessFailure, abandonOnSignOut, SIGNED_OUT_CODE, saveFailureMessage, signedOutLine, watchIdentityLoss,
+import { runWithClaimRetry, isAccessFailure, abandonOnSignOut, SIGNED_OUT_CODE, saveFailureMessage, signedOutLine, watchIdentityLoss,
     runGatedWrite, hasUnconfirmedWrite, _resetUnconfirmedWrites, UNCONFIRMED_CODE, UNCONFIRMED_LINE, unconfirmedWriteLine,
     failureAdvice, writeFailureLine, isUnknownOutcome,
     trackBackgroundWrite, backgroundWritesInFlight, ownWritesSent, ownWritesSentFor, recordsClearOfOwnWrites, OWN_WRITES_WAIT_MS, watchOwnWritesWaits, runWatchedClaimRetry } from '../claim-retry.js';
@@ -355,14 +355,6 @@ test('saveFailureMessage — a write whose outcome is unknown says so, and never
 
 const PD = 'permission-denied';
 
-test('isClaimRetryable — only the matching code WITH a user', () => {
-    assert.equal(isClaimRetryable({ code: PD }, PD, true), true);
-    assert.equal(isClaimRetryable({ code: PD }, PD, false), false, 'no user → not retryable');
-    assert.equal(isClaimRetryable({ code: 'unavailable' }, PD, true), false, 'wrong code');
-    assert.equal(isClaimRetryable(null, PD, true), false, 'no error');
-    assert.equal(isClaimRetryable({ code: 'storage/unauthorized' }, 'storage/unauthorized', true), true);
-});
-
 test('success on first try — no refresh, no retry, value passes through', async () => {
     let calls = 0, refreshed = 0;
     const out = await runWithClaimRetry(() => { calls++; return Promise.resolve('ok'); }, {
@@ -396,29 +388,19 @@ test('at most ONE retry — a second permission-denied surfaces to the caller', 
     assert.equal(calls, 2, 'original + one retry, then gives up');
 });
 
-test('no user → not retried, original error re-thrown, no refresh', async () => {
-    let calls = 0, refreshed = 0;
-    await assert.rejects(
-        runWithClaimRetry(() => { calls++; return Promise.reject({ code: PD }); }, {
-            retryCode: PD, hasUser: () => false, refresh: async () => { refreshed++; },
-        }),
-        (e) => /** @type {any} */ (e).code === PD,
-    );
-    assert.equal(calls, 1);
-    assert.equal(refreshed, 0);
-});
-
-test('non-retryable error re-throws immediately (offline etc.)', async () => {
-    let calls = 0, refreshed = 0;
-    await assert.rejects(
-        runWithClaimRetry(() => { calls++; return Promise.reject({ code: 'unavailable' }); }, {
-            retryCode: PD, hasUser: () => true, refresh: async () => { refreshed++; },
-        }),
-        (e) => /** @type {any} */ (e).code === 'unavailable',
-    );
-    assert.equal(calls, 1);
-    assert.equal(refreshed, 0);
-});
+// What isClaimRetryable answers no to: the matching code with NOBODY signed in, another code (offline etc.), and a
+// rejection with no error at all. Each is re-thrown as it came, with no refresh and no retry.
+for (const [label, err, user] of [['permission-denied with no user', { code: PD }, false],
+    ['a non-retryable code (offline etc.)', { code: 'unavailable' }, true], ['a rejection with no error', null, true]]) {
+    test(`${label} → not retried, the original re-thrown, no refresh`, async () => {
+        let calls = 0, refreshed = 0;
+        const thrown = await runWithClaimRetry(() => { calls++; return Promise.reject(err); }, {
+            retryCode: PD, hasUser: () => user, refresh: async () => { refreshed++; },
+        }).then(() => 'resolved', e => e);
+        assert.equal(thrown, err);
+        assert.deepEqual([calls, refreshed], [1, 0]);
+    });
+}
 
 test('a FAILED refresh preserves the ORIGINAL permission-denied (never masked by the refresh error)', async () => {
     // The security-critical invariant: a genuine auth denial must not be reported to staff as a

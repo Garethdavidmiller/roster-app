@@ -169,7 +169,6 @@ test('paycalc welcome: a payslip that could not be read is still in the scheme â
     await seedSession(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         if (localStorage.getItem('__e2e_seeded') === null) {
             localStorage.setItem('__e2e_seeded', '1');
             localStorage.setItem('myb_pc_gmiller_p57', JSON.stringify({ satH: 3, satM: 0 }));

@@ -857,15 +857,12 @@ test('a trigger with a display rule still honours `hidden`', () => {
 // iOS autocorrects the word before a space unless the field says not to, and capitalises the first
 // letter: "Wemb" became a dictionary word the moment a second word began, and the matches went with
 // it. The picker's own box (`ensureSheet` in select-sheet.js) was the one search box that said so;
-// the drawer's guide search, the FIP guide's country finder and the Trains station box did not.
+// the drawer's guide search and the FIP guide's country finder did not.
 //
 // HOUSED HERE, not in a file of its own: this file already reads every served page and every module,
 // in all three shapes a control can be built in, and the reference implementation is the enhancer it
-// guards.
-//
-// "A search box" is every `type="search"` input, plus the boxes that are searches in all but their
-// type — named, because nothing in the markup can say so for them.
-const SEARCH_LIKE_IDS = /** @type {string[]} */ ([]);   // none today: the Trains page's two (its station box and Find a train) retired with it, 20 Dec 2026
+// guards. "A search box" is every `type="search"` input (the Trains page's two text boxes that were
+// searches in all but their type retired with it, 20 Dec 2026).
 
 test('every search box turns autocorrect off and does not capitalise', () => {
     const misses = /** @type {string[]} */ ([]);
@@ -880,7 +877,7 @@ test('every search box turns autocorrect off and does not capitalise', () => {
         for (const m of strip(src).matchAll(/<input\b[^>]*>/g)) {
             const tag = m[0];
             const id = tag.match(/\bid=["']([^"']+)["']/)?.[1] ?? '';
-            if (!/\btype=["']search["']/.test(tag) && !SEARCH_LIKE_IDS.includes(id)) continue;
+            if (!/\btype=["']search["']/.test(tag)) continue;
             check(`${where}${id ? '#' + id : ''}`, (a, v) => new RegExp(`\\b${a}=["']${v}["']`).test(tag));
         }
     };

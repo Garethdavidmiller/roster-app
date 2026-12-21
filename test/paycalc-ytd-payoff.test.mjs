@@ -76,6 +76,9 @@ describe('ytdPayoff on takeHomeInputs’ own pricing', () => {
         return ytdPayoff(pricePayslip(pricing));
     };
     test('the payslip after the source says what they changed; the source itself, and the one after that, say nothing', () => {
+        // The figures the takeHomeInputs pricing hands over (periodN 11, the source the payslip before) are the first case's.
+        const direct = price(3838.61, { ytdPay: 40000, ytdTax: fitting(40000, 11), periodN: 11 });
+        assert.equal(run(60, 59, 3838.61), ytdPayoff(direct), 'the payslip after the source');
         assert.match(run(60, 59, 3838.61), /<strong>£[\d.,]+\u00a0less<\/strong>/);
         assert.equal(run(59, 59, 3838.61), '', 'the source payslip');
         assert.equal(run(61, 59, 3838.61), '', 'two after the source');

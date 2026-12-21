@@ -3,22 +3,8 @@ import { APP_PAGES } from '../scripts/app-pages.mjs';
 import { openMenu } from './admin-helpers.js';
 import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
 
-// ── ADMIN (admin.html) ────────────────────────────────────────────────────
-
-test('admin: login overlay renders with JS-populated grade options', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await page.goto('/admin.html');
-
-    // Login overlay must be visible (no session in test environment)
-    await expect(page.locator('#loginOverlay')).toBeVisible();
-
-    // Grade select — static HTML has only a placeholder; JS adds one option per grade.
-    // If JS didn't run the grade list would be empty, login would be unusable.
-    const gradeCount = await page.locator('#loginGrade option').count();
-    expect(gradeCount, '#loginGrade should have JS-added grade options').toBeGreaterThan(1);
-
-    expect(errors, 'Uncaught JS exceptions on admin.html').toHaveLength(0);
-});
+// (Each page's signed-out card being built at all — its grade list, nothing thrown — is held for every page at once,
+// below: "every page's sign-in card says what the page is".)
 
 // ── LOGIN OVERLAY — the actual sign-in click flow (DOM-level, v14.79) ──────
 // The unit suite (login-overlay.test.mjs) tests the DOM-free core (runNamedSignIn); these drive
@@ -1015,12 +1001,19 @@ test('login overlay geometry is identical across every page that shows it', asyn
 // reaches with their own account also say why they are signed in as yourself, and carry the shared-screen
 // footnote; New link's says who the page is for. (Until the staff PIN was retired, 23 Nov 2026, the five
 // also said the PIN does not open them, and Trains' card was the way in FOR the PIN. No card mentions it now.)
+// ADMIN AND PAY SHARE ONE CLAUSE on purpose: both keep things under a name and are reached from one menu
+// (admin-app.js → ADMIN_SIGN_IN_ABOUT), so a reworded card asks for the other to follow.
+// THE SAME WALK HOLDS EACH SIGNED-OUT CARD TO BEING USABLE: its grade list is built by script (the HTML holds only the
+// placeholder), so a page whose script failed shows a card nobody can sign in on — and nothing may be thrown on the way.
+// (Admin, Settings and the Calendar spec each had a test of one page's share of this until the test audit, 21 Dec 2026.)
 test('every page\'s sign-in card says what the page is, and none mentions the retired staff PIN', async ({ page }) => {
+    const errors = collectFatalErrors(page);
     const SAYS_SIGN_IN_AS_YOURSELF = ['/admin.html', '/paycalc.html', '/settings.html', '/operations.html', '/link-designer.html'];
     const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     for (const url of PAGES) {
         await page.goto(url);
         await page.locator('#loginOverlay.visible').waitFor();
+        expect(await page.locator('#loginGrade option').count(), `${url}: the grade list was never built`).toBeGreaterThan(1);
         const about = page.locator('#loginOverlay #loginAbout');
         await expect(about, `${url}: the card does not say what the page is`).toBeVisible();
         await expect(page.locator('#loginOverlay'), `${url}: the card still mentions the retired staff PIN`).not.toContainText(/\bPIN\b/);
@@ -1028,10 +1021,14 @@ test('every page\'s sign-in card says what the page is, and none mentions the re
             await expect(about, `${url}: the card does not say why you sign in as yourself`).toContainText('so you sign in as yourself.');
             await expect(page.locator('#loginOverlay #loginFootnote'), `${url}: no shared-screen footnote`).toBeVisible();
         }
+        if (url === '/admin.html' || url === '/paycalc.html') await expect(about, `${url}: Admin's and Pay's shared clause`)
+            .toContainText('under your own name, so you sign in as yourself.');
+        if (url === '/admin.html') await expect(about).toContainText('Record your annual leave, absences and shift changes, so they show on the Calendar.');
         // Every card ends with the shared-screen line, New link's too (polish review, 26 Nov 2026); Pay's says its own.
         if (url !== '/paycalc.html') await expect(page.locator('#loginOverlay #loginFootnote'), `${url}: no shared-screen footnote`)
             .toHaveText('On a shared screen, sign out from the menu when you finish.');
     }
+    expect(errors, 'uncaught exceptions on a signed-out page').toEqual([]);
 });
 
 // ── A HIDDEN FIELD STAYS HIDDEN, WHATEVER A PAGE STYLES BY ELEMENT (whole-app review, Nov 2026) ─────
@@ -1041,6 +1038,7 @@ test('every page\'s sign-in card says what the page is, and none mentions the re
 // scrolled sideways: 562px of scroll on a 375px phone, 1,919 in a 1,280 window. Pinned against that
 // kind of rule itself, injected on every page, so the guard holds whichever page happens to carry one.
 test('the sign-in screens never scroll sideways, whatever a page styles its fields by element', async ({ page }) => {
+    test.setTimeout(90_000);
     // Before the first page, as its contract says: WebKit serves a later page the roster-data.js it already holds,
     // past the route that turns the setting on, so a call after the loop left mobile-safari with no set-password
     // card to measure (10 Nov 2026). The loop below never signs in, so the setting changes nothing there.
@@ -1063,12 +1061,20 @@ test('the sign-in screens never scroll sideways, whatever a page styles its fiel
                 .toEqual({ scroll: 0, field: [1, 1] });
         }
     }
-    // The forced set-password card carries the same field.
-    await page.goto('/settings.html');
-    await signInThroughOverlay(page, 'G. Miller');
-    await expect(page.locator('#pwForceOverlay')).toBeVisible();
-    await page.addStyleTag({ content: BY_ELEMENT });
-    expect(await measure('#pwForceOverlay'), 'the set-password sheet scrolls, or its hidden field has a box').toEqual({ scroll: 0, field: [1, 1] });
+    // The forced set-password card carries the same field: measured under each page's OWN rules first — Admin's and
+    // Operations' are where the full-width field lived (pages.spec.js held those two until the test audit, 21 Dec
+    // 2026) — then under the injected one.
+    await page.setViewportSize({ width: 375, height: 800 });
+    for (const url of ['/admin.html', '/operations.html', '/settings.html']) {
+        await page.goto(url);
+        await page.evaluate(() => localStorage.clear());   // the last page's sign-in must not carry over
+        await page.goto(url);
+        await signInThroughOverlay(page, 'G. Miller');
+        await expect(page.locator('#pwForceOverlay')).toBeVisible();
+        expect((await measure('#pwForceOverlay')).scroll, `${url}: the set-password sheet scrolls sideways`).toBeLessThanOrEqual(0);
+        await page.addStyleTag({ content: BY_ELEMENT });
+        expect(await measure('#pwForceOverlay'), `${url}: the set-password sheet scrolls, or its hidden field has a box`).toEqual({ scroll: 0, field: [1, 1] });
+    }
 });
 
 // ── ONE CARD, ONE FOCUS LOOK (whole-app review, Nov 2026) ───────────────────────────────────────────

@@ -201,17 +201,11 @@ function getSyncChip() {
 // ── Pre-fetch synchronous setup ───────────────────────────────────────────────
 
 describe('pre-fetch synchronous setup', () => {
-    test('setInitialFetchInProgress(true) called synchronously before any await', (t) => {
+    test('setInitialFetchInProgress(true), and addFetchedMonths once with three month keys, before any await', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });   // the read never settles — see Helpers
         _fetchImpl = () => new Promise(() => {});
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
         assert.equal(_progressHistory[0], true);
-    });
-
-    test('addFetchedMonths called once with three month keys', (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
         assert.equal(_addMonthsHistory.length, 1);
         assert.equal(_addMonthsHistory[0].length, 3);
     });
@@ -433,13 +427,7 @@ describe('success path', () => {
         await flushAsync();
         assert.equal(rendered, true, 'renderCalendar() called when fetch resolves and not in team view');
         assert.equal(teamRendered, false, 'renderTeamView() NOT called when in calendar view');
-    });
-
-    test('renderCalendar() NOT called when isTeamViewMode() returns true', async () => {
-        let rendered = false;
-        initInitialFetch({ isTeamViewMode: () => true, renderCalendar: () => { rendered = true; } });
-        await flushAsync();
-        assert.equal(rendered, false);
+        assert.ok(_progressHistory.includes(false), 'setInitialFetchInProgress(false) on success, in its `finally`');
     });
 
     test('renderTeamView() IS called on success while in team view (v18.21 regression)', async () => {
@@ -459,12 +447,6 @@ describe('success path', () => {
         assert.equal(calRendered,  false, 'the personal calendar render stays suppressed in team view');
     });
 
-    test('setInitialFetchInProgress(false) called in finally on success', async () => {
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        await flushAsync();
-        assert.ok(_progressHistory.includes(false));
-    });
-
     test('no sync chip when fetch resolves before 800ms timer fires', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
@@ -472,12 +454,6 @@ describe('success path', () => {
         // Timer cleared in finally — ticking past 800ms should not create a chip
         t.mock.timers.tick(900);
         assert.equal(getSyncChip(), null);
-    });
-
-    test('calendar-fetching class absent after successful fetch', async () => {
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        await flushAsync();
-        assert.ok(!_calGrid._classes.has('calendar-fetching'));
     });
 });
 
@@ -679,20 +655,6 @@ describe('failure path', () => {
         assert.equal(rendered, true);
     });
 
-    test('setInitialFetchInProgress(false) called in finally on failure', async () => {
-        _fetchImpl = () => Promise.reject(new Error('fail'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        await flushAsync();
-        assert.ok(_progressHistory.includes(false));
-    });
-
-    test('calendar-fetching class removed in finally on failure', async () => {
-        _fetchImpl = () => Promise.reject(new Error('fail'));
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        await flushAsync();
-        assert.ok(!_calGrid._classes.has('calendar-fetching'));
-    });
-
     test('releases the 3 pre-claimed months on failure so they can be re-fetched later', async () => {
         _fetchImpl = () => Promise.reject(new Error('fail'));
         initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
@@ -701,6 +663,7 @@ describe('failure path', () => {
         // short-circuit them forever (no retry chip exists in team-view/first-run).
         assert.deepEqual(new Set(_clearMonthsHistory), new Set(_addMonthsHistory[0]));
         assert.equal(_clearMonthsHistory.length, 3);
+        assert.ok(_progressHistory.includes(false), 'setInitialFetchInProgress(false) on failure, in its `finally`');
     });
 });
 
@@ -825,14 +788,6 @@ describe('sync-chip state machine', () => {
         assert.equal(chip.disabled, true);
     });
 
-    test('calendar-fetching class added to calGrid at 800ms', (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        _fetchImpl = () => new Promise(() => {});
-        initInitialFetch({ isTeamViewMode: () => false, renderCalendar: () => {} });
-        t.mock.timers.tick(800);
-        assert.ok(_calGrid._classes.has('calendar-fetching'));
-    });
-
     test('timeout at 10s changes chip to error state with retry button enabled', (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         _fetchImpl = () => new Promise(() => {});
@@ -857,7 +812,8 @@ describe('sync-chip state machine', () => {
         assert.ok(!_calGrid._classes.has('calendar-fetching'), 'class removed at 10s');
     });
 
-    test('loading chip removed when fetch resolves after it was shown', async (t) => {
+    // The class goes on only at 800 ms, so a read that settles sooner cannot show the `finally` taking it off.
+    test('loading chip and the grid\'s calendar-fetching removed when fetch resolves after they were shown', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
 
         // Every read held: the boot asks for today's month, then the two either side once it lands.
@@ -873,10 +829,12 @@ describe('sync-chip state machine', () => {
 
         const chip = getSyncChip();
         assert.ok(chip, 'chip should be present before resolve');
+        assert.ok(_calGrid._classes.has('calendar-fetching'), 'premise: the class is on the grid at 800ms');
 
         while (pending.length) { pending.splice(0).forEach(release => release()); await flushAsync(); }
 
         assert.equal(chip._removed, true, 'chip should be removed after successful fetch');
+        assert.ok(!_calGrid._classes.has('calendar-fetching'), 'calendar-fetching left on the grid after the read settled');
     });
 });
 

@@ -14,7 +14,7 @@
  */
 import { test, expect, withOtherStaff } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
+import { seedCalendarMember, seedMemberSession, isTouchProject, waitForOverlayAtRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 const COLLEAGUE = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
@@ -177,8 +177,8 @@ for (const width of [700, 1366]) test(`satin: the leave pop-up reads title, then
     await seedCalendarMember(page, ADMIN);
     await openCalendar(page);
     await page.locator('#alBtn').click();
-    await expect(page.locator('#alLightboxClose')).toBeVisible();
-    await page.waitForTimeout(400);   // the open transition
+    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
+    await waitForOverlayAtRest(page.locator('#alLightboxContent'));   // the open transition, waited out rather than slept past
     /** @param {string} sel */
     const box = sel => page.locator(sel).boundingBox();
     const [title, year, next, close] = await Promise.all(['#alLightboxContent .al-lb-title', '#alLightboxContent .al-lb-yearnav', '#alLbNextYear', '#alLightboxClose'].map(box));

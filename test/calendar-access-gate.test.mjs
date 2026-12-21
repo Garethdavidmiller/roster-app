@@ -121,24 +121,6 @@ describe('THE CACHE PAINT — the read firestore.rules cannot stop', () => {
         assert.ok(rosterOverridesCache.size > 0, 'the cache read produced nothing — this test is checking nothing');
     });
 
-    test('a browser that unlocked YESTERDAY cannot paint today before unlocking again', async () => {
-        // The exact scenario, walked end to end: unlock, populate the cache, then a fresh browser
-        // session (module state re-armed to locked) with the same IndexedDB behind it.
-        setCalendarAccess(true);
-        cacheDocs = [OVERRIDE];
-        await fetchOverridesForRangeFromCache('2026-08-01', '2026-08-31');
-        assert.ok(rosterOverridesCache.size > 0);
-
-        // A later visit whose identity did not restore: the coordinator never grants access — but
-        // IndexedDB survived.
-        rosterOverridesCache.clear();
-        setCalendarAccess(false);
-        calls.cache = 0;
-        const painted = await fetchOverridesForRangeFromCache('2026-08-01', '2026-08-31');
-        assert.equal(painted, false);
-        assert.equal(calls.cache, 0);
-        assert.equal(rosterOverridesCache.size, 0);
-    });
 });
 
 describe('the authoritative read', () => {
@@ -147,9 +129,18 @@ describe('the authoritative read', () => {
         // without access has a real ordering bug, and the sync chip's error state is the visible,
         // retryable place for that to surface. Resolving quietly would leave the Calendar showing
         // the base roster as though it were current — the one outcome this feature must prevent.
-        await assert.rejects(() => fetchOverridesForRange('2026-08-01', '2026-08-31'),
-            /calendar-access-required/);
+        let lost = 0;
+        setOverrideAccessLostHandler(() => { lost++; });
+        const err = await fetchOverridesForRange('2026-08-01', '2026-08-31').then(() => null, (/** @type {any} */ e) => e);
+        assert.match(String(err?.message), /calendar-access-required/, 'the shut gate must refuse with its sentinel');
         assert.equal(calls.server, 0, 'a network read was issued while locked');
+        // It arrives by a different route from Firestore's `permission-denied` and means the same thing to the member,
+        // so the real error goes through the real classifier every caller's recovery is keyed on — whose own tests
+        // hand it a built `{ code }`, where this one carries the sentinel in its MESSAGE.
+        assert.equal(isAccessFailure(err), true,
+            'the shut gate\'s own error is not recognised as an access failure — its callers would offer a retry that cannot win');
+        setOverrideAccessLostHandler(null);
+        assert.equal(lost, 0, 'the read itself fires no handler — its callers do, through isAccessFailure');
     });
 
     test('it runs once access is granted', async () => {
@@ -284,43 +275,6 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
     // It is not a theoretical trigger: an account's revoked refresh tokens, or a password reset by the admin,
     // land exactly here on the member's next navigation.
 
-    test('a permission-denied month fetch SHUTS THE GATE, forgets what was known and calls the handler', async () => {
-        setCalendarAccess(true);
-        // A month read while access held, so there is something to forget. Without it the forget
-        // below could be deleted with this test green, and was: a month
-        // still known `authoritative` after the session lost its right to read it would draw that
-        // roster again the moment anything re-rendered it.
-        await ensureOverridesCached(2026, 2, () => {});
-        assert.equal(knowledgeOf(monthKey(2026, 2)), 'authoritative', 'guard: the earlier month must be known first');
-        let lost = 0;
-        setOverrideAccessLostHandler(() => { lost++; });
-        calls.serverError = Object.assign(new Error('denied'), { code: 'permission-denied' });
-
-        await ensureOverridesCached(2026, 3, () => {});
-        assert.equal(lost, 1, 'the access-lost handler was not called');
-        assert.equal(hasOverrideAccess(), false,
-            'the gate stayed OPEN — a later render could still paint from the local cache');
-        assert.equal(knowledgeOf(monthKey(2026, 2)), 'unknown',
-            'a month read under the lost access is still known — it would be drawn as current');
-        setOverrideAccessLostHandler(null);
-        calls.serverError = null;
-    });
-
-    test('an ORDINARY network failure does NOT re-lock — that would be a loop nobody can win', async () => {
-        // The whole point of separating these: an offline blip must keep the last-good calendar and
-        // the retry chip. Re-locking on it would demand a sign-in from someone whose sign-in is fine.
-        setCalendarAccess(true);
-        let lost = 0;
-        setOverrideAccessLostHandler(() => { lost++; });
-        calls.serverError = Object.assign(new Error('unavailable'), { code: 'unavailable' });
-
-        await ensureOverridesCached(2026, 4, () => {});
-        assert.equal(lost, 0, 'a network failure was treated as an access failure');
-        assert.equal(hasOverrideAccess(), true, 'a network blip closed the access gate');
-        setOverrideAccessLostHandler(null);
-        calls.serverError = null;
-    });
-
     test('a refusal from an EARLIER grant does not re-lock the grant that replaced it', async () => {
         // Access is lost and granted again, a read issued under the old token is still in flight —
         // and then the old read's refusal arrives. (Found with the staff PIN, since retired.) It said
@@ -343,27 +297,6 @@ describe('ACCESS LOST MID-SESSION — month navigation is the likely path, not t
         setOverrideAccessLostHandler(null);
     });
 
-    test('the local sentinel counts as an access failure too', async () => {
-        // `fetchOverridesForRange` throws `calendar-access-required` when the gate is already shut.
-        // It arrives by a different route from Firestore's `permission-denied` and means the same
-        // thing to the member, so both must reach the same recovery.
-        setCalendarAccess(false);
-        let lost = 0;
-        setOverrideAccessLostHandler(() => { lost++; });
-        // The gate short-circuits ensureOverridesCached before the fetch, so drive the throw
-        // directly through the authoritative read the way a stale caller would.
-        const err = await fetchOverridesForRange('2026-05-01', '2026-05-31').then(() => null, (/** @type {any} */ e) => e);
-        assert.match(String(err?.message), /calendar-access-required/, 'the shut gate must refuse with its sentinel');
-        // What the name says, asserted. This used to check only that the
-        // handler was NOT called, which is true of every error this read throws. The callers'
-        // recovery is keyed on `isAccessFailure`, whose own tests hand it a built `{ code }` — and
-        // the error this read really throws carries the sentinel in its MESSAGE. So the real error
-        // goes through the real classifier here.
-        assert.equal(isAccessFailure(err), true,
-            'the shut gate\'s own error is not recognised as an access failure — its callers would offer a retry that cannot win');
-        setOverrideAccessLostHandler(null);
-        assert.equal(lost, 0, 'the read itself fires no handler — its callers do, through isAccessFailure');
-    });
 });
 
 

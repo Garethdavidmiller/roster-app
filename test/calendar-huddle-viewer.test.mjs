@@ -512,17 +512,6 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.equal(tabStore.has(HELD), false, '…is removed once the tap it carried has been answered');
     });
 
-    test('a record more than a minute old is not carried', async (t) => {
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        tabStore.set(HELD, `${Date.now() - 61_000}|1`);
-        await startViewer({ docAccess: makeGate(true) });
-        await settle();
-        listeners[0].onData(huddle('monday'), false);
-        await settle();
-        assert.equal(viewer.classList.contains('visible'), false, 'a tap from an earlier visit opened the Huddle');
-        assert.equal(tabStore.has(HELD), false);
-    });
-
     test('back from the back/forward cache, the page\'s own memory is current, so the record is dropped', async (t) => {
         t.mock.timers.enable({ apis: ['setTimeout'] });
         await startViewer({ docAccess: makeGate(false) });

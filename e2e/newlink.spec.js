@@ -55,24 +55,10 @@ test.describe('new link', () => {
         expect(errors).toEqual([]);
     });
 
-    // The page passes TODAY to the status line (test audit, 7 Nov 2026). The tenses are renderStatus's unit tests; what only
-    // a browser can show is that the page hands it the real date — before this it had no date logic at all, and once the
-    // link's start had come it would still have said the link "starts on" it.
-    for (const [day, says, never] of /** @type {[string, RegExp, RegExp][]} */ ([
-        ['2026-12-20T09:00:00Z', /The new link starts in January\s2027, and today’s link carries on until then\. The new timetable started in December\./, /comes first/],
-        ['2027-01-04T09:00:00Z', /The new link starts in January\s2027\./, /carries on until then|comes first/],
-        ['2027-02-02T09:00:00Z', /The new link started in January\s2027\./, /starts (on|in)|carries on until then/],
-    ])) {
-        test(`the status line on ${day.slice(0, 10)} speaks of the dates as they then are`, async ({ page }) => {
-            await page.clock.setFixedTime(new Date(day));
-            await seedSession(page, 'G. Miller');
-            await page.goto('/newlink.html');
-            const status = page.locator('#nlStatus');
-            await expect(status).toContainText(`${NAME} has been chosen.`);
-            await expect(status).toContainText(says);
-            await expect(status).not.toContainText(never);
-        });
-    }
+    // The page passes TODAY to the status line (test audit, 7 Nov 2026): the tenses are renderStatus's unit tests, and what
+    // only a browser shows — that the page hands it the real date AS IT LOADS — is read in the tests below, each on its own
+    // day: 20 December ("comes back on a later day", and "which design was chosen"), January ("left open past midnight")
+    // and February (its second half). The three tests of their own that read the same lines went (test audit, 21 Dec 2026).
 
     // AN INSTALLED APP IS NOT RELOADED WHEN IT IS REOPENED (iPhone audit, Nov 2026): iOS keeps it resident for days, and
     // the status was worked out once, at load. It is drawn again whenever the page comes back — and only when the day
@@ -115,10 +101,15 @@ test.describe('new link', () => {
         await page.goto('/newlink.html');
         await expect(page.locator('#nlStatus')).toContainText(/The new link starts in January\s2027\./);
         await expect(page.locator('#nlWeeksHint')).toHaveText('The new link and the other two proposals, week by week — not your roster yet');
+        await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/The new link — not on your roster yet/);
         await page.clock.runFor(2 * 60 * 1000);
         await expect(page.locator('#nlStatus')).toContainText(/The new link started in January\s2027\./);
+        await expect(page.locator('#nlStatus')).not.toContainText(/starts (on|in)|carries on until then/);
         await expect(page.locator('#nlWeeksHint')).toHaveText('The new link and the other two proposals, week by week');
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*(⚠️)?\s*The new link$/);
+        // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026), and the other two stay proposals either side of the start
+        // (a test of its own until the test audit of 21 Dec 2026, which loaded the page on each side of it to read the same flags)
+        await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
     });
 
     // THE TENSE ON A LONDON CLOCK: the last minute of December still says what carries on until the start; the first of
@@ -150,21 +141,6 @@ test.describe('new link', () => {
         // the three are still there to read, A to Z, each opening its weeks
         await expect(status.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
     });
-
-    // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026): with a design chosen, its weeks and the card's hint said it
-    // for ever, so from February the top card said the link had started above weeks saying it was not on your roster yet.
-    for (const [day, started] of /** @type {[string, boolean][]} */ ([['2026-12-20T09:00:00Z', false], ['2027-02-02T09:00:00Z', true]])) {
-        test(`the chosen one's weeks on ${day.slice(0, 10)} say ${started ? 'only that it is the new link' : 'it is not on your roster yet'}`, async ({ page }) => {
-            await page.clock.setFixedTime(new Date(day));
-            await seedSession(page, 'G. Miller');
-            await page.goto('/newlink.html');
-            const flag = page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`);
-            await expect(flag).toHaveText(started ? /^\s*(⚠️)?\s*The new link$/ : /The new link — not on your roster yet/);
-            await expect(page.locator('#nlWeeksHint')).toHaveText(started ? 'The new link and the other two proposals, week by week'
-                : 'The new link and the other two proposals, week by week — not your roster yet');
-            await expect(page.locator(`.nl-weeks-one[data-weeks="${OTHER.id}"] .nl-flag`)).toContainText('A proposal — not your roster');
-        });
-    }
 
     // ON PAPER THE CHOSEN ONE IS STILL MARKED (15 Dec 2026): the print rules turned its teal edge grey and dropped its
     // "Chosen" pill's fill, so the three names printed alike.
@@ -957,6 +933,8 @@ test.describe('new link', () => {
         await expect(card.locator('h2')).toHaveText('The new link doesn’t apply to your contract');
         await expect(card, 'the app\'s one refusal card, as Admin\'s and Pay\'s').toHaveClass(/\brole-card\b/);
         await expect(card).toContainText(`${NAME} is the new CEA link from January 2027.`);
+        await expect(card).toContainText('It is the new rota for colleagues on a normal CEA contract');
+        await expect(card, 'chosen, so never "proposed"').not.toContainText('proposed');
         await expect(card).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
         // …and not invited to read the chosen one "beside the other two" (15 Dec 2026): the page is not theirs to read
         await expect(card).not.toContainText('Read it beside');
@@ -986,18 +964,6 @@ test.describe('new link', () => {
             expect(errors).toEqual([]);
         });
     }
-
-    // ONCE A DESIGN IS CHOSEN THE CARD STILL SAYS WHAT THE PAGE IS, BUT DOES NOT INVITE A COLLEAGUE IT IS NOT FOR TO READ IT
-    // (15 Dec 2026): the first line follows the vote, and "Read it beside the other two" sat above "doesn't apply to your contract".
-    test('a colleague it is not for is told which design was chosen, and not asked to read it beside the other two', async ({ page }) => {
-        await seedSession(page, someone('a CES', m => m.role === 'CES'));
-        await page.goto('/newlink.html');
-        const card = page.locator('#nlNotForYou');
-        await expect(card).toContainText(`${NAME} is the new CEA link from January 2027.`);
-        await expect(card).toContainText('It is the new rota for colleagues on a normal CEA contract');
-        await expect(card).not.toContainText('proposed');
-        await expect(card).not.toContainText('Read it beside');
-    });
 
     // A SIGN-IN'S SET-PASSWORD MARKER IS SPENT AS THE PAGE OPENS — on this door too (whole-app check, Nov 2026). The card
     // above ran the forced set-password step behind `sessionReady.then`, as the proposals did, so a colleague who left
@@ -1051,10 +1017,15 @@ test.describe('new link', () => {
     });
 
     // WHO IT IS FOR, since v25.60 (owner, 9 Nov 2026: "send the new links section live for everyone with a cea contract and
-    // the managers"): a colleague on a normal CEA contract, in no list of the page's own, and a manager, each from the drawer.
+    // the managers"): a colleague on a normal CEA contract, in no list of the page's own, and a manager, each from the drawer —
+    // and the admin, and S. Silva, the new link's contact (newlink-config.js → CONTACT), who saw the page before colleagues
+    // did, in its preview (owner, 4 Nov 2026: "open up the new links page to S. Silva"; CONFIG.NEWLINK_PREVIEW), and now sees
+    // what colleagues do (one test each until the test audit of 21 Dec 2026).
     for (const [who, member] of [
         ['a colleague on a normal CEA contract', someone('normal CEA contract', m => m.role === 'CEA' && !m.bilingualContract)],
         ['a manager', CONFIG.MANAGER_NAMES[0]],
+        ['the admin', 'G. Miller'],
+        ['S. Silva', 'S. Silva'],
     ]) {
         test(`${who} reaches it from the drawer`, async ({ page }) => {
             const errors = collectFatalErrors(page);
@@ -1067,6 +1038,7 @@ test.describe('new link', () => {
             await pill.click();
             await expect(page).toHaveURL(/newlink\.html$/);
             await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
+            await expect(page.locator('#nlPreview, .nl-preview'), 'no preview banner').toHaveCount(0);
             expect(errors).toEqual([]);
         });
     }
@@ -1150,31 +1122,6 @@ test.describe('new link', () => {
             expect(await pageText(), 'with all six ways of working drawn').not.toMatch(/admin|managers decide/i);
         });
     }
-
-    test('the admin reaches it from the drawer', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.goto('/admin.html');
-        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail on a computer
-        const pill = page.locator('.nav-panel-pill--newlink');
-        await expect(pill).toBeVisible();
-        await pill.click();
-        await expect(page).toHaveURL(/newlink\.html$/);
-        await expect(page.locator('.nl-name-title').first()).toHaveText('Balanced V6');
-    });
-
-    // S. Silva is the new link's contact (newlink-config.js → CONTACT), and saw the page before colleagues did, in its
-    // preview (owner, 4 Nov 2026: "open up the new links page to S. Silva"; CONFIG.NEWLINK_PREVIEW).
-    test('S. Silva reaches it from the drawer too, and sees what colleagues do, with no preview banner', async ({ page }) => {
-        await seedSession(page, 'S. Silva');
-        await page.goto('/admin.html');
-        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();   // Admin's rail on a computer
-        const pill = page.locator('.nav-panel-pill--newlink');
-        await expect(pill).toBeVisible();
-        await pill.click();
-        await expect(page).toHaveURL(/newlink\.html$/);
-        await expect(page.locator('.nl-name-title').first()).toHaveText('Balanced V6');
-        await expect(page.locator('#nlPreview, .nl-preview')).toHaveCount(0);
-    });
 });
 
 // THE STANDARD LOST-SESSION CARD (the 22 Nov 2026 review): v26.48 gave every page a card that keeps the member's name and

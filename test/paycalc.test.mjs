@@ -212,11 +212,7 @@ describe('constants', () => {
       assert.equal(AWARD_RATES[grade]['2026/27'].pre, AWARD_RATES[grade]['2025/26'].rate,
         `${grade} 2026/27 pre must equal 2025/26 rate`);
     }
-    // A SETTLED mid-year rate step (recorded pre AND a real hourly rate that grade was stepped to)
-    // must have an award-application date, else getRateForPeriod would never fire the step. Both
-    // 2025/26 (24 Oct 2025) and the 2026/27 3.6% award (28 Aug 2026) are settled steps on record.
-    assert.ok(awardFromForYear('2025/26') instanceof Date, '2025/26 award date must be set');
-    assert.ok(awardFromForYear('2026/27') instanceof Date, '2026/27 award date must be set');
+    // (That each settled step has its award date is the awardFromForYear test's, to the day.)
   });
 
   describe('capHours (shared hour-capping cascade)', () => {
@@ -238,10 +234,7 @@ describe('constants', () => {
     assert.equal(T25.ni.uel, 3868);  // £967/wk × 4
   });
 
-  test('NI 2026/27 thresholds confirmed unchanged from 2025/26', () => {
-    assert.equal(T26.ni.pt,  T25.ni.pt);
-    assert.equal(T26.ni.uel, T25.ni.uel);
-  });
+  // That 2026/27's NI table is 2025/26's, whole, is paycalc-current-year.test.mjs's (the freeze).
 });
 
 // ── calcBandedTax ─────────────────────────────────────────────────────────────
@@ -389,7 +382,7 @@ describe('computeSL', () => {
     // Pins the corrected 2025/26 values (were the 2024/25 figures). GOV.UK, checked Jul 2026.
     assert.equal(sl.plan1.t, 26065 / P_YR);
     assert.equal(sl.plan2.t, 28470 / P_YR);
-    assert.equal(sl.plan4.t, 32745 / P_YR);
+    // Plan 4's (£32,745) is pinned beside its published source in paycalc-current-year.test.mjs.
   });
 
   test('2025/26 Plan 1 takes 9% of the pay over £2,005.00, worked by hand — no payslip file needed', () => {
@@ -1281,7 +1274,10 @@ describe('computeTax', () => {
   //     mutation charged the whole year's liability, clipped to £2,594.42, against a true £1,108.40.
   //
   // Figures come from PAYSLIP_ACTUALS and the year-to-date totals are SUMMED from it rather than
-  // written down, so a fixture correction flows through instead of being restated here.
+  // written down, so a fixture correction flows through instead of being restated here. Only the two cases that LAND
+  // ON A REAL PAYSLIP FIGURE are kept here; which method a half pair takes, both ways round, and a typed £0, are the
+  // invented-figure block's below, which every checkout runs (the copies here asserted nothing more — test audit,
+  // 21 Dec 2026).
   describe('a half-filled Year to Date pair never engages the cumulative method', () => {
     if (!PAYSLIP_ACTUALS) {
       test('SKIPPED — built from the real payslip fixture', (t) =>
@@ -1306,15 +1302,6 @@ describe('computeTax', () => {
       approx(tax, P2.tax, 'cumulative tax lands on the real payslip figure', 5);
     });
 
-    test('Taxable Pay typed, Tax Paid blank → non-cumulative, and NOT the 50% cap', () => {
-      const { tax, usingCumulative } =
-        computeTax(P2.gross, '1257L', T25, { ytdPay: P1.gross, ytdTax: null, periodN: 2 });
-      assert.equal(usingCumulative, false, 'half a pair is not a year-to-date position');
-      // Identical to having entered nothing: the figures are simply not usable yet.
-      const { tax: blank } = computeTax(P2.gross, '1257L', T25);
-      approx(tax, blank, 'half a pair must compute exactly as no pair does', 0.005);
-    });
-
     test('late in the year, the half-filled pair does not charge the whole year at once', () => {
       // The expensive shape, and the one the sweep measured. By February the year-to-date pay is
       // ~£53k, so a cumulative recalc that subtracts nothing produces a five-figure liability —
@@ -1334,25 +1321,6 @@ describe('computeTax', () => {
       const overridingLimit = cur.gross * 0.5;
       assert.ok(tax < overridingLimit - 1000,
         `tax ${tax.toFixed(2)} must be nowhere near the 50% cap ${overridingLimit.toFixed(2)}`);
-    });
-
-    test('Tax Paid typed, Taxable Pay blank → non-cumulative too', () => {
-      // The mirror image, and the quieter one: a null ytdPay makes cumGross this period's pay
-      // alone, measured against several periods of free-pay allowance, so the tax comes out too
-      // LOW and the member is told they take home more than they will.
-      const { tax, usingCumulative } =
-        computeTax(P2.gross, '1257L', T25, { ytdPay: null, ytdTax: P1.tax, periodN: 2 });
-      assert.equal(usingCumulative, false, 'half a pair is not a year-to-date position');
-      const { tax: blank } = computeTax(P2.gross, '1257L', T25);
-      approx(tax, blank, 'half a pair must compute exactly as no pair does', 0.005);
-    });
-
-    test('a typed £0 is a FIGURE, not a blank — period 1 stays cumulative', () => {
-      // Why the gate tests `!= null` rather than falsiness: the first payslip of a tax year
-      // genuinely has £0 of year-to-date pay and £0 of tax collected, and that pair is complete.
-      const { usingCumulative } =
-        computeTax(P2.gross, '1257L', T25, { ytdPay: 0, ytdTax: 0, periodN: 1 });
-      assert.equal(usingCumulative, true, 'zero is an answer; blank is not');
     });
   });
 

@@ -101,6 +101,9 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     await expect(clear).toHaveText(/Select again/);
     await page.waitForTimeout(700);   // past the double-tap guard (paycalc-clear-confirm.js rule 2)
     await clear.click();
+    // Read at once, not polled: the confirming tap disarms the button BEFORE the delete runs, so the idle label proves
+    // the tap reached the delete. One swallowed by the guard would leave the countdown up, and "untouched" below vacuous.
+    expect(await clear.textContent(), 'the second tap confirmed the clear').toBe('Clear all entries');
     expect(await storedRaw(page), 'the stored figures are untouched').toBe(JSON.stringify(SAVED));
     // Nor does a re-price store what it worked out meanwhile: the premium the saved hours price is the
     // write gate's to refuse (paycalc-store.js) — the card has no guard of its own.

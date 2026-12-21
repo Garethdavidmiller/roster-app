@@ -396,25 +396,25 @@ describe('guardNamedSession', () => {
 
     // EVERY PAGE GETS THE SHARED CARD (external review of v26.67). Admin and Overtime passed a card of their own,
     // which never heard `back`: on a tab that could not reload by itself, the sign-in came back and they showed no
-    // "signed in again" and no Try again. Now they pass what differs — Admin its explanation, Overtime what it
-    // clears first — and the card is the shared one, notice and Try again included.
-    test('a page that clears something first (Overtime) has it cleared before EACH card, the "signed in again" one too', async () => {
+    // "signed in again" and no Try again. Now a page passes what differs — Admin its explanation; Overtime, until it
+    // was archived (4 Dec 2026), what it cleared first — and the card is the shared one, notice and Try again included.
+    test('a page that clears something first has it cleared before EACH card, the "signed in again" one too', async () => {
         const real = global.sessionStorage;
         const refuse = () => { throw new Error('SecurityError'); };
         global.sessionStorage = /** @type {any} */ ({ getItem: refuse, setItem: refuse });
         try {
             decision = 'pending';
             const { nameToEmail } = await import('../auth-identity.js');
-            await ps.guardNamedSession({ page: 'overtime', pageLabel: 'Overtime', member: 'A. Member', established: false,
+            await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: false,
                 beforeSignIn: () => log.push('standDown') });
             await settle();
-            assert.deepEqual(log.slice(-2), ['standDown', 'login:Overtime'], 'cleared, then the card');
+            assert.deepEqual(log.slice(-2), ['standDown', 'login:Settings'], 'cleared, then the card');
             assert.equal(lastLoginOpts?.presetName, 'A. Member', 'the card is for the member');
             log = [];
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
-            assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'standDown', 'login:Overtime']);
-            assert.equal(lastLoginOpts?.notice, ps.LATE_IDENTITY_NOTICE, 'Overtime did not say the sign-in was back');
+            assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'standDown', 'login:Settings']);
+            assert.equal(lastLoginOpts?.notice, ps.LATE_IDENTITY_NOTICE, 'the card did not say the sign-in was back');
             assert.equal(lastLoginOpts?.alternative?.label, 'Try again');
         } finally { global.sessionStorage = real; }
     });

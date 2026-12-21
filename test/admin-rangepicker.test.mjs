@@ -11,35 +11,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { getDateRange } from '../admin-rangepicker.js';
 
-test('getDateRange: an empty end returns []', () => {
+test('getDateRange: an empty end returns [], and a reversed range (to before from) null', () => {
     assert.deepEqual(getDateRange('', '2026-06-10'), [], 'empty from returns []');
     assert.deepEqual(getDateRange('2026-06-10', ''), [], 'empty to returns []');
-});
-
-test('getDateRange: reversed range (to before from) returns null', () => {
     assert.equal(getDateRange('2026-06-12', '2026-06-10'), null);
 });
 
-test('getDateRange: single day (from === to) returns that one date', () => {
-    assert.deepEqual(getDateRange('2026-06-10', '2026-06-10'), ['2026-06-10']);
-});
-
-test('getDateRange: endpoints are inclusive', () => {
-    assert.deepEqual(
-        getDateRange('2026-06-10', '2026-06-12'),
-        ['2026-06-10', '2026-06-11', '2026-06-12']
-    );
-});
-
-test('getDateRange: crosses a month boundary', () => {
-    assert.deepEqual(
-        getDateRange('2026-01-30', '2026-02-02'),
-        ['2026-01-30', '2026-01-31', '2026-02-01', '2026-02-02']
-    );
-});
-
-test('getDateRange: a year boundary, and February with and without a leap day', () => {
+test('getDateRange: inclusive of both ends, across a month, a year, and February with and without a leap day', () => {
     for (const [from, to, want, why] of /** @type {[string, string, string[], string][]} */ ([
+        ['2026-06-10', '2026-06-10', ['2026-06-10'], 'a single day (from === to) is that one date'],
+        ['2026-06-10', '2026-06-12', ['2026-06-10', '2026-06-11', '2026-06-12'], 'endpoints are inclusive'],
+        ['2026-01-30', '2026-02-02', ['2026-01-30', '2026-01-31', '2026-02-01', '2026-02-02'], 'crosses a month boundary'],
         ['2026-12-31', '2027-01-01', ['2026-12-31', '2027-01-01'], 'crosses a year boundary'],
         ['2026-02-28', '2026-03-01', ['2026-02-28', '2026-03-01'], 'non-leap February has no Feb 29'],
         ['2028-02-28', '2028-03-01', ['2028-02-28', '2028-02-29', '2028-03-01'], 'leap-year February includes Feb 29'],
@@ -210,15 +192,20 @@ function dragAcross(grid, pointerType, withClick = false) {
 }
 
 /** The swipe's commit redraws the grid and ends its cooldown on a timer (50 ms under reduced motion,
- *  which the fake `matchMedia` reports); a press during the cooldown is ignored, as on a phone. */
-const afterTheSwipeSettles = () => new Promise(r => setTimeout(r, 120));
+ *  which the fake `matchMedia` reports); a press during the cooldown is ignored, as on a phone. Stepped on the
+ *  test's own mocked clock, not waited for on the real one (test audit, 21 Dec 2026).
+ *  @param {import('node:test').TestContext} t */
+const afterTheSwipeSettles = (t) => t.mock.timers.tick(120);
+/** @param {import('node:test').TestContext} t */
+const mockTimers = (t) => t.mock.timers.enable({ apis: ['setTimeout'] });
 
-test('swipe: the first tap on a day after a TOUCH swipe chooses it — the swipe sent no click to swallow', async () => {
+test('swipe: the first tap on a day after a TOUCH swipe chooses it — the swipe sent no click to swallow', async (t) => {
+    mockTimers(t);
     await withPicker(async ({ grid, from }) => {
         const label = fakeDoc.getElementById('alRpLabel');
         const before = label.textContent;
         dragAcross(grid, 'touch');
-        await afterTheSwipeSettles();
+        afterTheSwipeSettles(t);
         assert.notEqual(label.textContent, before, 'premise: the swipe turned the month');
         const day = grid.children.filter(c => c.dataset.iso)[13];
         grid.dispatchEvent(pointer('pointerdown', 'touch', 150, 500));
@@ -228,11 +215,12 @@ test('swipe: the first tap on a day after a TOUCH swipe chooses it — the swipe
     });
 });
 
-test('swipe: a MOUSE drag’s own click is still swallowed — releasing the drag picks no day', async () => {
+test('swipe: a MOUSE drag’s own click is still swallowed — releasing the drag picks no day', async (t) => {
+    mockTimers(t);
     await withPicker(async ({ grid, from }) => {
         dragAcross(grid, 'mouse', true);
         assert.equal(from.value, '', 'the click that ended the drag chose nothing');
-        await afterTheSwipeSettles();
+        afterTheSwipeSettles(t);
         const day = grid.children.filter(c => c.dataset.iso)[13];
         grid.dispatchEvent(pointer('pointerdown', 'mouse', 150, 500));
         grid.dispatchEvent(pointer('pointerup',   'mouse', 150, 560));
@@ -298,7 +286,8 @@ test('a press released OFF the grid ends there: the month does not slide after a
     });
 });
 
-test('a swipe that starts and snaps back tells the page of no new year; a month turned by its arrow does', async () => {
+test('a swipe that starts and snaps back tells the page of no new year; a month turned by its arrow does', async (t) => {
+    mockTimers(t);
     // The neighbour panels are built by moving the month and back (`buildAdjPanel`); nothing may hear of it.
     /** @type {number[]} */ const years = [];
     await withPicker(async ({ grid }) => {
@@ -312,7 +301,7 @@ test('a swipe that starts and snaps back tells the page of no new year; a month 
         grid.dispatchEvent(pointer('pointermove', 'touch', 160, 1400));   // sideways: both neighbours built
         grid.dispatchEvent(pointer('pointerup',   'touch', 160, 1800));   // too short and too slow: snaps back
         assert.deepEqual(years, [], 'a year nobody is looking at was announced');
-        await afterTheSwipeSettles();
+        afterTheSwipeSettles(t);
         prev.click();   // CONTROL: into December of the year before
         assert.equal(years.length, 1);
     }, { onViewYearChange: (/** @type {number} */ y) => years.push(y) });

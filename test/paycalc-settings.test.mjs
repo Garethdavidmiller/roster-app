@@ -245,7 +245,8 @@ describe('getPensionDefault — a member who is not in the pension scheme', () =
     test('a payslip BEFORE she left keeps the scheme default for its own era', () => {
         optedOutFrom(OUT_FROM);
         const payday = new Date(2025, 6, 1);
-        assert.equal(getPensionDefault({ num: OUT_FROM - 1, payday }), getPensionForPeriod('cea', payday));
+        assert.equal(getPensionDefault({ num: OUT_FROM - 1, payday }), getPensionForPeriod('cea', payday), 'the payslip just before');
+        assert.equal(getPensionDefault({ num: 37, payday }), getPensionForPeriod('cea', payday), 'the reproduced case: a prior tax year');
         assert.equal(getPensionDefault({ num: 1, payday }), getPensionForPeriod('cea', payday));
     });
 
@@ -253,6 +254,7 @@ describe('getPensionDefault — a member who is not in the pension scheme', () =
         optedOutFrom(OUT_FROM);
         assert.equal(getPensionDefault({ num: OUT_FROM, payday: new Date(2026, 7, 28) }), 0);
         assert.equal(getPensionDefault({ num: OUT_FROM + 9, payday: new Date(2026, 7, 28) }), 0);
+        assert.equal(getPensionDefault({ num: 999, payday: new Date(2026, 7, 28) }), 0, 'with no end, the spell runs on');
     });
 
     test('with no payslip in hand the answer is the scheme default, not £0', () => {
@@ -275,10 +277,14 @@ describe('getPensionDefault — a member who is not in the pension scheme', () =
     });
 
     test('no timeline restores the scheme default — nothing else changed', () => {
-        _ls.delete(SK.pensionTimeline);
+        // The state of every member but one, and the answer that changes no stored figure: absent, blank or empty.
         const payday = new Date(2025, 6, 1);
-        assert.equal(getPensionDefault({ num: 60, payday }), getPensionForPeriod('cea', payday));
-        assert.equal(getPensionDefault({}), GRADES.cea.pension);
+        for (const stored of [null, '', '[]']) {
+            if (stored === null) _ls.delete(SK.pensionTimeline); else _ls.set(SK.pensionTimeline, stored);
+            assert.equal(getPensionDefault({ num: 60, payday }), getPensionForPeriod('cea', payday), `timeline ${JSON.stringify(stored)}`);
+            assert.equal(getPensionDefault({}), GRADES.cea.pension);
+        }
+        _ls.delete(SK.pensionTimeline);
     });
 
     test('a timeline that will not parse fails SAFE — still in the scheme, still deducting', () => {

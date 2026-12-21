@@ -22,19 +22,8 @@ import { openMenu, drawerAsDialog } from './admin-helpers.js';
 // the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
-test('calendar: nav drawer opens on burger click', async ({ page }) => {
-    await drawerAsDialog(page);   // the burger's: a computer's menu is Satin's rail, which no burger opens
-    await page.goto('/');
-    // Wait for app.js to finish initialising before clicking. The burger is in
-    // static HTML so it is clickable immediately, but initNavPanel() (which wires
-    // the click handler) runs during the same init that populates the member
-    // dropdown. Clicking before the handler is attached silently loses the click,
-    // and the aria-expanded assertion never re-clicks — so it would time out.
-    await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();
-    await page.locator('#navMenuBtn').click();
-    // nav-panel.js sets aria-expanded="true" when the drawer is open
-    await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
-});
+// ("The drawer opens on the burger" is every drawer test's first step: calendar-access.spec.js asks it outright, of the
+// burger a locked Calendar rebuilds for its member.)
 
 // Travel (owner, 20 Dec 2026; Travel, with six, 21 Dec): websites under Latest, each opened in a NEW tab, because the member leaves for a
 // site the app does not control. Assert: the group sits under Latest, each link is a new tab, a tap opens one, and the

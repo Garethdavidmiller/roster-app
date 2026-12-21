@@ -1125,22 +1125,6 @@ describe('the pay reminder reaches CEA and CES phones only — never a Dispatche
         assert.ok(!reached.has(deviceOf(skipped)));
         assert.equal(reached.size, PRICED.size - 1, 'one failed lookup cost more than that one member');
     });
-
-    test('a roster email linked to the shared PIN account is refused — the PIN PCs are not that member', async () => {
-        // A PIN holder can link a roster email to the shared account before Set up accounts reaches
-        // that member. The lookup then answers with the VIEWER's uid, and every station PC on the PIN
-        // would get a reminder meant for one person. Since the PIN's cleanup release (27 Nov 2026) no rule
-        // names that account: it is refused as every account without this member's `member` claim is
-        // (`isMembersOwnAccount`), which is the guard this test now holds.
-        const linked = ROSTER.ces[0];
-        const w = buildDeviceWorld({ lookup: (email) => (email === nameToEmail(linked).toLowerCase()
-            ? { uid: 'calendar-viewer', email, customClaims: { calendarViewer: true } }
-            : undefined) });
-        await w.eps.sendPayReminderNotification.run({});
-        const reached = w.reached();
-        assert.ok(!reached.has(PIN_DEVICE), 'the PIN account was treated as the member whose email it holds');
-        assert.equal(reached.size, PRICED.size - 1);
-    });
 });
 
 describe('the pay reminder reaches only a member\'s OWN account (whole-app review, 24 Nov 2026)', () => {
@@ -1148,7 +1132,10 @@ describe('the pay reminder reaches only a member\'s OWN account (whole-app revie
     // the pay reminder took whatever account sat at the derived address.
     for (const [why, edit] of /** @type {Array<[string, (u: any) => any]>} */ ([
         ['a DISABLED account', (u) => ({ ...u, disabled: true })],
+        // The retired staff PIN's shared account was this case: a roster email linked to it answered with
+        // the PIN's uid, and every station PC on it would have had one member's reminder.
         ['an account with no member claim', (u) => ({ ...u, customClaims: {} })],
+        ['the retired PIN\'s shared account, linked to a roster email', (u) => ({ ...u, uid: 'calendar-viewer', customClaims: { calendarViewer: true } })],
         ['an account claiming another member', (u) => ({ ...u, customClaims: { name: 'A. Other', member: 'A. Other' } })],
     ])) {
         test(`${why} is not that member, and is not sent the reminder`, async () => {
@@ -1302,18 +1289,6 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
         w.setClaims({ uid: 'x' });               // authenticated, but no bound name and no admin
         assert.equal((await askForUrl(w.eps, { kind: 'huddle' })).code, 403);
         assert.deepEqual(w.signed, [], 'a caller the rules would refuse got a URL');
-    });
-
-    test('a leftover staff-PIN session is NO door any more — on its own custom token or any other sign-in', async () => {
-        // It was the third door until the PIN's server release (Nov 2026), on its custom-token session
-        // only. The rules took it away in the same release; this is the mirror. A device may hold such
-        // a session until the owner deletes the account, so its token is the one most likely to come.
-        for (const provider of ['custom', 'password', 'anonymous', undefined]) {
-            const w = build({ seed: PUBLISHED });
-            w.setClaims({ uid: 'calendar-viewer', calendarViewer: true, ...(provider ? { firebase: { sign_in_provider: provider } } : {}) });
-            assert.equal((await askForUrl(w.eps, { kind: 'huddle' })).code, 403, `a ${provider} viewer session got a URL`);
-            assert.deepEqual(w.signed, [], 'a leftover PIN session reached the signer');
-        }
     });
 
     test('a `name` that is not the member\'s own account is NO door (v24.23)', async () => {

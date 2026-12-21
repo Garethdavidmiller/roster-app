@@ -177,12 +177,12 @@ describe('who is told: the admin, and nobody else', () => {
 
     test('nothing an entry says reaches the lock screen', async () => {
         const w = seeded({ entries: [
-            entry(T0 - 20_000, 'TypeError: cannot read K. Jeexample', { memberName: 'K. Jeexample', page: 'paycalc.html' }),
-            entry(T0 - 10_000, SLOW, { memberName: 'J. Suexample' }),
+            entry(T0 - 20_000, 'TypeError: cannot read memberName of K. Jeexample', { memberName: 'K. Jeexample', page: 'paycalc.html' }),
+            entry(T0 - 10_000, `${SLOW} · A. Haexample's week`, { memberName: 'J. Suexample' }),
         ] });
         await w.check();
         const shown = JSON.stringify(w.sends[0].payload);
-        for (const secret of ['Jeexample', 'Suexample', 'Haexample', 'paycalc', 'TypeError', '8.1s']) {
+        for (const secret of ['Jeexample', 'Suexample', 'Haexample', 'paycalc', 'TypeError', 'memberName', '8.1s']) {
             assert.ok(!shown.includes(secret), `"${secret}" reached the notification`);
         }
     });

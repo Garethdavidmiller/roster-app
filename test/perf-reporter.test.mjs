@@ -129,7 +129,7 @@ describe('the developer\'s own loads are excluded at every point', () => {
         clock.now = 900;
         markPageReady();
         await settle();
-        assert.ok(sample('ready'));
+        assert.deepEqual([sample('ready')?.bucket, sample('ready')?.page], ['500ms-1s', 'calendar']);
     });
 });
 

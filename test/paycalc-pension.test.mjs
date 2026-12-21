@@ -16,59 +16,18 @@
 //   the scheme and finds her current payslips still charging her for it, or a rejoin that cannot
 //   be expressed and so leaves her permanently at £0.
 //
-// Both directions are asserted for every rule, and the parse boundary is tested from the outside
-// like `validateBackup`: what reaches the app from storage is a claim, not a fact.
+// REWRITING HISTORY is asserted where every consumer asks it — `getPensionDefault`, through the real storage, in
+// paycalc-settings.test.mjs ("a member who is not in the pension scheme"): before the spell, the spell, no payslip in
+// hand, a rejoin, no timeline. A copy of each here against `isOptedOutAt` proved the same rule a layer down (test
+// audit, 21 Dec 2026). LOSING THE CHANGE and the parse boundary stay here: the timeline's own writers and reader.
+// The parse boundary is tested from the outside like `validateBackup`: what reaches the app from storage is a claim,
+// not a fact.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     parsePensionTimeline, serialisePensionTimeline, isOptedOutAt, withPensionChange,
     withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut,
 } from '../paycalc-pension.js';
-
-describe('rewriting history — the direction that overstates take-home', () => {
-    test('a payslip BEFORE the opt-out is untouched by it', () => {
-        const tl = withPensionChange([], 56, true);
-        assert.equal(isOptedOutAt(tl, 55), false, 'the payslip immediately before must still contribute');
-        assert.equal(isOptedOutAt(tl, 37), false, 'the reproduced case: a prior-tax-year payslip');
-        assert.equal(isOptedOutAt(tl, 1), false);
-    });
-
-    test('the opt-out applies from its own payslip onwards, inclusive', () => {
-        const tl = withPensionChange([], 56, true);
-        assert.equal(isOptedOutAt(tl, 56), true, 'inclusive — the member named the FIRST payslip with no deduction');
-        assert.equal(isOptedOutAt(tl, 57), true);
-        assert.equal(isOptedOutAt(tl, 999), true);
-    });
-
-    test('no timeline means contributing — never opted out', () => {
-        // The state of every member but one, and the answer that changes no stored figure.
-        assert.equal(isOptedOutAt([], 56), false);
-        assert.equal(isOptedOutAt(parsePensionTimeline(null), 56), false);
-        assert.equal(isOptedOutAt(parsePensionTimeline(''), 56), false);
-        assert.equal(isOptedOutAt(parsePensionTimeline('[]'), 56), false);
-    });
-
-    test('with no payslip in hand the answer is contributing, not the latest state', () => {
-        // Callers reach this on the field paint before a period is resolved. Answering "out"
-        // because the newest change says so would be the retroactive bug in miniature.
-        const tl = withPensionChange([], 56, true);
-        assert.equal(isOptedOutAt(tl, null), false);
-        assert.equal(isOptedOutAt(tl, undefined), false);
-    });
-
-    test('a rejoin restores the scheme WITHOUT restoring it to the months she was out', () => {
-        // Auto-enrolment re-enrols opted-out staff about every three years, so this is the
-        // expected shape, not an edge case. A single "opted out from" field cannot express it, and
-        // un-ticking such a field would hand the scheme default back to P56–P94.
-        let tl = withPensionChange([], 56, true);
-        tl = withPensionChange(tl, 95, false);
-        assert.equal(isOptedOutAt(tl, 55), false, 'before she left');
-        assert.equal(isOptedOutAt(tl, 56), true,  'the spell she was out');
-        assert.equal(isOptedOutAt(tl, 94), true,  'still out, right up to the rejoin');
-        assert.equal(isOptedOutAt(tl, 95), false, 'back in from the payslip she named');
-        assert.equal(isOptedOutAt(tl, 120), false);
-    });
-});
 
 describe('losing the change — the direction that keeps charging her', () => {
     test('a recorded opt-out survives a save/load round trip', () => {

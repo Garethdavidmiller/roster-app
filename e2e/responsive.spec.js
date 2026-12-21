@@ -1,5 +1,5 @@
 import { test, expect } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, DESKTOP_WIDTHS, seedCalendarMember, scaleText } from './helpers.js';
+import { collectFatalErrors, seedSession, seedMember, DESKTOP_WIDTHS, seedCalendarMember, scaleText, isTouchProject, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (the staff PIN, which opened it too from v20.12, was
@@ -171,8 +171,8 @@ test('paycalc desktop @1280×720 (short height): result card renders, no horizon
 
 // ── ABOUT ON A SMALL TOUCH PHONE: read whole, without scrolling inside itself ───────────────────
 for (const [w, h] of [[375, 667], [390, 664]]) {
-    test(`About is read whole on a touch phone at ${w}×${h}: its 44px rows do not tip it into a scroll`, async ({ page }) => {
-        test.skip(!(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)), 'the 44px rows are touch-only');
+    test(`About is read whole on a touch phone at ${w}×${h}: its 44px rows do not tip it into a scroll`, async ({ page }, info) => {
+        test.skip(!isTouchProject(info), 'the 44px rows are touch-only');
         await page.setViewportSize({ width: w, height: h });
         await seedCalendarMember(page);
         await page.goto('/');
@@ -615,7 +615,11 @@ for (const width of [360, 375]) {
         await page.setViewportSize({ width, height: 800 });
         await seedSession(page, 'G. Miller');
         await page.goto('/settings.html');
-        await expect(page.locator('#workEmailDomain')).toBeAttached();
+        // Visible, not attached (failed under a loaded two-worker run, test audit, 21 Dec 2026): the page is laid out only
+        // once its access is decided, and the row's container query has no width to answer before then. Settled, too: a
+        // field's edge eases to its colour, and a read mid-ease is neither.
+        await expect(page.locator('#workEmailInput')).toBeVisible();
+        await waitForPageAtRest(page);
         const m = await page.evaluate(() => {
             const cs = (/** @type {string} */ id) => getComputedStyle(/** @type {Element} */ (document.getElementById(id)));
             const email = cs('workEmailInput'), pw = cs('pwNew'), dom = cs('workEmailDomain');

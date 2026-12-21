@@ -9,25 +9,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { isPrintKey, noticeWords, refusePrintKey } from '../print-notice.js';
+import { domFrom } from './fake-dom.mjs';
 
-/** A minimal document holding one page's note, from the page's own markup. @param {string} html */
+/** A real DOM (test/fake-dom.mjs) holding one page's note, from the page's own markup. @param {string} html */
 function fakeDoc(html) {
-    const block = html.match(/<section class="print-notice"[\s\S]*?<\/section>/)?.[0] ?? '';
-    const text = (/** @type {string} */ cls) => {
-        const m = block.match(new RegExp(`<[a-z]+ class="${cls}[^"]*"[^>]*>([\\s\\S]*?)</(?:p|span)>`));
-        return m ? m[1].replace(/<[^>]+>/g, '') : null;
-    };
-    const el = (/** @type {string} */ cls) => {
-        const t = text(cls);
-        if (t === null) return null;
-        const full = block.match(new RegExp(`class="(${cls}[^"]*)"`))?.[1] ?? cls;
-        return { textContent: t, classList: { contains: (/** @type {string} */ c) => full.split(' ').includes(c) } };
-    };
-    const notice = block ? { querySelector: (/** @type {string} */ s) => el(s.slice(1)) } : null;
-    return {
-        documentElement: { dataset: /** @type {Record<string, string>} */ ({}) },
-        querySelector: (/** @type {string} */ s) => (s === '.print-notice' ? notice : null),
-    };
+    return domFrom(html.match(/<section class="print-notice"[\s\S]*?<\/section>/)?.[0] ?? '').document;
 }
 const page = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 /** A window that records its keydown listener. */

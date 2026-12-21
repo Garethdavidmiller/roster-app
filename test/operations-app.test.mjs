@@ -91,15 +91,6 @@ await new Promise(r => setTimeout(r, 0));
 /** Reset the page's work to none. */
 const clear = () => Object.assign(state, { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false });
 
-test('workAtRisk answers for the leave sheet AND the roster card', () => {
-    clear();
-    assert.equal(workAtRisk(), false);
-    state.al = true;
-    assert.equal(workAtRisk(), true, 'unsaved leave answers');
-    clear(); state.roster = true;
-    assert.equal(workAtRisk(), true, 'a roster review or a PDF being read');
-});
-
 test('workAtRisk answers for a card that reports its own work — the email editor — in every state it reports', () => {
     clear();
     let held = /** @type {import('../unsaved-work.js').WorkState|null} */ (null);
@@ -117,6 +108,7 @@ test('workAtRisk answers for a card that reports its own work — the email edit
     assert.equal(workAtRisk(), false, 'a report taken off still counted');
 });
 
+// Each seam is handed `workAtRisk` itself, so this also pins that the leave sheet and the roster card report into it.
 test('every way off the page is handed the one question — sign-out, the logo, a drawer link, the unload', () => {
     for (const seam of ['askBeforeSignOut', 'warnOnUnload', 'askBeforeLeavingByDrawer', 'leaveAfterAsking']) {
         if (seam === 'leaveAfterAsking') {
@@ -152,6 +144,10 @@ test('an update reload and a tap wait for roster work, asked of the roster modul
     assert.equal(isBusy(), false, '…but not a tap: only its unsaved answers do');
     clear(); state.al = true;
     assert.equal(isBusy(), true, 'a notification tap navigated unsaved leave answers away');
+    // A Document links check or run on its way: the only report of what a run did is on this page.
+    clear(); state.docLinks = true;
+    assert.equal(beforeReload(), true, 'an update reloaded the page under a Document links run');
+    assert.equal(isBusy(), true, 'a notification tap navigated a Document links run away');
 });
 
 test('back to the tab: the Error Log is read again with its first read\'s options, and the date chips with it', () => {

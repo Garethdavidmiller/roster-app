@@ -144,20 +144,11 @@ test('getALEntitlement: the base allowance for each contract', () => {
     assert.equal(getALEntitlement({ role: 'CES', rosterType: 'ces' }), 34, 'CES gets 34 days');
     // A Dispatcher's allowance is 22 plus the days in lieu the roster clerks credit (`lieuDays`; owner, 29 Nov 2026).
     assert.equal(getALEntitlement({ role: 'Dispatcher', rosterType: 'dispatcher' }), 22, 'Dispatcher base entitlement is 22 days (no days in lieu credited)');
+    // Bank holidays WORKED add nothing to it, and the clerks' `lieuDays` are added for their own year only: both
+    // through the allowance every surface reads, in al-entitlement.test.mjs ("a Dispatcher's allowance does not count
+    // bank holidays worked"). An unresolved member, or a grade with no figure, is null there too.
 });
 
-// Format a Date to the YYYY-MM-DD override-key string (local time, matching the overrides' own keying).
-const _bhKey = (/** @type {Date} */ d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-test('getALEntitlement: a Dispatcher\u2019s bank holidays WORKED add nothing — the days in lieu are the clerks\u2019 `lieuDays`', () => {
-    // Until 29 Nov 2026 the app counted one day in lieu per bank holiday worked (countDispatcherBankHolidaysWorked).
-    // The owner chose the roster clerks' figure: every 2026 bank holiday worked, and the allowance is still 22.
-    const member = { name: 'D. Test', role: 'Dispatcher', rosterType: 'dispatcher', currentWeek: 1 };
-    const worked = getBankHolidays(2026).map(d => ({ memberName: 'D. Test', date: _bhKey(d), value: '09:00-17:00', type: 'rdw', source: 'manual' }));
-    assert.equal(entitlementFor(member, 2026, worked), 22);
-    assert.equal(entitlementFor({ ...member, lieuDays: { 2026: 1 } }, 2026, worked), 23, 'the clerks\u2019 day is added');
-    assert.equal(entitlementFor({ ...member, lieuDays: { 2026: 1 } }, 2027, []), 22, 'for its own year only');
-});
 
 
 test('getALEntitlement: every CEA on a fixed line in the REAL roster gets the plain contract figure', () => {
@@ -223,12 +214,6 @@ test('getALEntitlement: the two bilingual contracts in the REAL roster are flagg
         assert.equal(m.role, 'CEA', `${m.name}: the flag is a CEA contract term`);
         assert.ok(getALEntitlement(m, 2027, []) === 34, `${m.name} holds a bilingual contract and is not given its premium`);
     }
-});
-
-test('getALEntitlement: an unresolved member is refused, not defaulted', () => {
-    // v22.45: an unresolved member is REFUSED, not handed a CEA's 32. See the null-entitlement
-    // block in al-entitlement.test.mjs for why a fall-through default is the dangerous answer here.
-    assert.equal(getALEntitlement(null), null);
 });
 
 // ---------------------------------------------------------------------------
@@ -432,7 +417,7 @@ test('getShiftClass: every training grammar form returns "other-day" (never unkn
 // that describes it, which is a fault nobody would think to look for and which no behavioural test
 // asserts. Driven over every KIND rather than a sample, so a tenth badge cannot be added to one and
 // not the other.
-test('each shift kind keeps its established colour', () => {
+test('each shift kind keeps its established colour, icon and word', () => {
     // A LITERAL TABLE, deliberately. The parity test below proves the two builders AGREE — and
     // since they now share a source, agreement is cheap: a mutation changing SPARE from purple to
     // the rest-day grey passed it, because both consumers changed together. Agreement is not
@@ -441,14 +426,17 @@ test('each shift kind keeps its established colour', () => {
     //
     // These pairings are the app's visual vocabulary — staff read them daily and the guides print
     // them — so they are contract, not implementation detail, and pinning them is the point.
+    // The icon and the word are the same contract (the shift-types table in CLAUDE.md), so they are pinned here too.
     const EXPECTED = {
-        RD: 'badge-rest', OFF: 'badge-rest', SPARE: 'badge-spare', RDW: 'badge-rdw',
-        AL: 'badge-al', SICK: 'badge-sick', TRG: 'badge-other',
-        '06:30-15:00': 'badge-early', '14:00-22:00': 'badge-late', '22:00-06:00': 'badge-night',
-        'not-a-shift': 'badge-unknown',
+        RD: ['badge-rest', '🏠', 'Rest'], OFF: ['badge-rest', '🏠', 'Rest'], SPARE: ['badge-spare', '📋', 'Spare'],
+        RDW: ['badge-rdw', '💼', 'RDW'], AL: ['badge-al', '🏖️', 'AL'], SICK: ['badge-sick', '🪑', 'Absent'],
+        TRG: ['badge-other', '🏷️', 'Train'],
+        '06:30-15:00': ['badge-early', '☀️', 'Early'], '14:00-22:00': ['badge-late', '🌙', 'Late'],
+        '22:00-06:00': ['badge-night', '🦉', 'Night'], 'not-a-shift': ['badge-unknown', '❓', 'Unknown'],
     };
-    for (const [shift, cls] of Object.entries(EXPECTED)) {
-        assert.equal(shiftBadgeParts(shift).cls, cls, `'${shift}' changed colour`);
+    for (const [shift, want] of Object.entries(EXPECTED)) {
+        const { cls, emoji, word } = shiftBadgeParts(shift);
+        assert.deepEqual([cls, emoji, word], want, `'${shift}' changed its badge`);
     }
 });
 
@@ -610,81 +598,44 @@ test('getShiftKind: permanentShift wins over the time; without it, the time deci
 });
 
 // ---------------------------------------------------------------------------
-// getShiftBadge
-// ---------------------------------------------------------------------------
-
-test('getShiftBadge: RD, AL, SPARE and RDW each return their badge', () => {
-    for (const [shift, emoji, title] of [
-        ['RD', '🏠', 'RD returns rest badge'],
-        ['AL', '🏖️', 'AL returns annual leave badge'],
-        ['SPARE', '📋', 'SPARE returns spare badge'],
-        ['RDW', '💼', 'RDW returns RDW badge'],
-    ]) {
-        const badge = getShiftBadge(shift);
-        assert.ok(badge.includes(emoji), `${title}: expected ${emoji} in "${badge}"`);
-    }
-});
-
-test('getShiftBadge: early worked shift shows early badge', () => {
-    const badge = getShiftBadge('06:00-14:00');
-    assert.ok(badge.includes('☀️') && badge.includes('Early'), `Expected early badge in "${badge}"`);
-});
-
-
-// ---------------------------------------------------------------------------
 // getRosterForMember
 // ---------------------------------------------------------------------------
 
-test('getRosterForMember: main roster member returns weeklyRoster', () => {
-    const member = teamMembers.find(m => m.rosterType === 'main');
-    assert.ok(member, 'No main roster member found in teamMembers');
-    const roster = getRosterForMember(member);
-    assert.ok(roster, 'getRosterForMember returned falsy');
-    assert.ok(roster.data, 'Roster has no data property');
-    assert.equal(roster.type, 'main', 'Roster type should be main');
+test('getRosterForMember: each roster type reads its OWN table and cycle — and a dated move reads the new one', () => {
+    // Identity, not shape: a type routed to another grade's table draws every one of its members off the wrong
+    // rota with nothing to say so, because every table is a valid rota.
+    // The week label the Calendar prints beside the month (calendar-renderer.js) comes with it.
+    for (const [rosterType, data, cycleLength, weekPrefix] of /** @type {[string, any, number, string][]} */ ([
+        ['main', weeklyRoster, CONFIG.MAIN_ROSTER_WEEKS, 'CEA Week'], ['bilingual', bilingualRoster, CONFIG.BILINGUAL_ROSTER_WEEKS, 'BL Week'],
+        ['ces', cesRoster, CONFIG.CES_ROSTER_WEEKS, 'CES Week'], ['dispatcher', dispatcherRoster, CONFIG.DISPATCHER_ROSTER_WEEKS, 'Dispatch Week'],
+        ['fixed', fixedRoster, 1, ''],
+    ])) {
+        const r = getRosterForMember(inventedRow({ rosterType }));
+        assert.deepEqual([r.type, r.data === data, r.cycleLength, r.weekPrefix], [rosterType, true, cycleLength, weekPrefix], rosterType);
+    }
+    const moving = inventedRow({ rosterChanges: [{ from: new Date(2026, 6, 1), rosterType: 'ces', currentWeek: 4 }] });
+    assert.equal(getRosterForMember(moving, d(2026, 6, 30)).data, weeklyRoster, 'before the move: the base table');
+    assert.equal(getRosterForMember(moving, d(2026, 7, 1)).data, cesRoster, 'from the move: the new table');
 });
 
 // ---------------------------------------------------------------------------
 // getWeekNumberForDate
 // ---------------------------------------------------------------------------
 
-test('getWeekNumberForDate: returns a number between 1 and roster cycle length', () => {
-    const member = teamMembers.find(m => m.rosterType === 'main');
-    assert.ok(member, 'No main roster member found');
-    const week = getWeekNumberForDate(d(2026, 3, 17), member);
-    assert.ok(typeof week === 'number', 'Expected a number');
-    assert.ok(week >= 1 && week <= 20, `Week ${week} out of range for 20-week main roster`);
-});
-
-// Pinned exact-value tests.  The reference date for the main roster is
-// Sun 8 Feb 2026 (G. Miller on Week 3).  The noon helper avoids DST issues.
-
-test('getWeekNumberForDate: G. Miller on the main reference date (8 Feb 2026) → week 3', () => {
-    const miller = teamMembers.find(m => m.name === 'G. Miller');
-    assert.ok(miller, 'G. Miller not found');
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8), miller), 3);
-});
-
-test('getWeekNumberForDate: G. Miller a week either side of the reference, and 8 weeks after', () => {
-    const miller = teamMembers.find(m => m.name === 'G. Miller');
-    assert.ok(miller);
-    assert.equal(getWeekNumberForDate(d(2026, 2, 15), miller), 4, 'one week after reference (15 Feb 2026) → week 4');
-    assert.equal(getWeekNumberForDate(d(2026, 2, 1), miller), 2, 'one week before reference (1 Feb 2026) → week 2');
-    assert.equal(getWeekNumberForDate(d(2026, 4, 5), miller), 11, '8 weeks after reference (5 Apr 2026) → week 11');
-});
-
-// The wrap tests take INVENTED members on the line they need (test-fixtures/invented-members.mjs): the arithmetic is
-// the rule under test, not any colleague's row.
-test('getWeekNumberForDate: a member on week 20 advances past cycle end → wraps to week 1', () => {
-    const last = inventedRow({ currentWeek: 20 });
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8),  last), 20); // on reference date
-    assert.equal(getWeekNumberForDate(d(2026, 2, 15), last),  1); // wraps
-});
-
-test('getWeekNumberForDate: a member on week 1 goes back before reference → wraps to week 20', () => {
-    const first = inventedRow({ currentWeek: 1 });
-    assert.equal(getWeekNumberForDate(d(2026, 2, 8), first),  1); // on reference date
-    assert.equal(getWeekNumberForDate(d(2026, 2, 1), first), 20); // wraps backward
+// Pinned exact values. The main roster's reference date is Sun 8 Feb 2026, where a member's `currentWeek` IS the
+// week; the noon helper avoids DST issues. INVENTED members on the line each case needs
+// (test-fixtures/invented-members.mjs): the arithmetic is the rule under test, not any colleague's row.
+test('getWeekNumberForDate: the main roster, from its reference date — either side, eight weeks on, and both wraps', () => {
+    for (const [week, date, want, why] of /** @type {[number, Date, number, string][]} */ ([
+        [3, d(2026, 2, 8), 3, 'on the reference date the week is currentWeek'],
+        [3, d(2026, 2, 15), 4, 'one week after'],
+        [3, d(2026, 2, 1), 2, 'one week before'],
+        [3, d(2026, 4, 5), 11, 'eight weeks after'],
+        [20, d(2026, 2, 8), 20, 'the last week, on the reference date'],
+        [20, d(2026, 2, 15), 1, 'past the cycle end wraps to week 1'],
+        [1, d(2026, 2, 8), 1, 'the first week, on the reference date'],
+        [1, d(2026, 2, 1), 20, 'back before the reference wraps to week 20'],
+    ])) assert.equal(getWeekNumberForDate(date, inventedRow({ currentWeek: week })), want, `week ${week}: ${why}`);
 });
 
 // CES roster — separate reference date (Sun 15 Feb 2026, CES Week 1)
@@ -829,17 +780,6 @@ test('B. Khalil: pre-start RD, then the CES rotation (not a fixed line) from 9 J
 // getBaseShift
 // ---------------------------------------------------------------------------
 
-test('getBaseShift: returns a valid shift for a known member on a weekday', () => {
-    const member = teamMembers.find(m => m.rosterType === 'main' && !m.hidden);
-    assert.ok(member, 'No visible main roster member found');
-    // Any Monday in 2026 — use a stable date
-    const shift = getBaseShift(member, d(2026, 3, 16)); // Mon 16 Mar 2026
-    assert.ok(
-        /^\d{2}:\d{2}-\d{2}:\d{2}$/.test(shift) || ['RD', 'SPARE', 'OFF'].includes(shift),
-        `Expected a valid shift string, got "${shift}"`
-    );
-});
-
 test('getBaseShift: fixed-roster member on a weekend returns RD', () => {
     const member = teamMembers.find(m => m.rosterType === 'fixed');
     assert.ok(member, 'No fixed roster member found');
@@ -866,13 +806,6 @@ test('getBaseShift: startDate suppression — returns RD before member joins', (
 // (getWeekNumberForDate, getRosterForMember, getALEntitlement) all guard !member.
 test('getBaseShift: a null or undefined member returns RD without throwing', () => {
     for (const member of [null, undefined]) assert.equal(getBaseShift(member, d(2026, 3, 16)), 'RD', String(member));
-});
-
-test('getBaseShift: Christmas Day (Dec 25) always returns RD regardless of roster', () => {
-    // isChristmasRD() is applied before base roster lookup — Dec 25 is always RD.
-    const member = teamMembers.find(m => m.rosterType === 'main' && !m.hidden);
-    assert.ok(member, 'No visible main roster member found');
-    assert.equal(getBaseShift(member, d(2026, 12, 25)), 'RD');
 });
 
 // ── NOTHING READS A MEMBER'S DAY OFF THE PATTERN TABLES BUT getBaseShift (CLAUDE.md, the architecture table) ──
@@ -949,13 +882,6 @@ describe('getBaseShift is the only way a member\'s day is read off the roster pa
 // getALEntitlement
 // ---------------------------------------------------------------------------
 
-test('getALEntitlement: proRatedAL overrides standard entitlement for the joining year', () => {
-    // An invented joiner. The real roster's figures are checked below, by shape and not by name.
-    const member = { name: 'J. Joiner', role: 'CEA', rosterType: 'main', currentWeek: 1, startDate: new Date(2026, 4, 5), proRatedAL: { 2026: 24 } };
-    assert.equal(getALEntitlement(member, 2026), 24, 'Expected pro-rated AL of 24 for joining year');
-    assert.equal(getALEntitlement(member, 2027), 32, 'Expected standard CEA AL of 32 from year after joining');
-});
-
 // EVERY JOINING-YEAR FIGURE ON THE REAL ROSTER IS READ AS WRITTEN. They are the roster clerks' figures,
 // and at least one is AGREED rather than derived — above the day-count from its start date, because
 // earlier service counted (owner, 6 Sep 2026) — so the app returns each verbatim and never recomputes
@@ -989,7 +915,9 @@ test('getALEntitlement: every joining-year figure on the real roster stands as w
 });
 
 // A year that ended before the member joined has no allowance on record (whole-app review, 10 Nov
-// 2026). It read the full contract figure — 32 for a 2026 joiner's 2025, all of it remaining.
+// 2026). It read the full contract figure — 32 for a 2026 joiner's 2025, all of it remaining. The joining
+// year reads its `proRatedAL`, and the year after the contract. (Christmas Day and Boxing Day as a rest day
+// in getBaseShift, for every member: christmas-leave.test.mjs, "getBaseShift is UNCHANGED".)
 test('getALEntitlement: nothing on record for a year before the member joined', () => {
     const joiner = { role: 'CEA', rosterType: 'main', currentWeek: 1, startDate: new Date(2026, 4, 5), proRatedAL: { 2026: 20 } };
     assert.equal(getALEntitlement(joiner, 2024), null);
@@ -1092,12 +1020,8 @@ test('avatarInitials: null, empty, two-word, one-word and hyphenated names', () 
         ['Alice', 'A', 'single word uses first letter only'],
         // 'C. Sample-Example' → parts = ['C.','Sample-Example'], first='C', last='S'
         ['C. Sample-Example', 'CS', 'hyphenated surname uses first letter of last token'],
+        ['g. miller', 'GM', 'the result is always upper case'],
     ]) assert.equal(avatarInitials(name), initials, title);
-});
-
-test('avatarInitials: result is always uppercase', () => {
-    const initials = avatarInitials('g. miller');
-    assert.equal(initials, initials.toUpperCase());
 });
 
 // ---------------------------------------------------------------------------
@@ -1142,14 +1066,6 @@ test('getSpecialDayBadges: each special day carries its badge', () => {
         [XMAS_2026, '🎄', 'Christmas Day'],
         [XMAS_2026, '⭐', 'Christmas Day is also a bank holiday'],
     ])) assert.ok(getSpecialDayBadges(date).some(b => b.icon === icon), `${label}: ${icon} badge missing`);
-});
-
-test('getSpecialDayBadges: returns objects with icon and title fields', () => {
-    const badges = getSpecialDayBadges(PAYDAY_2026);
-    for (const b of badges) {
-        assert.ok(typeof b.icon  === 'string', 'icon should be a string');
-        assert.ok(typeof b.title === 'string', 'title should be a string');
-    }
 });
 
 // ── THE APP HAS ONE MARKER VOCABULARY, DECLARED IN THREE PLACES (v22.70) ────────────────────────
@@ -1706,23 +1622,8 @@ describe('every mid-year joiner says what their leave should be', () => {
 // matches a name and a term on the SAME line, and that comment put them lines apart. So this reads
 // every comment in the file, whichever line its name is on. A failure names line numbers only, so the
 // text it caught is not repeated into a CI log.
-test('the member table\'s comments say nothing about anybody\'s absence or health', () => {
-    // The second line catches what implies an absence without naming one: "dated from her return"
-    // survived the first version of this test beside a named row (found 10 Nov 2026).
-    const PERSONAL = new RegExp([
-        /\babsen(ce|ces|t)\b|\bsick|\billness|\binjur|\bmedical|\bhealth|maternity|paternity|bereave|compassionate|pregnan|disabilit|\bGDPR\b|🪑|🤒/.source,
-        /\b(her|his|their) return\b|\breturn(s|ed|ing)? to work\b|\bback (at|to) work\b|\boff work\b|\bwhile (she|he|they) (is|are|was|were) away\b/.source,
-    ].join('|'), 'i');
-    const lines = readFileSync(new URL('./roster-member-data.js', REPO_ROOT_URL), 'utf8').split('\n');
-    const hits = lines
-        .map((line, i) => ({ at: i + 1, comment: line.includes('//') ? line.slice(line.indexOf('//')) : '' }))
-        .filter(({ comment }) => PERSONAL.test(comment))
-        .map(({ at }) => `roster-member-data.js:${at}`);
-    assert.ok(lines.length > 100, 'the member table was not read — this test is checking nothing');
-    assert.deepEqual(hits, [],
-        'a comment in the WORLD-READABLE member table speaks of absence or health. Say only the roster '
-        + 'move (the line, the pattern, the date); anything about why belongs nowhere in a served file.');
-});
+// The member table's comments — nothing about anybody's absence, health, history or leave — are held by ONE
+// detector, in public-data-classification.test.mjs ("roster-member-data.js is world-readable, and so are its comments").
 
 // ── A DISPATCHER'S LIEU DAYS SURVIVE PRO-RATING (v22.50, owner decision 3 Sep 2026) ─────────────
 //

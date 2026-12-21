@@ -2303,6 +2303,8 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
     const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
     const history = [...html.matchAll(/<div id="(\w+NoticeLb)"[\s\S]*?\n {4}<\/div>\n/g)]
         .filter(m => m[0].includes('notice-badge--history')).map(m => m[1]);
+    /** The series, in its order. */
+    const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'];
 
     test('premise: the page carries history notices', () => {
         assert.ok(history.length >= 4, `found ${history.length}`);
@@ -2310,7 +2312,6 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
     test('each says where it stands in the series, "· N of 12", N its place in that order (owner decision)', () => {
         // The numbering is written by hand into each notice's date line, so a notice added, dropped or moved in the
         // order, with its number left as it was, is the failure this catches.
-        const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'];
         const page = readFileSync(new URL('./index.html', new URL('.', REPO_ROOT_URL)), 'utf8');
         ORDER.forEach((overlay, i) => {
             const at = page.indexOf(`<div id="${overlay}"`);
@@ -2322,7 +2323,6 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
     });
 
     test('they are the last notices wired, in their order, each straight after the one before', () => {
-        const ORDER = ['historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'];
         assert.deepEqual(NOTICES.slice(-ORDER.length).map(n => n.overlay), ORDER, 'the tail of the queue');
         assert.deepEqual([...history].sort(), [...ORDER].sort(), 'every history notice in the markup is in it');
         for (let i = 1; i < ORDER.length; i++) {
@@ -2333,14 +2333,11 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
             assert.match(SOURCE, new RegExp(`${DONE_KEY_OF(before)}: \\['31 Jan 2027', 1\\]`), `${ORDER[i - 1]}'s end is in FOLLOWED_ENDS`);
         }
     });
-    for (const overlay of history) {
-        test(`${overlay} is a row of HISTORY_NOTICES, whose markup carries the ids the engine reads`, () => {
-            assert.ok(HISTORY_NOTICES.some((/** @type {any} */ r) => r.overlay === overlay), `${overlay} is not in the table`);
-            assert.doesNotMatch(SOURCE, new RegExp(`getElementById\\('${overlay}'\\)`), 'never built by hand as well');
-            const prefix = overlay.replace(/Lb$/, '');
-            assert.match(html, new RegExp(`id="${prefix}Content"[\\s\\S]*?id="${prefix}Close"`), 'its content and ✕ carry the ids the engine reads');
-        });
-    }
+    test('every history notice is a row of HISTORY_NOTICES, in the series\' order, and none is built by hand as well', () => {
+        // The ids each row's markup carries are the "every row's markup" test's, below.
+        assert.deepEqual(HISTORY_NOTICES.map((/** @type {any} */ r) => r.overlay), ORDER);
+        for (const overlay of history) assert.doesNotMatch(SOURCE, new RegExp(`getElementById\\('${overlay}'\\)`), `${overlay} is built by hand as well`);
+    });
     // ONE TEST FOR WHAT EVERY ROW AFTER THE FIRST MUST DO (calendar-2 P2, 18 Dec 2026). Blocks 19, 22, 23 and 26–31 each
     // restated it for one notice, with a hand-kept "last but for the N…" count that drifted; each keeps only its WORDS.
     // The first row (Balcombe Street) waits for a member's queue instead, and is block 18's.

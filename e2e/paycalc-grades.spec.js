@@ -128,9 +128,9 @@ async function openAsPromotedManager(/** @type {import('@playwright/test').Page}
     await withRosterRows(page, [`{ name: '${PROMOTED_MANAGER}', currentWeek: 9, rosterType: 'ces', role: 'Management', hidden: true, `
         + `managerOnly: true, roleHistory: [{ role: 'CES', until: new Date(2026, 10, 21) }] }`]);
     await seedSession(page, PROMOTED_MANAGER);
-    // The page's two one-time notices are answered, so neither covers the controls this test presses.
+    // The ownership prompt and the premium notice are answered, so neither covers the controls this test presses.
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown']) localStorage.setItem(k, '1');
+        for (const k of ['myb_pc_ns_migrated', 'myb_pc_hpp_notice_2526_shown']) localStorage.setItem(k, '1');
     });
     await page.goto(path);
 }
@@ -291,7 +291,6 @@ async function rosterMovedToCes(/** @type {import('@playwright/test').Page} */ p
     await seedSession(page, STEADY_CES);   // the CES row of the grade test above
     await page.addInitScript((pc) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem(`${pc}setup`, '1');
         if (!sessionStorage.getItem('seeded')) {
             localStorage.setItem(`${pc}grade`, 'cea');
@@ -460,7 +459,6 @@ for (const [name, confirmed] of /** @type {const} */ ([['settings confirmed', tr
         await seedSession(page, PROMOTED);
         await page.addInitScript(({ ok, pc }) => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
             localStorage.setItem(`${pc}grade`, 'roster');
             localStorage.setItem(`${pc}p59`, JSON.stringify({ satH: 8 }));
             if (ok) { localStorage.setItem(`${pc}setup`, '1'); localStorage.setItem(`${pc}setup_2026_27`, '1'); }

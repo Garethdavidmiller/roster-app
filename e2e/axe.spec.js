@@ -446,7 +446,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await seedSession(page);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
@@ -471,7 +470,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await seedSession(page);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);

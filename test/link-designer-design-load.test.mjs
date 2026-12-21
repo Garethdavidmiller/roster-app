@@ -256,14 +256,4 @@ describe('the coordinator keeps no second copy', () => {
         assert.match(gone, /deleteOutcomeLine\(binned \? 'already-deleted' : 'gone', name, binned\)/);
         assert.match(gone, /_designActionStatus\(/, 'the line is built and never shown');
     });
-
-    // Delete is live while the open design's own save is in flight, and the design is dirty until that save lands, so
-    // "Save, then delete" called a `saveChanges` that returned at once and said "Couldn’t save … so nothing was
-    // deleted" of a save that may yet succeed (5 Dec 2026). Static: no coordinator harness. The e2e
-    // "Delete while the design's own save is in flight" drives it in the page.
-    test('Delete during the design\'s own save says it is still saving — asked before any dialog', () => {
-        assert.match(body('_deleteDesign'),
-            /^\s*async function _deleteDesign\(id, d\) \{\s*(?:\/\/[^\n]*\n\s*)*if \(savingKeys\.has\(id\)\) \{ _designActionStatus\(stillSavingLine\(d\.name, 'delete'\), ''\); return; \}/,
-            '_deleteDesign must refuse first while its design is saving, before the "Save, then delete" dialog');
-    });
 });

@@ -180,7 +180,6 @@ test('paycalc: one edit reaches "This tax year so far" at once, not on the next 
     await seedSession(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         // Internal period 51 is the 8 May 2026 payday (48 is 13 Feb 2026; a period is 28 days).
         localStorage.setItem('myb_pc_gmiller_p51', JSON.stringify({
             satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,

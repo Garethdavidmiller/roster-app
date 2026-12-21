@@ -303,7 +303,10 @@ export async function openGuideLink(page, label) {
  */
 export async function openReference(page) {
     // On a computer a Satin page's menu is the rail, always open (every card page's since Admin's move, SATIN_ONLY_PLAN.md 2.9).
-    if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
+    // And a drawer already open is not opened again (test audit, 21 Dec 2026): the burger sits under the open drawer's dim,
+    // so a second press is intercepted — a second `openGuideLink` with the drawer up failed there, idempotent in name only.
+    const burger = page.locator('#navMenuBtn');
+    if (await burger.isVisible() && await burger.getAttribute('aria-expanded') !== 'true') await burger.click();
     const toggle = page.locator('#navGuidesToggle');
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
 }
@@ -1036,4 +1039,17 @@ export async function asMirrorGate(page) {
 export async function waitForOverlayAtRest(inside) {
     await expect.poll(() => inside.evaluate(el => (el.closest('.lb-overlay') || el).getAnimations({ subtree: true }).length),
         { message: 'the overlay never came to rest' }).toBe(0);
+}
+
+/**
+ * Wait until nothing on the PAGE is still moving — every finite animation and transition has finished — so a layout
+ * measured next is the one at rest. The page-wide `waitForOverlayAtRest`, for a measure after a click or a restyle that
+ * a fixed sleep used to guess the length of (test audit, 21 Dec 2026). An endless animation (a loading shimmer) is left
+ * out, or this would wait for ever.
+ * @param {import('@playwright/test').Page} page
+ */
+export async function waitForPageAtRest(page) {
+    await expect.poll(() => page.evaluate(() => document.getAnimations()
+        .filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity).length),
+    { message: 'the page never came to rest' }).toBe(0);
 }

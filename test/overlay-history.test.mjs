@@ -781,9 +781,9 @@ describe('followLinkOutOf — the link\'s page takes the lightbox\'s history ent
     test('a lightbox closed by then (Back during its fade, the card still tappable) has no entry left: the link is followed as a push', async () => {
         const { mod, lb, overlay } = await openOne();
         pressBack();                                          // Back closed it; the browser took its entry
-        mod.followLinkOutOf(lb, /** @type {any} */ (click('./trains.html')));
+        mod.followLinkOutOf(lb, /** @type {any} */ (click('./settings.html')));
         assert.deepEqual(went.replaced, [], 'replacing would overwrite the PAGE\'s own entry, losing it from Back');
-        assert.deepEqual(went.assigned, ['https://example.test/trains.html']);
+        assert.deepEqual(went.assigned, ['https://example.test/settings.html']);
         overlay.fade();
     });
 

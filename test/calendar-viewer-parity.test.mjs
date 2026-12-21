@@ -258,7 +258,11 @@ describe('Contract D — the client no longer has a PIN', () => {
             // Release 1's names for asking whether a PIN session is current, admitting it and ending it — they
             // were page-contract-parity's own scan of the coordinators until 20 Dec 2026, and every served
             // file is the wider reading.
-            'staffPinIsCurrent', 'signOutStaffPin', 'admitsStaffPin'];
+            'staffPinIsCurrent', 'signOutStaffPin', 'admitsStaffPin',
+            // The PIN's helpers and its viewer's names, once asserted absent from calendar-access-core.js and
+            // calendar-access.js one export at a time (until 21 Dec 2026): every served file is the wider reading.
+            'PIN_LENGTH', 'PIN_FIRST_HASH', 'normalisePin', 'isCompletePin', 'classifyUnlockFailure', 'attemptBackoffMs',
+            'isViewerMode', 'CALENDAR_VIEWER_CLAIM'];
         /** @type {string[]} */
         const offenders = [];
         for (const f of served) {

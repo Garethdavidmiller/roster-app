@@ -178,17 +178,6 @@ describe('hppPaidInTaxYear', () => {
 });
 
 describe('the two directions are inverses (the v18.84 regression guard)', () => {
-    test('carrier → tax year → carrier round-trips for every tax year the grid covers', () => {
-        let checked = 0;
-        for (const ty of TAX_YEARS) {
-            const carrier = hppPayslipForTaxYear(ty, PERIODS);
-            if (!carrier) continue;                 // grid doesn't reach it yet — nothing to assert
-            checked++;
-            assert.equal(hppTaxYearForPayslip(carrier, PERIODS, TAX_YEARS), ty,
-                `${ty.label}: the payslip carrying its premium must report it back`);
-        }
-        assert.ok(checked > 0, 'at least one tax year must be exercised, or this guard proves nothing');
-    });
     test("the grid is the page's own: 13 payslips for every tax year on record, num 48 on the anchor", () => {
         assert.equal(PERIODS.length, LAST_OFFSET - FIRST_OFFSET + 1);
         assert.equal(PERIODS.find(p => p.num === 48)?.payday.getTime(), ANCHOR.getTime());
@@ -201,7 +190,8 @@ describe('the two directions are inverses (the v18.84 regression guard)', () => 
     test('every tax year on record is paid on the FIRST January payslip after its own thirteen', () => {
         // Invariant 4, asked of each year in turn on the grid run one year on — 2026/27 included, whose
         // January 2028 payslip the page does not list yet. A hppPaidJan a year late finds no payslip
-        // there; one a year early lands inside the year's own window.
+        // there; one a year early lands inside the year's own window. Its last line is the round trip
+        // (carrier → tax year → carrier), for every year, on a grid that reaches every carrier.
         for (const ty of TAX_YEARS) {
             const own = periodsInTaxYear(ty, BEYOND);
             const lastOwn = own[own.length - 1].num;

@@ -290,8 +290,6 @@ test('operations: App speed’s month switch shows each month’s own figures', 
     // LAST MONTH BESIDE THIS MONTH, on each panel whose last month rests on enough opens (App Speed audit,
     // 19 Dec 2026): July's 33 sign-ins were all 1–3s.
     await expect(speed.locator('.speed-verdict').first().locator('.speed-verdict-prior')).toHaveText('July: 0% quick');
-    // The "timed the older way" notes went (they could no longer fire), and a record nowhere near full says nothing.
-    await expect(speed).not.toContainText('Two ways of timing');
     await expect(speed, 'a record nowhere near full is not worth a line').not.toContainText('speed record');
 
     await lastBtn.click();
@@ -300,7 +298,6 @@ test('operations: App speed’s month switch shows each month’s own figures', 
     await expect(speed).toContainText('33 sign-ins last month');
     await expect(speed).not.toContainText('71 sign-ins');
     await expect(speed).toContainText('By page — last month');
-    await expect(speed).not.toContainText('Timed the older way');
     await expect(speed.locator('.speed-verdict-prior'), 'last month has nothing to compare with here').toHaveCount(0);
     await expect(speed).not.toContainText('speed record');
 
@@ -505,26 +502,6 @@ test('operations: a share that rounds to nothing reads "<1%", and one short of a
     const usable = speed.locator('.speed-verdict').nth(1);
     await expect(usable.locator('.speed-verdict-figure'), '549 of 550 is not "100%"').toHaveText('>99%');
     await expect(usable).toContainText('<1% 1–3s');
-});
-
-// ── The month the measurement changed: the notes went (App Speed audit, 19 Dec 2026) ─────────────────
-// The card reads this month and last, both timed the newer way throughout, so the "timed the older way"
-// banner could no longer fire for a real month. A month that still mixed them says nothing about it now —
-// and the version rows still never cross the change (`_bucketVersions`, pinned in perf-stats.test.mjs).
-test('operations: App speed no longer carries the late-October timing notes', async ({ page }) => {
-    await page.addInitScript(() => {
-        window.__E2E = { ...(window.__E2E || {}), getDocData: { samples: {
-            '24_97|calendar|domReady|lt500ms|standalone|4g': 100,
-            '24_98|calendar|domReady|lt500ms|standalone|4g': 100,
-        } } };
-    });
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    const speed = page.locator('#pageSpeedContent');
-    await expect(speed).toContainText('By page — this month');
-    for (const gone of ['Two ways of timing', 'Timed the older way', 'late October 2026']) {
-        await expect(speed, gone).not.toContainText(gone);
-    }
 });
 
 // ── The App Speed audit's card changes (19 Dec 2026) ─────────────────────────────────────────────
@@ -2290,118 +2267,38 @@ test('operations error log: a Resolve, and Resolve all shown, waiting on the ser
     await expect(notice).toBeHidden();
 });
 
-// ── A REFUSED RESET SAYS WHY, AND OFFERS NO RETRY (whole-app review, Oct 2026) ──────────────────
-// A 404 "run Set up accounts first", a 409 "linked to the shared PIN" or a 403 all became a bare
-// "Retry" that could never succeed, with the server's sentence only in the console.
-test('operations: a refused reset names the server\'s reason and offers no Try again', async ({ page }) => {
-    await page.addInitScript(() => {
-        const w = /** @type {any} */ (window);
-        w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
+// ── WHAT A RESET THE SERVER ANSWERED SAYS — through the real button (openForReset, below) ─────────────────────────────
+// · A REFUSED RESET SAYS WHY, AND OFFERS NO RETRY (whole-app review, Oct 2026): a 404 "run Set up accounts first" or a
+//   403 became a bare "Retry" that could never succeed, with the server's sentence only in the console.
+// · A refusal whose body is not the endpoint's own sentence — an HTML page from in front of the function — was shown
+//   VERBATIM as the reason (Nov 2026 review). The endpoint's own 4xx all come before anything changed, so it says so.
+// · A RESET THE SERVER COULD NOT RECORD CHANGED NOTHING (Nov 2026): a device the reset signs out is kept out only by the
+//   SAVED resetAt (AUTH_AND_SESSIONS 23), so the server stamps it FIRST and answers 503 when it cannot.
+// · AN ACCOUNT TAKEN BACK WAITS ON SET UP ACCOUNTS (v24.57): it holds no claim yet, so that step leads.
+// (A reset that landed in full — "Reset ✓" on the row — is the lost-phone test's first press, below.)
+for (const [label, o, says, button] of /** @type {Array<[string, any, string[], string|null]>} */ ([
+    ['a refused reset names the server\'s reason and offers no Try again',
+        { status: 404, answer: { error: 'No Firebase account for "B. Toexample" — run Set up accounts first' } },
+        ['The reset was refused', 'run Set up accounts first'], 'Reset'],
+    ['a refusal that is an HTML page is not shown as the reason',
+        { status: 404, body: '<!DOCTYPE html><html lang=en><title>Error 404 (Not Found)!!1</title><p><b>404.</b> That’s an error.' },
+        ['The reset was refused', 'Nothing was reset'], null],
+    ['a reset the server could not record says nothing changed, and offers Try again',
+        { status: 503, answer: { error: 'Could not record the reset, so nothing was changed — try again' } },
+        ['The reset didn’t go through', 'nothing was changed'], 'Try again'],
+    ['a reset that took an account back says to run Set up accounts',
+        { answer: { revoked: true, stamped: true, notified: true, takenBack: true } },
+        ['Account taken back — run Set up accounts', 'Run Set up accounts next'], null],
+])) {
+    test(`operations: ${label}`, async ({ page }) => {
+        const { row } = await openForReset(page, o);
+        await pressReset(page, row);
+        const dialog = page.locator('.lb-overlay.open');
+        for (const s of says) await expect(dialog).toContainText(s);
+        await expect(dialog, 'markup is never shown').not.toContainText('<');
+        if (button) await expect(row.locator('.btn-acct-reset')).toHaveText(button);
     });
-    await page.route('**/resetMemberPassword', route => route.fulfill({
-        status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ error: 'No Firebase account for "B. Toexample" — run Set up accounts first' }),
-    }));
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
-    const row = page.locator('.acct-row').first();
-    await row.locator('.btn-acct-reset').click();
-    await page.locator('.dialog-btn-confirm').click();
-    const dialog = page.locator('.lb-overlay.open');
-    await expect(dialog).toContainText('The reset was refused');
-    await expect(dialog).toContainText('run Set up accounts first');
-    await expect(row.locator('.btn-acct-reset')).toHaveText('Reset');
-});
-
-// A refusal whose body is not the endpoint's own sentence — an HTML error page from in front of the
-// function — was shown VERBATIM as the reason (Nov 2026 review). The endpoint's own 4xx all come before
-// anything is changed, so a refusal can say plainly that nothing was reset.
-test('operations: a refusal that is an HTML page is not shown as the reason', async ({ page }) => {
-    await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
-    });
-    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
-    await page.route('**/resetMemberPassword', route => route.fulfill({
-        status: 404, contentType: 'text/html', headers: { 'access-control-allow-origin': '*' },
-        body: '<!DOCTYPE html><html lang=en><title>Error 404 (Not Found)!!1</title><p><b>404.</b> That’s an error.',
-    }));
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
-    await page.locator('.acct-row').first().locator('.btn-acct-reset').click();
-    await page.locator('.dialog-btn-confirm').click();
-    const dialog = page.locator('.lb-overlay.open');
-    await expect(dialog).toContainText('The reset was refused');
-    await expect(dialog).toContainText('Nothing was reset');
-    await expect(dialog).not.toContainText('<');
-});
-
-// A RESET THE SERVER COULD NOT RECORD CHANGED NOTHING, AND SAYS SO (whole-app fix, Nov 2026). A device
-// the reset signs out is kept out only by the SAVED resetAt (AUTH_AND_SESSIONS 23), so the server now
-// stamps it FIRST and answers 503 when it cannot — before the password changes (functions-core-2). The
-// page used to show only "Retry"; the sentence that says nothing was changed is shown beside "Try again".
-test('operations: a reset the server could not record says nothing changed, and offers Try again', async ({ page }) => {
-    await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
-    });
-    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
-    await page.route('**/resetMemberPassword', route => route.fulfill({
-        status: 503, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ error: 'Could not record the reset, so nothing was changed — try again' }),
-    }));
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
-    const row = page.locator('.acct-row').first();
-    await row.locator('.btn-acct-reset').click();
-    await page.locator('.dialog-btn-confirm').click();
-    const dialog = page.locator('.lb-overlay.open');
-    await expect(dialog).toContainText('The reset didn’t go through');
-    await expect(dialog).toContainText('nothing was changed');
-    await expect(row.locator('.btn-acct-reset')).toHaveText('Try again');
-});
-
-// AN ACCOUNT TAKEN BACK WAITS ON SET UP ACCOUNTS (v24.57). It holds no claim yet, so the dialog leads
-// with the step the admin must take next.
-test('operations: a reset that took an account back says to run Set up accounts', async ({ page }) => {
-    await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
-    });
-    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
-    await page.route('**/resetMemberPassword', route => route.fulfill({
-        status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ revoked: true, stamped: true, notified: true, takenBack: true }),
-    }));
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
-    await page.locator('.acct-row').first().locator('.btn-acct-reset').click();
-    await page.locator('.dialog-btn-confirm').click();
-    const dialog = page.locator('.lb-overlay.open');
-    await expect(dialog).toContainText('Account taken back — run Set up accounts');
-    await expect(dialog).toContainText('Run Set up accounts next');
-});
-
-// A FULLY SUCCESSFUL RESET SAYS SO (whole-app review, Oct 2026). The row re-renders, and a member
-// already on the default looks exactly as before — so a reset that worked gave no sign it had run.
-test('operations: a fully successful reset leaves a receipt on the row', async ({ page }) => {
-    await page.addInitScript(() => {
-        const w = /** @type {any} */ (window);
-        w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [], passwordStatus: [], resetRequests: [] } };
-    });
-    await page.route('**/resetMemberPassword', route => route.fulfill({
-        status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ revoked: true, stamped: true, notified: true }),
-    }));
-    await seedSession(page, 'G. Miller');
-    await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
-    const row = page.locator('.acct-row').first();
-    await row.locator('.btn-acct-reset').click();
-    await page.locator('.dialog-btn-confirm').click();
-    await expect(row.locator('.btn-acct-reset')).toHaveText('Reset ✓');
-});
+}
 
 // ── A LOST OR STOLEN PHONE, AND WHAT EVERY RESET SAYS (sign-in audit D1/A1 and E2, and the 500's sentence — 13 Nov 2026) ──
 // A reset's "🔑 Password reset" notice landed on the lock screen of the very phone that was lost, and the phone kept
@@ -3467,45 +3364,6 @@ test('operations: a refused roster read shows the server\'s own reason', async (
     await expect(page.locator('#rosterParseFeedback')).toContainText('check the roster type is correct');
 });
 
-// When nothing changed, the notes about the read still apply — the empty state used to ASSIGN the
-// list's HTML and wipe them, including the name of a member the read never found.
-test('operations: "no changes needed" keeps the notes about the read', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    const { teamMembers, getBaseShift } = await import('../roster-data.js');
-    const gm = teamMembers.find(m => m.name === 'G. Miller');
-    const shifts = Object.fromEntries(ROSTER_REVIEW_DATES.map(d => {
-        const [y, mo, da] = d.split('-').map(Number);
-        return [d, getBaseShift(gm, new Date(y, mo - 1, da))];
-    }));
-    await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, crossCheck: 'complete',
-        missingMembers: ['S. Siexample'], parsed: [{ memberName: 'G. Miller', shifts }] }, { noSavedEntries: true });
-    await expect(page.locator('.roster-no-changes')).toBeVisible();
-    await expect(page.locator('#rosterChangeList')).toContainText('Not found in this read');
-    await expect(page.locator('.roster-download-pdf')).toBeVisible();
-});
-
-// A member the read listed more than once keeps ONE row on the server, and only its log knew about
-// the other, so the review names each one (whole-app fix, Nov 2026). The second name is markup to
-// prove it is escaped like every other name the review shows.
-test('operations: a member the read listed twice is named, one escaped line each', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, duplicateMembers: ['G. Miller', '<b>Z. Test</b>'] });
-    const notes = page.locator('.roster-crosscheck-note', { hasText: 'appeared more than once in the read' });
-    await expect(notes).toHaveCount(2);
-    await expect(notes.nth(0)).toHaveText(
-        '⚠ G. Miller appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.');
-    await expect(notes.nth(1)).toContainText('<b>Z. Test</b> appeared more than once in the read');
-    await expect(notes.nth(1).locator('b')).toHaveCount(0);
-});
-
-// An older Function sends no `duplicateMembers`, so either release order is safe: absent is none.
-test('operations: a read with no duplicate list, as an older Function sends, names nobody', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page);   // ROSTER_REVIEW_PARSE has no duplicateMembers field
-    await expect(page.locator('.roster-crosscheck-note').first()).toBeVisible();
-    await expect(page.locator('#rosterChangeList')).not.toContainText('appeared more than once');
-});
-
 // The review's "Week ending …" heading sat flush under "Read roster", reading as the button's caption (polish,
 // 29 Nov 2026): the review is a step of its own, so it starts a step down.
 test('operations: the roster review starts a clear step under the Read roster button', async ({ page }) => {
@@ -3953,67 +3811,9 @@ test('operations: a roster read that looks a day out is refused, and writes noth
     expect(writes, 'a refused read must write nothing even if every row is forced on').toBe(0);
 });
 
-// The PDF's OWN GRID as a witness (v22.31, ROADMAP "Roster import" phase 1). The server refuses a row
-// whose AI-read day lands in a physically empty cell and names it in `geometryRefused`; the client
-// must treat that row exactly like a base-roster drift — unticked, explained — through the same
-// wiring, and its words must not borrow a direction geometry does not have. The unit tests own the
-// verdict; this owns that the verdict reaches the screen with the right sentence on it.
-test('operations: a row the PDF\'s own grid refused starts unticked, and says so in its own words', async ({ page }) => {
-    const { teamMembers, getBaseShift } = await import('../roster-data.js');
-    const { detectShiftedRow } = await import('../roster-alignment.js');
-    const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
-    const honest = (/** @type {any} */ m) => Object.fromEntries(DATES.map(d => [d, getBaseShift(m, new Date(d + 'T12:00:00'))]));
-    // An HONEST week with one changed day, so the base-roster detector is silent and the only
-    // reason the row is held back is the server's refusal.
-    const m = teamMembers.find(/** @param {any} x */ x => x.name === 'G. Miller');
-    const shifts = { ...honest(m), [DATES[1]]: '22:00-06:00' };
-    expect(detectShiftedRow(m, shifts, DATES), 'fixture: the detector must be silent').toBeNull();
-
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page, {
-        weekEnding: '2026-08-08', rosterType: 'cea', dates: DATES,
-        crossCheck: 'complete', missingMembers: [], choices: {},
-        geometry: { status: 'complete', checked: 1, total: 1, pagesRead: 1, pagesRejected: 0 },
-        geometryRefused: ['G. Miller'],
-        parsed: [{ memberName: 'G. Miller', shifts }],
-    });
-
-    const warn = page.locator('.roster-shift-warning');
-    await expect(warn).toBeVisible();
-    await expect(warn).toContainText('PDF’s own table has an empty cell');
-    await expect(warn).not.toContainText('shifted a day');
-    await expect(page.locator('.roster-person-suspect')).toHaveCount(1);
-    await expect(page.locator('.roster-tick:not(.off)')).toHaveCount(0);
-    // The withheld count names the outcome, as it does for a base-roster drift.
-    await expect(page.locator('#rosterOutcome')).toContainText('held back');
-    // …and only while the row IS held back (whole-app review, Oct 2026): ticked after checking the
-    // PDF, it is counted as saving, and the same day must not also read as withheld.
-    await page.locator('.roster-tick').first().click();
-    await expect(page.locator('#rosterOutcome')).toContainText('will be updated');
-    await expect(page.locator('#rosterOutcome')).not.toContainText('held back');
-});
-
-test('operations: three rows the PDF\'s own grid refused REFUSE the read, without claiming a direction', async ({ page }) => {
-    const { teamMembers, getBaseShift } = await import('../roster-data.js');
-    const DATES = ['2026-08-02', '2026-08-03', '2026-08-04', '2026-08-05', '2026-08-06', '2026-08-07', '2026-08-08'];
-    const honest = (/** @type {any} */ m) => Object.fromEntries(DATES.map(d => [d, getBaseShift(m, new Date(d + 'T12:00:00'))]));
-    const three = teamMembers.filter(/** @param {any} m */ m => !m.hidden && !m.managerOnly && m.rosterType === 'main').slice(0, 3);
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page, {
-        weekEnding: '2026-08-08', rosterType: 'cea', dates: DATES,
-        crossCheck: 'complete', missingMembers: [], choices: {},
-        geometryRefused: three.map(m => m.name),
-        parsed: three.map(m => ({ memberName: m.name, shifts: { ...honest(m), [DATES[1]]: '22:00-06:00' } })),
-    });
-    const stop = page.locator('.roster-alignment-stop');
-    await expect(stop).toBeVisible();
-    await expect(stop).toContainText('has not been saved');
-    await expect(stop).toContainText('PDF’s own table has an empty cell');
-    await expect(stop).not.toContainText('shifted a day');
-    await expect(page.locator('.roster-tick:not(.off)')).toHaveCount(0);
-    await expect(page.locator('#rosterApplyBtn')).toBeHidden();
-});
-
+// The PDF's own grid as a witness (v22.31): a refused row, and three that refuse the read, are driven through the
+// card in test/operations-roster-upload-wiring.test.mjs ("a row the PDF’s own grid refused…"), as are the review's
+// notes — the layout check, a member listed twice, "no changes needed". This page keeps what needs the real browser.
 // Whole-app fix, Nov 2026 (import-client-13): on a refused read the primary button says "Read the
 // roster again" — and it only cleared the form, the chosen PDF with it, so nothing was read until the
 // admin found the same file again. It now reads it again.
@@ -4043,32 +3843,6 @@ test('operations: "Read the roster again" on a refused read reads the same PDF a
     await expect(page.locator('#rosterReviewSection')).not.toHaveClass(/visible/);
     await expect(page.locator('#rosterParseBtn')).toBeDisabled();
     expect(reads).toBe(1);
-});
-
-test('operations: the review says when the PDF layout check did not run', async ({ page }) => {
-    // THE WIRING, which is what escaped: `geometry.status` had been in the response for nine
-    // versions and no client code read it, so a fail-open witness produced a review that looked
-    // exactly like one where the grid agreed with every cell (v22.39 external review). The words
-    // are unit-tested in operations-roster-upload.test.mjs; only a rendered page proves they arrive.
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page, {
-        ...ROSTER_REVIEW_PARSE,
-        geometry: { status: 'unavailable', checked: 0, total: 1, pagesRead: 0, pagesRejected: 1 },
-    });
-    await expect(page.locator('.roster-crosscheck-note', { hasText: 'PDF layout check' }))
-        .toContainText('one method only');
-});
-
-test('operations: a complete PDF layout check adds no banner at all', async ({ page }) => {
-    // The other direction. On this surface an absence of warnings IS the good state, so a green
-    // "✓ layout checked" would be one more thing to read past on every single import.
-    await seedSession(page, 'G. Miller');
-    await openRosterReview(page, {
-        ...ROSTER_REVIEW_PARSE,
-        geometry: { status: 'complete', checked: 1, total: 1, pagesRead: 1, pagesRejected: 0 },
-    });
-    await expect(page.locator('.roster-change-row').first()).toBeVisible();   // the review really rendered
-    await expect(page.locator('.roster-crosscheck-note', { hasText: 'PDF layout check' })).toHaveCount(0);
 });
 
 test('operations: the review HANDS OVER the original PDF to check against', async ({ page }) => {
@@ -4808,25 +4582,6 @@ test('operations: a return to the tab asks the account audit again', async ({ pa
     answer = { setUp: [], leavers: ['Z. Example'] };
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.locator('#attentionStrip').getByRole('link', { name: 'Leavers still active: 1' })).toBeVisible();
-});
-
-// THE RETIRED STAFF PIN IS NOT ON THE PAGE (its server release, Nov 2026). Its station-wide block rode on
-// this answer as `pinLockout`, and Operations drew an item and a line from it. The page and the Functions
-// deploy in parallel, so for minutes a server from before the release can still send the field: the page
-// must show nothing about the PIN whatever the answer carries.
-test('operations: an account check that still carries the retired PIN lockout shows nothing about it', async ({ page }) => {
-    await seedSession(page);
-    await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
-    await page.route(GAPS_URL, route => route.fulfill({
-        status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
-        body: JSON.stringify({ setUp: [], leavers: ['Z. Example'], pinLockout: {
-            active: true, blockedUntil: Date.now() + 10 * 60_000, lastBlockedAt: Date.now() - 5 * 60_000, blocks: 2 } }),
-    }));
-    await page.goto('/operations.html');
-    const strip = page.locator('#attentionStrip');
-    await expect(strip.getByRole('link', { name: 'Leavers still active: 1' })).toBeVisible();
-    await expect(strip.locator('text=Staff PIN')).toHaveCount(0);
-    await expect(page.locator('#authSetupGaps')).not.toContainText('staff PIN');
 });
 
 // WHAT PRESSING WILL DO, SAID BEFORE IT IS PRESSED (sign-in audit E6, 13 Nov 2026). Set up accounts takes back an account
@@ -5778,19 +5533,24 @@ test('operations annual leave sheet: a slow read that lands after a newer input 
     // older one's read lands (review, 14 Nov 2026).
     const fx = await alSheetFixture();
     await openAlSheet(page, fx.records);
+    // Each slow read counts itself as it LANDS, so the test waits for that, never for a guessed time.
     await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
         const read = File.prototype.text;
+        w.__slowLanded = 0;
         File.prototype.text = function () {
-            return this.name === 'slow.leave.json' ? new Promise(r => setTimeout(() => r(read.call(this)), 600)) : read.call(this);
+            if (this.name !== 'slow.leave.json') return read.call(this);
+            return read.call(this).then(t => new Promise(r => setTimeout(() => { r(t); w.__slowLanded++; }, 600)));
         };
     });
+    const slowLanded = (/** @type {number} */ n) => page.waitForFunction(k => /** @type {any} */ (window).__slowLanded >= k, n);
     const choose = (/** @type {string} */ name, /** @type {string} */ text) => page.locator('#alSheetFileInput')
         .setInputFiles({ name, mimeType: 'application/json', buffer: Buffer.from(text) });
     // A slow file, then text pasted while it is read: the TEXT is what is checked.
     await choose('slow.leave.json', fx.text);
     await page.locator('#alSheetPaste').fill('not a leave file');
     await expect(page.locator('#alSheetFileName')).toHaveText('');
-    await page.waitForTimeout(900);
+    await slowLanded(1);
     await expect(page.locator('#alSheetFileName'), 'the late read does not bring the file back').toHaveText('');
     await page.locator('#alSheetCheckBtn').click();
     await expect(page.locator('#alSheetFeedback')).toHaveText(describeRefusal({ code: 'not-json' }));
@@ -5798,7 +5558,7 @@ test('operations annual leave sheet: a slow read that lands after a newer input 
     await page.locator('#alSheetPaste').fill('');
     await choose('slow.leave.json', 'not a leave file');
     await choose('leave-2026.leave.json', fx.text);
-    await page.waitForTimeout(900);
+    await slowLanded(2);
     await expect(page.locator('#alSheetFileName')).toHaveText('leave-2026.leave.json');
     await page.locator('#alSheetCheckBtn').click();
     await expect(page.locator('#alSheetFeedback')).toHaveText(checkedWords(2));

@@ -112,244 +112,51 @@ async function seedFile(path) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// huddles
+// huddles, circulars, newsletters — ONE block (`match /{folder}/{fileName}`, `isDocFolder`), driven per folder
 // ─────────────────────────────────────────────────────────────────────────────
+// Three identical describes until 21 Dec 2026. The refusals name every token production issues to staff — a
+// member's, and a manager's, who writes leave and shifts on anyone's behalf — beside a claimless session and
+// none: an OVERWRITE matters most, since getDocumentUrl signs whatever object sits at the stored path, so a
+// write here would replace the file every member opens.
 
-describe('huddles', () => {
-    test('admin can read', async () => {
-        await assertSucceeds(getBytes(ref(adminStorage(), 'huddles/seed.pdf')));
-    });
+describe('huddles / circulars / newsletters', () => {
+    const OTHERS = /** @type {const} */ ([['a claimless session (anonymous sign-in, self-registered account)', staffStorage],
+        ['a named member', memberStorage], ['a manager', managerStorage], ['the shared calendar viewer', viewerStorage],
+        ['no session', anonStorage]]);
+    const pdf = (/** @type {any} */ storage, /** @type {string} */ p) => uploadBytes(ref(storage, p), PDF_BYTES, { contentType: 'application/pdf' });
 
-    test('a claimless session cannot read (anonymous sign-in, self-registered account)', async () => {
-        await assertFails(getBytes(ref(staffStorage(), 'huddles/seed.pdf')));
-    });
+    for (const col of ['huddles', 'circulars', 'newsletters']) {
+        test(`${col}: the admin alone reads — members open a minted URL, never the bucket`, async () => {
+            await assertSucceeds(getBytes(ref(adminStorage(), `${col}/seed.pdf`)));
+            for (const [who, storage] of OTHERS) await assertFails(getBytes(ref(storage(), `${col}/seed.pdf`)), who);
+        });
 
-    test('a named member cannot read — members open a minted URL, never the bucket', async () => {
-        await assertFails(getBytes(ref(memberStorage(), 'huddles/seed.pdf')));
-    });
+        test(`${col}: the admin uploads a PDF or a DOCX and overwrites a file; nothing else, and nobody else`, async () => {
+            await assertSucceeds(pdf(adminStorage(), upath(col)));
+            await assertSucceeds(uploadBytes(ref(adminStorage(), upath(col)), DOCX_BYTES, { contentType: DOCX_CONTENT_TYPE }));
+            const p = upath(col);
+            await seedFile(p);
+            await assertSucceeds(pdf(adminStorage(), p));
+            await assertFails(uploadBytes(ref(adminStorage(), upath(col)), TEXT_BYTES, { contentType: 'text/plain' }), 'text/plain');
+            for (const [who, storage] of OTHERS) {
+                await assertFails(pdf(storage(), upath(col)), `${who} created`);
+                await assertFails(pdf(storage(), p), `${who} overwrote`);
+            }
+        });
 
-    test('the shared calendar viewer cannot read', async () => {
-        await assertFails(getBytes(ref(viewerStorage(), 'huddles/seed.pdf')));
-    });
-
-    test('unauthenticated cannot read', async () => {
-        await assertFails(getBytes(ref(anonStorage(), 'huddles/seed.pdf')));
-    });
-
-    test('admin can upload a PDF', async () => {
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), upath('huddles')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin can upload a DOCX', async () => {
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), upath('huddles')), DOCX_BYTES, { contentType: DOCX_CONTENT_TYPE })
-        );
-    });
-
-    test('non-admin staff cannot upload', async () => {
-        await assertFails(
-            uploadBytes(ref(staffStorage(), upath('huddles')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('unauthenticated cannot upload', async () => {
-        await assertFails(
-            uploadBytes(ref(anonStorage(), upath('huddles')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin cannot upload an unsupported MIME type', async () => {
-        await assertFails(
-            uploadBytes(ref(adminStorage(), upath('huddles')), TEXT_BYTES, { contentType: 'text/plain' })
-        );
-    });
-
-    // Admin delete IS allowed (split create/update + delete, mirroring circulars):
-    // uploadHuddle() performs browser-side old-file cleanup when replacing a date's
-    // file, so the delete must succeed for an authenticated admin session.
-    test('admin can delete a huddle file', async () => {
-        const p = upath('huddles');
-        await seedFile(p);
-        await assertSucceeds(deleteObject(ref(adminStorage(), p)));
-    });
-
-    test('non-admin staff cannot delete', async () => {
-        const p = upath('huddles');
-        await seedFile(p);
-        await assertFails(deleteObject(ref(staffStorage(), p)));
-    });
-
-    test('unauthenticated cannot delete', async () => {
-        const p = upath('huddles');
-        await seedFile(p);
-        await assertFails(deleteObject(ref(anonStorage(), p)));
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// circulars
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('circulars', () => {
-    test('admin can read', async () => {
-        await assertSucceeds(getBytes(ref(adminStorage(), 'circulars/seed.pdf')));
-    });
-
-    test('a claimless session cannot read (anonymous sign-in, self-registered account)', async () => {
-        await assertFails(getBytes(ref(staffStorage(), 'circulars/seed.pdf')));
-    });
-
-    test('a named member cannot read — members open a minted URL, never the bucket', async () => {
-        await assertFails(getBytes(ref(memberStorage(), 'circulars/seed.pdf')));
-    });
-
-    test('the shared calendar viewer cannot read', async () => {
-        await assertFails(getBytes(ref(viewerStorage(), 'circulars/seed.pdf')));
-    });
-
-    test('unauthenticated cannot read', async () => {
-        await assertFails(getBytes(ref(anonStorage(), 'circulars/seed.pdf')));
-    });
-
-    test('admin can create a PDF', async () => {
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), upath('circulars')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin can update (overwrite) an existing PDF', async () => {
-        const p = upath('circulars');
-        await seedFile(p);
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), p), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin can delete a circular', async () => {
-        const p = upath('circulars');
-        await seedFile(p);
-        await assertSucceeds(deleteObject(ref(adminStorage(), p)));
-    });
-
-    test('non-admin staff cannot create', async () => {
-        await assertFails(
-            uploadBytes(ref(staffStorage(), upath('circulars')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('unauthenticated cannot create', async () => {
-        await assertFails(
-            uploadBytes(ref(anonStorage(), upath('circulars')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin cannot upload a non-PDF MIME type', async () => {
-        await assertFails(
-            uploadBytes(ref(adminStorage(), upath('circulars')), TEXT_BYTES, { contentType: 'text/plain' })
-        );
-    });
-
-    test('admin CAN upload a DOCX (Word uploads allowed)', async () => {
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), upath('circulars')), DOCX_BYTES, { contentType: DOCX_CONTENT_TYPE })
-        );
-    });
-
-    test('non-admin cannot delete', async () => {
-        const p = upath('circulars');
-        await seedFile(p);
-        await assertFails(deleteObject(ref(staffStorage(), p)));
-    });
-
-    test('unauthenticated cannot delete', async () => {
-        const p = upath('circulars');
-        await seedFile(p);
-        await assertFails(deleteObject(ref(anonStorage(), p)));
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// newsletters  (identical rules to circulars — duplicate coverage is intentional)
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('newsletters', () => {
-    test('admin can read', async () => {
-        await assertSucceeds(getBytes(ref(adminStorage(), 'newsletters/seed.pdf')));
-    });
-
-    test('a claimless session cannot read (anonymous sign-in, self-registered account)', async () => {
-        await assertFails(getBytes(ref(staffStorage(), 'newsletters/seed.pdf')));
-    });
-
-    test('a named member cannot read — members open a minted URL, never the bucket', async () => {
-        await assertFails(getBytes(ref(memberStorage(), 'newsletters/seed.pdf')));
-    });
-
-    test('the shared calendar viewer cannot read', async () => {
-        await assertFails(getBytes(ref(viewerStorage(), 'newsletters/seed.pdf')));
-    });
-
-    test('unauthenticated cannot read', async () => {
-        await assertFails(getBytes(ref(anonStorage(), 'newsletters/seed.pdf')));
-    });
-
-    test('admin can create a PDF', async () => {
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), upath('newsletters')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin can update (overwrite) an existing PDF', async () => {
-        const p = upath('newsletters');
-        await seedFile(p);
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), p), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin can delete a newsletter', async () => {
-        const p = upath('newsletters');
-        await seedFile(p);
-        await assertSucceeds(deleteObject(ref(adminStorage(), p)));
-    });
-
-    test('non-admin staff cannot create', async () => {
-        await assertFails(
-            uploadBytes(ref(staffStorage(), upath('newsletters')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('unauthenticated cannot create', async () => {
-        await assertFails(
-            uploadBytes(ref(anonStorage(), upath('newsletters')), PDF_BYTES, { contentType: 'application/pdf' })
-        );
-    });
-
-    test('admin cannot upload a non-PDF MIME type', async () => {
-        await assertFails(
-            uploadBytes(ref(adminStorage(), upath('newsletters')), TEXT_BYTES, { contentType: 'text/plain' })
-        );
-    });
-
-    test('admin CAN upload a DOCX (Word uploads allowed)', async () => {
-        await assertSucceeds(
-            uploadBytes(ref(adminStorage(), upath('newsletters')), DOCX_BYTES, { contentType: DOCX_CONTENT_TYPE })
-        );
-    });
-
-    test('non-admin cannot delete', async () => {
-        const p = upath('newsletters');
-        await seedFile(p);
-        await assertFails(deleteObject(ref(staffStorage(), p)));
-    });
-
-    test('unauthenticated cannot delete', async () => {
-        const p = upath('newsletters');
-        await seedFile(p);
-        await assertFails(deleteObject(ref(anonStorage(), p)));
-    });
+        // Admin delete IS allowed: the upload clears the file a re-upload replaced, and the six-month prune
+        // runs, from the admin's browser session.
+        test(`${col}: the admin alone deletes`, async () => {
+            for (const [who, storage] of OTHERS) {
+                const p = upath(col);
+                await seedFile(p);
+                await assertFails(deleteObject(ref(storage(), p)), who);
+            }
+            const p = upath(col);
+            await seedFile(p);
+            await assertSucceeds(deleteObject(ref(adminStorage(), p)));
+        });
+    }
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -400,37 +207,5 @@ describe('the 20 MB cap', () => {
             await assertSucceeds(uploadBytes(ref(adminStorage(), upath(col)), new Uint8Array(CAP), { contentType: 'application/pdf' }));
             await assertFails(uploadBytes(ref(adminStorage(), upath(col)), new Uint8Array(CAP + 1), { contentType: 'application/pdf' }));
         });
-    }
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// the documents are the ADMIN's alone — a member and a manager are refused every write
-// ─────────────────────────────────────────────────────────────────────────────
-// The tests above refuse a claimless token. These refuse the two tokens production DOES issue to
-// staff: a member's, and a manager's, who writes leave and shifts on anyone's behalf. An overwrite
-// matters most: getDocumentUrl signs whatever object sits at the stored path, so a write here
-// would replace the file every member opens.
-
-describe('a member and a manager cannot write any document', () => {
-    for (const col of ['huddles', 'circulars', 'newsletters']) {
-        for (const [who, storage] of [['a named member', memberStorage], ['a manager', managerStorage]]) {
-            test(`${col}: ${who} cannot create`, async () => {
-                await assertFails(
-                    uploadBytes(ref(storage(), upath(col)), PDF_BYTES, { contentType: 'application/pdf' })
-                );
-            });
-
-            test(`${col}: ${who} cannot overwrite an existing file`, async () => {
-                const p = upath(col);
-                await seedFile(p);
-                await assertFails(uploadBytes(ref(storage(), p), PDF_BYTES, { contentType: 'application/pdf' }));
-            });
-
-            test(`${col}: ${who} cannot delete`, async () => {
-                const p = upath(col);
-                await seedFile(p);
-                await assertFails(deleteObject(ref(storage(), p)));
-            });
-        }
     }
 });

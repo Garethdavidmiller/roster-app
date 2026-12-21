@@ -37,15 +37,11 @@ describe('monthKey / dayKey', () => {
 });
 
 describe('shouldCountMonth', () => {
-    const now = new Date(2026, 5, 15); // June 2026
-    test('true when last counted in a different month', () => {
+    test('true when last counted in another month or never; false when already counted this month', () => {
+        const now = new Date(2026, 5, 15); // June 2026
         assert.equal(shouldCountMonth('2026-05', now), true);
-    });
-    test('false when already counted this month', () => {
-        assert.equal(shouldCountMonth('2026-06', now), false);
-    });
-    test('true when never counted (null)', () => {
         assert.equal(shouldCountMonth(null, now), true);
+        assert.equal(shouldCountMonth('2026-06', now), false);
     });
 });
 
@@ -117,8 +113,7 @@ describe('sumDailyWindow', () => {
     // Any signed-in session writes these values and the rules cannot check them (KNOWN_LIMITATIONS → "Analytics
     // dynamic-map values can be forged"): `Number()` read `true` as 1, `"7"` as 7, and two 1e308s summed to "∞".
     test('a value no real counter could hold counts as zero — a string, a boolean, a fraction, an absurd size', () => {
-        assert.equal(sumDailyWindow({ '2026-06-30': 'x', '2026-06-29': 4 }, now), 4);
-        assert.equal(sumDailyWindow({ '2026-06-30': true, '2026-06-29': '7', '2026-06-28': 2.5, '2026-06-27': 4 }, now), 4);
+        assert.equal(sumDailyWindow({ '2026-06-30': 'x', '2026-06-29': true, '2026-06-26': '7', '2026-06-28': 2.5, '2026-06-27': 4 }, now), 4);
         assert.equal(sumDailyWindow({ '2026-06-30': 1e308, '2026-06-29': 1e308, '2026-06-28': 4 }, now), 4, 'never "∞"');
     });
     test('empty map sums to 0', () => {

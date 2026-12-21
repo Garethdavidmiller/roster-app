@@ -324,7 +324,6 @@ test('paycalc: Fill-the-year fills the empty paid periods, receipts by date, and
     // (test audit) — a key no period reads, so "the entered period survived" could not fail.
     await page.addInitScript(() => {
         // 'G. Miller' → memberSlug 'gmiller'; the trailing _ is pcPrefix's namespace separator.
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');   // its lightbox would cover the button
         localStorage.setItem('myb_pc_gmiller_p51', JSON.stringify({
             satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,
             rdwH: 0, rdwM: 0, sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0,
@@ -569,8 +568,9 @@ test('paycalc: Replace never clears on incomplete calendar data (base-only)', as
     await expect(page.locator('#fillFromRosterBtn')).toBeEnabled();
     await expect(page.locator('#fillFromRosterBtn')).not.toHaveText('Nothing to fill this payslip');
     await page.locator('#fillFromRosterBtn').click();
-    // Give the (failing) tap-time fetch retry a beat, then confirm the hours survived.
-    await page.waitForTimeout(600);
+    // The fill has RUN once its receipt is spoken (the failing tap-time retry, then the base-only fill): only then
+    // does the box surviving mean anything. A fixed sleep passed whether or not the fill had landed.
+    await expect(page.locator('#rosterFillStatus')).not.toBeEmpty();
     await expect(page.locator('#bhH')).toHaveValue('7');
     expect(errors, 'Uncaught JS exceptions on base-only replace').toHaveLength(0);
 });

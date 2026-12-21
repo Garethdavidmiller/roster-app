@@ -23,8 +23,9 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
 
 // ── THREE BROWSER BEHAVIOURS LINKEDOM LEAVES OUT, which a form's code relies on ──────────────────────────────────
 // Filled in once, on linkedom's own prototypes, so every document this file draws has them:
-//   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and reads '' with none
-//      chosen — linkedom has a getter only, and answers `undefined`;
+//   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and READ as a browser
+//      reads it: the first option when none is marked, '' once set to a value it lacks — linkedom has a getter only,
+//      and answers `undefined`;
 //   2. `focus()` moves `document.activeElement`, and does nothing on a disabled control — linkedom only fires the event;
 //   3. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
 {
@@ -32,7 +33,14 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
     const proto = (/** @type {string} */ tag) => Object.getPrototypeOf(probe.createElement(tag));
     Object.defineProperty(proto('select'), 'value', {
         configurable: true,
-        get() { return this.querySelector('option[selected]')?.value ?? ''; },
+        get() {
+            const chosen = this.querySelector('option[selected]');
+            if (chosen) return chosen.value;
+            // A drop-down with nothing marked shows its first option, as a browser's does; one SET to a value it
+            // lacks shows none, and reads '' — until its options change, when a browser chooses the first again.
+            const none = this._fakeDomNone === [...this.options].map(o => o.value).join('\n');
+            return none ? '' : (this.querySelector('option:not([disabled])')?.value ?? '');
+        },
         set(v) {
             const want = String(v);
             let found = false;
@@ -41,6 +49,7 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
                 o.toggleAttribute('selected', pick);
                 if (pick) found = true;
             }
+            this._fakeDomNone = found ? null : [...this.options].map(o => o.value).join('\n');
         },
     });
     const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement

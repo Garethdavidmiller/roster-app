@@ -709,31 +709,34 @@ test('a first visit that begins locked does not use up the swipe hint', async ({
 
 // ── A member is not interrupted ─────────────────────────────────────────────────────────────────
 
-test('a signed-in member never sees a lock card', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/index.html');
-    await expect(page.locator('#calendarDisplay')).toBeVisible();
-    await expect(page.locator('#calendarLock')).toHaveCount(0);
-    expect(errors).toEqual([]);
-});
+/**
+ * Watch, from the first frame of every load, for an element that must never appear even for a frame — read back with
+ * `everSeen`. A retrying `toHaveCount(0)` or a check after a sleep sees only the moment it looks; a card that came and
+ * went before then passes both. @param {import('@playwright/test').Page} page @param {string} selector
+ */
+const watchForFlash = (page, selector) => page.addInitScript((sel) => {
+    const w = /** @type {any} */ (window);
+    w.__everSeen = w.__everSeen || {};
+    const check = () => { if (document.querySelector(sel)) w.__everSeen[sel] = true; requestAnimationFrame(check); };
+    requestAnimationFrame(check);
+}, selector);
+/** @param {import('@playwright/test').Page} page @param {string} selector */
+const everSeen = (page, selector) => page.evaluate((sel) => !!(/** @type {any} */ (window).__everSeen || {})[sel], selector);
 
+// (A test that only asked "no lock card once the grid is up" stood here; this one asks it of every frame, and
+// every-page.spec.js holds the signed-in Calendar to opening with nothing thrown.)
 test('a member does not even FLASH a lock card', async ({ page }) => {
     // The workspace is hidden synchronously and the decision is asynchronous, so the risk is the
     // other way round: the lock card appearing for a frame before the decision lands. Sampling from
     // the very first paint is the only way to see it.
+    const errors = collectFatalErrors(page);
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        window.__sawLock = false;
-        const check = () => {
-            if (document.getElementById('calendarLock')) window.__sawLock = true;
-            requestAnimationFrame(check);
-        };
-        requestAnimationFrame(check);
-    });
+    await watchForFlash(page, '#calendarLock');
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible();
-    expect(await page.evaluate(() => window.__sawLock)).toBe(false);
+    await expect(page.locator('#calendarLock')).toHaveCount(0);
+    expect(await everSeen(page, '#calendarLock')).toBe(false);
+    expect(errors).toEqual([]);
 });
 
 // ── A member is never left at a sign-in they do not need (v20.79) ───────────────────────────────
@@ -908,17 +911,10 @@ for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, heig
 test('a normal boot never shows the skeleton at all', async ({ page }) => {
     // The cost side. A member whose Calendar opens promptly must not see scenery flash first.
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        window.__sawSkeleton = false;
-        const check = () => {
-            if (document.getElementById('calendarBooting')) window.__sawSkeleton = true;
-            requestAnimationFrame(check);
-        };
-        requestAnimationFrame(check);
-    });
+    await watchForFlash(page, '#calendarBooting');
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible();
-    expect(await page.evaluate(() => window.__sawSkeleton)).toBe(false);
+    expect(await everSeen(page, '#calendarBooting')).toBe(false);
 });
 
 // The line a leftover staff-PIN session's sign-out used to put on this card went with the PIN's cleanup
@@ -932,20 +928,8 @@ test('a signed-out visitor is told nothing on the card, and the way back is the 
     await expect(page.locator('#loginCard a.login-back')).toHaveAttribute('href', './');
 });
 
-test("Admin's sign-in card says what Admin is for, and why you sign in as yourself — in Pay's words", async ({ page }) => {
-    // The clause is shared on purpose: both pages keep things under a name, and are reached from one
-    // menu (admin-app.js → ADMIN_SIGN_IN_ABOUT). If one card is reworded, this asks for the other to
-    // follow. (Until 23 Nov 2026 it ended "— the staff PIN doesn’t open it".)
-    const clause = 'under your own name, so you sign in as yourself.';
-    for (const url of ['/admin.html', '/paycalc.html']) {
-        await page.goto(url);
-        await expect(page.locator('#loginAbout'), url).toContainText(clause);
-        await expect(page.locator('#loginAbout'), url).not.toContainText('PIN');
-    }
-    await page.goto('/admin.html');
-    await expect(page.locator('#loginAbout')).toContainText('Record your annual leave, absences and shift changes, so they show on the Calendar.');
-    await expect(page.locator('#loginFootnote')).toHaveText('On a shared screen, sign out from the menu when you finish.');
-});
+// (Admin's card in Pay's words is held with every page's card, in auth.spec.js → "every page's sign-in card says what
+// the page is".)
 // ── Accessibility + layout ──────────────────────────────────────────────────────────────────────
 
 test('the card does not overflow at 360px, nor sprawl at 1440px', async ({ page }) => {
@@ -1218,10 +1202,12 @@ test('a stored copy for SOMEBODY ELSE is never shown, and is deleted', async ({ 
     await page.addInitScript(() => {
         window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 3000 });
     });
+    // Watched from the first frame, not looked for once after a sleep: the member's own copy paints at once, and one
+    // painted late on a slow runner would have come and gone around a single look.
+    await watchForFlash(page, '#calendarSnapshot');
     await page.goto('/index.html');
-    await page.waitForTimeout(1000);
-    await expect(page.locator('#calendarSnapshot')).toHaveCount(0);
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
+    expect(await everSeen(page, '#calendarSnapshot'), 'S. Boyexample\'s copy was painted for G. Miller').toBe(false);
     expect((await readSnapshotKey(page))?.member ?? null, 'S. Boyexample\'s copy must be gone').not.toBe('S. Boyexample');
 });
 

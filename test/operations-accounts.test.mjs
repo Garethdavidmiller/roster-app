@@ -97,6 +97,8 @@ let statusReads = 0;
 /** What the next reset / removal / save does: a deferred to settle, or null to answer at once. @type {any} */
 let resetNext = null, removeNext = null, saveNext = null;
 /** @type {any[]} */ let dialogs = [];
+/** What each write was GIVEN, in order: [call, ...args] — whose row a press writes for is the point. @type {any[][]} */
+let written = [];
 /** @type {any} */ let requestsNext = [];
 let requestReads = 0;
 
@@ -104,9 +106,10 @@ mock.module('../firebase-client.js', { namedExports: {
     withClaimRetry: (/** @type {Function} */ fn) => fn(),
     getAllStaffContacts: async () => contacts,
     getAllPasswordStatus: async () => { statusReads += 1; if (statuses instanceof Error) throw statuses; return statuses; },
-    saveStaffContact: () => (saveNext ? saveNext.promise : Promise.resolve()),
-    deleteStaffContact: () => (removeNext ? removeNext.promise : Promise.resolve()),
-    resetMemberPassword: () => (resetNext ? resetNext.promise : Promise.resolve({ revoked: true, stamped: true, notified: true })),
+    saveStaffContact: (/** @type {any[]} */ ...a) => { written.push(['save', ...a]); return saveNext ? saveNext.promise : Promise.resolve(); },
+    deleteStaffContact: (/** @type {any[]} */ ...a) => { written.push(['remove', ...a]); return removeNext ? removeNext.promise : Promise.resolve(); },
+    resetMemberPassword: (/** @type {any[]} */ ...a) => { written.push(['reset', ...a]);
+        return resetNext ? resetNext.promise : Promise.resolve({ revoked: true, stamped: true, notified: true }); },
     getResetRequests: async () => { requestReads += 1; const r = typeof requestsNext === 'function' ? requestsNext() : requestsNext; if (r instanceof Error) throw r; return r; },
     clearResetRequest: async () => {},
 } });
@@ -121,7 +124,12 @@ mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
 // Another card's module: only its failure panel and its clock words are borrowed.
 mock.module('../operations-reports.js', { namedExports: {
-    cardLoadError: (/** @type {any} */ content, /** @type {string} */ msg) => { content.textContent = msg; },
+    // The real one's message and "Try again" (operations-reports.test.mjs holds its focus rules).
+    cardLoadError: (/** @type {any} */ content, /** @type {string} */ msg, /** @type {() => void} */ retry) => {
+        content.textContent = msg;
+        const btn = el('button'); btn.className = 'card-retry-btn'; btn.addEventListener('click', retry);
+        content.append(btn);
+    },
     relativeTime: () => '5 minutes ago',
 } });
 
@@ -134,6 +142,10 @@ const WHO = signInMembers()[0].name;
 /** A grade whose filter does not list WHO. */
 const OTHER_GRADE = CONFIG.GRADE_ORDER.find((/** @type {string} */ g) => !getMembersForGrade(g).some(m => m.name === WHO));
 const EMAIL = 'someone@chilternrailways.co.uk';
+const stamp = (/** @type {number} */ ms) => ({ toMillis: () => ms });
+/** WHO on their own password; then reset to the surname default (Set up accounts, or a Reset, stamps `resetAt`). */
+const OWN = [{ memberName: WHO, passwordSetAt: stamp(2000) }];
+const RESET = [{ memberName: WHO, passwordSetAt: stamp(2000), resetAt: stamp(3000) }];
 
 /** Let the card's promise chains settle. */
 async function drain() { for (let i = 0; i < 20; i++) await Promise.resolve(); }
@@ -152,6 +164,7 @@ beforeEach(() => {
     statusReads = 0;
     resetNext = null; removeNext = null; saveNext = null;
     dialogs = [];
+    written = [];
     assert.ok(OTHER_GRADE, 'premise: some grade does not list the member');
 });
 
@@ -188,6 +201,7 @@ describe('an answer that lands while the grade filter hides the member is said w
         assert.match(note().textContent, /is waiting on their row/);
         await chooseGrade('');
         assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
+        assert.deepEqual(written, [['reset', WHO, { lostDevice: false }]], 'the reset was sent for somebody else, or asked for a lost phone');
         // …and it stays through a later redraw, until the button is next pressed.
         await chooseGrade('');
         assert.equal(rowOf().querySelector('.btn-acct-reset').textContent, 'Reset ✓');
@@ -227,6 +241,7 @@ describe('an answer that lands while the grade filter hides the member is said w
         removeNext.resolve();
         await again; await drain();
         assert.equal(rowOf().querySelector('.email-set-btn--remove'), null, 'premise: removed');
+        assert.deepEqual(written, [['remove', WHO], ['remove', WHO]], 'the address removed was another member\'s');
     });
 
     test('a Reset pressed again takes away what the last one said', async () => {
@@ -251,10 +266,6 @@ describe('an answer that lands while the grade filter hides the member is said w
 });
 
 describe('the page\'s re-read waits for what is still out', () => {
-    const stamp = (/** @type {number} */ ms) => ({ toMillis: () => ms });
-    const OWN = [{ memberName: WHO, passwordSetAt: stamp(2000) }];
-    const RESET = [{ memberName: WHO, passwordSetAt: stamp(2000), resetAt: stamp(3000) }];
-
     test('a refresh during a reset does not redraw under it; the next draw shows the new map', async () => {
         statuses = OWN;
         const card = await initAccountStatus();
@@ -301,6 +312,57 @@ describe('the page\'s re-read waits for what is still out', () => {
         await form.querySelector('.email-set-save').fire('click');
         await drain();
         assert.equal(rowOf().querySelectorAll('.email-set-error').length, 0, 'an old "Couldn’t remove" stood under the address just saved');
+    });
+});
+
+// ACCOUNT STATUS, READ AGAIN AFTER A RUN (5 Dec 2026). The card read the password statuses once, at load. Set up
+// accounts can take an account back to the surname default (`setupRosterAuth` stamps `resetAt`), and the row went on
+// saying "✓ Own" beside a run result that said the member had been reset, until the page was reloaded.
+// `initAccountStatus` returns `refresh`, which the page calls through `onRun` (operations-account-setup.js) and on a
+// return to the tab.
+describe('Account status is read again on demand, so a reset member stops reading "Own"', () => {
+    const chip = () => rowOf().querySelector('.acct-pw').textContent;
+
+    test('refresh reads the statuses again and redraws the row; one that cannot read keeps the rows and throws nothing', async () => {
+        statuses = OWN;
+        const card = await initAccountStatus();
+        assert.match(chip(), /Own/, 'premise: the load drew their own password');
+        statuses = new Error('offline');
+        await card.refresh();
+        assert.match(chip(), /Own/, 'a failed re-read emptied the rows');
+        statuses = RESET;                        // Set up accounts took the account back to the default
+        await card.refresh();
+        assert.equal(statusReads, 3);
+        assert.equal(chip(), 'Default', 'the row still says "Own" after a run that reset them');
+    });
+
+    test('an open email form is left alone, and the next draw shows the new status — carrying the form across', async () => {
+        statuses = OWN;
+        const card = await initAccountStatus();
+        await rowOf().querySelector('.email-set-btn').fire('click');
+        rowOf().querySelector('.email-set-form').querySelector('input').value = 'half.typed@chilternrailways.co.uk';
+        statuses = RESET;
+        await card.refresh();
+        assert.equal(rowOf().querySelector('.email-set-form')?.querySelector('input').value, 'half.typed@chilternrailways.co.uk', 'a redraw threw away what the admin is typing');
+        assert.match(chip(), /Own/, 'the list was redrawn under an open form');
+        await chooseGrade('');
+        assert.equal(chip(), 'Default');
+        // …and that filter redraw carries the open form across, rather than dropping it (slow-save audit, 14 Dec 2026).
+        assert.equal(root.querySelectorAll('.email-set-form').length, 1, 'the redraw dropped (or doubled) the open form');
+    });
+
+    test('after a failed load, the handle reaches the card a Try again draws', async () => {
+        statuses = new Error('offline');
+        const card = await initAccountStatus();
+        const retry = root.querySelector('.card-retry-btn');
+        assert.ok(retry, 'premise: a failed load offers Try again');
+        statuses = OWN;
+        await retry.fire('click');
+        await drain();
+        assert.match(chip(), /Own/, 'premise: the retry drew the card');
+        statuses = RESET;
+        await card.refresh();
+        assert.equal(chip(), 'Default');
     });
 });
 
@@ -386,6 +448,7 @@ describe('an email form whose save failed', () => {
         await form.querySelector('.email-set-save').fire('click');
         await drain();
         assert.equal(rowOf().querySelector('.email-set-form'), null);
+        assert.deepEqual(written.at(-1), ['save', WHO, 'new.address@chilternrailways.co.uk'], 'saved against another member, or not as typed');
     });
 });
 

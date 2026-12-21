@@ -31,8 +31,10 @@ const PRIVACY_FOOTER = 'Your own opens while signed in as admin are excluded. An
 const PAGE_META = Object.fromEntries([
     // A page taken out of the drawer can keep a row here, marked "(archived)", while "Last month" still reads its
     // counts; without one they show as its bare id and a 📄. Overtime has none (owner decision), so its last
-    // views read as "overtime" until both months have rolled off (1 February 2027).
+    // views read as "overtime" until both months have rolled off (1 February 2027). Trains (retired 20 Dec 2026, v30.28)
+    // has one: December's counts hold its views, and a bare "trains" beside a 📄 read as a fault.
     ...NAV_PAGES.map((page) => [page.id, { emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page) }]),
+    ['trains', { emoji: '🚆', label: 'Trains (archived)' }],
 ]);
 
 /**

@@ -16,7 +16,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    isRest, isWorked, dutyMinutes, isEarlyStart, isVeryEarlyStart, coversNightWindow,
+    dutyMinutes, isEarlyStart, isVeryEarlyStart, coversNightWindow,
     toSequence, longestRunBetween48hBreaks, longestWorkedRun, longestRunOf,
     earlyBlocksWithShortRecovery, maxHoursInAny7Days, worstHoursInAny7Days, COVER_DUTY_MINUTES, startTimeJumps, rotationDirection,
     assessFatigue,
@@ -626,6 +626,16 @@ describe('every other rule laps the rotation too — the finding sits on the las
         // more, 5 + 1 + 4 = 10. A budget shared with the first lap is already spent, and stops it at 6.
         const p = design([SPARE, SPARE, SPARE, SPARE, SPARE, SPARE, SPARE], [RD, RD, W, W, RD, RD, RD], [RD, RD, W, W, W, W, W]);
         assert.equal(longestRunBetween48hBreaks(toSequence(p, 3)), 10);
+    });
+
+    test('FF15: a run of earlies across the wrap is measured whole — the certain count beside the worst case too', () => {
+        // Line 2 Fri–Sat into line 1 Sun–Tue: five early starts, two or three without the lap. `longestRunOf` is the
+        // count no cover week can move, and its lap had no test (test audit, 21 Dec 2026): removed, the row said
+        // "5 in the worst case — 3 of them are certain" of a design with no cover week in it at all.
+        const p = design([W, W, W, RD, RD, RD, RD], [RD, RD, RD, RD, RD, W, W]);
+        assert.equal(longestRunOf(toSequence(p, 2), isEarlyStart), 5);
+        const ff15 = assessFatigue(p, 2).results.find(x => x.code === 'FF15');
+        assert.deepEqual([ff15.status, ff15.value, ff15.detail], ['present', 5, 'Longest run of early shifts is 5.']);
     });
 
     // A late on the last Saturday, then an early on line 1's Sunday — two consecutive duties.

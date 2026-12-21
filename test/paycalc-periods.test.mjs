@@ -358,7 +358,7 @@ describe('hasBoxingDay', () => {
     ])) {
         test(title, () => {
             const got = hasBoxingDay(makePeriod(.../** @type {[number, number, number, number, number, number]} */ (period)));
-            if (want) assert.ok(got); else assert.equal(got, false);
+            assert.equal(got, want);
         });
     }
 });
@@ -382,7 +382,7 @@ describe('hasBankHoliday', () => {
         test(title, () => {
             _bhDatesForYear = bhs;
             const got = hasBankHoliday(makePeriod(.../** @type {[number, number, number, number, number, number]} */ (period)));
-            if (want) assert.ok(got); else assert.equal(got, false);
+            assert.equal(got, want);
         });
     }
 });

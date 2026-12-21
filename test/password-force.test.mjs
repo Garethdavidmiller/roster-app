@@ -26,6 +26,7 @@ import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { withTimeout, settleOrTimeout, runPasswordSave, SAVE_TIMEOUT_MS } from '../own-password.js';
+import { AUTH_STATUSES } from '../auth-state-core.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -44,43 +45,30 @@ const { shouldForcePasswordSet } = PASSWORD_FORCE;
 const COMPEL = /** @type {const} */ ({ flagOn: true, occasion: 'sign-in', authStatus: 'named', migrated: false });
 
 describe('shouldForcePasswordSet', () => {
-    test('compels a named, un-migrated member who just signed in', () => {
+    test('compels a named, un-migrated member — after a sign-in, or on an ordinary open (owner, 26 Nov 2026)', () => {
         assert.equal(shouldForcePasswordSet(COMPEL), true);
-    });
-
-    test('the kill switch wins over everything', () => {
-        assert.equal(shouldForcePasswordSet({ ...COMPEL, flagOn: false }), false);
-    });
-
-    test('an ordinary open compels too — the installed app no longer signs anyone out (owner, 26 Nov 2026)', () => {
+        // The installed app no longer signs anyone out, so an open compels too.
         assert.equal(shouldForcePasswordSet({ ...COMPEL, occasion: 'open' }), true);
     });
 
-    test('never without an occasion — a sign-in or an open, nothing else', () => {
+    test('never with the kill switch off, never for a migrated member, never without an occasion', () => {
+        assert.equal(shouldForcePasswordSet({ ...COMPEL, flagOn: false }), false, 'the kill switch wins over everything');
+        assert.equal(shouldForcePasswordSet({ ...COMPEL, migrated: true }), false, 'already migrated');
         for (const occasion of [null, undefined, 'mid-task', '']) {
             assert.equal(shouldForcePasswordSet({ ...COMPEL, occasion: /** @type {any} */ (occasion) }), false, String(occasion));
         }
     });
 
-    test('never for an already-migrated member', () => {
-        assert.equal(shouldForcePasswordSet({ ...COMPEL, migrated: true }), false);
-    });
-
     // THE lockout guard. 'named' is the only status where updatePassword can succeed, so it is the
     // only status where a hard block is satisfiable. Asserted over every status the machine can be
-    // in (auth-state-core.js AUTH_STATUSES) rather than a couple of examples, so a new status added
-    // to the state machine defaults to NOT compelling instead of silently trapping people.
-    test('ONLY a named identity is ever compelled — every other status is skipped', () => {
-        for (const status of ['initialising', 'resolving', 'anonymous', 'signedOut', 'degraded', 'error']) {
-            assert.equal(shouldForcePasswordSet({ ...COMPEL, authStatus: status }), false,
+    // in — AUTH_STATUSES itself, not a list copied here (which this was until 21 Dec 2026, while the
+    // comment said otherwise) — so a status added to the state machine defaults to NOT compelling
+    // instead of silently trapping people. A bogus or absent status fails closed too.
+    test('ONLY a named identity is ever compelled — every other status, and a bogus one, is skipped', () => {
+        assert.ok(AUTH_STATUSES.includes('named') && AUTH_STATUSES.length >= 7, 'premise: the machine\'s statuses were read');
+        for (const status of [...AUTH_STATUSES.filter(st => st !== 'named'), 'NAMED', 'Named', '', undefined, null]) {
+            assert.equal(shouldForcePasswordSet({ ...COMPEL, authStatus: /** @type {any} */ (status) }), false,
                 `${status} must not be compelled — updatePassword cannot succeed, so the block would be unsatisfiable`);
-        }
-        assert.equal(shouldForcePasswordSet({ ...COMPEL, authStatus: 'named' }), true);
-    });
-
-    test('a bogus/absent status is not compelled (fails closed)', () => {
-        for (const status of ['NAMED', 'Named', '', undefined, null]) {
-            assert.equal(shouldForcePasswordSet({ ...COMPEL, authStatus: /** @type {any} */ (status) }), false);
         }
     });
 });

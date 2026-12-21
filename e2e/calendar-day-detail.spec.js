@@ -1217,51 +1217,8 @@ for (const size of [{ width: 1280, height: 800 }, { width: 768, height: 1024 }])
     });
 }
 
-test('day detail: dragging the sheet’s handle down closes it as the ✕ does — focus back on the day, and no Back entry left', async ({ page }) => {
-    await page.goto('/railcard-guide.html');                  // where the member came from
-    const cell = await openDayAt(page, 14, PHONE);
-    const day = await cell.getAttribute('data-detail-day');
-    const grab = await page.locator('#dayDetailGrab').boundingBox();
-    const sheet = await page.locator('#dayDetailContent').boundingBox();
-    if (!grab || !sheet) throw new Error('the sheet has no box');
-    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 8; i++) await page.mouse.move(x, y + (sheet.height * 0.4 * i) / 8);
-    // Mid-drag the sheet follows the finger: 40% of its height down, off the bottom edge.
-    const mid = await page.locator('#dayDetailContent').evaluate(el => el.getBoundingClientRect().top);
-    expect(Math.abs(mid - (sheet.y + sheet.height * 0.4)), 'the sheet does not follow the finger').toBeLessThanOrEqual(2);
-    await page.mouse.up();
-    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => /** @type {HTMLElement} */ (document.activeElement)?.dataset?.detailDay ?? null),
-        'focus did not come back to the day').toBe(day);
-    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null),
-        'the panel’s Back entry was left behind').toBeNull();
-    await expect.poll(() => page.evaluate(() => document.body.classList.contains('lb-open')), 'the page is still locked').toBe(false);
-    await page.goBack();
-    await expect(page, 'one Back leaves the Calendar: nothing was orphaned').toHaveURL(/\/railcard-guide\.html$/);
-});
-
-test('day detail: a short, slow drag of the handle snaps the sheet back, and it stays open', async ({ page }) => {
-    await openDayAt(page, 14, PHONE);
-    const grab = await page.locator('#dayDetailGrab').boundingBox();
-    const sheet = await page.locator('#dayDetailContent').boundingBox();
-    if (!grab || !sheet) throw new Error('the sheet has no box');
-    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    // Slow on purpose: a fast short drag is a flick, which closes. The pauses pace the gesture; nothing waits on them.
-    for (let i = 1; i <= 4; i++) { await page.mouse.move(x, y + (sheet.height * 0.1 * i) / 4); await page.waitForTimeout(40); }
-    await page.waitForTimeout(150);
-    await page.mouse.up();
-    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
-    await expect(page.locator('#dayDetailContent'), 'the sheet did not snap back').toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    // And the press that ended the drag was not taken for a tap on the handle.
-    await page.waitForTimeout(300);
-    await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
-    await page.locator('#dayDetailClose').click();
-    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
-});
+// (The sheet's drag away, its short drag snapping back, the handle kept out of Tab and the accessibility tree, and its
+// keys are picker-sheets.spec.js's, where the day sheet is a row beside every other sheet that shares sheet-drag.js.)
 
 // A THUMB'S ACTIONS (owner's mock-up, 29 Nov 2026): on the sheet every action is 44px tall and full width, one
 // under another, so one action and two look alike — side by side, "Who’s on with me" broke onto a second line.
@@ -1294,35 +1251,8 @@ test('day detail: on the sheet the actions are 44px, full width and stacked, two
     expect(g.lines, 'a label broke over two lines').toBe(1);
 });
 
-// THE ✕ IS THE CLOSE; THE HANDLE IS FOR A POINTER (owner, 29 Nov 2026). Two controls named "Close" in one dialog
-// were two Tab stops and two announcements, so the handle is out of the accessibility tree and the tab order.
-test('day detail: on the sheet, Tab never reaches the handle and a screen reader is never told of it — a tap on it still closes', async ({ page }) => {
-    await openDayAt(page, 14, PHONE);
-    const grab = page.locator('#dayDetailGrab');
-    await expect(grab).toHaveAttribute('aria-hidden', 'true');
-    await expect(grab).toHaveAttribute('tabindex', '-1');
-    expect(await page.locator('#dayDetailContent').ariaSnapshot(), 'the handle is in the accessibility tree').not.toMatch(/button "Close"[\s\S]*button "Close"/);
-    /** @type {string[]} */ const stops = [];
-    for (let i = 0; i < 8; i++) {
-        await page.keyboard.press('Tab');
-        stops.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.className || ''));
-    }
-    expect(stops, 'Tab stopped on the handle').not.toContain('dayDetailGrab');
-    expect(stops, 'the ✕ is no longer a Tab stop').toContain('dayDetailClose');
-    await grab.click();
-    await expect(page.locator('#dayDetailLightbox')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
-});
-
-for (const key of ['Enter', 'Space']) {
-    test(`day detail: on the sheet, ${key} on the ✕ closes it`, async ({ page }) => {
-        await openDayAt(page, 14, PHONE);
-        await page.locator('#dayDetailClose').focus();
-        await page.keyboard.press(key);
-        await expect(page.locator('#dayDetailLightbox')).toBeHidden();
-        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
-    });
-}
+// THE ✕ IS THE CLOSE; THE HANDLE IS FOR A POINTER (owner, 29 Nov 2026): two controls named "Close" in one dialog were two
+// Tab stops and two announcements. Held, with Enter and Space on the ✕, in picker-sheets.spec.js.
 
 test('day detail: a day in the month’s last row stays in view above the sheet, and the page settles back on close', async ({ page }) => {
     // A SHORT PHONE, and the one-off notification offer already answered: the offer stands 161px above the month wherever

@@ -160,20 +160,15 @@ describe('buildCellPrompt — the prohibition, and the vocabulary', () => {
 // the budget alone, and a PDF that overran it lost BOTH the geometry path and the witness.
 //
 // `functions/index.js` therefore re-asks when, and only when, the early result is `wait-timeout`.
-// These two cases are the contract that fix rests on.
+// This case is the contract that fix rests on.
 describe('a timed-out wait is not a settled one', () => {
-    test('the timeout fails open with a reason the caller can act on', async () => {
-        const slow = new Promise(resolve => setTimeout(() => resolve({ available: true, rows: [1] }), 60));
+    // A never-settling witness timing out is roster-geometry.test.mjs's ("the budgets"); this is the slow one.
+    test('the timeout fails open with a reason the caller can act on — and the extraction KEEPS RUNNING', async () => {
+        const slow = new Promise(resolve => setTimeout(() => resolve({ available: true, reason: 'ok', rows: [1] }), 30));
         const early = await awaitGeometryWithin(slow, 5);
         assert.equal(early.available, false);
         assert.equal(early.reason, 'wait-timeout',
             'index.js keys the re-ask on this exact reason — renaming it silently disables the fix');
-    });
-
-    test('and the extraction KEEPS RUNNING, so asking again later gets the real thing', async () => {
-        const slow = new Promise(resolve => setTimeout(() => resolve({ available: true, reason: 'ok', rows: [1] }), 30));
-        const early = await awaitGeometryWithin(slow, 5);
-        assert.equal(early.reason, 'wait-timeout');
         const later = await awaitGeometryWithin(slow, 200);   // the model call's seconds, in miniature
         assert.equal(later.available, true, 'the second ask must see the finished extraction');
         assert.deepEqual(later.rows, [1]);

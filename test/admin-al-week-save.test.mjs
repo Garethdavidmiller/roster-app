@@ -72,6 +72,8 @@ describe('a batch with no leave in it is not this module\'s business', () => {
         assert.equal(plan.toSave, toSave);
         assert.deepEqual(plan.skipped, []);
         assert.equal(plan.overage, null);
+        assert.deepEqual(plan.unanswered, [], 'the early return carries the key too');
+        assert.deepEqual(plan.changedUnder, [], 'and the other refusal\'s');
     });
 });
 
@@ -83,6 +85,7 @@ describe('"rest day — free": not written, and NAMED', () => {
         });
         assert.deepEqual(plan.toSave.map(e => e.date), [MON]);
         assert.deepEqual(plan.skipped, [SAT]);
+        assert.deepEqual(plan.unanswered, [], '"rest day — free" is a SKIP, not a refusal');
     });
 
     test('only the LEAVE on that date goes — another row for the same day survives', () => {
@@ -100,8 +103,9 @@ describe('"rest day — free": not written, and NAMED', () => {
             member: fixedCea, memberName: 'F. Fixture', toSave: [al(SAT)],
             ovByDate: NO_OV, swapAnswers: new Map([[SAT, true]]),
         });
-        assert.deepEqual(plan.toSave.map(e => e.date), [SAT]);
+        assert.deepEqual(plan.toSave.map(e => e.date), [SAT], 'a declared swap is written');
         assert.deepEqual(plan.skipped, []);
+        assert.deepEqual(plan.unanswered, [], 'answered is not unanswered');
     });
 });
 
@@ -146,15 +150,6 @@ describe('UNANSWERED: the question the planner used to compute and throw away', 
     // purpose while edits are staged. So the refusal has to be decidable from the planner's own
     // inputs, and these tests are what say it is.
 
-    test('a rest day with NO answer is withheld from the batch, not written', () => {
-        const plan = planAlWeekSave({
-            member: fixedCea, memberName: 'F. Fixture',
-            toSave: [al(SAT)], ovByDate: NO_OV, swapAnswers: new Map(), overrides: [],
-        });
-        assert.deepEqual(plan.unanswered, [SAT], 'the planner must report the day it could not judge');
-        assert.deepEqual(plan.toSave, [], 'and must not write leave it cannot charge');
-    });
-
     test('an unanswered day never reaches the entitlement check either', () => {
         // The two have to agree: a day that is not written must not be counted, and a day that IS
         // written must be. Withholding without this would just move the disagreement.
@@ -166,43 +161,16 @@ describe('UNANSWERED: the question the planner used to compute and throw away', 
         assert.equal(plan.overage, null, 'nothing is being written, so nothing is over-booked');
     });
 
-    test('the rest of the batch still saves — one open question is not a dead save', () => {
+    test('a rest day with NO answer is withheld, not written — and the rest of the batch still saves', () => {
         const plan = planAlWeekSave({
             member: fixedCea, memberName: 'F. Fixture',
             toSave: [al(MON), al(SAT)], ovByDate: NO_OV, swapAnswers: new Map(), overrides: [],
         });
-        assert.deepEqual(plan.unanswered, [SAT]);
+        assert.deepEqual(plan.unanswered, [SAT], 'the planner must report the day it could not judge');
         assert.deepEqual(plan.toSave.map(e => e.date), [MON],
-            'the working day is unaffected by the question on another row');
+            'it must not write leave it cannot charge, and one open question is not a dead save');
     });
-
-    test('ANSWERED is untouched by all of this — the control', () => {
-        const yes = planAlWeekSave({
-            member: fixedCea, memberName: 'F. Fixture',
-            toSave: [al(SAT)], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, true]]), overrides: [],
-        });
-        assert.deepEqual(yes.unanswered, [], 'answered is not unanswered');
-        assert.deepEqual(yes.toSave.map(e => e.date), [SAT], 'a declared swap is still written');
-
-        const no = planAlWeekSave({
-            member: fixedCea, memberName: 'F. Fixture',
-            toSave: [al(SAT)], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, false]]), overrides: [],
-        });
-        assert.deepEqual(no.unanswered, []);
-        assert.deepEqual(no.skipped, [SAT], '"rest day — free" is still a SKIP, not a refusal');
-    });
-
-    test('a batch with no leave in it reports no open questions', () => {
-        const plan = planAlWeekSave({
-            member: fixedCea, memberName: 'F. Fixture',
-            toSave: [{ memberName: 'F. Fixture', date: SAT, type: 'rdw', value: '09:00-17:00' }],
-            ovByDate: NO_OV, swapAnswers: new Map(), overrides: [],
-        });
-        assert.deepEqual(plan.unanswered, [], 'the early return carries the key too');
-        assert.deepEqual(plan.changedUnder, [], 'and the other refusal\'s');
-    });
+    // ANSWERED is untouched by all of this — the control is "rest day — free", above, in both directions.
 });
 
 describe('CHANGED UNDER AN ANSWER: the mirror of the unanswered day (review, Nov 2026)', () => {

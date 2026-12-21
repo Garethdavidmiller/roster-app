@@ -615,8 +615,9 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         _ls.set(hppEstKey(TY25), 'not a figure');
         saveHours(45, { sunH: 10, sunM: 0 });
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
-        assert.match(_els.hppAmount.textContent, /^£\d/);
-        assert.match(_ls.get(hppEstKey(TY25)), /^\d+\.\d\d$/);
+        // The hours' own figure, not merely a figure: 10h of Sunday × £20.74 × 1.5 × 4/52 = £23.93.
+        assert.equal(_els.hppAmount.textContent, '£23.93');
+        assert.equal(_ls.get(hppEstKey(TY25)), '23.93');
     });
 
     test('an unreadable saved choice: the hours shown, the stored figure kept, and said', (t) => {

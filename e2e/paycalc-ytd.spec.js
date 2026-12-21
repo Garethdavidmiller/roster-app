@@ -67,7 +67,6 @@ test('paycalc: an unrecognised tax code is named under Income Tax and the box, a
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
     });
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
@@ -105,7 +104,6 @@ test('paycalc: with Year to Date figures in use, a payslip gap names the payslip
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '56');   // paid 25 Sep — the first-entry stamp that day
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '21000');
         localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '2845.20');
@@ -127,7 +125,6 @@ test('paycalc: with Year to Date figures in use, a payslip gap names the payslip
 test('paycalc: the payslip comparison renders per typed line and survives a reload', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('#periodSelect option').first()).toBeAttached();
     // A PAID period — the check block renders once a payslip may be in hand (from its cut-off,
@@ -167,7 +164,6 @@ test('paycalc: the payslip comparison renders per typed line and survives a relo
 test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay after the pension', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await seedSession(page);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('#periodSelect option').first()).toBeAttached();
     await page.locator('#periodSelect').selectOption({ index: 1 });
@@ -226,7 +222,6 @@ test('paycalc: Year to Date figures are used ONLY on the payslip after their sou
     const SRC = 57, YTD_PAY = '40000', YTD_TAX = '8263.60';
     await page.addInitScript(([src, pay, tax]) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', src);
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', pay);
         localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', tax);
@@ -293,7 +288,6 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
     await seedSession(page, LONG_SERVING);
     await page.addInitScript((pc) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem(`${pc}grade`, 'cea');
         localStorage.setItem(`${pc}setup`, '1');
         localStorage.setItem(`${pc}code`, 'K100');
@@ -357,7 +351,6 @@ test('paycalc: a mistyped Tax Paid never makes the take-home negative, and the s
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_sl', 'plan2');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '25142.72');
@@ -388,7 +381,6 @@ test('paycalc: Year to Date figures that cannot come from the tax code are not u
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '20000');
         localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '9000');   // 1257L takes £2,451.80 on £20,000 by 23 Oct
@@ -430,7 +422,6 @@ test('paycalc: after figures that fit, a short-paid payslip still says a refund 
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '20000');
         localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '2451.80');   // exactly what 1257L takes by 23 Oct
@@ -462,7 +453,6 @@ test('paycalc: the take-home asks for the latest Year to Date figures, and stops
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
     });
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();
@@ -511,7 +501,6 @@ test('paycalc: Year to Date figures from an older payslip are asked for again', 
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '56');   // the 25 Sep payslip
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '11000');
         localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '1400');
@@ -553,7 +542,6 @@ test('paycalc: Year to Date figures typed against a payslip the member chose kee
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '56');   // the 25 Sep payslip — no figures yet
     });
     await page.goto('/paycalc.html');
@@ -589,7 +577,6 @@ test('paycalc: under a week 1 / month 1 tax code the Year to Date card says its 
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_ytd_src_2026_27', '57');
         localStorage.setItem('myb_pc_gmiller_ytd_pay_2026_27', '13200');
         localStorage.setItem('myb_pc_gmiller_ytd_tax_2026_27', '1091.80');   // fits 1257L by 23 Oct
@@ -620,7 +607,6 @@ test('paycalc: between cut-off and payday the new payslip can be picked as the Y
     await seedMember(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
     });
     await page.goto('/paycalc.html');
     await expect(page.locator('#pensionAmt')).toBeVisible();

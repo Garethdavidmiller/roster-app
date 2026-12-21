@@ -153,10 +153,7 @@ describe('monthKey', () => {
         assert.equal(monthKey(2026, 0),  '2026-01');
         assert.equal(monthKey(2026, 11), '2026-12');
         assert.equal(monthKey(2026, 5),  '2026-06');
-    });
-
-    test('handles single-digit month values', () => {
-        assert.equal(monthKey(2024, 8), '2024-09');
+        assert.equal(monthKey(2024, 8),  '2024-09');
     });
 });
 
@@ -358,57 +355,28 @@ describe('getShiftTypesInMonth', () => {
         assert.equal(getShiftTypesInMonth({ name: 'NightRdw' }, 2025, 0).has('NIGHT'), false, 'an RDW night is drawn as RDW');
     });
 
-    test('detects AL override on a non-Sunday workday', () => {
+    test('each recorded kind lights its key on a weekday the member was due at work (2025-01-02, a Thursday)', () => {
         _getBaseShiftFn = () => '06:00-14:00';
-        // 2025-01-02 is a Thursday
-        rosterOverridesCache.set('ALTest|2025-01-02', { type: 'annual_leave', value: 'AL', source: 'manual' });
-        const types = getShiftTypesInMonth({ name: 'ALTest' }, 2025, 0);
-        assert.equal(types.has('AL'), true);
+        for (const [name, type, value, key] of [
+            ['ALTest', 'annual_leave', 'AL', 'AL'], ['SpareTest', 'spare_shift', 'SPARE', 'SPARE'],
+            ['RdwTest', 'rdw', 'RDW', 'RDW'], ['SickWeekday', 'sick', 'SICK', 'SICK'],
+        ]) {
+            rosterOverridesCache.set(`${name}|2025-01-02`, { type, value, source: 'manual' });
+            assert.equal(getShiftTypesInMonth({ name }, 2025, 0).has(key), true, `${type} did not light ${key}`);
+        }
     });
 
-    test('detects SPARE override', () => {
-        rosterOverridesCache.set('SpareTest|2025-01-02', { type: 'spare_shift', value: 'SPARE', source: 'manual' });
-        const types = getShiftTypesInMonth({ name: 'SpareTest' }, 2025, 0);
-        assert.equal(types.has('SPARE'), true);
-    });
-
-    test('detects RDW override', () => {
-        rosterOverridesCache.set('RdwTest|2025-01-02', { type: 'rdw', value: 'RDW', source: 'manual' });
-        const types = getShiftTypesInMonth({ name: 'RdwTest' }, 2025, 0);
-        assert.equal(types.has('RDW'), true);
-    });
-
-    test('detects SICK override on a non-Sunday workday', () => {
-        _getBaseShiftFn = () => '06:00-14:00';
-        // 2025-01-02 is a Thursday — sick is allowed
-        rosterOverridesCache.set('SickWeekday|2025-01-02', { type: 'sick', value: 'SICK', source: 'manual' });
-        const types = getShiftTypesInMonth({ name: 'SickWeekday' }, 2025, 0);
-        assert.equal(types.has('SICK'), true);
-    });
-
-    test('suppresses SICK override on a Sunday (2025-01-05)', () => {
-        _getBaseShiftFn = () => '06:00-14:00';
-        // 2025-01-05 is a Sunday — sick must never render
-        rosterOverridesCache.set('SickSunday|2025-01-05', { type: 'sick', value: 'SICK', source: 'manual' });
-        const types = getShiftTypesInMonth({ name: 'SickSunday' }, 2025, 0);
-        assert.equal(types.has('SICK'), false);
-    });
-
-    test('suppresses SICK override when base shift is RD', () => {
-        // The sick guard also applies when base shift is RD (leave on rest day is invalid)
-        rosterOverridesCache.set('SickRd|2025-01-02', { type: 'sick', value: 'SICK', source: 'manual' });
-        // _getBaseShiftFn returns 'RD' (default from beforeEach)
-        const types = getShiftTypesInMonth({ name: 'SickRd' }, 2025, 0);
-        assert.equal(types.has('SICK'), false);
-    });
-
-    test('suppresses overrides for dates before member startDate', () => {
-        _getBaseShiftFn = () => '06:00-14:00';
-        // Member started on 2025-02-01 — January overrides should be invisible
+    test('a record the grid does not draw lights nothing: an absence on a Sunday or a rest day, anything before the start date', () => {
+        // Each is the grid's own suppression, through the shared ladder (`resolveDayShift`; the Sunday rule's layer 5),
+        // so the key follows it — a SICK on a Sunday must never render, nor an absence on a rest day.
+        _getBaseShiftFn = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 2 ? 'RD' : '06:00-14:00');
+        rosterOverridesCache.set('SickSunday|2025-01-05', { type: 'sick', value: 'SICK', source: 'manual' });   // a Sunday
+        assert.equal(getShiftTypesInMonth({ name: 'SickSunday' }, 2025, 0).has('SICK'), false, 'an absence on a Sunday');
+        rosterOverridesCache.set('SickRd|2025-01-02', { type: 'sick', value: 'SICK', source: 'manual' });       // a rest day here
+        assert.equal(getShiftTypesInMonth({ name: 'SickRd' }, 2025, 0).has('SICK'), false, 'an absence on a rest day');
         rosterOverridesCache.set('Joiner|2025-01-15', { type: 'annual_leave', value: 'AL', source: 'manual' });
-        const member = { name: 'Joiner', startDate: new Date(2025, 1, 1) };  // Feb 1
-        const types = getShiftTypesInMonth(member, 2025, 0);
-        assert.equal(types.has('AL'), false);
+        assert.equal(getShiftTypesInMonth({ name: 'Joiner', startDate: new Date(2025, 1, 1) }, 2025, 0).has('AL'), false,
+            'leave before the member started');
     });
 });
 
@@ -464,30 +432,20 @@ describe('fetchOverridesForRange deletion reconciliation', () => {
 // can have: the symptom is detached in time from the cause.
 
 describe('_monthSlices', () => {
-    test('splits a range into whole months, clamped to the range', () => {
+    test('splits a range into whole months, clamped to the range, across a year — the slices partition it exactly', () => {
         assert.deepEqual(_monthSlices('2035-01-01', '2035-03-31'), [
             { key: '2035-01', from: '2035-01-01', to: '2035-01-31' },
             { key: '2035-02', from: '2035-02-01', to: '2035-02-28' },
             { key: '2035-03', from: '2035-03-01', to: '2035-03-31' },
         ]);
-    });
-
-    test('a partial month keeps the range ends, so the slices still partition it exactly', () => {
-        // The union of the parts must equal the whole, or slicing would change what gets evicted.
+        // A partial month keeps the range ends: the union of the parts must equal the whole, or slicing would
+        // change what gets evicted.
         assert.deepEqual(_monthSlices('2035-01-10', '2035-02-05'), [
             { key: '2035-01', from: '2035-01-10', to: '2035-01-31' },
             { key: '2035-02', from: '2035-02-01', to: '2035-02-05' },
         ]);
-    });
-
-    test('a single day is one slice', () => {
-        assert.deepEqual(_monthSlices('2035-05-04', '2035-05-04'),
-            [{ key: '2035-05', from: '2035-05-04', to: '2035-05-04' }]);
-    });
-
-    test('it crosses a year boundary', () => {
-        assert.deepEqual(_monthSlices('2035-12-01', '2036-01-31').map(x => x.key),
-            ['2035-12', '2036-01']);
+        assert.deepEqual(_monthSlices('2035-05-04', '2035-05-04'), [{ key: '2035-05', from: '2035-05-04', to: '2035-05-04' }], 'a single day');
+        assert.deepEqual(_monthSlices('2035-12-01', '2036-01-31').map(x => x.key), ['2035-12', '2036-01']);
     });
 });
 
@@ -1027,13 +985,7 @@ describe('an answer belongs to the grant that asked for it', () => {
         assert.equal(answerStillWanted(issueReadTicket(), { code: READ_SUPERSEDED }), false);
     });
 
-    test('the read ticket: not once access is shut, before anybody is back in', () => {
-        // The half the failure paths were missing: they compared the grant number alone.
-        const t = issueReadTicket();
-        setCalendarAccess(false);
-        assert.equal(answerStillWanted(t), false);
-    });
-
+    // Not once access is shut, before anybody is back in: calendar-access-state.test.mjs ("a read's ticket").
     test('the read ticket: once no, always no — a new grant revives no ticket from before it', () => {
         const t = issueReadTicket();
         setCalendarAccess(false); setCalendarAccess(true);

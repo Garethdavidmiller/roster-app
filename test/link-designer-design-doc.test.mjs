@@ -30,6 +30,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
     deepCopyPatterns, designFromDoc, binEntryFromDoc, timeMs, saveWhenWords,
     docPayload, workingCopy, binEntryFrom, liveEntryFrom, lastSavedLabel, recordSave,
@@ -215,6 +216,15 @@ describe('the Firestore write payload', () => {
                                    { updatedBy: 'G. Miller', updatedAt: 'TS' });
         assert.deepEqual(Object.keys(payload).sort(),
             ['name', 'patterns', 'updatedAt', 'updatedBy', 'window']);
+        // …and each of them, with the store's `revision`, is in the rules' OWN list, read from firestore.rules (test audit,
+        // 21 Dec 2026): the list above is this file's copy, so a key added to the payload and to it passed here and was
+        // refused on every save.
+        const rules = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8');
+        const block = rules.slice(rules.indexOf('match /linkDesigns/'), rules.indexOf('match /linkTargetSets/'));
+        const allowed = /keys\(\)\.hasOnly\(\[([^\]]*)\]\)/.exec(block)?.[1].match(/'([^']+)'/g)?.map(k => k.slice(1, -1)) ?? [];
+        assert.ok(allowed.length > 0, 'the linkDesigns hasOnly list was not found in firestore.rules — has the rule been reshaped?');
+        const refused = [...Object.keys(payload), 'revision'].filter(k => !allowed.includes(k));
+        assert.deepEqual(refused, [], `firestore.rules refuses ${refused.join(', ')} on linkDesigns: every save would permission-deny`);
     });
 
     test('it never carries deletedAt/deletedBy — a save must not resurrect or re-bin', () => {

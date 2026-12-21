@@ -1131,24 +1131,16 @@ describe('the log is built from what the app holds after the Save', () => {
             added: [], savedBy: ADMIN, appVersion: '26.12' }), null);
     });
 
-    test('LOG_MAX_DAYS is the cap firestore.rules puts on a log', () => {
+    // Each list's cap is the one firestore.rules puts on a log: above it the client would build a log the rules refuse.
+    // `removed` shares `inLine`'s, so a log removing as many days as it may hold in line is accepted.
+    test('LOG_MAX_DAYS and LOG_MAX_ALLOWANCES are the caps firestore.rules puts on a log', () => {
         const rules = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
         const block = rules.slice(rules.indexOf('match /alUploads/'));
-        const cap = /inLine\.size\(\) <= (\d+)/.exec(block);
-        assert.ok(cap, 'the cap on inLine was not found in the alUploads rules');
-        assert.equal(Number(cap[1]), LOG_MAX_DAYS);
-        const removedCap = /removed\.size\(\) <= (\d+)/.exec(block);
-        assert.ok(removedCap, 'the cap on removed was not found in the alUploads rules');
-        assert.equal(Number(removedCap[1]), LOG_MAX_DAYS, 'a log removing as many days as it may hold in line is accepted');
-    });
-
-    // …AND LOG_MAX_ALLOWANCES IS THE RULES' CAP ON `allowances`: above it the client would build a log the rules refuse.
-    test('LOG_MAX_ALLOWANCES is the cap firestore.rules puts on a log’s allowances', () => {
-        const rules = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
-        const block = rules.slice(rules.indexOf('match /alUploads/'));
-        const cap = /allowances\.size\(\) <= (\d+)/.exec(block);
-        assert.ok(cap, 'the cap on allowances was not found in the alUploads rules');
-        assert.equal(Number(cap[1]), LOG_MAX_ALLOWANCES);
+        for (const [list, want] of /** @type {[string, number][]} */ ([['inLine', LOG_MAX_DAYS], ['removed', LOG_MAX_DAYS], ['allowances', LOG_MAX_ALLOWANCES]])) {
+            const cap = new RegExp(`${list}\\.size\\(\\) <= (\\d+)`).exec(block);
+            assert.ok(cap, `the cap on ${list} was not found in the alUploads rules`);
+            assert.equal(Number(cap[1]), want, list);
+        }
     });
 });
 

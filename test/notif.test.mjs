@@ -15,6 +15,8 @@ import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // ── the firebase-client mock (spies the tests inspect); ls.js is real, over memory storage ──────────────────────
 let _saveCalls = 0;
+/** Every endpoint handed to savePushSubscription, in order: a mock that discarded it could not see the wrong subscription saved. @type {string[]} */
+const _saved = [];
 let _saveThrows = false;   // structural failure — savePushSubscription throws 'push/subscription-missing-keys' (keyless sub — review B2)
 let _saveThrowsTransient = false;   // transient failure — an offline/Firestore blip (a DIFFERENT, non-structural error)
 let _saveHangs = false;    // the save starts and never settles — a Firestore write with no connection to acknowledge it
@@ -27,7 +29,7 @@ const { store: _ls } = installMemoryStorage();
 
 mock.module('../firebase-client.js', {
     namedExports: {
-        savePushSubscription:   async () => { _saveCalls++; if (_saveThrows) throw new Error('push/subscription-missing-keys'); if (_saveThrowsTransient) throw new Error('unavailable'); if (_saveHangs) await new Promise(() => {}); },
+        savePushSubscription:   async (/** @type {{ endpoint: string }} */ s) => { _saveCalls++; _saved.push(s.endpoint); if (_saveThrows) throw new Error('push/subscription-missing-keys'); if (_saveThrowsTransient) throw new Error('unavailable'); if (_saveHangs) await new Promise(() => {}); },
         currentAuthUid:         () => _uid,
         deletePushSubscription: async (/** @type {string} */ endpoint) => { _deleteCalls++; _lastDeletedEndpoint = endpoint; if (_deleteThrows) throw new Error('push/no-owner-session'); if (_deleteHangs) await new Promise(() => {}); },
     },
@@ -100,7 +102,7 @@ function setupEnv(cfg = {}) {
 }
 
 beforeEach(() => {
-    _saveCalls = 0; _saveThrows = false; _saveThrowsTransient = false; _saveHangs = false; _deleteCalls = 0; _deleteThrows = false; _deleteHangs = false; _lastDeletedEndpoint = null; _ls.clear();
+    _saveCalls = 0; _saved.length = 0; _saveThrows = false; _saveThrowsTransient = false; _saveHangs = false; _deleteCalls = 0; _deleteThrows = false; _deleteHangs = false; _lastDeletedEndpoint = null; _ls.clear();
 });
 
 // notifSupported reads `'Notification' in window` / `'serviceWorker' in navigator` / `'PushManager' in window`.
@@ -166,16 +168,11 @@ describe('getNotifState', () => {
         setupEnv({ permission: 'default' });
         assert.equal(await getNotifState(), 'off-default');
     });
-    test('granted but no active subscription, on a device that once subscribed → "off-lapsed"', async () => {
-        setupEnv({ permission: 'granted', hasSub: false });
-        _ls.set('myb_vapid_ver', 'BDycpNlvciF7');   // the fingerprint a subscribe leaves behind
-        assert.equal(await getNotifState(), 'off-lapsed');
-    });
     test('granted with a current-fingerprint subscription → "on", throttled re-save writes once', async () => {
         setupEnv({ permission: 'granted', hasSub: true });
         _ls.set('myb_vapid_ver', 'BDycpNlvciF7'); // current fingerprint (first 12 chars of the VAPID key)
         assert.equal(await getNotifState(), 'on');
-        assert.equal(_saveCalls, 1, 'first check re-saves (no prior throttle stamp)');
+        assert.deepEqual(_saved, ['https://fcm.googleapis.com/push/ABC'], 'first check re-saves the LIVE subscription (no prior throttle stamp)');
         // Second check within the 24h window must NOT re-save.
         assert.equal(await getNotifState(), 'on');
         assert.equal(_saveCalls, 1, 'throttled — no second re-save within ~24h');
@@ -212,7 +209,7 @@ describe('getNotifState', () => {
         _ls.set('myb_vapid_ver', 'STALE_FINGER'); // != current → rotation path
         const state = await getNotifState();
         assert.equal(sub._unsubscribed, true, 'old subscription unsubscribed FIRST (avoids InvalidStateError)');
-        assert.equal(_saveCalls, 1, 're-subscribe persisted the new subscription');
+        assert.deepEqual(_saved, ['https://fcm.googleapis.com/push/ABC-new'], 're-subscribe persisted the NEW subscription, never the old one');
         assert.equal(state, 'on');
         assert.equal(_ls.get('myb_vapid_ver'), 'BDycpNlvciF7', 'fingerprint updated so rotation does not retry every check');
     });
@@ -276,10 +273,8 @@ describe('peekNotifState (no side effects)', () => {
         assert.equal(_saveCalls, 0, 'peek never writes');
         assert.equal(_ls.get('myb_vapid_ver'), 'STALE_FINGER', 'peek never runs the rotation migration');
     });
-    test('granted + no sub on a device that once subscribed → "off-lapsed"; denied → "denied"; default → "off-default"', async () => {
-        setupEnv({ permission: 'granted', hasSub: false });
-        _ls.set('myb_vapid_ver', 'BDycpNlvciF7');
-        assert.equal(await peekNotifState(), 'off-lapsed');
+    // Granted with no subscription is "a device that never subscribed reads as off, not lapsed", below.
+    test('denied → "denied"; default → "off-default"', async () => {
         setupEnv({ permission: 'denied' });
         assert.equal(await peekNotifState(), 'denied');
         setupEnv({ permission: 'default' });
@@ -296,7 +291,7 @@ describe('enableNotifications', () => {
     test('already granted → subscribes → "on"', async () => {
         setupEnv({ permission: 'granted' });
         assert.equal(await enableNotifications(), 'on');
-        assert.equal(_saveCalls, 1);
+        assert.deepEqual(_saved, ['https://fcm.googleapis.com/push/ABC-new'], 'the subscription just made is the one saved');
         assert.equal(_ls.get('myb_notif_prompt_done'), '1');
     });
     test('user grants the prompt → "on"', async () => {

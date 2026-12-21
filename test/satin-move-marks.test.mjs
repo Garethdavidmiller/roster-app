@@ -25,10 +25,6 @@ import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
-/** The pages of docs/SATIN_ONLY_PLAN.md's Part 2, in its order, and its two shared steps. */
-const PAGES = ['settings', 'links-selector', 'newlink', 'operations', 'link-designer', 'guides', 'paycalc',
-    'admin', 'shared', 'calendar'];
-
 /** THE CHECKLIST: page → what its move does with each tagged rule (the rule's selector, as written). */
 const EXPECTED = {
     // shared: its two (Satin's print rule for the page head, and the rail's reading sizes) stayed where they were, the
@@ -90,13 +86,6 @@ function rulesOf(css) {
 }
 
 const all = sheets.flatMap(({ f, css }) => rulesOf(css).map(r => ({ f, ...r })));
-
-test('every tag names a page of the plan and an action its move takes', () => {
-    for (const r of all.filter(r => r.tag)) {
-        assert.ok(PAGES.includes(r.tag.page), `${r.f}: "${r.tag.page}" is not a page of docs/SATIN_ONLY_PLAN.md (${PAGES.join(', ')})`);
-        assert.ok(['delete', 'keep'].includes(r.tag.action), `${r.f}: "${r.tag.action}" — a tag says delete or keep`);
-    }
-});
 
 test('the checklist: each page\'s tagged rules, as its move must find them', () => {
     /** @type {Record<string, string[]>} */

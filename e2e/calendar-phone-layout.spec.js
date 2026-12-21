@@ -9,7 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -448,7 +448,7 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [390, 1.0], [412, 1.0], [3
             await page.addStyleTag({ content:
                 `.month-year { font-size: ${(base.h * scale).toFixed(2)}px !important; } .week-info { font-size: ${(base.n * scale).toFixed(2)}px !important; }` });
         }
-        await page.waitForTimeout(250);
+        // (A restyle lays out on the next read: the measure below needs no sleep before it.)
         const geo = await page.evaluate(() => {
             const h = document.querySelector('.month-year'), n = document.querySelector('.week-info');
             const rh = h.getBoundingClientRect(), rn = n.getBoundingClientRect();
@@ -492,7 +492,7 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
                 .map(sel => [sel, parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector(sel))).fontSize)])));
             await page.addStyleTag({ content: Object.entries(base).map(([sel, px]) => `${sel} { font-size: ${(px * scale).toFixed(2)}px !important; }`).join(' ') });
         }
-        await page.waitForTimeout(300);
+        await waitForPageAtRest(page);
 
         const state = () => page.evaluate(() => {
             const r = (el) => el.getBoundingClientRect();
@@ -518,7 +518,9 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
         expect(here.jumpBesideTabs, 'nothing beside the grade tabs').toBe(false);
 
         await page.locator('#tvNextWeek').click();
-        await page.waitForTimeout(300);
+        // Waited for by the words the week is redrawn with, not slept for: a snapshot read 300ms on could be the week before.
+        await expect(page.locator('.tv-week-status')).toHaveText('↩ Back to this week');
+        await waitForPageAtRest(page);
         const away = await state();
         expect(away.words, 'browsing away, the second line is the way back, in words').toBe('↩ Back to this week');
         expect(away.isButton, 'and it is a real button').toBe(true);
@@ -528,8 +530,7 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
         expect(await page.locator('#ariaAnnouncer').textContent()).not.toMatch(/this week/);
 
         await page.locator('#tvToday').click();
-        await page.waitForTimeout(300);
-        expect((await state()).words, 'the words bring you back').toBe('This week');
+        await expect(page.locator('.tv-week-status'), 'the words bring you back').toHaveText('This week');
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/this week/);
     });
 }

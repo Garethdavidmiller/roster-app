@@ -33,28 +33,18 @@ test('the line agrees in number: one day alone, one of several, and several (the
     assert.doesNotMatch(several, /are an? /, '"are an unconfirmed shift" is not English');
 });
 
-test('every branch states the cost, and states it as exactly one day', () => {
-    for (const [count, total] of [[1, 1], [1, 5], [4, 9]]) {
-        const s = spareShiftNote(count, total);
-        assert.match(s, /uses 1 day of annual leave\.$/,
-            `spareShiftNote(${count}, ${total}) must close the entitlement question`);
-    }
-});
-
-test('the hours claim stays gone — a Spare day never costs more than a day', () => {
-    for (const [count, total] of [[1, 1], [1, 5], [2, 4], [7, 7]]) {
-        const s = spareShiftNote(count, total);
+// Every branch, one day alone, one of several and several: the cost is stated, as exactly one day; the hours claim
+// the owner ruled out stays gone; it is information, not a warning; and it is third person — a manager books on
+// somebody else's behalf from this card.
+test('every branch states the cost as exactly one day, never reasons about hours, and is third person', () => {
+    for (const [count, total] of [[1, 1], [1, 5], [2, 4], [4, 9], [7, 7]]) {
+        const s = spareShiftNote(count, total), at = `spareShiftNote(${count}, ${total})`;
+        assert.match(s, /uses 1 day of annual leave\.$/, `${at} must close the entitlement question`);
         for (const banned of [/7 hours/, /more than 1 AL day/, /longer than/, /hours/i]) {
-            assert.doesNotMatch(s, banned,
-                `spareShiftNote(${count}, ${total}) must not reason about shift length`);
+            assert.doesNotMatch(s, banned, `${at} must not reason about shift length`);
         }
         assert.doesNotMatch(s, /⚠/, 'this is information, not a warning');
-    }
-});
-
-test('it is third person — a manager books on somebody else\'s behalf from this card', () => {
-    for (const [count, total] of [[1, 1], [1, 5], [2, 4]]) {
-        assert.doesNotMatch(spareShiftNote(count, total), /\byou\b|\byou're\b|\byour\b/i);
+        assert.doesNotMatch(s, /\byou\b|\byou're\b|\byour\b/i, at);
     }
 });
 

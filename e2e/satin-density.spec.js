@@ -25,7 +25,7 @@ const PHONE = { width: 412, height: 915 };
 test('density: every card page\'s head on the reference phone at 1.3× text is one band, 125px at most', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'a phone budget: every touch engine');
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.setViewportSize(PHONE);
     /** @type {Record<string, number>} */
     const heads = {};

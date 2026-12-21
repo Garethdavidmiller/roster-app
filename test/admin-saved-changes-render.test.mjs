@@ -20,12 +20,11 @@ test('a card escapes every field it shows, and names its controls with the date 
     assert.match(savedChangeCardHtml({ id: '1', date: '2026-12-04', type: 'shift', memberName: 'X', source: 'roster_import' }, inWords), /PDF upload/);
 });
 
-test('not read is never "no changes": loading, or could not load with a Try again', () => {
-    assert.match(unreadListHtml(false, false), /Loading saved changes/);
-    assert.doesNotMatch(unreadListHtml(false, false), /No recorded changes/);
-    assert.match(unreadListHtml(true, false), /Couldn’t load saved changes/);
+// Loading, and could not load with a Try again, are driven through the page's render in admin-saved-changes.test.mjs
+// (block 9); what only the helper is asked here is the offline wording, which that harness never sets.
+test('not read is never "no changes": a failed read on a phone with no signal says it is offline', () => {
     assert.match(unreadListHtml(true, true), /offline/);
-    assert.match(unreadListHtml(true, false), /data-retry-member/);
+    assert.doesNotMatch(unreadListHtml(true, false), /offline/);
 });
 
 test('nothing listed says why: a month filter is not "nothing saved"', () => {

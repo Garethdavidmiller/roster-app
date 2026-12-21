@@ -19,12 +19,15 @@ const MIRROR = 'garethdavidmiller.github.io';
 
 /**
  * Run mirror-gate.js on a fake page. The gate reads no clock (its date test went at v29.75), so no case pins one.
+ * `iosStandalone` is iOS's own `navigator.standalone`; `loading` runs it as a page's <head> does, before the body
+ * exists, so moved.html is filled only on DOMContentLoaded.
  * @param {{ host?: string, path: string, search?: string, hash?: string, coarse?: boolean, standalone?: boolean,
- *           keys?: string[], storageThrows?: boolean, noMatchMedia?: boolean }} o
- * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean }}
+ *           iosStandalone?: boolean, keys?: string[], storageThrows?: boolean, noMatchMedia?: boolean, loading?: boolean }} o
+ * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean,
+ *             parsed: () => void }}
  */
-function run({ host = MIRROR, path, search = '', hash = '', coarse = false, standalone = false, keys = [],
-    storageThrows = false, noMatchMedia = false }) {
+function run({ host = MIRROR, path, search = '', hash = '', coarse = false, standalone = false, iosStandalone, keys = [],
+    storageThrows = false, noMatchMedia = false, loading = false }) {
     /** @type {string | null} */ let replaced = null;
     /** @type {string | null} */ let go = null;
     const pay = { hidden: true };
@@ -35,19 +38,21 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
         ? { get length() { throw new Error('SecurityError'); }, key: () => { throw new Error('SecurityError'); } }
         : { length: keys.length, key: (/** @type {number} */ i) => keys[i] ?? null };
     const win = {
-        location, navigator: {},
+        location, navigator: iosStandalone === undefined ? {} : { standalone: iosStandalone },
         localStorage: storage,
         matchMedia: noMatchMedia ? undefined : (/** @type {string} */ q) => ({
             matches: (q === '(pointer: coarse)' && coarse) || (q === '(display-mode: standalone)' && standalone) }),
     };
+    /** @type {(() => void)[]} */ const onParsed = [];
     const document = {
-        readyState: 'complete',
-        addEventListener: () => {},
+        readyState: loading ? 'loading' : 'complete',
+        addEventListener: (/** @type {string} */ type, /** @type {() => void} */ fn) => { if (type === 'DOMContentLoaded') onParsed.push(fn); },
         getElementById: (/** @type {string} */ id) => id === 'mmGo' ? { setAttribute: (/** @type {string} */ _a, /** @type {string} */ v) => { go = v; } }
             : id === 'mmPay' ? pay : id === 'mmDesk' ? desk : id === 'mmPhone' ? phone : null,
     };
     vm.runInNewContext(SOURCE, { window: win, document, URLSearchParams });
-    return { replaced, go, payShown: !pay.hidden, deskShown: !desk.hidden, phoneShown: !phone.hidden };
+    return { replaced, get go() { return go; }, get payShown() { return !pay.hidden; }, get deskShown() { return !desk.hidden; },
+        get phoneShown() { return !phone.hidden; }, parsed: () => onParsed.forEach(fn => fn()) };
 }
 
 test('its copies are the originals: the main address and the device-only Pay keys', () => {
@@ -67,8 +72,21 @@ test('a computer at the mirror is sent to moved.html, carrying the page, its que
     assert.equal(run({ path: '/roster-app/fip-guide.html' }).replaced, './moved.html?p=fip-guide.html');
 });
 
+// Its standalone read is display-mode.js's (a classic script cannot import it): the media query, then iOS's own flag,
+// which only `true` sets. Asked of a device with no coarse pointer, where it alone decides between the two lists.
 test('its standalone read is display-mode.js\'s: the media query, then iOS\'s own flag', () => {
-    assert.match(SOURCE, /matchMedia\('\(display-mode: standalone\)'\)\.matches\)\s*\|\| \/\*\* @type \{\{ standalone\?: boolean \}\} \*\/ \(\/\*\* @type \{unknown\} \*\/ \(window\.navigator\)\)\.standalone === true/);
+    const shown = (/** @type {object} */ o) => { const r = run({ path: '/roster-app/moved.html', ...o }); return [r.deskShown, r.phoneShown]; };
+    assert.deepEqual(shown({ standalone: true }), [false, true], 'the media query');
+    assert.deepEqual(shown({ iosStandalone: true }), [false, true], 'iOS\'s flag, where the media query says no');
+    assert.deepEqual(shown({ iosStandalone: false }), [true, false], 'a Safari tab on a Mac');
+    assert.deepEqual(shown({ iosStandalone: /** @type {any} */ ('true') }), [true, false], 'only `true` itself is the flag');
+});
+
+test('in a page\'s head, before the body is parsed, moved.html is filled once the page is', () => {
+    const r = run({ path: '/roster-app/moved.html', search: '?p=settings.html', keys: ['myb_pc_x'], coarse: true, loading: true });
+    assert.deepEqual([r.go, r.payShown, r.deskShown], [null, false, true], 'nothing to fill yet: the markup\'s defaults stand');
+    r.parsed();
+    assert.deepEqual([r.go, r.payShown, r.deskShown, r.phoneShown], ['https://myb-roster.web.app/settings.html', true, false, true]);
 });
 
 test('every device at the mirror is sent to moved.html, whatever its clock reads — never the main address', () => {

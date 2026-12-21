@@ -522,8 +522,15 @@ test('paycalc: joiner ytd-mode HPP excludes pre-employment non-premium pay', asy
     await page.dispatchEvent('#ytdPay','input');
     // Polled, where this read once after a 400ms sleep: the estimate is drawn by the recalculation
     // the input starts, and a buggy page — one charging phantom pre-employment pay — never moves off 0.
-    await expect.poll(ytdFigure, { message: 'joiner ytd HPP figure must be positive (not zeroed by phantom pre-employment pay)' })
-        .toBeGreaterThan(0);
+    // THE FIGURE, worked by hand from the published rates and the joining rule a real payslip confirmed (a start counts
+    // cutoff − start + 2 days of 28: paycalc.test.mjs, "a 20 April joiner"). The figures cover 10 Apr, 8 May and 5 Jun
+    // 2026; only 5 Jun's (3–30 May) is after the 5 May start, at 27/28. Before the award (28 Aug 2026) its basic is
+    // £20.74 an hour, London £276.16, and the pension £147.36 (from 8 May 2026), each at 27/28:
+    //   140 × 27/28 × £20.74 = £2,799.90 · £276.16 × 27/28 = £266.30 · £147.36 × 27/28 = £142.10
+    //   (£3,050 − (£2,799.90 + £266.30 − £142.10)) × 4/52 = £125.90 × 4/52 = £9.68
+    // The defect this guards read the two pre-start payslips' London less pension as pay: a baseline of ~£3,179 and £0.
+    await expect.poll(ytdFigure, { message: 'the joiner’s rough premium is the hand-worked £9.68 (pre-employment pay excluded)' })
+        .toBe(9.68);
 });
 
 // The member's OWN Holiday Pay Premium figure is not labelled an estimate (polish round 2). The card read

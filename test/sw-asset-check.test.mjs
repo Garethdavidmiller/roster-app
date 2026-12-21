@@ -420,11 +420,11 @@ test('APP_VERSION matches in the 2 runtime bump locations', () => {
     assert.ok(match, "APP_VERSION declaration not found in roster-data.js");
     const version = match[1];
 
+    // The DECLARATION, read whole-line: a substring check passed with the const one release behind and the
+    // right number left in a comment beside it (mutation audit, 21 Dec 2026).
     const sw = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
-    assert.ok(
-        sw.includes(`APP_VERSION = '${version}'`),
-        `service-worker.js APP_VERSION const is not '${version}'`
-    );
+    const declared = [...sw.matchAll(/^const APP_VERSION\s*=\s*'([^']+)';/gm)].map(m => m[1]);
+    assert.deepEqual(declared, [version], `service-worker.js must declare APP_VERSION once, as '${version}'`);
 });
 
 // NO VERSION COMMENT STAMPS AND NO ?v= STRINGS (CLAUDE.md → Version bumping; hygiene audit, 20 Dec 2026).

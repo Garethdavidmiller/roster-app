@@ -214,6 +214,7 @@ test('nothing is written on the canvas under the last card — the footer line w
 test('the timetable date is Chiltern\'s December 2026 change, on its Sunday', () => {
     // The Trains page held the other copy until it retired (20 Dec 2026); the date is history now, and stays put.
     assert.equal(TIMETABLE_STARTS, '2026-12-13');
+    assert.equal(new Date(`${TIMETABLE_STARTS}T12:00:00Z`).getUTCDay(), 0, 'a timetable changes on a Sunday');
 });
 
 

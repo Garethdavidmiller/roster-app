@@ -131,11 +131,7 @@ describe('requestLinkRotation — a run only when asked for in so many words', (
             /^Error: Server responded 403: \{"error":"Forbidden — admin claim required"\}$/);
     });
 
-    test('no token, no request', async () => {
-        const { calls, fetchFn } = recordingFetch();
-        await assert.rejects(requestLinkRotation({ rotate: true, getToken: async () => { throw new Error('Not signed in'); }, fetchFn }));
-        assert.equal(calls.length, 0);
-    });
+    // No token, no request: 'a request that never left' (runFailure, below) sends through the same path.
 });
 
 describe('describePreview — what a run would touch, and only from an answer it can read', () => {

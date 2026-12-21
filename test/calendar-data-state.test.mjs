@@ -25,20 +25,12 @@ const JAN = '2026-0', FEB = '2026-1', MAR = '2026-2';
 
 beforeEach(() => forget());
 
-describe('the default is UNKNOWN, and unknown is not clear', () => {
-    test('a month nobody has looked at is unknown', () => {
-        assert.equal(knowledgeOf(JAN), 'unknown');
-    });
-
-    test('unknown never renders a grid — this is the shipped bug, asserted directly', () => {
-        // The old code treated "no cached override document" as "no override exists" and drew the
-        // base roster. That is the one outcome this module exists to prevent.
-        assert.equal(decideDisplay('unknown'), 'loading');
-    });
-});
-
-describe('the four states map to four different answers', () => {
+describe('the four states map to four different answers — and unknown is not clear', () => {
     test('each state has its own outcome — none is a synonym for another', () => {
+        // `unknown` → `loading` is the shipped bug, asserted directly: the old code treated "no cached override
+        // document" as "no override exists" and drew the base roster. `cached` → `stale`, never `loading`, is the
+        // over-correction guard: a device with cached data and no network must not be reduced to a spinner. And
+        // only `authoritative` may be presented as current (`render`).
         assert.equal(decideDisplay('authoritative'), 'render');
         assert.equal(decideDisplay('cached'), 'stale');
         assert.equal(decideDisplay('error'), 'unavailable');
@@ -46,20 +38,6 @@ describe('the four states map to four different answers', () => {
         // Four distinct outcomes. Collapsing any pair loses something a person needs: the staleness
         // label, or the retry, or the distinction between "wait" and "this failed".
         assert.equal(new Set(['authoritative', 'cached', 'error', 'unknown'].map(decideDisplay)).size, 4);
-    });
-
-    test('only an authoritative read may be presented as current', () => {
-        for (const k of ['unknown', 'cached', 'error']) {
-            assert.notEqual(decideDisplay(/** @type {any} */ (k)), 'render',
-                `${k} must not render as current — only an authoritative read may`);
-        }
-    });
-
-    test('a cached month still shows its grid, because hiding good data is its own failure', () => {
-        // The over-correction guard. A device with cached data and no network must not be reduced
-        // to a spinner — it has a previously-known effective roster, which beats nothing.
-        assert.equal(decideDisplay('cached'), 'stale');
-        assert.notEqual(decideDisplay('cached'), 'loading');
     });
 });
 
@@ -189,18 +167,6 @@ describe('a view is only as trustworthy as its least-known month', () => {
     });
 });
 
-describe('noteKnowledge takes one key or many', () => {
-    test('the three-month boot fetch marks its whole window in one call', () => {
-        noteKnowledge([JAN, FEB, MAR], 'authoritative');
-        assert.equal(worstKnowledge([JAN, FEB, MAR]), 'authoritative');
-    });
-
-    test('a single key works without wrapping it in an array', () => {
-        noteKnowledge(JAN, 'cached');
-        assert.equal(knowledgeOf(JAN), 'cached');
-    });
-});
-
 // ── showsRoster: what the page-ready metric is allowed to call "usable" ────────────────────────
 //
 // Same two directions as the rest of this file, and the same asymmetry. Saying YES too readily is
@@ -212,24 +178,9 @@ describe('noteKnowledge takes one key or many', () => {
 // anyone would want to know about.
 
 describe('showsRoster — is an actual roster on screen?', () => {
-    test('a settled server read is a roster', () => {
-        assert.equal(showsRoster('render'), true);
-    });
-
-    test('a CACHED grid is a roster too — it is data the member can read', () => {
-        // The one most likely to be "tidied" away on the reasoning that stale is not ready. It is
-        // labelled last-known, not withheld, and an offline device sees nothing else all day.
-        assert.equal(showsRoster('stale'), true);
-    });
-
-    test('a withheld grid is NOT a roster, however finished the page looks', () => {
-        assert.equal(showsRoster('loading'), false);
-    });
-
-    test('a failed read is not a roster either — a retry is not a shift', () => {
-        assert.equal(showsRoster('unavailable'), false);
-    });
-
+    // A settled read and a CACHED grid are a roster — the cached one is the most likely to be "tidied" away on the
+    // reasoning that stale is not ready, but it is labelled last-known, not withheld, and an offline device sees
+    // nothing else all day. A withheld grid and a failed read (a retry is not a shift) are not.
     test('the four knowledge states map through decideDisplay to withheld / roster / roster / withheld', () => {
         // Pins the two functions together rather than testing this one in isolation. A fifth
         // display state added to decideDisplay and not considered here would fall through to

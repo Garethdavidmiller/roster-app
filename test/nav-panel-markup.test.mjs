@@ -30,6 +30,7 @@ mock.module('../doc-dates.js', { namedExports: { docDateLabel: (/** @type {strin
 const { injectNavPanel } = await import('../nav-panel-markup.js');
 const { NAV_PAGES, NAV_INFORMATION, NAV_TRAVEL_SITES, NAV_GUIDES } = await import('../nav-destinations.js');
 const { APP_VERSION, avatarInitials, avatarHue } = await import('../roster-data.js');
+const { GLOSSARY_TITLE } = await import('../glossary.js');
 
 /** @type {(() => void)|null} */ let restoreDom = null;
 /** @type {any} */ let doc;
@@ -158,7 +159,8 @@ test('Reference: every guide with its line, counted for when it is folded — th
     const rows = $$('#navGuidesList > li');
     assert.equal(rows.length, NAV_GUIDES.length + 2);
     assert.equal($('.nav-panel-guides-count').textContent, String(NAV_GUIDES.length + 2), 'the folded Reference states a stale count');
-    assert.ok($('#navGuidesList .nav-panel-link--glossary'));
+    assert.equal($('#navGuidesList .nav-panel-link--glossary .nav-link-title').textContent, GLOSSARY_TITLE,
+        'the Glossary row names the panel it opens, so a reader knows where they have arrived');
     assert.ok(rows.at(-1).querySelector('.nav-panel-link--notices'), 'App Notices is not the last row');
     assert.equal($('#navGuidesToggle').getAttribute('aria-expanded'), 'true', 'Reference starts folded away');
 });

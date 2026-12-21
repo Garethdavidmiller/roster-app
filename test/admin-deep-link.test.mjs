@@ -67,22 +67,19 @@ const ADMIN = () => fakeDoc({
 });
 
 describe('opening too little — the link that appears to do nothing', () => {
-    test('a nested target opens the CARD around it, not just what is inside it', () => {
+    test('a nested target opens the CARD around it, then the box\'s OWN fold, and scrolls to the card', () => {
         const doc = ADMIN();
-        // The box itself holds no `.card-collapsible-body`, which is exactly why looking only
-        // INSIDE the target found nothing and left the card folded over a hidden element.
         const plan = resolveDeepLink('#alBookedBox', doc);
         assert.ok(plan, 'the box is on the page; this must resolve');
-        assert.deepEqual(plan.folds[0], { body: CARD_BODY, chevron: CARD_CHEV },
-            'the containing card must be opened, or the target has no height to scroll to');
-    });
-
-    test('…and the box\'s OWN fold as well, or it lands on the thing it named, closed', () => {
-        const doc = ADMIN();
-        const plan = resolveDeepLink('#alBookedBox', doc);
-        assert.equal(plan.folds.length, 2, 'two folds: the card, then the box');
-        assert.equal(plan.folds[1].body, doc.getElementById('alBookedBody'));
-        assert.equal(plan.folds[1].chevron, doc.getElementById('alBookedChevron'));
+        // The box itself holds no `.card-collapsible-body`, which is exactly why looking only INSIDE the target
+        // found nothing and left the card folded over a hidden element.
+        assert.deepEqual(plan.folds, [
+            { body: CARD_BODY, chevron: CARD_CHEV },
+            { body: doc.getElementById('alBookedBody'), chevron: doc.getElementById('alBookedChevron') },
+        ], 'two folds: the card (or the target has no height to scroll to), then the box (or it lands on it, closed)');
+        assert.equal(plan.scrollTo, doc.getElementById('book-annual-leave'),
+            'the box carries `hidden` until an async render un-hides it — scrolling to it now ' +
+            'aims at a zero-height element, and the card is on the page from the start');
     });
 
     test('…and names the box to land on LATER (`settleOn`) — a card link names nothing', () => {
@@ -90,14 +87,6 @@ describe('opening too little — the link that appears to do nothing', () => {
         // left below the fold (the 6 Sep 2026 report).
         assert.equal(resolveDeepLink('#alBookedBox', ADMIN()).settleOn, 'alBookedBox');
         assert.equal(resolveDeepLink('#book-annual-leave', ADMIN()).settleOn, null);
-    });
-
-    test('it scrolls to the CARD, because the box is hidden until its own render runs', () => {
-        const doc = ADMIN();
-        const plan = resolveDeepLink('#alBookedBox', doc);
-        assert.equal(plan.scrollTo, doc.getElementById('book-annual-leave'),
-            'the box carries `hidden` until an async render un-hides it — scrolling to it now ' +
-            'aims at a zero-height element, and the card is on the page from the start');
     });
 });
 

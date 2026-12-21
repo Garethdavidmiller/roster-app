@@ -268,44 +268,10 @@ describe('computeYearSoFar', () => {
             `take-home £${y.net.toFixed(2)}: the over-pensioned payslip must add £0, not subtract`);
     });
 
-    test('Student Loan: deducted per payslip; the repaid cutover (item 9) zeroes from its payslip on', () => {
-        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
-        _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
-        const withSl = computeYearSoFar(TY, { ...OPTS, plan: 'plan1' });
-        const perSlip = mirror({ oHrs: 4, plan: 'plan1' });
-        assert.ok(perSlip.sl > 0, 'fixture pay must clear the Plan 1 threshold');
-        assert.ok(Math.abs(withSl.sl - perSlip.sl * 2) < 0.01, 'both payslips deduct');
-        // Cutover at P61: P60 keeps its deduction, P61 goes to £0.
-        const cutover = computeYearSoFar(TY, { ...OPTS, plan: 'plan1', slPaidOffFromP: 61 });
-        assert.ok(Math.abs(cutover.sl - perSlip.sl) < 0.01, 'only the pre-cutover payslip deducts');
-        assert.ok(Math.abs(cutover.net - withSl.net - perSlip.sl) < 0.01, 'the freed deduction lands in take-home');
-    });
-
-    test('the Postgraduate Loan is deducted ON TOP of the undergraduate plan — and stops with it', () => {
-        // Every case above runs with pgLoan: false, so the postgrad leg could be dropped from this
-        // card with the file green (test audit, 7 Nov 2026). HMRC deducts the two independently; a
-        // member with both would see a year summary about £90 a payslip too generous.
-        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
-        _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
-        const both = computeYearSoFar(TY, { ...OPTS, plan: 'plan2', pgLoan: true });
-        const ug = mirror({ oHrs: 4, plan: 'plan2' });
-        const pg = mirror({ oHrs: 4, plan: 'postgrad' });
-        assert.ok(ug.sl > 0 && pg.sl > 0, 'fixture pay must clear both thresholds');
-        assert.ok(Math.abs(both.sl - (ug.sl + pg.sl) * 2) < 0.01,
-            `two payslips, both loans: got £${both.sl.toFixed(2)}, expected £${((ug.sl + pg.sl) * 2).toFixed(2)}`);
-        const ugOnly = computeYearSoFar(TY, { ...OPTS, plan: 'plan2' });
-        assert.ok(Math.abs(ugOnly.net - both.net - pg.sl * 2) < 0.01, 'the postgrad deduction comes out of take-home');
-        // The cutover covers both loans together (one control in Settings), and so does a skip.
-        const stopped = computeYearSoFar(TY, { ...OPTS, plan: 'plan2', pgLoan: true, slPaidOffFromP: 61 });
-        assert.ok(Math.abs(stopped.sl - (ug.sl + pg.sl)) < 0.01, 'from the cutover payslip, neither loan deducts');
-    });
-
-    test("a payslip's own saved slSkip is honoured", () => {
-        _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0, slSkip: true }));
-        const y = computeYearSoFar(TY, { ...OPTS, plan: 'plan1' });
-        assert.equal(y.sl, 0, 'the saved per-period skip zeroes that payslip');
-    });
-
+    // The loans — a plan, a Postgraduate Loan on top, the stop from its payslip on, a payslip's own skip — and a saved
+    // negative pension floored at £0 are held to the penny by the grid at the foot of this file ("every grade, pension
+    // state, loan, stop and tax code"), which fails on each of them deleted (test audit, 21 Dec 2026, by mutate.mjs);
+    // the four single cases that stood here restated it.
     test('corrupt saved period → counted in skipped, never aborts the rest', () => {
         _ls.set('myb_pc_p60', 'not json{');
         _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
@@ -382,16 +348,6 @@ describe('computeYearSoFar', () => {
         assert.deepEqual(y.missing, [P62.payday], 'pre-employment paydays are never named as "not entered yet"');
         assert.ok(!y.missing.some(d => d.getTime() === P60.payday.getTime()), 'P60 predates employment');
         assert.ok(!y.missing.some(d => d.getTime() === P61.payday.getTime()), 'P61 predates employment');
-    });
-
-    test('a saved NEGATIVE pension is floored at £0, as the result card floors the box (paycalc-2-16)', () => {
-        // The card prices max(0, pension) — "a pasted negative would add untaxed headroom" — and this
-        // block added the −£50 to taxable pay instead, so the two disagreed for the same payslip.
-        _ls.set('myb_pc_p60', JSON.stringify({ otH: 10, otM: 0, pension: -50 }));
-        const y = computeYearSoFar(TY, OPTS);
-        const m = mirror({ oHrs: 10, pension: 0 });
-        assert.ok(Math.abs(y.taxable - m.sacGross) < 0.005,
-            `taxable £${y.taxable.toFixed(2)} — the card would price £${m.sacGross.toFixed(2)}`);
     });
 
     // ── THE YEAR IS THE SUM OF THE FIGURES A MEMBER READS (review, 16 Nov 2026) ───────────────────

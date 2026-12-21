@@ -309,7 +309,9 @@ test('paycalc: a device holding the old opt-out flag has its earlier years given
     // ...but it now has a date, and the control that holds it is on screen to be corrected.
     await expect(page.locator('#pensionOptOutField')).toBeVisible();
     const stored = await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_pension_timeline'));
-    expect(stored, 'the migration must persist, not recompute on every load').toBeTruthy();
+    // Persisted, not recomputed on every load — and dated to the first payslip of 2026/27, the year the flag was set in
+    // (the first payslip in it, P50, 10 Apr 2026), so every earlier payslip is back in the scheme.
+    expect(JSON.parse(stored ?? 'null'), 'the migration must persist the dated spell').toEqual([{ from: 50, out: true }]);
 
     // A prior-tax-year payslip is contributing again.
     const values = await page.locator('#periodSelect option').evaluateAll(os => os.map(o => o.value));
