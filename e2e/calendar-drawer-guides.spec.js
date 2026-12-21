@@ -36,22 +36,22 @@ test('calendar: nav drawer opens on burger click', async ({ page }) => {
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
 });
 
-// Trains (owner, 20 Dec 2026): four websites under Latest, each opened in a NEW tab, because the member leaves for a
+// Travel (owner, 20 Dec 2026; Travel, with six, 21 Dec): websites under Latest, each opened in a NEW tab, because the member leaves for a
 // site the app does not control. Assert: the group sits under Latest, each link is a new tab, a tap opens one, and the
 // drawer closes properly (its history entry popped — a dead one would swallow the next Back press). The sites
 // themselves are answered here, so the suite reaches nothing outside.
-test('calendar: a Trains link opens its website in a new tab and closes the menu, leaving Back working', async ({ page }) => {
+test('calendar: a Travel link opens its website in a new tab and closes the menu, leaving Back working', async ({ page }) => {
     await drawerAsDialog(page);
-    await page.context().route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com)\//,
+    await page.context().route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com|tfl\.gov\.uk)\//,
         route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }));
     await page.goto('/');
     await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
-    const group = page.locator('#navTrainSites');
-    await expect(group.locator('.nav-panel-section-heading')).toHaveText('Trains');
+    const group = page.locator('#navTravelSites');
+    await expect(group.locator('.nav-panel-section-heading')).toHaveText('Travel');
     // Each name ends in the ↗ that says, before the tap, that it opens another website.
-    await expect(group.locator('.nav-link-title')).toHaveText(['Marylebone Board↗', 'Realtime Trains↗', 'Journey Planner↗', 'Signal Map↗']);
+    await expect(group.locator('.nav-link-title')).toHaveText(['Marylebone Board↗', 'Realtime Trains↗', 'Disruptions↗', 'TfL Line Status↗', 'Journey Planner↗', 'Signal Map↗']);
     const link = group.locator('a', { hasText: 'Realtime Trains' });
     await expect(link).toHaveAttribute('target', '_blank');
     const [tab] = await Promise.all([page.context().waitForEvent('page'), link.click()]);

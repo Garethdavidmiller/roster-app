@@ -11,8 +11,8 @@
  * and no two share a title, or App Notices lists two rows a reader cannot tell apart. Remove a record once 180 days
  * have passed since its notice last opened (15 December 2026 for the last of them: so from mid-June 2027).
  *
- * THE TRAINS PAGE THEY POINTED TO CLOSED on 20 Dec 2026, so each body now says where its replacement is: the four
- * websites under Trains in the menu (NAV_TRAIN_SITES, nav-destinations.js).
+ * THE TRAINS PAGE THEY POINTED TO CLOSED on 20 Dec 2026, so each body now says where its replacement is: the
+ * websites under Travel in the menu (NAV_TRAVEL_SITES, nav-destinations.js).
  */
 
 /**
@@ -24,7 +24,7 @@ export const TIMETABLE_SOON_RECORD = {
     id: 'timetable-soon-2026', section: 'Trains', date: '16 Nov 2026',
     title: 'The new timetable from Sunday 13 December',
     body: 'Chiltern’s new timetable runs from Sunday 13 December 2026. '
-        + 'The Trains page has since closed: live times, delays and platforms are under Trains in the menu (☰).',
+        + 'The Trains page has since closed: live times, delays and platforms are under Travel in the menu (☰).',
 };
 
 /**
@@ -36,7 +36,7 @@ export const TIMETABLE_COUNTDOWN_RECORD = {
     id: 'timetable-countdown-2026', section: 'Trains', date: '8 Dec 2026',
     title: 'The countdown to the new timetable',
     body: 'A notice each day from 8 December until Chiltern’s new timetable, which runs from Sunday 13 December 2026. '
-        + 'The Trains page has since closed: live times, delays and platforms are under Trains in the menu (☰).',
+        + 'The Trains page has since closed: live times, delays and platforms are under Travel in the menu (☰).',
 };
 
 /**
@@ -49,5 +49,5 @@ export const TIMETABLE_LAUNCH_RECORD = {
     id: 'timetable-launch-2026', section: 'Trains', date: '13 Dec 2026',
     title: 'The new timetable started on Sunday 13 December',
     body: 'Chiltern’s new timetable started on Sunday 13 December 2026. '
-        + 'The Trains page has since closed: live times, delays and platforms are under Trains in the menu (☰).',
+        + 'The Trains page has since closed: live times, delays and platforms are under Travel in the menu (☰).',
 };

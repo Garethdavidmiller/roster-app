@@ -17,7 +17,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { NAV_GUIDES, NAV_TRAIN_SITES } from '../nav-destinations.js';
+import { NAV_GUIDES, NAV_TRAVEL_SITES } from '../nav-destinations.js';
 import { PILL_TYPES } from '../admin-shift-types.js';
 import { OTHER_FLAVOURS, composeOtherValue } from '../other-day.js';
 import { OPEN_META } from '../operations-reports.js';
@@ -117,20 +117,20 @@ test('every guide in the nav drawer has an open counter, and every guide counter
         'guide open ids must not be matched from the href — see the substring trap above');
 });
 
-// The Trains links (20 Dec 2026) carry the same contract as a guide: an openId on the entry, allowed by the rules
+// The Travel links (20 Dec 2026; Travel since 21 Dec) carry the same contract as a guide: an openId on the entry, allowed by the rules
 // (the first test, through OPEN_META), and — being links to sites the app does not control — an https address.
-// FOUR is the tripwire, as FIVE is for the guides: a fifth link comes through here with its counter wired.
-test('every Trains link has its own open counter and an https address', () => {
-    assert.equal(NAV_TRAIN_SITES.length, 4, `expected the four Trains links, found ${NAV_TRAIN_SITES.length}`);
-    const ids = NAV_TRAIN_SITES.map(l => l.openId);
-    for (const link of NAV_TRAIN_SITES) {
-        assert.match(link.openId ?? '', /^train-[a-z-]+$/, `a Trains link has no openId, so opening it counts nothing: ${link.url}`);
-        assert.match(link.url, /^https:\/\/[a-z0-9.-]+\//, `a Trains link is not https: ${link.url}`);
-        assert.ok(link.label && link.sub, `a Trains link has no title or no line saying what it answers: ${link.url}`);
+// SIX is the tripwire, as FIVE is for the guides: a seventh link comes through here with its counter wired.
+test('every Travel link has its own open counter and an https address', () => {
+    assert.equal(NAV_TRAVEL_SITES.length, 6, `expected the six Travel links, found ${NAV_TRAVEL_SITES.length}`);
+    const ids = NAV_TRAVEL_SITES.map(l => l.openId);
+    for (const link of NAV_TRAVEL_SITES) {
+        assert.match(link.openId ?? '', /^train-[a-z-]+$/, `a Travel link has no openId, so opening it counts nothing: ${link.url}`);
+        assert.match(link.url, /^https:\/\/[a-z0-9.-]+\//, `a Travel link is not https: ${link.url}`);
+        assert.ok(link.label && link.sub, `a Travel link has no title or no line saying what it answers: ${link.url}`);
         // Title Case, like every other title in the drawer — "Marylebone Board", never "Marylebone board" (owner, 20 Dec 2026).
-        assert.ok(link.label.split(' ').every(word => /^[A-Z0-9&]/.test(word)), `a Trains title is not in Title Case: ${link.label}`);
+        assert.ok(link.label.split(' ').every(word => /^[A-Z0-9&]/.test(word)), `a Travel title is not in Title Case: ${link.label}`);
     }
-    assert.equal(new Set(ids).size, ids.length, 'two Trains links share one counter, so neither count means anything');
+    assert.equal(new Set(ids).size, ids.length, 'two Travel links share one counter, so neither count means anything');
 });
 
 // The rules file's ONE maintained answer to "when did this last change" is its "Last swept" line,

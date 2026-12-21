@@ -386,9 +386,9 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await page.keyboard.press('Escape');
     await expect(page.locator('#navPanel')).not.toHaveClass(/\bopen\b/);
 
-    // A window where the body fits only with Reference folded: the fold alone moves the answer. 1,000px since the Trains
-    // links (measured, 20 Dec 2026: the body's content ~810px folded, ~1,275 open, under ~130px of head and footer).
-    await page.setViewportSize({ width: W, height: 1000 });
+    // A window where the body fits only with Reference folded: the fold alone moves the answer. 1,100px since the six
+    // Travel links (measured, 21 Dec 2026: the body's content ~874px folded, ~1,339 open, under ~130px of head and footer).
+    await page.setViewportSize({ width: W, height: 1100 });
     await openMenu(page);
     const toggle = page.locator('#navGuidesToggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -400,7 +400,7 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await expect(body, 'Reference open again: more below again').toHaveClass(/\bhas-more\b/);
     await page.keyboard.press('Escape');
 
-    await page.setViewportSize({ width: W, height: 1500 });
+    await page.setViewportSize({ width: W, height: 1600 });
     await openMenu(page);
     await expect(page.locator('#navPanel')).toHaveClass(/\bopen\b/);
     await page.waitForTimeout(100);   // two frames for the first measure
@@ -409,11 +409,11 @@ test('drawer: the body fades at the fold only while there is more below it', asy
 
 // …and with a mouse, on a short laptop window, a section heading is on screen above the fold, not empty navy (laptop
 // polish, 13 Nov 2026): an admin's pills put Reference under the fold at 650px, so the fade fell across nothing and the
-// guides gave no sign of being there. A short window with a fine pointer draws the drawer a step denser. Since the Trains
+// guides gave no sign of being there. A short window with a fine pointer draws the drawer a step denser. Since the Travel
 // links (20 Dec 2026) sit under Latest — the owner's order — Reference is a scroll away on these windows, so the test
-// holds what the polish was for: the Trains heading on screen, and the fade saying there is more below it.
+// holds what the polish was for: the Travel heading on screen, and the fade saying there is more below it.
 for (const [width, height] of [[1366, 650], [1280, 593]]) {
-    test(`drawer: an admin's Trains heading is on screen in a ${width}×${height} window, and the fade says more is below`, async ({ page }, info) => {
+    test(`drawer: an admin's Travel heading is on screen in a ${width}×${height} window, and the fade says more is below`, async ({ page }, info) => {
         test.skip(isTouchProject(info), 'the denser drawer is for a mouse');
         await page.setViewportSize({ width, height });
         await openSharedLayer(page);
@@ -423,9 +423,9 @@ for (const [width, height] of [[1366, 650], [1280, 593]]) {
         // Trains pill went with its page (20 Dec 2026).
         expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s eight pages').toBe(8);
         const at = await page.evaluate(() => ({
-            trains: Math.round(/** @type {Element} */ (document.querySelector('#navTrainSites .nav-panel-section-heading')).getBoundingClientRect().bottom),
+            travel: Math.round(/** @type {Element} */ (document.querySelector('#navTravelSites .nav-panel-section-heading')).getBoundingClientRect().bottom),
             fold: Math.round(/** @type {Element} */ (document.querySelector('.nav-panel-body')).getBoundingClientRect().bottom) }));
-        expect(at.trains, `the Trains heading ends ${at.trains - at.fold}px under the drawer's fold`).toBeLessThanOrEqual(at.fold);
+        expect(at.travel, `the Travel heading ends ${at.travel - at.fold}px under the drawer's fold`).toBeLessThanOrEqual(at.fold);
         await expect(page.locator('.nav-panel-body'), 'Reference is below the fold and the body does not say so').toHaveClass(/\bhas-more\b/);
     });
 }

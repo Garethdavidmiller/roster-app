@@ -75,20 +75,28 @@ export const NAV_INFORMATION = Object.freeze([
 ].map(l => Object.freeze(l)));
 
 /**
- * Trains — four websites that show the railway as it is running NOW, under Latest. They replaced the Trains page,
- * retired on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): they see engineering work, cancellations and
- * today's platforms, which its printed timetable could not. Each opens in a NEW
- * TAB: the member leaves the app for a site the app does not control, and comes back to it with Done or Back.
+ * Travel — six websites that show the railway, and the Tube, as they are running NOW, under Latest. Four replaced the
+ * Trains page, retired on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): they see engineering work,
+ * cancellations and today's platforms, which its printed timetable could not. Disruptions and TfL Line Status followed
+ * on 21 Dec 2026, when the section became Travel (owner). Each opens in a NEW TAB: the member leaves the app for a site
+ * the app does not control, and comes back to it with Done or Back.
+ *
+ * Disruptions is NATIONAL RAIL's list, not Chiltern's: Chiltern's (its JourneyCheck page) lists Chiltern alone, with a
+ * line on the Underground, and a passenger at Marylebone asks about every operator's trains (owner, 21 Dec 2026: use
+ * Chiltern's only if it covered the others). The order puts "what is wrong today" together, then planning, then the trial.
  *
  * Labels are in TITLE CASE, like every other title in the drawer ("Daily Huddle", "Railcard Guide" — owner,
  * 20 Dec 2026); `sub` says what the site answers, as a guide's does. `openId` is the anonymous open counter, the
  * same contract as a guide's (below): stamped on the link, allowed by `firestore.rules`, named in `OPEN_META`,
- * and checked across all three by firestore-contract-parity.test.mjs. Every `url` is https.
+ * and checked across all three by firestore-contract-parity.test.mjs. The ids keep their `train-` prefix from before
+ * the rename: a counted month's keys never change. Every `url` is https.
  * @type {ReadonlyArray<{ icon: string, label: string, sub: string, url: string, openId: string }>}
  */
-export const NAV_TRAIN_SITES = Object.freeze([
+export const NAV_TRAVEL_SITES = Object.freeze([
     { icon: '🚉', label: 'Marylebone Board', sub: 'What passengers see, live',  url: 'https://www.nationalrail.co.uk/live-trains/departures/myb/',             openId: 'train-board'   },
     { icon: '🔎', label: 'Realtime Trains',  sub: 'Platforms, delays and why',  url: 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB',              openId: 'train-rtt'     },
+    { icon: '🚧', label: 'Disruptions',      sub: 'Delays and works, all lines',      url: 'https://www.nationalrail.co.uk/disruptions/',                       openId: 'train-disruptions' },
+    { icon: '🚇', label: 'TfL Line Status',  sub: 'Is each Tube line running?', url: 'https://tfl.gov.uk/tube-dlr-overground/status/',                        openId: 'train-tfl'     },
     { icon: '🧭', label: 'Journey Planner',  sub: 'Any route, any day',         url: 'https://www.nationalrail.co.uk/journey-planner/',                       openId: 'train-planner' },
     // On trial (owner, 20 Dec 2026): a hobbyist site, last in the list so it is the easy one to drop.
     { icon: '📡', label: 'Signal Map',       sub: 'Trains on their way in',     url: 'https://www.opentraintimes.com/maps/signalling/me_1#T_MARYLBN',         openId: 'train-signals' },

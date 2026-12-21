@@ -95,8 +95,8 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 - [ ] **There is no system Back.** So every overlay must close on its own ✕ or backdrop: the day
       panel, the About panel, the nav drawer, a one-time notice, the Huddle viewer. Open two at
       once and confirm closing the top one leaves the one beneath.
-- [ ] **The drawer's Trains links** (Marylebone Board, Realtime Trains, Journey Planner, Signal Map)
-      each open in a Safari sheet over the app, and Done returns to the page as it was.
+- [ ] **The drawer's Travel links** (Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey
+      Planner, Signal Map) each open in a Safari sheet over the app, and Done returns to the page as it was.
 - [ ] **Notifications.** Enable from Settings → Notifications (Web Push exists **only** in an
       installed PWA on iOS). Then send one — the Huddle is the easiest — and check on the LOCK
       SCREEN: the emoji leads the title, and the tap lands on the right surface rather than the app
