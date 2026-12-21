@@ -1551,6 +1551,22 @@ describe('computeOrphanLabels', () => {
         ];
         assert.deepEqual(computeOrphanLabels(users, active), []);
     });
+    // SIGN-IN AUDIT, 21 Dec 2026: the filter asked the address alone, so an account holding this app's claims at any
+    // other address was in nobody's list — not the preview, the sweep, or the audit that says no leaver can sign in.
+    test('an account carrying our claims is one of ours whatever its address, and is named by the claim', () => {
+        const boss = { name: 'M. Boss', member: 'M. Boss', manager: true };
+        const users = [
+            { uid: 'u1', email: 'someone@example.com', displayName: 'G. Miller', customClaims: boss },
+            { uid: 'u2', customClaims: { admin: true } },
+            { uid: 'u3', email: 'someone@example.com', disabled: true, customClaims: boss },
+            { uid: 'u4', email: 'other@example.com', customClaims: { somethingElse: true } },
+            { uid: 'u5', email: 'g.miller@myb-roster.local', customClaims: { name: 'G. Miller', member: 'G. Miller', admin: true } },
+        ];
+        assert.deepEqual(computeOrphanLabels(users, active), [
+            { uid: 'u1', label: 'M. Boss (now someone@example.com)' },
+            { uid: 'u2', label: 'no email address' },
+        ]);
+    });
     test('falls back to email as the label when displayName is absent', () => {
         const users = [{ uid: 'u9', email: 'leaver@myb-roster.local' }];
         assert.deepEqual(computeOrphanLabels(users, active), [{ uid: 'u9', label: 'leaver@myb-roster.local' }]);

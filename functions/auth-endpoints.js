@@ -309,7 +309,7 @@ const setupRosterAuth = onRequest(
         // `confirmOrphanRemoval` disables + REVOKES, so an open session stops being accepted within the
         // hour. Wrapped so a listUsers failure cannot 500 the request AFTER the loop above ran, and
         // throw away the report of what WAS provisioned: a partial report + orphanSweepFailed.
-        let orphanSweepFailed = false, disabledLeaverPushRemoved = 0;
+        let orphanSweepFailed = false, disabledLeaverPushRemoved = 0, leaverPushFailed = 0;
         const orphansToDisable = [], orphanUids = [];  // dry-run preview: labels that WOULD be disabled, and their uids
         let preview = null;   // a confirm's sweepAgainstPreview answer, when the client sent confirmUids
         if (removeOrphans) {
@@ -317,8 +317,7 @@ const setupRosterAuth = onRequest(
                 // Every account first (listAllUsers, account-reads.js), so a page that fails to load
                 // stops the sweep before it has disabled anybody, rather than part-way through.
                 const users = await listAllUsers();
-                // computeOrphanLabels (unit-tested) owns the "which accounts are leaver orphans"
-                // filter (@myb-roster.local, not in activeEmails, not already disabled).
+                // computeOrphanLabels (unit-tested) owns the "which accounts are leaver orphans" filter.
                 const found = computeOrphanLabels(users, activeEmails);
                 // A confirm disables only what the admin previewed, AND is still a leaver (D1,
                 // account-lifecycle.js). Without `confirmUids` — an older cached page — every leaver found.
@@ -341,6 +340,7 @@ const setupRosterAuth = onRequest(
                             const n = await releasePushForOwner(uid);
                             if (n) console.log(`[setupRosterAuth] Removed ${n} push record(s) for leaver: ${label}`);
                         } catch (pushErr) {
+                            leaverPushFailed++;
                             console.warn(`[setupRosterAuth] Could not remove push records for ${label}: ${fieldsOf(pushErr).message}`);
                         }
                         disabled.push(label);
@@ -351,10 +351,11 @@ const setupRosterAuth = onRequest(
                     }
                 }
                 // And the leavers ALREADY disabled: a phone with a token still valid
-                // after the sweep can save its push record again. Every confirmed run releases them —
-                // idempotent, never listed as newly disabled (account-lifecycle.js).
-                if (confirmOrphanRemoval) for (const uid of disabledLeaverUids(users, activeEmails)) {
+                // after the sweep can save its push record again. Every run releases them, the preview
+                // too — idempotent, never listed as newly disabled (account-lifecycle.js).
+                for (const uid of disabledLeaverUids(users, activeEmails)) {
                     try { disabledLeaverPushRemoved += await releasePushForOwner(uid); } catch (pushErr) {
+                        leaverPushFailed++;
                         console.warn(`[setupRosterAuth] Could not remove push records of a disabled leaver: ${fieldsOf(pushErr).message}`);
                     }
                 }
@@ -362,7 +363,7 @@ const setupRosterAuth = onRequest(
                 orphanSweepFailed = true;
                 console.error(`[setupRosterAuth] Leaver sweep failed (accounts above were still processed): ${fieldsOf(err).message}`);
             }
-            if (confirmOrphanRemoval) console.log(`[setupRosterAuth] Removed ${disabledLeaverPushRemoved} push record(s) of leavers already disabled`);
+            console.log(`[setupRosterAuth] Removed ${disabledLeaverPushRemoved} push record(s) of leavers already disabled`);
         }
 
         res.json({
@@ -372,7 +373,7 @@ const setupRosterAuth = onRequest(
             // then re-submits with confirmOrphanRemoval:true to actually disable them.
             ...(removeOrphans && !confirmOrphanRemoval ? { orphanDryRun: true, orphansToDisable, orphanUids } : {}),
             ...(preview ? { confirmSkipped: preview.skipped, notPreviewed: preview.notPreviewed } : {}),
-            ...(removeOrphans && confirmOrphanRemoval ? { disabledLeaverPushRemoved } : {}),
+            ...(removeOrphans ? { disabledLeaverPushRemoved, leaverPushFailed } : {}),
         });
     }
 );

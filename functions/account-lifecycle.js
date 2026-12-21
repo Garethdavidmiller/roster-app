@@ -37,10 +37,11 @@
  * The confirmed leaver sweep disables an account and deletes the push records it owns. But a phone
  * still holding a valid ID token — up to an hour after the sweep — can save its record again, because
  * the push-record rule cannot see `disabled`, and `fanOutPush` consults no owner; and the sweep's
- * filter skips a disabled account, so no later run would look again. So every confirmed run also
- * releases the records of the leavers already disabled — judged by the sweep's own filter
- * (`computeOrphanLabels`), which keeps every current member, and any account outside the roster's
- * address domain, out of it.
+ * filter skips a disabled account, so no later run would look again. So every run with the leavers box
+ * ticked also releases the records of the leavers already disabled — the PREVIEW run too (21 Dec 2026):
+ * Operations offers a Confirm only while an enabled leaver is found, so on the confirm alone nothing
+ * could reach these until somebody else left. Judged by the sweep's own filter (`computeOrphanLabels`),
+ * which keeps every current member, and any account this app never stamped, out of it.
  *
  * ── A CONFIRM DISABLES WHAT THE ADMIN READ, NOT WHAT THE SERVER FINDS LATER (D1) ──
  *

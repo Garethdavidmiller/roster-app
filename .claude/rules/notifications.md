@@ -136,7 +136,7 @@ addressed-to-one-person notification uses `sendTargetedPush` and keeps that shap
   dropped the browser's own subscription. The account is deleted, and the exception went with it.)
 - **A leaver.** `fanOutPush` consults no owner, so the confirmed leaver sweep in `setupRosterAuth`
   deletes the records the disabled account owns (`releasePushForOwner`, `functions/push.js`) — **and
-  every confirmed sweep does it again for the leavers disabled on EARLIER runs** (`disabledLeaverUids`;
+  every run with the leavers box ticked, the preview included, does it again for the leavers disabled on EARLIER runs** (`disabledLeaverUids`;
   why: `functions/account-lifecycle.js` header, audit D2). The `resetAt` rule does not reach a leaver —
   the sweep stamps none — so this re-release is what covers the hour a token outlives the sweep.
 - **A session that simply ENDED.** The rules let the SAME browser take its record over — same

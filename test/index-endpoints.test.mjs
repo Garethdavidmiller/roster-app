@@ -1191,6 +1191,10 @@ describe('CORS: only the app\'s own origins are granted', () => {
         });
     }
 
+    test('the one endpoint anybody may call is capped, so a flood of it costs little', () => {
+        assert.equal(index.requestPasswordReset.__endpoint.maxInstances, 3);
+    });
+
     test('ingestHuddle is server-to-server (Power Automate) and grants no browser origin at all', async () => {
         for (const origin of ['https://evil.example', ...APP_ORIGINS]) {
             assert.equal(granted(await call(index.ingestHuddle, preflight(origin))), undefined, origin);

@@ -83,7 +83,9 @@ function adminDb()                     { return testEnv.authenticatedContext('ui
  * @param {string} name @param {Record<string, any>} [extra]
  */
 function memberClaims(name, extra = {}) {
-    return { name, member: name, email: nameToEmail(name), firebase: { sign_in_provider: 'password' }, ...extra };
+    // Signed in now, as a real token says; the library's own `auth_time` default is 0, which every reset outranks.
+    const auth_time = Math.floor(Date.now() / 1000);
+    return { name, member: name, email: nameToEmail(name), firebase: { sign_in_provider: 'password' }, auth_time, ...extra };
 }
 /** A real member — the identity the telemetry and device collections ask for since v24.56. */
 function memberDb(uid = 'uid_staff') { return namedDb('S. Boyexample', uid); }
@@ -1512,6 +1514,22 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
     test('a fixed (non-server) passwordSetAt is rejected — must be pinned to request.time', async () => {
         const who = await freshRecord('H. Crexample');
         await assertFails(setDoc(doc(namedDb(who), 'passwordStatus', who), { passwordSetAt: new Date('2020-01-01') }));
+    });
+    // The UPDATE rule's own pin (sign-in audit, 21 Dec 2026): dropping it left every rules test green, and a time in the
+    // future would outrank every later reset, so that member would never be asked to choose a password again.
+    test('an UPDATE to a time that is not the server\'s is rejected too', async () => {
+        const who = 'P. Inexample';
+        await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'passwordStatus', who), { resetAt: new Date('2026-01-01') }));
+        await assertFails(setDoc(doc(namedDb(who), 'passwordStatus', who), { passwordSetAt: new Date('2030-01-01') }, { merge: true }));
+        await assertSucceeds(setDoc(doc(namedDb(who), 'passwordStatus', who), { passwordSetAt: serverTimestamp() }, { merge: true }));
+    });
+    test('a sign-in from before the last reset cannot mark the password as changed; one after it can', async () => {
+        const who = 'L. Osexample', sec = Math.floor(Date.now() / 1000) - 600;
+        await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), 'passwordStatus', who), { resetAt: Timestamp.fromMillis(sec * 1000) }));
+        const from = (/** @type {number} */ at) => testEnv.authenticatedContext('uid_lost', memberClaims(who, { auth_time: at, iat: at })).firestore();
+        const stamp = (/** @type {number} */ at) => setDoc(doc(from(at), 'passwordStatus', who), { passwordSetAt: serverTimestamp() }, { merge: true });
+        await assertFails(stamp(sec - 1800));
+        await assertSucceeds(stamp(sec + 60));
     });
     test("a non-owner cannot write another member's record", async () => {
         await assertFails(setDoc(doc(namedDb('S. Siexample'), 'passwordStatus', NAME), { passwordSetAt: serverTimestamp() }));

@@ -17,7 +17,8 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 21 Dec 2026 (on v30.29): the analytics block re-read for the two new Travel counters (four Trains
+// Last swept 21 Dec 2026 (on v30.40): `signedInSince` moved to the top and passwordStatus' update asks it too; before that,
+// on v30.29, the analytics block re-read for the two new Travel counters (four Trains
 // counters on 20 Dec, v30.26); before that,
 // on 19 Dec (v29.90), the blocks changed since 18 Dec re-read against their comments,
 // DATA_MODEL.md and their client writers — `docUploadOk` (the date IS the id, v29.75), and the two temporary
@@ -102,6 +103,14 @@ service cloud.firestore {
     // this instead — null equals no memberName, so an unbound name matches nobody.
     function memberName() {
       return isMember() ? request.auth.token.name : null;
+    }
+
+    // Is this session's sign-in at or after `resetAt` (a passwordStatus stamp, or null for never)? A reset
+    // revokes the member's sessions, but a token inside its hour still passes `isMember()`. `auth_time` is
+    // whole seconds, so a sign-in in the reset's own second is refused — the safe direction. Asked by
+    // pushSubscriptions and passwordStatus.
+    function signedInSince(resetAt) {
+      return resetAt == null || request.auth.token.get('auth_time', 0) * 1000 >= resetAt.toMillis();
     }
 
     // ── A REAL IDENTITY, for the write-only telemetry and device collections (v24.56) ─────────
@@ -763,6 +772,9 @@ service cloud.firestore {
         request.resource.data.passwordSetAt == request.time;
       allow update: if request.auth != null &&
         memberName() == memberName &&
+        // Not from a sign-in the last reset ended: a lost phone in its last hour could otherwise mark the
+        // account as on its own password again (21 Dec 2026). A create has no reset to compare with.
+        signedInSince(resource.data.get('resetAt', null)) &&
         // ONLY passwordSetAt may change — resetAt (and any other field) is immutable to clients.
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['passwordSetAt']) &&
         request.resource.data.passwordSetAt == request.time;
@@ -886,8 +898,7 @@ service cloud.firestore {
       }
       function signedInSinceResetOf(name) {
         let status = /databases/$(database)/documents/passwordStatus/$(name);
-        let resetAt = exists(status) ? get(status).data.get('resetAt', null) : null;
-        return resetAt == null || request.auth.token.get('auth_time', 0) * 1000 >= resetAt.toMillis();
+        return signedInSince(exists(status) ? get(status).data.get('resetAt', null) : null);
       }
 
       // No client read — Cloud Functions fan-out via Admin SDK and bypass these rules.

@@ -64,6 +64,18 @@ function gapsFailureLine(err) {
 /** An error's message as one sentence, ending in a full stop, so a next step can follow it. @param {unknown} err */
 const sentenceOf = (err) => `${String(/** @type {{ message?: unknown }|null} */ (err)?.message ?? err).trim().replace(/[.\s]+$/, '')}.`;
 
+/**
+ * The result lines about leavers' notifications: how many devices of leavers disabled on an EARLIER run were
+ * switched off (their phones had saved their records again), and any that could not be.
+ * @param {{ disabledLeaverPushRemoved?: number, leaverPushFailed?: number }} data
+ * @returns {string[]}
+ */
+function leaverPushLines({ disabledLeaverPushRemoved: n = 0, leaverPushFailed = 0 }) {
+    const lines = n > 0 ? [`🔕 Notifications switched off on ${n} device${n !== 1 ? 's' : ''} of leavers disabled earlier`] : [];
+    if (leaverPushFailed > 0) lines.push('⚠️ A leaver’s notifications could not be switched off. Run Set up accounts again with the leavers box ticked.');
+    return lines;
+}
+
 /** What Set up accounts says when no answer it can read came back: the run may have happened (owner decision). */
 const RUN_UNKNOWN = Object.freeze({
     timeout: 'Timed out waiting for the server — account setup may still be running.',
@@ -366,7 +378,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             const renderResult = (data, afterConfirm = null) => {
                 const { created = [], skipped = [], reclaimed = [], disabled = [], failed = [], demoted = [],
                         orphanSweepFailed = false, orphanDryRun = false, orphansToDisable = [], orphanUids = [],
-                        confirmSkipped = [], notPreviewed = [], disabledLeaverPushRemoved = 0 } = data;
+                        confirmSkipped = [], notPreviewed = [] } = data;
                 const lines = [];
                 if (created.length)  lines.push(`✅ Created (${created.length}): ${created.join(', ')}`);
                 if (skipped.length && !afterConfirm) lines.push(`⏭️ Already existed (${skipped.length}): ${skipped.join(', ')}`);
@@ -390,8 +402,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                     lines.push(`⏭️ Not disabled — no longer found as a leaver since the preview (${named.length}): ${named.join(', ')}`);
                 }
                 if (notPreviewed.length) lines.push(`⚠️ Not disabled — not in the preview you confirmed (${notPreviewed.length}): ${notPreviewed.join(', ')} — press Set up accounts again with the leavers box ticked to preview them.`);
-                // Leavers disabled on an earlier run whose phones had saved their notification records again.
-                if (disabledLeaverPushRemoved > 0) lines.push(`🔕 Notifications switched off on ${disabledLeaverPushRemoved} device${disabledLeaverPushRemoved !== 1 ? 's' : ''} of leavers disabled earlier`);
+                lines.push(...leaverPushLines(data));
                 if (failed.length)   lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
                 // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it.
                 if (orphanSweepFailed) lines.push('⚠️ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
