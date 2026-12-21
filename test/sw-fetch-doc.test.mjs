@@ -20,6 +20,7 @@
 //   5. Something to fall back to + a hung network → the cached fallback at the 2s race.
 //   6. The page itself cached → served at once; nothing is fetched and the copy is never rewritten.
 //   7. A JS module or the manifest this release lacks → the NEWEST older release's copy, never the oldest.
+//   8. An old address (a moved or retired page) → a redirect to where it lives now, before any cache.
 // Part of test:hygiene (no mocks, nothing installed).
 
 import { test, describe } from 'node:test';
@@ -28,7 +29,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import vm from 'node:vm';
-import { GUIDE_PAGES, REDIRECT_PAGES } from '../scripts/app-pages.mjs';
+import { GUIDE_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -317,17 +318,6 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         assert.match(body, /The FIP Travel Guide hasn’t been saved on this device yet/);
     });
 
-    for (const { file, to } of REDIRECT_PAGES) {
-        test(`the legacy stub ${file} with no copy of its own falls back to the guide it leads to`, async () => {
-            const guide = to.replace(/^\.\//, '');
-            const { body } = await navigate({
-                path: `/${file}`,
-                cached: { './index.html': '<h1>cached roster</h1>', [`./${guide}`]: `<h1>cached ${guide}</h1>` },
-                network: (_req, signal) => new Promise((_r, j) => signal?.addEventListener('abort', () => j(new Error('aborted')))),
-            });
-            assert.match(body, new RegExp(`cached ${guide.replace('.', '\\.')}`));
-        });
-    }
 
     test('a page whose own fallback is missing does NOT borrow another page\'s', async () => {
         // paycalc.html with only index.html cached: no fallback, so it waits for the network
@@ -338,6 +328,44 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
             network: () => after(3000 / SPEED, () => ok('<h1>Pay Calculator</h1>')),
         });
         assert.match(body, /Pay Calculator/);
+    });
+});
+
+// ── 8. AN OLD ADDRESS IS REDIRECTED FIRST (21 Dec 2026) ─────────────────────────────────────────────────────────
+// The warm-up used to fetch each old address, and Firebase's 301 stored a whole second copy of the page it leads to
+// (two of the Calendar and one of the Link Designer). Now the worker answers one with a redirect before reading a
+// cache, online or offline — so an OLDER release's copy of a retired page (the Trains page, whose modules are gone) is
+// never served under it either.
+describe('service worker — an old address is redirected to where its page lives now', () => {
+    const OLD = [...REDIRECT_PAGES, ...RETIRED_REDIRECTS];
+    test('premise: the Trains, Overtime and old Link Designer addresses are among them', () => {
+        for (const f of ['trains.html', 'overtime.html', 'links.html']) assert.ok(OLD.some(p => p.file === f), f);
+    });
+    for (const { file, to } of OLD) {
+        test(`${file} → ${to}, offline, with an older release's own copy cached — and the query kept`, async () => {
+            const { res, fetches } = await navigate({
+                path: `/${file}?from=settings.html`,
+                older: { [`./${file}`]: '<h1>the retired page, last release</h1>' },
+                network: () => Promise.reject(new TypeError('Failed to fetch')),
+            });
+            assert.equal(res.status, 301);
+            assert.equal(res.headers.get('location'), `${new URL(to.replace(/^\//, './'), SCOPE).href}?from=settings.html`);
+            assert.deepEqual(fetches, [], 'nothing fetched: the redirect needs no network');
+        });
+    }
+    test('under the Pages mirror\'s sub-path, the redirect stays inside it', async () => {
+        const scope = 'https://garethdavidmiller.github.io/roster-app/';
+        const { res } = await navigate({ path: '/roster-app/trains.html', scope, network: () => Promise.reject(new TypeError('offline')) });
+        assert.equal(res.headers.get('location'), scope);
+    });
+    test('only a navigation: a script fetching the old address is not redirected', async () => {
+        const { res } = await navigate({ path: '/trains.html', destination: '', mode: 'cors', network: async () => ok('<p>stub</p>') });
+        assert.equal(res.status, 200);
+    });
+    test('none of them is warmed', () => {
+        const supplementary = /const SUPPLEMENTARY_ASSETS = \[([\s\S]*?)\];/.exec(SW_SRC)?.[1] ?? '';
+        const core = /const APP_FILES = \[([\s\S]*?)\];/.exec(SW_SRC)?.[1] ?? '';
+        for (const { file } of OLD) assert.ok(!supplementary.includes(`./${file}"`) && !core.includes(`'${file}'`), `${file} is warmed`);
     });
 });
 

@@ -75,6 +75,8 @@ decisions and the reason each must not be undone.
   takes this branch too, unprecached, so **each build lives in `pdfjs/<version>/` and a new one goes
   into a new folder**: a file here is matched by ADDRESS in any version's cache, so new bytes under an
   old name could pair a new library with an old worker.
+- **An old address is redirected, never warmed** (`RETIRED_ADDRESSES`, generated): before any cache, online
+  or offline. Warmed, Firebase's 301 stored a second copy of the page it leads to.
 - **Anything under `docs/` is left to the browser**: the Pages mirror serves the whole repository, and
   caching the New link pack's PDFs kept a republished PDF stale until the next release.
 - **Cache name:** `myb-roster-v{APP_VERSION}` — a version bump auto-invalidates.

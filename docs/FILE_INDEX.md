@@ -252,7 +252,6 @@ roster-app/
 ├── about-lightbox.js       ← the shared About panel, plus `wireHeaderLogo` — the only wiring of a sub-page's header logo. Used by every app page
 ├── role-card.js            ← the `.role-card` refusal a page draws at run time (New CEA Link, Links Selector)
 ├── tips-lightbox.js        ← the shared per-card Tips panel. See also tips-content.test.mjs.
-├── timetable-notice-words.js ← the App Notices records of the Calendar's three retired notices about the new timetable (calendar-notices.js corrects them on every load).
 ├── glossary.js            ← "Glossary": the roster words, one line each, and which `?` panels link to them; shown in the page's Tips panel. See also glossary.test.mjs, e2e/glossary.spec.js.
 ├── login-overlay.js        ← the shared in-place sign-in overlay for every page that signs in, as a modal or inline (the Calendar's front door). Its header. See also auth.spec.js, calendar-access.spec.js.
 ├── login-core.js           ← the sign-in card's DOM-free rules, including the 30-second typed sign-in deadline (`SIGN_IN_GIVE_UP_MS`) and the set-password marker's hold; login-overlay.js re-exports them. Tested by login-overlay.test.mjs
@@ -897,7 +896,6 @@ roster-app/
 │   ├── page-session.test.mjs ← the shared sign-out and session-loss routines, asserted as an ORDER, and the back/forward-cache guard
 │   ├── page-contract-parity.test.mjs ← **a new app page joins EVERY contract, or fails here**
 │   ├── module-namespace-parity.test.mjs ← a name read off a module object (`rd.x`, in a browser test too) is one it exports
-│   ├── timetable-notice-words.test.mjs ← the retired timetable notices' three App Notices records: three titles, words that stay true
 │   ├── newlink-data.test.mjs ← the new link page says what the pack says (the frozen record's digest, and the shape)
 │   ├── newlink-config.test.mjs ← the new link page's settings: the chosen design, the start, and the gate held to its audience
 │   ├── newlink-render.test.mjs ← every surface the new link page can show: evenly, the chosen one named, not your roster, taught in place
@@ -1490,7 +1488,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `text-scale.js` — `LARGE_FROM` · `COMPACT_FROM` · `tierFor` · `measureTextScale` · `applyTextScale`
-- `timetable-notice-words.js` — `TIMETABLE_SOON_RECORD` · `TIMETABLE_COUNTDOWN_RECORD` · `TIMETABLE_LAUNCH_RECORD`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
