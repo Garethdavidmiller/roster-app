@@ -1401,7 +1401,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
-- `page-session.js` — `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `reloadKeepingDraft` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `guardNamedSession`
+- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `reloadKeepingDraft` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
 - `page-start.js` — `startPage`
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
 - `pay-audience.js` — `pricedGradeOn` · `heldPricedGrade` · `payCalculatorPrices` · `sentPayReminder`
@@ -1504,7 +1504,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
-- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `_resetUnsavedWorkForTest`
+- `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `signInUnderWay` · `_resetUnsavedWorkForTest`
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`
 - `usage-stats.js` — `ROLLING_WINDOW_DAYS` · `DAILY_RETENTION_DAYS` · `storedCount` · `monthKey` · `prevMonthKey` · `dayKey` · `shouldCountMonth` · `rollingMove` · `recentDayKeys` · `sumDailyWindow` · `orderPageCounts` · `staleDailyKeys` · `originLabel`

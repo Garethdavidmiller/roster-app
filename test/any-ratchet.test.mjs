@@ -143,7 +143,6 @@ const ANY_CEILINGS = {
     'override-compare.js':                6,
     'override-utils.js':                  2,
     'own-password.js':                    5,
-    'page-start.js':                      1,
     'password-force.js':                  3,
     'paycalc-app.js':                     5,
     'paycalc-backpay.js':                 1,

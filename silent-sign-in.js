@@ -63,13 +63,14 @@ export const RESET_RECHECK_MS = 6 * 3_600_000;
 
 /**
  * What the silent attempt may try for one member, given what this device remembers.
- * @param {{ surname: string, stored: string|null, now: number, unansweredThisAttempt: boolean }} p
+ * @param {{ surname: string, stored: string|null, now: number, unansweredThisAttempt: boolean, online?: boolean }} p
  *   `surname` — the member's surname default (`surnamePassword`); `stored` — the memory as read, or
- *   null; `unansweredThisAttempt` — a recheck already asked in THIS sign-in attempt got no answer
- * @returns {{ candidates: string[], recheck: boolean, held: boolean }}  `held`: ask nothing more in
- *   this attempt (session.js records `auth/reset-check-unavailable`, so it ends TRANSIENT)
+ *   null; `unansweredThisAttempt` — a recheck already asked in THIS sign-in attempt got no answer; `online` —
+ *   `navigator.onLine`, believed only when it says NO
+ * @returns {{ candidates: string[], recheck: boolean, held: string|null }}  `held`: ask nothing more in
+ *   this attempt — the error session.js records, so it ends TRANSIENT and the session is kept
  */
-export function planSilentAttempt({ surname, stored, now, unansweredThisAttempt }) {
+export function planSilentAttempt({ surname, stored, now, unansweredThisAttempt, online }) {
     // A FLAG IS A FLAG, WHATEVER TIME IT CARRIES. A marker that is not a time read as 0 and never came due,
     // and one dated in the FUTURE (a clock that ran ahead) waited six hours past that moment — either way the
     // device never asked about a reset. A marker that cannot be a past time is DUE, read as long ago (as '1'
@@ -77,10 +78,14 @@ export function planSilentAttempt({ surname, stored, now, unansweredThisAttempt 
     const at = Number(stored);
     const flaggedAt = !stored ? 0 : (Number.isFinite(at) && at > 0 && at <= now ? at : 1);
     const recheck = flaggedAt > 0 && now - flaggedAt > RESET_RECHECK_MS;
-    if (recheck && unansweredThisAttempt) return { candidates: [], recheck, held: true };
+    if (recheck && unansweredThisAttempt) return { candidates: [], recheck, held: 'auth/reset-check-unavailable' };
+    const candidates = surname && (!stored || recheck) ? [surname] : [];
+    // NOTHING TO TRY AND NO CONNECTION TO ASK OVER IS NO ANSWER, never a refusal: as one it cleared the session of a
+    // member opening Admin or Settings with no signal, and told them they had been signed out (sign-in audit, 21 Dec 2026).
+    if (!candidates.length && online === false) return { candidates, recheck, held: 'auth/network-request-failed' };
     // Empty candidates fall through to session.js's definitive-rejection branch, exactly as a
     // no-surname name always has.
-    return { candidates: surname && (!stored || recheck) ? [surname] : [], recheck, held: false };
+    return { candidates, recheck, held: null };
 }
 
 /**

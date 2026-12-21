@@ -33,7 +33,7 @@ mock.module('../session.js', { namedExports: {
 mock.module('../page-session.js', { namedExports: {
     reloadIfRestoredForSomeoneElse: () => log.push('backGuard'),
     rebaseRestoreGuard: () => log.push('rebase'),
-    guardNamedSession: (/** @type {any} */ o) => log.push(`guard:${o.page}:${o.member}${o.about ? ':about' : ''}${o.beforeSignIn ? ':before' : ''}`),
+    guardNamedSession: (/** @type {any} */ o) => log.push(`guard:${o.page}:${o.member}${o.about ? ':about' : ''}`),
 } });
 mock.module('../auth-policy.js', { namedExports: {
     requirePage: (/** @type {any} */ snap, /** @type {string} */ page) => {
@@ -113,13 +113,6 @@ describe('startPage — at load', () => {
         assert.deepEqual(readyCbs, []);
     });
 
-    test('recordLatency: false leaves the latency sample to the page', () => {
-        session = { name: 'A. Member' };
-        startPage(spec({ recordLatency: false }));
-        log = []; ready();
-        assert.deepEqual(log, ['errorReporter', 'usage:admin:A. Member']);
-    });
-
     test('the page\'s own decision is asked with the session and the policy\'s answer to hand', () => {
         session = { name: 'A. Member' };
         /** @type {any[]} */ const seen = [];
@@ -128,36 +121,16 @@ describe('startPage — at load', () => {
         assert.ok(log.includes('run:A. Member'));
     });
 
-    test('the lost-session card is told what the page is and what to put away first', () => {
+    test('the lost-session card is told what the page is', () => {
         session = { name: 'A. Member' };
-        startPage(spec({ about: { lines: ['x'] }, beforeSignInAgain: () => {} }));
-        assert.ok(log.includes('guard:admin:A. Member:about:before'));
+        startPage(spec({ about: { lines: ['x'] }}));
+        assert.ok(log.includes('guard:admin:A. Member:about'));
     });
 
     test('a page that hands over both a run and an again — or neither — is refused at once', () => {
         assert.throws(() => startPage(spec({ again: () => {} })), TypeError);
         assert.throws(() => startPage(spec({ run: undefined })), TypeError);
         assert.deepEqual(log, [], 'before the Back guard: nothing is half-started');
-    });
-});
-
-describe('startPage — the card waits for what the page puts up first', () => {
-    test('a beforeCard that returns nothing: the card at once, after it', () => {
-        startPage(spec({ beforeCard: () => { log.push('drawer'); } }));
-        assert.deepEqual(log, ['backGuard', 'decide:admin:signedOut:null', 'drawer', 'card:Admin']);
-    });
-
-    test('a beforeCard that returns a promise: the card only once it settles — and still if it rejects', async () => {
-        /** @type {(v?: any) => void} */ let release = () => {};
-        startPage(spec({ beforeCard: () => new Promise(r => { release = r; }) }));
-        assert.ok(!log.includes('card:Admin'), 'the card went up before the teardown had finished');
-        release();
-        await new Promise(r => setImmediate(r));
-        assert.ok(log.includes('card:Admin'));
-        log = [];
-        startPage(spec({ beforeCard: () => Promise.reject(new Error('teardown')) }));
-        await new Promise(r => setImmediate(r));
-        assert.ok(log.includes('card:Admin'), 'a failed wait must not leave the visitor with no way to sign in');
     });
 });
 

@@ -27,11 +27,11 @@ import { taxYearForPeriod } from './paycalc-calc.js';
 import { resetOverrides } from './paycalc-roster-suggestions.js';
 import { lsGet, lsKeys, lsAvailable, lsGetChecked, requestPersistentStorage } from './ls.js';
 import { setUnread, unreadNow, paySetVerified, payDel, payDelVerified } from './paycalc-store.js';
-import { getSession, ensureNamedSession, reconcileExpiredIdentity } from './session.js';
+import { getSession, ensureNamedSession, reconcileExpiredIdentity, getFirebaseAuthError } from './session.js';
 import { requirePage, navGatesFor } from './auth-policy.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { paintRoleCard, PAYCALC_SIGN_IN_ABOUT } from './paycalc-role-card.js';
-import { signOutAndLeave } from './page-session.js';
+import { signOutAndLeave, reloadForIdentity } from './page-session.js';
 import { startPage } from './page-start.js';
 import {
   getPeriods, currentPeriodNum, periodByNum, viewedPeriod,
@@ -922,7 +922,10 @@ export function init() {
       // SOFT enforcement (AUTH_AND_SESSIONS.md → Architecture, Layer 2): the data is on the device and nothing isolated is
       // written, so a degraded session must NEVER block it — 'soft-allow' is only logged. Its one
       // 'forbidden', an Other Staff login, never reaches here (payCalculatorPrices asks the same policy).
+      // A RESET IS NOT DEGRADED (AUTH_AND_SESSIONS 23): it has already ended this device's session, so the page goes too —
+      // the figures and the name stayed up on a phone that had been reset because it was lost (sign-in audit, 21 Dec 2026).
       if (name) _paycalcAuthSettled = ensureNamedSession(name)
+          .then(() => { if (getFirebaseAuthError() === 'auth/session-predates-reset' && !getSession()) reloadForIdentity(); })
           .then(() => { if (requirePage(getAuthSnapshot(), 'paycalc').decision === 'soft-allow') console.warn('[Auth] paycalc running without a named session — error reporting may not record.'); })
           .catch(() => {/* reporter still starts below */})
           .finally(afterAuth);

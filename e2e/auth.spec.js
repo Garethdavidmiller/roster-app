@@ -1651,3 +1651,90 @@ for (const shown of [false, true]) {
         await expect(page.locator('#loginPassword')).toHaveValue('mil');
     });
 }
+
+// ── THE SIGN-IN AUDIT, 21 Dec 2026 ───────────────────────────────────────────────────────────────────
+// Each of these was seen in a browser before it was fixed; the rule itself is argued beside the code named.
+test.describe('sign-in audit: nobody is told something untrue, or loses what they typed', () => {
+    /** Google's sign-in, answering every probe as given. @param {import('@playwright/test').Page} page @param {string} message */
+    const googleSays = (page, message) => page.route('https://identitytoolkit.googleapis.com/**', r =>
+        r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: { message } }) }));
+
+    // unsaved-work.js → `signInUnderWay`, asked by every update reload in sw-register.js.
+    for (const path of ['/settings.html', '/admin.html', '/paycalc.html']) {
+        test(`a new release does not reload ${path} under a password being typed`, async ({ page }) => {
+            await page.addInitScript(() => {
+                const sw = Object.assign(new EventTarget(), { controller: {}, ready: new Promise(() => {}), getRegistration: async () => ({}),
+                    register: async () => ({ addEventListener() {}, update: async () => {}, waiting: null, installing: null }) });
+                Object.defineProperty(Navigator.prototype, 'serviceWorker', { configurable: true, get: () => sw });
+            });
+            await page.goto(path);
+            await signInThroughOverlay(page, 'G. Miller', { submit: false });
+            await page.evaluate(() => { /** @type {any} */ (window).__same = true; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); });
+            // The reload, where there is one, is immediate; the control below shows the same event does reload an idle card.
+            await page.waitForTimeout(600);
+            expect(await page.evaluate(() => /** @type {any} */ (window).__same)).toBe(true);
+            await expect(page.locator('#loginPassword')).toHaveValue('miller');
+            await page.locator('#loginPassword').fill('');
+            const reloaded = page.waitForEvent('load');
+            await page.evaluate(() => {
+                Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            await reloaded;   // CONTROL: the held update still arrives once nothing is typed
+        });
+    }
+
+    // page-session.js → `holdForLateIdentity`, whose words come from `heldLockReason`, as the Calendar's do.
+    test('Settings, rate-limited with a full signal, does not blame the signal', async ({ page }) => {
+        await googleSays(page, 'TOO_MANY_ATTEMPTS_TRY_LATER : x');
+        await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { failSignIn: true }; });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/settings.html');
+        await expect(page.locator('#loginNotice')).toHaveText('This device needs to sign you in again. You’ll only need your password.', { timeout: 20_000 });
+        await expect(page.locator('#loginAlternative')).toHaveCount(0);
+        expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a rate limit is not a sign-out').not.toBeNull();
+    });
+
+    // silent-sign-in.js → `planSilentAttempt`.
+    test('Settings opened with no signal keeps the session, though this device has nothing it could try', async ({ page }) => {
+        await page.addInitScript(() => {
+            /** @type {any} */ (window).__E2E = { failSignIn: true };
+            Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false });
+            localStorage.setItem('myb_auth_nodefault_G. Miller', String(Date.now() - 60_000));   // refused the surname a minute ago
+        });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/settings.html');
+        await expect(page.locator('#loginNotice')).toContainText('You’re still signed in', { timeout: 20_000 });
+        expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'signed out by a missing signal').not.toBeNull();
+    });
+
+    // paycalc-app.js → `_initErrorReporting`; AUTH_AND_SESSIONS.md 23.
+    test('a phone the admin has reset is signed out of the Pay Calculator too, not left showing the figures', async ({ page }) => {
+        await page.route('https://firestore.googleapis.com/**/documents/passwordStatus/**', r => r.fulfill({ status: 200, contentType: 'application/json',
+            body: JSON.stringify({ fields: { resetAt: { timestampValue: new Date().toISOString() } } }) }));
+        await page.route('https://identitytoolkit.googleapis.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{"idToken":"t"}' }));
+        await page.addInitScript(() => {
+            if (sessionStorage.getItem('seeded')) return;   // once: the reload must find what the page left
+            sessionStorage.setItem('seeded', '1');
+            const day = 86_400_000;
+            localStorage.setItem('myb_admin_session', JSON.stringify({ name: 'G. Miller', ver: 2, createdAt: Date.now() - 10 * day, expiry: Date.now() + 50 * day }));
+        });
+        await page.goto('/paycalc.html');
+        await expect(page.locator('#loginCard')).toBeVisible({ timeout: 20_000 });
+        expect(await page.evaluate(() => localStorage.getItem('myb_admin_session'))).toBeNull();
+    });
+
+    // shared-cards.css: the receipt lost its top margin to the error box's rule and sat hard on the button.
+    for (const status of [200, 503]) {
+        test(`the reset request's answer (${status}) stands clear of the button above it`, async ({ page }) => {
+            await page.route('**/requestPasswordReset', r => r.fulfill({ status, contentType: 'application/json', body: '{"ok":true}' }));
+            await page.goto('/');
+            await signInThroughOverlay(page, 'G. Miller', { submit: false });
+            await page.locator('#loginResetRequest').click();
+            await expect(page.locator('#loginResetStatus')).not.toBeEmpty();
+            const above = await page.locator(status === 200 ? '#loginSubmit' : '#loginResetRequest').boundingBox();
+            const answer = await page.locator('#loginResetStatus').boundingBox();
+            expect(answer.y - (above.y + above.height)).toBeGreaterThanOrEqual(12);
+        });
+    }
+});

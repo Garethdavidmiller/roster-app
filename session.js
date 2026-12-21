@@ -298,9 +298,9 @@ export async function ensureFirebaseSession(name, _gen, password) {
     // surname only, while this device has not seen it refused or a reset recheck is due (silent-sign-in.js
     // has why).
     const plan = password == null
-        ? planSilentAttempt({ surname: surnamePassword(name), stored: lsGet(noDefaultKey(name)), now: Date.now(), unansweredThisAttempt: _recheckUnansweredGen === gen })
-        : { candidates: credentialCandidatesFor(name, password), recheck: false, held: false };
-    if (plan.held) { recordError('auth/reset-check-unavailable'); return commit('none', false); }
+        ? planSilentAttempt({ surname: surnamePassword(name), stored: lsGet(noDefaultKey(name)), now: Date.now(), unansweredThisAttempt: _recheckUnansweredGen === gen, online: navigator.onLine })
+        : { candidates: credentialCandidatesFor(name, password), recheck: false, held: null };
+    if (plan.held) { recordError(plan.held); return commit('none', false); }
     const { candidates, recheck } = plan;
     let   lastError;
     let   nonCredentialStop = false;   // true → we stopped on a NON-credential error (network etc.)

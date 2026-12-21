@@ -60,8 +60,8 @@ export function signInInFlight() {
     return !!form && !!form.querySelector('.login-back--busy');
 }
 
-/** How long `afterSignInSettles` waits at most. The attempt it waits on is itself bounded (an 8s
- *  sign-in, then `finishSignIn`), so this is only a backstop for a form that never clears. */
+/** How long `afterSignInSettles` waits at most. The attempt it waits on is itself bounded (`SIGN_IN_GIVE_UP_MS`,
+ *  then `finishSignIn`), so this is only a backstop for a form that never clears. */
 const SIGN_IN_SETTLE_LIMIT_MS = 60_000;
 
 /**
@@ -101,8 +101,7 @@ export function dismissSignInForm({ evenMidSignIn = false } = {}) {
  * lockout and reset request as the sub-pages, minus the modal behaviours (no scroll lock, focus trap or
  * Escape; the drawer must stay reachable). One sign-in mounted two ways, never a second card to drift.
  * On success, `finishSignIn` (calendar-access.js) grants in place or reloads — the one grant path.
- * `#loginCard` shares `.cal-lock-card`'s recipe (shared.css). It says once that the PIN has been retired, on
- * a device just stripped of a PIN session (login-overlay.js listens).
+ * `#loginCard` shares `.cal-lock-card`'s recipe (shared.css).
  * @param {string} [notice]  One line under the subtitle saying why the card is up, when the reason
  *   is not "you have not signed in" — an expired session, say.
  */
@@ -314,7 +313,7 @@ export function showNoConnectionPanel(name, retry, signIn, kind = () => 'offline
  * @param {string} [why]  The explanation line. Defaults to the evicted-identity case; `handleAccessLost`
  *   passes the expired-session one.
  */
-export function showMemberPanel(name, why = 'This device needs to sign you in again before it can show your roster. Enter your password to see it.') {
+export function showMemberPanel(name, why = 'This device needs to sign you in again before it can show your roster. You’ll only need your password.') {
     // REPLACE, never early-return. The cards are alternatives for the same slot, and "a panel is
     // already up" is not a reason to leave the WRONG one there — the sign-in → member direction is
     // exactly what a re-lock followed by a fresh decision produces.

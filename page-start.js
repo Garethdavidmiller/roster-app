@@ -12,9 +12,7 @@
  *      installed.
  *   2. DECIDE, from the LOCAL session (`requirePage`, or the page's own `decide`): the auth store is often
  *      still initialising here, and a role-gated page must not read `pending` as `allow`.
- *   3. 'login' → `beforeCard` (what the page puts up first — Trains waits, within a
- *      budget, for a leftover session's teardown), then the shared card, whose `onSuccess` is the
- *      continuation below.
+ *   3. 'login' → the shared card, whose `onSuccess` is the continuation below.
  *   4. THE CONTINUATION, after an in-place sign-in: no named session by now → RELOAD into a fresh sign-in,
  *      never run the page for nobody (re-entering 'login' would find the card still mounted and soft-lock on
  *      "Signed in…"); the page is now theirs (`rebaseRestoreGuard`, or a Back to it reloads for nothing);
@@ -33,8 +31,7 @@
  * (`resolveSession`), `guardNamedSession` (sign in again now if it cannot be confirmed, and later if it
  * goes), the forced set-password step NOW with the session as its barrier (its one-shot marker is spent as
  * the page opens — password-force.js), and the error reporter and usage count behind `sessionReady` (never
- * bare: AUTH_AND_SESSIONS 13), with the page-latency sample on an allowed page unless the page times it
- * itself (`recordLatency: false` — no page today; for a page whose content needs round trips first). Registered BEFORE
+ * bare: AUTH_AND_SESSIONS 13), with the page-latency sample on an allowed page. Registered BEFORE
  * `run`, so the reporter is listening before the page's own `sessionReady` work starts.
  *
  * ── TWO WAYS A PAGE HANDS OVER ITS START ──────────────────────────────────────────────────────────
@@ -55,8 +52,7 @@
  *   - THE SERVICE WORKER. Every page registers it BEFORE this call (a signed-out or refused view must still
  *     take an update), with a busy check that is the page's own and that page-contract-parity.test.mjs reads
  *     from the page.
- *   - THE EXPIRED-IDENTITY TEARDOWN (`reconcileExpiredIdentity`), also before this call — Trains races it
- *     against a budget before its card, which `beforeCard` is for.
+ *   - THE EXPIRED-IDENTITY TEARDOWN (`reconcileExpiredIdentity`), also before this call.
  * The Calendar is not a card-opening page in this sense: its lock cards sign in through `finishSignIn`
  * (calendar-access.js). And none of this decides ACCESS: `auth-policy.js` does, and the Firestore rules are
  * the boundary.
@@ -82,14 +78,11 @@ import { recordPageLatency, markPageDrawn } from './perf-reporter.js';
  * @property {string} label   the card's and the lost-session card's `pageLabel`, e.g. 'Admin'
  * @property {import('./login-overlay.js').LoginAbout|null} [about]  what the page is, on both cards (absent: login-core.js's entry for `label`)
  * @property {(session: any, byPolicy: () => AuthDecision) => AuthDecision} [decide]  the page's own decision, given the policy's
- * @property {() => (void|Promise<unknown>)} [beforeCard]  runs before the load-time card; a promise it returns is waited for
  * @property {(member: string, ctx: StartContext) => void} [run]  the page's start, after an 'allow'
  * @property {() => void} [again]  the page's whole init, run again after an in-place sign-in (instead of `run`)
  * @property {(decision: AuthDecision, ctx: StartContext & { member: string|null }) => void} refuse  the page for a login it is not for
  * @property {boolean} [establish]  false: the page owns its auth chain (the Pay Calculator's SOFT policy) and the skeleton touches no session
  * @property {boolean} [refusalKeepsSession]  the refusal is a page of its own for a signed-in member, so it gets the session step too
- * @property {() => void} [beforeSignInAgain]  `guardNamedSession`'s `beforeSignIn`: what the page puts away before a later sign-in card
- * @property {boolean} [recordLatency]  false: the page records its own latency sample (default true)
  */
 
 /** The decisions that run the page. 'soft-allow' is the Pay Calculator's member whose session is unconfirmed. */
@@ -120,7 +113,7 @@ export function startPage(spec) {
  * @param {PageStart} spec @param {boolean} inPlace @returns {boolean}
  */
 function decideAndRoute(spec, inPlace) {
-    const { page, establish = true, refusalKeepsSession = false, recordLatency = true } = spec;
+    const { page, establish = true, refusalKeepsSession = false } = spec;
     const session = getSession();
     const member = session?.name ?? null;
     const byPolicy = () => requirePage({ status: member ? 'named' : 'signedOut', member }, page);
@@ -141,17 +134,14 @@ function decideAndRoute(spec, inPlace) {
         spec.refuse(answer, { member, inPlace });
         return false;
     }
-    if (establish && member) startSession(spec, member, recordLatency);
+    if (establish && member) startSession(spec, member, true);
     if (spec.run) { spec.run(/** @type {string} */ (member), { inPlace }); return false; }
     return true;
 }
 
-/** Step 3: the shared card, after whatever the page puts up first. @param {PageStart} spec */
+/** Step 3: the shared card. @param {PageStart} spec */
 function openCard(spec) {
-    const open = () => initLoginOverlay({ pageLabel: spec.label, about: spec.about ?? null, onSuccess: continuation(spec) });
-    const gate = spec.beforeCard?.();
-    if (gate && typeof /** @type {any} */ (gate).then === 'function') /** @type {Promise<unknown>} */ (gate).then(open, open);
-    else open();
+    initLoginOverlay({ pageLabel: spec.label, about: spec.about ?? null, onSuccess: continuation(spec) });
 }
 
 /**
@@ -180,8 +170,7 @@ function continuation(spec) {
 function startSession(spec, member, withLatency) {
     const established = ensureNamedSession(member);
     resolveSession(established);
-    guardNamedSession({ page: spec.page, pageLabel: spec.label, member, established, about: spec.about ?? null,
-        beforeSignIn: spec.beforeSignInAgain });
+    guardNamedSession({ page: spec.page, pageLabel: spec.label, member, established, about: spec.about ?? null });
     // It fails open by itself; the `.catch` only keeps an unexpected rejection from going unhandled.
     initPasswordForce(member, { ready: sessionReady }).catch(() => {});
     sessionReady.then(() => {
