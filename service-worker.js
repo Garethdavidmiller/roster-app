@@ -189,7 +189,6 @@ const APP_FILES = [
     'calendar-access.js',
     'calendar-al-lightbox.js',
     'calendar-app.js',
-    'calendar-back-pill.js',
     'calendar-data-state.js',
     'calendar-day-sheet.js',
     'calendar-doc-access.js',

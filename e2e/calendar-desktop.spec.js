@@ -423,19 +423,19 @@ test('desktop: a right-click on the month gets the browser\'s menu; a long press
     expect(refused, 'a long press opened a menu in the middle of the swipe gesture').toBe(true);
 });
 
-// CAL12 — the way back to now says what it does in words, on a desktop as on a phone: once 📍 Today, now the Back pill
-// (owner, 21 Dec 2026), "Back to this month" over the dock. The Team view's help names no gesture a mouse cannot make,
+// CAL12 — the way back to now says what it does in words, on a desktop as on a phone: "📍 Back to this month"
+// in the heading (owner, 21 Dec 2026). The Team view's help names no gesture a mouse cannot make,
 // bar the line that is touch-only.
-test('desktop: the Back pill says where it goes, and the Team view help is not all taps', async ({ page }) => {
+test('desktop: the way back says where it goes, and the Team view help is not all taps', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto('/');
-    const pill = page.locator('#backPill');
+    const back = page.locator('#backToNow');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await expect(pill, 'on this month there is nothing to go back to').toBeHidden();
+    await expect(back, 'on this month there is nothing to go back to').toBeHidden();
     await page.locator('#nextMonth').click();
-    await expect(pill).toBeVisible();
-    await expect(pill, 'the words are the name, for a voice user').toHaveAccessibleName('Back to this month');
+    await expect(back).toBeVisible();
+    await expect(back, 'the words are the name, for a voice user').toHaveAccessibleName('Back to this month');
     await page.locator('#teamViewBtn').click();
     await page.locator('#teamHelpBtn').click();
     const help = await page.locator('#tipsLbBody .tips-lb-item').allTextContents();
@@ -444,7 +444,7 @@ test('desktop: the Back pill says where it goes, and the Team view help is not a
     expect(help.length).toBeGreaterThan(2);
     expect(help.filter(t => /^\s*Tap\b/.test(t)), 'the help tells a mouse user to tap').toEqual([]);
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(pill, 'a phone\'s pill says it too').toHaveAccessibleName('Back to this month');
+    await expect(back, 'a phone\'s says it too').toHaveAccessibleName('Back to this month');
 });
 
 // X1 — the Calendar draws its own header, and a hop from it to any other page rearranged the

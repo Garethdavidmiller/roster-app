@@ -34,7 +34,7 @@ export const CARD_TIPS = {
                     { icon: '↔️', html: 'If the week is wider than your screen, swipe or scroll the table sideways to see all 7 days' },
                     { icon: '📅', html: 'Select the <strong>arrows</strong> either side of the dates to move between weeks' },   // Satin's ‹ ›
                     { icon: '👥', html: 'Select <strong>CEA</strong>, <strong>CES</strong> or <strong>Dispatcher</strong> to switch grade (CEA: Customer Experience Ambassador · CES: Customer Experience Supervisor)' },
-                    { icon: '↩️', html: 'Away from the current week, select the gold <strong>↩ Back to this week</strong> above the buttons to return' },
+                    { icon: '📍', html: 'On another week, select <strong>📍 Back to this week</strong> under the dates to return' },
                 ],
             },
             {

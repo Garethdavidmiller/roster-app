@@ -50,7 +50,7 @@ test('calendar: Team View follows the date to the new week, and returns to this 
     await expect(week).toHaveText('8–14 Nov 2026');
     await page.clock.runFor('02:00');   // past local midnight: Sunday the 15th starts a new week
     await expect(week, 'the date turned and Team View stayed on last week').toHaveText('15–21 Nov 2026');
-    await expect(page.locator('#backPill'), 'on this week there is no way back to offer').toBeHidden();
+    await expect(page.locator('#tvBackToNow'), 'on this week there is no way back to offer').toBeHidden();
 
     const visibility = (/** @type {'hidden'|'visible'} */ state) => page.evaluate((v) => {
         Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
@@ -191,7 +191,7 @@ for (const width of [768, 1024, 1280, 1440]) {
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
         await page.locator('#tvNextWeek').click();   // browsing away, the fuller state
-        await expect(page.locator('#backPill'), 'premise: the week redrawn as browsed away').toBeVisible();
+        await expect(page.locator('#tvBackToNow'), 'premise: the week redrawn as browsed away').toBeVisible();
         await waitForPageAtRest(page);
         const geo = await page.evaluate(() => {
             const r = (s) => document.querySelector(s).getBoundingClientRect();

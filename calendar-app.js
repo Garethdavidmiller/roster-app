@@ -2,7 +2,7 @@
 /**
  * calendar-app.js — Calendar UI for index.html.
  *
- * Owns: the page's wiring — month navigation (the Prev/Next buttons, the Back pill and `goToToday`, which
+ * Owns: the page's wiring — month navigation (the Prev/Next buttons, the way back to this month and `goToToday`, which
  *   the keys press), `renderCalendar` and WHEN the first-run prompt and the stale-member banner show,
  *   and the access bootstrap that starts the workspace.
  * Does NOT own: rendering, and what a month shows (calendar-renderer.js → `monthOnScreen`), Team Week
@@ -69,7 +69,6 @@ import { setStatus } from './status-text.js';
 import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } from './page-session.js';
 import { startSatinPage } from './satin-dress-cards.js';
 import { initMonthHeads } from './calendar-month-head.js';
-import { initBackPill, backPillState } from './calendar-back-pill.js';
 import { initTravelSheet } from './travel-sheet.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
 // There is NO anonymous sign-in here, and it must not come back "so telemetry keeps working": override reads
@@ -170,7 +169,7 @@ setSnapshotSource(ownCopy.snapshotFor);
 // ── WHEN THE PAGE MAY DRAW (calendar-redraw.js) ──
 // The start-up stage, the ONE wait for a swipe to finish and what the next draw owes: one scheduler (its
 // header says why). Every BACKGROUND repaint goes through `redraw.repaint`, the name picker through
-// `redraw.nameChanged`; a press the reader made (Prev, Next, the Back pill, a key, the month picker, Try again) calls
+// `redraw.nameChanged`; a press the reader made (Prev, Next, 📍, a key, the month picker, Try again) calls
 // `renderCalendar` itself.
 const redraw = createRedrawScheduler({
     gestureLive: isSwipeGestureActive,
@@ -204,10 +203,13 @@ applyTextScale(document);
 // pop-ups' marks — started by satin-dress-cards.js until Part 3. Both before the first month is drawn, and before the
 // splash lifts (below), so nothing is drawn one way and redrawn another.
 try { startSatinPage('calendar'); } catch (err) { console.error('[satin] could not start:', err); }
+// Held, not looked up again: on this month its heading has no place for it, so it is out of the page.
+const _backToNow = document.getElementById('backToNow');
 initMonthHeads({
     prev: document.getElementById('prevMonth'),
     next: document.getElementById('nextMonth'),
     name: /** @type {HTMLElement|null} */ (document.querySelector('#navRow .control-group--stacked')),
+    back: _backToNow,
     // The page sets the arrows' first/last-month state in the step that redraws the month, while they are, for that
     // moment, out of the page; so it is set again once they are back.
     afterMove: updateNavButtonState,
@@ -421,7 +423,7 @@ document.getElementById('prevMonth')?.addEventListener('click', (e) => {
 
 
 /**
- * Show this month, pulse today's cell and announce it: the Back pill's action, and the T key's
+ * Show this month, pulse today's cell and announce it: the heading's 📍 Back to this month, and the T key's
  * (calendar-keyboard.js → `initCalendarShortcuts`). Each caller has already refused a swipe in
  * progress, Team View (which has its own today) and the first-run prompt.
  */
@@ -434,17 +436,7 @@ function goToToday() {
     announceMonthChange();
 }
 
-// The way back to now: the gold pill above the bar, shown while the month or week on screen is not today's
-// (calendar-back-pill.js says why it reads the screen rather than the presses). `backPillState` already refuses the
-// first-run prompt; a swipe still settling is refused here, as every button on the page refuses it.
-initBackPill({
-    pill: document.getElementById('backPill'),
-    watch: document.getElementById('calendarDisplay'),
-    state: () => backPillState({ teamView: teamView.isTeamViewMode(), offThisWeek: teamView.isOffThisWeek(),
-        firstRun: isFirstRun(), month: getDisplayMonth(), year: getDisplayYear(), now: new Date() }),
-    press: (kind) => { if (isSwipeCooldown()) return; if (kind === 'week') teamView.jumpToCurrentWeek(); else goToToday(); },
-    fallbackFocus: () => document.getElementById('tvNextWeek') ?? document.getElementById('nextMonth'),
-});
+_backToNow?.addEventListener('click', () => { if (!isSwipeCooldown()) goToToday(); });
 initTravelSheet({ ready: calendarAuthReady });   // its counts wait for the session, as the drawer's do
 
 document.getElementById('nextMonth')?.addEventListener('click', (e) => {

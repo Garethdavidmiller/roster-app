@@ -82,7 +82,6 @@
     <link rel="modulepreload" href="./calendar-access.js">
     <link rel="modulepreload" href="./calendar-al-lightbox.js">
     <link rel="modulepreload" href="./calendar-app.js">
-    <link rel="modulepreload" href="./calendar-back-pill.js">
     <link rel="modulepreload" href="./calendar-data-state.js">
     <link rel="modulepreload" href="./calendar-day-sheet.js">
     <link rel="modulepreload" href="./calendar-doc-access.js">
@@ -1132,6 +1131,8 @@
                 </div>
                 <div class="control-group">
                     <button type="button" id="nextMonth" aria-label="Next month">›</button>
+                    <!-- The way back to now. calendar-month-head.js moves it into the heading of any month but this one. -->
+                    <button type="button" id="backToNow" class="back-now"><span aria-hidden="true">📍</span>Back to this month</button>
                 </div>
             </div>
         </nav>
@@ -1198,12 +1199,11 @@
 
     <!-- THE BAR along the foot: the Calendar's five actions, each of which OPENS something (owner, 21 Dec 2026) — switch
          the view, the leave panel, the Travel websites, Admin, Pay. The way back to today is not one of them: it is the
-         gold pill above the bar, there only while the month or week on screen is not today's (calendar-back-pill.js),
-         inside the nav so it follows the bar into every layout and goes wherever the bar goes. Every button carries its
+         📍 line in the heading, under the month or the week it changes. Every button carries its
          own aria-label, so the icons (spans, so they can be styled apart) change nothing spoken. A computer's layout
          makes it a dock at the window's foot, below the month, where it keeps its place as the view changes
          (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
-    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="backPill" class="back-pill" hidden><span class="back-pill-arrow" aria-hidden="true">↩</span><span class="back-pill-word">Back to this month</span></button><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn" class="al-btn" aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="travelBtn" class="travel-btn" aria-haspopup="dialog" aria-label="Travel — live trains and the Tube, on other websites"><span class="btn-ico" aria-hidden="true">🚆</span> Travel</button><button type="button" id="adminBtn" class="admin-btn" aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn" class="pay-btn" aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
+    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn" class="al-btn" aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="travelBtn" class="travel-btn" aria-haspopup="dialog" aria-label="Travel — live trains and the Tube, on other websites"><span class="btn-ico" aria-hidden="true">🚆</span> Travel</button><button type="button" id="adminBtn" class="admin-btn" aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn" class="pay-btn" aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
 
     <script type="module" src="./calendar-app.js"></script>
 

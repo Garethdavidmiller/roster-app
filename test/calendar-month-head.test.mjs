@@ -31,9 +31,9 @@ const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 /** index.html's own controls, whole: the arrows and the name picker's group. */
 const CONTROLS = /<nav class="controls" id="calendarControls"[\s\S]*?<\/nav>/.exec(HTML)?.[0] ?? '';
 
-/** One month panel as calendar-renderer.js heads it. @param {string} [cls] */
-const panel = (cls = '') => `<div class="calendar-container${cls}"><div class="calendar-header">`
-    + createCalendarHeader(10, 14, 'CEA Week', 11, 2026, 20, true) + '</div><div class="calendar-grid"></div></div>';
+/** One month panel as calendar-renderer.js heads it. @param {string} [cls] @param {boolean} [away] on a month that is not this one */
+const panel = (cls = '', away = false) => `<div class="calendar-container${cls}"><div class="calendar-header">`
+    + createCalendarHeader(10, 14, 'CEA Week', 11, 2026, 20, true, away) + '</div><div class="calendar-grid"></div></div>';
 
 /** The Calendar as it stands mid-swipe: its controls, the month on screen between two waiting, and the stored copy. */
 function page() {
@@ -51,7 +51,8 @@ function page() {
     name.insertAdjacentHTML('beforeend', '<button type="button" class="fieldpick"><span class="fieldpick-face">Choose your name</span></button>');
     const prev = document.getElementById('prevMonth'), next = document.getElementById('nextMonth');
     let moves = 0;
-    const o = { prev, next, name, lastFocus: { el: null }, afterMove: () => { moves++; }, doc: document };
+    const back = document.getElementById('backToNow');
+    const o = { prev, next, name, back, lastFocus: { el: null }, afterMove: () => { moves++; }, doc: document };
     return { document, o, moves: () => moves, restore };
 }
 
@@ -167,6 +168,31 @@ test('the arrow gets its focus back after a redraw, unless the reader has moved 
     } finally { restore(); }
 });
 
+// THE WAY BACK TO NOW is a fourth control with one difference: this month draws no place for it. So pressed, it leaves the
+// page with the month it was on, and a keyboard that pressed it is given Next rather than dropped to the page.
+test('📍 Back to this month stands in another month\'s heading, an inert copy beside the screen, and hands its focus to Next', () => {
+    const { document, o, restore } = page();
+    /** @type {Element|null} */
+    let active = document.body;
+    Object.defineProperty(document, 'activeElement', { get: () => active, configurable: true });
+    const next = /** @type {HTMLElement} */ (o.next), back = /** @type {HTMLElement} */ (o.back);
+    next.focus = () => { active = next; };
+    try {
+        const display = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
+        const draw = (/** @type {boolean} */ away) => { display.innerHTML = panel(' carousel-panel', true) + panel('', away); placeMonthControls(o); };
+        draw(true);
+        assert.ok(display.querySelector('.calendar-container:not(.carousel-panel) .sp-sub')?.contains(back), 'the real one, on the name\'s line');
+        const copy = display.querySelector('.carousel-panel .sp-ghost[data-slot="back"]');
+        assert.ok(copy?.hasAttribute('inert') && !copy.id, 'a copy that does nothing beside the screen');
+        assert.equal(back.textContent?.replace('📍', '').trim(), 'Back to this month');
+        o.lastFocus.el = back;
+        draw(false);
+        assert.equal(back.isConnected, false, 'this month has no place for it');
+        assert.ok(active === next, 'and its focus went to Next');
+        assert.equal(document.querySelector('.calendar-container:not(.carousel-panel) .back-now'), null, 'no copy left behind either');
+    } finally { restore(); }
+});
+
 // A REAL CONTROL IS NEVER PUT IN A SECOND PLACE (the audit's T11): with the ‹ already in the month on screen, a copy that
 // appears there too is left a copy — the real one does not jump out of its place.
 test('a real control already in the month on screen stays where it is', () => {
@@ -196,7 +222,9 @@ test('the watcher answers a month drawn in the page or a stored copy mounted, an
     try {
         const name = /** @type {HTMLElement} */ (document.querySelector('#navRow .control-group--stacked'));
         const prev = document.getElementById('prevMonth'), next = document.getElementById('nextMonth');
-        initMonthHeads({ prev, next, name, doc: document });
+        const back = document.getElementById('backToNow');
+        initMonthHeads({ prev, next, name, back, doc: document });
+        assert.equal(document.getElementById('backToNow'), null, 'out of the controls row at once: a first run draws that row');
         const tick = () => new Promise(r => setTimeout(r, 0));
         const display = /** @type {HTMLElement} */ (document.getElementById('calendarDisplay'));
         display.insertAdjacentHTML('beforeend', panel());
