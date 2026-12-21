@@ -139,6 +139,7 @@ export function cappedDocuments(root = REPO_ROOT_URL) {
             // The archive is settled history and is not capped (doc-size-ratchet's header says why).
             .filter(n => !n.startsWith(DOC_ARCHIVE)),
         ...inDir('.claude/rules/', n => n.endsWith('.md')),
+        ...inDir('design/satin/', n => n.endsWith('.md')),
         ...skills,
         'README.md',
     ].sort();

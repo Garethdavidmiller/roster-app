@@ -67,6 +67,7 @@ const DOCS = `// @lane hygiene
 /** @type {Record<string, number>} */
 const CAPS = {
     '.claude/rules/r.md':                 4_000,
+    'design/satin/g.md':                  4_000,
     '.claude/skills/s/SKILL.md':          1_000,
     'README.md':                          3_000,
     'docs/A.md':                         11_000,   // 1 Dec 2026: a reason it was raised
@@ -117,6 +118,7 @@ function cleanTree(/** @type {any} */ t) {
     put('docs/sub/B.md', charsOf(1_000));                           // docCapFor(1000)  = 2000
     put('docs/archive/README.md', charsOf(50_000));                 // settled history: never capped
     put('.claude/rules/r.md', charsOf(3_000));                      // docCapFor(3000)  = 4000
+    put('design/satin/g.md', charsOf(3_000));
     put('.claude/skills/s/SKILL.md', charsOf(500));                 // docCapFor(500)   = 1000
     return { dir, root: pathToFileURL(dir + '/'), put,
         rm: (/** @type {string} */ f) => rmSync(join(dir, f)),

@@ -43,8 +43,8 @@ for (const [where, path] of [['calendar', '/'], ['admin', '/admin.html']]) {
         await expect(group.locator('.nav-panel-section-heading')).toHaveText('Travel');
         await expect(group.locator('a'), 'no website is linked from the drawer itself').toHaveCount(0);
         const row = group.locator('button.nav-panel-link--travel');
-        await expect(row.locator('.nav-link-title')).toHaveText('Live trains and the Tube');
-        await expect(row.locator('.nav-link-sub')).toHaveText('Marylebone Board, Realtime Trains and four more');
+        await expect(row.locator('.nav-link-title')).toHaveText('Live Trains & Tube');
+        await expect(row.locator('.nav-link-sub')).toHaveText('Departures, delays, routes');
         // A button drawn as the drawer's other two-line rows (the Glossary's), never with a button's own chrome.
         const look = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
             const cs = getComputedStyle(el);
