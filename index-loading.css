@@ -247,7 +247,7 @@
             justify-content: center;
             /* Toward the top of the space the calendar would fill, not vertically centred: centring
                on a tall desktop viewport pushes it below the fold on a short laptop. */
-            padding: 8px 0 48px;
+            padding: 0 0 48px;   /* no top gap: the card opens where the calendar's sheet will, as every page's sign-in does */
         }
 
         /* A finger's 44px on Team Week's 29px week controls, vertical only as the grade tabs' (`::before`: the label's `::after` is its chevron). */
@@ -550,7 +550,7 @@
     body.spsub .calendar-header .sp-sub.sp-stack .sp-dot { display: none; }
     body.satinpage .header { padding-top: 8px; padding-bottom: 8px; }
     @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
-        body.satinpage:not(.satinmast) { padding-top: max(16px, env(safe-area-inset-top)); }
+        body.satinpage { padding-top: max(16px, env(safe-area-inset-top)); }
         body.satinpage:not(.satinmast) .header { min-height: 0; }
     }
     body.satinpage .legend { padding: 10px 14px 12px; }

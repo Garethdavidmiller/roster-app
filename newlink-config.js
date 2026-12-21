@@ -110,7 +110,7 @@ export const CHOSEN = 'Balanced V6';
  */
 export function pageLine(chosen = chosenProposal(), starts = STARTS, { invite = true } = {}) {
     const fact = `${proposalDisplayName(chosen)} is the new CEA link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
-    return invite ? `${fact} Read it beside the other two on the shortlist.` : fact;
+    return invite ? `${fact} Read it beside the other two.` : fact;
 }
 
 /**

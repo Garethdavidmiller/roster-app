@@ -311,7 +311,7 @@
     body.satinops .group-label { margin: 0; padding: 14px 16px 0; border-top: 1px solid var(--border-light); color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-transform: none; }
     body.satinops .group-label + .card { border-top: 0; }
     body.satinops .group-label + .card .card-header-toggle { padding-top: 12px; }
-    body.satinops #attentionStrip:not([hidden]) { margin: 12px 16px 4px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
+    body.satinops #attentionStrip:not([hidden]) { margin: 12px 16px; padding: 12px 14px; border: 0; border-radius: 14px; gap: 4px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-dark); font-size: var(--type-body); font-weight: 700; }
     body.satinops #attentionStrip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinops .huddle-upload-btn, body.satinops .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
@@ -655,8 +655,10 @@
     body.satinops .rr-row { padding: 10px 0; border-radius: 0; background: none; box-shadow: none; }
     body.satinops .rr-row + .rr-row { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
     @media not ((min-width: 1024px) and (pointer: fine)) {
-        body.satinops .acct-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: 6px; row-gap: 6px; align-items: center; padding: 9px 0; }
+        body.satinops .acct-row { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, auto); column-gap: 0; row-gap: 6px; align-items: center; padding: 9px 0; }
         body.satinops .acct-row-head, body.satinops .acct-row-email { display: contents; }
+        /* The gap is each control's own: a column gap was kept beside the empty Remove track, so Reset and Set email ended 6px short of the pill above. */
+        body.satinops .acct-row :is(.acct-pw, .btn-acct-reset, .email-set-btn) { margin-left: 6px; }
         body.satinops .acct-row .acct-name { grid-column: 1; grid-row: 1; }
         body.satinops .acct-row .acct-pw { grid-column: 2 / -1; grid-row: 1; justify-self: end; }
         body.satinops .acct-row .acct-email { grid-column: 1; grid-row: 2; min-width: 0; }

@@ -1138,6 +1138,6 @@ test('a session lost mid-visit brings the standard card: the reason, the name ke
     const card = page.locator('#loginOverlay');
     await expect(card).toBeVisible({ timeout: 8000 });
     await expect(card.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');   // page-session.js SIGNED_OUT_NOTICE
-    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new CEA link from January 2027. Read it beside the other two on the shortlist.`);
+    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new CEA link from January 2027. Read it beside the other two.`);
     await expect(card).toContainText('G. Miller');
 });

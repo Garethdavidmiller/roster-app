@@ -91,15 +91,15 @@
    fixed `1fr` tracks could not shrink below their widest item, so under a larger text size a grid
    widened the whole column past the screen's edge: the badge key by 19px at 1.5× on a 375px phone,
    and the tips, once they took the 13px size (v26.24), on a 320px one. A track is at least half the
-   grid — never a third column — and at least 12.5em, which grows with the text: a 360px phone keeps
-   both pairs at the default size, and they stack from about 1.01× there, 1.06× at 375px and 1.17× at
+   grid — never a third column — and at least 12.3em, which grows with the text: a 360px phone keeps
+   both pairs at the default size, and they stack at any larger text there, from 1.05× at 375px and 1.17× at
    412px (measured at the 13px these grids have — this note said 1.15× before). A 320px phone shows
    them as one column at any size. Print keeps the pairs: the two
    sheets have no room to spare (see the print block below). The rule comes AFTER both grids' own rules
    on purpose: written above `.nav-grid { … }`, that rule's equal weight and later place beat it, and
    the tips never stacked (css-tokens.md → "The 16px focusable-field rule", on source order). */
 @media screen {
-    .badge-grid, .nav-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12.5em, (100% - 7px) / 2)), 1fr)); }
+    .badge-grid, .nav-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(12.3em, (100% - 7px) / 2)), 1fr)); }
 }
 /* In a half column of the two-column page (from 641px) the tiles stack: 12.5em split them 165px wide. A phone keeps its pair. */
 @media screen and (min-width: 641px) {

@@ -358,6 +358,8 @@ html.festive body, html.festive .nav-panel {
     background-size: 180px 180px;
     background-repeat: repeat;
 }
+/* …and a page's sign-in, whose own navy starts under the masthead: the tile goes on from where the page's stops. */
+html.festive body :is(#loginOverlay, #pwForceOverlay).visible:not(.login-overlay--inline) { background-image: var(--festive-tile); background-size: 180px 180px; background-position: 0 calc(-56px - max(3px, env(safe-area-inset-top))); }
 html.festive .nav-panel-head { background-color: transparent; }
 @media print { html.festive body, html.festive .nav-panel { background-image: none; } }
 

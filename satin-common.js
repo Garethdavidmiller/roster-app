@@ -174,6 +174,9 @@ function dressNotices() {
         // would otherwise lose its section.
         const date = /** @type {HTMLElement|null} */ (head.querySelector('.notice-date'));
         if (date && words.length) date.dataset.section = words.join(' ');
+        // …and the day is read whole: beside the section it wrapped as "Posted 20 / December 2026" on a phone.
+        const said = date?.firstChild;
+        if (said?.nodeType === 3) said.textContent = (said.textContent ?? '').replace(/(\d{1,2}) ([A-Z][a-z]+) (\d{4})/, '$1\u00a0$2\u00a0$3');
     }
     const name = document.querySelector('#iconLightboxContent > .lightbox-app-name');
     if (name && !name.querySelector('.sp-w1')) name.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
