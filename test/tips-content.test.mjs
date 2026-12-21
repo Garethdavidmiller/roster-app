@@ -318,7 +318,7 @@ describe('settings — the ? panel says who the pay reminder is for', () => {
 // calendar-notif-prompt.js show them (each driven in its own tests: e2e/settings.spec.js and
 // calendar-notif-prompt.test.mjs) — and a page that cannot know, the guide, says who it is for.
 describe('the pay reminder is promised only to the grades it is sent to, everywhere', () => {
-    const settings = readFileSync('settings.html', 'utf8');
+    const settings = readFileSync('settings.html', 'utf8').replace(/<span class="keep-whole">([^<]*)<\/span>/g, '$1');
     const guide = readFileSync('staff-guide.html', 'utf8').replace(/\s+/g, ' ');
     const server = readFileSync('functions/pay-reminder.js', 'utf8');
     const grades = [...(/PAY_REMINDER_GRADES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(server)?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1].toUpperCase());

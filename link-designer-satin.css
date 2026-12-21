@@ -162,7 +162,7 @@
     body.satinlinks .picker-opt[data-value="SPARE"] .picker-opt-name { --k: var(--purple); --ink: var(--purple); }
     body.satinlinks .picker-opt[data-value="RD"] .picker-opt-name { background: white; box-shadow: inset 0 0 0 1px var(--border-mid); color: var(--text-mid); }
     body.satinlinks .dm-menu-btn--primary .dm-menu-ic { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
-    body.satinlinks .link-designer-empty-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; }
+    body.satinlinks .link-designer-empty-actions { display: grid; grid-template-columns: 1fr; gap: 8px; width: 100%; max-width: 420px; }
     body.satinlinks .link-designer-empty-actions > #linksEmptyGenerate { grid-column: 1 / -1; }
     body.satinlinks .link-designer-empty-actions > .btn-text-link { min-height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius-button); text-decoration: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinlinks .compare-picker-row { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); padding: 10px 12px; gap: 6px; }

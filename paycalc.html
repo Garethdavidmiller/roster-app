@@ -523,7 +523,7 @@
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
-        <span class="hint"><span class="hours-contracted">Your contracted hours are already in your basic pay — enter only the hours and days paid at a different rate, or on top of them.</span> <span class="hours-save-ok">Saved automatically as you type · type 7.5 to auto-convert to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
+        <span class="hint"><span class="hours-contracted">Your contracted hours are already in your basic pay — enter only the hours and days paid at a different rate, or on top of them.</span> <span class="hours-save-ok">Saved automatically as you type · type 7.5 to <span class="keep-whole">auto-convert</span> to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
         <!-- The "↓ Estimated take-home" peek button that lived here was removed at v16.78:
              the take-home figure appeared THREE times on mobile (this line, the result card
              directly below, and the #stickyTotal bar). The sticky bar shows the same live
@@ -1006,7 +1006,7 @@
     <div class="card-header card-header-toggle" id="hppCardToggle">
       <div>
         <h2><span aria-hidden="true">🏖️</span> Holiday Pay Premium (HPP)</h2>
-        <div class="sp-hintline"><span class="card-year-chip" id="hppYearChip"></span><span class="hint">Extra pay each January for the overtime and rest-day pay your annual leave missed — look for the green note on that payslip</span></div>
+        <div class="sp-hintline"><span class="card-year-chip" id="hppYearChip"></span><span class="hint">Extra pay each January for the overtime and <span class="keep-whole">rest-day</span> pay your annual leave missed — look for the green note on that payslip</span></div>
       </div>
       <div class="card-header-actions">
         <button type="button" class="btn-card-tips" data-card="hpp" aria-label="Help: Holiday Pay Premium">?</button>

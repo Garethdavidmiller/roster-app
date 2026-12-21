@@ -245,7 +245,7 @@ code { background: var(--card-fill); padding: 1px 5px; border-radius: 4px; font-
 /* ── Mobile: single column (screen only — print keeps two cols) ── */
 @media screen and (max-width: 640px) {
     body  { padding: 0 0 max(28px, env(safe-area-inset-bottom)); }
-    .page { padding: 12px max(12px, env(safe-area-inset-right)) 16px max(12px, env(safe-area-inset-left)); }
+    .page { padding: 12px max(16px, env(safe-area-inset-right)) 16px max(16px, env(safe-area-inset-left)); }
     .cols { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .guide-header { padding: 12px 14px; margin-bottom: 16px; }
     .guide-header h2 { font-size: 15px; }

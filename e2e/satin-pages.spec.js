@@ -2672,13 +2672,13 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
     await seedSession(page, ADMIN);
     await stubUsageReads(page);
     /** @type {string[]} */ const found = [];
-    for (const [w, k] of [[393, 1], [340, 1.35]]) for (const url of ['/settings.html', '/operations.html']) {
+    for (const [w, k] of [[393, 1], [340, 1.35], [768, 1]]) for (const url of ['/settings.html', '/operations.html', '/paycalc.html']) {
         await page.setViewportSize({ width: w, height: 800 });
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
         await page.waitForTimeout(800);
         if (k !== 1) { await scaleText(page, k); await atRest(page); }
-        const rows = await page.locator('.card-header-toggle').filter({ visible: true }).evaluateAll(hs => hs.map(h => {
+        const rows = await page.locator('.card-header-toggle, body.satinpay .card-header--row').filter({ visible: true }).evaluateAll(hs => hs.map(h => {
             const h2 = /** @type {HTMLElement} */ (h.querySelector('h2'));
             const words = [...h2.childNodes].find(n => n.nodeType === 3 && /\S/.test(n.textContent ?? ''));
             if (!words || !h2.querySelector(':scope > span[aria-hidden="true"]')) return null;
@@ -2706,6 +2706,44 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
         }
     }
     expect(found, 'a hint line not on its title\'s edge').toEqual([]);
+});
+
+// ONE START FOR EVERY SHEET (owner, 21 Dec 2026: "cohesive satin design … all sizes"). A page's sheet starts at its masthead's
+// foot, and so does the sign-in card that stands in for it: the Calendar's stood 8px lower than Admin's, and the Links
+// Selector's whole page 4px lower than every other on a tablet. Two rules in two files, so nothing else holds them together.
+test('satin pages: every page\'s sheet, and every sign-in card, starts at the masthead\'s foot', async ({ page }, info) => {
+    onPhone(info);
+    /** @type {Record<string, number[]>} */ const tops = {};
+    const read = async (/** @type {string} */ url, /** @type {string} */ sheet) => {
+        for (const [w, h] of [[393, 852], [768, 1024]]) {
+            await page.setViewportSize({ width: w, height: h });
+            await page.goto(url);
+            await expect(page.locator(sheet).first()).toBeVisible();
+            await atRest(page);
+            const [top, foot] = await page.evaluate(s => [s, '.app-header, .container > .header'].map((q, i) => {
+                const r = /** @type {HTMLElement} */ (document.querySelector(q)).getBoundingClientRect(); return Math.round(i ? r.bottom : r.top);
+            }), sheet);
+            (tops[w] ??= []).push(top);
+            expect(top, `${url} at ${w}px: its card starts at the masthead's foot`).toBe(foot);
+        }
+    };
+    for (const url of ['/', '/admin.html', '/paycalc.html']) await read(url, '#loginCard');
+    await seedSession(page, ADMIN);
+    for (const url of ['/links-selector.html', '/admin.html']) await read(url, '.sp-page-head');
+    for (const [w, all] of Object.entries(tops)) expect(new Set(all).size, `${w}px: ${all.join(', ')}`).toBe(1);
+});
+
+// A DIALOG WITH A ✕ WEARS THE POP-UPS' ONE (21 Dec 2026). The Link Designer's import box is the only `.dialog-lb-content`
+// with a ✕, so the recipe's list had left it out: a bare glyph and a white Cancel.
+test('satin pages: Link Designer\'s import box has the pop-ups\' ✕ and quiet Cancel', async ({ page }, info) => {
+    onPhone(info);
+    await seedSession(page, ADMIN);
+    await page.goto('/link-designer.html');
+    await expect(page.locator('body')).toHaveClass(/satinlinks/);
+    const look = (/** @type {string} */ sel, /** @type {string[]} */ props) => page.locator(sel).evaluate((e, ps) => ps.map(p => getComputedStyle(e).getPropertyValue(p)), props);
+    const X = ['width', 'height', 'border-radius', 'background-color', 'color'];
+    expect(await look('#linksImportClose', X)).toEqual(await look('#linksWelcomeClose', X));
+    expect((await look('#linksImportCancel', ['background-color']))[0], 'not today\'s white').not.toBe('rgb(255, 255, 255)');
 });
 
 // THE NAME PICKER LOOKS PRESSABLE (owner, 10 Dec 2026: "I'm worried that Satin has a worse ux when actually using it").
@@ -2977,7 +3015,7 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
 // which, and from when.
 test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
     onPhone(info);
-    const decided = 'Balanced V6 is the new CEA link from January 2027. Read it beside the other two on the shortlist.';
+    const decided = 'Balanced V6 is the new CEA link from January 2027. Read it beside the other two.';
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);

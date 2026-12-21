@@ -198,7 +198,7 @@ const SIGN_IN_ABOUT_BY_PAGE = Object.freeze({
     }),
     Operations: Object.freeze({
         lines: Object.freeze([
-            'The admin’s tools: the Daily Huddle and circulars, the weekly roster upload, and staff sign-in accounts.',
+            'The admin’s tools: the Daily Huddle and circulars, the weekly roster upload, and staff login accounts.',
             'Only the admin can use it, so you sign in as yourself.',
         ]),
         footnote: SHARED_SCREEN,
