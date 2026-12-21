@@ -52,7 +52,7 @@ jobs:
       # firebase-tools stepped back to 20 for its sign-in until 3 Nov 2026; both jobs run on one
       # Node now (deploy-functions.yml has the history).
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           # Cache npm's download store (keyed on the lockfile, so a dependency change still
@@ -143,7 +143,7 @@ jobs:
       # firebase-tools comes from the lockfile: without it `npx firebase` would fetch whatever
       # version is newest on the day.
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -159,7 +159,7 @@ jobs:
       # held). Kept as its own step so that going back to 22, if a deploy ever fails to authenticate,
       # is one line.
       - name: Deploy-tool Node version
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 
