@@ -63,6 +63,7 @@ function optionOf(args, key) {
 let log = [];
 /** @type {{ name?: string }|null} */ let session = { name: 'A. Member' };
 let decision = 'allow';
+/** What the auth store last settled on (auth-state.js). @type {{ status: string, error?: string|null }} */ let authSnap = { status: 'degraded', error: 'auth/network-request-failed' };
 /** @type {{ uid: string }|null} */ let currentUser = { uid: 'u1' };
 let confirmAnswer = true;
 /** @type {any} */ let watchArgs = null;
@@ -80,7 +81,7 @@ mock.module('../session.js', { namedExports: {
     releasePushForEndingHold: async () => { log.push('releasePush'); },
 } });
 mock.module('../auth-policy.js', { namedExports: { requirePage: (/** @type {any} */ _s, /** @type {string} */ page) => { log.push(`requirePage:${page}`); return { decision }; } } });
-mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => ({}) } });
+mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => authSnap } });
 mock.module('../claim-retry.js', { namedExports: { watchIdentityLoss: (/** @type {any} */ a) => { log.push('watch'); watchArgs = a; return () => {}; } } });
 mock.module('../nav-panel.js', { namedExports: { resetNavPanel: () => log.push('resetNavPanel') } });
 let lastConfirm = '';
@@ -224,6 +225,21 @@ describe('guardNamedSession', () => {
             try { log = []; fire('online'); assert.deepEqual(log, [], `${what} was thrown away by a reload`); }
             finally { unset(); }
         }
+    });
+
+    // SIGN-IN AUDIT, 21 Dec 2026: a rate limit, with full signal, read "press Try again when you have a signal", and each
+    // press sent another request that only extended it.
+    test('unconfirmed for a reason that is not the connection: the session is kept, and the card asks for the password', async () => {
+        decision = 'pending';
+        const was = authSnap;
+        try {
+            authSnap = { status: 'degraded', error: 'auth/too-many-requests' };
+            await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: false });
+            await settle();
+        } finally { authSnap = was; }
+        assert.equal(lastLoginOpts?.notice, ps.SIGN_IN_AGAIN_NOTICE);
+        assert.equal(lastLoginOpts?.alternative, null, 'Try again, which only sends the refused request once more');
+        assert.deepEqual(session, { name: 'A. Member' }, 'not a sign-out');
     });
 
     test('a REFUSAL still says nothing of the connection: that card is the plain sign-in', async () => {
@@ -399,30 +415,27 @@ describe('guardNamedSession', () => {
     // which never heard `back`: on a tab that could not reload by itself, the sign-in came back and they showed no
     // "signed in again" and no Try again. Now a page passes what differs — Admin its explanation; Overtime, until it
     // was archived (4 Dec 2026), what it cleared first — and the card is the shared one, notice and Try again included.
-    test('a page that clears something first has it cleared before EACH card, the "signed in again" one too', async () => {
+    test('a tab that cannot reload by itself is told the sign-in is back, on the same card', async () => {
         const real = global.sessionStorage;
         const refuse = () => { throw new Error('SecurityError'); };
         global.sessionStorage = /** @type {any} */ ({ getItem: refuse, setItem: refuse });
         try {
             decision = 'pending';
             const { nameToEmail } = await import('../auth-identity.js');
-            await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: false,
-                beforeSignIn: () => log.push('standDown') });
+            await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: false });
             await settle();
-            assert.deepEqual(log.slice(-2), ['standDown', 'login:Settings'], 'cleared, then the card');
             assert.equal(lastLoginOpts?.presetName, 'A. Member', 'the card is for the member');
             log = [];
             authCb({ isAnonymous: false, email: nameToEmail('A. Member') });
             await settle();
-            assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'standDown', 'login:Settings']);
+            assert.deepEqual(log, ['authUnwatch', 'dismissLogin', 'login:Settings']);
             assert.equal(lastLoginOpts?.notice, ps.LATE_IDENTITY_NOTICE, 'the card did not say the sign-in was back');
             assert.equal(lastLoginOpts?.alternative?.label, 'Try again');
         } finally { global.sessionStorage = real; }
     });
 
     test('…and Admin is WIRED to the shared card: no card of its own (the wiring, read from source)', async () => {
-        // Through the start-up now (page-start.js), which hands `about` and `beforeSignInAgain` to guardNamedSession
-        // as `about` and `beforeSignIn` — and nothing else, so no page can pass a card of its own.
+        // Through the start-up now (page-start.js), which hands `about` to guardNamedSession — and nothing else, so no page can pass a card of its own.
         const { readFileSync } = await import('node:fs');
         for (const [file, wants] of /** @type {Array<[string, RegExp]>} */ ([
             ['admin-app.js', /\babout:ADMIN_SIGN_IN_ABOUT\b/],
@@ -433,8 +446,24 @@ describe('guardNamedSession', () => {
         }
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
         const call = start.slice(start.indexOf('guardNamedSession({'), start.indexOf('});', start.indexOf('guardNamedSession({')));
-        assert.match(call, /beforeSignIn: spec\.beforeSignInAgain/, 'the start-up no longer hands the page\'s put-away step to the lost-session card');
         assert.doesNotMatch(call, /signIn:/, 'the start-up passes a card of its own, which never says "signed in again"');
+    });
+
+    // SIGN-IN AUDIT, 21 Dec 2026: signing back in over staged work raised the browser's "Leave site?", and Cancel left the
+    // card up with its button dead on "Signed in — opening Admin…".
+    test('signing in again on the lost-session card reloads without the browser asking about unsaved work', async () => {
+        const fresh = await import('../page-session.js?signed-in-again');
+        listeners = {};
+        fresh.warnOnUnload(() => true);
+        const ask = () => { const e = { prevented: false, returnValue: undefined, preventDefault() { this.prevented = true; } }; fire('beforeunload', e); return e.prevented; };
+        decision = 'login';
+        await fresh.guardNamedSession({ page: 'admin', pageLabel: 'Admin', member: 'A. Member', established: false });
+        await settle();
+        assert.equal(ask(), true, 'premise: closing the tab still asks');
+        log = [];
+        lastLoginOpts.onSuccess();
+        assert.deepEqual(log, ['reload']);
+        assert.equal(ask(), false, 'the reload into their own page can be stopped');
     });
 
     test('it waits for the session to settle before deciding', async () => {
@@ -478,10 +507,11 @@ describe('signing out', () => {
         assert.equal(lastAsked.cancelLabel, 'Keep editing');
     });
 
-    test('the browser\'s "Leave site?" asks only while there is unsaved work', () => {
+    test('the browser\'s "Leave site?" asks only while there is unsaved work', async () => {
+        const fresh = await import('../page-session.js?asks-while-dirty');   // `ps` has reloaded for an identity by now, which stands it down
         listeners = {};
         let dirty = true;
-        ps.warnOnUnload(() => dirty);
+        fresh.warnOnUnload(() => dirty);
         const ask = () => { const e = { prevented: false, preventDefault() { this.prevented = true; } }; fire('beforeunload', e); return e.prevented; };
         assert.equal(ask(), true);
         dirty = false;

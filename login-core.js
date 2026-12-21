@@ -23,7 +23,8 @@ import { PW_FORCE_PENDING_PREFIX } from './storage-keys.js';
  * signs the colleague in a moment later. 8 seconds is
  * only when the card says the attempt is taking longer than usual (login-overlay.js); the attempt runs to an
  * answer, or to this. Past it the card says so, and an answer that still arrives opens the page (`late`,
- * below; `awaitLateSignIn`).
+ * below; `awaitLateSignIn`) — for a member whose session this device already holds. A FIRST sign-in's late answer is
+ * signed back out: on a shared device nothing stays signed in behind a card that said it failed.
  */
 export const SIGN_IN_GIVE_UP_MS = 30_000;
 

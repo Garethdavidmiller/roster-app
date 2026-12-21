@@ -884,24 +884,24 @@ const silentRules = await import('../silent-sign-in.js');
 const { noDefaultKey, RESET_RECHECK_MS, planSilentAttempt, afterRecheck, remembersRefusal } = silentRules;
 describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
     const NOW = 1_800_000_000_000;
-    const plan = (/** @type {string|null} */ stored, unansweredThisAttempt = false, surname = 'miller') =>
-        planSilentAttempt({ surname, stored, now: NOW, unansweredThisAttempt });
+    const plan = (/** @type {string|null} */ stored, unansweredThisAttempt = false, surname = 'miller', online = true) =>
+        planSilentAttempt({ surname, stored, now: NOW, unansweredThisAttempt, online });
 
     test('the memory is per member, under the key the sign-in tests read', () => {
         assert.equal(noDefaultKey('G. Miller'), 'myb_auth_nodefault_G. Miller');
     });
 
     test('nothing remembered: the surname, and no recheck', () => {
-        assert.deepEqual(plan(null), { candidates: ['miller'], recheck: false, held: false });
+        assert.deepEqual(plan(null), { candidates: ['miller'], recheck: false, held: null });
     });
 
     test('refused within six hours: nothing at all — the request could only fail', () => {
-        assert.deepEqual(plan(String(NOW - RESET_RECHECK_MS + 1)), { candidates: [], recheck: false, held: false });
+        assert.deepEqual(plan(String(NOW - RESET_RECHECK_MS + 1)), { candidates: [], recheck: false, held: null });
     });
 
     test('refused more than six hours ago — or a pre-v25.77 "1" — asks again about a reset', () => {
-        assert.deepEqual(plan(String(NOW - RESET_RECHECK_MS - 1)), { candidates: ['miller'], recheck: true, held: false });
-        assert.deepEqual(plan('1'), { candidates: ['miller'], recheck: true, held: false });
+        assert.deepEqual(plan(String(NOW - RESET_RECHECK_MS - 1)), { candidates: ['miller'], recheck: true, held: null });
+        assert.deepEqual(plan('1'), { candidates: ['miller'], recheck: true, held: null });
     });
 
     test('six hours means six hours, written out — the tests above lean on the constant (review, Nov 2026)', () => {
@@ -918,18 +918,23 @@ describe('silent-sign-in.js — what the sign-in nobody typed may try', () => {
         // Text that is not a time read as 0 and never came due; a time in the future (a clock that ran ahead
         // when it was written) waited until six hours past it. Both kept a device from ever asking about a reset.
         for (const odd of ['yes', 'NaN', '-5', 'Infinity', String(NOW + 1), String(NOW + 30 * 86_400_000)]) {
-            assert.deepEqual(plan(odd), { candidates: ['miller'], recheck: true, held: false }, `"${odd}" is due now`);
+            assert.deepEqual(plan(odd), { candidates: ['miller'], recheck: true, held: null }, `"${odd}" is due now`);
         }
-        assert.deepEqual(plan(String(NOW)), { candidates: [], recheck: false, held: false }, 'a flag written this moment still waits its six hours');
+        assert.deepEqual(plan(String(NOW)), { candidates: [], recheck: false, held: null }, 'a flag written this moment still waits its six hours');
     });
 
     test('a recheck this attempt already asked, unanswered, is held — but only a recheck', () => {
-        assert.deepEqual(plan('1', true), { candidates: [], recheck: true, held: true });
-        assert.deepEqual(plan(null, true), { candidates: ['miller'], recheck: false, held: false }, 'nothing remembered is not a recheck');
+        assert.deepEqual(plan('1', true), { candidates: [], recheck: true, held: 'auth/reset-check-unavailable' });
+        assert.deepEqual(plan(null, true), { candidates: ['miller'], recheck: false, held: null }, 'nothing remembered is not a recheck');
     });
 
     test('a name with no surname to try tries nothing', () => {
-        assert.deepEqual(plan(null, false, ''), { candidates: [], recheck: false, held: false });
+        assert.deepEqual(plan(null, false, ''), { candidates: [], recheck: false, held: null });
+    });
+
+    test('nothing to try and no connection to ask over is NO ANSWER, never a refusal that ends the session', () => {
+        assert.deepEqual(plan(String(NOW), false, 'miller', false), { candidates: [], recheck: false, held: 'auth/network-request-failed' });
+        assert.equal(plan(null, false, 'miller', false).held, null, 'something to try is still tried: a browser can be wrong about being offline');
     });
 
     test('a recheck\'s answer: a refusal is noted and stops, a throttle is noted, no answer is held', () => {

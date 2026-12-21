@@ -51,5 +51,21 @@ export function workAtRisk() {
     return workHeld().length > 0;
 }
 
+/**
+ * Is somebody part-way through signing in, or choosing the password a sign-in asks for? A reload nobody asked for (a new
+ * release, the signal coming back) would throw away a typed password, or an attempt already on its way, without a word.
+ * The boxes are asked for BY ID, never by `type="password"`: Show makes one a text box. An attempt in flight is the card's
+ * busy Back link (login-overlay.js), NOT a disabled button, which the 30-second lock disables too. The set-password step
+ * holds whether or not anything is typed: it cannot be left, and its one-shot marker is spent, so it would come back
+ * asking for more.
+ * @returns {boolean}
+ */
+export function signInUnderWay() {
+    const card = document.getElementById('loginOverlay');
+    const typed = /** @type {HTMLInputElement|null|undefined} */ (card?.querySelector('#loginPassword'))?.value;
+    return !!typed || !!card?.querySelector('.login-back--busy')
+        || !!document.getElementById('pwForceOverlay')?.classList.contains('visible');
+}
+
 /** Tests only: forget every report. */
 export function _resetUnsavedWorkForTest() { parts.clear(); }

@@ -29,6 +29,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, reloadForUpdate, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
 const { trackBackgroundWrite, backgroundWritesInFlight } = await import('../claim-retry.js');
 import { readFileSync } from 'node:fs';
+import { domFrom } from './fake-dom.mjs';
+import { overlayHtml } from '../login-markup.js';
 
 const _realSetInterval   = globalThis.setInterval;
 const _realClearInterval = globalThis.clearInterval;
@@ -46,7 +48,7 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
     /** @type {Record<string, Function[]>} */
     const swListeners = {};
     const posted = /** @type {any[]} */ ([]);
-    const state = { reloads: 0, updates: 0 };
+    const state = { reloads: 0, updates: 0, /** @type {Record<string, any>} */ cards: {} };
     const registration = {
         waiting: waiting ? { postMessage: (/** @type {any} */ m) => posted.push(m) } : null,
         installing: null,
@@ -88,6 +90,8 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
         },
         hidden: false,
         visibilityState: 'visible',
+        // The sign-in card and the set-password step, as `signInUnderWay` looks for them: none, unless a test puts one up.
+        getElementById: (/** @type {string} */ id) => state.cards[id] ?? null,
     });
     // A real 60-min interval would hold the test process open — stub it.
     globalThis.setInterval   = /** @type {any} */ (() => 0);
@@ -924,6 +928,29 @@ describe('a write no page started holds every update reload', () => {
             await assert.rejects(lazyImport(async () => { throw new SyntaxError('missing export'); }));
             assert.equal(h.state.reloads, 1, 'once it has landed, the failed import reloads onto the release as before');
         } finally { await w.land(); h.restore(); }
+    });
+
+    // SIGN-IN AUDIT, 21 Dec 2026: a release arriving as somebody typed their password reloaded Admin, Settings and Pay under
+    // them, and the card came back blank. No page's own busy check asks about the card, so it is asked here.
+    test('a password being typed holds every update reload until the page is hidden without one — but never lazyImport\'s', async () => {
+        const h = makeHarness({ hasRegistration: true, controlled: true });
+        const { document: page } = domFrom(`<div id="loginOverlay">${overlayHtml('Admin', null, null)}</div>`);
+        const box = /** @type {HTMLInputElement} */ (page.getElementById('loginPassword'));
+        box.value = 'mil';
+        h.state.cards.loginOverlay = page.getElementById('loginOverlay');
+        try {
+            registerServiceWorker({ beforeReload: (/** @type {() => void} */ reload) => reloadWhenNotBusy(() => false, reload) });
+            await h.flush();
+            h.fireControllerChange();
+            assert.equal(h.state.reloads, 0, 'the typed password was thrown away');
+            h.setVisibility('hidden');
+            assert.equal(h.state.reloads, 0, 'away to a password manager and back: still theirs');
+            await assert.rejects(lazyImport(async () => { throw new SyntaxError('missing export'); }));
+            assert.equal(h.state.reloads, 1, 'a page that cannot load what it needs after a sign-in still reloads');
+            h.setVisibility('visible'); box.value = '';
+            h.setVisibility('hidden');
+            assert.equal(h.state.reloads, 2, 'nothing typed: the held update arrives');
+        } finally { h.restore(); }
     });
 
     test('a notification tap finds the page busy mid-write — with no check of its own, or an idle one', async () => {
