@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET } from './paycalc-helpers.js';
+import { PT_QUIET, watchNoticeDecision, noticeDecided } from './paycalc-helpers.js';
 import { readFile } from 'node:fs/promises';
 
 // ── Back up your pay data (v19.16) ────────────────────────────────────────────
@@ -70,6 +70,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
         // proves it). Arriving by this link must keep it off the card the link opened.
         localStorage.removeItem('myb_pc_hpp_notice_2526_shown');
     });
+    await watchNoticeDecision(page);
     await page.goto('/paycalc.html#payslipCard');
     await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
 
@@ -83,7 +84,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     // Never opened over the box it asks the member to fill — and NOT flagged seen (App Notices
     // review, 24 Nov 2026): a link that opened a card is any link, and the notice waits for a load
     // without one.
-    await page.waitForTimeout(1500);
+    await noticeDecided(page);
     await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_shown'))).toBeNull();
     await page.goto('/paycalc.html');

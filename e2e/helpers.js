@@ -661,7 +661,7 @@ export async function patchAnalyticsClient(page, key, anchor, inject) {
 // app version and by how it was opened. Versions sit on BOTH sides of the measurement change, so the
 // card's two-ways-of-timing note and the version split's own note both render.
 /** @returns {Record<string, number>} each sample's count, under the key the app writes it at */
-export function perfSamples() {
+function perfSamples() {
     /** @type {Record<string, number>} */
     const out = {};
     // Versions as the app writes them — dot-swapped, no `v` (perf-stats.perfSampleKey).

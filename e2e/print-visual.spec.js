@@ -51,6 +51,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { prep, settle } from './visual-harness.js';
+import { waitForPageAtRest } from './helpers.js';
 import { sheetCount, mediaBox } from './pdf-sheets.js';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, writeFileSync, readFileSync, readdirSync } from 'node:fs';
@@ -107,9 +108,7 @@ test.describe('the first printed sheet @print', () => {
         await settle(page, '.team-week-text');
         // The switch's own transitions run to their end before the sheet is printed — waited for,
         // where this was a 300ms sleep (test audit, 7 Nov 2026). page.pdf() does not finish them itself.
-        await page.evaluate(() => Promise.all(document.getAnimations()
-            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-            .map((a) => a.finished.catch(() => null))));
+        await waitForPageAtRest(page);
         const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
 
         // The v23.20 rule, in the one place that can see it: the landscape `@page` is injected by

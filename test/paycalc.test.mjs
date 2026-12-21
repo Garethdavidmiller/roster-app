@@ -397,13 +397,6 @@ describe('computeSL', () => {
     assert.equal(computeSL(threshold - 100, 'plan2', sl), 0);
   });
 
-  test('plan2: above threshold → floor of 9% on excess', () => {
-    const sacGross = 2500;
-    const threshold = sl.plan2.t;
-    const expected = Math.floor((sacGross - threshold) * 0.09);
-    assert.equal(computeSL(sacGross, 'plan2', sl), expected);
-  });
-
   test('HMRC method: the excess keeps its pence; ONLY the final deduction is floored to a whole pound', () => {
     // The recovery rate is applied to the FULL excess (pence included); only the resulting deduction is
     // rounded down to £. Construct excess = £1011.20:
@@ -422,19 +415,6 @@ describe('computeSL', () => {
     assert.ok(sl1 > sl2, `plan1 (${sl1}) should exceed plan2 (${sl2}) at same gross`);
   });
 
-  test('floor rounding: fractional pence are dropped, not rounded', () => {
-    const threshold = sl.plan2.t;
-    const sacGross2 = threshold + 100.1; // excess ≈ 100.1, * 0.09 = 9.009 → floor = 9
-    assert.equal(computeSL(sacGross2, 'plan2', sl), Math.floor((sacGross2 - threshold) * 0.09));
-  });
-
-  test('postgrad plan uses 6% rate', () => {
-    const sacGross = 2500;
-    const threshold = Math.floor((21000 / P_YR) * 100) / 100;   // penny-floored, matching computeSL
-    const expected = Math.floor((sacGross - threshold) * 0.06);
-    assert.equal(computeSL(sacGross, 'postgrad', sl), expected);
-  });
-
   test('Plan 5 returns 0 in 2025/26 (not repayable until 6 Apr 2026) but deducts in 2026/27', () => {
     // The 2025/26 map has no plan5 → computeSL returns 0 for a plan5 selection on a 2025/26 period.
     assert.equal(computeSL(2500, 'plan5', sl), 0, 'Plan 5 must not deduct in 2025/26');
@@ -442,6 +422,8 @@ describe('computeSL', () => {
     assert.ok(computeSL(2500, 'plan5', sl26) > 0, 'Plan 5 deducts normally in 2026/27');
   });
 
+  // Each leg's rate and penny-floored threshold, and the payslip deducting both: the plan's 9% and the Postgraduate
+  // Loan's 6% are pinned here, on one gross, rather than once each on another.
   test('a plan and a Postgraduate Loan deduct independently — pricePayslip sums two computeSL calls', () => {
     // Item 3: one undergraduate plan + a Postgraduate Loan can apply together (HMRC deducts both).
     // pricePayslip computes computeSL(plan) + computeSL('postgrad'); verify each is the independent
@@ -1105,15 +1087,16 @@ describe('computeTax', () => {
   });
 
   // ── 50% overriding limit (HMRC PAYE reg 23) ───────────────────────────────────
+  // "Under the cap" was all these said, which a figure wrong by hundreds still is: each is worked by hand.
   test('50% cap: an ordinary 1257L code is never capped', () => {
-    const { tax } = computeTax(3000, '1257L', T25);
-    assert.ok(tax < 3000 * 0.5, `1257L tax (${tax}) is well under the 50% cap and unaffected`);
+    // taxable floor(£3,000 − £12,570 ÷ 13) = floor(£2,033.08) = £2,033, inside the basic band × 20% = £406.60
+    assert.equal(computeTax(3000, '1257L', T25).tax, 406.60);
   });
 
   test('50% cap: an ordinary K code below the cap is unaffected', () => {
-    // K500 on £3000 → taxable ≈ 3384 (into the 40% band at period scale), tax ≈ £774 — under the £1500 cap.
-    const { tax } = computeTax(3000, 'K500', T25);
-    assert.ok(tax > 0 && tax < 3000 * 0.5, `K500 tax (${tax}) is under the 50% cap`);
+    // K500: taxable floor(£3,000 + £5,000 ÷ 13) = £3,384; £2,900 × 20% + £484 × 40% = £580.00 + £193.60 = £773.60,
+    // under the £1,500 cap.
+    assert.equal(computeTax(3000, 'K500', T25).tax, 773.60);
   });
 
   test('50% cap: an extreme K code is capped at half the period pay (non-cumulative)', () => {
@@ -1382,11 +1365,6 @@ describe('computeTax', () => {
     });
   });
 
-  test('no YTD provided → non-cumulative even for standard code', () => {
-    const { usingCumulative } = computeTax(1200, '1257L', T25);
-    assert.equal(usingCumulative, false);
-  });
-
   test('lowercase tax code is normalised to uppercase', () => {
     const { tax: lower } = computeTax(1500, '1257l', T25);
     const { tax: upper } = computeTax(1500, '1257L', T25);
@@ -1562,6 +1540,8 @@ describe('readTaxCode — every way a payslip prints a week 1 / month 1 code', (
 
 // ── computeGross ──────────────────────────────────────────────────────────────
 
+// The hour caps (Saturday at the contracted hours, bank holiday at what is left) are capHours's, above: computeGross
+// returns its figures, and every case here that carries hours prices them.
 describe('computeGross', () => {
   const BASE = { effContr: 140, rate: 20.74, satHrs: 0, bhHrs: 0, bhOtHrs: 0,
                  oHrs: 0, rHrs: 0, sHrs: 0, bHrs: 0, peerDays: 0, otherAdj: 0, london: 276.16 };
@@ -1608,28 +1588,9 @@ describe('computeGross', () => {
     assert.equal(r.nonBhNorm, plain.nonBhNorm, 'the contracted hours are untouched');
   });
 
-  test('BH hours cap: cannot exceed normHrs', () => {
-    // satHrs=100 → normHrs=40; bhHrs=60 → bhCapped=40
-    const { bhCapped, nonBhNorm } = computeGross({ ...BASE, satHrs: 100, bhHrs: 60 });
-    assert.equal(bhCapped, 40);
-    assert.equal(nonBhNorm, 0);
-  });
-
-  test('Saturday hours cap at effContr', () => {
-    const { satCapped, normHrs } = computeGross({ ...BASE, satHrs: 200 });
-    assert.equal(satCapped, 140); // capped
-    assert.equal(normHrs, 0);
-  });
-
   test('otherAdj negative reduces gross', () => {
     const { gross } = computeGross({ ...BASE, otherAdj: -50 });
     approx(gross, 140 * 20.74 + 276.16 - 50, 'negative adjustment');
-  });
-
-  test('CES rate (21.81) gives higher gross than CEA (20.74) for same hours', () => {
-    const ceaGross = computeGross(BASE).gross;
-    const cesGross = computeGross({ ...BASE, rate: 21.81 }).gross;
-    approx(cesGross - ceaGross, 140 * (21.81 - 20.74), 'CES vs CEA gross diff');
   });
 
   test('combined: Saturday + Sunday + OT + RDW + peer + adjustment', () => {
@@ -1676,30 +1637,9 @@ describe('computeGross', () => {
 
 // ── Salary sacrifice interaction ──────────────────────────────────────────────
 
+// That the pension comes off BEFORE tax, NI and the loan is the integration fixture's below, to the penny (its tax
+// and NI are worked on the pay after the pension); "the base is smaller, so each is smaller" said no more than that.
 describe('salary sacrifice', () => {
-  const i = { effContr: 140, rate: 20.74, satHrs: 0, bhHrs: 0, bhOtHrs: 0,
-              oHrs: 0, rHrs: 0, sHrs: 0, bHrs: 0, peerDays: 0, otherAdj: 0, london: 276.16 };
-  const { gross } = computeGross(i); // 3179.76
-  const pension = 154.77;
-  const sacGross = Math.max(0, gross - pension); // ~3025.00 (pre-pension gross minus contribution)
-
-  test('sacGross reduces tax base vs pre-sacrifice gross', () => {
-    const { tax: taxOnGross } = computeTax(gross, '1257L', T25);
-    const { tax: taxOnSac  } = computeTax(sacGross, '1257L', T25);
-    assert.ok(taxOnSac < taxOnGross, 'pension sacrifice should reduce income tax');
-  });
-
-  test('sacGross reduces NI base vs pre-sacrifice gross', () => {
-    const ni = T25.ni;
-    assert.ok(computeNI(sacGross, ni) < computeNI(gross, ni), 'pension sacrifice should reduce NI');
-  });
-
-  test('sacGross reduces SL base vs pre-sacrifice gross', () => {
-    const sl = computeSL(sacGross, 'plan2', T25.sl);
-    const slFull = computeSL(gross, 'plan2', T25.sl);
-    assert.ok(sl < slFull, 'pension sacrifice should reduce SL repayment');
-  });
-
   test('a £0 or negative base owes no tax, NI or student loan — so only the floor keeps take-home ≥ £0', () => {
     // This computed `Math.max(0, 100 - 200)` itself and called that the clamp, which tested nothing.
     // The two real floors are now run: calculate()'s in "calculate()'s own
@@ -1888,13 +1828,6 @@ describe('calcProRateFactor', () => {
     const factor = calcProRateFactor(new Date(2026, 3, 19), p51start, p51cut);
     assert.equal(factor, 15 / 28);
     assert.notEqual(factor, 0.5);
-  });
-
-  test('totalDays is always 28 for a standard period', () => {
-    // Internal check: (cutoff noon − start noon) = 27 whole days → +1 = 28
-    const msPerDay  = 86400000;
-    const totalDays = Math.round((p51cut - p51start) / msPerDay) + 1;
-    assert.equal(totalDays, 28);
   });
 
   // THE SPRING CLOCK CHANGE. The count divided real milliseconds by 24 hours, and

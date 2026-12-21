@@ -316,7 +316,7 @@ test('settings: an Other Staff login saves a work email on any domain, typed who
 // A CORRECTION TYPED WHILE THE SAVE IS OUT IS KEPT (an outside review, 12 Dec 2026). Offline, the stub holds the write until
 // the page is back online, which is the slow connection: the member fixes a typo before the server answers. The answer used
 // to put the OLD address back in the box under "✓ Saved"; now the box keeps the fix and the card says it is not saved yet.
-test('settings: a correction typed while a save is out stays in the box, and the card says it is not saved yet', async ({ page, context }) => {
+test('settings: a correction typed while a save is out stays in the box, and the card says it is not saved yet — until it is typed back', async ({ page, context }) => {
     await openSettings(page, { configured: false, noPush: true });
     await context.setOffline(true);
     await page.locator('#workEmailInput').fill('g.millr');
@@ -327,25 +327,15 @@ test('settings: a correction typed while a save is out stays in the box, and the
     await expect(page.locator('#contactFeedback')).toHaveText('Saved g.millr@chilternrailways.co.uk. The change you made since is not saved yet — select Save email to save it.');
     await expect(page.locator('#workEmailInput'), 'the correction is still in the box').toHaveValue('g.miller');
     await expect(page.locator('#contactHint'), 'the collapsed card names what IS saved').toHaveText('g.millr@chilternrailways.co.uk');
+    // …AND "NOT SAVED YET" GOES WHEN IT STOPS BEING TRUE (15 Dec 2026): typed back to the saved address, the box holds what
+    // is saved, and the line stayed saying it did not. (Its own test until the test audit, 21 Dec 2026, on the same setup.)
+    await page.locator('#workEmailInput').fill('g.millr');
+    await expect(page.locator('#contactFeedback')).toHaveText('');
+    await page.locator('#workEmailInput').fill('g.miller');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactFeedback')).toContainText('✓ Saved');
     const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)).map((/** @type {any} */ w) => w.data.workEmail));
     expect(written).toEqual(['g.millr@chilternrailways.co.uk', 'g.miller@chilternrailways.co.uk']);
-});
-
-// …AND "NOT SAVED YET" GOES WHEN IT STOPS BEING TRUE (15 Dec 2026): typed back to the saved address, the box holds what is
-// saved, and the line stayed saying it did not.
-test('settings: "not saved yet" goes once the box is typed back to the saved address', async ({ page, context }) => {
-    await openSettings(page, { configured: false, noPush: true });
-    await context.setOffline(true);
-    await page.locator('#workEmailInput').fill('g.millr');
-    await page.locator('#workEmailSaveBtn').click();
-    await expect(page.locator('#workEmailSaveBtn')).toHaveText('Saving…');
-    await page.locator('#workEmailInput').fill('g.miller');
-    await context.setOffline(false);
-    await expect(page.locator('#contactFeedback')).toContainText('not saved yet');
-    await page.locator('#workEmailInput').fill('g.millr');
-    await expect(page.locator('#contactFeedback')).toHaveText('');
 });
 
 // …AND AN ADDRESS TYPED WHILE A REMOVAL IS OUT IS KEPT TOO (an outside review, 12 Dec 2026): the removal's answer used to
@@ -649,20 +639,6 @@ test('settings: a refusal that lands after the member has moved on leaves their 
     await expect(page.locator('#navMenuBtn')).toBeFocused();
 });
 
-// THE STAGE A FAILURE CAME FROM (sign-in check, 11 Nov 2026). Both surfaces read one ladder, and it asks
-// whether the current password had already been accepted: a write refused after that is never "Current
-// password incorrect", which sent members to an admin reset over a server blip.
-test('settings: a change refused AFTER the current password was accepted is not blamed on it', async ({ page }) => {
-    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
-        authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/internal-error' }; });
-    await openSettings(page, { configured: false, noPush: true });
-    await page.locator('#pwCurrent').fill('miller');
-    await page.locator('#pwNew').fill('a-real-password-9');
-    await page.locator('#pwConfirm').fill('a-real-password-9');
-    await page.locator('#pwSaveBtn').click();
-    await expect(page.locator('#pwFeedback')).toHaveText('Your password wasn’t updated — try again shortly.');
-});
-
 // ── A PASSWORD SAVE ON ITS WAY HOLDS THE PAGE (settings review, Nov 2026) ───────────────────────────────
 // The save has two stages: the re-authentication, which writes nothing (`_passwordSaving` holds it), then
 // the change, which `writesInFlight` must count. Settings never counted the change, and signing out
@@ -707,8 +683,11 @@ test('settings: the password boxes cannot change while a password change is on i
     await expect(page.locator('#pwNew'), 'and let go once it has landed').toHaveJSProperty('readOnly', false);
 });
 
-// A refusal lets go of the boxes too, so the member can correct what was refused.
-test('settings: a refused password change gives the boxes back to correct', async ({ page }) => {
+// THE STAGE A FAILURE CAME FROM (sign-in check, 11 Nov 2026). Both surfaces read one ladder, and it asks
+// whether the current password had already been accepted: a write refused after that is never "Current
+// password incorrect", which sent members to an admin reset over a server blip. And a refusal lets go of the
+// boxes, so the member can correct what was refused. (Two tests on one setup until the test audit, 21 Dec 2026.)
+test('settings: a change refused AFTER the current password was accepted is not blamed on it, and gives the boxes back', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
         authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/internal-error' }; });
     await openSettings(page, { configured: false, noPush: true });
@@ -965,7 +944,6 @@ test('settings: the pay data card counts what is actually on the device', async 
     // "Saved in this browser only" is a warning about nothing until it says how much.
     await openSettings(page, { configured: true, payKeys: 3, noPush: true });
     await expect(page.locator('#payDataStatusChip')).toHaveText('3 payslips');
-    await expect(page.locator('#payDataInventory')).toContainText('3 payslips');
     await expect(page.locator('#payDataInventory')).toHaveText('3 payslips — saved in this browser on this device');
 });
 
@@ -1307,27 +1285,9 @@ test('settings: the Tips panel\'s ✕ clears the text contrast floor on its pane
 // 'Show passwords reveals all THREE fields, not two' asserts Current as well, which is where a
 // mistyped password most often comes from and which the old control never reached.
 
-test('settings: a member migrated on ANOTHER device is told so here', async ({ page }) => {
-    await seedSession(page, 'G. Miller');
-    // The server says migrated; this device has never been told. `toMillis` because that is the
-    // shape isPasswordMigrated reads — a plain Date would silently score 0 and pass for the wrong
-    // reason, reporting un-migrated on a doc that says otherwise.
-    await page.addInitScript(() => {
-        /** @type {any} */ (window).__E2E = /** @type {any} */ (window).__E2E || {};
-        /** @type {any} */ (window).__E2E.getDocData = { passwordSetAt: { toMillis: () => 1_760_000_000_000 } };
-    });
-    await page.goto('/settings.html');
-    await expect(page.locator('#passwordStatusChip')).toHaveText(/password set/i);
-});
-
-test('settings: an UN-migrated member is told that instead', async ({ page }) => {
-    // The mirror image. Default fixture `getDoc` resolves "does not exist", i.e. still on the
-    // surname default — and saying "your own password" to somebody who has not set one would tell
-    // them a security job is done when it is not.
-    await seedSession(page, 'G. Miller');
-    await page.goto('/settings.html');
-    await expect(page.locator('#passwordStatusChip')).toHaveText(/using surname/i);
-});
+// (A member migrated on ANOTHER device — the server's record read on a device never told — is "a configured account
+// collapses its cards" above, whose record is exactly that; the UN-migrated chip is the "a thing to finish" chip test.
+// Both had a test of their own here until the test audit, 21 Dec 2026.)
 
 test('settings: the forced overlay\'s success updates the chip without a reload', async ({ page }) => {
     // password-force.js dispatches `myb:password-set` when it succeeds, which the card listens for

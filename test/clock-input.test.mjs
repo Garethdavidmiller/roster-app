@@ -292,7 +292,7 @@ describe('rule 7 — the box reports what it held, with its selection, before ea
     it('a paste cut short by the five characters is judged by what it replaced, not by its text', () => {
         const b = box('23:45'); b.setSelectionRange(0, 2); put(b, '1:30', 'insertFromPaste');
         assert.equal(b.value, '1:45', 'only "1:" landed; the edit keeps the box as left, one colon');
-        assert.notEqual(settleClockBox(b), '01:45', 'the 45 survived, so this is an edit of 23:45');
+        assert.equal(settleClockBox(b), '1:45', 'the 45 survived, so this is an edit of 23:45 — left as it is, never 01:45');
     });
 
     it('replacing the whole time is a new one, and keeps its shortcut', () => {
@@ -318,21 +318,6 @@ describe('rule 7 — the box reports what it held, with its selection, before ea
         del(b);                       // the second 2
         put(b, '1');
         assert.equal(b.value, '21:30');
-    });
-});
-
-// Every box that shapes through `shapeClockBoxInPlace` reports `beforeinput` too, or rule 7 falls back to guessing.
-describe('every caller reports what the box held', () => {
-    it('each module that shapes a clock box also calls noteClockBoxBefore', async () => {
-        const { readFileSync, readdirSync } = await import('node:fs');
-        const root = new URL('../', import.meta.url);
-        const callers = readdirSync(root).filter(f => f.endsWith('.js') && f !== 'clock-input.js')
-            .filter(f => /\bshapeClockBoxInPlace\(/.test(readFileSync(new URL(f, root), 'utf8')));
-        assert.ok(callers.length >= 3, `only ${callers.length} callers found — this test is reading nothing`);
-        for (const f of callers) {
-            const src = readFileSync(new URL(f, root), 'utf8');
-            assert.match(src, /addEventListener\('beforeinput'[\s\S]{0,200}noteClockBoxBefore\(/, `${f} shapes a clock box but never reports beforeinput`);
-        }
     });
 });
 
@@ -368,8 +353,10 @@ describe('readClockBox — a time to take, an empty box, or a refusal with its r
     });
 });
 
-describe('every screen asks readClockBox, and none judges a settled box for itself', () => {
-    it('no module but clock-input.js calls settleClockBox, and every one that shapes a box reads it with readClockBox', async () => {
+// Every screen that shapes a box must report `beforeinput` (or rule 7 falls back to guessing) and read the
+// box with readClockBox (each screen once judged the settled text its own way).
+describe('every screen reports what the box held and asks readClockBox, and none judges a settled box for itself', () => {
+    it('no module but clock-input.js calls settleClockBox, and every one that shapes a box notes beforeinput and reads it with readClockBox', async () => {
         const { readFileSync, readdirSync } = await import('node:fs');
         const root = new URL('../', import.meta.url);
         const files = readdirSync(root).filter(f => f.endsWith('.js') && f !== 'clock-input.js');
@@ -377,6 +364,10 @@ describe('every screen asks readClockBox, and none judges a settled box for itse
         assert.deepEqual(settles, [], 'these read a settled box their own way — ask readClockBox instead');
         const shapers = files.filter(f => /\bshapeClockBoxInPlace\(/.test(readFileSync(new URL(f, root), 'utf8')));
         assert.ok(shapers.length >= 3, `only ${shapers.length} screens found — this test is reading nothing`);
-        for (const f of shapers) assert.match(readFileSync(new URL(f, root), 'utf8'), /\breadClockBox\(/, `${f} shapes a clock box but never reads it with readClockBox`);
+        for (const f of shapers) {
+            const src = readFileSync(new URL(f, root), 'utf8');
+            assert.match(src, /addEventListener\('beforeinput'[\s\S]{0,200}noteClockBoxBefore\(/, `${f} shapes a clock box but never reports beforeinput`);
+            assert.match(src, /\breadClockBox\(/, `${f} shapes a clock box but never reads it with readClockBox`);
+        }
     });
 });

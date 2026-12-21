@@ -13,7 +13,7 @@ import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES, TAX_YEARS, computeGross, computeTax, computeNI, getThresholds, getPensionForPeriod } from '../paycalc-calc.js';
-import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented } from './paycalc-helpers.js';
+import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented, engineTakeHome, summaryPounds, penniesApart } from './paycalc-helpers.js';
 import { HM_PAIRS } from '../paycalc-format.js';
 import { teamMembers } from '../roster-data.js';
 
@@ -112,10 +112,10 @@ test('paycalc: a back-pay old rate typed above the new one shows no lump, and sa
 // "not added" over a number that contains it has no way to notice, and the two states differ by
 // hundreds of pounds with both looking equally plausible.
 //
-// The assertions are on the MOVEMENT, not on a hardcoded take-home: ticking must raise the figure,
-// un-ticking must put it back exactly, and the rise must be a taxed share of the lump (more than
-// nothing, less than all of it). Under either mutation the movement is ZERO in both directions.
-// The clock is pinned because which payslip carries each lump depends on today.
+// The assertions are on the MOVEMENT and on the engine, not on a hardcoded take-home: ticking must raise the
+// figure, un-ticking must put it back exactly, and each £ is the pay engine's for the Taxable Pay the summary
+// shows with the lump and without it (`engineTakeHome`). Under either mutation the movement is ZERO in both
+// directions. The clock is pinned because which payslip carries each lump depends on today.
 
 // THE £ FIGURE BESIDE ITS LABEL IN THE BACK-PAY STATE — in a BLOCKING lane (test audit, 7 Nov 2026 —
 // UI-12). This check lived only in visual.spec.js, an opt-in lane whose CI job is report-only: any
@@ -185,14 +185,13 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
     // The lump is real money out of the real tables, not a placeholder. Derived rather than
     // written down, so the next award moves it instead of failing here: one period's arrears is
     // the hourly uplift over contracted hours plus the London Allowance step, and the window the
-    // pinned clock produces is four whole periods plus the April fraction of a fifth.
+    // pinned clock produces is four whole periods plus 4/28 of the first (the first test's £476.18).
     const AW = AWARD_RATES.cea['2026/27'];
     const TY = TAX_YEARS.find(t => t.label === '2026/27');
     const perPeriodUplift = (AW.rate - AW.pre) * GRADES.cea.contr + (TY.londonAllow - TY.londonAllowPre);
     const lump = poundsOf(await page.locator('#backPayTotalAmt').textContent());
-    expect(lump, 'the lump is four-and-a-bit periods of the recorded uplift')
-        .toBeGreaterThan(perPeriodUplift * 4);
-    expect(lump).toBeLessThan(perPeriodUplift * 5);
+    expect(lump, 'the lump is four periods and 4/28 of a fifth, of the recorded uplift')
+        .toBe(Math.round(perPeriodUplift * (4 + 4 / 28) * 100) / 100);
 
     // OFF by default: the tick is clear, the sentence says so, and the receipt chip is absent.
     await expect(page.locator('#bpBannerTick')).not.toBeChecked();
@@ -210,11 +209,12 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
         .toBeGreaterThan(excluded);
     const included = poundsOf(await page.locator('#netDisplay').textContent());
 
-    // A taxed share of the lump: strictly more than nothing, strictly less than the whole sum.
-    // Nothing is asserted about the exact deduction — that is computeTax/computeNI's own suite.
-    const delta = included - excluded;
-    expect(delta, 'the lump reaches take-home net of tax and NI, never in full').toBeLessThan(lump);
-    expect(delta, 'and the deductions do not swallow it either').toBeGreaterThan(lump * 0.4);
+    // WHAT the lump does to the take-home, to the penny: it is pay, taxed with the rest (a range of 40–100% of the
+    // lump passed one added after tax, or taxed on the wrong base, alike — test audit, 21 Dec 2026).
+    const takeHome = await engineTakeHome(page, '2026/27');
+    const taxableWith = await summaryPounds(page, 'sum-after-pension');
+    expect(penniesApart(included, takeHome(taxableWith)), 'ticked: the engine’s take-home for that Taxable Pay').toBe(0);
+    expect(penniesApart(excluded, takeHome(taxableWith - lump)), 'unticked: the same pay without the lump').toBe(0);
 
     // And back off again. The round trip is what proves the tick is the gate rather than a
     // one-way door that happens to fire a recompute.
@@ -601,21 +601,17 @@ test('paycalc: the Holiday Pay Premium joins take-home ONLY when the tick is on'
     const included = poundsOf(await page.locator('#netDisplay').textContent());
 
     // WHAT the premium does to the take-home, to the penny, not only that it raises it: it is added to the pay
-    // BEFORE tax and NI, so each figure is the engine's for the Taxable Pay the summary shows (a range of 40–100%
-    // of the premium passed a premium added after tax, or taxed on the wrong base, alike).
-    const th = getThresholds('2026/27');
-    const row = async (/** @type {string} */ key) => poundsOf(await page.locator(`#summary [data-row="${key}"] .val`).textContent());
-    const code = await page.locator('#taxCode').inputValue();
-    const takeHome = (/** @type {number} */ taxable) => taxable - computeTax(taxable, code, th).tax - computeNI(taxable, th.ni);
-    expect(await row('sum-hpp'), 'the premium row carries the confirmed figure').toBe(PREMIUM);
-    const taxableWith = await row('sum-after-pension');
-    expect(Math.abs(Math.round((included - takeHome(taxableWith)) * 100)), 'ticked: the engine’s take-home for that Taxable Pay').toBe(0);
-    expect(Math.abs(Math.round((excluded - takeHome(taxableWith - PREMIUM)) * 100)), 'unticked: the same pay without the premium').toBe(0);
+    // BEFORE tax and NI, so each figure is the engine's for the Taxable Pay the summary shows (`engineTakeHome`).
+    const takeHome = await engineTakeHome(page, '2026/27');
+    expect(await summaryPounds(page, 'sum-hpp'), 'the premium row carries the confirmed figure').toBe(PREMIUM);
+    const taxableWith = await summaryPounds(page, 'sum-after-pension');
+    expect(penniesApart(included, takeHome(taxableWith)), 'ticked: the engine’s take-home for that Taxable Pay').toBe(0);
+    expect(penniesApart(excluded, takeHome(taxableWith - PREMIUM)), 'unticked: the same pay without the premium').toBe(0);
 
     await page.locator('#hppBannerTick').uncheck();
     await expect(page.locator('#hppBannerText')).toContainText('not added to this estimate');
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()))
         .toBe(excluded);
-    expect(Math.abs(Math.round((await row('sum-after-pension') - (taxableWith - PREMIUM)) * 100)), 'the premium came off the Taxable Pay').toBe(0);
+    expect(penniesApart(await summaryPounds(page, 'sum-after-pension'), taxableWith - PREMIUM), 'the premium came off the Taxable Pay').toBe(0);
     expect(errors, 'Uncaught JS exceptions on the Holiday Pay Premium opt-in').toHaveLength(0);
 });

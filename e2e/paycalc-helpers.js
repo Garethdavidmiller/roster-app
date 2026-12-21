@@ -10,6 +10,7 @@ import { expect, withInventedMember } from './fixtures.js';
 import { seedSession } from './helpers.js';
 import { teamMembers } from '../roster-data.js';
 import { memberSlug } from '../paycalc-migrations.js';
+import { computeTax, computeNI, getThresholds } from '../paycalc-calc.js';
 
 /** The 5 May 2026 joiner: employed for none of 2025/26, and two 2026/27 payslips before the start. */
 export const JOINER = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && m.startDate instanceof Date
@@ -39,6 +40,22 @@ export const PT_QUIET = () => {
 
 /** Parse a rendered "£3,122.27" into a number. */
 export const poundsOf = (/** @type {string|null} */ s) => parseFloat(String(s ?? '').replace(/[^0-9.]/g, ''));
+/** Two £ figures' distance in whole pennies — abs, as -0 is not 0 to `toBe`. @param {number} a @param {number} b */
+export const penniesApart = (a, b) => Math.abs(Math.round((a - b) * 100));
+/** A summary row's £, by its `data-row`. @param {import('@playwright/test').Page} page @param {string} key */
+export const summaryPounds = async (page, key) => poundsOf(await page.locator(`#summary [data-row="${key}"] .val`).textContent());
+/**
+ * The pay engine's take-home for a Taxable Pay, under the tax code on screen: what the summary subtracts on a payslip
+ * with no loan and no Year to Date figures. A lump ticked into the take-home is added BEFORE tax and NI, so the £ with
+ * it and without it are each this function's answer for their own Taxable Pay — the penny check a "rose by a taxed
+ * share" range could not make (a lump added after tax, or taxed on the wrong base, passed one).
+ * @param {import('@playwright/test').Page} page @param {string} year the payslip's tax year, e.g. '2026/27'
+ */
+export async function engineTakeHome(page, year) {
+    const th = getThresholds(year);
+    const code = await page.locator('#taxCode').inputValue();
+    return (/** @type {number} */ taxable) => taxable - computeTax(taxable, code, th).tax - computeNI(taxable, th.ni);
+}
 
 export const AUDIT_DAY = new Date('2026-07-15T09:00:00Z');
 
@@ -74,19 +91,28 @@ export const savedHours = (o = {}) => JSON.stringify({ satH: 8, satM: 0, sunH: 0
  *  @param {number} from @param {number} to @param {Record<string, unknown>} [o] */
 export const savedPayslips = (from, to, o) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, savedHours(o)]));
 
+/** A saved payslip whose premium hours vary with its number `n`, in the page's own schema (the lump specs' year).
+ *  @param {number} n */
+export const variedHours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
+    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
+    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
+/** Saved payslips `from`..`to`, each `variedHours` of its own number. @param {number} from @param {number} to */
+export const variedPayslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, variedHours(from + i)]));
+
 /**
- * An INVENTED main-line CEA at a fixed clock, their storage seeded ONCE (later loads keep what the page wrote), no
- * recorded shift change reaching the calendar's suggestions, and `payday`'s payslip open and priced. `setup` marks the
- * settings confirmed (no welcome); without it the first-visit welcome shows. Answers the member's key prefix.
+ * An INVENTED member — a main-line CEA unless `fields` say otherwise — at a fixed clock, their storage seeded ONCE
+ * (later loads keep what the page wrote), no recorded shift change reaching the calendar's suggestions, and
+ * `payday`'s payslip open and priced. `setup` marks the settings confirmed (no welcome); without it the first-visit
+ * welcome shows. `size` left out keeps the project's viewport. Answers the member's key prefix.
  * @param {import('@playwright/test').Page} page
- * @param {{ name: string, clock: string, payday: string, size: { width: number, height: number },
- *   setup?: boolean, seed?: Record<string, string> }} o
+ * @param {{ name: string, clock: string, payday: string, size?: { width: number, height: number },
+ *   setup?: boolean, seed?: Record<string, string>, fields?: Record<string, unknown> }} o
  */
-export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {} }) {
-    const member = await withInventedMember(page, { name, currentWeek: 1, rosterType: 'main', role: 'CEA' });
+export async function openInvented(page, { name, clock, payday, size, setup = true, seed = {}, fields = {} }) {
+    const member = await withInventedMember(page, { name, currentWeek: 1, rosterType: 'main', role: 'CEA', ...fields });
     const pc = `myb_pc_${memberSlug(member)}_`;
     await page.clock.setFixedTime(new Date(clock));
-    await page.setViewportSize(size);
+    if (size) await page.setViewportSize(size);
     await seedSession(page, member);
     await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
@@ -101,3 +127,25 @@ export async function openInvented(page, { name, clock, payday, size, setup = tr
     await payPageReady(page);
     return pc;
 }
+
+/**
+ * THE MOMENT THE PAGE DECIDES ITS ONE-TIME NOTICE — observed, never hooked (test audit, 21 Dec 2026). "The notice did
+ * NOT open" was a 1.5–2 s sleep, a guess at when the page would have opened it. The page asks once, from
+ * `showPayNotice` (paycalc-lightboxes.js), whose first act is `lsAvailable()`'s probe write (ls.js); the notice is
+ * then opened, or refused, in the same task. So once an evaluate has seen that write made with `showPayNotice` on the
+ * stack, the decision is behind it. The stack tells it from calculate()'s own `lsAvailable()`, as
+ * paycalc-unread.spec.js tells its reads. Rename either and `noticeDecided` fails by name, never passes by luck.
+ * Register before the page loads: it runs on every load.
+ * @param {import('@playwright/test').Page} page
+ */
+export const watchNoticeDecision = (page) => page.addInitScript(() => {
+    const w = /** @type {any} */ (window), set = Storage.prototype.setItem;
+    w.__payNoticeAsked = false;
+    Storage.prototype.setItem = function (k, v) {
+        if (!w.__payNoticeAsked && /showPayNotice/.test(new Error().stack ?? '')) w.__payNoticeAsked = true;
+        return set.call(this, k, v);
+    };
+});
+/** Wait until the page has decided its notice (`watchNoticeDecision` registered first). @param {import('@playwright/test').Page} page */
+export const noticeDecided = (page) => expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__payNoticeAsked === true),
+    { message: 'the page never asked for its notice (showPayNotice → lsAvailable, paycalc-lightboxes.js)' }).toBe(true);

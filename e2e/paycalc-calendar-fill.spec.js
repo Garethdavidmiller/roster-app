@@ -584,6 +584,9 @@ test('paycalc: Replace never clears on incomplete calendar data (base-only)', as
 // to clear costs a manual deletion the member can see; clearing wrongly is silent.
 test('paycalc: Replace never clears hours the calendar only learns about second-hand', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    // Pinned like the tests around it (test audit, 21 Dec 2026): on the real clock the payslip, and whether the
+    // calendar has anything to fill on it at all, changed with the day the suite ran.
+    await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
     await seedSession(page);
     await seedMember(page);
     await page.goto('/paycalc.html');

@@ -11,7 +11,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
 import { AWARD_RATES, HPP_FRACTION, RATE_125 } from '../paycalc-calc.js';
-import { PT_QUIET, poundsOf } from './paycalc-helpers.js';
+import { PT_QUIET, poundsOf, engineTakeHome, summaryPounds, penniesApart } from './paycalc-helpers.js';
 
 /** Show the payslip whose option reads `paid` (e.g. "15 January 2027"), the way a member picks one. */
 async function showPayslip(/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ paid) {
@@ -64,8 +64,11 @@ test('paycalc: confirming last year\'s premium reprices the January take-home it
         .toContainText('Includes Holiday Pay Premium of £1,843.01');
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()),
         'the take-home moves by a taxed share of the £143.01 difference').toBeGreaterThan(before);
-    const after = poundsOf(await page.locator('#netDisplay').textContent());
-    expect(after - before).toBeLessThan(143.01);
+    // …to the penny: before and after are each the engine's take-home for their own Taxable Pay, £143.01 apart.
+    const takeHome = await engineTakeHome(page, '2026/27');
+    const taxable = await summaryPounds(page, 'sum-after-pension');
+    expect(penniesApart(poundsOf(await page.locator('#netDisplay').textContent()), takeHome(taxable)), 'priced on the confirmed figure').toBe(0);
+    expect(penniesApart(before, takeHome(taxable - 143.01)), 'and before it, on the £1,700.00 estimate').toBe(0);
     expect(errors).toHaveLength(0);
 });
 

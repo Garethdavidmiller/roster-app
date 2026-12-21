@@ -275,13 +275,16 @@ describe('the control that fixes the emptiness', () => {
         assert.match(_block.innerHTML, /rough/, 'the projection must stay labelled rough');
     });
 
-    test('the button goes when there is nothing left to fill, and the block hides with it', () => {
-        // The honest end state: every paid payslip entered. No missing list, no button, and — with
-        // no receipt to show — nothing for the block to say.
+    test('every paid payslip entered: no button, and no projection — there is no "rest" of the year (paycalc-2-20)', () => {
+        // The honest end state: no missing list and no button. And a finished year read "Take-home ≈ £X" and then
+        // "If the rest of 2025/26 looks similar: take-home ≈ £X for the year" — the same figure, under a heading about
+        // what is left.
         for (const p of TY_PERIODS) enter(p.num);
         render();
         assert.match(_block.innerHTML, /13 of 13 paid payslips entered/);
         assert.doesNotMatch(_block.innerHTML, /id="fillYearBtn"/, 'nothing missing, so no fill button');
+        assert.match(_block.innerHTML, /Take-home/);
+        assert.doesNotMatch(_block.innerHTML, /If the rest of/);
     });
 
     test('with nothing entered AND nothing missing, the block hides entirely', () => {
@@ -295,16 +298,6 @@ describe('the control that fixes the emptiness', () => {
         render({ ty: notOnTheCalendarYet });
         assert.equal(_block.hidden, true, 'nothing to say means hidden');
         assert.equal(_block.innerHTML, '', 'and the previous year’s block is cleared, not left up');
-    });
-
-    test('every payslip of the year entered: no projection — there is no "rest" of it (paycalc-2-20)', () => {
-        // A finished year read "Take-home ≈ £X" and then "If the rest of 2025/26 looks similar:
-        // take-home ≈ £X for the year" — the same figure, under a heading about what is left.
-        for (const p of TY_PERIODS) enter(p.num);
-        render();
-        assert.match(_block.innerHTML, /13 of 13 paid payslips entered/);
-        assert.match(_block.innerHTML, /Take-home/);
-        assert.doesNotMatch(_block.innerHTML, /If the rest of/);
     });
 
     test('only UNREADABLE payslips: no £0.00 totals, no projection — a warning (paycalc-2-20)', () => {
@@ -491,14 +484,7 @@ describe('a fill while the page is unread', () => {
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 
 describe('a receipt that speaks for the wrong year', () => {
-    test('the receipt shows under the year it was filled for', async () => {
-        _suggest = () => ({ otH: 3, otM: 0 });
-        render();
-        await clickFill(fillButton());
-        assert.match(_block.innerHTML, /yearso-receipt/);
-    });
-
-    test('and DISAPPEARS when the member switches tax year', async () => {
+    test('the receipt DISAPPEARS when the member switches tax year', async () => {
         // Module state outliving its subject. "Filled 5 payslips from your calendar" standing under
         // a year in which nothing was filled is a false statement about the member's own pay data.
         _suggest = () => ({ otH: 3, otM: 0 });
@@ -683,6 +669,10 @@ describe('the fill keeps to the payslips the page can price', () => {
 // G. THE PREMIUM IN THE YEAR IT IS PAID — THE PRIOR YEAR'S, NEVER THE YEAR ON SCREEN'S
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 
+/** Every `≈ £` row of a rendered block, in order, as numbers. @param {string} html */
+const rowsOf = (html) => [...html.matchAll(/data-row="yso-\w+"><span class="lbl">[^<]*<\/span><span class="val">≈ £([\d,]+\.\d\d)/g)]
+    .map(m => Number(m[1].replace(/,/g, '')));
+
 describe('the premium paid in January 2027 is the 2025/26 one', () => {
     const TY2627 = /** @type {any} */ (CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === '2026/27'));
     const TY2526 = TY;
@@ -701,10 +691,22 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
         return _block.innerHTML;
     };
 
-    test('ticking the PRIOR year\'s premium moves the totals; ticking the year on screen\'s does not', () => {
+    // THE FIGURES, WORKED BY HAND (2026/27, a CEA on 1257L and Plan 2; the thresholds are PAYCALC_REFERENCE.md's,
+    // each a thirteenth of the year's). January's payslip holds 5 hours of overtime: 140h × £21.49 = £3,008.60, +
+    // London £286.10, + 5h × £21.49 × 1.25 = £134.3125, less the £151.86 pension = £3,277.15 Taxable Pay.
+    //   Tax: £3,277.15 − £966.92 = £2,310 (whole pounds) × 20% = £462.00.
+    //   NI:  (£3,277.15 − £968) × 8% = £184.73.          Student Loan: (£3,277.15 − £2,260.38) × 9% = £91 (pounds).
+    //   Take-home £3,277.15 − £462.00 − £184.73 − £91.00 = £2,539.42.
+    // The £1,000 premium on top: £4,277.15 Taxable Pay. Tax £2,900 × 20% + (£3,310 − £2,900) × 40% = £744.00; NI
+    // (£3,868 − £968) × 8% + (£4,277.15 − £3,868) × 2% = £240.18; Student Loan £2,016.77 × 9% = £181. Take-home £3,111.97.
+    const WITHOUT = [3277.15, 462.00, 184.73, 91.00, 2539.42];
+    const WITH    = [4277.15, 744.00, 240.18, 181.00, 3111.97];
+
+    test('ticking the PRIOR year\'s premium moves the totals by exactly its £1,000; ticking the year on screen\'s does not', () => {
         assert.ok(JAN && JAN.payday < new Date(), 'premise: the January payslip is paid on the pinned clock');
         const none = blockWith({});
-        assert.notEqual(blockWith({ prior: true }), none, 'the 2025/26 premium, paid in January 2027, joins the 2026/27 totals');
+        assert.deepEqual(rowsOf(none), WITHOUT, 'Taxable Pay, Income Tax, NI, Student Loan, Take-home — no premium');
+        assert.deepEqual(rowsOf(blockWith({ prior: true })), WITH, 'the 2025/26 premium, paid in January 2027, joins the 2026/27 totals');
         assert.equal(blockWith({ viewed: true }), none, 'the 2026/27 premium is paid in January 2028 — never in these totals');
     });
 
@@ -718,7 +720,9 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
         try {
             const refused = blockWith({ prior: true });
             assert.match(refused, /Couldn’t read your January payslip’s Holiday Pay Premium, so these figures may leave it out\./);
-            assert.notEqual(refused, ticked, 'the premium is not in totals the card could not read');
+            // Not "different from the ticked block", which the warning alone makes true: the totals are exactly
+            // the ones without the premium, as the warning says.
+            assert.deepEqual(rowsOf(refused), WITHOUT, 'the premium is not in totals the card could not read');
         } finally { _refuseRead.clear(); }
     });
 });
@@ -736,24 +740,28 @@ describe('a ticked premium still to be paid this tax year is in the rendered pro
     beforeEach(() => { mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 20, 12) }); });
     afterEach(() => { mock.timers.reset(); });
 
-    /** The 2026/27 block's `≈ £` figures, in order, and its projection line. @param {boolean} ticked */
+    /** The 2026/27 block's `≈ £` rows, in order, and its projection's figure. @param {boolean} ticked */
     const figures = ticked => {
         _store.clear();
         enter(NOV.num);
         _store.set(hppEstKey(TY2526), '1000'); _store.set(hppIncKey(TY2526), ticked ? '1' : '0');
         render({ ty: TY2627 });
         const html = String(_block.innerHTML);
-        const rows = [...html.matchAll(/≈ £([\d,]+\.\d\d)/g)].map(m => Number(m[1].replace(/,/g, '')));
         const proj = /take-home ≈ <strong>£([\d,]+\.\d\d)<\/strong>/.exec(html);
-        return { rows, proj: proj ? Number(proj[1].replace(/,/g, '')) : null };
+        return { rows: rowsOf(html), proj: proj ? Number(proj[1].replace(/,/g, '')) : null };
     };
 
-    test('the projection rises by the premium\'s net; the take-home so far does not', () => {
+    // WORKED BY HAND (the section above has the thresholds). November's payslip is priced as January's is there: a
+    // £2,539.42 take-home, so the year projects at 13 × £2,539.42 = £33,012.46. January's payslip is not entered, so
+    // the premium is priced on its contracted pay alone: 140h × £21.49 + £286.10 London − £151.86 pension = £3,142.84,
+    // and the £1,000 on top adds £255 tax (£2,175 → £3,175 taxable: £2,900 at 20% and £275 at 40%, less £435), £63.51
+    // NI (£232.00 + £5.50 above £3,868, less £173.99) and £90 Student Loan: £1,000 − £408.51 = £591.49 net.
+    test('the projection rises by exactly the premium\'s net; the take-home so far does not', () => {
         assert.ok(JAN && JAN.payday > new Date(), 'premise: January\'s payslip is still to come on the pinned clock');
         const off = figures(false), on = figures(true);
-        assert.ok(off.proj != null && on.proj != null, 'premise: the projection is drawn');
+        assert.deepEqual(off.rows, [3277.15, 462.00, 184.73, 91.00, 2539.42], 'premise: November as worked above');
         assert.deepEqual(on.rows, off.rows, 'a lump not yet paid moved the "so far" rows');
-        const rise = /** @type {number} */ (on.proj) - /** @type {number} */ (off.proj);
-        assert.ok(rise > 500 && rise < 1000, `the ticked £1,000 premium moved the year by £${rise.toFixed(2)} — its net is missing`);
+        assert.equal(off.proj, 33012.46, 'thirteen payslips like November');
+        assert.equal(on.proj, 33603.95, 'the ticked £1,000 premium moved the year by other than its £591.49 net');
     });
 });

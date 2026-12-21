@@ -73,7 +73,7 @@ function paint(loc) {
     }));
 }
 
-test('operations: a chosen shift type wears its own colour, as on Admin, and the swap answer wears leave\'s', async ({ page }) => {
+test('operations: a chosen shift type wears its own colour, as on Admin, and leave on a rest day asks no swap question', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await openRosterReview(page);
     const row = page.locator('.roster-change-row', { hasText: 'XZ9 GARBLED' });

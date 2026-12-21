@@ -15,12 +15,14 @@ import assert from 'node:assert/strict';
 let _mockGetDocs = async () => ({ forEach: () => {} });
 
 // mock.module must be called before the module under test is imported.
+// The query is RECORDED, not discarded: a mock answering `null` could not see the fetch ask for another
+// member, or drop the period's last day, while every case below still passed on the docs it was handed.
 mock.module('../firebase-client.js', {
   namedExports: {
     db:          null,
-    collection:  () => null,
-    query:       () => null,
-    where:       () => null,
+    collection:  (_db, name) => ({ collection: name }),
+    query:       (coll, ...wheres) => ({ ...coll, wheres }),
+    where:       (...clause) => clause,
     getDocs:     (...args) => _mockGetDocs(...args),
     COLLECTIONS: { overrides: 'overrides', huddles: 'huddles', circulars: 'circulars', newsletters: 'newsletters', pushSubscriptions: 'pushSubscriptions', staffContact: 'staffContact', clientErrors: 'clientErrors', linkDesigns: 'linkDesigns' },
   },
@@ -478,37 +480,6 @@ describe('getRosterSuggestion — absence pays as the day underneath (full pay)'
 
 describe('fetchOverridesForPeriod — override priority', () => {
 
-  test('manual override beats newer roster_import on same date', async () => {
-    const date = '2026-04-11';
-    _mockGetDocs = async () => mockSnap([
-      { date, memberName: 'C. Reexample', type: 'shift', value: '08:00-16:00', source: 'roster_import', createdAt: { toMillis: () => 2000 } },
-      { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-19:00', source: 'manual',        createdAt: { toMillis: () => 500  } },
-    ]);
-    resetOverrides('checking');
-    await fetchOverridesForPeriod(period(date), 'C. Reexample');
-    // manual value (10:00-19:00 = 9h) wins despite lower timestamp.
-    // 2026-04-11 is a Saturday with C. Reexample base=RD; a plain shift there is a rostered Saturday.
-    const s = getRosterSuggestion(period(date), cReexample);
-    assert.ok(s);
-    assert.equal(s.satH, 9); // 10:00-19:00 = 9h
-  });
-
-  test('within same class, newer createdAt wins — even when the OLDER one arrives last', async () => {
-    // The newer-then-older order; the older-then-newer one is the CONTROL further down
-    // ("between two hand-made changes the newer wins").
-    const date = '2026-04-11';
-    _mockGetDocs = async () => mockSnap([
-      { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 2000 } }, // 9h newer
-      { date, memberName: 'C. Reexample', type: 'shift', value: '08:00-16:00', source: 'manual', createdAt: { toMillis: () => 500  } }, // 8h older
-    ]);
-    resetOverrides('checking');
-    await fetchOverridesForPeriod(period(date), 'C. Reexample');
-    // 2026-04-11 is a Saturday with C. Reexample base=RD; a plain shift there is a rostered Saturday.
-    const s = getRosterSuggestion(period(date), cReexample);
-    assert.ok(s);
-    assert.equal(s.satH, 9); // newer (9h) wins over older (8h)
-  });
-
   test('docs for other members are ignored', async () => {
     const date = '2026-04-11';
     _mockGetDocs = async () => mockSnap([
@@ -518,6 +489,16 @@ describe('fetchOverridesForPeriod — override priority', () => {
     await fetchOverridesForPeriod(period(date), 'C. Reexample');
     // No override for C. Reexample → base Sat=RD → null
     assert.strictEqual(getRosterSuggestion(period(date), cReexample), null);
+  });
+
+  test('the query asks for THIS member\'s records over the WHOLE period, first day and last included', async () => {
+    /** @type {any} */ let asked = null;
+    _mockGetDocs = async (q) => { asked = q; return mockSnap([]); };
+    resetOverrides('checking');
+    await fetchOverridesForPeriod(period('2026-04-05', '2026-05-02'), 'C. Reexample');
+    assert.deepEqual(asked, { collection: 'overrides', wheres: [
+      ['memberName', '==', 'C. Reexample'], ['date', '>=', '2026-04-05'], ['date', '<=', '2026-05-02'],
+    ] });
   });
 
   test('getDocs failure → returns base-only, cache remains empty', async () => {
@@ -686,12 +667,14 @@ describe('getRosterSuggestion — Sunday-on-BH payroll rule', () => {
     // a bank holiday. The dow===0 check is before isBH in the suggestion engine.
     // 2026-06-07 is a Sunday. Inject it as a BH to verify the ordering.
     _addBhDateForTest(2026, '2026-06-07');
-    const s = suggestOn('2026-06-07', cReexample, rec('shift', '10:00-18:00'));
-    assert.ok(s, 'expected a suggestion for the Sunday override');
-    assert.equal(s.sunCount, 1, 'Sunday-on-BH must go to sun bucket, not bh bucket');
-    assert.equal(s.bhCount,  0, 'Sunday-on-BH must not go to bh bucket');
-    // Cleanup
-    _removeBhDateForTest(2026, '2026-06-07');
+    try {
+      const s = suggestOn('2026-06-07', cReexample, rec('shift', '10:00-18:00'));
+      assert.ok(s, 'expected a suggestion for the Sunday override');
+      assert.equal(s.sunCount, 1, 'Sunday-on-BH must go to sun bucket, not bh bucket');
+      assert.equal(s.bhCount,  0, 'Sunday-on-BH must not go to bh bucket');
+    } finally {
+      _removeBhDateForTest(2026, '2026-06-07');   // a failure here must not leave a bank holiday for later cases
+    }
   });
 
 });
@@ -888,21 +871,21 @@ describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the 
   const manual = { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-19:00', source: 'manual', createdAt: { toMillis: () => 1000 } };
   const imported = { date, memberName: 'C. Reexample', type: 'shift', value: '10:00-14:00', source: 'roster_import', createdAt: { toMillis: () => 2000 } };
 
-  test('a hand-made change outranks a LATER roster import of the same day, in the fetch itself', async () => {
-    _mockGetDocs = async () => mockSnap([manual, imported]);   // the import arrives last
-    resetOverrides('checking');
-    assert.equal(await fetchOverridesForPeriod(period(date), 'C. Reexample'), 'loaded');
-    assert.equal(getRosterSuggestion(period(date), cReexample)?.satH, 9,
-      'a re-import out-ranked the hand-made change in the pay suggestion');
-  });
-
-  test('CONTROL: between two hand-made changes the newer wins', async () => {
-    const newer = { ...manual, value: '10:00-15:00', createdAt: { toMillis: () => 3000 } };
-    _mockGetDocs = async () => mockSnap([manual, newer]);
-    resetOverrides('checking');
-    await fetchOverridesForPeriod(period(date), 'C. Reexample');
-    assert.equal(getRosterSuggestion(period(date), cReexample)?.satH, 5);
-  });
+  // Each pair in BOTH arrival orders: a rule that let the last (or the first) document win passes one order only.
+  const newer = { ...manual, value: '10:00-15:00', createdAt: { toMillis: () => 3000 } };
+  for (const [what, docs, satH] of /** @type {const} */ ([
+    ['a hand-made change outranks a LATER roster import of the same day', [manual, imported], 9],
+    ['…and does so whichever arrives first', [imported, manual], 9],
+    ['between two hand-made changes the newer wins', [manual, newer], 5],
+    ['…even when the OLDER one arrives last', [newer, manual], 5],
+  ])) {
+    test(`${what}, in the fetch itself`, async () => {
+      _mockGetDocs = async () => mockSnap([...docs]);
+      resetOverrides('checking');
+      assert.equal(await fetchOverridesForPeriod(period(date), 'C. Reexample'), 'loaded');
+      assert.equal(getRosterSuggestion(period(date), cReexample)?.satH, satH, 'the wrong record of the day was priced');
+    });
+  }
 
   test('a fetch that SUCCEEDS after a reset says "cancelled" and writes nothing', async () => {
     /** @type {(v: any) => void} */ let answer = () => {};

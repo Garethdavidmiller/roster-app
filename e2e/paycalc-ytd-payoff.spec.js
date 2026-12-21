@@ -90,7 +90,9 @@ test('Year to Date (C4): on an ordinary payslip the line says "about the same", 
     const errors = collectFatalErrors(page);
     await open(page, '2026-12-19T09:00:00Z', '2026-11-20', { ...Y2526, ...Y2627, ...ytd('2026/27', '57', '21000', '2651.80') });
     await expect(page.locator('#ytdStatusChip'), 'premise: in use').toHaveText('✓ in use');
-    await expect(line(page)).toHaveText(/^With your Year to Date figures, this payslip’s Income Tax is (about the same as this payslip alone \(£[01]\.\d{2}\u00a0(less|more)\)|the same as worked out from this payslip alone)\.$/);
+    // The words and the pennies both (the same-£ guard holds the Income Tax £ itself): a regex of three wordings and
+    // any 0–1.99 passed the line naming the wrong side or the wrong size (test audit, 21 Dec 2026).
+    await expect(line(page)).toHaveText('With your Year to Date figures, this payslip’s Income Tax is about the same as this payslip alone (£0.20\u00a0less).');
 
     // The payslip they came from: never used there (rule 5), so no line however full the boxes are.
     await page.goto('/paycalc.html?payday=2026-10-23');

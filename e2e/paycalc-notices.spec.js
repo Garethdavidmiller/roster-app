@@ -10,7 +10,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
-import { JOINER, LONG_SERVING, LONG_SERVING_PC, PAY_2026_27_DAY } from './paycalc-helpers.js';
+import { JOINER, LONG_SERVING, LONG_SERVING_PC, PAY_2026_27_DAY, watchNoticeDecision, noticeDecided } from './paycalc-helpers.js';
 
 const JOINER_PC = `myb_pc_${memberSlug(JOINER)}_`;
 
@@ -214,12 +214,14 @@ const HPP_JOINER = JOINER;
 
 /**
  * A member signed in on `day` with the Pay notice unanswered. Not `seedSession`, which marks it
- * done on every load — `extra` keys are set on every load instead, and nothing else is.
+ * done on every load — `extra` keys are set on every load instead, and nothing else is. Every load is
+ * watched for the notice's decision, so "it did not open" is read after it (`noticeDecided`), never slept past.
  * @param {import('@playwright/test').Page} page @param {Date} day
  * @param {string} [name] @param {Record<string, string>} [extra]
  */
 async function payMemberWithNoNoticeAnswered(page, day, name = HPP_MEMBER, extra = {}) {
     await page.clock.setFixedTime(day);
+    await watchNoticeDecision(page);
     await page.addInitScript(({ n, kv }) => {
         localStorage.setItem('myb_admin_session', JSON.stringify({ name: n, ver: 2, expiry: Date.now() + 90 * 24 * 60 * 60 * 1000 }));
         localStorage.setItem('myb_pc_ns_migrated', '1');   // no ownership prompt
@@ -251,7 +253,7 @@ test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, an
     expect(archived).toContain('hpp_2526');
     await page.reload();
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await page.waitForTimeout(2000);
+    await noticeDecided(page);
     await expect(page.locator('.lb-overlay.visible'), 'answered: nothing more').toHaveCount(0);
     expect(errors).toHaveLength(0);
 });
@@ -269,7 +271,7 @@ test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and it
     await expect(page.locator('#periodSelect')).toHaveValue('49');
     await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await page.waitForTimeout(1500);
+    await noticeDecided(page);
     await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
     expect(await hppFlag(page), 'its link answered it').toBe('1');
 
@@ -361,7 +363,7 @@ for (const { who, name, extra } of [
         await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, name, extra);
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-        await page.waitForTimeout(2000);
+        await noticeDecided(page);
         await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
         // The flag is the DEVICE's: set for this member's answer, it would take the notice from the
         // next member signed in on this phone (the test below).
@@ -376,7 +378,7 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_JOINER);
     await page.goto('/paycalc.html');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await page.waitForTimeout(2000);
+    await noticeDecided(page);
     await expect(page.locator('.lb-overlay.visible'), 'not for the joiner').toHaveCount(0);
     // The next member signs in on the same phone. Registered after the first script, this one runs
     // after it on every load: the session is theirs, and the rest of the device is as the joiner left it.
@@ -403,7 +405,7 @@ for (const { when, day, opens, flag } of [
             await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
             await expect(page.locator('.lb-overlay.visible'), 'and alone').toHaveCount(1);
         } else {
-            await page.waitForTimeout(2000);
+            await noticeDecided(page);
             await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
             expect(await hppFlag(page)).toBe(flag);
         }
@@ -416,7 +418,7 @@ test('paycalc: the premium notice never opens over a card a link opened, and is 
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
-    await page.waitForTimeout(2000);
+    await noticeDecided(page);
     await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
     expect(await hppFlag(page), 'held back, not answered').toBeNull();
     await page.goto('/paycalc.html');

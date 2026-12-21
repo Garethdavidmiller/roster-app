@@ -240,7 +240,8 @@ describe('both rows, and their markup', () => {
 });
 
 // Call 7 (owner, 19 Dec 2026): on a lump's payslip the Year to Date line names the lump and says why the figures
-// matter there. The words, pinned: what the line SAYS changes; whether it shows is ytdUpdateFrom's, untouched.
+// matter there. The words, pinned exactly — so the lump named in full, Year to Date spelled out and no exclamation
+// mark need no second check: what the line SAYS changes; whether it shows is ytdUpdateFrom's, untouched.
 describe('the Year to Date line names the lump (call 7)', () => {
     test('the premium, back pay, both — and nothing on any other payslip', () => {
         assert.equal(ytdNudgeLump({ hpp: true, bp: false }), 'This payslip carries your Holiday Pay Premium. '
@@ -252,9 +253,4 @@ describe('the Year to Date line names the lump (call 7)', () => {
         assert.equal(ytdNudgeLump({ hpp: false, bp: false }), '');
     });
 
-    test('in the staff-copy register: the lump named in full, Year to Date spelled out, calm', () => {
-        for (const words of [ytdNudgeLump({ hpp: true, bp: false }), ytdNudgeLump({ hpp: false, bp: true }), ytdNudgeLump({ hpp: true, bp: true })]) {
-            assert.doesNotMatch(words, /\bHPP\b|\bYTD\b|!|in full|sharpen/, words);
-        }
-    });
 });

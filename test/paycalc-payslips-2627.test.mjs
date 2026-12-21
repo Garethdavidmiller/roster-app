@@ -65,8 +65,9 @@ if (!SLIPS) {
                 near(tax, s.tax, 'tax', 0.30);
             });
             test('NI within 20p', () => near(computeNI(s.gross, T26.ni), s.ni, 'NI', 0.20));
-            test('student loan exactly', () => {
-                if (!Number.isInteger(s.sl)) return;   // a pence adjustment is payroll's, not the rule's
+            test('student loan exactly', (t) => {
+                // A pence adjustment is payroll's, not the rule's: said as a SKIP, so a run shows it compared nothing.
+                if (!Number.isInteger(s.sl)) { t.skip('the payslip carries a pence adjustment'); return; }
                 assert.equal(computeSL(s.gross, s.slPlan, T26.sl), s.sl);
             });
             test('take-home reconciles as Taxable Pay − tax − NI − student loan', () =>

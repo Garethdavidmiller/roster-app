@@ -9,43 +9,23 @@
  * The members are invented (test-fixtures/invented-members.mjs), served into the real roster file. Each case pins
  * the clock and empties `__E2E.docs`, so the calendar's suggestions are the base roster's alone.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
-import { memberSlug } from '../paycalc-migrations.js';
+import { test, expect } from './fixtures.js';
+import { collectFatalErrors, waitForReadsToLand } from './helpers.js';
+import { payPageReady, openInvented, variedPayslips } from './paycalc-helpers.js';
 
 const CEA = { name: 'P. Premiumexample', currentWeek: 1, rosterType: 'main', role: 'CEA' };
 const JOINER = { name: 'J. Premiumjoiner', currentWeek: 1, rosterType: 'main', role: 'CEA', startDate: new Date(2026, 8, 7) };
 
-/** A saved payslip with some premium hours, in the page's own schema. @param {number} n */
-const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
-    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
-    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
-/** Saved payslips `from`..`to`, keyed as the page keys them. @param {number} from @param {number} to */
-const payslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, hours(from + i)]));
+const payslips = variedPayslips;
 
 /**
  * Sign in an invented member at a fixed clock, seed their storage ONCE (later loads see what the page wrote), and
  * open `payday`'s payslip with the premium card open.
- * @param {import('@playwright/test').Page} page @param {Record<string, unknown>} fields @param {string} clock
+ * @param {import('@playwright/test').Page} page @param {{ name: string } & Record<string, unknown>} fields @param {string} clock
  * @param {Record<string, string>} seed @param {string} payday
  */
 async function open(page, fields, clock, seed, payday) {
-    const name = await withInventedMember(page, fields);
-    const pc = `myb_pc_${memberSlug(name)}_`;
-    await page.clock.setFixedTime(new Date(clock));
-    await seedSession(page, name);
-    await page.addInitScript(PT_QUIET);
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
-    const all = Object.fromEntries(Object.entries({ setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L', ...seed })
-        .map(([k, v]) => [`${pc}${k}`, v]));
-    await page.addInitScript((s) => {
-        if (sessionStorage.getItem('__premium_seeded')) return;
-        sessionStorage.setItem('__premium_seeded', '1');
-        for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-    }, all);
-    await page.goto(`/paycalc.html?payday=${payday}`);
-    await payPageReady(page);
+    const pc = await openInvented(page, { name: fields.name, fields, clock, payday, seed });
     await openCard(page);
     return pc;
 }
@@ -77,9 +57,10 @@ test('premium (C1): on 19 Dec the card leads with 2025/26 — named, on the 15 J
     await expect(page.locator('#hppFillBtn'), 'the route is offered in place (C2)').toContainText('Fill the 13 from your calendar');
     await expect(page.locator('#hppNextToggle')).toHaveText(/^2026\/27’s premium \(January 2028\)/);
     await expect(page.locator('#hppNextBody'), 'the year after waits behind its toggle').toBeHidden();
-    // Invariant 11: viewing writes no payslip — not even the lead year's the card offers to fill. Given time to
-    // happen: a fill takes a fetch per payslip, so a check straight after load would pass before it landed.
-    await page.waitForTimeout(2000);
+    // Invariant 11: viewing writes no payslip — not even the lead year's the card offers to fill. Read once every
+    // calendar read started so far has answered: a fill writes each payslip on its fetch's answer, so one the load
+    // started has written by then (a 2 s sleep guessed at it until the test audit of 21 Dec 2026).
+    await waitForReadsToLand(page, 'a calendar read the load started never answered');
     expect(await keys(page, pc, '^p(3[7-9]|4[0-9])$'), 'no 2025/26 payslip was written by opening the page').toEqual({});
     await expect(page.locator('#hppFillReceipt'), 'and no fill has run').toBeHidden();
     // The card's words name years — never "this year's", "last year" or "No extra entries" (C3, C10).

@@ -500,6 +500,13 @@ describe('the joiner notice', () => {
         assert.equal(r.shown, false, `it announced a pro-rate that changed nothing: "${r.text}"`);
     });
 
+    // A payslip WHOLLY before the start (periods audit G5): a joiner sees their join year's earlier payslips, and
+    // without its guard the notice read "scaled to 0 of 28 days" (or a negative count) on one that was never theirs.
+    test('a payslip wholly before the start date says nothing', () => {
+        const r = noticeFor(new Date(2026, 6, 6), P52);
+        assert.equal(r.shown, false, `a pre-start payslip explained a pro-rate: "${r.text}"`);
+    });
+
     test('CONTROL: a part-period start still explains the scaling', () => {
         const r = noticeFor(new Date(2026, 4, 18), P52);          // Monday 18 May
         assert.equal(r.shown, true);
@@ -923,25 +930,5 @@ describe('the fill receipt, eight seconds on', () => {
         mock.timers.tick(8000);
         assert.equal(_els.rosterHintText.textContent, 'the next payslip’s hint',
             'the old payslip\'s hint landed over the one on screen');
-    });
-});
-
-// ── A PAYSLIP WHOLLY BEFORE A JOINER'S START (periods audit G5) ───────────────────────────────────────
-// A joiner sees their join year's earlier payslips; without its guard the notice read "scaled to 0 of 28
-// days" (or a negative count) on a payslip that was never theirs.
-describe('the joiner notice on a payslip before the start date', () => {
-    test('says nothing', () => {
-        const p = getPeriods().find((/** @type {any} */ x) => x.num === 52);
-        teamMembers.push({ name: 'X. Joiner', role: 'CEA', currentWeek: 3, rosterType: 'main', startDate: new Date(2026, 6, 6) });
-        _sessionName = 'X. Joiner';
-        try {
-            setupDom('52');
-            _els.joinerNotice = { style: {}, textContent: '' };
-            updateJoinerNotice(p);
-            assert.equal(_els.joinerNotice.style.display, 'none', `a pre-start payslip explained a pro-rate: "${_els.joinerNotice.textContent}"`);
-        } finally {
-            teamMembers.pop();
-            _sessionName = 'G. Miller';
-        }
     });
 });

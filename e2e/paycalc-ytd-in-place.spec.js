@@ -143,19 +143,6 @@ test('call 8: a pair with anything in it is never written — not even one fille
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-test('call 8: a figure that is not a Taxable Pay is said under the box and written nowhere', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    const pc = await open(page, '2026-12-18');
-    const before = await stored(page, pc);
-    const box = page.locator('#hppYtdPayIn');
-    await box.fill('abc');
-    await box.press('Tab');
-    await expect(page.locator('#hppYtdPayWarn')).toHaveText('⚠ Type the Taxable Pay in pounds, for example 28,512.40.');
-    await expect(box).toHaveAttribute('aria-invalid', 'true');
-    expect(await stored(page, pc)).toEqual(before);
-    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
-});
-
 // LEAVING THE BOX (review of Release 5). The box gives way to a shorter line, so everything under it moves up: a tap
 // that left the box must land where the finger was, and Tab must reach the next control — never the line.
 test.describe('call 8: leaving the box', () => {

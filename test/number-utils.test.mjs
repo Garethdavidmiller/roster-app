@@ -14,11 +14,6 @@ test('parseSmartFloat: empty/null/undefined returns 0', () => {
     assert.equal(parseSmartFloat(undefined), 0);
 });
 
-test('parseSmartFloat: plain numeric string parses', () => {
-    assert.equal(parseSmartFloat('20.74'), 20.74);
-    assert.equal(parseSmartFloat('  21.81 '), 21.81);
-});
-
 test('parseSmartFloat: unparseable string returns 0', () => {
     assert.equal(parseSmartFloat('abc'), 0);
 });
@@ -86,16 +81,6 @@ test('parseSmartFloat: a space anywhere inside a number is ignored', () => {
     assert.equal(parseSmartFloat('   '), 0);
 });
 
-test('parseSmartFloat: iOS smart minus is normalised so parseFloat succeeds', () => {
-    // U+2212 MINUS SIGN — raw parseFloat('−5') returns NaN; the strip fixes it.
-    assert.equal(parseSmartFloat('−5'), -5);
-});
-
-test('parseSmartFloat: curly quote is stripped before parse', () => {
-    // A trailing curly quote must not break an otherwise-valid number.
-    assert.equal(parseSmartFloat('20.74’'), 20.74);
-});
-
 // ── parseSmartFloatOrNull — the null-preserving signed-field parser (v16.69) ──
 
 describe('parseSmartFloatOrNull', () => {
@@ -131,8 +116,9 @@ describe('a money box reads its whole text, or nothing', () => {
             assert.equal(parseSmartFloatOrNull(junk), null, junk);
         }
     });
+    // Plain, padded, iOS's smart minus (U+2212, which a bare parseFloat reads as NaN) and a trailing curly quote among them.
     test('every figure that read before reads exactly as before', () => {
-        const same = { '20.74': 20.74, '£1,234.56': 1234.56, '21758,94': 21758.94, '-5,50': -5.5, '1.234,56': 1234.56, '12.': 12,
+        const same = { '20.74': 20.74, '  21.81 ': 21.81, '£1,234.56': 1234.56, '21758,94': 21758.94, '-5,50': -5.5, '1.234,56': 1234.56, '12.': 12,
             '.5': 0.5, ',5': 0.5, '- 50': -50, '−5': -5, '20.74’': 20.74, '3 105.40': 3105.40, '+5': 5, '0': 0, '12,345,678': 12345678 };
         for (const [typed, n] of Object.entries(same)) {
             assert.equal(parseSmartFloat(typed), n, typed);

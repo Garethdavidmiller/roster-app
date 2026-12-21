@@ -1040,7 +1040,8 @@ describe('an unreadable choice never silently replaces the member\'s own figure 
 
         saveHppState(TY26);                                   // the member picks an option (hours is ticked)
         calcHPP();
-        assert.notEqual(_ls.get(hppEstKey(TY26)), '1500.00', 'once chosen, the card works normally again');
+        // Once chosen, the card works normally again: the hours' own figure, not merely "not £1,500".
+        assert.equal(_ls.get(hppEstKey(TY26)), (_varPayForPeriod(P(56), { otH: 10, otM: 0 }, _settledRate(TY26)) * HPP_FRACTION).toFixed(2));
         assert.doesNotMatch(blockEl('basis').textContent, /couldn’t be read/);
     });
 

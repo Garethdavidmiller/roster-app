@@ -43,7 +43,7 @@
 // is held by the geometry-based responsive and calendar specs.
 
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, sheetAction } from './helpers.js';
+import { seedSession, seedMember, openRosterReview, openReference, stubPerfReads, stubUsageReads, usageStats, sheetAction, waitForOverlayAtRest, waitForPageAtRest } from './helpers.js';
 import { FIXED_TIME, dismissOneTimeOverlays, prep, settle } from './visual-harness.js';
 import { ROTATING_LINES } from '../link-designer-design.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
@@ -728,18 +728,12 @@ test('links — Recently deleted panel (desktop 1280)', async ({ page }) => {
 // The guides don't import shared.css and have no Firebase/fractional-grid, so they baseline
 // cleanly. These lock the layouts touched by Section C (the .chip/.chip-bar hoist into
 // guide-shell.css) and Section D (railcard min-fare + FIP content edits). No prep(): guides need
-// no session/clock — just a viewport, fonts, and layout settle.
-async function guideSettle(page, ready) {
-    await expect(page.locator(ready).first()).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-}
+// no session/clock — just a viewport and the harness's settle (a copy of it stood here until the test audit, 21 Dec 2026).
 
 test('guide — railcard mobile 390', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 6200 });
     await page.goto('/railcard-guide.html');
-    await guideSettle(page, '.chip-bar, .rc');
+    await settle(page, '.chip-bar, .rc');
     await expect(page).toHaveScreenshot('railcard-guide-mobile-390.png');
 });
 
@@ -793,28 +787,28 @@ test('guide — rangers & rovers mobile 390', async ({ page }) => {
     // this empties, the page has lost the thing it was restructured to say.
     await expect(page.locator('.rr-card[data-chiltern-validity="yes"][data-myb-validity="no"]'))
         .not.toHaveCount(0);
-    await guideSettle(page, '.chip-bar, .rr-card');
+    await settle(page, '.chip-bar, .rr-card');
     await expect(page).toHaveScreenshot('rangers-guide-mobile-390.png');
 });
 
 test('guide — fip mobile 390', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 6200 });
     await page.goto('/fip-guide.html');
-    await guideSettle(page, '.chip-bar, .section-label');
+    await settle(page, '.chip-bar, .section-label');
     await expect(page).toHaveScreenshot('fip-guide-mobile-390.png');
 });
 
 test('guide — staff/admin desktop 900', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 3600 });
     await page.goto('/staff-guide.html');
-    await guideSettle(page, '.content, main, .guide-header');
+    await settle(page, '.content, main, .guide-header');
     await expect(page).toHaveScreenshot('staff-guide-desktop-900.png');
 });
 
 test('guide — paycalc-guide desktop 900', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 3600 });
     await page.goto('/paycalc-guide.html');
-    await guideSettle(page, '.content, main, .guide-header');
+    await settle(page, '.content, main, .guide-header');
     await expect(page).toHaveScreenshot('paycalc-guide-desktop-900.png');
 });
 
@@ -838,9 +832,9 @@ test('overlay — About lightbox (calendar, desktop 1280)', async ({ page }) => 
     await page.goto('/');
     await settle(page, '.calendar-day');
     await page.locator('#navPanelBrand').click();   // Satin's rail at 1280: its brand opens About
-    await expect(page.locator('#iconLightbox')).toBeVisible();
-    // The open transition finishes before capture (createLightbox's .visible -> .open).
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    // The open transition finishes before capture (createLightbox's .visible -> .open, a frame late): waited for, not slept.
+    await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
+    await waitForOverlayAtRest(page.locator('#iconLightbox'));
     await expect(page).toHaveScreenshot('overlay-about-desktop-1280.png');
 });
 
@@ -878,7 +872,7 @@ test('nav drawer — default state (mobile 390)', async ({ page }) => {
             .map(el => Math.round(el.getBoundingClientRect().top))).size);
     const pills = await page.locator('.nav-panel-pill').count();
     expect(rows, 'every pill must be on its own row — see .nav-panel-pills').toBe(pills);
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    await waitForPageAtRest(page);   // the drawer has slid in
     await expect(page).toHaveScreenshot('nav-drawer-mobile-390.png');
 });
 
@@ -928,7 +922,7 @@ test('calendar — mobile 412, compact under 1.3× text', async ({ page }) => {
         els.forEach((el, i) => { if (sizes[i] > 0) /** @type {HTMLElement} */ (el).style.fontSize = `${(sizes[i] * 1.3).toFixed(2)}px`; });
     });
     await settle(page, '.legend, .calendar-legend, footer');
-    await page.evaluate(() => new Promise(r => setTimeout(r, 300)));
+    await waitForPageAtRest(page);
     await expect(page).toHaveScreenshot('calendar-mobile-412-compact.png');
 });
 
@@ -938,7 +932,7 @@ async function openTeamView(page, { away = false } = {}) {
     await page.locator('#teamViewBtn').click();
     await settle(page, '.team-week-text');
     if (away) { await page.locator('#tvNextWeek').click(); await settle(page, '#tvToday'); }
-    await page.evaluate(() => new Promise(r => setTimeout(r, 300)));
+    await waitForPageAtRest(page);
 }
 test('team view — mobile 360, this week', async ({ page }) => {
     await prep(page, { width: 360, height: 900 });
@@ -1079,8 +1073,8 @@ test('overlay — App Notices (calendar, desktop 1280)', async ({ page }) => {
     // App Notices sits in the collapsed Reference section since v20.06.
     await openReference(page);
     await page.locator('.nav-panel-link--notices').first().click();
-    await expect(page.locator('#navNoticesLightbox')).toBeVisible();
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    await expect(page.locator('#navNoticesLightbox')).toHaveClass(/\bopen\b/);
+    await waitForOverlayAtRest(page.locator('#navNoticesLightbox'));
     await expect(page).toHaveScreenshot('overlay-notices-desktop-1280.png');
 });
 
@@ -1101,8 +1095,8 @@ test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
     await page.goto('/settings.html');
     await settle(page, '.card');
     await page.locator('.btn-card-tips').first().click();
-    await expect(page.locator('#tipsLightbox')).toBeVisible();
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    await expect(page.locator('#tipsLightbox')).toHaveClass(/\bopen\b/);
+    await waitForOverlayAtRest(page.locator('#tipsLightbox'));
     await expect(page).toHaveScreenshot('overlay-tips-desktop-1280.png');
 });
 

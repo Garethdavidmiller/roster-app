@@ -21,8 +21,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { fillablePeriods, fillYearFromCalendar, fillYearReceipt } from '../paycalc-fill-year.js';
 import { emptyPeriodData } from '../paycalc-form-data.js';
-import { isDataEmpty } from '../paycalc-format.js';
-import { HM_PAIRS } from '../paycalc-format.js';
+import { isDataEmpty, HM_PAIRS } from '../paycalc-format.js';
 
 const NOW = new Date(2026, 8, 1);
 const P = (num, payday, over = {}) => ({ num, payday, ...over });
@@ -58,6 +57,9 @@ describe('rule 1 — never a period with entered data', () => {
         const r = await fillYearFromCalendar({ periods: PERIODS, member: { name: 'G. Miller' }, now: NOW, deps });
         assert.deepEqual(writes.map(w => w.pNum), [1, 3]);
         assert.deepEqual(r.filled.map(p => p.num), [1, 3]);
+        // The receipt names what was filled, by payday — and only that.
+        assert.deepEqual(fillYearReceipt(r, d => String(d.getDate())), ['Filled 2 payslips from your calendar — 10, 5. '
+            + 'Review the suggested hours (shown in gold) before relying on them.']);
     });
 
     test('eligibility is the SAME test as "Not entered yet": unpaid and pre-start periods are out', () => {

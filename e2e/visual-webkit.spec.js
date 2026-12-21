@@ -46,6 +46,7 @@
 
 import { test, expect } from './fixtures.js';
 import { prep, settle } from './visual-harness.js';
+import { waitForOverlayAtRest, waitForPageAtRest } from './helpers.js';
 import { IPHONE_PRO_VIEWPORT } from '../playwright.webkit.mjs';
 
 // The viewport (402×874 — the iPhone 15 Pro to 18 Pro, since v24.61; the iPhone 13's 390×844 before) is what the config supplies,
@@ -72,8 +73,10 @@ test('calendar day panel — the surface a member reads a day from', async ({ pa
     const cell = page.locator('.calendar-day:not(.other-month):not(.payday):not(.cutoff)').nth(10);
     await cell.click();
     await expect(page.locator('#dayDetailContent')).toBeVisible();
-    // Past the 500ms entry transition, so this is the panel at rest and not mid-spring.
-    await page.evaluate(() => new Promise(r => setTimeout(r, 600)));
+    // The panel at rest, not mid-spring: full size first (`.open` lands a frame late, and WebKit throttles that frame),
+    // then nothing in it still moving — waited for, where a 600ms sleep guessed (test audit, 21 Dec 2026).
+    await expect(page.locator('#dayDetailContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
+    await waitForOverlayAtRest(page.locator('#dayDetailContent'));
     await expect(page.locator('#dayDetailContent')).toHaveScreenshot('wk-day-detail.png');
 });
 
@@ -83,7 +86,7 @@ test('team week view — the seven-column roster', async ({ page }) => {
     await settle(page, '.calendar-day');
     await page.locator('#teamViewBtn').click();
     await settle(page, '.team-week-text');
-    await page.evaluate(() => new Promise(r => setTimeout(r, 300)));
+    await waitForPageAtRest(page);
     await expect(page).toHaveScreenshot('wk-team-view.png');
 });
 
@@ -94,7 +97,7 @@ test('nav drawer — the way every page is reached', async ({ page }) => {
     await settle(page, '.calendar-day');
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('.nav-panel')).toBeVisible();
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    await waitForPageAtRest(page);   // slid in
     await expect(page.locator('.nav-panel')).toHaveScreenshot('wk-nav-drawer.png');
 });
 
@@ -102,7 +105,7 @@ test('paycalc — the take-home figure and its sticky bar', async ({ page }) => 
     await prep(page, { width: IPHONE_PRO_VIEWPORT.width, height: 1600 });
     await page.goto('/paycalc.html');
     await settle(page, '#netDisplay');
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    await waitForPageAtRest(page);
     // The RESULT card rather than the page: the sticky bar's position depends on scroll, which is
     // a behaviour the smoke suite already asserts. What an engine can change here is the £ figure's
     // own metrics and the card's composition around it.
@@ -113,7 +116,7 @@ test('admin — the week grid a manager edits', async ({ page }) => {
     await prep(page, { width: IPHONE_PRO_VIEWPORT.width, height: 1800 });
     await page.goto('/admin.html');
     await settle(page, '.week-grid-header, .day-row');
-    await page.evaluate(() => new Promise(r => setTimeout(r, 400)));
+    await waitForPageAtRest(page);
     // The week grid alone. Its header and rows are separate grids sharing explicit tracks
     // (`--wg-base-col`/`--wg-time-col`, v22.22), which is exactly the kind of thing an engine can
     // resolve differently — and the defect it replaced was a header 34px out of step with the
@@ -126,9 +129,8 @@ test('a guide — the shared shell, one representative of five', async ({ page }
     await prep(page, { width: IPHONE_PRO_VIEWPORT.width, height: 1400 });
     await page.goto('/railcard-guide.html');
     // The door's title, not the first h1: that is the guide's paper banner, kept in the header and hidden on screen (2.7).
-    await settle(page, '#spGuideTitle');
-    await page.evaluate(() => document.fonts.ready);
-    await page.evaluate(() => new Promise(r => setTimeout(r, 300)));
+    await settle(page, '#spGuideTitle');   // fonts included
+    await waitForPageAtRest(page);
     // The guides load NONE of the app's stylesheets — `guide-shell.css` restates the scrollbar,
     // `::selection`, `::placeholder` and `caret-color` for exactly that reason — so they are the
     // part of the app most able to drift on one engine without the other noticing.

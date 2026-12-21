@@ -13,7 +13,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject } from './helpers.js';
+import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
@@ -287,14 +287,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    test('admin (signed in)', async ({ page }) => {
-        await seedSession(page);
-        await page.goto('/admin.html');
-        await page.waitForSelector('.day-row', { timeout: 10000 });
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
     // ── Forced transient/interactive states the settled-page scans above can never reach.
     // Added v17.57 after a state-sweep review: the active Rest Day pill was a REAL shipped AA
     // failure (white on bright --orange, 2.15:1 — invisible to a one-settled-state gate). The
@@ -334,10 +326,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         });
     }
 
-    test('admin type-pills in the ACTIVE state (forced)', async ({ page }) => {
+    // The settled page first, then the forced state, on one load (test audit, 21 Dec 2026: they were two tests).
+    test('admin (signed in), then its type-pills in the ACTIVE state (forced)', async ({ page }) => {
         await seedSession(page);
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
+        const settled = await scan(page);
+        expect(settled.length, report(settled)).toBe(0);
         // Force one pill of EACH type active (the collector normally allows one per row; forcing
         // all in one row is fine for a colour scan — .active sets the fill + white text).
         await page.evaluate(() => {
@@ -418,7 +413,11 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('#bulkDeleteBtn'), 'still armed when scanned').toHaveText('Delete 2?');
     });
 
-    test('paycalc (signed in)', async ({ page }) => {
+    // The page as it opens, then EVERY CARD OPEN (desktop audit, 7 Nov 2026), on one load. A shut card's body is
+    // `visibility: hidden` (paycalc.css → COLLAPSIBLE CARDS), so the first scan does not read what is inside one; it
+    // did before, because a body clipped to no height stays in the accessibility tree. Opened by their arrows, so each
+    // card draws what it draws on open (the back-pay card computes). One test since the test audit (21 Dec 2026).
+    test('paycalc (signed in), then every card open', async ({ page }) => {
         await seedSession(page);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
@@ -434,24 +433,8 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect.poll(() => page.evaluate(async () =>
             (await import('./paycalc-roster-suggestions.js')).getOverridesFetchState()),
             { message: 'the recorded-changes read never answered' }).not.toBe('checking');
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    // EVERY CARD OPEN (desktop audit, 7 Nov 2026). A shut card's body is `visibility: hidden` now
-    // (paycalc.css → COLLAPSIBLE CARDS), so the scan above no longer reads what is inside one; it
-    // did before, because a body clipped to no height stays in the accessibility tree. Opened by
-    // their arrows, so each card draws what it draws on open (the back-pay card computes).
-    test('paycalc (signed in) — every card open', async ({ page }) => {
-        await seedSession(page);
-        await page.addInitScript(() => {
-            localStorage.setItem('myb_pc_ns_migrated', '1');
-        });
-        await page.goto('/paycalc.html');
-        await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-        await expect.poll(() => page.evaluate(async () =>
-            (await import('./paycalc-roster-suggestions.js')).getOverridesFetchState()),
-            { message: 'the recorded-changes read never answered' }).not.toBe('checking');
+        const closed = await scan(page);
+        expect(closed.length, report(closed)).toBe(0);
         for (const [toggle, body] of [['settingsToggle', 'settingsBody'], ['payslipCardToggle', 'payslipCardBody'],
             ['hppCardToggle', 'hppCardBody'], ['backPayCardToggle', 'backPayBody'],
             ['decimalConverterToggle', 'decimalConverterBody'], ['payTransferToggle', 'payTransferBody']]) {
@@ -536,22 +519,16 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    test('operations (admin, signed in)', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.goto('/operations.html');
-        await expect(page.locator('#huddleUploadCard')).toBeVisible();
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    // EVERY CARD OPEN (whole-app check, 10 Nov 2026). The scan above sees the Huddle card alone, so the
+    // The page as it opens, then EVERY CARD OPEN (whole-app check, 10 Nov 2026). The first scan sees the Huddle card alone, so the
     // reset queue, Account status, Set up accounts, the Error Log, Usage and App Speed were never read by
     // it — settings-ops-4's mismatched names were found by applying axe's rule by hand. Each card is
     // opened the way a reader opens it, so whatever loads on opening has loaded when the scan reads it.
-    test('operations — every card open (admin, signed in)', async ({ page }) => {
+    test('operations (admin, signed in), then every card open', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
         await expect(page.locator('#huddleUploadCard')).toBeVisible();
+        const opening = await scan(page);
+        expect(opening.length, report(opening)).toBe(0);
         const bodies = await page.locator('.card-collapsible-body').evaluateAll(els => els.map(e => e.id));
         expect(bodies.length, 'premise: the cards were found').toBeGreaterThanOrEqual(10);
         for (const id of bodies) {
@@ -980,10 +957,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                     body: 'Body text.', archivedAt: new Date().toISOString() })))));   // stamped now: a fixed date ages out of the 180-day archive and the list comes up empty (App Notices review)
         await page.goto('/admin.html');
         await page.waitForSelector('.day-row', { timeout: 10000 });
-        // Satin only since 2.9: on a computer Admin's menu is the rail, always open.
-        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
-        const toggle = page.locator('#navGuidesToggle');
-        if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+        await openReference(page);   // on a computer Satin's menu is the rail, always open
         await page.locator('.nav-panel-link--notices').click();
         await expect(page.locator('#navNoticesLightbox')).toBeVisible();
         await expect(page.locator('#navNoticesContent .notices-item')).toHaveCount(8);
@@ -1012,26 +986,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
                 await page.goto('/');
                 await expect(page.locator('.calendar-day').first()).toBeVisible();
             }
-            // Satin's menu on a computer is the rail, always open.
-            if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
-            const toggle = page.locator('#navGuidesToggle');
-            if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+            await openReference(page);
             await page.locator('.nav-panel-link--notices').click();
             await expect(page.locator('#navNoticesEmpty')).toBeVisible();
             const [line] = await contrastOnPanel(page, '#navNoticesContent', '#navNoticesEmpty');
             expect(line.ratio, `${line.text} on the panel: ${line.ratio}:1`).toBeGreaterThanOrEqual(6);
         });
     }
-
-    test('About lightbox open (calendar)', async ({ page }) => {
-        await seedMember(page);
-        await page.goto('/');
-        await expect(page.locator('.calendar-day').first()).toBeVisible();
-        await openAbout(page);   // calendar header logo (on a computer the rail's brand) → About
-        await expect(page.locator('#iconLightbox')).toBeVisible();
-        const v = await scan(page, { exclude: ['.other-month'] });
-        expect(v.length, report(v)).toBe(0);
-    });
 
     // ── EVERY PAGE'S ABOUT BADGE, NOT JUST THE CALENDAR'S (v25.12) ─────────────────────────────────
     //
@@ -1083,6 +1044,9 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     // was scanned by exactly one lane, and when it finally was, it turned out to be BLACK TEXT ON
     // THE DARK GLASS PANEL at 2.15:1 — unreadable precisely when something has gone wrong.
     //
+    // It is also the Calendar's About scan: the panel is scanned whole in every state, so the one-state scan that stood
+    // beside it said nothing this does not (test audit, 21 Dec 2026).
+    //
     // A state a test can only reach by luck is a state nothing covers. Force every one, from the app's own table
     // (about-lightbox.js → UPDATE_STATUS) and through its own writer, so a state added, reworded or reclassed is
     // scanned as it ships.
@@ -1130,9 +1094,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // silently reverts to scanning a notice that never opens.
         test.skip(!isTouchProject(info), 'the install notice is offered only on a touch screen');
         await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));   // its posting day
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
+        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_install_app_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1153,9 +1115,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // and on a phone only after the install notice: the seeders mark that one answered, so clearing this flag
         // alone is the setup, on every project.
         await page.clock.setFixedTime(new Date('2026-12-21T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
+        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_newlink_week_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1169,9 +1129,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // on the roster, from 27 November, last in the queue: the seeders mark every notice before it answered, so
         // clearing this flag alone is the setup, on every project.
         await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
+        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_team_view_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1185,9 +1143,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // 28 November to 11 December, last in the queue: the seeders mark every notice before it answered, so clearing
         // this flag alone is the setup, on every project.
         await page.clock.setFixedTime(new Date('2026-11-30T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
+        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_links_selector_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1201,9 +1157,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // line of small links and a quiet link in its prose. Every member, 2 – 31 December, last in the queue: the seeders
         // mark every notice before it answered, so clearing this flag alone is the setup, on every project.
         await page.clock.setFixedTime(new Date('2026-12-03T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
+        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_balcombe_street_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1216,9 +1170,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         // The photo is a button holding an image (its name: words for a screen reader, then the photo's alt); the viewer
         // is a dialog of a photo and a credit of links on the dimmed ground; App Notices gains a gold button per card.
         await page.clock.setFixedTime(new Date('2026-12-05T09:00:00Z'));
-        await seedSession(page, 'G. Miller');
-        await seedMemberSession(page, 'G. Miller');
-        await seedMember(page);
+        await seedMemberSession(page, 'G. Miller');   // the session, the identity and the calendar picked: all three
         await clearNoticeFlags(page, ['myb_notice_great_central_2026_done']);
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -1232,10 +1184,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.keyboard.press('Escape');
         await page.keyboard.press('Escape');
         await expect(page.locator('#greatCentralNoticeLb')).not.toHaveClass(/\bopen\b/);
-        // On a computer Satin's menu is the rail, always open.
-        if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
-        const toggle = page.locator('#navGuidesToggle');
-        if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+        await openReference(page);
         await page.locator('.nav-panel-link--notices').first().click();
         await expect(page.locator('#navNoticesList .notices-item-more').first()).toBeVisible();
         v = await scan(page, { exclude: ['.other-month'] });

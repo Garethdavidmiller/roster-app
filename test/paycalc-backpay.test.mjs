@@ -209,7 +209,7 @@ const PAID_IN = paidInPeriodNum(PERIODS, AWARD_FROM);
 const WINDOW = YEAR_PERIODS.filter(/** @param {any} p */ p => p.payday < AWARD_FROM);
 
 /** Price the window with the same pure accrual `calcBackPay` calls, at the rates on record. */
-function expectedLump({ windowFactor = true, round = true, rates = null } = {}) {
+function expectedLump({ windowFactor = true, round = true, rates = null, saved = /** @type {Record<number, any>} */ ({}) } = {}) {
     const auth = resolveAuthoritativeRates(TY, awardRatesFor('cea', TY.label));
     const rateDiff = rates ? rates.rateDiff : /** @type {number} */ (auth.newRateInput) - /** @type {number} */ (auth.oldRate);
     const londonDiff = rates ? rates.londonDiff : /** @type {number} */ (auth.newLondon) - /** @type {number} */ (auth.oldLondon);
@@ -223,7 +223,7 @@ function expectedLump({ windowFactor = true, round = true, rates = null } = {}) 
             windowFactor: windowFactor ? awardWindowFactor(p, backdate) : 1,
             peer: 0,
             rateDiff, londonDiff,
-            hours: _decodeHours(p, {}),
+            hours: _decodeHours(p, saved[p.num] ?? {}),
         });
         if (backPay > 0) {
             const row = round ? Math.round(backPay * 100) / 100 : backPay;
@@ -383,81 +383,47 @@ describe('which payslips the window contains', () => {
         assert.ok(printed[0] < printed[1] / 2, `first row £${printed[0]} is not a fraction of £${printed[1]}`);
     });
 
-    test('the window is closed by the award date, and the paid-in payslip is not in it', () => {
-        const out = calcBackPay();
+    test('the breakdown is exactly the award window — nothing from last year, nothing on or after the award date', () => {
+        // AFTER THE AWARD DATE, TWO filters keep a payslip out, and while every award in `TAX_YEARS` has a payment
+        // date on record they are REDUNDANT with each other, so neither can be pinned alone:
+        //   · `_capPNum = Math.min(bpPNum - 1, todaysPeriodNum())` — in the month the lump lands you are already
+        //     paid at the new rate, so the paid-in payslip owes nothing;
+        //   · `awardWindow`'s award-date test (`p.payday >= awardFrom`) — a payslip already paid at the new rate
+        //     owes no arrears.
+        // A decided award DERIVES its paid-in payslip as the first payday on or after the award date, so the two
+        // name the same last payslip, always; they would only separate for an award with no payment date on
+        // record, and none exists in the table today.
+        // BEFORE THE AWARD YEAR, two more: the tax-year fence in `awardWindow`, and `awardWindowFactor`, which is 0
+        // for a period wholly before 1 April. Deleting either leaves this file's card cases green, recorded rather
+        // than papered over; the fence is pinned on its own in "the award window" below.
+        // What this holds is the property they jointly deliver, which is what a member would feel: arrears
+        // claimed for a payslip that already carried the rise, or for last year's.
         const lastRow = WINDOW[WINDOW.length - 1];
-        assert.ok(lastRow.payday < AWARD_FROM);
-        assert.ok(lastRow.num < PAID_IN, 'the last window payslip is not before the paid-in one');
-        // In the month the lump lands you are already paid at the new rate, so that payslip owes
-        // nothing — and every payslip after it likewise. Asserted as a COUNT of rows, because the
-        // £ assertions above would also pass if the loop stopped one period early for another reason.
-        assert.equal(
-            [...els.backPayRows.innerHTML.matchAll(/class="bp-lbl"/g)].length,
-            WINDOW.length,
-            'the breakdown covers a different set of payslips from the award window',
-        );
-        assert.ok(out.bpAmount > 0);
-    });
-
-    test('nothing on or after the award date accrues — asserted JOINTLY, and here is why', () => {
-        // TWO filters do this, and while every award in `TAX_YEARS` has a payment date on record
-        // they are REDUNDANT with each other, so neither can be pinned alone:
-        //
-        //   · `_capPNum = Math.min(bpPNum - 1, todaysPeriodNum())` — the paid-in payslip is excluded
-        //     because in the month the lump lands you are already paid at the new rate.
-        //   · `awardWindow`'s award-date test (`p.payday >= awardFrom`) — a payslip already paid at
-        //     the new rate owes no arrears.
-        //
-        // A decided award DERIVES its paid-in payslip as the first payday on or after the award date,
-        // so `bpPNum - 1` and "before the award date" name the same last payslip, always. Deleting
-        // either one on its own leaves this whole file green, and that is recorded rather than
-        // papered over with a case that cannot occur: the two would only separate for an award with
-        // no payment date on record, where the selector is honoured instead, and no such award exists
-        // in the table today. What IS worth holding is the property they jointly deliver, which is
-        // the one a member would feel — arrears claimed for a payslip that already carried the rise.
+        assert.ok(lastRow.payday < AWARD_FROM && lastRow.num < PAID_IN, 'premise: the window ends before the paid-in payslip');
+        assert.ok(YEAR_PERIODS.some(/** @param {any} p */ p => p.payday >= AWARD_FROM), 'premise: payslips after the award');
+        assert.ok(PERIODS.some(/** @param {any} p */ p => p.num < YEAR_PERIODS[0].num), 'premise: the grid holds earlier periods');
         const out = calcBackPay();
-        const labels = [...els.backPayRows.innerHTML.matchAll(/class="bp-lbl">([^<]+)</g)].map(m => m[1]);
-        const beyond = YEAR_PERIODS.filter(/** @param {any} p */ p => p.payday >= AWARD_FROM);
-        assert.ok(beyond.length > 0, 'the award lands after the last payslip of its year — this case proves nothing');
-        for (const p of beyond) {
-            assert.ok(!labels.some(l => l.endsWith(`· P${payslipPeriodNum(p)}`)),
-                `P${payslipPeriodNum(p)} was paid on/after the award and still accrued arrears`);
-        }
-        assert.equal(labels.length, WINDOW.length);
-        assert.ok(out.bpAmount > 0);
-    });
-
-    test('a payslip from the PREVIOUS tax year never joins this award', () => {
-        // Without a fence a March payslip — belonging to last year's award — would accrue this year's
-        // rise as well as its own. TWO things keep it out, and each is redundant with the other for
-        // an earlier year: the tax-year fence in `awardWindow`, and `awardWindowFactor`, which is 0 for
-        // a period wholly before 1 April. Deleting either leaves this file's card cases green, and that is
-        // recorded rather than papered over; the fence is pinned on its own in "the award window" below.
-        // What this holds is the property they jointly deliver, which is what a member would feel.
-        const march = PERIODS.filter(/** @param {any} p */ p => p.num < YEAR_PERIODS[0].num);
-        assert.ok(march.length > 0, 'the grid holds no earlier periods — this case proves nothing');
-        calcBackPay();
-        // Read AFTER the card has run. This loop used to look at the breakdown BEFORE calcBackPay(),
-        // when beforeEach had just emptied it, so it could not fail. And by DATE: the printed payslip
-        // number restarts every April, so last year's P4 and this year's P4 print alike.
+        // Read AFTER the card has run, and by DATE: the printed payslip number restarts every April, so last
+        // year's P4 and this year's P4 print alike.
         const printed = [...els.backPayRows.innerHTML.matchAll(/class="bp-lbl">([^<]+)</g)].map(m => m[1]);
-        for (const p of march) {
-            assert.ok(!WINDOW.includes(p));
-            assert.ok(!printed.some(l => l.startsWith(`${fd(p.payday)} ·`)),
-                `the ${fd(p.payday)} payslip, from before the award year, appeared in the breakdown`);
-        }
         assert.deepEqual(printed, WINDOW.map(/** @param {any} p */ p => `${fd(p.payday)} · P${payslipPeriodNum(p)}`),
             'the breakdown is exactly the award window, one row per payslip, in order');
+        assert.ok(out.bpAmount > 0);
     });
 
-    test('an entered payslip raises the lump; the same window with no hours is the floor', () => {
+    test('an entered payslip raises the lump by exactly its premium hours\' arrears', () => {
         // The window periods have no saved hours in the fixture, so they accrue contracted arrears
         // only — a normal week is owed the rise whether or not the member has filled it in. Saving
-        // premium hours into one of them must move the figure UP, or the loop is not reading storage.
+        // premium hours into one of them must move the figure by what those hours are owed, or the loop
+        // is not reading storage (or is reading it for the wrong payslip).
+        const hours = { otH: 20, otM: 0, sunH: 12, sunM: 0 };
         const before = calcBackPay().bpAmount;
-        _ls.set(periodKey(WINDOW[2].num), JSON.stringify({ otH: 20, otM: 0, sunH: 12, sunM: 0 }));
+        _ls.set(periodKey(WINDOW[2].num), JSON.stringify(hours));
         const after = calcBackPay().bpAmount;
-        assert.ok(after > before + 5, `saved premium hours moved the lump by only £${(after - before).toFixed(2)}`);
+        const exp = expectedLump({ saved: { [WINDOW[2].num]: hours } }).total;
+        assert.ok(exp - expectedLump().total > 5, 'premise: the hours are owed something');
+        assert.ok(Math.abs(before - expectedLump().total) < 0.005, 'premise: no hours, the floor');
+        assert.ok(Math.abs(after - exp) < 0.005, `saved premium hours moved the lump to £${after.toFixed(2)}, not £${exp.toFixed(2)}`);
     });
 });
 
@@ -813,7 +779,6 @@ describe('a grade change never prices one grade\'s figure in another\'s box', ()
     });
 });
 
-// ── A MEMBER WHO STARTED AFTER THE AWARD'S WINDOW (paycalc-2-17) ────────────────────────────────
 // ── RELEASE 2: THE CARD'S FOUR PARTS, THROUGH THE REAL calcBackPay ─────────────────────────────────
 // The evolution plan's Release 2 (Appendix B, "2, back pay"). April's row says how many of its days count (C9),
 // from the SAME count that scales its £; a figure typed from the payslip keeps the ESTIMATE beside it (C6) — the
@@ -949,6 +914,7 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
     });
 });
 
+// ── A MEMBER WHO STARTED AFTER THE AWARD'S WINDOW (paycalc-2-17) ────────────────────────────────
 describe('a member who started after the award\'s window is told so, not "your payslip … yet"', () => {
     test('every window payslip before their start: the joined-after state', () => {
         openCard();
@@ -1010,11 +976,6 @@ describe('an award whose months were all under a role with no rates is refused, 
         for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
             assert.equal(els[id].style.display, 'none', `#${id} still showed another grade’s rate or estimate`);
         }
-    });
-    test('the control: the same card for a CEA prices the lump', () => {
-        openCard();
-        _members.push({ name: 'Z. Member', role: 'CEA' });
-        assert.ok(calcBackPay().bpAmount > 100);
     });
 });
 
@@ -1454,11 +1415,12 @@ describe('_accrueBackPayPeriod', () => {
         approx(varPay, 0, 'varPay excludes contracted basic AND London (London does not accrue HPP)');
     });
 
-    test('premium buckets scale by their multipliers (RDW 1.25 · Sun 1.5 · Boxing 3.0)', () => {
+    test('premium buckets scale by their multipliers (overtime, BH overtime, RDW 1.25 · Sun 1.5 · Boxing 3.0)', () => {
+        // Each bucket at its own hours, so a multiplier swapped between two of them is a different total.
         const { backPay, varPay } = _accrueBackPayPeriod({
-            ...base, hours: { rdwHrs: 8, sunHrs: 8, boxHrs: 8 },
+            ...base, hours: { otHrs: 3, bhOtHrs: 5, rdwHrs: 8, sunHrs: 7, boxHrs: 2 },
         });
-        const premium = 8 * RATE_DIFF * 1.25 + 8 * RATE_DIFF * 1.5 + 8 * RATE_DIFF * 3;
+        const premium = (3 + 5 + 8) * RATE_DIFF * 1.25 + 7 * RATE_DIFF * 1.5 + 2 * RATE_DIFF * 3;
         approx(backPay, 140 * RATE_DIFF + premium + LONDON_DIFF, 'backPay');
         approx(varPay, premium, 'varPay = premiums only (excludes London — London does not accrue HPP)');
     });

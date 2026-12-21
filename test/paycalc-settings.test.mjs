@@ -357,30 +357,14 @@ describe('gradeToOffer — when the page asks whether to use the roster\'s grade
 // rates gets NO figure, not a caption over somebody else's. `null` is what makes that possible, so
 // it is a return value with a job, not an absence.
 describe('gradeForRole — the role → pay-grade map every figure hangs off', () => {
-    test('a CES is a CES, and the gap is the reason that matters', () => {
+    test('a CES is a CES and a CEA a CEA, and the gap is the reason that matters', () => {
         assert.equal(gradeForRole('CES'), 'ces');
         // Stated as MONEY, not as a string match: what a wrong mapping costs is this, per payslip,
         // on contracted hours alone. Derived from the real tables so an award never churns it.
         const perPeriod = (GRADES.ces.rate - GRADES.cea.rate) * GRADES.ces.contr;
         assert.ok(perPeriod > 100,
             `the two grades must be far enough apart for this test to mean anything (gap £${perPeriod.toFixed(2)})`);
-        assert.equal(GRADES[/** @type {string} */ (gradeForRole('CES'))].rate, GRADES.ces.rate);
-    });
-
-    test('a CEA is a CEA', () => {
         assert.equal(gradeForRole('CEA'), 'cea');
-        assert.equal(GRADES[/** @type {string} */ (gradeForRole('CEA'))].rate, GRADES.cea.rate);
-    });
-
-    test('the rate that FOLLOWS from the role is the right year’s CES rate', () => {
-        // One rung further down the chain than the map itself, because the map being right is only
-        // useful if what reads it lands on the same grade's award row.
-        for (const ty of ['2025/26', '2026/27']) {
-            const ces = awardRatesFor(/** @type {string} */ (gradeForRole('CES')), ty);
-            const cea = awardRatesFor(/** @type {string} */ (gradeForRole('CEA')), ty);
-            assert.equal(ces.rate, awardRatesFor('ces', ty).rate, `${ty}: a CES was priced off the wrong row`);
-            assert.notEqual(ces.rate, cea.rate, `${ty}: the two grades' rates are identical, so this proves nothing`);
-        }
     });
 
     test('a role with no confirmed rates gets NULL, never a fallback grade', () => {

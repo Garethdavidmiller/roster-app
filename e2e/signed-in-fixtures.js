@@ -208,7 +208,10 @@ export const test = base.extend({
     page: async ({ page }, use) => {
         await wireToEmulators(page);
         await use(page);
-        await page.unrouteAll({ behavior: 'ignoreErrors' });
+        // Every journey's own page is held to it here, whatever the test asked (test audit, 21 Dec 2026: one journey
+        // never asked, and the lane's second refusal was then a convention). A test still asks mid-journey, and for any
+        // other page it opens, itself.
+        try { expectNothingLeftForGoogle(page); } finally { await page.unrouteAll({ behavior: 'ignoreErrors' }); }
     },
 });
 

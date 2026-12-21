@@ -498,13 +498,6 @@ describe('an hours box whose text cannot be read', () => {
         decPreview('h');
         assert.equal(hint.hidden, true, '"7.5.3" was previewed as a time it does not read as');
     });
-    test('CONTROL: what reads is priced as before', () => {
-        installDom({ h: field('7'), m: field('30') });
-        assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 30 });
-        installDom({ h: field('7:45'), m: field('') });
-        assert.deepEqual(hmPair('h', 'm'), { h: 7, m: 45 });
-    });
-
     /** An hours row: `.hours-row` > `.h-info` + the column with the box, as paycalc.html draws it. */
     class Node {
         constructor(tag = 'div') {

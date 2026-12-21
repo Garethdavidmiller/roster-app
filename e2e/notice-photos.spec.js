@@ -15,7 +15,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
-import { seedSession, seedMemberSession, waitForOverlayAtRest } from './helpers.js';
+import { seedMemberSession, waitForOverlayAtRest } from './helpers.js';
 
 const OUT = new URL('./notice-photos/', import.meta.url);
 
@@ -38,8 +38,7 @@ test.beforeAll(() => { mkdirSync(OUT, { recursive: true }); });
 for (const { page: name, path, ready } of PAGES) {
     test(`every notice card on ${name}`, async ({ page }) => {
         expect(WHO, 'the roster has a CEA on a normal contract').toBeTruthy();
-        await seedSession(page, WHO);
-        await seedMemberSession(page, WHO);          // answers every notice, so none opens by itself
+        await seedMemberSession(page, WHO);          // a session and an identity; answers every notice, so none opens by itself
         await page.addInitScript(() => { try { localStorage.setItem('myb_pc_ns_migrated', '1'); } catch { /* private mode */ } });
         await page.goto(path);
         await expect(page.locator(ready).first()).toBeVisible();

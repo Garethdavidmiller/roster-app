@@ -14,7 +14,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { STEADY_CES } from './paycalc-helpers.js';
+import { STEADY_CES, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 const KEY = 'myb_pc_gmiller_p57';
@@ -459,7 +459,10 @@ test('paycalc: while a payslip is unread, the premium worked out from Year to Da
     expect(await held(page, [est]), 'the stored premium is kept while unread').toEqual(['150.00']);
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#hppNextBasis')).toContainText('Rough estimate from your Year to Date pay');
-    await expect.poll(async () => (await held(page, [est]))[0], 'and once read, the figure is stored').not.toBe('150.00');
+    // Once read, the figure the card shows is the one stored — never merely "not £150.00" (test audit, 21 Dec 2026).
+    const shown = poundsOf(await page.locator('#hppNextAmount').textContent());
+    expect(shown, 'premise: a rough estimate of its own').not.toBe(150);
+    await expect.poll(async () => (await held(page, [est]))[0], 'and once read, the figure on the card is stored').toBe(shown.toFixed(2));
 });
 
 // ── EVERY CONTROL WHOSE WRITE THE GATE WOULD REFUSE IS LOCKED (paycalc-unread.js → paintUnread) ─────────
@@ -617,7 +620,7 @@ test('paycalc: Year to Date figures half read stamp no payslip for them', async 
     // unread state Try again is there to end (ytdSourceToStamp says what a stamp left for later files).
     await page.locator('#saveRetryBtn').click();
     await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
-    await expect.poll(async () => (await held(page, [src]))[0], 'Try again stamps the payslip the pair came from').not.toBeNull();
+    await expect.poll(async () => (await held(page, [src]))[0], 'Try again stamps the payslip the pair came from: 25 Sep, the latest paid').toBe('56');
 });
 
 test('paycalc: moving from a payslip that could not be read to one that can stamps the Year to Date source there', async ({ page }) => {
@@ -627,7 +630,7 @@ test('paycalc: moving from a payslip that could not be read to one that can stam
     await page.evaluate((k) => localStorage.removeItem(k), src);   // figures with no payslip recorded for them
     await page.locator('#prevBtn').click();   // September, which reads
     await expect(page.locator('#saveStatus')).not.toHaveText(UNREAD);
-    await expect.poll(async () => (await held(page, [src]))[0], 'judged by September, not by October').not.toBeNull();
+    await expect.poll(async () => (await held(page, [src]))[0], 'judged by September, not by October: 25 Sep, the latest paid').toBe('56');
 });
 
 // ── A REFUSED WRITE WHILE UNREAD LEAVES THE UNREAD LINE AND ITS TRY AGAIN ──────────────────────────

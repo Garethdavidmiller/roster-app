@@ -30,7 +30,10 @@ const getter = (fields) => (id) => (id in fields ? fields[id] : '');
 // This is the one a comment structurally cannot hold: it is a property ACROSS two operations (clear,
 // then apply), so only a write→read→write test sees it.
 describe('the saved round trip', () => {
-    test('every field survives a write → read → write cycle byte-identically', () => {
+    test('every field survives a write → read → write cycle byte-identically — as RAW STRINGS', () => {
+        // A blob is written by one version of the app and read by another. A round trip that parses and
+        // reformats can change a figure the member typed: '286.10' would come back '286.1', and a number
+        // where the string was fails the strict comparison too.
         const fields = {
             bpRisePct: '3.6', oldRate: '20.74', newRateInput: '21.49',
             oldLondon: '276.16', newLondon: '286.10', bpManualAmt: '1234.56',
@@ -38,18 +41,6 @@ describe('the saved round trip', () => {
         const blob = readBpFields(getter(fields));
         const back = Object.fromEntries(bpFieldWrites(blob).map(w => [w.id, w.value]));
         assert.deepEqual(back, fields);
-    });
-
-    test('values are carried as RAW STRINGS, never parsed and reformatted', () => {
-        // A blob is written by one version of the app and read by another. A round trip that
-        // reformats is a round trip that can change a figure the member typed — and these are pay
-        // figures, not approximations.
-        const fields = { oldRate: '20.740', newRateInput: '21.49', bpRisePct: '3.60' };
-        const blob = readBpFields(getter(fields));
-        assert.equal(blob.oldR, '20.740');
-        assert.equal(blob.pct, '3.60');
-        const w = Object.fromEntries(bpFieldWrites(blob).map(x => [x.id, x.value]));
-        assert.equal(w.oldRate, '20.740');
     });
 
     test('a field the blob is SILENT about is blanked, not left holding the last year', () => {
@@ -91,20 +82,12 @@ describe('authoritative rate figures', () => {
     const TY_SETTLED = { londonAllow: 286.10, londonAllowPre: 276.16 };
     const AWARD      = { rate: 21.49, pre: 20.74 };
 
+    // Review F2: a locked box carries its FIGURE (a number, compared strictly), not just the fact that it is locked —
+    // without it a stale restored or typed value sits behind a padlock, read as the app confirming it.
     test('a settled award with everything on record locks all four, with the recorded values', () => {
         assert.deepEqual(resolveAuthoritativeRates(TY_SETTLED, AWARD), {
             oldRate: 20.74, newRateInput: 21.49, oldLondon: 276.16, newLondon: 286.10,
         });
-    });
-
-    test('review F2 — a locked box carries its FIGURE, not just the fact that it is locked', () => {
-        // Returning the value alongside the lock is what lets a caller write it in one step. Without
-        // it, a stale restored or typed value sits behind a padlock and reads to the member as the
-        // app confirming a number it never supplied.
-        const auth = resolveAuthoritativeRates(TY_SETTLED, AWARD);
-        for (const [k, v] of Object.entries(auth)) {
-            assert.equal(typeof v, 'number', `${k} locks but supplies no figure to write`);
-        }
     });
 
     test('review F1 — the decision does not depend on what the box contains', () => {

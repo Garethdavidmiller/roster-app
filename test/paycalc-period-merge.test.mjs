@@ -95,8 +95,9 @@ describe('two tabs — the three-way merge', () => {
         }
     });
 
-    test('a list or a bare value in storage is unreadable, by the same shape check every reader uses', () => {
-        for (const bad of ['[]', '[1]', '"text"', '42', 'null']) {
+    // Asked about before being replaced: broken JSON, and a list or a bare value by the same shape check every reader uses.
+    test('saved entries changed into something unreadable — or a list or a bare value — are unreadable', () => {
+        for (const bad of ['{not json', '[]', '[1]', '"text"', '42', 'null']) {
             assert.equal(planPeriodSave({ base: base(period()), diskRaw: bad, form: period({ sunH: 1 }) }).kind, 'unreadable', bad);
         }
     });
@@ -121,10 +122,6 @@ describe('a clear, and damage, made in another tab', () => {
     test('a payslip cleared elsewhere is asked about — neither resurrected nor merged half-back', () => {
         const was = period({ satH: 8 });
         assert.equal(planPeriodSave({ base: base(was), diskRaw: null, form: period({ satH: 8, sunH: 5 }) }).kind, 'cleared');
-    });
-
-    test('saved entries changed into something unreadable are asked about before being replaced', () => {
-        assert.equal(planPeriodSave({ base: base(period()), diskRaw: '{not json', form: period({ sunH: 1 }) }).kind, 'unreadable');
     });
 
     test('entries this tab LOADED unreadable are replaced by typing, as the warning on screen promised', () => {
