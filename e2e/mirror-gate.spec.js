@@ -87,11 +87,13 @@ test('a phone at the mirror lands on “We’ve moved”, with the phone steps a
     await page.goto('/settings.html');
     await page.waitForURL(/\/moved\.html\?p=settings\.html$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
-    await expect(page.locator('.mm-lead')).toHaveText('This old address no longer opens the app. It lives here now — the same app, the same sign-in:');
+    await expect(page.locator('.mm-lead')).toHaveText('The app has a new address. It is the same app, and you sign in the same way:');
     await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/settings.html');
     await expect(page.getByRole('heading', { name: 'Then set it up on your phone' })).toBeVisible();
-    await expect(page.locator('#mmPhone .mm-step-title')).toHaveText(['Open the new address', 'Add it to your home screen, then sign in there',
-        'Turn notifications on', 'Delete the old app from your home screen']);
+    // One title per step, the phone's own (Android's ⋮, an iPhone's Share): the other phone's words are not shown.
+    await expect(page.locator('#mmPhone .mm-step-title:visible')).toHaveText(['Tap “Open the new address”',
+        /^Tap (⋮|Share), then Add to Home [Ss]creen$/, 'Open it and sign in', 'Turn notifications on', 'Delete the old app']);
+    await expect(page.locator('#mmPhone .mm-step-hint:visible')).toHaveCount(5);
     await expect(page.locator('#mmDesk')).toBeHidden();
     await expect(page.locator('#navMenuBtn, #loginOverlay')).toHaveCount(0);
     const pay = page.locator('#mmPay');
