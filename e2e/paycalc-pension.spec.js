@@ -9,6 +9,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
+import { getPensionForPeriod } from '../paycalc-calc.js';
+import { periodByNum } from '../paycalc-periods.js';
 
 // ── NOT IN THE PENSION SCHEME (v21.64) ───────────────────────────────────────────────────────────
 //
@@ -313,9 +315,11 @@ test('paycalc: a device holding the old opt-out flag has its earlier years given
     // (the first payslip in it, P50, 10 Apr 2026), so every earlier payslip is back in the scheme.
     expect(JSON.parse(stored ?? 'null'), 'the migration must persist the dated spell').toEqual([{ from: 50, out: true }]);
 
-    // A prior-tax-year payslip is contributing again.
+    // A prior-tax-year payslip is contributing again — in full: its own payday's scheme figure, from the table, never
+    // merely "not £0.00" (test audit, 21 Dec 2026).
     const values = await page.locator('#periodSelect option').evaluateAll(os => os.map(o => o.value));
     await page.locator('#periodSelect').selectOption(values[0]);
-    await expect(page.locator('#pensionAmt')).not.toHaveValue('0.00');
+    const oldest = /** @type {any} */ (periodByNum(Number(values[0])));
+    await expect(page.locator('#pensionAmt')).toHaveValue(getPensionForPeriod('cea', oldest.payday).toFixed(2));
     expect(errors, 'Uncaught JS exceptions migrating the pension flag').toHaveLength(0);
 });

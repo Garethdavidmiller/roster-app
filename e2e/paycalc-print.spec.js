@@ -170,7 +170,5 @@ test('paycalc "Left empty": with "No special-rate hours on this payslip" ticked,
     for (const id of ['satH', 'satM', 'sunH', 'sunM']) { await page.locator('#' + id).fill('0'); await page.locator('#' + id).blur(); }
     await page.locator('#noSpecialCheck').check();
     await expect(page.locator('#noSpecialCheck'), 'premise: the tick is the payslip\'s entry').toBeChecked();
-    const row = page.locator('#bdRows .bd-not-entered');
-    const line = (await row.count()) ? (await row.textContent())?.trim() : '';
-    expect(line).toBe('');
+    await expect(page.locator('#bdRows .bd-not-entered'), 'no "Left empty" line: the tick says it').toHaveCount(0);
 });

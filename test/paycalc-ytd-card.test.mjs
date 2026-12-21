@@ -125,25 +125,26 @@ describe('the note and the chip carry ytdAnchorStatus, and are rewritten on ever
 });
 
 describe('the source anchor: a stamp worked out is a stamp recorded', () => {
-    test('figures with no source recorded get one — and storage holds it, not only the select', () => {
+    // On 25 Nov 2026 the payslip to copy from is the 20 Nov one (P58), as the wiring block below spells out.
+    test('figures with no source recorded get one — and storage holds it, not only the select', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
         els.ytdSrcSelect = el();
         els.ytdPay.value = '21000';
         refreshYtdSrc(TY26);
-        const stored = _ls.get(ytdSrcKey(TY26));
-        assert.ok(stored && Number(stored) >= 48 + TY26.first, `a payslip of the year is recorded (${stored})`);
+        assert.equal(_ls.get(ytdSrcKey(TY26)), '58', 'the payslip the take-home line names is recorded');
     });
     // Figures entered before any payslip of the year could be in hand (24 Nov 2026): a LOAD must never
     // file them against the first payslip that can be — that read last year's totals as April's — but
     // the member typing figures in now is a first entry again.
-    test('figures held as from no payslip of the year: a load leaves them so, typing files them afresh', () => {
+    test('figures held as from no payslip of the year: a load leaves them so, typing files them afresh', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 25, 12) });
         els.ytdSrcSelect = el();
         els.ytdPay.value = '42000';
         _ls.set(ytdSrcKey(TY26), YTD_SRC_EARLY);
         refreshYtdSrc(TY26);
         assert.equal(_ls.get(ytdSrcKey(TY26)), YTD_SRC_EARLY, 'a load files nothing');
         refreshYtdSrc(TY26, { typed: true });
-        const stored = _ls.get(ytdSrcKey(TY26));
-        assert.ok(stored && Number(stored) >= 48 + TY26.first, `typed in now, they are a first entry (${stored})`);
+        assert.equal(_ls.get(ytdSrcKey(TY26)), '58', 'typed in now, they are a first entry');
     });
     // UNREAD IS NOT "NO SOURCE" (review of v27.61): the stamp wrote a payslip over the member's recorded
     // source — or over their '0', the figures un-anchored — whenever one read of it failed.

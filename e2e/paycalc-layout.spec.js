@@ -399,7 +399,9 @@ test('paycalc: with reduced motion "How is this calculated?" opens without slidi
         await page.locator('#hppToggleBtn').click();
         await expect(page.locator('#hppNoteBody')).toHaveClass(/open/);
         if (motion === 'reduce') {
-            await page.waitForTimeout(500);   // longer than the slide: one that was going to start has started
+            // A transition starts at the next style change and its `transitionrun` goes out on the frame after: two
+            // frames are past both, where a 500ms sleep guessed (test audit, 21 Dec 2026).
+            await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
             expect(await slides(), 'reduce: the note opens without sliding').toBe(0);
         } else {
             await expect.poll(slides, { message: 'no-preference: the note slides open' }).toBe(1);
@@ -829,12 +831,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     // After the web font has loaded: measured in the fallback face (CI, Nov 2026) the example read 33px too wide.
     const measure = () => page.evaluate(async () => { await document.fonts.ready;
         const face = /** @type {HTMLElement} */ (document.querySelector('#periodSelectTrigger .fieldpick-face'));
-        const probe = document.createElement('span');
         const cs = getComputedStyle(face);
-        probe.style.cssText = 'position:absolute;white-space:nowrap';
-        Object.assign(probe.style, { fontStyle: cs.fontStyle, fontWeight: cs.fontWeight, fontSize: cs.fontSize,
-            fontFamily: cs.fontFamily, fontVariantNumeric: cs.fontVariantNumeric, letterSpacing: cs.letterSpacing });
-        document.body.append(probe);
         // Satin's face (only, since 2.8; paycalc-payslip-header.js → periodFace) is the payday, its month short, without
         // its ● or its number: each payslip is shown in turn, as the face draws it, and the most it is cut by is the room.
         const sel = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
@@ -847,7 +844,6 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         }
         sel.value = was;
         sel.dispatchEvent(new Event('input'));
-        probe.remove();
         const rows = [...document.querySelectorAll('#hoursCard .hours-row')].filter(r => r.getClientRects().length)
             .map(r => {
                 // The row's words: in Satin (only, since 2.8) its title, chip and line are the row's own grid cells
@@ -864,6 +860,8 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         const ts = getComputedStyle(tax);
         // The font from its longhands: a browser may serialise the `font` shorthand as '' when a field sets
         // tabular figures, and the probe then measures the example in the default face (33px wide of the truth in CI).
+        const probe = document.createElement('span');
+        probe.style.cssText = 'position:absolute;white-space:nowrap';
         Object.assign(probe.style, { fontStyle: ts.fontStyle, fontWeight: ts.fontWeight, fontSize: ts.fontSize,
             fontFamily: ts.fontFamily, fontVariantNumeric: ts.fontVariantNumeric, letterSpacing: ts.letterSpacing });
         probe.textContent = tax.placeholder; document.body.append(probe);

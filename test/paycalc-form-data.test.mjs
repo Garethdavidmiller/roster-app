@@ -227,18 +227,11 @@ describe('pension — the field behind three of the four defects', () => {
             'salary-sacrifice opt-out is a real choice and must survive; only blank/garbage is null');
     });
 
-    test('a value EQUAL to the period default stores as null, so the period keeps healing (v18.43)', () => {
-        _els.pensionAmt.value = '147.36';
-        assert.equal(readFormData({ periodDefaultPension: 147.36 }).pension, null);
-    });
-
-    test('a value that DIFFERS from the default persists as custom', () => {
-        _els.pensionAmt.value = '200.00';
-        assert.equal(readFormData({ periodDefaultPension: 147.36 }).pension, 200);
-    });
-
+    // A value EQUAL to the period default stores as null, so the period keeps healing when the default changes
+    // (v18.43); one that differs persists as the member's own.
     test('the default match is a tolerance, not an exact compare (±0.005)', () => {
         _els.pensionAmt.value = '147.36';
+        assert.equal(readFormData({ periodDefaultPension: 147.36 }).pension, null, 'equal → the default');
         assert.equal(readFormData({ periodDefaultPension: 147.363 }).pension, null,
             'inside tolerance → still the default');
         assert.equal(readFormData({ periodDefaultPension: 147.40 }).pension, 147.36,
@@ -435,12 +428,6 @@ describe('writeFormData — `only` writes just the named fields', () => {
         assert.equal(_els.satH.value, '7.', 'the box being typed in is left alone');
         assert.equal(_els.otherAdj.value, '1.5');
         assert.equal(_els.peerVal.textContent, '2');
-    });
-
-    test('with no `only`, every field is written exactly as before', () => {
-        _els.satH.value = '7.';
-        writeFormData({ ...emptyPeriodData(), satH: 3 });
-        assert.equal(_els.satH.value, '3');
     });
 
     // EVERY box, not just the three above (storage audit T2–T5, 16 Dec 2026): dropping `want(...)` from the

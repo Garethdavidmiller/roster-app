@@ -71,9 +71,9 @@ test('paycalc welcome: it names the grade, tax code, pension and loan the paysli
     });
     expect(after, 'the button follows the list that says the tax code is on your payslip').toBe(true);
     await expect(page.locator('#setupConfirmBtn')).toHaveText('Mine match \u2014 save them');
-    // The way to change them, and the way back for a member who has used the calculator before.
+    // The way to change them. (The way back for a member who has used the calculator before, "Used the Pay Calculator
+    // before?", is paycalc-backup.spec.js's, which follows its link.)
     await expect(page.locator('#setupBanner a[href="#settingsCard"]')).toBeVisible();
-    await expect(page.locator('#setupRestore')).toContainText('Used the Pay Calculator before?');
 });
 
 test('paycalc welcome: a change in Settings is followed at once', async ({ page }) => {

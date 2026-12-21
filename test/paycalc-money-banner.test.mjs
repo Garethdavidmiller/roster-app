@@ -62,14 +62,7 @@ describe('overstating — a sum claimed to be in a figure that does not contain 
 });
 
 describe('understating — telling a member their opt-in did not take', () => {
-    test('the tick follows `included`, not availability', () => {
-        const els = fakeDom();
-        paintBanner({ ...IDS.bp, available: true, included: true, copy: BP({ thisPeriod: 1240 }) });
-        assert.equal(els.bpBannerTick.checked, true);
-        assert.match(els.bpBannerText.textContent, /Includes/);
-    });
-
-    test('the sentence and the tick are the same fact', () => {
+    test('the tick follows `included`, and the sentence and the tick are the same fact', () => {
         // The failure this pairing prevents: a ticked box beside "not added to this estimate".
         for (const [ids, copy, included] of [
             [IDS.bp, BP({ thisPeriod: 1240 }), true], [IDS.bp, BP(), false],
@@ -78,6 +71,7 @@ describe('understating — telling a member their opt-in did not take', () => {
             const els = fakeDom();
             paintBanner({ ...ids, available: true, included, copy });
             const said = els[ids.textId].textContent;
+            assert.equal(els[ids.tickId].checked, included, 'the tick follows `included`, not availability');
             assert.equal(/✓ Includes/.test(said), els[ids.tickId].checked,
                 `the words and the tick disagree: "${said}" with checked=${els[ids.tickId].checked}`);
         }

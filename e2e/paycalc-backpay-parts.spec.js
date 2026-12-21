@@ -14,40 +14,21 @@
  * suggestions are the base roster's alone. Every payslip in the window has hours saved, so the card names none
  * missing and the result card's "fill in your hours" line stays away (C11).
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
-import { memberSlug } from '../paycalc-migrations.js';
+import { test, expect } from './fixtures.js';
+import { collectFatalErrors } from './helpers.js';
+import { poundsOf, engineTakeHome, summaryPounds, penniesApart, openInvented, variedPayslips } from './paycalc-helpers.js';
 
 const CEA = { name: 'B. Backpayexample', currentWeek: 1, rosterType: 'main', role: 'CEA' };
 
-/** A saved payslip with some premium hours, in the page's own schema. @param {number} n */
-const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
-    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
-    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
 // The award window: 2026/27's payslips paid before the 28 Aug award payslip — internal p50 (10 Apr) to p54 (31 Jul).
-const WINDOW = Object.fromEntries([50, 51, 52, 53, 54].map(n => [`p${n}`, hours(n)]));
+const WINDOW = variedPayslips(50, 54);
 
 /**
  * Sign the member in at 24 Aug 2026, seed their storage ONCE, and open the 28 Aug payslip with the back-pay card open.
  * @param {import('@playwright/test').Page} page @param {Record<string, string>} seed @returns {Promise<string>} the key prefix
  */
 async function open(page, seed) {
-    const name = await withInventedMember(page, CEA);
-    const pc = `myb_pc_${memberSlug(name)}_`;
-    await page.clock.setFixedTime(new Date('2026-08-24T09:00:00Z'));
-    await seedSession(page, name);
-    await page.addInitScript(PT_QUIET);
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
-    const all = Object.fromEntries(Object.entries({ setup: '1', setup_2026_27: '1', code: '1257L', ...seed })
-        .map(([k, v]) => [`${pc}${k}`, v]));
-    await page.addInitScript((s) => {
-        if (sessionStorage.getItem('__bp_parts_seeded')) return;
-        sessionStorage.setItem('__bp_parts_seeded', '1');
-        for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-    }, all);
-    await page.goto('/paycalc.html?payday=2026-08-28');
-    await payPageReady(page);
+    const pc = await openInvented(page, { name: CEA.name, fields: CEA, clock: '2026-08-24T09:00:00Z', payday: '2026-08-28', seed });
     if (!await page.locator('#backPayBody').evaluate(el => el.classList.contains('open'))) {
         await page.locator('#backPayCardToggle .collapse-chevron').click();
     }
@@ -112,8 +93,12 @@ test('back pay (S3): the four parts on the award payslip — April’s days, the
     await page.locator('#bpBannerTick').check();
     await expect(page.locator('#bpBannerText')).toContainText('✓ Includes back pay lump sum of £402.75');
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent())).toBeGreaterThan(before);
-    const rise = poundsOf(await page.locator('#netDisplay').textContent()) - before;
-    expect(rise, 'the take-home rose by a taxed share of the TYPED figure, never the estimate').toBeLessThan(402.75);
+    // The TYPED figure, to the penny: the take-home with it and without it are each the engine's for their own Taxable
+    // Pay, £402.75 apart. ("Rose by less than £402.75" passed the estimate added in its place: taxed, it is less too.)
+    const takeHome = await engineTakeHome(page, '2026/27');
+    const taxable = await summaryPounds(page, 'sum-after-pension');
+    expect(penniesApart(poundsOf(await page.locator('#netDisplay').textContent()), takeHome(taxable)), 'ticked: the engine’s take-home').toBe(0);
+    expect(penniesApart(before, takeHome(taxable - 402.75)), 'the take-home rose by the TYPED figure, taxed — never the estimate').toBe(0);
     await expect(page.locator('#bpLedgerEst'), 'ticking moves no row').toHaveText(money(estimate));
 
     // The same blob as before Release 2: no new key, no new field.

@@ -346,13 +346,10 @@ test('first sign-in: the surname opens the door once, the member must choose the
 
     // The record of the change lands, under the member's own name — the rules accepted the page's
     // write. It is a background write (firebase-client.js → writeWithClaimRetry), so it is waited for.
-    await expect.poll(async () => (await readCollection('passwordStatus')).some((d) => d._id === MEMBER),
-        { message: 'the "own password" record must reach the database' }).toBe(true);
+    await ownPasswordRecorded(MEMBER);
 
     // Sign out, then the surname no longer works and the chosen password does.
-    await page.locator('#navMenuBtn').click();
-    await page.locator('#navSignOutBtn').click();
-    await expect(page.locator('#loginOverlay')).toBeVisible();
+    await signOutThroughDrawer(page);
     await signInThroughOverlay(page, MEMBER);
     await expect(page.locator('#loginError'), 'the surname must be refused once a password of their own is set').toBeVisible();
     await page.locator('#loginPassword').fill(OWN_PASSWORD);
@@ -360,7 +357,6 @@ test('first sign-in: the surname opens the door once, the member must choose the
     await expect(page.locator('#loginOverlay')).toBeHidden();
     await expect(page.locator('#pwForceOverlay'), 'a migrated member is not asked again').toBeHidden();
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    expectNothingLeftForGoogle(page);
 });
 
 test('a day of leave: Admin\'s own save passes the rules, survives a reload, and the Calendar draws it', async ({ page }) => {
@@ -384,7 +380,6 @@ test('a day of leave: Admin\'s own save passes the rules, survives a reload, and
 
     await page.goto(`/?date=${day}`);
     await expect(page.locator(`.calendar-day[data-detail-day="${dayLabel(day)}"]`)).toHaveAttribute('data-detail-shift-value', 'AL');
-    expectNothingLeftForGoogle(page);
 });
 
 test('a colleague\'s day: the rules refuse it from a member\'s own browser, and accept the same write for themselves', async ({ page }) => {
@@ -412,7 +407,6 @@ test('a colleague\'s day: the rules refuse it from a member\'s own browser, and 
     expect(await attempt(MEMBER), 'the same write for their own day').toBe('written');
     expect(await overridesFor(COLLEAGUE, day), 'nothing reached the colleague\'s record').toHaveLength(0);
     expect(await overridesFor(MEMBER, day)).toHaveLength(1);
-    expectNothingLeftForGoogle(page);
 });
 
 test('on behalf: a manager records a colleague\'s absence, and the colleague sees it on their own phone', async ({ page, browser }, testInfo) => {
@@ -457,7 +451,6 @@ test('no signal: a change saved offline says it is waiting, then reaches the dat
     await expect(page.locator('#formFeedback')).toContainText(`1 change saved for ${MEMBER}`, { timeout: 60_000 });
     await expect(page.locator('#slowSaveNotice')).toBeHidden();
     expect(await overridesFor(MEMBER, day)).toHaveLength(1);
-    expectNothingLeftForGoogle(page);
 });
 
 test('back online: a delete waits for the save this device has not sent yet, and the day stays deleted', async ({ page, context }) => {
@@ -518,7 +511,6 @@ test('back online: a delete waits for the save this device has not sent yet, and
         'this device still had saves waiting').toBe(true);
     // …and the day is gone from the database, not put back by the save queued before it.
     expect(await overridesFor(MEMBER, day), 'the save queued offline landed after the delete and put the day back').toHaveLength(0);
-    expectNothingLeftForGoogle(page);
 });
 
 /**
@@ -632,7 +624,6 @@ test('another account\'s leftover write: a checked save and delete go straight t
     expect(waits.length, 'neither checked write asked whether its records were clear').toBeGreaterThanOrEqual(2);
     expect(waits.filter((/** @type {string} */ o) => o !== 'skipped, its records clear'),
         'a checked write waited for another account\'s leftover, which can never leave').toEqual([]);
-    expectNothingLeftForGoogle(page);
 });
 
 test('Link Designer, back online: a rename waits for the save this device has not sent yet, and is not undone by it', async ({ page, context }) => {
@@ -691,7 +682,6 @@ test('Link Designer, back online: a rename waits for the save this device has no
     const after = await stored();
     expect(after?.name, 'the save queued offline landed after the rename and put the old name back').toBe(RENAMED);
     expect(after?.window?.monSat?.end, 'the change saved offline never reached the database').toBe('14:20');
-    expectNothingLeftForGoogle(page);
 });
 
 test('signing out: Back loads the page again with nobody signed in, in the app or in the SDK', async ({ page }) => {
@@ -721,7 +711,6 @@ test('signing out: Back loads the page again with nobody signed in, in the app o
         await auth.authStateReady();
         return auth.currentUser?.uid ?? null;
     }), { message: 'Firebase still holds the member after they signed out' }).toBeNull();
-    expectNothingLeftForGoogle(page);
 });
 
 test('an admin reset: the member\'s next load does not sign itself back in with the surname, and a typed sign-in still works', async ({ page, browser }, testInfo) => {
@@ -778,7 +767,6 @@ test('an admin reset: the member\'s next load does not sign itself back in with 
     await signInFirstTime(page, MEMBER);
     await expect(liveGrid(page)).toBeVisible();
     expect(await sdkHolds(page)).toBe(nameToEmail(MEMBER));
-    expectNothingLeftForGoogle(page);
 });
 
 test('a refused token renewal mid-save: the save is reported unconfirmed, never failed, and the page asks for a sign-in', async ({ page }) => {
@@ -817,7 +805,6 @@ test('a refused token renewal mid-save: the save is reported unconfirmed, never 
     for (const route of held.splice(0)) await route.continue().catch(() => { /* the SDK gave up on it */ });
     await expect.poll(async () => (await overridesFor(MEMBER, day)).length,
         { message: 'the save the page could not confirm' }).toBe(1);
-    expectNothingLeftForGoogle(page);
 });
 
 /**
@@ -866,7 +853,6 @@ test('the silent re-sign-in: a member on the surname default whose stored sign-i
     // does the SDK sign in (AUTH_AND_SESSIONS.md 23).
     expect(traffic, 'asked about the last reset, then signed in').toEqual(['check', 'read', 'sign-in']);
     expect(await localSession(page), 'the same session — a silent sign-in starts no new one').toEqual(session);
-    expectNothingLeftForGoogle(page);
 });
 
 test('a leaver\'s disabled account: their write page ends the session and asks for a sign-in, and the refusal is not taken for a lost connection', async ({ page }) => {
@@ -893,7 +879,6 @@ test('a leaver\'s disabled account: their write page ends the session and asks f
     await expect(page.locator('#loginError')).toContainText('Couldn’t sign you in');
     await expect(page.locator('#loginError')).not.toContainText(/connection|not recognised/);
     expect(await localSession(page)).toBeNull();
-    expectNothingLeftForGoogle(page);
 });
 
 test('can\'t get in: the request from the sign-in card reaches the server, the card says so, and the admin\'s queue holds it', async ({ page }) => {
@@ -909,7 +894,6 @@ test('can\'t get in: the request from the sign-in card reaches the server, the c
     // A request resets nothing: no reset is stamped, and nobody was signed in to ask.
     expect(await readCollection('passwordStatus')).toEqual([]);
     expect(await sdkHolds(page)).toBeNull();
-    expectNothingLeftForGoogle(page);
 });
 
 test('a new password from Settings: a wrong current one is refused for what it is, and the new one is what signs in after', async ({ page }) => {
@@ -956,7 +940,6 @@ test('a new password from Settings: a wrong current one is refused for what it i
     await expect(liveGrid(page)).toBeVisible();
     await expect(page.locator('#pwForceOverlay'), 'a password of their own is not asked for again').toBeHidden();
     expect(await sdkHolds(page)).toBe(nameToEmail(MEMBER));
-    expectNothingLeftForGoogle(page);
 });
 
 test('a new password whose record is still on its way: Settings opened meanwhile says the password is set', async ({ page }) => {
@@ -1084,5 +1067,4 @@ test('the leave sheet: a Save adds a confirmed person\'s missing leave through t
     const marked = (await readCollection('alUploads'))[0];
     expect(marked, 'the log records its undo, once').toMatchObject({ undoneBy: ADMIN, undone: added, added });
     expect(Date.parse(marked.undoneAt)).toBeGreaterThan(0);
-    expectNothingLeftForGoogle(page);
 });

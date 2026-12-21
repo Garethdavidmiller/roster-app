@@ -116,6 +116,9 @@ test('a screen reader hears the payslip check\'s verdict once a figure is commit
     });
     const log = () => page.evaluate(() => /** @type {string[]} */ (/** @type {any} */ (window).__log));
     const said = async () => (await log()).filter(Boolean);
+    // Long enough for anything a keystroke had set speaking to have been written: the region is written a frame and a
+    // task after it is asked (status-text.js → speakAfterMount), so this waits a frame and a task behind it, not a guess.
+    const pastSpeech = () => page.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0))));
 
     // Four keystrokes: four verdicts painted, nothing spoken.
     const box = page.locator('#actualNetInput');
@@ -126,7 +129,7 @@ test('a screen reader hears the payslip check\'s verdict once a figure is commit
         painted.push(await verdict.textContent());
     }
     expect(new Set(painted).size, 'premise: each keystroke repainted the verdict').toBeGreaterThan(1);
-    await page.waitForTimeout(150);
+    await pastSpeech();
     expect(await said(), 'nothing is spoken while the figure is typed').toEqual([]);
 
     // Leaving the box commits it: the verdict on screen is spoken, once, without its glyph read as a word.
@@ -148,7 +151,7 @@ test('a screen reader hears the payslip check\'s verdict once a figure is commit
     await page.locator('#actualMoreBtn').click();
     const pensionBox = page.locator('#actualPensionInput');
     await pensionBox.pressSequentially('12');
-    await page.waitForTimeout(150);
+    await pastSpeech();
     expect((await said()).length, 'typing in another line of the check speaks nothing').toBe(2);
     await pensionBox.press('Tab');
     await expect.poll(async () => (await said()).length).toBe(3);
@@ -156,6 +159,6 @@ test('a screen reader hears the payslip check\'s verdict once a figure is commit
     const before = await verdict.textContent();
     await page.locator('#rdwH').fill('4');
     await expect(verdict, 'premise: the verdict was repainted').not.toHaveText(/** @type {string} */ (before));
-    await page.waitForTimeout(150);
+    await pastSpeech();
     expect((await said()).length, 'a recalculation elsewhere is not announced').toBe(3);
 });

@@ -14,44 +14,22 @@
  * carries its lump, under "Coming up — not in this estimate", while that payday is still to come — never after it,
  * never once it is paid. The one exception: the premium's own payslip with no known figure, a row with no £.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
-import { memberSlug } from '../paycalc-migrations.js';
+import { test, expect } from './fixtures.js';
+import { collectFatalErrors } from './helpers.js';
+import { payPageReady, openInvented, variedPayslips } from './paycalc-helpers.js';
 
 const CEA = { name: 'C. Comingexample', currentWeek: 1, rosterType: 'main', role: 'CEA' };
 const JOINER = { name: 'J. Comingjoiner', currentWeek: 1, rosterType: 'main', role: 'CEA', startDate: new Date(2026, 8, 7) };
 
-/** A saved payslip with some premium hours, in the page's own schema. @param {number} n */
-const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
-    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
-    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
-/** Saved payslips `from`..`to`, keyed as the page keys them. @param {number} from @param {number} to */
-const payslips = (from, to) => Object.fromEntries(Array.from({ length: to - from + 1 }, (_, i) => [`p${from + i}`, hours(from + i)]));
+const payslips = variedPayslips;
 
 /**
  * Sign in an invented member at a fixed clock, seed their storage ONCE (later loads see what the page wrote), and
- * open `payday`'s payslip.
- * @param {import('@playwright/test').Page} page @param {Record<string, unknown>} fields @param {string} clock
+ * open `payday`'s payslip (`openInvented`).
+ * @param {import('@playwright/test').Page} page @param {{ name: string } & Record<string, unknown>} fields @param {string} clock
  * @param {Record<string, string>} seed @param {string} payday
  */
-async function open(page, fields, clock, seed, payday) {
-    const name = await withInventedMember(page, fields);
-    const pc = `myb_pc_${memberSlug(name)}_`;
-    await page.clock.setFixedTime(new Date(clock));
-    await seedSession(page, name);
-    await page.addInitScript(PT_QUIET);
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
-    const all = Object.fromEntries(Object.entries({ setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L', ...seed })
-        .map(([k, v]) => [`${pc}${k}`, v]));
-    await page.addInitScript((s) => {
-        if (sessionStorage.getItem('__coming_seeded')) return;
-        sessionStorage.setItem('__coming_seeded', '1');
-        for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-    }, all);
-    await goTo(page, payday);
-    return pc;
-}
+const open = (page, fields, clock, seed, payday) => openInvented(page, { name: fields.name, fields, clock, payday, seed });
 
 /** Open another payslip by its payday. @param {import('@playwright/test').Page} page @param {string} payday */
 async function goTo(page, payday) {

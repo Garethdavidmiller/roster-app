@@ -44,6 +44,17 @@ import { CONFIG } from '../roster-data.js';
 import { openInvented, savedPayslips } from './paycalc-helpers.js';
 import zlib from 'node:zlib';
 
+// One engine for the whole file: forced-colours emulation is Chromium's alone. The CSS's shape is pinned where it runs
+// everywhere, native-surface-parity contract 13. (Each describe said so for itself until the test audit, 21 Dec 2026.)
+test.skip(({ browserName }) => browserName !== 'chromium',
+    'forced-colors emulation is Chromium-only; the CSS shape is pinned in native-surface-parity contract 13');
+
+/** The forcing took: without it every test below would pass by not testing. @param {import('@playwright/test').Page} page */
+async function expectForced(page) {
+    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
+        'the emulation did not take — this test would pass by not testing').toBe(true);
+}
+
 /** Decode a small 8-bit PNG to its raw pixels. */
 function decodePNG(/** @type {Buffer} */ buf) {
     let p = 8, w = 0, h = 0, bd = 0, ct = 0; /** @type {Buffer[]} */ const idat = [];
@@ -94,14 +105,10 @@ function colourCounts(/** @type {Buffer} */ buf) {
 }
 
 test.describe('Windows High Contrast — the drawn checkbox and radio', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only; the CSS shape is pinned in native-surface-parity contract 13');
-
     test('every state of the drawn controls is DISTINGUISHABLE under forced colours', async ({ page }) => {
         await page.goto('/');
         await page.emulateMedia({ forcedColors: 'active' });
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
 
         await page.evaluate(() => {
             document.body.insertAdjacentHTML('afterbegin',
@@ -205,8 +212,7 @@ async function stillPage(page) {
  */
 async function expectRings(page, pairs) {
     await page.emulateMedia({ forcedColors: 'active' });
-    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-        'the emulation did not take — this test would pass by not testing').toBe(true);
+    await expectForced(page);
     await stillPage(page);
     for (const [name, chosen, other] of pairs) {
         await expect(chosen, `${name}: the chosen control is not on screen`).toBeVisible();
@@ -220,9 +226,6 @@ async function expectRings(page, pairs) {
 }
 
 test.describe('Windows High Contrast — a chosen control shows its choice', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only');
-
     test('Admin: the week picker\'s chosen day', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/admin.html');
@@ -292,8 +295,7 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
         const chosen = page.locator('.ty-tab.active').first();
         await expect(chosen).toBeVisible();
         await page.emulateMedia({ forcedColors: 'active' });
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
         for (const [name, loc] of /** @type {Array<[string, import('@playwright/test').Locator]>} */ ([
             ['the chosen tab', chosen], ['premise: an unchosen tab', page.locator('.ty-tab:not(.active)').first()],
         ])) {
@@ -357,9 +359,6 @@ async function edgePixels(page, loc) {
 }
 
 test.describe('Windows High Contrast — a filled button keeps its shape', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only');
-
     test('the PDF viewer: a page\'s Try again, and the file\'s', async ({ page }) => {
         let offline = false;
         await page.route('https://myb-roster.firebaseapp.com/newlink-pack/**', (route) => offline
@@ -378,8 +377,7 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
         await page.emulateMedia({ forcedColors: 'active' });
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
 
         await page.locator('#nlPackList a.nl-file').last().click();
         const pageRetry = page.locator('.pdf-viewer-page-retry').first();
@@ -407,9 +405,6 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
 // chips and all 182 grid cells were bare words, the grid with no cell edges at all — Build's own shared edge lost to
 // `#genApplyBtn { border: 0 }`. link-designer.css now draws each in the theme's colours. Counted as above.
 test.describe('Windows High Contrast — the Link Designer keeps its edges', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only');
-
     test('Save, Print, ···, ✎, Build, a setup button, a paint chip and a grid cell', async ({ page }) => {
         await page.emulateMedia({ forcedColors: 'active' });
         await page.setViewportSize({ width: 1280, height: 900 });
@@ -422,8 +417,7 @@ test.describe('Windows High Contrast — the Link Designer keeps its edges', () 
             w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'Q. Example' }];
         });
         await page.goto('/link-designer.html');
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
         await expect(page.locator('#linksGridBodyRows tr').first()).toBeVisible();
         await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
         await stillPage(page);
@@ -454,15 +448,11 @@ test.describe('Windows High Contrast — the Link Designer keeps its edges', () 
 // card, box and pill lost its edge, the cards running into each other. guide-shell.css now gives each a thin border in the
 // theme's own colours. Counted as the filled buttons above are: the control's outer band against the colour just outside.
 test.describe('Windows High Contrast — a guide keeps its edges', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only');
-
     test('an unchosen section chip, the ⤓ and a card', async ({ page }) => {
         await page.emulateMedia({ forcedColors: 'active' });
         await page.setViewportSize({ width: 390, height: 900 });
         await page.goto('/railcard-guide.html');
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
         await stillPage(page);
         for (const [name, loc, least] of /** @type {Array<[string, import('@playwright/test').Locator, number]>} */ ([
             ['an unchosen section chip', page.locator('.chip-bar .chip:not([aria-current])').first(), 60],
@@ -520,8 +510,7 @@ async function opsEveryCardOpen(page) {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ forcedColors: 'active' });
     await page.goto('/operations.html');
-    expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-        'the emulation did not take — this test would pass by not testing').toBe(true);
+    await expectForced(page);
     await expect(page.locator('#resetRequestsCountChip')).toHaveText('1');
     await page.evaluate(() => {
         for (const c of document.querySelectorAll('.card')) {
@@ -535,8 +524,6 @@ async function opsEveryCardOpen(page) {
 }
 
 test.describe('Windows High Contrast — Operations', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium', 'forced-colors emulation is Chromium-only');
-
     test('every act and every field keeps its edge', async ({ page }) => {
         await opsEveryCardOpen(page);
         await page.locator('#huddleFileInput').setInputFiles({ name: 'huddle.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 x') });
@@ -643,17 +630,13 @@ async function drawnBy(page, loc, off) {
 }
 
 test.describe('Windows High Contrast — the Calendar', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only');
-
     test('the ☰, Today, the sheets\' edges, the shift card, the day panel\'s buttons and the filler days', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
         await page.setViewportSize({ width: 375, height: 812 });
         await seedCalendarMember(page);
         await page.emulateMedia({ forcedColors: 'active' });
         await page.goto('/');
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
         await expect(page.locator('.calendar-day.today')).toBeVisible();
         await stillPage(page);
 
@@ -725,17 +708,13 @@ test.describe('Windows High Contrast — the Calendar', () => {
 // figure a double edge beside the dash. Counted as the Calendar's are (`drawnBy`): the same patch with the edge's style
 // changed, and the pixels that moved.
 test.describe('Windows High Contrast — Pay\'s states keep their edges', () => {
-    test.skip(({ browserName }) => browserName !== 'chromium',
-        'forced-colors emulation is Chromium-only');
-
     test('the three kinds of hours box, the calendar row not saved, and every tile and chip', async ({ page }) => {
         // 19 Dec 2026, a first visit (the welcome's list): the 18 Dec payslip in hand (the check), its calendar figures shown
         // and not saved; 2025/26 saved for a premium estimate, 2026/27 to July for back pay.
         await openInvented(page, { name: 'H. Contrastexample', clock: '2026-12-19T09:00:00Z', payday: '2026-12-18',
             size: { width: 1366, height: 900 }, setup: false, seed: { ...savedPayslips(37, 49), ...savedPayslips(50, 54) } });
         await page.emulateMedia({ forcedColors: 'active' });
-        expect(await page.evaluate(() => matchMedia('(forced-colors: active)').matches),
-            'the emulation did not take — this test would pass by not testing').toBe(true);
+        await expectForced(page);
         const box = (/** @type {string} */ id) => page.locator(`#${id}`);
         await expect(box('satH'), 'premise: the calendar\'s Saturday, not saved').toHaveClass(/roster-suggested.*roster-unsaved|roster-unsaved.*roster-suggested/);
         await expect(box('otH'), 'premise: Overtime is a plain box').not.toHaveClass(/roster-suggested/);

@@ -10,7 +10,8 @@
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, pickFirstMemberAndPassword } from './helpers.js';
 import { JOINER, PROMOTED, LONG_SERVING, openReturning, openInvented, PAY_2026_27_DAY, poundsOf, payPageReady, savedPayslips } from './paycalc-helpers.js';
-import { calcProRateFactor } from '../paycalc-calc.js';
+import { calcProRateFactor, GRADES } from '../paycalc-calc.js';
+import { HM_PAIRS } from '../paycalc-format.js';
 import { periodByNum } from '../paycalc-periods.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
@@ -229,10 +230,9 @@ for (const { w, h } of [{ w: 1024, h: 900 }, { w: 1280, h: 1000 }, { w: 1366, h:
         expect(saveFit, 'Save settings shares the Settings fields\' left edge and width').toEqual({ left: 0, width: 0 });
 
         // COLUMN SAFETY: the col-3 sidebar must not HORIZONTALLY overlap the two WORK cards
-        // (Hours/Settings) — it is its own column. Scroll to the bottom sidebar card first.
-        // Geometric, so it's robust at the tight 1024 end too.
-        await page.getByText('Decimal Hours Converter').scrollIntoViewIfNeeded();
-        await page.waitForTimeout(200);
+        // (Hours/Settings) — it is its own column. Geometric, so it's robust at the tight 1024 end too, and read
+        // where the page stands: a scroll moves no box sideways (a scroll and a 200ms sleep stood here until the
+        // test audit of 21 Dec 2026).
         const overlapPx = await page.evaluate(() => {
             const side = document.querySelector('.pc-side').getBoundingClientRect();
             return Math.max(...['hoursCard', 'settingsCard'].map(id => {
@@ -602,13 +602,18 @@ test('paycalc: a joiner\'s first payslip pays their share of the basic and the L
 
     await page.locator('#periodSelect').selectOption(String(NEXT));
     await expect(page.locator('#bdRows')).toContainText('London Allowance');
-    const fullLondon = await row('London Allowance'), fullBasic = await row('Basic pay — Mon–Fri');
+    const fullLondon = await row('London Allowance');
     expect(fullLondon, 'premise: a whole payslip pays a London Allowance').toBeGreaterThan(0);
 
     await page.locator('#periodSelect').selectOption(String(JOINING));
-    await expect.poll(() => row('London Allowance'), 'the joining payslip’s allowance is their share of it')
-        .toBeCloseTo(fullLondon * share, 1);
-    const basic = await row('Basic pay — Mon–Fri');
-    expect(basic, 'and its basic pay is for fewer than the full contracted hours').toBeLessThan(fullBasic);
-    expect(basic, 'but not nothing').toBeGreaterThan(0);
+    await expect.poll(() => row('London Allowance'), 'the joining payslip’s allowance is their share of it, to the penny')
+        .toBeCloseTo(fullLondon * share, 2);
+    // Its basic pay is the share of the contracted hours, to the penny (£2,799.90 = 140h × 27/28 × £20.74), once no
+    // Saturday or bank holiday hour of the calendar's takes any of them (every box typed 0): "less than a whole
+    // payslip's, more than nothing" passed any share at all (test audit, 21 Dec 2026).
+    for (const { hId, mId } of HM_PAIRS) for (const id of [hId, mId]) if (await page.locator(`#${id}`).isVisible()) await page.locator(`#${id}`).fill('0');
+    await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
+    const rate = Number(await page.locator('#hourlyRate').inputValue());
+    await expect.poll(() => row('Basic pay — Mon–Fri'), `${GRADES.cea.contr}h × ${share} at £${rate}`)
+        .toBe(Math.round(GRADES.cea.contr * share * rate * 100) / 100);
 });

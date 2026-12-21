@@ -18,15 +18,13 @@ import { UNREAD_LINE, SETTINGS_UNREAD_LINE, HPP_UNREAD_LINE, unreadPart, unreadL
 import { createSaveLine, saveStatusWords } from '../paycalc-save-line.js';
 
 describe('could not read is not nothing saved', () => {
-    test('every read worked — nothing is unread, whatever the reads found', () => {
-        assert.equal(unreadPart({ entriesRead: true, ytdRead: true }), null);
-    });
     test('the payslip\'s own entries first, then its Year to Date figures, then the settings', () => {
         assert.equal(unreadPart({ entriesRead: false, ytdRead: true }), 'entries');
         assert.equal(unreadPart({ entriesRead: false, ytdRead: false, settingsRead: false }), 'entries');
         assert.equal(unreadPart({ entriesRead: true, ytdRead: false, settingsRead: false }), 'ytd');
         assert.equal(unreadPart({ entriesRead: true, ytdRead: true, settingsRead: false }), 'settings');
         assert.equal(unreadPart({ entriesRead: true, ytdRead: true, settingsRead: true }), null);
+        assert.equal(unreadPart({ entriesRead: true, ytdRead: true }), null, 'every read worked: a settings read not asked about is no failure');
     });
     test('the line names what could not be loaded', () => {
         assert.equal(unreadLine('entries'), "⚠ We couldn’t load this payslip — try again");
@@ -100,24 +98,20 @@ function fakeDoc() {
 }
 
 describe('nothing writes until a read has worked', () => {
-    test('unread: the hours card is inert, Clear and the pension box are disabled', () => {
-        const f = fakeDoc();
-        paintUnread('entries', f.doc);
-        assert.equal(f.hours.inert, true);
-        assert.equal(f.clear.disabled, true);
-        assert.equal(f.pension.disabled, true);
-    });
-    // The Settings card's Save patched the unread payslip's pension from a box holding the DEFAULT, and
-    // the Year to Date card stored a source for figures nobody read: both lock for ANY part.
+    // The Settings card's Save patched the unread payslip's pension from a box holding the DEFAULT, and the Year to
+    // Date card stored a source for figures nobody read: everything locks for ANY part — each Settings edit saves
+    // every setting. Released, everything comes back except the pension box, whose lock is the opt-out's to say
+    // (loadPeriodData has just applied it).
     for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp', 'backpay'])) {
-        test(`unread ${part}: the Settings card and the whole Year to Date card are locked too`, () => {
+        test(`unread ${part}: the hours card, Settings, Clear, the pension box and the whole Year to Date card lock`, () => {
             const f = fakeDoc();
             paintUnread(part, f.doc);
-            assert.equal(f.settings.inert, true);
+            assert.deepEqual([f.hours.inert, f.settings.inert, f.clear.disabled, f.pension.disabled], [true, true, true, true]);
             for (const [id, c] of Object.entries(f.ytd)) assert.equal(c.disabled, true, id);
             paintUnread(null, f.doc);
-            assert.equal(f.settings.inert, false);
+            assert.deepEqual([f.hours.inert, f.settings.inert, f.clear.disabled], [false, false, false]);
             for (const [id, c] of Object.entries(f.ytd)) assert.equal(c.disabled, false, id);
+            assert.equal(f.pension.disabled, true, 'left as it was: the opt-out decides it');
         });
     }
     test('a refused Settings write is said — and the line goes once a read has worked, never Save\'s own', () => {
@@ -127,39 +121,18 @@ describe('nothing writes until a read has worked', () => {
         assert.equal(notSavedWhileUnread('settings'), '⚠ Not saved — your settings couldn\u2019t be loaded. Select Try again first.');
         assert.equal(notSavedWhileUnread('hpp'), '⚠ Not saved — this payslip\u2019s Holiday Pay Premium couldn\u2019t be loaded. Select Try again first.');
         assert.equal(notSavedWhileUnread('backpay'), '⚠ Not saved — this tax year\u2019s Pay Rise Back Pay couldn\u2019t be loaded. Select Try again first.');
+        // Each part's line, kept while still unread and gone once a read has worked (the Year to Date one, 5 Dec 2026).
         const f = fakeDoc();
-        f.said.textContent = notSavedWhileUnread('settings');
-        paintUnread('settings', f.doc);
-        assert.equal(f.said.textContent, notSavedWhileUnread('settings'), 'kept while still unread');
-        paintUnread(null, f.doc);
-        assert.equal(f.said.textContent, '');
+        for (const part of /** @type {const} */ (['entries', 'ytd', 'settings', 'hpp', 'backpay'])) {
+            f.said.textContent = notSavedWhileUnread(part);
+            paintUnread(part, f.doc);
+            assert.equal(f.said.textContent, notSavedWhileUnread(part), `${part}: kept while still unread`);
+            paintUnread(null, f.doc);
+            assert.equal(f.said.textContent, '', `${part}: a read that worked left "Not saved" up`);
+        }
         f.said.textContent = '✓ Settings saved';
         paintUnread(null, f.doc);
         assert.equal(f.said.textContent, '✓ Settings saved');
-    });
-    test('the Year to Date line a refused write said goes too, once a read has worked (5 Dec 2026)', () => {
-        const f = fakeDoc();
-        f.said.textContent = notSavedWhileUnread('ytd');
-        paintUnread('ytd', f.doc);
-        assert.equal(f.said.textContent, notSavedWhileUnread('ytd'), 'kept while still unread');
-        paintUnread(null, f.doc);
-        assert.equal(f.said.textContent, '', 'a read that worked left "Not saved" up about the Year to Date figures');
-    });
-    test('unread settings: the Settings card is locked too — each edit there saves every setting', () => {
-        const f = fakeDoc();
-        paintUnread('settings', f.doc);
-        assert.equal(f.settings.inert, true);
-        assert.equal(f.hours.inert, true);
-        paintUnread(null, f.doc);
-        assert.equal(f.settings.inert, false);
-    });
-    test('read: released — except the pension box, whose lock is the opt-out\'s to say', () => {
-        const f = fakeDoc();
-        paintUnread('ytd', f.doc);
-        paintUnread(null, f.doc);
-        assert.equal(f.hours.inert, false);
-        assert.equal(f.clear.disabled, false);
-        assert.equal(f.pension.disabled, true, 'left as it was: loadPeriodData has just applied the opt-out');
     });
 });
 

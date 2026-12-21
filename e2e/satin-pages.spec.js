@@ -912,7 +912,7 @@ test('satin pages: what the Calendar draws in a day is in the day\'s name, and t
     // The initials keep the member's own colour, which is chosen for WHITE initials; navy on it was 2.9:1.
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navPanelAvatar')).toBeVisible();
-    await page.waitForTimeout(600);   // the menu slides in; a scan mid-slide reads colours that are still moving
+    await atRest(page);   // the menu slides in; a scan mid-slide reads colours that are still moving
     const initials = await new AxeBuilder({ page }).include('.nav-panel-footer').withRules(['color-contrast']).analyze();
     expect(initials.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
@@ -1007,7 +1007,7 @@ test('satin pages: With mine at larger text keeps every name and every time insi
     await page.locator('#selectorViewMine').click();
     await expect(page.locator('.cmp-table .cmp-time').first()).toBeVisible();
     await scaleText(page, 1.3);
-    await page.waitForTimeout(300);
+    await atRest(page);
     const out = await page.evaluate(() => {
         /** @type {string[]} */ const bad = [];
         for (const th of document.querySelectorAll('.cmp-table thead th')) {
@@ -1176,7 +1176,7 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
             await waitForOverlayAtRest(page.locator('#pdfViewer'));
         }]) {
         await step();
-        await page.waitForTimeout(400);
+        await atRest(page);
         const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
         expect(scan.violations.map(v => `${v.id}: ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`)).toEqual([]);
     }
@@ -1346,7 +1346,7 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     await expect(page.locator('#stagedBar')).toBeVisible();
     const oneLine = await page.locator('#stagedBar').boundingBox();
     await scaleText(page, 2);
-    await page.waitForTimeout(300);
+    await atRest(page);
     const past = await page.evaluate(() => [...document.querySelectorAll('#stagedBar, #stagedBar *')]
         .filter(e => e.getBoundingClientRect().right > innerWidth + 1).map(e => e.id || e.className));
     expect(past, 'nothing in the Unsaved bar runs past the screen\'s edge at 2x text').toEqual([]);
@@ -1359,7 +1359,7 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     await scaleText(page, 2);
-    await page.waitForTimeout(300);
+    await atRest(page);
     const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorChosenName'));
         return { overflow: f.scrollWidth > f.clientWidth + 1, ellipsis: getComputedStyle(f).textOverflow === 'ellipsis', text: f.textContent?.trim() }; });
     expect(cut.text, 'premise: the new link\'s name is shown').toContain('Balanced V6');
@@ -1814,11 +1814,10 @@ test('satin pages: Pay\'s group label is the one Settings wears', async ({ page 
     // read Pay mid-change (Show more still in today's grey; once an hours box still holding focus, in today's gold): wait
     // for every finite animation and transition to end, and read each role at rest — nothing focused or under the pointer.
     const settle = async () => {
-        await page.waitForTimeout(300);
-        await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+        await atRest(page);
         await page.evaluate(() => /** @type {HTMLElement|null} */ (document.activeElement)?.blur?.());
         await page.mouse.move(0, 0);
-        await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+        await atRest(page);
     };
     await settle();
     const pay = { label: await look(page.locator('.sec-hd').first(), LABEL) };
@@ -2200,7 +2199,7 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     await suppressCalendarNotices(page);
     /** @type {string[]} */ const found = [];
     const survey = async (/** @type {string} */ where) => {
-        await page.waitForTimeout(500);
+        await atRest(page);
         await page.evaluate(() => scrollTo(0, 0));
         for (const f of await deadSpace(page)) found.push(`${where}: ${f.kind} ${f.box} — ${f.detail}`);
     };
@@ -2505,11 +2504,11 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
 
     // Nothing drawn today's way — every section open, then compare.
     await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
-    await page.waitForTimeout(600);
+    await atRest(page);
     expect((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`), 'the page, every section open').toEqual([]);
     await sheetAction(page, 'compareBtn');
     await expect(page.locator('#compareSummary')).toBeVisible();
-    await page.waitForTimeout(500);
+    await atRest(page);
     expect((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`), 'compare').toEqual([]);
     await expect(page.locator('#compareHeadB'), 'design B\'s name is a tile, not an underlined label').toHaveCSS('border-bottom-width', '0px');
     expect(errors).toEqual([]);
@@ -2530,7 +2529,7 @@ test('satin pages: the Link Designer\'s stuck bar keeps to two rows and its figu
     const status = page.locator('#linksSaveStatus');
     await expect(status).toContainText('Link built');
     await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(400);
+    await atRest(page);
     const bar = await page.locator('#linksSaveRow').evaluate(r => Math.round(r.getBoundingClientRect().height));
     // Today's was 330px here, and Satin's first try 490px. Two acts, two lines of the report, the figures: 230px at most.
     expect(bar, 'the stuck bar after a build').toBeLessThanOrEqual(230);
@@ -2579,7 +2578,7 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
         expect(ids.length, `${url}: the premise — pop-ups to open`).toBeGreaterThan(3);
         for (const id of ids) {
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.add('visible', 'open'); document.body.classList.add('lb-open'); }, id);
-            await page.waitForTimeout(250);
+            await atRest(page);   // its fade and scale have run, where 250ms guessed (an endless spinner inside one is left out)
             for (const f of await legacyResidue(page)) if (!before.has(`${f.kind} ${f.box}`)) found.push(`${url} #${id}: ${f.kind} ${f.box} — ${f.detail}`);
             // THE ✕ IS THE PANEL'S CORNER (the coverage review, 10 Dec 2026): 14px in, whatever the panel lays its rows out
             // in — About's and the leave sheet's grids had put theirs 32 and 34px in.
@@ -2678,7 +2677,7 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
         await page.waitForTimeout(800);
-        if (k !== 1) { await scaleText(page, k); await page.waitForTimeout(600); }
+        if (k !== 1) { await scaleText(page, k); await atRest(page); }
         const rows = await page.locator('.card-header-toggle').filter({ visible: true }).evaluateAll(hs => hs.map(h => {
             const h2 = /** @type {HTMLElement} */ (h.querySelector('h2'));
             const words = [...h2.childNodes].find(n => n.nodeType === 3 && /\S/.test(n.textContent ?? ''));
@@ -2898,7 +2897,7 @@ test('satin pages: a picker\'s chosen row is raised paper with a navy ✓, and i
     await page.locator('.sp-sub .fieldpick').first().click();
     const current = page.locator('.picker-sheet .picker-opt.is-current');
     await expect(current).toBeVisible();
-    await page.waitForTimeout(400);   // the sheet rises; colours settle
+    await atRest(page);   // the sheet rises; colours settle
     expect(await fill(current), 'the chosen row is white paper').toBe(WHITE);
     expect(await current.evaluate(e => getComputedStyle(e).boxShadow), 'and raised').not.toBe('none');
     await expect(current.locator('.picker-opt-tick'), 'and its ✓').toHaveText('✓');
@@ -2920,7 +2919,7 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     await page.locator('#weekNavLabel').click();
     const quick = page.locator('#dpQuick .dp-quick-btn');
     await expect(quick).toHaveText(['This week', 'Next week']);
-    await page.waitForTimeout(400);
+    await atRest(page);
     const band = page.locator('#dpGrid .dp-day.dp-inweek:not(.dp-today)').first();
     expect(await fill(band), 'the chosen week is a white band').toBe(WHITE);
     await quick.nth(1).click();
@@ -3008,9 +3007,8 @@ test('satin pages: a card page waits behind Satin\'s loading sheet, never today\
     expect(waiting.main, 'today\'s page is not shown while Satin is on its way').toBe('hidden');
     expect(waiting.header, 'nor today\'s header').toBe('hidden');
     expect(waiting.sheet, 'the sheet about to arrive is drawn').not.toBe('rgba(0, 0, 0, 0)');
-    // Satin never comes: today's page shows by itself, from CSS alone, after 3s.
-    await page.waitForTimeout(3300);
-    expect(await page.locator('main').evaluate(e => getComputedStyle(e).visibility), 'never a blank page').toBe('visible');
+    // Satin never comes: today's page shows by itself, from CSS alone, after 3s — polled past it, not slept.
+    await expect.poll(() => page.locator('main').evaluate(e => getComputedStyle(e).visibility), { message: 'never a blank page', timeout: 6000 }).toBe('visible');
     // Satin comes: the sheet goes.
     await page.evaluate(c => { document.body.className = c; }, kept);
     expect(await page.evaluate(() => getComputedStyle(document.body, '::before').content), 'the sheet goes when the page comes').toBe('none');
@@ -3317,7 +3315,8 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
         await page.locator('#navMenuBtn').click();
         await page.locator('#navPanelBrand').click();
         await expect(page.locator('#lightboxPrintHint')).toBeVisible();
-        await page.waitForTimeout(400);   // the open transition
+        await expect(page.locator('#iconLightbox')).toHaveClass(/\bopen\b/);
+        await waitForOverlayAtRest(page.locator('#iconLightbox'));   // the open transition, waited out
         const g = await page.evaluate(() => {
             const btn = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintBtn'));
             const hint = /** @type {HTMLElement} */ (document.getElementById('lightboxPrintHint'));
@@ -3388,7 +3387,7 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
     await expect(page.locator('body')).toHaveClass(/satinlinks/);
     await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
     await page.evaluate(() => { for (const b of document.querySelectorAll('main [aria-expanded="false"]')) if (b.checkVisibility() && !/help|\?/i.test(b.getAttribute('aria-label') || '')) /** @type {HTMLElement} */ (b).click(); });
-    await page.waitForTimeout(600);
+    await atRest(page);
     const small = async () => (await page.evaluate(typeCensus)).text.filter(r => r.size > 0 && r.size < 11).map(r => `${r.size}px ${r.el}: ${r.text}`);
     expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);

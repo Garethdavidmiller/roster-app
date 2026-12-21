@@ -51,6 +51,9 @@ describe('unsavedCalendarFigures — one answer for the edge, the count and the 
     test('a read storage REFUSED counts nothing — never a state that could not be read', () => {
         assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8', sunH: '7' }), saved: { data: null, error: true, unread: true } }),
             { ids: [], cats: [] });
+        // CONTROL: a DAMAGED record (read, but unreadable) keeps nothing on screen, so every gold figure is unsaved.
+        assert.deepEqual(unsavedCalendarFigures({ boxes: boxes({ satH: '8', sunH: '7' }), saved: { data: null, error: true } }),
+            { ids: ['satH', 'sunH'], cats: ['sat', 'sun'] });
     });
 });
 

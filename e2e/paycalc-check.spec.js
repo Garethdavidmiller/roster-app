@@ -14,10 +14,9 @@
  *  · The verdict spoken only on `change` is e2e/screen-reader.spec.js's.
  * The clock is frozen on 19 Dec 2026, the day after the 18 Dec payslip paid, so that payslip is in hand.
  */
-import { test, expect, withInventedMember } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject } from './helpers.js';
-import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
-import { memberSlug } from '../paycalc-migrations.js';
+import { openInvented, variedPayslips } from './paycalc-helpers.js';
 
 /** The 18 Dec 2026 payslip, in hand, its figure drawn — for a returning member, whose settings are confirmed, so the
  *  payslip band heads the work column (no setup banner, no first-visit note). @param {import('@playwright/test').Page} page */
@@ -123,26 +122,10 @@ test('paycalc: a pension the typed payslip line proves right is not asked about;
 // A LUMP'S GREEN NOTE COMES BEFORE THE CHECK (the review of Release 7). An invented member with a year of saved payslips
 // (premium hours in each), on 12 Jan 2027: the 15 Jan payslip, which carries the 2025/26 premium, is past its cut-off and
 // in hand. Read at every width; on a computer the tile still heads column 3 level with the payslip band's tabs.
-/** A saved payslip with some premium hours, in the page's own schema. @param {number} n */
-const hours = n => JSON.stringify({ satH: n % 3 === 0 ? 7 : 0, satM: 0, sunH: n % 4 === 0 ? 8 : 0, sunM: 0, bhH: 0, bhM: 0,
-    bhOtH: 0, bhOtM: 0, otH: 2, otM: 0, rdwH: n % 2 ? 8 : 0, rdwM: 0, boxH: 0, boxM: 0, peer: 0, slSkip: false, otherAdj: 0,
-    noSpecialHours: false, actualNet: null, actualGross: null, actualTax: null, actualNi: null, actualPension: null });
 for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }, { width: 1440, height: 900 }]) {
-    test(`paycalc ${size.width}: on a lump's payslip, its green note sits under the take-home tile, before the payslip check`, async ({ page }) => {
+    test(`paycalc ${size.width}: on a lump's payslip, its green note sits under the take-home tile, before the payslip check`, async ({ page }, info) => {
         const errors = collectFatalErrors(page);
-        await page.setViewportSize(size);
-        const name = await withInventedMember(page, { name: 'C. Checkexample', currentWeek: 1, rosterType: 'main', role: 'CEA' });
-        const pc = `myb_pc_${memberSlug(name)}_`;
-        await page.clock.setFixedTime(new Date('2027-01-12T09:00:00Z'));
-        await seedSession(page, name);
-        await page.addInitScript(PT_QUIET);
-        await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), docs: [] }; });
-        const seed = { setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: '1257L',
-            ...Object.fromEntries(Array.from({ length: 13 }, (_, i) => [`p${37 + i}`, hours(37 + i)])) };
-        await page.addInitScript((s) => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); },
-            Object.fromEntries(Object.entries(seed).map(([k, v]) => [`${pc}${k}`, v])));
-        await page.goto('/paycalc.html?payday=2027-01-15');
-        await payPageReady(page);
+        await openInvented(page, { name: 'C. Checkexample', clock: '2027-01-12T09:00:00Z', payday: '2027-01-15', size, seed: variedPayslips(37, 49) });
         await expect(page.locator('#hppActiveBanner'), 'premise: the premium lands on this payslip').toBeVisible();
         await expect(page.locator('#checkActualWrap'), 'premise: and the payslip is in hand').toBeVisible();
         const m = await page.evaluate(() => {
@@ -155,8 +138,12 @@ for (const size of [{ width: 375, height: 812 }, { width: 1366, height: 768 }, {
         expect(m.domBefore, 'the green note before the check in the markup, so in the Tab order').toBe(true);
         expect(m.banner.top, 'under the share bar').toBeGreaterThanOrEqual(m.legend);
         expect(m.banner.bottom, 'and drawn above the check').toBeLessThanOrEqual(m.check);
-        if (m.side >= m.work && size.width >= 1024)
+        // On a computer the grid is ASSERTED, then the tile measured against it. (Until 21 Dec 2026 a broken grid — the
+        // result not beside the work columns — skipped the measurement silently; the touch projects keep the phone's.)
+        if (size.width >= 1024 && !isTouchProject(info)) {
+            expect(m.side, 'premise: the result is in column 3, beside the work columns').toBeGreaterThanOrEqual(m.work);
             expect(Math.abs(m.tile - m.tabs), `the tile at ${m.tile}px, the tabs at ${m.tabs}px`).toBeLessThanOrEqual(1);
+        }
         expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
     });
 }

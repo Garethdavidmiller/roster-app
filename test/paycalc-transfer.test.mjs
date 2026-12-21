@@ -87,6 +87,9 @@ describe('selecting what to back up', () => {
         // drop a new key type, which is how the SW precache list has bitten this repo before.
         const keys = selectBackupKeys([`${PREFIX}some_future_thing_2028_29`], PREFIX);
         assert.deepEqual(keys, [`${PREFIX}some_future_thing_2028_29`]);
+        // …and a tax year that does not exist yet: no code change when the app rolls into a new year.
+        assert.deepEqual(selectBackupKeys([`${PREFIX}hpp_est_2031_32`, `${PREFIX}bp_state_2031_32`], PREFIX),
+            [`${PREFIX}bp_state_2031_32`, `${PREFIX}hpp_est_2031_32`]);
     });
 
     test('output is sorted, so an unchanged backup is byte-identical between runs', () => {
@@ -153,24 +156,13 @@ describe('the export filter and the import filter are one rule', () => {
 });
 
 describe('summary — stated in payslips, not key counts', () => {
+    // Counted by `inventoryOf`, the one key table: which kinds of key reveal a tax year (the v22.14 defect: a year
+    // known only by a setup, an HPP actual or tick, or a Year to Date source went uncounted) is paycalc-inventory.test.mjs's.
     test('counts periods and distinct tax years', () => {
         const s = summarise(Object.keys(SAMPLE), PREFIX);
         assert.equal(s.periods, 2);
         assert.equal(s.taxYears, 1);
         assert.equal(s.keys, Object.keys(SAMPLE).length);
-    });
-
-    test('a tax year is counted whatever kind of key reveals it (v22.14)', () => {
-        // THE SHIPPED DEFECT. The old regex named five of the nine per-year key types, so a year
-        // whose only data was a confirmed setup, a recorded HPP actual, an HPP opt-in or a
-        // Year-to-Date source was invisible — and the card that exists to say what you are
-        // carrying to a new phone simply reported a smaller number, with nothing to say so.
-        for (const tail of ['setup_2024_25', 'hpp_actual_2024_25', 'hpp_inc_2024_25', 'ytd_src_2024_25']) {
-            assert.equal(summarise([PREFIX + tail], PREFIX).taxYears, 1, `${tail} did not count as a tax year`);
-        }
-        // …and together with a fifth year's key, all five are seen at once.
-        const mixed = ['setup_2024_25', 'hpp_actual_2025_26', 'ytd_src_2026_27'].map(t => PREFIX + t);
-        assert.equal(summarise(mixed, PREFIX).taxYears, 3);
     });
 
     test('the blob COUNTS shape stays flat — it is read by app versions that do not exist yet', () => {
@@ -208,7 +200,9 @@ describe('the data generation — the shape of the VALUES, not of the file', () 
 });
 
 describe('the semantic preflight — what is damaged, named before it is written', () => {
-    test('a healthy backup reports nothing damaged', () => {
+    // The fixture holds a tax code (`1257L`), which is not JSON: parsing every kind would report every healthy
+    // member as corrupt, so the preflight asks only the structured kinds — and this is that case.
+    test('a healthy backup reports nothing damaged — a tax code is never called damaged', () => {
         const res = validateBackup(makeBlob(), { currentSlug: SLUG });
         assert.equal(res.ok, true);
         assert.deepEqual(res.damaged, []);
@@ -246,13 +240,6 @@ describe('the semantic preflight — what is damaged, named before it is written
         assert.deepEqual(res.damaged.map(d => d.label), ['your pension history']);
     });
 
-    test('a tax code is never called damaged', () => {
-        // `code` holds `1257L` and `rate` holds `21.49`. Parsing those as JSON would report every
-        // healthy member in the app as corrupt — the preflight asks only the structured kinds.
-        const res = validateBackup(makeBlob(), { currentSlug: SLUG });
-        assert.ok(res.ok && !res.damaged.some(d => /code|rate/.test(d.tail)));
-    });
-
     test('the result carries the rich inventory the card names both sides with', () => {
         const res = validateBackup(makeBlob(), { currentSlug: SLUG });
         assert.equal(res.ok, true);
@@ -262,19 +249,13 @@ describe('the semantic preflight — what is damaged, named before it is written
 });
 
 describe('round trip', () => {
+    // Carried as RAW STRINGS, never re-parsed: a backup must survive a paycalc schema change it predates, so
+    // interpretation stays in the app that reads it. A parsed period would come back an object, and fail here.
     test('every value survives byte-identically — these are pay figures', () => {
         const res = validateBackup(makeBlob(), { currentSlug: SLUG });
         assert.equal(res.ok, true);
         const out = rekeyEntries(res.blob.data, res.blob.slug, SLUG);
         assert.deepEqual(out, SAMPLE);
-    });
-
-    test('values are carried as raw strings, never re-parsed', () => {
-        // A backup must survive a paycalc schema change it predates, so interpretation stays in the
-        // app that reads it. If this module ever JSON.parsed a period, that guarantee is gone.
-        const blob = JSON.parse(makeBlob());
-        assert.equal(typeof blob.data[`${PREFIX}p16`], 'string');
-        assert.equal(blob.data[`${PREFIX}p16`], SAMPLE[`${PREFIX}p16`]);
     });
 
     test('re-keys into the importing member and leaves the tail alone', () => {
@@ -319,12 +300,6 @@ describe('what a real member actually carries', () => {
             }
         }
         assert.equal(picked.length, Object.keys(REAL).length, 'nothing may be dropped');
-    });
-
-    test('a tax year that does not exist yet is carried too', () => {
-        // The whole point of the prefix scan: no code change when the app rolls into a new year.
-        const picked = selectBackupKeys([`${PREFIX}hpp_est_2031_32`, `${PREFIX}bp_state_2031_32`], PREFIX);
-        assert.equal(picked.length, 2);
     });
 
     test('the whole set survives the round trip byte-identically', () => {
@@ -419,7 +394,7 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
     test('a non-string value is refused', () => {
         const res = validateBackup(makeBlob({ data: { [`${PREFIX}p16`]: { nested: true } } }), { currentSlug: SLUG });
         assert.equal(res.ok, false);
-        assert.match(res.error, /damaged/);
+        assert.equal(res.error, `That backup is damaged (${PREFIX}p16). Nothing was changed.`, 'refused, and the key named');
     });
 
     test('a key that does not sit under the claimed slug is refused', () => {
@@ -507,22 +482,6 @@ describe('the identity rule (option A — refuse a different member)', () => {
         assert.doesNotMatch(res.error, /xxx/);
     });
 
-    test('the same member is accepted', () => {
-        assert.equal(validateBackup(makeBlob(), { currentSlug: SLUG }).ok, true);
-    });
-
-    test('LEGACY unnamespaced data is accepted but flagged for confirmation', () => {
-        // Pre-namespacing data has no owner recorded — the one case where we cannot tell whose
-        // figures these are, so the caller must ask rather than the module deciding.
-        const legacy = JSON.stringify({
-            format: BACKUP_FORMAT, version: BACKUP_VERSION, slug: '', member: '',
-            data: { 'myb_pc_p16': '{}' },
-        });
-        const res = validateBackup(legacy, { currentSlug: SLUG });
-        assert.equal(res.ok, true);
-        assert.equal(res.unnamespaced, true);
-    });
-
     // THE OWNERLESS DOOR (72-hour review). Stripping `slug` from ANOTHER member's backup made it
     // read as legacy: accepted, re-keyed under `myb_pc_gmiller_ssiexample_…`, and — the restore being a
     // REPLACE — the importing member's own history deleted to make room for keys nothing reads. A
@@ -579,8 +538,9 @@ describe('the identity rule (option A — refuse a different member)', () => {
         }
     });
 
-    test('…while genuine legacy keys — underscores, unknown kinds and all — still restore', () => {
-        // The control for the test above: a legacy key whose tail holds an underscore is one of OUR
+    test('…while genuine legacy keys — underscores, unknown kinds and all — still restore, flagged for confirmation', () => {
+        // Pre-namespacing data has no owner recorded — the one case where we cannot tell whose figures these are,
+        // so the caller must ask (`unnamespaced`) rather than the module deciding. And the control for the test above: a legacy key whose tail holds an underscore is one of OUR
         // kinds whole, and a kind this version has never heard of is carried, not taken for a name.
         const legacy = JSON.stringify({
             format: BACKUP_FORMAT, version: BACKUP_VERSION, slug: '', member: '',
@@ -611,7 +571,7 @@ describe('the identity rule (option A — refuse a different member)', () => {
         for (const slug of [7, true, ['gmiller'], { s: 'gmiller' }]) {
             const res = validateBackup(makeBlob({ slug }), { currentSlug: SLUG });
             assert.equal(res.ok, false, `slug ${JSON.stringify(slug)} was accepted`);
-            assert.match(res.error, /damaged/);
+            assert.match(res.error, /damaged \(its owner record\)/, 'refused by the slug rule, not another');
         }
     });
 

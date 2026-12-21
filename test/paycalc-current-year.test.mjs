@@ -143,6 +143,9 @@ describe('SCOTLAND: every band and rate, as published — no payslip evidence ex
         test(`${year}: each band's taxable top and rate is the published one`, () => {
             const bands = SCOTTISH_TAX_BY_YEAR[year].bands;
             assert.equal(bands.length, rows.length, `${year}: the band COUNT changed — that is a structural change`);
+            // Every top and rate of BOTH years exact, so no comparison between the years is needed: an edit to the
+            // wrong row, a transposed pair, or the Advanced top in income space (£125,140 less the allowance, which
+            // Scotland carried until 17 Nov 2026) each fails here.
             rows.forEach(([top, rate, name], i) => {
                 assert.equal(bands[i].top, top === Infinity ? Infinity : perPeriod(top), `${year} ${name} top`);
                 assert.equal(bands[i].rate, rate, `${year} ${name} rate`);
@@ -150,34 +153,12 @@ describe('SCOTLAND: every band and rate, as published — no payslip evidence ex
         });
     }
 
-    test('the Advanced top is £125,140 of TAXABLE pay — never £125,140 less the allowance', () => {
-        // The income-space figure (£112,570) is the mistake the rUK branch of computeTax already
-        // corrected for its 45% band, and Scotland carried until 17 Nov 2026.
-        for (const year of Object.keys(SCOTTISH_PUBLISHED)) {
-            assert.notEqual(SCOTTISH_TAX_BY_YEAR[year].bands[4].top, perPeriod(125140 - 12570), year);
-        }
-    });
-
     test('the personal allowance is Westminster-set, so it is frozen too', () => {
         assert.equal(SCOTTISH_TAX_BY_YEAR[CURRENT].pa, SCOTTISH_TAX_BY_YEAR[ANCHORED].pa);
         assert.equal(SCOTTISH_TAX_BY_YEAR[CURRENT].pa, TAX_BY_YEAR[CURRENT].pa,
             'the Scottish table must not carry a different personal allowance from the rUK one');
     });
 
-    test('consistency, not evidence: only Starter and Basic moved between the two years', () => {
-        // The Scottish Budget 2026/27 uprated Starter and Basic and held the rest. This catches an
-        // edit to the wrong row of ONE year; the literals above are what catch a figure wrong in both.
-        const cur = SCOTTISH_TAX_BY_YEAR[CURRENT].bands;
-        const anc = SCOTTISH_TAX_BY_YEAR[ANCHORED].bands;
-        for (const i of [2, 3, 4, 5]) {
-            assert.equal(cur[i].top, anc[i].top,
-                `Scottish band ${i} (0-indexed) moved; only Starter (0) and Basic (1) were uprated for ${CURRENT}`);
-        }
-        assert.ok(cur[0].top > anc[0].top, 'Starter should have been uprated upward');
-        assert.ok(cur[1].top > anc[1].top, 'Basic should have been uprated upward');
-        assert.deepEqual(cur.map((/** @type {any} */ b) => b.rate), anc.map((/** @type {any} */ b) => b.rate),
-            'a rate change is a Budget event, not an edit');
-    });
 });
 
 describe('THE UPRATED FIGURES: literals, pinned to their published source', () => {
@@ -215,15 +196,6 @@ describe('THE UPRATED FIGURES: literals, pinned to their published source', () =
 });
 
 describe('structural sanity a wrong figure would break', () => {
-    test('Scottish band tops ascend, and the last is open-ended', () => {
-        const bands = SCOTTISH_TAX_BY_YEAR[CURRENT].bands;
-        for (let i = 1; i < bands.length; i++) {
-            assert.ok(bands[i].top > bands[i - 1].top,
-                `band ${i} top (${bands[i].top}) must exceed band ${i - 1}'s — a transposed pair taxes the wrong slice`);
-        }
-        assert.equal(bands[bands.length - 1].top, Infinity, 'the top band must be open-ended');
-    });
-
     test('the rUK basic-rate threshold sits below the additional-rate one', () => {
         assert.ok(TAX_BY_YEAR[CURRENT].b < TAX_BY_YEAR[CURRENT].h);
         assert.ok(TAX_BY_YEAR[CURRENT].pa < TAX_BY_YEAR[CURRENT].b);

@@ -239,17 +239,8 @@ test('calendar: the removed-member line sits beside the banner\'s warning, and i
     await expect(banner).toContainText('Roster check warning');
 });
 
-test('calendar: member dropdown is populated by JS from teamMembers', async ({ page }) => {
-    await page.goto('/');
-    const select = page.locator('#teamMemberSelect');
-    // Wait for JS to populate options — the select is in static HTML so toBeVisible()
-    // would pass immediately before any JS runs. toBeAttached() retries until an
-    // <option> element is present in the DOM (option elements have no bounding box).
-    await expect(select.locator('option').first()).toBeAttached();
-    const count = await select.locator('option').count();
-    // Should have more than 5 options (the full team, excluding hidden members)
-    expect(count, 'teamMemberSelect should have options from teamMembers').toBeGreaterThan(5);
-});
+// (That the picker is filled from teamMembers at all is the name sheet's first test above, which counts more than 16
+// options before it filters them; a test of its own here asked for more than 5, until the test audit, 21 Dec 2026.)
 
 // ── THE iPHONE KEYBOARD, FOCUS AND TOUCH (iPhone audit, 7 Nov 2026) ─────────────────────────────────
 //

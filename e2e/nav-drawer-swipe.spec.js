@@ -8,7 +8,7 @@
  * Chromium, where they also prove `touch-action` lets a sideways move reach the page; the mouse test runs everywhere.
  */
 import { test, expect } from './fixtures.js';
-import { seedCalendarMember } from './helpers.js';
+import { seedCalendarMember, waitForPageAtRest } from './helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
 
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
@@ -78,7 +78,9 @@ test('drawer: a swipe that starts on a pill closes the drawer and never opens th
     const url = page.url();
     await swipe(page, at, { x: Math.max(2, at.x - 200), y: at.y });
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
-    await page.waitForTimeout(400);   // past the drawer's own navigation defer, had the pill been pressed
+    // The swipe's close gives the drawer's Back entry back; a pill press keeps it until its page replaces this one. So
+    // once the entry is gone either the close ran or the page has gone — no sleep standing in for "long enough".
+    await expect.poll(() => drawerEntryOnTop(page)).toBe(false);
     expect(page.url(), 'no page was opened').toBe(url);
 });
 
@@ -111,7 +113,7 @@ test('drawer: a mouse dragged left closes it as a finger does, and a tap still t
     await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(dimX - i * 3, y);   // 30px: a drag, too short to close
     await page.mouse.up();
-    await page.waitForTimeout(300);
+    await waitForPageAtRest(page);   // the snap back has finished: what is asserted is where the drawer came to rest
     await expect(page.locator('#navMenuBtn'), 'a short drag on the dim keeps the drawer open').toHaveAttribute('aria-expanded', 'true');
     // A plain press after it is a press: the ✕ closes.
     await page.locator('#navPanelClose').click();
@@ -133,10 +135,13 @@ test('drawer: a mouse dragged left inside the guide search selects text and leav
     await page.mouse.down();
     for (let i = 1; i <= 10; i++) await page.mouse.move(f.x + f.width - 8 - i * (f.width - 16) / 10, y);
     await page.mouse.up();
-    await page.waitForTimeout(300);
+    await waitForPageAtRest(page);
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
 });
 
+// What "no page opens" holds on Chromium is the PLATFORM as much as drawer-drag.js: the release's click goes to the element
+// the drag captured, the drawer, never the pill — deleting the swallow's preventDefault left this green (test audit,
+// 21 Dec 2026). The swallow itself is drawer-drag.test.mjs's, timed there.
 test('drawer: a mouse dragged left from a pill closes it — the link is not dragged, and no page opens', async ({ page }) => {
     await openDrawer(page);
     const pill = page.locator('#navPanel a.nav-panel-pill').first();
@@ -148,7 +153,7 @@ test('drawer: a mouse dragged left from a pill closes it — the link is not dra
     for (let i = 1; i <= 12; i++) await page.mouse.move(at.x - i * 15, at.y);
     await page.mouse.up();
     await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
-    await page.waitForTimeout(400);
+    await expect.poll(() => drawerEntryOnTop(page)).toBe(false);   // as the touch case above: the close, not the page
     expect(page.url(), 'no page was opened').toBe(url);
     expect(await page.evaluate(() => String(getSelection() ?? '')), 'and no text is left selected').toBe('');
 });
@@ -162,7 +167,7 @@ test('drawer: zoomed in, a sideways pan is the reader\'s, not a swipe — the dr
     await expect.poll(() => page.locator('#navPanel').evaluate(p => getComputedStyle(p).touchAction), { message: 'zoomed, the drawer gives sideways panning back' }).not.toContain('pan-y');
     const y = box.y + box.height / 4;
     await swipe(page, { x: box.x + box.width / 2, y }, { x: box.x + 5, y });
-    await page.waitForTimeout(300);
+    await waitForPageAtRest(page);
     await expect(page.locator('#navMenuBtn'), 'a zoomed reader\'s pan never closes the drawer').toHaveAttribute('aria-expanded', 'true');
     await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
 });
@@ -182,7 +187,7 @@ test('drawer: closed by Escape with the mouse still down, it is not left followi
     await expect.poll(() => page.locator('#navPanel').evaluate(p => p.getBoundingClientRect().left)).toBeGreaterThanOrEqual(-1);
     // A mouse merely passing left across it, no button down: nothing.
     for (let i = 0; i <= 10; i++) await page.mouse.move(box.x + box.width - 30 - i * (box.width - 50) / 10, y);
-    await page.waitForTimeout(300);
+    await waitForPageAtRest(page);
     await expect(page.locator('#navMenuBtn'), 'a hover is never a drag').toHaveAttribute('aria-expanded', 'true');
     await expect(page.locator('#navPanel')).not.toHaveClass(/is-dragging/);
     // …and a real drag still works: the swipe was not left stuck on the old pointer.

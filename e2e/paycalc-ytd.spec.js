@@ -116,7 +116,7 @@ test('paycalc: with Year to Date figures in use, a payslip gap names the payslip
     // The 23 Oct payslip chosen instead: the figures now sharpen the NEXT payslip, so this one's line
     // stops naming them.
     await page.locator('#ytdSrcSelect').selectOption('57', { force: true });
-    await expect(page.locator('#ytdStatusChip')).not.toHaveText('✓ in use');
+    await expect(page.locator('#ytdStatusChip'), 'they point on to the next payslip (call 12)').toHaveText('→ your 20 Nov payslip');
     await expect(verdict).toContainText('this estimate uses tax code');
     await expect(verdict).not.toContainText('counts your Year to Date figures');
     expect(errors).toHaveLength(0);
@@ -322,7 +322,7 @@ test('paycalc: Year to Date figures typed before the year\'s first payslip is in
     }, LONG_SERVING_PC);
     const withoutFigures = await netOnMay8();
     expect(withFigures, 'March’s totals must not reach the 8 May payslip’s take-home').toBe(withoutFigures);
-    expect(chip, 'nor is the card to call them in use').not.toBe('✓ in use');
+    expect(chip, 'nor is the card to call them anything: no payslip is theirs').toBe('');
     expect(note, 'nor to say they are from the 10 Apr payslip').not.toContain('10 Apr');
 
     // Figures typed in NOW, with the 10 Apr payslip in hand, are a first entry again and are filed
@@ -364,6 +364,15 @@ test('paycalc: a mistyped Tax Paid never makes the take-home negative, and the s
     const net = await page.locator('#netDisplay').textContent();
     expect(poundsOf(net), `the take-home reads ${net}`).toBeGreaterThanOrEqual(0);
     expect(net ?? '', 'no minus sign on the take-home').not.toMatch(/[−-]/);
+    // …and it is not merely positive but the payslip priced on its own, to the penny: emptied, the figures move
+    // nothing (test audit, 21 Dec 2026 — "≥ £0" passed a pair used at any amount short of the whole pay).
+    await page.locator('#payslipCardToggle .collapse-chevron').click();
+    for (const id of ['#ytdPay', '#ytdTax']) {
+        await page.fill(id, '');
+        await page.dispatchEvent(id, 'input');
+    }
+    await expect(page.locator('#summary')).not.toContainText("don’t fit");
+    expect(poundsOf(await page.locator('#netDisplay').textContent()), 'the same £ with no figures at all').toBe(poundsOf(net));
     expect(errors).toHaveLength(0);
 });
 

@@ -71,10 +71,16 @@ test('money boxes: the premium card’s Taxable Pay box writes nothing for "1e6"
         seed: payslips(50, 59) });
     await openCard(page, 'hppCardToggle', 'hppCardBody');
     await page.locator('#hppModeYtd').check();
+    // The member's WHOLE storage, before and after — the box writes nowhere at all, not only not the pair (this held
+    // "abc" too in paycalc-ytd-in-place.spec.js until 21 Dec 2026: a figure no reader takes, where "1e6" is one a
+    // lenient reader did).
+    const mine = () => page.evaluate(prefix => Object.fromEntries(Object.keys(localStorage).filter(k => k.startsWith(prefix))
+        .sort().map(k => [k, localStorage.getItem(k)])), pc);
+    const before = await mine();
     await type(page, 'hppYtdPayIn', '1e6');
     await expect(page.locator('#hppYtdPayWarn')).toHaveText('⚠ Type the Taxable Pay in pounds, for example 28,512.40.');
     await expect(page.locator('#hppYtdPayIn')).toHaveAttribute('aria-invalid', 'true');
-    expect(await page.evaluate(k => localStorage.getItem(k), `${pc}ytd_pay_2025_26`), 'nothing written').toBeNull();
+    expect(await mine(), 'nothing written, anywhere').toEqual(before);
     await expect(page.locator('#hppAmount')).not.toContainText('£73,906');
     await type(page, 'hppYtdPayIn', '24,500');
     expect(await page.evaluate(k => localStorage.getItem(k), `${pc}ytd_pay_2025_26`), 'a whole figure is').toBe('24,500');
@@ -115,12 +121,12 @@ test('money boxes: the take-home’s own boxes — the check, the adjustment, th
     await page.locator('#hppModeExact').check();
     await type(page, 'hppExactAmt', '580abc');
     await saysWhy(page, 'hppExactAmt');
-    await expect(page.locator('#hppAmount')).not.toHaveText('£580.00');
+    await expect(page.locator('#hppAmount'), 'no figure at all — never £580.00').toHaveText('Not estimated yet');
     await page.locator('#hppNextToggle').click();
     await page.locator('#hppNextModeExact').check();
     await type(page, 'hppNextExactAmt', '6e2');
     await saysWhy(page, 'hppNextExactAmt');
-    await expect(page.locator('#hppNextAmount')).not.toHaveText('£600.00');
+    await expect(page.locator('#hppNextAmount'), 'no figure at all — never £600.00').toHaveText('Not estimated yet');
     expect(errors).toHaveLength(0);
 });
 
@@ -176,7 +182,7 @@ test('money boxes: back pay — the payslip’s figure, and the rates a CES 2025
     expect(errors).toHaveLength(0);
 });
 
-test('money boxes: back pay’s hourly-rate and London Allowance boxes', async ({ page }) => {
+test('money boxes: back pay’s old hourly rate — the one box a CES 2025/26 award needs typed', async ({ page }) => {
     const errors = collectFatalErrors(page);
     const name = await withInventedMember(page, { name: 'M. Moneyexample', currentWeek: 1, rosterType: 'main', role: 'CES' });
     const pc = `myb_pc_${memberSlug(name)}_`;
@@ -193,11 +199,10 @@ test('money boxes: back pay’s hourly-rate and London Allowance boxes', async (
     await type(page, 'oldRate', '20.50abc');
     await saysWhy(page, 'oldRate');
     await expect(page.locator('#bpAwardScope'), 'still no figure: "20.50abc" is no rate').toContainText('Fill in both hourly rates');
-    for (const id of ['newRateInput', 'oldLondon', 'newLondon']) {
-        if (!await page.locator(`#${id}`).isEditable()) continue;   // locked from the record
-        await type(page, id, '1e3');
-        await saysWhy(page, id);
-    }
+    // The other three are on record for this award, so locked: the old rate is the only one a member types here, and
+    // each box's reader is paycalc-money-boxes.test.mjs's list. (A loop typed "1e3" into each one "if editable" until the
+    // test audit of 21 Dec 2026 — none ever was, so it asserted nothing.)
+    for (const id of ['newRateInput', 'oldLondon', 'newLondon']) await expect(page.locator(`#${id}`), `#${id} is locked from the record`).not.toBeEditable();
     await type(page, 'oldRate', '20.50');
     await expect(page.locator('#oldRateUnreadable')).toBeHidden();
     await expect(page.locator('#backPayTotalAmt'), 'a whole rate works the lump out').toHaveText(/^£\d/);

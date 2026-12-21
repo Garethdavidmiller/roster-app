@@ -174,25 +174,29 @@ test('paycalc: the loan\'s every-payslip line shows only once a loan is chosen',
 // Premium card and its stored estimate, the figure a January payslip adds — reads the payslip back
 // from storage. So each lagged one edit behind: the first keystroke changed the result card and
 // nothing that summed the year. One input here, and the block must move without a second one.
+// The payslip is AFTER the award window (test audit, 21 Dec 2026): on 8 May 2026, as it was, the edit moved the
+// back-pay lump, whose own re-price ran calculate() after the save — so the test stayed green with the order it
+// names restored (`calculate(); _savePeriod(…)` in autosave, measured with scripts/mutate.mjs).
 test('paycalc: one edit reaches "This tax year so far" at once, not on the next edit', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-10-25T09:00:00Z'));
     await seedSession(page);
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        // Internal period 51 is the 8 May 2026 payday (48 is 13 Feb 2026; a period is 28 days).
-        localStorage.setItem('myb_pc_gmiller_p51', JSON.stringify({
+        // Internal period 56 is the 25 Sep 2026 payday (48 is 13 Feb 2026; a period is 28 days): paid after the
+        // 28 Aug award payslip, so nothing on it reaches the back-pay lump.
+        localStorage.setItem('myb_pc_gmiller_p56', JSON.stringify({
             satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,
             rdwH: 0, rdwM: 0, sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0,
             slSkip: false, otherAdj: 0, actualNet: null,
         }));
     });
-    await page.goto('/paycalc.html?payday=2026-05-08');
+    await page.goto('/paycalc.html?payday=2026-09-25');
     const block = page.locator('#ytdYearSoFar');
     // SETTLED before it is read: the block's first paint is not its last, and a "before" taken from
     // an earlier one made this pass against the very order it exists to refuse.
     await expect(block).toContainText('1 of 8 paid payslips entered');
-    await page.waitForLoadState('networkidle');
+    await payPageReady(page);   // the calendar's answer has landed: its pass is the last before this edit's
     const before = await block.innerText();
     // READ ONCE, NOT POLLED. The input handler prices the page synchronously, so the block is
     // already what this edit made it; a polling assertion would wait for whatever recalculates

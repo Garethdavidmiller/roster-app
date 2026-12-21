@@ -124,8 +124,7 @@ test('buildSummaryRows: back pay + HPP → Regular pay + both extra rows + gross
     });
     assert.ok(html.includes('Regular pay</span><span class="val">£2,000.00</span>'));
     assert.ok(html.includes('Back pay lump sum (pay award)</span><span class="val">+£500.00</span>'));
-    assert.ok(html.includes('Holiday Pay Premium'));
-    assert.ok(html.includes('<span class="val">+£120.00</span>'));
+    assert.ok(html.includes('Holiday Pay Premium</span><span class="val">+£120.00</span>'), 'the premium row carries its own figure');
     assert.ok(html.includes('Total pay</span><span class="val">£2,620.00</span>'), 'Total uses grossWithBp');
     assert.ok(html.includes('<span class="sum-net-sub">includes back pay and Holiday Pay Premium</span>'));
 });
@@ -160,6 +159,9 @@ test('buildSummaryRows: each extra carries its OWN estimate flag', () => {
     });
     assert.ok(html.includes('<span class="sum-net-sub">includes back pay and estimated Holiday Pay Premium</span>'),
         'the estimated half must be named as estimated, and the confirmed half must not be');
+    // …and the two rows above it each wear their own flag.
+    assert.ok(html.includes('Back pay lump sum (pay award)</span>'), 'the confirmed back pay is not tagged "(estimated)"');
+    assert.ok(html.includes('Holiday Pay Premium <span class="sum-est">(estimated)</span></span>'));
 });
 
 test('buildSummaryRows: estimate flags add "(estimated)" labels', () => {
@@ -167,7 +169,8 @@ test('buildSummaryRows: estimate flags add "(estimated)" labels', () => {
         ...SUM_BASE, _bpThisPeriod: 500, _bpIsEstimate: true, _hppForPeriod: 120, _hppIsEstimate: true, grossWithBp: 2620,
     });
     assert.ok(html.includes('Back pay lump sum (pay award) <span class="sum-est">(estimated)</span>'));
-    assert.ok(html.includes('<span class="sum-est">(estimated)</span>'));
+    // The premium's own tag — a bare '(estimated)' anywhere was satisfied by the back-pay row's alone.
+    assert.ok(html.includes('Holiday Pay Premium <span class="sum-est">(estimated)</span>'));
 });
 
 test('buildSummaryRows: cumulative tax adds the "adjusted from payslip" note; slLines injected verbatim', () => {
