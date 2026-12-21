@@ -857,7 +857,9 @@ test('satin pages: a short screen slims the floating bar, on the Calendar and th
     await suppressCalendarNotices(page);
     const bar = () => page.evaluate(() => {
         const b = /** @type {HTMLElement} */ (document.querySelector('nav.sp-bar:not([hidden])'));
-        const buttons = [...b.querySelectorAll('button')].filter(x => x.offsetParent);
+        // The bar's own buttons: not the Back pill, which floats above it at its own 40px, and shows whenever the
+        // month on screen is not this one (the clock above only happens to hide it).
+        const buttons = [...b.querySelectorAll('button:not(#backPill)')].filter(x => x.offsetParent);
         return {
             height: Math.round(b.getBoundingClientRect().height),
             rows: [...new Set(buttons.map(x => getComputedStyle(x).flexDirection))],

@@ -25,34 +25,58 @@ test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 // ("The drawer opens on the burger" is every drawer test's first step: calendar-access.spec.js asks it outright, of the
 // burger a locked Calendar rebuilds for its member.)
 
-// Travel (owner, 20 Dec 2026; Travel, with six, 21 Dec): websites under Latest, each opened in a NEW tab, because the member leaves for a
-// site the app does not control. Assert: the group sits under Latest, each link is a new tab, a tap opens one, and the
-// drawer closes properly (its history entry popped — a dead one would swallow the next Back press). The sites
-// themselves are answered here, so the suite reaches nothing outside.
-test('calendar: a Travel link opens its website in a new tab and closes the menu, leaving Back working', async ({ page }) => {
-    await drawerAsDialog(page);
-    await page.context().route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com|tfl\.gov\.uk)\//,
-        route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }));
-    await page.goto('/');
-    await expect(page.locator('#teamMemberSelect option').first()).toBeAttached();
-    await page.locator('#navMenuBtn').click();
-    await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
-    const group = page.locator('#navTravelSites');
-    await expect(group.locator('.nav-panel-section-heading')).toHaveText('Travel');
-    // Each name ends in the ↗ that says, before the tap, that it opens another website.
-    await expect(group.locator('.nav-link-title')).toHaveText(['Marylebone Board↗', 'Realtime Trains↗', 'Disruptions↗', 'TfL Line Status↗', 'Journey Planner↗', 'Signal Map↗']);
-    const link = group.locator('a', { hasText: 'Realtime Trains' });
-    await expect(link).toHaveAttribute('target', '_blank');
-    const [tab] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
-    await tab.waitForLoadState();
-    expect(tab.url()).toContain('realtimetrains.co.uk');
-    await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
-    await expect(page.locator('#navPanel')).toHaveAttribute('aria-hidden', 'true');
-    // The drawer's pushed entry is consumed: the Calendar is where it was, with no extra step left behind.
-    await expect.poll(() => page.evaluate(() => history.state?.mybNavPanel ?? null), 'the drawer\'s entry was left behind').toBeNull();
-    expect(page.url()).not.toContain('realtimetrains');
-    await tab.close();
-});
+// Travel (owner, 20 Dec 2026; one row opening the Travel sheet, 21 Dec): the drawer's Travel row opens the sheet the
+// Calendar bar's 🚆 opens, over THIS page — on the Calendar and on any other page with the drawer. Assert: the row sits
+// under Latest, the drawer closes properly before the sheet opens (its entry popped — a dead one would swallow the next
+// Back press), the sheet lists the six sites, a site opens in a NEW tab and closes the sheet, and no step is left behind.
+// The sites themselves are answered here, so the suite reaches nothing outside.
+for (const [where, path] of [['calendar', '/'], ['admin', '/admin.html']]) {
+    test(`${where}: the drawer's Travel row opens the Travel sheet; a site opens in a new tab, leaving Back working`, async ({ page }) => {
+        await drawerAsDialog(page);
+        await page.context().route(/^https:\/\/(www\.nationalrail\.co\.uk|www\.realtimetrains\.co\.uk|www\.opentraintimes\.com|tfl\.gov\.uk)\//,
+            route => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stand-in</title>' }));
+        await page.goto(path);
+        await expect(page.locator('#navMenuBtn')).toBeVisible();
+        await page.locator('#navMenuBtn').click();
+        await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'true');
+        const group = page.locator('#navTravelSites');
+        await expect(group.locator('.nav-panel-section-heading')).toHaveText('Travel');
+        await expect(group.locator('a'), 'no website is linked from the drawer itself').toHaveCount(0);
+        const row = group.locator('button.nav-panel-link--travel');
+        await expect(row.locator('.nav-link-title')).toHaveText('Live trains and the Tube');
+        await expect(row.locator('.nav-link-sub')).toHaveText('Marylebone Board, Realtime Trains and four more');
+        // A button drawn as the drawer's other two-line rows (the Glossary's), never with a button's own chrome.
+        const look = (/** @type {string} */ sel) => page.locator(sel).evaluate(el => {
+            const cs = getComputedStyle(el);
+            return [cs.textAlign, cs.borderTopWidth, cs.backgroundColor, cs.width === getComputedStyle(/** @type {Element} */ (el.parentElement)).width];
+        });
+        expect(await look('#navTravelSites button.nav-panel-link--travel'), 'the Travel row wears a native button\'s chrome').toEqual(await look('.nav-panel-link--glossary'));
+        await row.click();
+        const sheet = page.locator('#travelSheet');
+        await expect(sheet).toBeVisible();
+        await expect(page.locator('#navMenuBtn')).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.locator('#travelSheetTitle')).toHaveText('Travel');
+        await expect(sheet.locator('.travel-name')).toHaveText(['Marylebone Board↗', 'Realtime Trains↗', 'Disruptions↗', 'TfL Line Status↗', 'Journey Planner↗', 'Signal Map↗']);
+        // One step on the history, the sheet's — not the drawer's and the sheet's.
+        await expect.poll(() => page.evaluate(() => history.state?.mybNavPanel ?? null), 'the drawer\'s entry was left behind').toBeNull();
+        const link = sheet.locator('a.travel-link', { hasText: 'Realtime Trains' });
+        await expect(link).toHaveAttribute('target', '_blank');
+        const [tab] = await Promise.all([page.context().waitForEvent('page'), link.click()]);
+        await tab.waitForLoadState();
+        expect(tab.url()).toContain('realtimetrains.co.uk');
+        await expect(sheet).toBeHidden();
+        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'the sheet\'s entry was left behind').toBeNull();
+        expect(page.url()).not.toContain('realtimetrains');
+        await tab.close();
+        // And again: the second time it is the same sheet, not a second one drawn under it.
+        await page.locator('#navMenuBtn').click();
+        await row.click();
+        await expect(sheet).toBeVisible();
+        await expect(page.locator('#travelSheet')).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(sheet).toBeHidden();
+    });
+}
 
 // Guide links navigate in the SAME window (v18.81 — was target="_blank", which from the installed
 // PWA wrapped every guide in Android's Chrome Custom Tab / iOS's in-app Safari chrome: the "extra

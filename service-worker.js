@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.34';
+const APP_VERSION = '30.35';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -222,7 +222,6 @@ const APP_FILES = [
     'calendar-team-view.js',
     'calendar-team-week.js',
     'calendar-tips.js',
-    'calendar-travel-sheet.js',
     'card-collapse.js',
     'christmas-leave.js',
     'claim-retry.js',
@@ -421,6 +420,7 @@ const APP_FILES = [
     'team-overlap.js',
     'text-scale.js',
     'tips-lightbox.js',
+    'travel-sheet.js',
     'two-tap.js',
     'typed-since.js',
     'unsaved-draft.js',

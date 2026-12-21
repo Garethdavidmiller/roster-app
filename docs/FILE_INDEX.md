@@ -41,7 +41,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Calendar keyboard navigation, the page shortcuts and hover tooltip | `calendar-keyboard.js` |
 | Calendar month/year jump picker (from the month heading) | `calendar-month-jump.js` |
 | Calendar's way back to now (the gold "Back to this month / week" pill above the bar) | `calendar-back-pill.js` |
-| Calendar bar's 🚆 Travel sheet (the drawer's Travel websites) | `calendar-travel-sheet.js` |
+| The 🚆 Travel sheet — the Calendar bar's button and the drawer's Travel row | `travel-sheet.js` |
 | The month heading's real ‹ › and name picker in the month on screen, copies beside it, the name's line stacking | `calendar-month-head.js` |
 | Calendar month controls' rules, swipe hint, stale-name banner and first-run prompt, About, first grant | `calendar-month-nav.js` · `calendar-swipe-hint.js` · `calendar-member-messages.js` · `calendar-about.js` · `calendar-first-grant.js` |
 | Calendar override cache | `calendar-overrides.js` |
@@ -192,7 +192,7 @@ roster-app/
 ├── calendar-initial-fetch.js ← the Calendar's initial three-month override read and the sync chip: two-phase, cache first then the server (AUTH_AND_SESSIONS.md → "The two-phase load (E1)"). See also calendar-initial-fetch.test.mjs.
 ├── calendar-keyboard.js    ← keyboard navigation, the page shortcuts (`initCalendarShortcuts`: they press the page's own buttons) and the hover tooltip for index.html. See also calendar-keyboard.test.mjs, calendar-swipe-redraw.spec.js, calendar-day-detail.spec.js.
 ├── calendar-back-pill.js  ← the gold pill above the bar, "Back to this month" (or "…week" in Team View), shown only while the screen is away from now — read from what is drawn, not from what was pressed (`backPillState`, `initBackPill`). Tested by calendar-back-pill.test.mjs. See also calendar-travel-bar.spec.js.
-├── calendar-travel-sheet.js  ← the bar's 🚆 Travel sheet: NAV_TRAVEL_SITES as rows, each a new tab, its open and each site counted (`initTravelSheet`). Tested by calendar-travel-sheet.test.mjs. See also calendar-travel-bar.spec.js.
+├── travel-sheet.js        ← the 🚆 Travel sheet, on every drawer page: NAV_TRAVEL_SITES as rows, each a new tab, its open and each site counted; built in JS once per page, opened by the Calendar bar's 🚆 (`initTravelSheet`) and the drawer's Travel row (`openTravelSheet`). Tested by travel-sheet.test.mjs. See also calendar-travel-bar.spec.js, calendar-drawer-guides.spec.js.
 ├── calendar-month-jump.js  ← the month/year jump picker opened from the month heading (`initMonthJump`). Tested by calendar-month-jump.test.mjs. See also calendar-access.spec.js.
 ├── calendar-month-head.js  ← what the month's heading decides as the page lives: the real ‹ › and name picker in the month on screen, inert copies in every other panel, the name's line stacked when it cannot fit (the page's own since SATIN_ONLY_PLAN.md 2.11); the Links Selector's too. Tested by calendar-month-head.test.mjs; see also satin-calendar.spec.js
 ├── calendar-month-nav.js ← where Prev/Next stop (`monthAtBoundary`), the date 📝 Admin opens on (`adminDateFor`), today's pulse and the month announcement. Tested by calendar-month-nav.test.mjs.
@@ -935,7 +935,7 @@ roster-app/
 │   ├── calendar-keyboard.test.mjs ← the Calendar's keyboard grammar and page shortcuts
 │   ├── calendar-month-jump.test.mjs ← the month/year jump picker, and a lost grant stopping it
 │   ├── calendar-back-pill.test.mjs ← when the Back pill shows and what it says; a press, and focus never dropped
-│   ├── calendar-travel-sheet.test.mjs ← the Travel sheet lists the drawer's sites, counts its open and each site, says when offline
+│   ├── travel-sheet.test.mjs ← the Travel sheet lists the sites, counts its open and each site, says when offline, is built once per page
 │   ├── calendar-notif-prompt.test.mjs ← the notification strip's two access rules
 │   ├── page-css-parity.test.mjs ← a page may only use classes its OWN stylesheets define
 │   ├── unused-css.test.mjs ← every class and id a stylesheet styles is one its own pages emit; the kept-unused few are named
@@ -1251,7 +1251,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-view.js` — `initTeamView`
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
-- `calendar-travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `travelRow` · `initTravelSheet`
 - `card-collapse.js` — `initCardCollapse` · `openCard` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
@@ -1352,7 +1351,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-guide-fold.js` — `wireGuideFold`
 - `nav-guide-search.js` — `searchStatusText` · `initGuideSearch`
 - `nav-latest-doc.js` — `createLatestDocOpener`
-- `nav-panel-markup.js` — `injectNavPanel`
+- `nav-panel-markup.js` — `travelRowSub` · `injectNavPanel`
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`
@@ -1497,6 +1496,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `text-scale.js` — `LARGE_FROM` · `COMPACT_FROM` · `tierFor` · `measureTextScale` · `applyTextScale`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
+- `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`

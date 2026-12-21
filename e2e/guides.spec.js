@@ -1819,7 +1819,8 @@ function staffGuideLine(attr) {
 // group), and the rows it adds after them, each by its emoji and title, in the menu's order.
 test('staff guide: the menu\'s Reference line names everything Reference holds, in its order', async () => {
     const markup = readFileSync(new URL('../nav-panel-markup.js', import.meta.url), 'utf8');
-    const extras = [...markup.matchAll(/<li><button type="button" class="nav-panel-link [^"]*"><span aria-hidden="true">([^<]+)<\/span><span class="nav-link-text"><span class="nav-link-title">([^<]+)</g)]
+    // Every button row but Travel's (its own zone, above Reference), whatever attributes follow its class.
+    const extras = [...markup.matchAll(/<li><button type="button" class="nav-panel-link (?!nav-panel-link--travel)[^"]*"[^>]*><span aria-hidden="true">([^<]+)<\/span><span class="nav-link-text"><span class="nav-link-title">([^<]+)</g)]
         .map(m => `${m[1]} ${m[2]}`);
     expect(extras, 'premise: the menu adds the Glossary and App Notices after the guides').toEqual(['📖 Glossary', '📣 App Notices']);
     expect(markup, 'premise: Reference has its search box').toContain('id="navGuideSearchInput"');

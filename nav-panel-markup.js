@@ -29,6 +29,21 @@ function docRowLabel(label, kind) {
     return `<span class="nav-doc-text">${label}<span class="nav-doc-date" data-doc-date="${kind}">${docDateLabel(kind)}</span></span>`;
 }
 
+/** Small counts in words, as the drawer's copy writes them ("and four more"). */
+const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+
+/**
+ * The Travel row's second line: the first two sites by name, then how many more the sheet holds.
+ * @param {ReadonlyArray<{ label: string }>} sites
+ * @returns {string}
+ */
+export function travelRowSub(sites) {
+    const names = sites.map(s => s.label);
+    if (names.length <= 2) return names.join(' and ');
+    const rest = names.length - 2;
+    return `${names[0]}, ${names[1]} and ${COUNT_WORDS[rest] ?? rest} more`;
+}
+
 /** Build and inject the overlay + drawer HTML into document.body (nav-panel.js calls it once per `initNavPanel`).
  * @param {string} currentPage
  * @param {string|null|undefined} memberName
@@ -56,13 +71,11 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
             }).join('')}
         </ul>`;
 
-    // Travel — six websites, each in a NEW TAB (the member leaves for a site the app does not control, and
-    // Done or Back brings them home). The ↗ says so before the tap, beside the name so the subtitle keeps the row's whole
-    // width (a column of its own wrapped two subtitles on a laptop's rail); the hidden words say it to a screen reader.
-    // `noopener noreferrer`: the site gets no handle on this page and no address it came from.
-    const liveLinks = NAV_TRAVEL_SITES
-        .map(l => `<li><a href="${l.url}" target="_blank" rel="noopener noreferrer" class="nav-panel-link nav-panel-link--out nav-panel-link--stacked" data-open-id="${l.openId}"><span aria-hidden="true">${l.icon}</span><span class="nav-link-text"><span class="nav-link-title">${l.label}<span class="nav-link-out" aria-hidden="true">↗</span></span><span class="nav-link-sub">${l.sub}</span></span><span class="visually-hidden"> (opens another website)</span></a></li>`)
-        .join('');
+    // Travel — ONE row (owner, 21 Dec 2026), which opens the Travel sheet (travel-sheet.js), the same sheet as the
+    // Calendar bar's 🚆. Six rows of websites here pushed Reference below the fold on a phone, and listed twice what
+    // the sheet lists once. The row stays in the app (the sheet opens over this page), so it has no ↗; the sites in
+    // the sheet carry theirs. Its second line names the first two sites and counts the rest, from the same list.
+    const liveLinks = `<li><button type="button" class="nav-panel-link nav-panel-link--travel nav-panel-link--stacked" data-opens-over="travel" aria-haspopup="dialog"><span aria-hidden="true">🚆</span><span class="nav-link-text"><span class="nav-link-title">Live trains and the Tube</span><span class="nav-link-sub">${travelRowSub(NAV_TRAVEL_SITES)}</span></span></button></li>`;
 
     // Guides — expanded by default; the toggle can collapse the list. They navigate in the SAME TAB,
     // and the click handler appends ?from=<this page> so the guide's ← comes back HERE (guide-back.js).
@@ -73,7 +86,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
         // both are "look something up", never a document you open on a shift. It goes LAST — it is the
         // rarest thing in the drawer.
         // The glossary (glossary.js): the roster's words, one line each, shown in the page's own ? panel.
-        + `<li><button type="button" class="nav-panel-link nav-panel-link--glossary nav-panel-link--stacked"><span aria-hidden="true">📖</span><span class="nav-link-text"><span class="nav-link-title">Glossary</span><span class="nav-link-sub">What RDW, AL, Spare and the rest mean</span></span></button></li>`
+        + `<li><button type="button" class="nav-panel-link nav-panel-link--glossary nav-panel-link--stacked" data-opens-over="glossary"><span aria-hidden="true">📖</span><span class="nav-link-text"><span class="nav-link-title">Glossary</span><span class="nav-link-sub">What RDW, AL, Spare and the rest mean</span></span></button></li>`
         // A line saying what it holds, as every row in Reference has (NAV_GUIDES): "App Notices" alone named
         // something a reader had to know already.
         + `<li><button type="button" class="nav-panel-link nav-panel-link--notices nav-panel-link--stacked"><span aria-hidden="true">📣</span><span class="nav-link-text"><span class="nav-link-title">App Notices</span><span class="nav-link-sub">Messages this app has shown you, kept for six months</span></span></button></li>`;
@@ -131,7 +144,7 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
                 </div>
                 <div class="nav-panel-section" id="navTravelSites">
                     <!-- Under Latest: the railway, and the Tube, as they are running NOW, for anyone signed in (Other Staff
-                         included). Every row leaves the app, so it is the drawer's fourth zone. -->
+                         included). Its one row opens the Travel sheet, whose sites each leave the app. -->
                     <p class="nav-panel-section-heading">Travel</p>
                     <ul class="nav-panel-links">${liveLinks}</ul>
                 </div>

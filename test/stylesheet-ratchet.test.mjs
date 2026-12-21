@@ -57,7 +57,7 @@ const CAPS = {
     'index-layouts.css':  400,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     600,   // Team Week View and its "On with" card
     'index-print.css':    450,   // paper: the month and Team View
-    'index-panels.css':   750,   // the splash, About's Tips, the day panel, the leave panel and the Travel sheet (raised 21 Dec 2026: a new surface, the bar's 🚆)
+    'index-panels.css':   720,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  450,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
     'index-loading.css':  1165,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
@@ -65,7 +65,7 @@ const CAPS = {
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
     'shared-overlays.css': 1150,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, page badge, notices
     'shared-header.css':   300,   // the sub-pages' header and the shift-type badges
-    'shared-nav.css':      700,   // the nav drawer
+    'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
     'shared-cards.css':    1250,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).

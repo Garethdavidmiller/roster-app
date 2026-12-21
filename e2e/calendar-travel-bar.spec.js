@@ -3,7 +3,7 @@
  * calendar-travel-bar.spec.js — the Calendar's bar after the Travel button (owner, 21 Dec 2026): Team · AL · Travel ·
  * Admin · Pay, with the way back to now as a gold pill ABOVE the bar, shown only while the screen is away from now.
  *
- * The rules each module holds are unit-tested (calendar-back-pill.test.mjs, calendar-travel-sheet.test.mjs); these are
+ * The rules each module holds are unit-tested (calendar-back-pill.test.mjs, travel-sheet.test.mjs); these are
  * what only a browser can see: where the pill stands over the real bar on a phone and over the dock on a computer, that
  * the month never hides under it, that a keyboard press of it leaves focus on a control, and that the Travel sheet is
  * the drawer's list, opens new tabs and goes away when one is chosen.
