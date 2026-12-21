@@ -17,6 +17,7 @@
  * the pattern is there behind a sign-in card too (the drawer's module loads only after one, on some pages).
  * The guide pages do not load it.
  */
+// @removeAfter 2027-01-04 festive.js, its rule in shared.css (html.festive body), its modulepreloads and test/festive.test.mjs — Christmas 2026 only
 
 /** The first and last day the pattern shows, London's calendar date. */
 export const FESTIVE_FROM = '2026-12-01';

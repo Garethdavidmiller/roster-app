@@ -517,6 +517,7 @@ describe('each sheet\'s handle closes its own panel, through its own lightbox', 
 // reader's own calendar first, so a panel that hides the actions for everybody cannot pass.
 describe('on a colleague\'s calendar, the panels offer nothing addressed to the reader', () => {
     const cell = (/** @type {Record<string, string>} */ dataset) => ({ dataset: { detailDay: 'Monday 16 November 2026', ...dataset } });
+    // @guards day-panel-own-panel
     test('the leave panel\'s "View recorded leave" is the reader\'s own panel only', () => {
         openLeavePanel();
         assert.equal(byId('alLbViewLink').hidden, false, 'premise: the reader\'s own panel offers it');
@@ -525,6 +526,7 @@ describe('on a colleague\'s calendar, the panels offer nothing addressed to the 
         assert.equal(byId('alLbViewLink').hidden, true, 'a colleague\'s balance linked to the reader\'s own leave list');
     });
 
+    // @guards day-panel-personal-actions
     test('the day panel\'s "Leave dates" and "Pay estimate" are the reader\'s own day only', () => {
         const { paydays } = getPaydaysAndCutoffs(THIS_YEAR);
         const day = cell({ detailShiftValue: 'AL', detailShift: 'Annual Leave', paydayIso: formatISO(paydays[3]) });

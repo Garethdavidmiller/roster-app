@@ -161,6 +161,7 @@ describe('the first check starts the line and tells nobody', () => {
 });
 
 describe('who is told: the admin, and nobody else', () => {
+    // @guards error-log-to-admin
     test('new entries reach the ADMIN\'s devices only — never a manager\'s, never a broadcast', async () => {
         const w = seeded({ entries: [entry(T0 - 30_000, 'TypeError: boom'), entry(T0 - 20_000, SLOW), entry(T0 - 10_000, SLOW)] });
         assert.deepEqual(await w.check(), { outcome: 'sent', accepted: 1 });
@@ -187,6 +188,7 @@ describe('who is told: the admin, and nobody else', () => {
         }
     });
 
+    // @guards admin-recipients-claim
     test('an admin account without the admin claim is NOT told, and nothing widens to anyone else', async () => {
         const w = seeded({ entries: [entry(T0 - 10_000, 'boom')],
             edit: (name, user) => (name === 'G. Miller' ? { ...user, customClaims: { name, member: name } } : user) });
@@ -194,6 +196,7 @@ describe('who is told: the admin, and nobody else', () => {
         assert.equal(w.sends.length, 0, 'no account left: nothing sent, to anyone');
     });
 
+    // @guards admin-recipients-enabled
     test('a DISABLED admin account is not told', async () => {
         const w = seeded({ entries: [entry(T0 - 10_000, 'boom')],
             edit: (name, user) => (name === 'G. Miller' ? { ...user, disabled: true } : user) });

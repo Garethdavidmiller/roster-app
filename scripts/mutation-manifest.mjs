@@ -19,7 +19,9 @@
 //   in      (optional) mutate.mjs's --in: narrows a find that repeats to one block
 //   find    the EXACT text, which must occur exactly once (in `in`'s block, when given)
 //   replace what it becomes ('' deletes)
-//   test    the NARROWEST command that should fail — run from the root, unchanged and then mutated
+//   (test)  NOT written here: the sweep runs every test file that carries `// @guards <id>` for this entry,
+//           with that file's lane flags (scripts/mutation-guards.mjs). Tag the test that fails when the line
+//           breaks; moving that test moves its tag, and deleting the last one fails `npm test` on that commit.
 //   breaks  one line: what a person would get if the mutant shipped
 //
 // ── WHAT A TEST COMMAND MAY NEED ───────────────────────────────────────────────────────────────
@@ -38,22 +40,22 @@
 // on that commit (it runs `--check-only`). Re-aim the entry at the line as it now reads, in the same
 // commit — or, if the line is gone because the wiring moved, aim it at where it went. Never delete
 // an entry to make a run pass: a deleted entry is a guard nobody checks any more.
+//
+// The same holds for the TEST side: an entry no test tags, or a tag naming no entry, stops this file
+// loading, so `npm test` fails on the commit that moved or deleted the guarding test (it used to name
+// its file by hand here, and a moved test went unnoticed for a week — 21 Dec 2026).
 
-const node = process.execPath;
-/** A suite that mocks modules (test:unit). @param {string} f */
-const unit = (f) => [node, '--experimental-test-module-mocks', 'scripts/run-tests.mjs', `test/${f}`];
-/** A suite that needs no mocking flag (test:hygiene, test:functions). @param {string} f */
-const plain = (f) => [node, 'scripts/run-tests.mjs', `test/${f}`];
+import { fileURLToPath } from 'node:url';
+import { withGuardCommands } from './mutation-guards.mjs';
 
-/** @type {import('./mutation-sweep.mjs').Entry[]} */
-export const MUTATIONS = [
+/** @type {Omit<import('./mutation-sweep.mjs').Entry, 'test'>[]} */
+const ENTRIES = [
     // ── WHO A PUSH REACHES (functions/) ────────────────────────────────────────────────────────
     {
         id: 'pay-reminder-own-account',
         file: 'functions/pay-reminder.js',
         find: 'return isMembersOwnAccount(user, name) ? user.uid : null;',
         replace: 'return user.uid;',
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'the pay reminder reaches any account at a member\'s address — the retired shared PIN account, a disabled one',
     },
     {
@@ -61,7 +63,6 @@ export const MUTATIONS = [
         file: 'functions/pay-reminder.js',
         find: "const PAY_REMINDER_GRADES = Object.freeze(['cea', 'ces']);",
         replace: "const PAY_REMINDER_GRADES = Object.freeze(['cea', 'ces', 'dispatcher']);",
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'Dispatchers are sent to a Pay Calculator that cannot price their grade',
     },
     {
@@ -69,7 +70,6 @@ export const MUTATIONS = [
         file: 'functions/pay-reminder.js',
         find: "}), uids, '[payReminder]');",
         replace: "}), [], '[payReminder]');",
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'the resolved members are dropped on the way to the send, so nobody gets the pay reminder',
     },
     {
@@ -77,7 +77,6 @@ export const MUTATIONS = [
         file: 'functions/admin-recipients.js',
         find: '&& user.customClaims && user.customClaims.member === name);',
         replace: ');',
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'a member notice goes to whatever account sits at the derived address, claimed for somebody else or never set up',
     },
     {
@@ -85,7 +84,6 @@ export const MUTATIONS = [
         file: 'functions/admin-recipients.js',
         find: '&& user.customClaims && user.customClaims.admin === true) uids.push(user.uid);',
         replace: ') uids.push(user.uid);',
-        test: plain('error-log-notify.test.mjs'),
         breaks: 'an account at the admin\'s address without the admin claim is told who is locked out',
     },
     {
@@ -93,7 +91,6 @@ export const MUTATIONS = [
         file: 'functions/admin-recipients.js',
         find: 'if (user && user.uid && !user.disabled && user.customClaims',
         replace: 'if (user && user.uid && user.customClaims',
-        test: plain('error-log-notify.test.mjs'),
         breaks: 'a disabled admin account\'s devices keep receiving admin-only notices',
     },
     {
@@ -101,7 +98,6 @@ export const MUTATIONS = [
         file: 'functions/push.js',
         find: "getFirestore().collection('pushSubscriptions').where('owner', '==', uid).get()));",
         replace: "getFirestore().collection('pushSubscriptions').get()));",
-        test: plain('push-transport.test.mjs'),
         breaks: 'a notice addressed to one person — a password reset, a locked-out colleague\'s name — goes to every device',
     },
     {
@@ -112,7 +108,6 @@ export const MUTATIONS = [
         in: 'async function sendToRecords(docs, payload, sendOptions, logTag) {',
         find: 'if (!isAllowedPushEndpoint(endpoint)) {',
         replace: 'if (false) {',
-        test: plain('push-transport.test.mjs'),
         breaks: 'every send, targeted or broadcast, POSTs to any URL a signed-in account stored as its endpoint',
     },
     {
@@ -120,7 +115,6 @@ export const MUTATIONS = [
         file: 'functions/reset-request.js',
         find: 'const { headline, body } = buildResetRequestNotice(member, pending);',
         replace: "const { headline, body } = buildResetRequestNotice('A. Nother', pending);",
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'the admin is told the wrong colleague is locked out, and resets the wrong account',
     },
     {
@@ -128,7 +122,6 @@ export const MUTATIONS = [
         file: 'functions/reset-request.js',
         find: "                uids,\n                '[reset-request]',",
         replace: "                [],\n                '[reset-request]',",
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'the admin is never told a member is locked out and waiting for a reset',
     },
     {
@@ -136,7 +129,6 @@ export const MUTATIONS = [
         file: 'functions/error-log-notify.js',
         find: "}), uids, '[errorLog]');",
         replace: "}), [], '[errorLog]');",
-        test: plain('error-log-notify.test.mjs'),
         breaks: 'the admin is never told the Error Log has new entries',
     },
 
@@ -146,7 +138,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (!(await requireAdmin(req, res))) return;\n\n        // B4: only ACTION flags',
         replace: '\n\n        // B4: only ACTION flags',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'anybody can run Set up accounts: re-stamp every claim, disable leavers, reset re-enabled accounts',
     },
     {
@@ -154,7 +145,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (!(await requireAdmin(req, res))) return;   // a revoked admin',
         replace: '// a revoked admin',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'anybody can reset any member\'s password to their surname default',
     },
     {
@@ -162,7 +152,6 @@ export const MUTATIONS = [
         file: 'functions/request-helpers.js',
         find: 'if (!decoded || decoded.admin !== true) {',
         replace: 'if (!decoded) {',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'any signed-in member passes every admin-only endpoint',
     },
     {
@@ -170,7 +159,6 @@ export const MUTATIONS = [
         file: 'functions/request-helpers.js',
         find: 'decoded = await getAuth().verifyIdToken(token, true);',
         replace: 'decoded = await getAuth().verifyIdToken(token, false);',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'a demoted or signed-out admin\'s cached token still resets accounts for up to an hour',
     },
     {
@@ -178,7 +166,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'claimsForTier(name, { adminSet: adminMembers, managerSet: managerMembers, designerSet: designerMembers })',
         replace: 'claimsForTier(name, { adminSet: managerMembers, managerSet: managerMembers, designerSet: designerMembers })',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'every manager is stamped with the admin claim, and the admin loses theirs',
     },
     {
@@ -186,7 +173,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'const adminMembers    = new Set(cfg.admin);',
         replace: 'const adminMembers    = new Set([...cfg.admin, ...cfg.manager]);',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'managers are granted admin: true — the master-admin collections open to them',
     },
     {
@@ -194,7 +180,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'lost = elevatedClaimsLost(previousClaims, claims);',
         replace: 'lost = [];',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'a member who loses admin or manager keeps using it until their token renews',
     },
     {
@@ -202,7 +187,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (!cfg.processMembers.includes(member)) {',
         replace: 'if (false) {',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'the admin reset reaches an account the deployed roster no longer holds — a leaver signed back in',
     },
     {
@@ -210,7 +194,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (!takeBack && !lostDevice) try {',
         replace: 'if (!takeBack) try {',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'a lost or stolen phone\'s lock screen is told the member\'s password was just reset',
     },
     {
@@ -218,7 +201,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: "                    [user.uid],\n                    '[resetMemberPassword]',",
         replace: "                    [],\n                    '[resetMemberPassword]',",
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'the member whose password was reset is the one person not told',
     },
     {
@@ -226,7 +208,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (lostDevice) try { pushReleased = await releasePushForOwner(user.uid); }',
         replace: 'if (false) try { pushReleased = await releasePushForOwner(user.uid); }',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'a lost phone goes on receiving the member\'s targeted notices after the reset',
     },
     {
@@ -234,7 +215,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (user.disabled && !takeBack) {',
         replace: 'if (false) {',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'a reset on a disabled account reports success to the admin, and the member still cannot sign in',
     },
 
@@ -243,7 +223,6 @@ export const MUTATIONS = [
         file: 'functions/account-reads.js',
         find: 'if (!(await requireAdmin(req, res))) return;\n\n        // An ALLOWLIST',
         replace: '\n\n        // An ALLOWLIST',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'anybody can read the sign-in counts, which are meant for the admin',
     },
     {
@@ -251,7 +230,6 @@ export const MUTATIONS = [
         file: 'functions/account-reads.js',
         find: 'if (!(await requireAdmin(req, res))) return;\n\n        const cfg = resolveRosterAuthConfig(rosterMembers);',
         replace: '\n\n        const cfg = resolveRosterAuthConfig(rosterMembers);',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'anybody can list who has no login, whose tier is wrong and which leaver can still sign in — by name',
     },
     {
@@ -259,7 +237,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (!confirmOrphanRemoval) {\n                        orphansToDisable.push(label);',
         replace: 'if (false) {\n                        orphansToDisable.push(label);',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'the leaver PREVIEW disables the accounts it lists, before the admin has confirmed one',
     },
     {
@@ -267,7 +244,6 @@ export const MUTATIONS = [
         file: 'functions/auth-endpoints.js',
         find: 'if (confirmOrphanRemoval) for (const uid of disabledLeaverUids(users, activeEmails)) {',
         replace: 'if (false) for (const uid of disabledLeaverUids(users, activeEmails)) {',
-        test: plain('auth-endpoints.test.mjs'),
         breaks: 'a leaver disabled on an earlier run keeps receiving every broadcast on their phone',
     },
     {
@@ -275,7 +251,6 @@ export const MUTATIONS = [
         file: 'functions/documents.js',
         find: "if (!(await requireAdmin(req, res, 'rotateDocumentLinks'))) return;",
         replace: '',
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'anybody can rotate the document links, breaking every copy staff have saved',
     },
     {
@@ -283,7 +258,6 @@ export const MUTATIONS = [
         file: 'functions/huddle-ingest.js',
         find: '        if (!match) {\n            res.status(401)',
         replace: '        if (false) {\n            res.status(401)',
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'anybody can publish a Daily Huddle and push it to every phone',
     },
 
@@ -293,7 +267,6 @@ export const MUTATIONS = [
         file: 'functions/documents.js',
         find: 'if (!mayReceiveDocumentUrl(claims)) {',
         replace: 'if (false) {',
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'any signed-in account — an anonymous one included — gets a signed link to the Huddle',
     },
     {
@@ -301,7 +274,6 @@ export const MUTATIONS = [
         file: 'functions/documents.js',
         find: 'claims = await getAuth().verifyIdToken(bearer, true);',
         replace: 'claims = await getAuth().verifyIdToken(bearer, false);',
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'a disabled leaver\'s cached token still opens the documents for up to an hour',
     },
     {
@@ -309,7 +281,6 @@ export const MUTATIONS = [
         file: 'functions/documents.js',
         find: 'if (!isSignablePathForKind(kind.kind, data.storagePath)) {',
         replace: "if (!isSignablePathForKind('huddle', data.storagePath)) {",
-        test: plain('documents-endpoints.test.mjs'),
         breaks: 'a circular whose record points into huddles/ is signed — the signer bypasses storage.rules',
     },
     {
@@ -317,7 +288,6 @@ export const MUTATIONS = [
         file: 'functions/doc-url-core.js',
         find: 'if (memberNameFromClaims(claims)) return true;',
         replace: 'if (claims.name) return true;',
-        test: plain('doc-url-core.test.mjs'),
         breaks: 'a self-set display name opens the documents, where the rules ask for a bound member',
     },
 
@@ -327,7 +297,6 @@ export const MUTATIONS = [
         file: 'auth-policy.js',
         find: 'isAdmin:         r.admin,',
         replace: 'isAdmin:         r.admin || r.manager,',
-        test: plain('nav-gates.test.mjs'),
         breaks: 'managers are offered Operations, the admin\'s page',
     },
     {
@@ -335,7 +304,6 @@ export const MUTATIONS = [
         file: 'auth-policy.js',
         find: 'const roles  = rolesFor(snapshot && snapshot.member);',
         replace: "const roles  = rolesFor(CONFIG.ADMIN_NAMES[0]);",
-        test: plain('auth-policy.test.mjs'),
         breaks: 'every signed-in member is judged with the admin\'s roles, and opens Operations',
     },
     {
@@ -343,7 +311,6 @@ export const MUTATIONS = [
         file: 'auth-policy.js',
         find: "return requirePageAuth(snapshot, { requireNamed: true, role: ['admin'] }, roles);",
         replace: 'return requirePageAuth(snapshot, { requireNamed: false }, roles);',
-        test: plain('auth-policy.test.mjs'),
         breaks: 'a mistyped page name is opened to everybody, signed in or not',
     },
     {
@@ -351,7 +318,6 @@ export const MUTATIONS = [
         file: 'auth-policy.js',
         find: 'if (status === \'named\' && /** @type {{ otherStaff?: boolean }} */ (roles).otherStaff && !p.otherStaff) {',
         replace: 'if (false) {',
-        test: plain('auth-policy.test.mjs'),
         breaks: 'an Other Staff login opens Admin and the Pay Calculator, which price a grade they do not hold',
     },
     {
@@ -359,7 +325,6 @@ export const MUTATIONS = [
         file: 'pay-audience.js',
         find: "{ otherStaff: isOtherStaff(member) }).decision === 'forbidden') return false;",
         replace: "{ otherStaff: false }).decision === 'forbidden') return false;",
-        test: plain('pay-audience.test.mjs'),
         breaks: 'an Other Staff login with an earlier priced grade is sent to, and priced by, the Pay Calculator',
     },
 
@@ -369,7 +334,6 @@ export const MUTATIONS = [
         file: 'calendar-access.js',
         find: 'return decideAccess({ session: getSession(), firebaseUser: user });',
         replace: "return 'named';",
-        test: unit('calendar-access.test.mjs'),
         breaks: 'the Calendar opens everybody\'s leave and absence to a visitor with no named sign-in',
     },
     {
@@ -377,7 +341,6 @@ export const MUTATIONS = [
         file: 'calendar-notices.js',
         find: 'return payCalculatorPrices(teamMembers.find(m => m.name === name) ?? null);',
         replace: 'return true;',
-        test: unit('calendar-notices.test.mjs'),
         breaks: 'a Dispatcher or a manager is sent to a Pay Calculator that refuses them',
     },
     {
@@ -385,7 +348,6 @@ export const MUTATIONS = [
         file: 'calendar-al-lightbox.js',
         find: 'accessType: getAccessType(), sessionName: getSession()?.name, shownMember: member?.name,',
         replace: 'accessType: getAccessType(), sessionName: getSession()?.name, shownMember: getSession()?.name,',
-        test: unit('calendar-al-lightbox.test.mjs'),
         breaks: 'the leave panel offers "view your leave" on a colleague\'s calendar — a link to somebody else\'s booking',
     },
     {
@@ -393,7 +355,6 @@ export const MUTATIONS = [
         file: 'calendar-al-lightbox.js',
         find: '        shownMember: getCurrentMember()?.name,\n    });',
         replace: '        shownMember: getSession()?.name,\n    });',
-        test: unit('calendar-al-lightbox.test.mjs'),
         breaks: 'a colleague\'s day panel offers the pay and leave jumps as if the day were the reader\'s own',
     },
 
@@ -403,7 +364,6 @@ export const MUTATIONS = [
         file: 'al-entitlement.js',
         find: '    if (contract === null) return null;\n    const { carried, late } = boxingDayLieuSplit',
         replace: '    const { carried, late } = boxingDayLieuSplit',
-        test: plain('al-entitlement.test.mjs'),
         breaks: 'a year with no allowance on record shows a confident figure — the lieu days, or 0',
     },
     // A DISPATCHER'S DAYS IN LIEU ARE THE CLERKS' FIGURE (owner, 29 Nov 2026): `lieuDays`, on top of the base.
@@ -412,7 +372,6 @@ export const MUTATIONS = [
         file: 'al-contract.js',
         find: "    if (role === 'Dispatcher') return dispatcherBaseAL(member, year) + dispatcherLieuDays(member, year);",
         replace: "    if (role === 'Dispatcher') return dispatcherBaseAL(member, year);",
-        test: plain('al-entitlement.test.mjs'),
         breaks: 'a Dispatcher the clerks credit days in lieu to reads the bare 22, the sheet\'s 24 two days short',
     },
     // THE BOXING DAY IN LIEU IS SPENT WHERE IT IS NEEDED (owner, 25 Nov 2026): leave from 27 December that the year
@@ -422,7 +381,6 @@ export const MUTATIONS = [
         file: 'al-entitlement.js',
         find: '    return afterIt && counted.size > contract + carried ? b : b + 1;',
         replace: '    return b + 1;',
-        test: plain('christmas-leave.test.mjs'),
         breaks: 'leave on New Year\'s Eve after a worked Boxing Day reads as over allowance, the day in lieu stuck in the next year',
     },
     {
@@ -430,7 +388,6 @@ export const MUTATIONS = [
         file: 'al-entitlement.js',
         find: '    return afterIt && counted.size > contract + carried ? b : b + 1;',
         replace: '    return afterIt ? b : b + 1;',
-        test: plain('christmas-leave.test.mjs'),
         breaks: 'a late-December day with the year\'s own leave still left spends the day in lieu, which keeps, instead',
     },
     {
@@ -438,7 +395,6 @@ export const MUTATIONS = [
         file: 'al-entitlement.js',
         find: 'if (entitlement === null) return { entitlement: null, taken, booked, remaining: null };',
         replace: '',
-        test: plain('al-entitlement.test.mjs'),
         breaks: 'a member with no allowance on record is shown a negative "days remaining"',
     },
     {
@@ -446,7 +402,6 @@ export const MUTATIONS = [
         file: 'al-entitlement.js',
         find: 'if (prevPos.remaining === null || ownPos.remaining === null) continue;',
         replace: '',
-        test: plain('al-entitlement.test.mjs'),
         breaks: 'a January day is offered to a year whose allowance is not on record, against an invented balance',
     },
     {
@@ -454,7 +409,6 @@ export const MUTATIONS = [
         file: 'al-entitlement.js',
         find: '    const entitlement = entitlementFor(member, year, overrides);\n    const dates = countedAlDates',
         replace: '    const entitlement = getALEntitlement(member, year, overrides);\n    const dates = countedAlDates',
-        test: plain('christmas-leave.test.mjs'),
         breaks: 'the balance forgets the day in lieu owed for working Boxing Day',
     },
     {
@@ -462,7 +416,6 @@ export const MUTATIONS = [
         file: 'admin-al-projection.js',
         find: '        const entitlement = entitlementFor(member, yearStr, after);\n        if (entitlement === null) continue;',
         replace: '        const entitlement = entitlementFor(member, yearStr, after);',
-        test: plain('admin-al-projection.test.mjs'),
         breaks: 'booking leave in a year with no allowance on record warns "over allowance" against nothing',
     },
 
@@ -472,7 +425,6 @@ export const MUTATIONS = [
         file: 'override-utils.js',
         find: '        changedBy:  f.changedBy,\n        ...(uploadId',
         replace: '        changedBy:  f.memberName,\n        ...(uploadId',
-        test: unit('admin-overrides.test.mjs'),
         breaks: 'a manager\'s change on a member\'s behalf is recorded as the member\'s own',
     },
     {
@@ -480,7 +432,6 @@ export const MUTATIONS = [
         file: 'admin-overrides.js',
         find: "note: '', source: 'manual', changedBy, replacedType",
         replace: "note: '', source: 'manual', changedBy: memberName, replacedType",
-        test: unit('admin-overrides.test.mjs'),
         breaks: 'a leave or absence range booked on behalf is recorded as booked by the member',
     },
     {
@@ -488,7 +439,6 @@ export const MUTATIONS = [
         file: 'admin-overrides.js',
         find: "source: 'manual', changedBy: _currentUser, replacedType,",
         replace: "source: 'manual', changedBy: data.memberName, replacedType,",
-        test: unit('admin-overrides.test.mjs'),
         breaks: 'a week-grid change made on behalf is recorded as the member\'s own',
     },
     {
@@ -496,7 +446,6 @@ export const MUTATIONS = [
         file: 'admin-overrides.js',
         find: 'if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) {',
         replace: 'if (false) {',
-        test: unit('admin-overrides.test.mjs'),
         breaks: 'a save goes ahead over saved changes this page never loaded, writing a duplicate of a colleague\'s day',
     },
 
@@ -505,7 +454,6 @@ export const MUTATIONS = [
         file: 'roster-import-save.js',
         find: "note: '', source: 'roster_import', changedBy: currentUser,",
         replace: "note: '', source: 'manual', changedBy: currentUser,",
-        test: unit('operations-roster-upload.test.mjs'),
         breaks: 'an imported week is filed as a manager\'s hand edit, so the next import can never correct it',
     },
 
@@ -515,7 +463,6 @@ export const MUTATIONS = [
         file: 'nav-panel.js',
         find: '            await releaseDevicePush();\n            onSignOut?.();',
         replace: '            onSignOut?.();',
-        test: unit('nav-panel.test.mjs'),
         breaks: 'after signing out of a shared device, the member\'s own targeted notices keep arriving on it',
     },
     {
@@ -523,7 +470,6 @@ export const MUTATIONS = [
         file: 'session.js',
         find: '    await releasePushForEndingHold();\n    // …or anybody else did',
         replace: '    // …or anybody else did',
-        test: unit('session.test.mjs'),
         breaks: 'an expired session leaves the member\'s notices going to a device nobody is signed in on',
     },
     {
@@ -531,7 +477,6 @@ export const MUTATIONS = [
         file: 'page-session.js',
         find: 'const relogin = () => { releasePushForEndingHold(); clearSession();',
         replace: 'const relogin = () => { clearSession();',
-        test: unit('page-session.test.mjs'),
         breaks: 'a page whose identity was lost mid-visit keeps sending the member\'s notices to that device',
     },
 
@@ -541,7 +486,6 @@ export const MUTATIONS = [
         file: 'calendar-renderer.js',
         find: 'resolveDayShift(override, shift, isSunday(dateStr), christmasDue, isChristmasOrBoxingDay(dateStr));',
         replace: 'resolveDayShift(override, shift, false, christmasDue, isChristmasOrBoxingDay(dateStr));',
-        test: unit('calendar-renderer.test.mjs'),
         breaks: 'a legacy Sunday leave or absence record is drawn on the Calendar — a day nobody can be on leave',
     },
     {
@@ -549,7 +493,6 @@ export const MUTATIONS = [
         file: 'christmas-leave.js',
         find: 'return { ...resolveEffectiveShift(override, baseShift, sunday, christmasDay), christmasLeave: false };',
         replace: 'return { ...resolveEffectiveShift(override, baseShift, false, christmasDay), christmasLeave: false };',
-        test: plain('christmas-leave.test.mjs'),
         breaks: 'every surface that draws a day shows a Sunday leave or absence record',
     },
     {
@@ -557,7 +500,6 @@ export const MUTATIONS = [
         file: 'calendar-overrides.js',
         find: 'const { shift } = resolveDayShift(ov, baseShift, isSunday(dateStr), isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
         replace: 'const { shift } = resolveDayShift(ov, baseShift, false, isChristmasLeaveDay(member, date), isChristmasOrBoxingDay(dateStr));',
-        test: unit('calendar-overrides.test.mjs'),
         breaks: 'the month legend lights "Annual Leave" for a legacy Sunday record the grid does not draw',
     },
     {
@@ -565,7 +507,6 @@ export const MUTATIONS = [
         file: 'calendar-overrides.js',
         find: 'const ov = isBeforeMemberStart(member, date) ? null',
         replace: 'const ov = false ? null',
-        test: unit('calendar-overrides.test.mjs'),
         breaks: 'a new starter\'s legend counts a record dated before they joined',
     },
     {
@@ -573,8 +514,6 @@ export const MUTATIONS = [
         file: 'roster-data.js',
         find: "if (isChristmasRD(date)) return 'RD'; // Rule",
         replace: '// Rule',
-        // Its test moved at v30.31: christmas-leave.test.mjs, "getBaseShift is UNCHANGED" (roster-data.test.mjs points there).
-        test: plain('christmas-leave.test.mjs'),
         breaks: 'a member is shown rostered to work Christmas Day, when the station is closed',
     },
 
@@ -584,7 +523,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: '{ ...taxOptions, otherDeductions: ni + sl }',
         replace: '{ ...taxOptions, otherDeductions: 0 }',
-        test: unit('paycalc.test.mjs'),
         breaks: 'cumulative tax can take more than the payslip leaves after NI and the loans',
     },
     {
@@ -592,7 +530,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'const sacGross = Math.max(0, gross - pension);',
         replace: 'const sacGross = Math.max(0, gross);',
-        test: unit('paycalc.test.mjs'),
         breaks: 'tax and NI are worked out before the salary-sacrifice pension, so the take-home is too low',
     },
     {
@@ -600,7 +537,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'const slPost   = (pgLoan && !slPaidOff) ?',
         replace: 'const slPost   = (pgLoan) ?',
-        test: unit('paycalc.test.mjs'),
         breaks: 'a Postgraduate Loan keeps being deducted after the payslip the member said deductions stopped',
     },
     // What the payslip on screen is priced ON (takeHomeInputs — out of calculate(), 25 Nov 2026).
@@ -609,7 +545,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'backPay.pNum > 0 && backPay.pNum === p.num && backPay.included',
         replace: 'backPay.pNum > 0 && backPay.included',
-        test: plain('paycalc-money-banner.test.mjs'),
         breaks: 'a ticked back-pay lump is added to every payslip of the year, not the one it is paid in',
     },
     {
@@ -617,7 +552,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'backPay.pNum === p.num && backPay.included) ?',
         replace: 'backPay.pNum === p.num) ?',
-        test: plain('paycalc-money-banner.test.mjs'),
         breaks: 'the back-pay lump joins the take-home before the member has ticked it in',
     },
     {
@@ -625,7 +559,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'const hppForPeriod = premium.included ? premium.amount : 0;',
         replace: 'const hppForPeriod = premium.amount;',
-        test: plain('paycalc-money-banner.test.mjs'),
         breaks: 'the Holiday Pay Premium joins the January take-home before the member has ticked it in',
     },
     {
@@ -633,7 +566,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'pensionBox != null ? Math.max(0, pensionBox) : pensionDefault;',
         replace: 'pensionBox != null ? Math.max(0, pensionBox) : 0;',
-        test: unit('paycalc.test.mjs'),
         breaks: 'a blank pension box mid-edit prices the payslip with no pension, a take-home inflated by the whole deduction',
     },
     {
@@ -641,7 +573,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: "parseInt((slStopShown ?? slStopStored) || '', 10)",
         replace: "parseInt((slStopShown ?? '') || '', 10)",
-        test: unit('paycalc.test.mjs'),
         breaks: 'a student-loan stop the payslip list no longer offers is dropped, and the loan is priced back onto every payslip',
     },
     {
@@ -649,7 +580,6 @@ export const MUTATIONS = [
         file: 'paycalc-calc.js',
         find: 'const anchored     = !!ytdSrc && p.num === ytdSrc + 1;',
         replace: 'const anchored     = !!ytdSrc;',
-        test: unit('paycalc.test.mjs'),
         breaks: 'Year to Date figures are read as last payslip\'s totals on every payslip of the year, and skew its tax',
     },
     {
@@ -657,7 +587,6 @@ export const MUTATIONS = [
         file: 'paycalc-year-summary.js',
         find: 'london:   getLondonAllowanceForPeriod(p, ty) * proRate,',
         replace: 'london:   getLondonAllowanceForPeriod(p, ty),',
-        test: unit('paycalc-year-summary.test.mjs'),
         breaks: 'a joiner\'s year so far counts a full London Allowance for a part period',
     },
     {
@@ -665,7 +594,6 @@ export const MUTATIONS = [
         file: 'paycalc-year-summary.js',
         find: 'const pension  = savedPeriodPension(p, d, proRate);',
         replace: 'const pension  = savedPeriodPension(p, d, 1);',
-        test: unit('paycalc-year-summary.test.mjs'),
         breaks: 'a joiner\'s year so far deducts a whole period\'s pension for a part period',
     },
     {
@@ -673,7 +601,6 @@ export const MUTATIONS = [
         file: 'paycalc-year-summary.js',
         find: 'slSkip: !!d.slSkip, slPaidOff: paidOff',
         replace: 'slSkip: false, slPaidOff: paidOff',
-        test: unit('paycalc-year-summary.test.mjs'),
         breaks: 'the year so far deducts a loan on a payslip the member marked "not deducted this period"',
     },
     {
@@ -681,7 +608,6 @@ export const MUTATIONS = [
         file: 'paycalc-year-summary.js',
         find: 'slSkip: !!d.slSkip, slPaidOff: paidOff',
         replace: 'slSkip: !!d.slSkip, slPaidOff: false',
-        test: unit('paycalc-year-summary.test.mjs'),
         breaks: 'the year so far keeps deducting a loan after the payslip it stopped',
     },
     {
@@ -689,7 +615,6 @@ export const MUTATIONS = [
         file: 'paycalc-year-summary.js',
         find: '((opts.bpLump && opts.bpLump.pNum === p.num) ? opts.bpLump.amount : 0)',
         replace: '((opts.bpLump) ? opts.bpLump.amount : 0)',
-        test: unit('paycalc-year-summary.test.mjs'),
         breaks: 'the back-pay lump is counted on every payslip of the year, not the one it is paid on',
     },
     {
@@ -697,7 +622,6 @@ export const MUTATIONS = [
         file: 'paycalc-settings.js',
         find: '  const factor = calcProRateFactor(getLoggedMember()?.startDate, p.start, p.cutoff);\n  return factor === 1',
         replace: '  const factor = 1;\n  return factor === 1',
-        test: unit('paycalc-backpay.test.mjs'),
         breaks: 'a joiner is paid 140 contracted hours for the period they started part way through',
     },
     {
@@ -705,7 +629,6 @@ export const MUTATIONS = [
         file: 'paycalc-settings.js',
         find: '  if (getLoggedMember()?.noProRate) return 1;\n  return calcProRateFactor',
         replace: '  return calcProRateFactor',
-        test: unit('paycalc-periods.test.mjs'),
         breaks: 'a member back from secondment has their first payslip\'s London Allowance and pension pro-rated',
     },
     {
@@ -713,7 +636,9 @@ export const MUTATIONS = [
         file: 'operations-reset.js',
         find: 'const untold = !takenBack && !lost && r.notified === false;',
         replace: 'const untold = false;',
-        test: plain('operations-reset.test.mjs'),
         breaks: 'the admin is not told that the member whose password was reset got no notice of it',
     },
 ];
+
+/** The entries, each with the command that runs the tests tagged `// @guards <id>` (scripts/mutation-guards.mjs). */
+export const MUTATIONS = withGuardCommands(ENTRIES, fileURLToPath(new URL('..', import.meta.url)), process.execPath);

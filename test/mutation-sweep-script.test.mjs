@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -154,5 +154,56 @@ describe('the sweep, on a scratch manifest whose verdicts are known', () => {
         const none = sweep('--manifest', fine, '--only', 'imaginary');
         assert.equal(none.status, 1);
         assert.match(none.stderr, /--only names no such entry: imaginary/);
+    });
+});
+
+// 3. THE LINK TO THE TEST ROTS. Each entry's test is the file whose `// @guards <id>` names it
+//    (scripts/mutation-guards.mjs), not a file name typed into the manifest — a hand-typed name kept
+//    pointing at a file the guarding test had left, and the sweep reported a survivor a week later
+//    (21 Dec 2026). A missing or misspelt tag now stops the manifest loading on the commit that made it.
+describe('each entry\'s test is read from the tag on the test that guards it', async () => {
+    const { withGuardCommands, guardTagsIn } = await import('../scripts/mutation-guards.mjs');
+    const MOCKS = '--experimental-test-module-mocks';
+    /** A scratch repository root holding `files` under test/. @param {any} t @param {Record<string, string>} files */
+    function root(t, files) {
+        const dir = mkdtempSync(join(tmpdir(), 'mutation-guards-'));
+        t.after(() => rmSync(dir, { recursive: true, force: true }));
+        mkdirSync(join(dir, 'test'));
+        for (const [name, src] of Object.entries(files)) writeFileSync(join(dir, 'test', name), src);
+        return dir;
+    }
+    const e = (/** @type {string} */ id) => ({ id, file: 'x.js', find: 'a', replace: 'b', breaks: 'something' });
+
+    test('a tag names one entry or several, and the file runs with its own lane\'s flags', (t) => {
+        assert.deepEqual(guardTagsIn('// @guards one\n  // @guards two, three\nconst x = "// @guards not-a-line-start";'), ['one', 'two', 'three']);
+        const dir = root(t, {
+            'a.test.mjs': '// @lane unit\n// @guards one\ntest("x", () => {});\n',
+            'b.test.mjs': '// @lane hygiene\n// @guards two\ntest("y", () => {});\n',
+        });
+        const [one, two] = withGuardCommands([e('one'), e('two')], dir, 'NODE');
+        assert.deepEqual(one.test, ['NODE', MOCKS, 'scripts/run-tests.mjs', 'test/a.test.mjs']);
+        assert.deepEqual(two.test, ['NODE', 'scripts/run-tests.mjs', 'test/b.test.mjs']);
+    });
+
+    test('an entry no test tags, a tag naming no entry, and a file in no mutation lane are refused together', (t) => {
+        const dir = root(t, {
+            'a.test.mjs': '// @lane unit\n// @guards one, typo-entry\n',
+            'c.test.mjs': '// @lane rules\n// @guards three\n',
+        });
+        assert.throws(() => withGuardCommands([e('one'), e('untagged'), e('three')], dir, 'NODE'), (err) => {
+            const msg = /** @type {Error} */ (err).message;
+            assert.match(msg, /untagged: no test carries "\/\/ @guards untagged"/);
+            assert.match(msg, /@guards typo-entry names no manifest entry/);
+            assert.match(msg, /three: test\/c\.test\.mjs is in none of the mutation lanes/);
+            return true;
+        });
+    });
+
+    test('tagged files that need different node flags cannot run as one command', (t) => {
+        const dir = root(t, {
+            'a.test.mjs': '// @lane unit\n// @guards one\n',
+            'b.test.mjs': '// @lane hygiene\n// @guards one\n',
+        });
+        assert.throws(() => withGuardCommands([e('one')], dir, 'NODE'), /one: its tagged files .* run with different node flags/);
     });
 });

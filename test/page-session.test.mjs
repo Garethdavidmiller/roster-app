@@ -154,6 +154,7 @@ const settle = async () => {
 beforeEach(() => { lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; log = []; session = { name: 'A. Member' }; decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
 
 describe('guardNamedSession', () => {
+    // @guards relogin-releases-push
     test('an unconfirmed own session: clear, tear down the drawer, THEN the sign-in — and no watch', async () => {
         decision = 'login';
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: Promise.resolve() });

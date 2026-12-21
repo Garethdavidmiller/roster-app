@@ -97,6 +97,7 @@ for (const paused of [true, false]) {
                 'what the staff PIN read until it was retired (23 Nov 2026), and Settings beside it; Trains went on 20 Dec 2026');
         });
 
+        // @guards nav-admin-gate
         test('every name on the roster: drawn ⇔ admitted, in both directions', () => {
             seam();
             /** @type {string[]} */ const wrong = [];

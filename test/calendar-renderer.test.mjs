@@ -797,6 +797,7 @@ describe('buildCalendarContainer — shift classes', () => {
         }
     });
 
+    // @guards calendar-sunday-suppression
     test('a record the grid must not draw keeps the base class: an absence on a Sunday or a rest day, anything before the start date', () => {
         // Sun 4 Jan 2026 over an Early turn (`_realIsSunday` says so); Fri 2 Jan over a rest day.
         _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 4 ? '06:00-14:00' : 'RD');

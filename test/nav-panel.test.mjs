@@ -207,6 +207,7 @@ describe('sign-out releases the device push record only once the page commits', 
         assert.deepEqual(signOutLog, []);
     });
 
+    // @guards sign-out-releases-push
     test('a confirmed sign-out releases WHILE signed in, then signs out', async () => {
         const btn = mountDrawer({ beforeSignOut: async () => true, onSignOut: () => signOutLog.push('signout') });
         await btn.on.click();

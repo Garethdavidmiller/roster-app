@@ -494,25 +494,28 @@ const THEIRS = {
  */
 export const SEASON_NOTICES = Object.freeze([
     // ── A thought for Christmas (owner decision) ── from Tuesday 22 December through the whole of Sunday the 27th.
+    // @removeAfter 2027-06-20 the Christmas notice (christmas-2026, posted 22 Dec 2026), 180 days on — /new-notice's retire checklist
     { overlay: 'christmasNoticeLb', record: CHRISTMAS_RECORD, doneKey: 'myb_notice_christmas_2026_done',
       starts: new Date(2026, 11, 22), lastDay: '27 Dec 2026' },
     // ── A thought for the New Year (owner decision) ── its sibling, behind it (whose days are over by then): from
     // 05:00 on Thursday 31 December (owner) through the whole of Sunday 3 January.
+    // @removeAfter 2027-06-29 the New Year notice (new-year-2027, posted 31 Dec 2026), 180 days on — /new-notice's retire checklist
     { overlay: 'newYearNoticeLb', record: NEW_YEAR_RECORD, doneKey: 'myb_notice_new_year_2027_done',
       starts: new Date(2026, 11, 31, 5, 0), lastDay: '3 Jan 2027' },
     // ── Live travel, in the menu (owner, 20 Dec 2026) ── third, behind both (so a seasonal day keeps its message), and
     // ahead of the history series: where the Travel websites are, from 20 December through the whole of 31 January.
+    // @removeAfter 2027-06-18 the Travel notice (train-sites-2026, posted 20 Dec 2026), 180 days on — /new-notice's retire checklist
     { overlay: 'trainSitesNoticeLb', record: TRAIN_SITES_RECORD, doneKey: 'myb_notice_train_sites_2026_done',
       starts: new Date(2026, 11, 20), lastDay: '31 Jan 2027' },
 ]);
 
 /**
- * THE 📜 HISTORY SERIES (owner decision), WIRED LAST, in this order, each straight after the one before: a
- * vendored photo a tap shows whole, links that open outside the app, re-readable from App Notices. What each says, and
- * why, is beside its markup in index.html; every one names nobody (staff-copy rules). All end with Sunday 31 January
- * 2027, and each one's end is in `FOLLOWED_ENDS`.
+ * THE 📜 HISTORY SERIES (owner decision), WIRED LAST, in this order, each straight after the one before: a vendored
+ * photo a tap shows whole, links out of the app, re-readable from App Notices. What each says, and why, is beside its
+ * markup in index.html; every one names nobody (staff-copy rules). All end on 31 January 2027 (`FOLLOWED_ENDS`).
  * @type {readonly PlainNotice[]}
  */
+// @removeAfter 2027-06-22 the 📜 History series, all twelve together, 180 days on from the last (posted 24 Dec 2026) — /new-notice's retire checklist
 export const HISTORY_NOTICES = Object.freeze([
     // ── The siege beside the station: Balcombe Street, 6–12 December 1975 ── The first: behind whatever THIS member's
     // queue has before it, never a notice that is not theirs — the timetable notice (every member's; retired, so its end in
@@ -648,6 +651,7 @@ export function initCalendarNotices({ after } = {}) {
     // (and come back if it cannot open); once answered the strip does not ask again here. Archived on OPEN,
     // because two answers leave the page.
     (function () {
+        // @removeAfter 2027-04-20 the install notice (install-app-2026, posted 22 Oct 2026), 180 days on — /new-notice's retire checklist
         const NOTICE_ID   = 'install-app-2026';
         const NOTICE_DATE = '22 Oct 2026';
         const DONE_KEY    = 'myb_notice_install_app_2026_done';
@@ -715,6 +719,7 @@ export function initCalendarNotices({ after } = {}) {
     // From `STARTS` (before it, unflagged) through the whole of `LAST_DAY`, asked at wiring AND again once access is decided.
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
+        // @removeAfter 2027-06-18 the preferred-week notice (newlink-week-2026, posted 20 Dec 2026), 180 days on — /new-notice's retire checklist
         const DONE_KEY        = 'myb_notice_newlink_week_2026_done';   // NOT the result's key: it would hide this from all who closed that
         const STARTS          = new Date(2026, 11, 20);    // local midnight, Sunday 20 December — its posting day
         const LAST_DAY        = '23 Dec 2026';             // owner: offered through the whole of the Wednesday
@@ -755,6 +760,7 @@ export function initCalendarNotices({ after } = {}) {
     // in `FOLLOWED_ENDS`.
     // A ONE-OFF from `STARTS` for 90 days (an explanation, not news). Archived on open.
     (function () {
+        // @removeAfter 2027-05-26 the Team View notice (team-view-2026, posted 27 Nov 2026), 180 days on — /new-notice's retire checklist
         const DONE_KEY        = 'myb_notice_team_view_2026_done';
         const STARTS          = new Date(2026, 10, 27);    // local midnight, Friday 27 November — its posting day
         const NOTICE_DATE     = '27 Nov 2026';
@@ -810,6 +816,7 @@ export function initCalendarNotices({ after } = {}) {
     // A ONE-OFF from `STARTS` (before it, unflagged) through Friday 11 December (`LAST_DAY`). Archived on
     // OPEN.
     (function () {
+        // @removeAfter 2027-05-27 the Links Selector notice (links-selector-2026, posted 28 Nov 2026), 180 days on — /new-notice's retire checklist
         const DONE_KEY        = 'myb_notice_links_selector_2026_done';
         const STARTS          = new Date(2026, 10, 28);    // local midnight, Saturday 28 November — its posting day
         const LAST_DAY        = '11 Dec 2026';             // two weeks: offered through the whole of the Friday

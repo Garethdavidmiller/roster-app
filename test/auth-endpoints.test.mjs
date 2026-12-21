@@ -513,6 +513,7 @@ async function call(ep, req) {
 }
 
 describe('the reset request tells the ADMIN, and only the admin', () => {
+    // @guards reset-request-names-asker, reset-request-uids
     test('the push is addressed to the admin uid — never to everyone', async () => {
         const { eps, sends, authOps, stamps, db } = build();
         const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
@@ -963,6 +964,7 @@ describe('a disabled account is named as one, and a reset refuses it', () => {
         assert.equal(db._dump('resetRequests')[MEMBER].disabled, false);
     });
 
+    // @guards reset-refuses-disabled
     test('a reset of a disabled account is refused with the remedy, and nothing changes', async () => {
         const { eps, authOps, stamps } = build({ existingUsers: [disabled(MEMBER)] });
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
@@ -992,6 +994,7 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
     const passwordWrites = (authOps) =>
         authOps.filter((o) => o.op === 'updateUser' && o.patch && 'password' in o.patch);
 
+    // @guards reset-requires-admin, require-admin-claim
     test('a non-admin token is refused, and no password is rewritten', async () => {
         const { eps, authOps } = build({ token: { name: MEMBER } });   // signed in, not an admin
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
@@ -1018,6 +1021,7 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
     // over all four admin endpoints — see "every admin endpoint checks the token for REVOCATION"
     // below, and its header for what the other three were quietly free to do without it.
 
+    // @guards reset-on-roster-only
     test('a member the SERVER roster does not know is refused, whatever the body says', async () => {
         // B4: the target list is server-owned. A client-supplied name reaching updateUser would let
         // an admin account reset something outside the roster entirely.
@@ -1048,6 +1052,7 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
 // the second drives a genuinely revoked admin through the real handler and asserts the refusal —
 // which is what the flag is FOR, and the only half that would survive somebody deciding the
 // revocation check belonged somewhere else.
+// @guards sign-in-stats-admin, setup-gaps-admin
 describe('every admin endpoint checks the token for REVOCATION, not merely for signature', () => {
     const ADMIN_ENDPOINTS = [
         { name: 'setupRosterAuth',     run: (eps) => call(eps.setupRosterAuth, asAdmin({})) },
@@ -1078,6 +1083,7 @@ describe('every admin endpoint checks the token for REVOCATION, not merely for s
         });
     }
 
+    // @guards setup-requires-admin, require-admin-check-revoked
     test('the leaver sweep in particular never runs for a revoked admin', async () => {
         // Named separately because it is the irreversible one: `setupRosterAuth` with both flags
         // disables accounts and revokes their sessions. Somebody whose own access has just been
@@ -1206,6 +1212,7 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
     const claimFor = (authOps, name) =>
         authOps.find((o) => o.op === 'setCustomUserClaims' && o.uid === uidFor(name))?.claims;
 
+    // @guards setup-claims-sets
     test('a body claiming the caller is an admin changes nobody s tier', async () => {
         const { eps, authOps } = build();
         await call(eps.setupRosterAuth, asAdmin({
@@ -1228,6 +1235,7 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
     // everyone apart from me"), so a designer who is NOT the admin exists only in a list made for the test.
     const withDesigners = (/** @type {string[]} */ designer) => ({ ...SERVER_ROSTER, roles: { ...SERVER_ROSTER.roles, designer } });
 
+    // @guards setup-admin-set
     test('the manager and designer tiers come from the server lists too', async () => {
         const { eps, authOps } = build({ rosterJson: withDesigners([ADMIN, DESIGNER]) });
         await call(eps.setupRosterAuth, asAdmin({}));
@@ -1566,6 +1574,7 @@ describe('setupRosterAuth signs out an account whose tier it takes away', () => 
         });
     }
 
+    // @guards setup-demotion-signs-out
     test('a sign-out that fails is reported — the old tier lasts until the token renews', async () => {
         const { eps, authOps } = build({ rosterJson: roster({}), existingUsers: [holding(MEMBER, { manager: true })],
             authFail: { revokeRefreshTokens: 'unavailable' } });
@@ -1646,6 +1655,7 @@ describe('setupRosterAuth stamps a NEW account before creating it', () => {
 describe('setupRosterAuth previews leavers before it disables them', () => {
     const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
 
+    // @guards setup-dry-run-disables-nothing
     test('removeOrphans alone is a DRY RUN — it disables nobody', async () => {
         const { eps, authOps } = build({ existingUsers: [leaver] });
         const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true }));
@@ -1800,6 +1810,7 @@ describe('setupRosterAuth releases the push records of leavers already disabled'
         customClaims: { name: 'X. Gone', member: 'X. Gone' } };
     const confirmed = () => asAdmin({ removeOrphans: true, confirmOrphanRemoval: true });
 
+    // @guards setup-old-leavers-push-released
     test('a confirmed run releases them, touches nothing else on the account, and lists nobody as newly disabled', async () => {
         const { eps, released, authOps } = build({ existingUsers: [gone] });
         const out = await call(eps.setupRosterAuth, confirmed());
@@ -2317,6 +2328,7 @@ describe('getSignInStats — the exact sign-in count', () => {
 describe('resetMemberPassword tells the member, and only the member', () => {
     const memberUid = `uid_${emailFor(MEMBER).split('@')[0]}`;
 
+    // @guards reset-tells-the-member
     test('it pushes to the member\'s OWN uid — not the admin, and never everyone', async () => {
         const { eps, sends } = build();
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
@@ -2393,6 +2405,7 @@ describe('resetMemberPassword for a lost or stolen phone', () => {
     const lost = () => asAdmin({ member: MEMBER, lostDevice: true });
     const passwordWrite = (authOps) => authOps.findIndex((o) => o.op === 'updateUser' && o.patch && 'password' in o.patch);
 
+    // @guards reset-lost-phone-not-told
     test('no notice is sent, to anybody', async () => {
         const { eps, sends } = build();
         const out = await call(eps.resetMemberPassword, lost());
@@ -2400,6 +2413,7 @@ describe('resetMemberPassword for a lost or stolen phone', () => {
         assert.deepEqual(sends, [], 'the notice would land on the lost phone\'s lock screen');
     });
 
+    // @guards reset-lost-phone-releases-push
     test('every push record the reset account owns goes — after the password, the stamp and the sign-out', async () => {
         const { eps, released, releasedAt, authOps, stamps } = build();
         await call(eps.resetMemberPassword, lost());

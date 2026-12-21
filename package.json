@@ -22,6 +22,7 @@
     "test:functions": "node scripts/run-tests.mjs --lane functions",
     "test:nodeps": "node scripts/test-nodeps.mjs",
     "test:mutation": "node scripts/mutation-sweep.mjs",
+    "expiries": "node scripts/remove-after.mjs",
     "bump": "node scripts/bump-version.mjs",
     "generate:roster-members": "node scripts/generate-copies.mjs",
     "generate:guide-index": "node scripts/generate-copies.mjs",

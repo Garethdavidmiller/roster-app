@@ -164,6 +164,7 @@ test('a reset that did everything says nothing more than the row', () => {
     assert.equal(resetOutcome(NAME, undefined), null, 'an empty answer claims nothing');
 });
 
+// @guards reset-untold-member
 test('a member nobody told is the admin\'s errand, whether or not the sign-out worked (E2)', () => {
     const untold = resetOutcome(NAME, { ...LANDED, notified: false });
     assert.equal(untold?.title, 'Password reset — tell them yourself');
