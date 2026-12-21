@@ -1320,7 +1320,9 @@ describe('staffContact', () => {
     // RECORD, so the admin saving on their behalf is answered the same; a rostered member, and the admin
     // on a rostered member's behalf, are still held to Chiltern's.
     test('an Other Staff record alone may save an address on another domain', async () => {
-        const OTHER = 'S. Fayombo';   // an `otherStaff: true` row of teamMembers
+        // Read from the table, not named: an Other Staff login who joins the roster leaves the rules' list.
+        const OTHER = teamMembers.find(m => m.otherStaff === true)?.name ?? '';
+        assert.ok(OTHER, 'premise: an `otherStaff: true` row of teamMembers');
         const save = (/** @type {any} */ db, /** @type {string} */ who, /** @type {string} */ workEmail) =>
             setDoc(doc(db, 'staffContact', who), { memberName: who, workEmail, updatedAt: serverTimestamp() });
         await assertSucceeds(save(namedDb(OTHER), OTHER, 'someone@gmail.com'));

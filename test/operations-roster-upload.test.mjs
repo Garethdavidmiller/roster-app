@@ -128,6 +128,7 @@ const { shiftValueToOverrideType, _saveOverrideBatches, fetchOverridesForWeek, c
         shiftDisplay, manualShiftDisplay, isZeroLengthRange, PARSE_ABORT_MS, PARSE_EXPECTED_MS, parseFailureLine,
         statusFailureLine } = await import('../operations-roster-upload.js');
 const { teamMembers, getBaseShift } = await import('../roster-data.js');
+const { isBeforeMemberStart } = await import('../override-utils.js');
 const { guardedWrites, replacedFromState, collectRosterWrites, carryReviewAnswers } = await import('../roster-review-states.js');
 // The alignment rules moved OUT of the coordinator at v22.16 (roster-alignment.js) — a Firebase-free
 // module, so this import needs none of the mocking above.
@@ -3404,8 +3405,9 @@ describe('upload to review: an uncertain weekday cell is shown as "check the PDF
         const { createRequire } = await import('node:module');
         const require = createRequire(REPO_ROOT_URL);
         const { buildSafeEntries } = require('./functions/roster-parse-helpers.js');
-        // A member whose base rests on both days, so an RD read would have been a silent MATCH.
-        const m = teamMembers.find((/** @type {any} */ x) => !x.hidden && ['RD', 'OFF'].includes(getBaseShift(x, new Date('2026-11-30T12:00:00')))
+        // A member whose base rests on both days, so an RD read would have been a silent MATCH — one already
+        // started: a day before the start is a rest day too, but its own guarded row (`before-start`).
+        const m = teamMembers.find((/** @type {any} */ x) => !x.hidden && !isBeforeMemberStart(x, new Date('2026-11-29T12:00:00')) && ['RD', 'OFF'].includes(getBaseShift(x, new Date('2026-11-30T12:00:00')))
             && ['RD', 'OFF'].includes(getBaseShift(x, new Date('2026-12-01T12:00:00'))));
         assert.ok(m, 'premise: a member who rests on Monday 30 November and Tuesday 1 December');
         const dates = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'];
