@@ -132,7 +132,7 @@ test('4. the Staff Guide\'s Latest tile names exactly the documents the menu sho
         + `in menu order, the Newsletter with "(${WINDOW_WORDS})", then run npm run generate:guide-index`);
 });
 
-test('4. the Staff Guide\'s Travel tile and section name exactly the websites the menu links, each at its own address', () => {
+test('4. the Staff Guide\'s Travel tile and section name exactly the websites the Travel sheet lists, each at its own address', () => {
     const tile = marked('data-menu-travel');
     const named = tile.replace(/^Travel\s*—\s*/, '').replace(/\s*\([^)]*\)\s*$/, '').split(/\s*,\s*/).map(x => x.trim());
     assert.deepEqual(named, NAV_TRAVEL_SITES.map(l => l.label), `the guide's Travel tile reads "${tile}" — name the menu's links (nav-destinations.js), in menu order`);

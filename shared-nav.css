@@ -390,11 +390,12 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     .nav-panel-link:hover { background: var(--nav-raised); }
 }
 
-/* The circular, newsletter, glossary and App Notices entries are <button>s, not <a>s —
+/* The circular, newsletter, Travel, glossary and App Notices entries are <button>s, not <a>s —
    reset native button chrome so they sit identically alongside the anchor
    links. */
 button.nav-panel-link--circular,
 button.nav-panel-link--newsletter,
+button.nav-panel-link--travel,
 button.nav-panel-link--glossary,
 button.nav-panel-link--notices {
     width: 100%;
@@ -625,7 +626,40 @@ button.nav-panel-link--notices {
     .nav-gs-input { min-height: 44px; }
 }
 
-/* TRAINS — a row that leaves the app carries a quiet ↗ after its name, so the reader knows before the tap that it
-   opens another website. The row is the drawer's two-line row (above); the arrow is the only style of its own. It sits
-   in the title line, not a column of its own, which would take the subtitle's width (two wrapped on a laptop's rail). */
-.nav-panel-link--out .nav-link-out { margin-left: 6px; color: var(--nav-text-faint); font-size: var(--type-small); }
+/* ── THE TRAVEL SHEET (travel-sheet.js; owner, 21 Dec 2026), on every page with the drawer: the Calendar bar's 🚆 and
+   the drawer's Travel row open it. The leave panel's head over the dropdown sheet's rows, on screen only (it never prints). Its ground, ✕ and title are every pop-up's (shared-cards.css, the pop-ups'
+   lists). Its own: the head's grid (a 40px tile beside the title and its quiet line, as the leave panel's) and rows at
+   the picker's measures — 48px, a hairline 12px in, the name 15/600 navy, its line 12px in --text-mid. Every tile
+   wears the button's indigo: one family, six websites. */
+@media screen {
+    body.satinnav #travelSheetContent { --sheet-pad-x: 20px; --k: var(--indigo); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; width: min(var(--modal-standard), var(--modal-cap)); max-height: var(--modal-max-h); padding: 24px var(--sheet-pad-x) 16px; }
+    body.satinnav #travelSheetContent > :not(.lb-close) { grid-column: 1 / -1; }   /* not the ✕: placed by the grid, it would stand in from the content edge */
+    body.satinnav #travelSheetContent > .lb-sheet-grab { grid-row: 1; }
+    body.satinnav .travel-lb-icon { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; font-size: 20px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinnav #travelSheetContent > .travel-lb-title { grid-column: 2; grid-row: 1; align-self: end; margin: 0 44px 0 0; }
+    body.satinnav #travelSheetContent > .travel-lb-intro { grid-column: 2; grid-row: 2; align-self: start; margin: -4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+    body.satinnav .travel-lb-offline { margin: 4px 0 0; }
+    body.satinnav .travel-lb-list { list-style: none; margin: 4px -12px 0; padding: 0; }
+    body.satinnav .travel-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: var(--radius-button); color: inherit; text-decoration: none; }
+    body.satinnav .travel-lb-list > li + li > .travel-link::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
+    body.satinnav .travel-link .travel-tile { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; font-size: var(--type-medium); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinnav .travel-text { display: grid; min-width: 0; gap: 1px; }
+    body.satinnav .travel-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1.25; }
+    body.satinnav .travel-out { margin-left: 6px; color: var(--text-light); font-size: var(--type-small); font-weight: 600; }
+    body.satinnav .travel-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
+    body.satinnav .travel-link:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    @media (hover: hover) and (pointer: fine) {
+        body.satinnav .travel-link:hover { background: var(--surface-sunken); }
+        body.satinnav .travel-link:hover::before, body.satinnav .travel-lb-list > li:has(> .travel-link:hover) + li > .travel-link::before { opacity: 0; }
+    }
+    body.satinnav .travel-link:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+    /* On a phone the handle takes the first row, so the head moves down one (as the leave panel's). */
+    @media screen and (max-width: 600px) {
+        body.satinnav #travelSheetContent > .travel-lb-icon { grid-row: 2 / span 2; }
+        body.satinnav #travelSheetContent > .travel-lb-title { grid-row: 2; }
+        body.satinnav #travelSheetContent > .travel-lb-intro { grid-row: 3; }
+    }
+}
+/* Windows High Contrast draws no shadow, so the sheet keeps its edge as a line (e2e/forced-colors.spec.js). */
+@media (forced-colors: active) { body.satinnav #travelSheetContent { border: 1px solid CanvasText; } }
+@media (forced-colors: active) and (max-width: 600px) { body.satinnav .lb-sheet #travelSheetContent { border: 1px solid CanvasText; } }

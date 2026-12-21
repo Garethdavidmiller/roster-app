@@ -70,7 +70,7 @@ import { signOutAndLeave, reloadIfRestoredForSomeoneElse, rebaseRestoreGuard } f
 import { startSatinPage } from './satin-dress-cards.js';
 import { initMonthHeads } from './calendar-month-head.js';
 import { initBackPill, backPillState } from './calendar-back-pill.js';
-import { initTravelSheet } from './calendar-travel-sheet.js';
+import { initTravelSheet } from './travel-sheet.js';
 // ── THE CALENDAR ACCESS BOOTSTRAP ───────────────────────────────────────────────────────────────
 // There is NO anonymous sign-in here, and it must not come back "so telemetry keeps working": override reads
 // need a real member `name` claim, so an anonymous token is accepted by no rule (AUTH_AND_SESSIONS.md 9).

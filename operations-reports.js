@@ -62,7 +62,7 @@ const OPEN_META = Object.fromEntries([
     ['newsletter', { emoji: '🗞️', label: 'Marylebone Newsletter' }],
     ...NAV_GUIDES.map((guide) => [guide.openId, { emoji: guide.icon, label: guide.label }]),
     ...NAV_TRAVEL_SITES.map((link) => [link.openId, { emoji: link.icon, label: link.label }]),
-    // The Calendar bar's 🚆 opening its sheet (calendar-travel-sheet.js); a site tapped there counts as its own id above.
+    // The Travel sheet opening, from the Calendar bar's 🚆 or the drawer's row (travel-sheet.js); a site tapped there counts as its own id above.
     ['travel-sheet', { emoji: '🚆', label: 'Travel button' }],
 ]);
 

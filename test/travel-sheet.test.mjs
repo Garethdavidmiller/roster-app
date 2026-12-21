@@ -1,15 +1,17 @@
 // @lane unit
 /**
- * calendar-travel-sheet.test.mjs — the Calendar bar's 🚆 Travel sheet.
- * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/calendar-travel-sheet.test.mjs
+ * travel-sheet.test.mjs — the 🚆 Travel sheet: the Calendar bar's button and the drawer's Travel row, one sheet.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/travel-sheet.test.mjs
  *
  * Through the real module, on a real DOM (fake-dom.mjs), with the lightbox, the drag and the counter recorded:
  *   · the sheet lists exactly the drawer's sites (NAV_TRAVEL_SITES), in its order, each a new-tab link that gives the
  *     site no handle on this page, marked ↗ and saying so to a screen reader;
  *   · opening counts `travel-sheet`, a site counts its OWN id, both as the member signed in — never the chosen one;
  *   · a tap closes the sheet, as the drawer closes;
- *   · offline, one line says the websites need a connection; online it is hidden.
- * Where it sits and how it looks is the browser's: e2e/calendar-travel-bar.spec.js.
+ *   · offline, one line says the websites need a connection; online it is hidden;
+ *   · the sheet's markup is built here, once per page, so a page without the Calendar's button (the drawer's row)
+ *     gets the same sheet, and asking twice never draws a second.
+ * Where it sits and how it looks is the browser's: e2e/calendar-travel-bar.spec.js, e2e/drawer-travel.spec.js.
  */
 import { test, describe, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -29,12 +31,9 @@ mock.module('../sheet-drag.js', { namedExports: { wireSheetDrag: (/** @type {any
 mock.module('../usage-reporter.js', { namedExports: { recordOpen: (/** @type {unknown[]} */ ...a) => { opens.push(a); } } });
 mock.module('../session.js', { namedExports: { getSession: () => session } });
 
-const { initTravelSheet, TRAVEL_SHEET_OPEN_ID } = await import('../calendar-travel-sheet.js');
+const { initTravelSheet, openTravelSheet, TRAVEL_SHEET_OPEN_ID, _resetTravelSheetForTest } = await import('../travel-sheet.js');
 
-const MARKUP = `<button id="travelBtn"></button>
-<div id="travelSheet" class="lb-overlay lb-sheet"><div id="travelSheetContent" class="lb-content">
-  <button id="travelSheetClose" class="lb-close"></button><button id="travelSheetGrab" class="lb-sheet-grab"></button>
-  <p id="travelSheetOffline" hidden>You’re offline.</p><ul id="travelSheetList"></ul></div></div>`;
+const MARKUP = '<button id="travelBtn"></button>';
 
 describe('the Travel sheet', () => {
     /** @type {() => void} */ let restore = () => {};
@@ -42,6 +41,7 @@ describe('the Travel sheet', () => {
     beforeEach(() => {
         restore();
         opens.length = 0; closes = 0; lightbox = null; drag = null; session = { name: 'A. Tester' };
+        _resetTravelSheetForTest();
         const { document, window } = domFrom(MARKUP);
         doc = document;
         restore = installDom(document, window);
@@ -102,10 +102,41 @@ describe('the Travel sheet', () => {
         assert.equal(typeof drag.close, 'function');
     });
 
-    test('a page without the markup is left alone', () => {
+    test('a page without the Calendar\'s button: init leaves it alone, and draws no sheet', () => {
         restore();
         const { document, window } = domFrom('<main></main>');
+        doc = document;
         restore = installDom(document, window);
         assert.equal(initTravelSheet(), null);
+        assert.equal(doc.getElementById('travelSheet'), null, 'nothing drawn until it is asked for');
+    });
+
+    test('the drawer\'s row: on any page it draws the one sheet, a dialog named Travel, and opens it', () => {
+        restore();
+        const { document, window } = domFrom('<main></main>');
+        doc = document;
+        restore = installDom(document, window);
+        openTravelSheet();
+        const overlay = doc.getElementById('travelSheet');
+        assert.equal(overlay?.getAttribute('role'), 'dialog');
+        assert.equal(overlay?.getAttribute('aria-modal'), 'true');
+        assert.match(overlay?.className ?? '', /\blb-overlay\b/);
+        assert.match(overlay?.className ?? '', /\blb-sheet\b/);
+        assert.equal(doc.getElementById(overlay?.getAttribute('aria-labelledby') ?? '')?.textContent, 'Travel');
+        assert.equal(doc.querySelectorAll('#travelSheetList a.travel-link').length, NAV_TRAVEL_SITES.length);
+        assert.deepEqual(opens, [[TRAVEL_SHEET_OPEN_ID, 'A. Tester']]);
+        openTravelSheet();
+        assert.equal(doc.querySelectorAll('#travelSheet').length, 1, 'asked twice, still one sheet');
+        assert.equal(doc.querySelectorAll('#travelSheetList > li').length, NAV_TRAVEL_SITES.length, 'and one list');
+        assert.equal(opens.length, 2);
+    });
+
+    test('on the Calendar both ways in open the same sheet', () => {
+        const lb = initTravelSheet({ isOnline: () => true });
+        const built = lightbox;
+        openTravelSheet();
+        assert.equal(lightbox, built, 'one lightbox, not a second');
+        assert.ok(lb);
+        assert.equal(doc.querySelectorAll('#travelSheet').length, 1);
     });
 });

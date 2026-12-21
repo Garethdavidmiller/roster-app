@@ -24,8 +24,8 @@
  *
  * ── FOUR ZONES, ONE IDIOM EACH ──────────────────────────────────────────────────────────────────
  * One idiom per zone (five competing treatments were what "cluttered" meant): **pills** = go to a page ·
- * **Latest** = the documents you open on a shift · **Travel** = another website, in a new tab, marked ↗
- * (owner, 20 Dec 2026) · **Reference** = look something up. Three consequences that look like taste and are not:
+ * **Latest** = the documents you open on a shift · **Travel** = ONE row opening the Travel sheet of websites, each
+ * in a new tab, marked ↗ (owner, 20 and 21 Dec 2026) · **Reference** = look something up. Three consequences that look like taste and are not:
  *   · **Settings is a PILL, not a pinned link.** It is a page; as an Information-style row it
  *     forced a zone of its own.
  *   · **Pills are one per row, full width — that is ARITHMETIC.** The drawer is 260px, so a 2-col
@@ -163,6 +163,22 @@ export function resetNavPanel() {
     _historyPushed = false;
     _comingSoonOpen = false;
     _noticesOpen = false;
+}
+
+/** What a drawer row marked `data-opens-over` opens over the page, by that mark (nav-panel-markup.js). */
+const OPENS_OVER = /** @type {Record<string, () => Promise<void>>} */ ({
+    glossary: () => import('./tips-lightbox.js').then(m => m.openGlossary()),
+    travel:   () => import('./travel-sheet.js').then(m => m.openTravelSheet()),
+});
+
+/**
+ * The opener for a tap on (or inside) a row marked `data-opens-over`, or null for any other tap.
+ * @param {Element} target
+ * @returns {(() => Promise<void>) | null}
+ */
+function opensOverFor(target) {
+    const kind = /** @type {HTMLElement|null} */ (target.closest('[data-opens-over]'))?.dataset.opensOver ?? '';
+    return Object.hasOwn(OPENS_OVER, kind) ? OPENS_OVER[kind] : null;
 }
 
 /**
@@ -329,14 +345,8 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         canReadDocuments, authReady, _usageId,
     });
 
-    // Close the panel before navigating so it doesn't flash behind the new page. The document rows and "App
+    // Close the panel before navigating so it doesn't flash behind the new page. The document rows, Travel and "App
     // Notices" are buttons: they open the latest issue or a lightbox instead.
-    // A TRAVEL link opens a new tab, so the branch for one below closes the drawer properly; this counts the tap, by
-    // `data-open-id`, once a Firebase session exists (an earlier write is refused by the rules, and lost).
-    panel.addEventListener('click', e => {
-        const openId = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--out'))?.dataset.openId;
-        if (openId) authReady.then(() => recordOpen(openId, _usageId)).catch(() => { /* best-effort analytics */ });
-    });
     panel.addEventListener('click', e => {
         const readAgainLink = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.nav-panel-read-again'));
         if (readAgainLink) { e.preventDefault(); _leaveToReadAgain(readAgainLink.href); return; }
@@ -348,11 +358,13 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         // Why on the tap, from what the device last heard: doc-dates.js. Locked, the viewer says why it cannot.
         const huddle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--huddle'));
         if (huddle && huddleOpensAsFile() && canReadDocuments()) { e.preventDefault(); _openLatestDoc(huddle, getLatestHuddle, 'huddle'); return; }
-        // The glossary opens in the page's own ? panel (tips-lightbox.js) once the drawer's popped entry has landed,
-        // as About does. Imported at the tap: the page already holds it, and the drawer keeps no dependency on it.
-        if (/** @type {Element} */ (e.target).closest('.nav-panel-link--glossary')) {
+        // The glossary (the page's own ? panel, tips-lightbox.js) and the Travel sheet (travel-sheet.js) open over this
+        // page once the drawer's popped entry has landed, as About does. Imported at the tap: the drawer keeps no
+        // dependency on either. Each counts its own opening.
+        const openOver = opensOverFor(/** @type {Element} */ (e.target));
+        if (openOver) {
             closePanel();
-            whenHistorySettled(() => { import('./tips-lightbox.js').then(m => m.openGlossary()).catch(err => console.error('[nav-panel] glossary:', err)); });
+            whenHistorySettled(() => { openOver().catch(err => console.error('[nav-panel] opening over the page:', err)); });
             return;
         }
         if (/** @type {Element} */ (e.target).closest('.nav-panel-link--notices')) {

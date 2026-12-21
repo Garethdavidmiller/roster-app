@@ -2,8 +2,8 @@
 // @lane unit
 /**
  * nav-panel-markup.test.mjs — what the drawer DRAWS (`injectNavPanel`), read off a real DOM (test/fake-dom.mjs):
- * the pills a member may open with the current page inert, the Latest rows each as its kind, the Travel links
- * out of the app, the Reference list
+ * the pills a member may open with the current page inert, the Latest rows each as its kind, the one Travel row
+ * that opens the Travel sheet, the Reference list
  * and its count, the footer only for a member, the bell only where push works, and the member's name and badge.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/nav-panel-markup.test.mjs   (part of test:unit)
  *
@@ -27,7 +27,7 @@ mock.module('../newsletter-recency.js', { namedExports: { newsletterInMenu: () =
 /** @type {string[]} */ const dated = [];
 mock.module('../doc-dates.js', { namedExports: { docDateLabel: (/** @type {string} */ kind) => { dated.push(kind); return `date-of-${kind}`; } } });
 
-const { injectNavPanel } = await import('../nav-panel-markup.js');
+const { injectNavPanel, travelRowSub } = await import('../nav-panel-markup.js');
 const { NAV_PAGES, NAV_INFORMATION, NAV_TRAVEL_SITES, NAV_GUIDES } = await import('../nav-destinations.js');
 const { APP_VERSION, avatarInitials, avatarHue } = await import('../roster-data.js');
 const { GLOSSARY_TITLE } = await import('../glossary.js');
@@ -111,7 +111,7 @@ test('Latest: the Huddle is a link to its viewer, the Circular and the Newslette
     assert.deepEqual(dated, ['huddle', 'circular', 'newsletter']);
 });
 
-test('Travel: under Latest, each site a new-tab link with its line, its counter, a ↗ and words saying it leaves the app', () => {
+test('Travel: under Latest, ONE row that opens the Travel sheet, naming the first sites and counting the rest', () => {
     // Drawn for an Other Staff login too: the sites are for anyone at the station, and nothing gates them.
     injectNavPanel('calendar', 'Q. Examplar', signOut, { ...ALL_GATES, isNotOtherStaff: false, isAdmin: false });
     const sections = $$('#navPanel .nav-panel-section');
@@ -119,21 +119,24 @@ test('Travel: under Latest, each site a new-tab link with its line, its counter,
     assert.ok(at > 0, 'no Travel section in the drawer');
     assert.equal(sections[at - 1].querySelector('.nav-panel-section-heading')?.textContent, 'Latest', 'Travel is not directly under Latest');
     assert.equal($('#navTravelSites .nav-panel-section-heading').textContent, 'Travel');
-    const links = $$('#navTravelSites a');
-    assert.equal(links.length, NAV_TRAVEL_SITES.length);
-    NAV_TRAVEL_SITES.forEach((l, i) => {
-        const a = links[i];
-        assert.equal(a.getAttribute('href'), l.url);
-        assert.equal(a.getAttribute('target'), '_blank', `${l.label} does not open in a new tab`);
-        assert.deepEqual(a.getAttribute('rel').split(' ').sort(), ['noopener', 'noreferrer'], `${l.label} hands the site a handle on this page`);
-        assert.equal(a.getAttribute('data-open-id'), l.openId, `${l.label} is not counted`);
-        assert.ok(a.classList.contains('nav-panel-link--out'), `${l.label} misses the class the tap counter reads`);
-        assert.equal(a.querySelector('.nav-link-title').firstChild.textContent, l.label);
-        assert.equal(a.querySelector('.nav-link-sub').textContent, l.sub);
-        assert.equal(a.querySelector('.nav-link-out').textContent, '↗');
-        assert.equal(a.querySelector('.nav-link-out').getAttribute('aria-hidden'), 'true');
-        assert.equal(a.querySelector('.visually-hidden').textContent, ' (opens another website)');
-    });
+    const rows = $$('#navTravelSites .nav-panel-links > li > *');
+    assert.equal(rows.length, 1, 'the sites are listed in the sheet, not again in the drawer');
+    const row = rows[0];
+    assert.equal(row.tagName, 'BUTTON', 'the row opens a sheet over this page, so it is a button, not a link');
+    assert.equal(row.getAttribute('data-opens-over'), 'travel', 'misses the mark the drawer\'s tap handler reads');
+    assert.equal(row.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(row.querySelector('.nav-link-title').textContent, 'Live trains and the Tube');
+    assert.equal(row.querySelector('.nav-link-sub').textContent, travelRowSub(NAV_TRAVEL_SITES));
+    assert.equal(row.querySelector('.nav-link-out'), null, 'no ↗: the row itself does not leave the app');
+    assert.equal($$('#navPanel a[target="_blank"]').length, 0, 'no website is linked from the drawer itself');
+});
+
+test('the Travel row\'s line names two sites and counts the rest, in words', () => {
+    const site = (/** @type {string} */ label) => ({ label });
+    assert.equal(travelRowSub(NAV_TRAVEL_SITES), `${NAV_TRAVEL_SITES[0].label}, ${NAV_TRAVEL_SITES[1].label} and four more`);
+    assert.equal(travelRowSub([site('A'), site('B'), site('C')]), 'A, B and one more');
+    assert.equal(travelRowSub([site('A'), site('B')]), 'A and B');
+    assert.equal(travelRowSub([site('A')]), 'A');
 });
 
 test('the Newsletter\'s row is drawn hidden while its latest issue is too old to offer', () => {
