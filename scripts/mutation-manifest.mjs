@@ -150,7 +150,7 @@ const ENTRIES = [
     {
         id: 'require-admin-claim',
         file: 'functions/request-helpers.js',
-        find: 'if (!decoded || decoded.admin !== true) {',
+        find: "if (!holdsRole(decoded, 'admin')) {",
         replace: 'if (!decoded) {',
         breaks: 'any signed-in member passes every admin-only endpoint',
     },

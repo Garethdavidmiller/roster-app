@@ -95,7 +95,7 @@ function viewerStorage() {
 }
 /** Authenticated admin (admin custom claim). */
 function adminStorage() {
-    return testEnv.authenticatedContext('uid_admin', { admin: true }).storage();
+    return testEnv.authenticatedContext('uid_admin', { admin: true, email: 'g.miller@myb-roster.local' }).storage();
 }
 
 // ── Unique upload paths (avoid cross-test write interference) ─────────────────

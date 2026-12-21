@@ -237,6 +237,21 @@ describe('every rule that asks for a session also asks for a claim', () => {
     });
 });
 
+// A TIER IS READ THROUGH ITS HELPER, WHICH ALSO CHECKS THE ADDRESS (owner, 21 Dec 2026). A rule reading the claim itself
+// would honour it on an account no reset or leaver step can find.
+test('no rule reads admin, manager or linksDesigner except inside the helper that also checks the address', () => {
+    const TIER = /token\.(?:get\(\s*')?(?:admin|manager|linksDesigner)\b/g;
+    for (const file of FILES) {
+        const src = blankComments(source(file));
+        const helpers = [...parseRules(source(file)).functions].filter(([n]) => ['isAdmin', 'isManager', 'isLinksWriter'].includes(n))
+            .flatMap(([, defs]) => defs.map(d => d.body));
+        assert.ok(helpers.length, `${file}: no tier helper found`);
+        for (const body of helpers) assert.match(body, /atRosterAddress\(\)|myb-roster\[\.\]local/, `${file}: a tier with no address check`);
+        const inside = helpers.reduce((n, b) => n + (b.match(TIER) ?? []).length, 0);
+        assert.equal((src.match(TIER) ?? []).length, inside, `${file}: a rule reads a tier claim itself — use isAdmin(), isManager() or isLinksWriter()`);
+    }
+});
+
 describe('guard the guard', () => {
     /** One collection's rule inside a minimal file, beside the real helpers' shapes. */
     const fixture = (/** @type {string} */ condition, /** @type {string} */ extra = '') => `
@@ -303,8 +318,8 @@ describe('guard the guard', () => {
         assert.ok(st.allows.length >= 4, `only ${st.allows.length} allow statements read from storage.rules`);
         assert.ok(st.allows.some(a => a.path.endsWith('/{folder}/{fileName}') && a.methods === 'read'),
             'the document block\'s read rule was not found under its own path');
-        const asking = [...fs.allows, ...st.allows].filter(a => a.condition && SESSION.test(a.condition));
-        assert.ok(asking.length >= 30, `only ${asking.length} rules test for a session — the reading is wrong`);
+        const asking = [...fs.allows, ...st.allows].filter(a => a.condition && (SESSION.test(a.condition) || /\bis(?:Admin|LinksWriter)\(\)/.test(a.condition)));
+        assert.ok(asking.length >= 30, `only ${asking.length} rules test for a session or a tier — the reading is wrong`);
         assert.ok(fs.allows.some(a => a.path === '/databases/{database}/documents/overrides/{docId}' && a.methods === 'read'),
             'the overrides read rule was not found under its own path');
         for (const name of ['isMember', 'isKnownIdentity', 'memberName']) {

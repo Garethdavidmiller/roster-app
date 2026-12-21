@@ -191,13 +191,14 @@ function makeDb() {
 }
 
 /** Every Auth call the handler makes, in order. */
-function makeAuth({ token = { admin: true, name: 'G. Miller' } } = {}) {
+function makeAuth({ token = { admin: true, name: 'G. Miller', member: 'G. Miller' } } = {}) {
     const ops = [];
     const auth = {
         verifyIdToken: async (bearer, checkRevoked) => {
             ops.push({ op: 'verifyIdToken', bearer, checkRevoked });
             if (!token) throw new Error('token verification failed');
-            return token;
+            // Every token says an address, as a real one does, so a refusal is never for want of it.
+            return { email: 'g.miller@myb-roster.local', ...token };
         },
     };
     return { auth, ops };

@@ -28,11 +28,14 @@ test('the document block admits exactly the three folders, and only the admin re
     const folders = rules.match(/function isDocFolder\(folder\)\s*\{\s*return folder in \[([^\]]*)\];/);
     assert.ok(folders, 'isDocFolder() was not found in storage.rules');
     assert.deepEqual(folders[1].split(',').map(f => f.trim().replace(/'/g, '')), ['huddles', 'circulars', 'newsletters']);
+    const admin = rules.match(/function isAdmin\(\)\s*\{([^}]*)\}/)?.[1] ?? '';
+    assert.match(admin, /token\.get\('admin', false\) == true/, 'isAdmin() asks for the admin claim');
+    assert.match(admin, /&& request\.auth\.token\.get\('email', ''\)\.matches\('\[\^@\]\+@myb-roster\[\.\]local'\)/, 'isAdmin() asks for a roster sign-in address');
     const block = rules.split('match /{folder}/{fileName}')[1]?.split(/\n {4}\}/)[0] ?? '';
     const allows = [...block.matchAll(/allow ([a-z, ]+?)\s*:\s*if ([^;]+);/g)];
     assert.equal(allows.length, 3, `expected read, create/update and delete in the document block, found ${allows.length}`);
     for (const [, ops, cond] of allows) {
         assert.match(cond, /^isDocFolder\(folder\)/, `"allow ${ops}" does not first ask isDocFolder(folder) — it would apply to every folder`);
-        assert.match(cond, /request\.auth\.token\.admin\s*==\s*true/, `"allow ${ops}" must require the admin claim — got: ${cond.trim()}`);
+        assert.match(cond, /&&\s*isAdmin\(\)/, `"allow ${ops}" must require the admin claim — got: ${cond.trim()}`);
     }
 });

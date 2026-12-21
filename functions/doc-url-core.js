@@ -46,8 +46,8 @@ const SIGNED_URL_TTL_MS = 15 * 60 * 1000;
 
 /**
  * Is this caller allowed a URL at all? MIRRORS `firestore.rules` (two doors; a decoded token implies
- * `request.auth != null`); never `calendarViewer`. Fails closed on anything unexpected; `admin === true`, as
- * the rules' `== true`, so `"yes"` or `1` grants nothing.
+ * `request.auth != null`); never `calendarViewer`. Fails closed on anything unexpected; the admin
+ * door is `holdsRole`, strictly `true` as the rules' is, so `"yes"` or `1` grants nothing.
  * @param {any} claims decoded ID-token claims
  * @returns {boolean}
  */
@@ -56,8 +56,7 @@ function mayReceiveDocumentUrl(claims) {
     // The member door is the BOUND name, exactly as `isMember()` in the rules: a bare
     // `name` string is a self-set display name as often as it is a member. member-identity.js.
     if (memberNameFromClaims(claims)) return true;
-    if (claims.admin === true) return true;
-    return false;
+    return holdsRole(claims, 'admin');
 }
 
 /**
@@ -137,7 +136,7 @@ function isSignablePathForKind(kind, path) {
     return rest.length > 0 && !rest.includes('/');
 }
 
-const { memberNameFromClaims } = require('./member-identity');
+const { memberNameFromClaims, holdsRole } = require('./member-identity');
 const { jsonBodyOf } = require('./request-helpers');
 
 module.exports = {
