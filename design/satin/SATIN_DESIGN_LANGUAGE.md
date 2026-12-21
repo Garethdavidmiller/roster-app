@@ -1,6 +1,6 @@
 # Satin — the design language
 
-*Written 6 December 2026, revised 10 December 2026 (§0, the builder's map: styles, components, worked examples, the definition of done — after the coverage review), and 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
+*Written 6 December 2026, revised 21 December 2026 (clean, cohesive and compact come first — the opening, §1, §2, §7.3, §11), 10 December 2026 (§0, the builder's map: styles, components, worked examples, the definition of done — after the coverage review), and 9 December 2026 (one head, one section title and one helper on every card page — §4.2,
 §5, §6.2, §7.3; the launch — §6.8; no paper with nothing on it — §7.3, §10; Operations — §6.9), from the Satin prototypes in `experiments/livery/` and every decision the owner made on
 them. Satin is the app's only design (`docs/SATIN_ONLY_PLAN.md`): where `.claude/rules/css-tokens.md` describes a base
 recipe Satin overrides, this file wins.*
@@ -9,6 +9,12 @@ recipe Satin overrides, this file wins.*
 number of rules were applied the same way every time, and because they were **measured**, not judged by eye. This
 file is those rules, in the order you need them, so that the next screen is built the same way — by a person or by
 a future session — and so that "is it cohesive?" can be answered with numbers.
+
+**What comes first** (owner, 21 Dec 2026: "prioritise a clean, cohesive satin design. Reduce unnecessary white
+space"). When two rules here pull in different directions, the screen that is **cleaner, more cohesive and more
+compact** wins: one recipe for each role, nothing on screen that is not doing a job, and no space that holds nothing
+(§2, standards 1 and 2). §7.3 says how space is spent; §0.4 step 5 and §10 measure it. Only a reader's need beats
+it — a touch target, a line they must read, larger text that has to fit — and then the reason is written beside the rule.
 
 **How to use it.** Building something? Start with **§0, the map**: which token, class or helper to use, which component to reuse, two worked examples, the definition of done, and what to do when nothing fits. Then read §1 and §2 before touching anything. Build with §3–§8. Before showing anyone, run §10 and §0.4. If a
 screen needs something this file does not cover, decide it, write it here, and apply it everywhere it already
@@ -394,43 +400,54 @@ with `setStatus`; the reference is `form-dialog.spec.mjs`, which renders this ex
 
 ## 1. The idea, in one sentence
 
-**One light sheet under one navy frame; a colour always means something; a shape always says what a thing is.**
+**One light sheet under one navy frame; a colour always means something; a shape always says what a thing is; no
+space is spent on nothing.**
 
-Everything else follows from those three clauses:
+Everything else follows from those four clauses:
 
 | Clause | What it rules out |
 |---|---|
 | *One light sheet under one navy frame* | cards floating on navy; a page that is a stack of separate boxes |
 | *A colour always means something* | colour for decoration; two meanings for one colour; one meaning in two colours |
 | *A shape always says what a thing is* | a round thing that is not a button; a pill that is not a state; a square button |
+| *No space is spent on nothing* | a band for one button beside room for it; an empty message line held open; a control drawn taller than its words; a gap left to "balance" a layout |
 
 ## 2. The standards every screen is held to
 
 These came from the owner, one review at a time. Each one has caught a real fault.
 
-1. **Cohesive and highly polished, down to the smallest detail.** Not "looks right" — every corner, circle, type size
-   and height comes from the short lists below, and the checker (§10) proves it.
-2. **Never taller than today without a written reason.** Satin's first day sheet was taller than the live one, and
+1. **Clean and cohesive first, down to the smallest detail.** Every screen is built from the same few recipes — one
+   card, one row, one pill, one field, one pop-up (§0.2) — so that any two pages read as one app. Not "looks right":
+   every corner, circle, type size, height and gap comes from the short lists below, and the checker (§10) proves it.
+   Clean means nothing on screen that is not doing a job: no second edge round a box that is already a box, no tint
+   behind a thing that means nothing, no line that says the line above again.
+2. **Compact: no unnecessary white space** (owner, 9, 20 and 21 Dec 2026). Space separates one group from the next
+   and gives a control its reach; it is never decoration and never filler. §7.3's rhythm is a **ceiling, not a
+   target**: a gap may be smaller where the words still read at Android's larger text, never larger without a reason
+   written beside it. A band with nothing on it, a message line held open while empty, a button alone on a band beside
+   room for it, a control drawn taller than its words — each is a fault, found by measuring (§0.4 step 5, §10), not a
+   matter of taste.
+3. **Never taller than today without a written reason.** Satin's first day sheet was taller than the live one, and
    the owner noticed before anyone measured. Every box is now measured against today's (`SATIN_HEIGHTS`). A box may
    be taller only where the reason is written in its stylesheet — a 44px touch target, say — and the screen as a
    whole is no taller.
-3. **Every control reaches 44px.** The *visible* control can be smaller (a 36px circle); its *reach* is 44
+4. **Every control reaches 44px.** The *visible* control can be smaller (a 36px circle); its *reach* is 44
    (§7.1).
-4. **Larger text never cuts anything off.** Android's font size enlarges text and leaves the screen alone. A cell
+5. **Larger text never cuts anything off.** Android's font size enlarges text and leaves the screen alone. A cell
    grows; a name wraps; nothing ellipses that a person needs to read (§8).
-5. **Both phones, equally.** Android and iPhone; 375px is the design width, 320px must still work, and a short
+6. **Both phones, equally.** Android and iPhone; 375px is the design width, 320px must still work, and a short
    phone (iPhone SE, 667px tall) must show the whole month.
-6. **Words that teach** stay the app's (`.claude/rules/staff-copy.md`). Satin changes how things look; it changes
+7. **Words that teach** stay the app's (`.claude/rules/staff-copy.md`). Satin changes how things look; it changes
    words only where the old words described the old colours (§9).
-7. **Change for change's sake is rejected.** The Matt month was merged and reverted the same day for exactly this
+8. **Change for change's sake is rejected.** The Matt month was merged and reverted the same day for exactly this
    (owner, 6 Dec 2026). Every Satin change has to be better, not only different, and the comparison sheets exist to
    show it.
-8. **Never less colour than today, where the colour meant something** (owner, 9 Dec 2026: "What happened to the use
+9. **Never less colour than today, where the colour meant something** (owner, 9 Dec 2026: "What happened to the use
    of colour on the operations page. We don't seem to be learning from previous mistakes"). §3's rules say how colour
    may be used; they are **never a reason to leave it out**. A screen whose things have meanings — a kind of day, a
    status, a page — shows them, and the share of the screen in colour is measured against today's, state by state
    (`experiments/livery/colour-share.mjs`, §10). Satin less colourful than today is a fault to fix, not a style.
-9. **Every state, every bar, every helper is Satin's.** A thing no Satin rule names keeps today's look, and nothing
+10. **Every state, every bar, every helper is Satin's.** A thing no Satin rule names keeps today's look, and nothing
    fails: the ? and the open/close went back to today's outline and caret, and the owner saw it before any check did.
    So the screen is read for the marks only today draws (`e2e/satin-residue.js`, §10), and every bar that stays on
    screen is photographed stuck (§6.10).
@@ -560,7 +577,7 @@ is the cure: **a colour is a meaning, and a meaning has one colour.**
 8. **Where a thing has a meaning, it shows it** (owner, 9 Dec 2026). Rules 1–7 say what colour may not do. Read alone
    they made the safe answer "no colour", and Operations' first Satin was greyer than today's (0.7% of the screen to
    today's 1.0%; its roster review 2.5% to 4.6%). So, before a screen is done: every repeated thing with a meaning in
-   this register wears it, and the screen's colour share is at least today's (§2 standard 8).
+   this register wears it, and the screen's colour share is at least today's (§2 standard 9).
 
 **Where this guide misled, and what changed** (owner, 9 Dec 2026: "Is the design guide misdirecting you?"). Yes, in
 three places. Its colour rules were all restrictions — "a colour always means something", "never decoration", "a
@@ -1294,6 +1311,20 @@ growing with their text.
 
 ### 7.3 Spacing
 
+**How space is spent — in this order** (§2 standard 2; owner, 21 Dec 2026). Every rule below is one of these:
+
+1. **Space separates groups; it never decorates.** Ask of every gap: *which two things does it keep apart?* If the
+   answer is "nothing", it goes.
+2. **The table below is a ceiling.** Tighter is fine where the words still read at 1.3×; looser needs its reason in
+   the stylesheet, beside the rule.
+3. **Nothing holds room for words that are not there**: an empty slot is `display: none` (below).
+4. **A control's 44px is a reach, not a height** (below, and §7.1).
+5. **No band for one thing**: a button, a chip or one word alone on a band, with room beside its neighbour, moves up
+   beside it (§0.4 step 5).
+6. **Space adds up — measure the sum, not the parts**: a margin, a padding and an empty slot, each within the lists,
+   still made a 42px band under a button (§10, "Paper with nothing on it").
+7. **Over 30px inside a section is a defect until it is explained** (below).
+
 (Owner, 9 Dec 2026: "lots of white space"; measured on every card page, every gap of 26px or more between one line of
 words and the next.) The rhythm every card page keeps — today's own, which a Satin page must not exceed without a
 reason written beside it:
@@ -1502,7 +1533,7 @@ as an exception. Including dark background"). Christmas and the New Year wear th
 excludes them, and "the season's two cards are today's" compares the card, each part and the backdrop with Satin off. A
 future occasion notice joins the exception the same way — its own modifier class, added to each `:not(…)` and to that test.
 
-**Colour, measured against today's** (§2 standard 8). `experiments/livery/colour-share.mjs` photographs a screen and
+**Colour, measured against today's** (§2 standard 9). `experiments/livery/colour-share.mjs` photographs a screen and
 counts the share of its pixels in colour (chroma at least 40, the navy frame excluded), by hue. Run it on today's and
 Satin's of the same state; Satin's is at least today's wherever today's colour meant something.
 
@@ -1564,19 +1595,21 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
 6. **States from §6**, never new ones. A new state is a decision: write it into §6 first. **A pop-up takes the
    recipe in §6.1 by loading `shared-cards.css` (Satin's block) — it has no rules of its own.**
 7. **No box inside a tinted thing.**
-8. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
-9. **Compare** today's and Satin's side by side, the whole screen and the box heights, **the colour share**
+8. **Spend no space on nothing** (§7.3): photograph the first screen and an open card on the reference phone (412×915)
+   at 1× and 1.3×, and cut every band that holds nothing a reader needs (§0.4 step 5).
+9. **Run the five checks** (§10) at 375px and 320px, ×1 and ×1.3, and 667px tall. Fix, re-run.
+10. **Compare** today's and Satin's side by side, the whole screen and the box heights, **the colour share**
    (`colour-share.mjs`), **every bar stuck** (§6.10) and **the residue survey** (`satin-residue.js`) — and **Satin must
    be the obvious improvement** (the owner, 9 Dec 2026). Measured both ways, per state: no colour that MEANT something gone
    grey (a Saturday's rate, a matched row), no information gone (a status chip), as many days or rows in view, no
    target smaller, no new "…", and axe no worse — a failure today's has is one Satin fixes, not inherits. A page
    longer than today's says what the length buys (Settings: the page's name and the answer at the top, and every
    control reaching 44px where today's 24px ? fails WCAG's target size).
-10. **Dress, never rewrite what the page writes.** Satin moves a page's elements; a page that later rewrites one with
+11. **Dress, never rewrite what the page writes.** Satin moves a page's elements; a page that later rewrites one with
    `textContent` deletes whatever Satin put inside it. So nothing goes INSIDE an element the page writes words into:
    a section's datum chips are the hint's neighbours in one line element (`.sp-hintline`, in the markup), never its children —
    inside it, Settings' "✓ Saved" was deleted the moment the saved address was written.
-11. **Write** the decision into `experiments/livery/README.md`'s table and any new rule into this file, in the same commit.
+12. **Write** the decision into `experiments/livery/README.md`'s table and any new rule into this file, in the same commit.
 
 ---
 
