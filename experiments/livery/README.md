@@ -11,8 +11,11 @@ A livery is a train's colour scheme. This one gives the roster its own.
 > [`design/satin/`](../../design/satin/README.md) on 12 December 2026, one folder per served sheet, so the live design and
 > these prototypes are never mistaken for each other. **Satin's rules are in
 > [`design/satin/SATIN_DESIGN_LANGUAGE.md`](../../design/satin/SATIN_DESIGN_LANGUAGE.md)**. What stays here is the
-> history: the prototypes, the finishes decided against, and the probes (`*.spec.mjs`) that photograph and measure the
-> real pages, which read the live sources from `design/satin/`.
+> history — the prototypes, the finishes decided against, the decisions log below — and **the working surveys** that
+> photograph and measure the real pages: the guide's §10 lists them, and only those are kept working. The rest drew Satin
+> over the previous design from source files that went when each page moved, so they no longer run (21 Dec 2026):
+> `satinpage`, `calstates`, `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays`, `viewers`, `admin`,
+> `adminstates`, `settingssatin`, `selectorsatin`, `newlinksatin` and `paysatin`, with `satin-checks.mjs`' `SATIN_*` switches.
 
 ## Run it
 

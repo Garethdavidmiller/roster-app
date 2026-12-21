@@ -597,7 +597,7 @@ roster-app/
 │   ├── ANDROID_RELEASE_CHECKLIST.md ← the Android release pass no test here can run, on a real phone
 │   └── IPHONE_RELEASE_CHECKLIST.md ← the iPhone release pass no test here can run, on real devices
 ├── design/
-│   └── satin/ ← THE NEW DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`, and its README. Its sources, one folder per served sheet, and `join-satin.py` that joined them, went page by page in Part 2 of SATIN_ONLY_PLAN.md (the last, `index/`, at 2.11). Not served by Hosting (`design/**`)
+│   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`, and its README. What it names is checked by test/satin-guide.test.mjs. Not served by Hosting (`design/**`)
 ├── experiments/
 │   ├── firestore-offline-proof/ ← the proof AUTH_AND_SESSIONS.md → "The local cache does not ask the rules" asked for: the local Firestore cache serves reads the rules would deny. Not a CI gate
 │   ├── auth-firestore-split-proof/ ← does taking Firestore off the auth path speed a saved sign-in? **No** — the wall is network. Not a CI gate
@@ -876,6 +876,7 @@ roster-app/
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
 │   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run
 │   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here
+│   ├── satin-guide.test.mjs ← the design guide names only what exists: its files, tokens, classes, functions, tests and sections, and every section the code cites
 │   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date (London's calendar); the tag's format, and every tag in the repository
 │   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites
 │   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote
@@ -1354,7 +1355,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `nav-guide-fold.js` — `wireGuideFold`
 - `nav-guide-search.js` — `searchStatusText` · `initGuideSearch`
 - `nav-latest-doc.js` — `createLatestDocOpener`
-- `nav-panel-markup.js` — `travelRowSub` · `injectNavPanel`
+- `nav-panel-markup.js` — `injectNavPanel`
 - `nav-panel.js` — `resetNavPanel` · `initNavPanel`
 - `nav-rail.js` — `isNavRail` · `setNavRail`
 - `newlink-app.js` — `init`

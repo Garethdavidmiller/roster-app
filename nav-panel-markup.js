@@ -4,7 +4,7 @@
  * the footer) and its two lightboxes, built once per `initNavPanel` and appended to document.body.
  *
  * nav-panel.js wires what this draws. WHAT it draws is DATA — nav-destinations.js's NAV_PAGES,
- * NAV_INFORMATION, NAV_TRAVEL_SITES and NAV_GUIDES, filtered by `visiblePills` — and the drawer's SHAPE (four zones, one pill
+ * NAV_INFORMATION and NAV_GUIDES, filtered by `visiblePills` — and the drawer's SHAPE (four zones, one pill
  * per row, Reference expanded, `aria-expanded` the fold's only state) is argued in nav-panel.js's header.
  *
  * Two rules that live in THIS file:
@@ -17,7 +17,7 @@ import { notifSupported } from './notif.js';
 import { APP_VERSION, avatarInitials, avatarHue } from './roster-data.js';
 import { newsletterInMenu } from './newsletter-recency.js';
 import { docDateLabel } from './doc-dates.js';
-import { NAV_PAGES, NAV_INFORMATION, NAV_TRAVEL_SITES, NAV_GUIDES, visiblePills } from './nav-destinations.js';
+import { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES, visiblePills } from './nav-destinations.js';
 
 /**
  * A document row's label with the latest issue's date under it (doc-dates.js), so a member can tell before
@@ -27,21 +27,6 @@ import { NAV_PAGES, NAV_INFORMATION, NAV_TRAVEL_SITES, NAV_GUIDES, visiblePills 
  */
 function docRowLabel(label, kind) {
     return `<span class="nav-doc-text">${label}<span class="nav-doc-date" data-doc-date="${kind}">${docDateLabel(kind)}</span></span>`;
-}
-
-/** Small counts in words, as the drawer's copy writes them ("and four more"). */
-const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
-
-/**
- * The Travel row's second line: the first two sites by name, then how many more the sheet holds.
- * @param {ReadonlyArray<{ label: string }>} sites
- * @returns {string}
- */
-export function travelRowSub(sites) {
-    const names = sites.map(s => s.label);
-    if (names.length <= 2) return names.join(' and ');
-    const rest = names.length - 2;
-    return `${names[0]}, ${names[1]} and ${COUNT_WORDS[rest] ?? rest} more`;
 }
 
 /** Build and inject the overlay + drawer HTML into document.body (nav-panel.js calls it once per `initNavPanel`).
@@ -74,8 +59,8 @@ export function injectNavPanel(currentPage, memberName, onSignOut, gates) {
     // Travel — ONE row (owner, 21 Dec 2026), which opens the Travel sheet (travel-sheet.js), the same sheet as the
     // Calendar bar's 🚆. Six rows of websites here pushed Reference below the fold on a phone, and listed twice what
     // the sheet lists once. The row stays in the app (the sheet opens over this page), so it has no ↗; the sites in
-    // the sheet carry theirs. Its second line names the first two sites and counts the rest, from the same list.
-    const liveLinks = `<li><button type="button" class="nav-panel-link nav-panel-link--travel nav-panel-link--stacked" data-opens-over="travel" aria-haspopup="dialog"><span aria-hidden="true">🚆</span><span class="nav-link-text"><span class="nav-link-title">Live trains and the Tube</span><span class="nav-link-sub">${travelRowSub(NAV_TRAVEL_SITES)}</span></span></button></li>`;
+    // the sheet carry theirs. Its second line says what the sites answer, not which they are (owner, 21 Dec 2026).
+    const liveLinks = `<li><button type="button" class="nav-panel-link nav-panel-link--travel nav-panel-link--stacked" data-opens-over="travel" aria-haspopup="dialog"><span aria-hidden="true">🚆</span><span class="nav-link-text"><span class="nav-link-title">Live Trains &amp; Tube</span><span class="nav-link-sub">Departures, delays, routes</span></span></button></li>`;
 
     // Guides — expanded by default; the toggle can collapse the list. They navigate in the SAME TAB,
     // and the click handler appends ?from=<this page> so the guide's ← comes back HERE (guide-back.js).
