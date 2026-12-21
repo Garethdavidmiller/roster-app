@@ -49,7 +49,7 @@ replaced, not every legacy rule.
 
 The dress is the cost of being able to switch. It is why Satin has had timing faults (a title shown once in legacy's
 words, then shortened a frame later) and why the tests have to check each page in both designs. **A Satin-only app
-draws itself in Satin, and the dress goes.** `SATIN_DESIGN_LANGUAGE.md` already marks each piece of it TRANSITIONAL.
+draws itself in Satin, and the dress goes.**
 
 ---
 
@@ -237,8 +237,9 @@ complaint about a moved page):
 - Delete what is left of the machinery: `satin-flag.js`, `satin-early.js`, `satin-boot.js`, `satin-common.js` and
   `satin-dress-cards.js`, whose run-time parts every page still starts (the rail, Satin's paper masthead, the shared
   marks: the Calendar imports it in `calendar-app.js`) move into the pages first; the `body.satin*` classes; the test seam.
-- Archive `experiments/livery/` (its prototypes and probes) under `docs/archive/`.
-- Move `design/satin/SATIN_DESIGN_LANGUAGE.md` to `docs/` as **the** design guide, without its TRANSITIONAL sections, and point
+- Archive `experiments/livery/`'s prototypes under `docs/archive/`, **but keep its working surveys runnable**: the design
+  guide's §10 lists them, and its definition of done runs them.
+- Move `design/satin/SATIN_DESIGN_LANGUAGE.md` to `docs/` as **the** design guide, without its note on the starter (§6.8), and point
   `.claude/rules/css-tokens.md` and CLAUDE.md at it.
 - `npm run generate:copies` and `npm run generate:file-index` (the service worker's file list and the index).
 

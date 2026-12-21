@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v30.30 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.40 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -264,20 +264,18 @@ break if forgotten (the New link PDFs, Pay figures not yet moved): OPERATIONS_RE
 ### Travel links — easier to find
 **Status:** Idea · **Owner:** Gareth · **Trigger:** six weeks of tap counts (Operations → Usage) · **Review:** early February 2027
 
-**Why:** the six Travel links (☰ → Travel, 21 Dec 2026) are a tap and a scroll from the Calendar; the Trains page
-showed that a tool nobody finds goes unused. In order, each decided on the counts:
+**Shipped 21 Dec 2026:** 🚆 Travel on the Calendar's bar, and one row in the menu on every page, both opening the
+Travel sheet (`travel-sheet.js`). What is left, each decided on the counts:
 1. **Trim.** Signal Map is on trial: unused, it goes. The Board, Journey Planner and Disruptions are one site, whose
    own bar links the three (owner's screenshot, 21 Dec 2026), so the least-used of them is the next to go.
-2. **A Travel button on the Calendar's bar**, opening a sheet of the same `NAV_TRAVEL_SITES` (so menu and sheet cannot
-   differ). One tap from the screen everyone opens; a sixth button must first fit the bar at 412px.
-   No double bar: a site opens OVER the app (on Android a browser tab with its own ✕), so its bar and ours are
-   never on one screen. Never show a site inside the app in a frame: the sites refuse it, and our CSP would loosen.
+2. **Never show a site inside the app in a frame**: the sites refuse it, and our CSP would loosen. A site opens OVER the
+   app (on Android a browser tab with its own ✕), so its bar and ours are never on one screen.
 3. **Android shortcuts**: long-press the installed app's icon for Disruptions or the Board (manifest `shortcuts`,
    through a counted in-app address). Not on iPhone.
 4. **Live status on the row** — "Bakerloo: Good service" — from TfL's open data first; National Rail's needs a
    registered feed and a server function. A new outside service: discuss first (CSP, offline).
 
-**Success:** more taps a month on the links, the bar's button among them.
+**Success:** more taps a month on the links than under the menu alone.
 
 ### Link Designer generator — Recommended settings, with the five objectives behind Advanced
 

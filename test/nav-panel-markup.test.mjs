@@ -27,8 +27,8 @@ mock.module('../newsletter-recency.js', { namedExports: { newsletterInMenu: () =
 /** @type {string[]} */ const dated = [];
 mock.module('../doc-dates.js', { namedExports: { docDateLabel: (/** @type {string} */ kind) => { dated.push(kind); return `date-of-${kind}`; } } });
 
-const { injectNavPanel, travelRowSub } = await import('../nav-panel-markup.js');
-const { NAV_PAGES, NAV_INFORMATION, NAV_TRAVEL_SITES, NAV_GUIDES } = await import('../nav-destinations.js');
+const { injectNavPanel } = await import('../nav-panel-markup.js');
+const { NAV_PAGES, NAV_INFORMATION, NAV_GUIDES } = await import('../nav-destinations.js');
 const { APP_VERSION, avatarInitials, avatarHue } = await import('../roster-data.js');
 const { GLOSSARY_TITLE } = await import('../glossary.js');
 
@@ -125,18 +125,10 @@ test('Travel: under Latest, ONE row that opens the Travel sheet, naming the firs
     assert.equal(row.tagName, 'BUTTON', 'the row opens a sheet over this page, so it is a button, not a link');
     assert.equal(row.getAttribute('data-opens-over'), 'travel', 'misses the mark the drawer\'s tap handler reads');
     assert.equal(row.getAttribute('aria-haspopup'), 'dialog');
-    assert.equal(row.querySelector('.nav-link-title').textContent, 'Live trains and the Tube');
-    assert.equal(row.querySelector('.nav-link-sub').textContent, travelRowSub(NAV_TRAVEL_SITES));
+    assert.equal(row.querySelector('.nav-link-title').textContent, 'Live Trains & Tube');
+    assert.equal(row.querySelector('.nav-link-sub').textContent, 'Departures, delays, routes');
     assert.equal(row.querySelector('.nav-link-out'), null, 'no ↗: the row itself does not leave the app');
     assert.equal($$('#navPanel a[target="_blank"]').length, 0, 'no website is linked from the drawer itself');
-});
-
-test('the Travel row\'s line names two sites and counts the rest, in words', () => {
-    const site = (/** @type {string} */ label) => ({ label });
-    assert.equal(travelRowSub(NAV_TRAVEL_SITES), `${NAV_TRAVEL_SITES[0].label}, ${NAV_TRAVEL_SITES[1].label} and four more`);
-    assert.equal(travelRowSub([site('A'), site('B'), site('C')]), 'A, B and one more');
-    assert.equal(travelRowSub([site('A'), site('B')]), 'A and B');
-    assert.equal(travelRowSub([site('A')]), 'A');
 });
 
 test('the Newsletter\'s row is drawn hidden while its latest issue is too old to offer', () => {
