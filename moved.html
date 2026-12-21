@@ -37,7 +37,7 @@
     <img class="mm-icon" src="./icon-v2-192.png" alt="" width="56" height="56">
     <p class="mm-eyebrow">Marylebone Roster</p>
     <h1 class="mm-title" id="mmTitle">We’ve moved</h1>
-    <p class="mm-lead">This old address no longer opens the app. It lives here now — the same app, the same sign-in:</p>
+    <p class="mm-lead">The app has a new address. It is the same app, and you sign in the same way:</p>
     <p class="mm-address"><span class="mm-address-text">myb-roster.web.app</span></p>
     <section class="mm-pay" id="mmPay" aria-labelledby="mmPayTitle" hidden>
       <h2 class="mm-pay-title" id="mmPayTitle">First, move your Pay Calculator figures</h2>
@@ -58,11 +58,16 @@
     </div>
     <div class="mm-how" id="mmPhone" hidden>
       <h2 class="mm-steps-head">Then set it up on your phone</h2>
+      <!-- For dummies (owner, 21 Dec 2026): one action per step, and a phone sees only its own words. mirror-gate.js →
+           fill shows the variant for this phone (data-device: ios, android, or other where it cannot tell) and for
+           where the page is open (data-in: a browser tab, or the installed app). With no script, the "other" and
+           "browser" wordings stand. -->
       <ol class="mm-steps">
-        <li class="mm-step"><strong class="mm-step-title">Open the new address</strong><span class="mm-step-hint">with the button above.</span></li>
-        <li class="mm-step"><strong class="mm-step-title">Add it to your home screen, then sign in there</strong><span class="mm-step-hint">On an iPhone: Safari’s Share button (under ••• on iOS 26 or later), then Add to Home Screen. On Android: ⋮, then Add to Home screen. Then open it from your home screen and sign in.</span></li>
-        <li class="mm-step"><strong class="mm-step-title">Turn notifications on</strong><span class="mm-step-hint">in ☰ then ⚙️ Settings.</span></li>
-        <li class="mm-step"><strong class="mm-step-title">Delete the old app from your home screen</strong><span class="mm-step-hint">the one that brought you here, so you don’t get notifications twice.</span></li>
+        <li class="mm-step"><strong class="mm-step-title">Tap “Open the new address”</strong><span class="mm-step-hint" data-in="browser">It opens the new address.</span><span class="mm-step-hint" data-in="app" hidden>It opens the new address in your browser. If you see no address bar, open Safari or Chrome yourself and type myb-roster.web.app.</span></li>
+        <li class="mm-step"><strong class="mm-step-title" data-device="ios" hidden>Tap Share, then Add to Home Screen</strong><strong class="mm-step-title" data-device="android" hidden>Tap ⋮, then Add to Home screen</strong><strong class="mm-step-title" data-device="other">Add it to your home screen</strong><span class="mm-step-hint" data-device="ios" hidden>Share is the square with an arrow, at the bottom of Safari — on iOS 26 or later it is under •••. Then tap Add.</span><span class="mm-step-hint" data-device="android" hidden>⋮ is at the top right of Chrome. Then tap Install.</span><span class="mm-step-hint" data-device="other">On an iPhone: Safari’s Share button (under ••• on iOS 26 or later), then Add to Home Screen. On Android: ⋮, then Add to Home screen.</span></li>
+        <li class="mm-step"><strong class="mm-step-title">Open it and sign in</strong><span class="mm-step-hint">from your home screen, with the same name and password as before.</span></li>
+        <li class="mm-step"><strong class="mm-step-title">Turn notifications on</strong><span class="mm-step-hint">Tap ☰, then ⚙️ Settings.</span></li>
+        <li class="mm-step"><strong class="mm-step-title">Delete the old app</strong><span class="mm-step-hint">The two icons look the same: the old one is the one that brought you to this page. Remove it, or you will get every notification twice.</span></li>
       </ol>
     </div>
   </main>
