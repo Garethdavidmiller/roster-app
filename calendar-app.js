@@ -445,7 +445,7 @@ initBackPill({
     press: (kind) => { if (isSwipeCooldown()) return; if (kind === 'week') teamView.jumpToCurrentWeek(); else goToToday(); },
     fallbackFocus: () => document.getElementById('tvNextWeek') ?? document.getElementById('nextMonth'),
 });
-initTravelSheet();
+initTravelSheet({ ready: calendarAuthReady });   // its counts wait for the session, as the drawer's do
 
 document.getElementById('nextMonth')?.addEventListener('click', (e) => {
     if (isSwipeCooldown()) return;

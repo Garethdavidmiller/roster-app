@@ -166,15 +166,15 @@ export function resetNavPanel() {
 }
 
 /** What a drawer row marked `data-opens-over` opens over the page, by that mark (nav-panel-markup.js). */
-const OPENS_OVER = /** @type {Record<string, () => Promise<void>>} */ ({
+const OPENS_OVER = /** @type {Record<string, (authReady: Promise<unknown>) => Promise<void>>} */ ({
     glossary: () => import('./tips-lightbox.js').then(m => m.openGlossary()),
-    travel:   () => import('./travel-sheet.js').then(m => m.openTravelSheet()),
+    travel:   (authReady) => import('./travel-sheet.js').then(m => m.openTravelSheet({ ready: authReady })),
 });
 
 /**
  * The opener for a tap on (or inside) a row marked `data-opens-over`, or null for any other tap.
  * @param {Element} target
- * @returns {(() => Promise<void>) | null}
+ * @returns {((authReady: Promise<unknown>) => Promise<void>) | null}
  */
 function opensOverFor(target) {
     const kind = /** @type {HTMLElement|null} */ (target.closest('[data-opens-over]'))?.dataset.opensOver ?? '';
@@ -364,7 +364,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         const openOver = opensOverFor(/** @type {Element} */ (e.target));
         if (openOver) {
             closePanel();
-            whenHistorySettled(() => { openOver().catch(err => console.error('[nav-panel] opening over the page:', err)); });
+            whenHistorySettled(() => { openOver(authReady).catch(err => console.error('[nav-panel] opening over the page:', err)); });
             return;
         }
         if (/** @type {Element} */ (e.target).closest('.nav-panel-link--notices')) {

@@ -90,7 +90,9 @@ mock.module('../usage-reporter.js', {
 
 /** Each time the drawer's Travel row asked for the Travel sheet. */
 let travelSheetOpens = 0;
-mock.module('../travel-sheet.js', { namedExports: { openTravelSheet: () => { travelSheetOpens += 1; } } });
+/** @type {any} What the drawer handed the sheet when it last opened it. */
+let travelSheetOpts = null;
+mock.module('../travel-sheet.js', { namedExports: { openTravelSheet: (/** @type {any} */ o) => { travelSheetOpens += 1; travelSheetOpts = o; } } });
 const { initNavPanel, resetNavPanel } = await import('../nav-panel.js');
 const { createDrawerLightboxes } = await import('../nav-drawer-lightboxes.js');
 
@@ -283,12 +285,14 @@ describe('a drawer-link click with the drawer SHUT closes nothing (48-hour revie
 // else that left by a link only FORGOT it, so a same-URL entry stayed behind and the next Back press did
 // nothing: every Daily Huddle opened from the drawer, every guide or page opened in a new tab.
 describe('every way out of the drawer takes its history entry with it', () => {
+    /** The page's session promise, which the drawer hands the Travel sheet for its counts. */
+    const pageSession = new Promise(() => {});
     /** The drawer on a page at `pathname`, opened, and a click on one of its links. @param {string} pathname */
     function openDrawerAt(pathname) {
         // The module keeps its flags between mounts: clear them against an empty page.
         global.document = /** @type {any} */ ({ getElementById: () => null, addEventListener() {}, removeEventListener() {} });
         resetNavPanel();
-        mountDrawer({ onSignOut: () => {} });
+        mountDrawer({ onSignOut: () => {}, authReady: pageSession });
         const did = { backs: 0, replaced: /** @type {string[]} */ ([]), prevented: false };
         const location = { pathname, hash: '', replace: (/** @type {string} */ to) => { did.replaced.push(to); } };
         Object.assign(/** @type {any} */ (global.window), { location });
@@ -345,6 +349,7 @@ describe('every way out of the drawer takes its history entry with it', () => {
             assert.deepEqual(did.replaced, [], 'this page is not navigated anywhere');
             for (let i = 0; i < 5 && travelSheetOpens === 0; i++) await new Promise(r => setTimeout(r, 0));
             assert.equal(travelSheetOpens, 1, `the sheet opened once on ${path}`);
+            assert.equal(travelSheetOpts?.ready, pageSession, 'the sheet was not handed the page\'s session, so its counts can be refused and lost');
             assert.deepEqual(opens, [], 'the sheet counts its own opening; the drawer counts nothing');
         }
     });

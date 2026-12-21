@@ -13,16 +13,18 @@
  * page the first time it is needed — never copied into each page's HTML. `TRAVEL_SHEET_HTML` holds no data: the rows
  * are elements (`travelRow`), never a string read back as markup.
  *
- * COUNTED: the sheet's opening is `travel-sheet`, from either door, and each site its own id (`train-*`), so the
- * Operations report can tell whether the sheet is used and which site is. Both are written as the member signed in on
- * this device (`getSession`), never the Calendar's chosen member — the admin exclusion is about who is reading
- * (usage-reporter.js).
+ * COUNTED: the sheet's opening is `travel-sheet`, from either door (one id: the report cannot tell the two apart), and
+ * each site its own id (`train-*`), so the Operations report can tell whether the sheet is used and which site is.
+ * Both are written once the page's session is in (an earlier write is refused by the rules, and lost), as the member
+ * signed in on this device (`getSession`), never the Calendar's chosen member — the admin exclusion is about who is
+ * reading (usage-reporter.js).
  *
  * A TAP CLOSES THE SHEET: the site opens in a new tab, this page stays, and coming back to it should show the page,
  * not a list already used. The close is the lightbox's own, so its history entry is popped and no dead Back is left.
  *
  * OFFLINE IT SAYS SO. Every row is another website; offline each would open a tab that fails. The sheet still lists
- * them (the member may be about to have a signal) under one line saying they need a connection, asked on every open.
+ * them (the member may be about to have a signal) under one line saying they need a connection, asked on every open
+ * and again as the signal comes and goes.
  *
  * On a phone it is a bottom sheet (`lb-sheet`, `wireSheetDrag`); its look is the leave panel's head over the shared
  * picker's rows (shared-nav.css → "the Travel sheet").
@@ -86,6 +88,16 @@ export function travelRow(site) {
 let sheet = null;
 /** @type {() => boolean} */
 let online = () => navigator.onLine;
+/** @type {Promise<unknown>} Resolves once this page has a Firebase session: a count written before it is refused, and lost. */
+let countReady = Promise.resolve();
+
+/**
+ * Count an open, as the member signed in on this device, once the page's session is in.
+ * @param {string} openId
+ */
+function count(openId) {
+    countReady.then(() => recordOpen(openId, getSession()?.name ?? null)).catch(() => { /* best-effort analytics */ });
+}
 
 /**
  * The page's sheet: built and wired the first time it is asked for, the same object after.
@@ -99,41 +111,50 @@ function travelSheet() {
     const list    = /** @type {HTMLElement} */ (document.getElementById('travelSheetList'));
     const offline = /** @type {HTMLElement} */ (document.getElementById('travelSheetOffline'));
     list.replaceChildren(...NAV_TRAVEL_SITES.map(travelRow));
-    const signedIn = () => getSession()?.name ?? null;
+    const showOffline = () => { offline.hidden = online(); };
 
     const lb = createLightbox({
         overlay, content,
         closeBtn: /** @type {HTMLElement} */ (document.getElementById('travelSheetClose')),
         onOpen: () => {
-            offline.hidden = online();
-            recordOpen(TRAVEL_SHEET_OPEN_ID, signedIn());
+            showOffline();
+            count(TRAVEL_SHEET_OPEN_ID);
         },
     });
+    // And again as the signal comes and goes while it is open.
+    window.addEventListener('online', showOffline);
+    window.addEventListener('offline', showOffline);
     wireSheetDrag({ handle: document.getElementById('travelSheetGrab'), panel: content, close: lb.close });
 
     list.addEventListener('click', (e) => {
         const link = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.travel-link'));
         if (!link) return;
-        if (link.dataset.openId) recordOpen(link.dataset.openId, signedIn());
+        if (link.dataset.openId) count(link.dataset.openId);
         lb.close();
     });
     sheet = { open: lb.open, close: lb.close };
     return sheet;
 }
 
-/** Open the sheet on this page, building it first if this is the first time (the drawer's Travel row). */
-export function openTravelSheet() {
+/**
+ * Open the sheet on this page, building it first if this is the first time (the drawer's Travel row).
+ * @param {{ ready?: Promise<unknown> }} [opts] `ready`: the page's session promise, which the counts wait for.
+ */
+export function openTravelSheet({ ready } = {}) {
+    if (ready) countReady = ready;
     travelSheet().open();
 }
 
 /**
  * Wire the Calendar bar's 🚆 to the sheet, built now so its first open is instant. Quietly does nothing on a page
  * without the button.
- * @param {{ isOnline?: () => boolean }} [opts] `isOnline` is the test's seam; the page reads the browser's.
+ * @param {{ isOnline?: () => boolean, ready?: Promise<unknown> }} [opts] `isOnline` is the test's seam (the page reads
+ *   the browser's); `ready` is the page's session promise, which the counts wait for.
  * @returns {{ open: () => void, close: () => Promise<void> } | null}
  */
-export function initTravelSheet({ isOnline } = {}) {
+export function initTravelSheet({ isOnline, ready } = {}) {
     if (isOnline) online = isOnline;
+    if (ready) countReady = ready;
     const opener = document.getElementById('travelBtn');
     if (!opener) return null;
     const lb = travelSheet();
@@ -145,4 +166,5 @@ export function initTravelSheet({ isOnline } = {}) {
 export function _resetTravelSheetForTest() {
     sheet = null;
     online = () => navigator.onLine;
+    countReady = Promise.resolve();
 }
