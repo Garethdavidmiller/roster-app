@@ -684,3 +684,38 @@
 /* A history notice's place in its series, after the posting date ("· 9 of 12"; owner, 5 Dec 2026): in the History
    badge's sepia, as read on navy (`--on-navy-history`, 9.4:1), so it reads as the series' own note, not a second date. */
 .notice-series { color: var(--on-navy-history); }
+
+/* ── THE TRAVEL SHEET (calendar-travel-sheet.js; owner, 21 Dec 2026): the leave panel's head over the dropdown sheet's
+   rows, on screen only (it never prints). Its ground, ✕ and title are every pop-up's (shared-cards.css, the pop-ups'
+   lists). Its own: the head's grid (a 40px tile beside the title and its quiet line, as the leave panel's) and rows at
+   the picker's measures — 48px, a hairline 12px in, the name 15/600 navy, its line 12px in --text-mid. Every tile
+   wears the button's indigo: one family, six websites. */
+@media screen {
+    body.satinpage #travelSheetContent { --sheet-pad-x: 20px; --k: var(--indigo); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; width: min(var(--modal-standard), var(--modal-cap)); max-height: var(--modal-max-h); padding: 24px var(--sheet-pad-x) 16px; }
+    body.satinpage #travelSheetContent > :not(.lb-close) { grid-column: 1 / -1; }   /* not the ✕: placed by the grid, it would stand in from the content edge */
+    body.satinpage #travelSheetContent > .lb-sheet-grab { grid-row: 1; }
+    body.satinpage .travel-lb-icon { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; font-size: 20px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpage #travelSheetContent > .travel-lb-title { grid-column: 2; grid-row: 1; align-self: end; margin: 0 44px 0 0; }
+    body.satinpage #travelSheetContent > .travel-lb-intro { grid-column: 2; grid-row: 2; align-self: start; margin: -4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.35; text-wrap: balance; }
+    body.satinpage .travel-lb-offline { margin: 4px 0 0; }
+    body.satinpage .travel-lb-list { list-style: none; margin: 4px -12px 0; padding: 0; }
+    body.satinpage .travel-link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 12px; border-radius: var(--radius-button); color: inherit; text-decoration: none; }
+    body.satinpage .travel-lb-list > li + li > .travel-link::before { content: ''; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--border-light); pointer-events: none; }
+    body.satinpage .travel-link .travel-tile { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 10px; font-size: var(--type-medium); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpage .travel-text { display: grid; min-width: 0; gap: 1px; }
+    body.satinpage .travel-name { color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; line-height: 1.25; }
+    body.satinpage .travel-out { margin-left: 6px; color: var(--text-light); font-size: var(--type-small); font-weight: 600; }
+    body.satinpage .travel-sub { color: var(--text-mid); font-size: var(--type-small); line-height: 1.3; }
+    body.satinpage .travel-link:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+    @media (hover: hover) and (pointer: fine) {
+        body.satinpage .travel-link:hover { background: var(--surface-sunken); }
+        body.satinpage .travel-link:hover::before, body.satinpage .travel-lb-list > li:has(> .travel-link:hover) + li > .travel-link::before { opacity: 0; }
+    }
+    body.satinpage .travel-link:active { background: color-mix(in oklab, var(--primary-blue) 6%, white); }
+    /* On a phone the handle takes the first row, so the head moves down one (as the leave panel's). */
+    @media screen and (max-width: 600px) {
+        body.satinpage #travelSheetContent > .travel-lb-icon { grid-row: 2 / span 2; }
+        body.satinpage #travelSheetContent > .travel-lb-title { grid-row: 2; }
+        body.satinpage #travelSheetContent > .travel-lb-intro { grid-row: 3; }
+    }
+}

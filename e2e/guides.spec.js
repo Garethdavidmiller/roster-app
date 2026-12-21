@@ -1761,8 +1761,8 @@ test('staff guide: each button it describes is drawn as the real one on the Cale
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await expect(page.locator('.sp-bar #todayBtn'), 'premise: the Calendar is drawn as staff see it, its buttons in the bar').toBeVisible();
-    const ids = { today: '#todayBtn', team: '#teamViewBtn', al: '#alBtn', admin: '#adminBtn', pay: '#payBtn' };
+    await expect(page.locator('.sp-bar #travelBtn'), 'premise: the Calendar is drawn as staff see it, its buttons in the bar').toBeVisible();
+    const ids = { travel: '#travelBtn', team: '#teamViewBtn', al: '#alBtn', admin: '#adminBtn', pay: '#payBtn' };
     /** A colour as it shows over `under` (both CSS colours), as 0–255 RGB. @param {string} css @param {string} under */
     const rgb = (css, under = 'white') => page.evaluate(([c, u]) => {
         const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
@@ -1770,7 +1770,7 @@ test('staff guide: each button it describes is drawn as the real one on the Cale
         ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
         return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
     }, [css, under]);
-    /** Read a button (or a guide label) and its emoji tile, once their transitions finish: iPhone WebKit read the Today
+    /** Read a button (or a guide label) and its emoji tile, once their transitions finish: iPhone WebKit read a
      *  button mid-fade. @param {import('@playwright/test').Locator} loc @param {string} tileSel */
     const read = (loc, tileSel) => loc.evaluate((el, ts) => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))
         .then(() => {
@@ -1779,7 +1779,7 @@ test('staff guide: each button it describes is drawn as the real one on the Cale
             const tile = /** @type {Element} */ (el.querySelector(ts));
             const h = tile.getBoundingClientRect().height;
             return { bar: bar ? getComputedStyle(bar).backgroundColor : 'white',
-                ink: getComputedStyle(el.querySelector('.today-word') ?? el).color,
+                ink: getComputedStyle(el).color,
                 tile: getComputedStyle(tile).backgroundColor,
                 // The inset ring is the box-shadow's colour, its first token.
                 edge: (getComputedStyle(tile).boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? ['transparent'])[0],

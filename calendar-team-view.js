@@ -247,14 +247,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // NO "Printed …" HERE: the masthead's stamp, taken at print time (`stampPrintDate`, calendar-app.js),
         // is the true one; a second, taken when the grid was drawn, printed two times on a week left open
         // since the morning.
-        const isCurrentWeek = currentTeamWeekStart.getTime() === getSunday(new Date()).getTime();
-        // WORDS, ON A LINE OF THEIR OWN (owner): a gold rule and a glyph-only ↩ were two things to DECODE.
-        // Every week is a two-line stack — the date, then "This week" (a state) or "↩ Back to this week" (an
-        // action) — so the arrows align to the DATE line (`.team-week-row`) and nothing moves between weeks.
-        // 📍 and the T key still jump here too.
-        const statusLine = isCurrentWeek
-            ? '<span class="tv-week-status tv-week-status--now">This week</span>'
-            : '<button class="tv-week-status tv-week-status--back" id="tvToday" type="button">↩ Back to this week</button>';
+        // NO "THIS WEEK" LINE UNDER THE DATE (owner, 21 Dec 2026): the way back is the gold pill above the bar
+        // (calendar-back-pill.js), the month's and the week's alike, and today's column is the gold that says "now".
 
         const todayMidnight = new Date(); todayMidnight.setHours(0, 0, 0, 0);
         const todayIndex = weekDates.findIndex(d => d.getTime() === todayMidnight.getTime());
@@ -319,7 +313,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     <div class="team-week-center">
                         <button type="button" class="team-week-text" id="tvWeekJump" aria-label="Jump to a week — currently ${weekLabel}">${weekLabel}</button>
                         <input type="date" id="tvWeekDate" class="fieldpick-native" tabindex="-1" aria-hidden="true">
-                        ${statusLine}
                     </div>
                     <button class="tv-week-nav" id="tvNextWeek" aria-label="Next week">›</button>
                 </div>
@@ -371,7 +364,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
 
         const tvPrev  = calendarDisplay.querySelector('#tvPrevWeek');
         const tvNext  = calendarDisplay.querySelector('#tvNextWeek');
-        const tvToday = calendarDisplay.querySelector('#tvToday');
         if (tvPrev) tvPrev.addEventListener('click', () => {
             const d = new Date(currentTeamWeekStart);
             d.setDate(d.getDate() - 7);
@@ -432,15 +424,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                 /** @type {HTMLElement} */ (calendarDisplay.querySelector('#tvWeekJump'))?.focus();
             });
         }
-
-        if (tvToday) tvToday.addEventListener('click', () => {
-            currentTeamWeekStart = getSunday(new Date());
-            renderTeamView(currentTeamGrade);
-            announceTeamWeek();
-            // "Back to this week" is not rendered on the current week, so focus can't return to
-            // it. Move focus to a stable control (Next week) instead of letting it drop to <body>.
-            /** @type {HTMLElement} */ (calendarDisplay.querySelector('#tvNextWeek'))?.focus();
-        });
 
         // Scroll hint — shown once per device, until the MEMBER first swipes the week sideways. Three scrolls
         // are not that swipe and must not retire it: the APP's own (putting the week back or bringing today
@@ -614,9 +597,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const announcer = document.getElementById('ariaAnnouncer');
         if (!announcer) return;
         announcer.textContent = '';
-        // "this week" is SPOKEN as well as shown. Not a duplicate of the `.tv-week-status--now` line: that is
-        // read when a screen reader reaches it in the grid, and this region is the only thing that fires ON A
-        // WEEK CHANGE — the date alone would drop the state at the one moment it changes.
+        // "this week" is SPOKEN: the screen says it by today's gold column and by the Back pill's absence, and this
+        // region is the only thing that fires ON A WEEK CHANGE — the date alone would drop the state at the one
+        // moment it changes.
         const isCurrentWeek = currentTeamWeekStart.getTime() === getSunday(new Date()).getTime();
         requestAnimationFrame(() => {
             announcer.textContent = `Week of ${formatTeamWeekLabel(currentTeamWeekStart, MONTH_NAMES)}${isCurrentWeek ? ' — this week' : ''}`;
@@ -635,9 +618,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         renderTeamView(openingGrade());
     }
 
-    /** Jumps to the current week — the global Today button and the T key in team view. T is pressed with
+    /** Jumps to the current week — the Back pill and the T key in team view. T is pressed with
      *  focus on Prev, Next, the week label or a tab, all rebuilt here, so focus is handed to the new node;
-     *  "Back to this week" is not drawn on this week, so it goes to Next, as that button's own click does. */
+     *  the Back pill is not drawn on this week, so it goes to Next, as the pill's own press does. */
     function jumpToCurrentWeek() {
         const id = focusedControlId();
         currentTeamWeekStart = getSunday(new Date());

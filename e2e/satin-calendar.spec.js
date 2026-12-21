@@ -32,7 +32,7 @@ test('satin: every colleague\'s Calendar is Satin, as the admin\'s is', async ({
     await seedMemberSession(page, COLLEAGUE);
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
-    await expect(page.locator('.sp-bar #todayBtn')).toHaveCount(1);
+    await expect(page.locator('.sp-bar #travelBtn')).toHaveCount(1);
 });
 
 // AN OTHER STAFF LOGIN CHOOSES WHOSE ROSTER TO READ (the Satin check, 11 Dec 2026): with no roster of their own, the
@@ -132,9 +132,9 @@ test('satin: a computer wears it — the menu a rail, the bar a dock under the m
     expect(bar && sheet && Math.abs((bar.x + bar.width / 2) - (sheet.x + sheet.width / 2)) <= 2, 'centred under the month').toBe(true);
     const legend = await page.locator('#calendarLegend').boundingBox();
     expect(bar && legend && bar.y >= legend.y + legend.height, 'the dock never covers the month or its key').toBe(true);
-    // Today still answers from the dock.
+    // The way back to now still answers above the dock.
     await page.locator('#nextMonth').click();
-    await page.locator('.sp-bar #todayBtn').click();
+    await page.locator('.sp-bar #backPill').click();
     await expect(page.locator('.calendar-day.today')).toHaveCount(1);
 });
 
@@ -194,7 +194,7 @@ test('satin: the Calendar wears it, and every control in the month\'s heading an
     await openCalendar(page);
     await expect(page.locator('body')).toHaveClass(/satinpage/);
     // The bar holds the Calendar's own five buttons, with their ids.
-    for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
+    for (const id of ['teamViewBtn', 'alBtn', 'travelBtn', 'adminBtn', 'payBtn']) await expect(page.locator(`.sp-bar #${id}`)).toHaveCount(1);
     // The real arrows and name picker sit in the month's heading; the days have Satin's layout.
     await expect(page.locator('.calendar-header #prevMonth')).toHaveCount(1);
     await expect(page.locator('.calendar-header #nextMonth')).toHaveCount(1);
@@ -218,10 +218,10 @@ test('satin: the Calendar wears it, and every control in the month\'s heading an
     // The keyboard presses the same button.
     await page.locator('body').press('ArrowLeft');
     await expect(month).toHaveText(first ?? '');
-    // Today, from the bar, still brings back today's month after a move away.
+    // The Back pill above the bar brings back today's month after a move away.
     await page.locator('#nextMonth').click();
     await expect(month).not.toHaveText(first ?? '');
-    await page.locator('#todayBtn').click();
+    await page.locator('#backPill').click();
     await expect(month).toHaveText(first ?? '');
     // Team Week View opens from the bar.
     await page.locator('#teamViewBtn').click();

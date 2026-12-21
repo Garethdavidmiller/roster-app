@@ -59,6 +59,15 @@ const PICKERS = [
             await expect(page.locator('.calendar-day').first()).toBeVisible();
         },
     },
+    {
+        name: 'the Travel sheet',
+        panel: '#travelSheetContent', overlay: '#travelSheet', grab: '#travelSheetGrab', close: '#travelSheetClose', opener: '#travelBtn',
+        go: async (page) => {
+            await seedCalendarMember(page);
+            await page.goto('/');
+            await expect(page.locator('.calendar-day').first()).toBeVisible();
+        },
+    },
     // A dropdown list is the shared layer's: the Calendar's, as staff see it.
     {
         name: 'a dropdown list',

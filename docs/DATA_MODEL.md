@@ -389,7 +389,7 @@ Document  analytics/perf_<YYYY-MM> { month: "YYYY-MM", samples: { "<ver>|<page>|
 ```
 **Page ids and open ids.** `counts` takes one page id per app page and the **document/guide OPEN
 counters** — `huddle`, `circular`, `newsletter`, one `guide-*` id per `NAV_GUIDES` entry and one `train-*` id per
-`NAV_TRAVEL_SITES` link (the drawer's Travel websites, counted on the tap: four from 20 Dec 2026, `train-disruptions` and `train-tfl` from 21 Dec). The
+`NAV_TRAVEL_SITES` link (the Travel websites, counted on the tap in the drawer or the Calendar's Travel sheet: four from 20 Dec 2026, `train-disruptions` and `train-tfl` from 21 Dec), and `travel-sheet`, the Calendar bar's 🚆 opening that sheet (from 21 Dec). The
 authoritative list is `pvCountIds()` in `firestore.rules`, judged against the ids a write adds or
 changes — so an id can come off it as soon as no client writes it (the month's document keeps the old
 key, untouched: older months' `trains`, the Trains page's, retired 20 Dec 2026, stays as history). Extend it when adding a page or a guide: `firestore-contract-parity.test.mjs` checks it

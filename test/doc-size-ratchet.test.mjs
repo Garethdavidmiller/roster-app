@@ -67,7 +67,7 @@ const size = (/** @type {string} */ f) => countChars(readRepoFile(f, REPO_ROOT_U
 /** @type {Record<string, number>} */
 const CAPS = {
     '.claude/rules/admin.md':                11_000,
-    '.claude/rules/calendar.md':             17_700,   // 17 Dec 2026: the Calendar check's decisions (abandon a gesture on a press, the chip while the first load is out, Team View rows)
+    '.claude/rules/calendar.md':             18_100,   // 21 Dec 2026: the bar's new decision (Travel in, Today out, the Back pill above it); before, 17 Dec: the Calendar check's
     '.claude/rules/css-tokens.md':           60_200,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
     '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/link-designer.md':         21_000,

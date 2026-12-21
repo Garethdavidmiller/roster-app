@@ -194,9 +194,9 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
     /** The Calendar's sheets in its markup: the overlay, its panel's opening, and the module that wires them. */
     const marked = [...html.matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
         .map(m => ({ overlay: m[1], panel: m[2], head: m[3] }));
-    const WIRER = /** @type {Record<string, string>} */ ({ alLightbox: 'calendar-al-lightbox.js', dayDetailLightbox: 'calendar-al-lightbox.js', monthJumpOverlay: 'calendar-month-jump.js' });
-    test('premise: the day, leave and month panels are the Calendar’s marked-up sheets', () => {
-        assert.deepEqual(marked.map(s => s.overlay).sort(), ['alLightbox', 'dayDetailLightbox', 'monthJumpOverlay']);
+    const WIRER = /** @type {Record<string, string>} */ ({ alLightbox: 'calendar-al-lightbox.js', dayDetailLightbox: 'calendar-al-lightbox.js', monthJumpOverlay: 'calendar-month-jump.js', travelSheet: 'calendar-travel-sheet.js' });
+    test('premise: the day, leave, month and Travel panels are the Calendar’s marked-up sheets', () => {
+        assert.deepEqual(marked.map(s => s.overlay).sort(), ['alLightbox', 'dayDetailLightbox', 'monthJumpOverlay', 'travelSheet']);
     });
     for (const s of marked) {
         test(`${s.overlay}: a pointer-only handle at its top, wired to the drag`, () => {

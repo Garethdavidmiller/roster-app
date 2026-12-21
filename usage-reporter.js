@@ -116,7 +116,8 @@ function _undoIfRefused(written, undo) {
  * many times"). Item ids (also allowlisted in firestore.rules):
  *   'huddle' | 'circular' | 'newsletter'
  *   'guide-staff' | 'guide-paycalc' | 'guide-railcard' | 'guide-rangers' | 'guide-fip'
- *   'train-board' | 'train-rtt' | 'train-disruptions' | 'train-tfl' | 'train-planner' | 'train-signals'   (NAV_TRAVEL_SITES, the drawer's Travel links)
+ *   'train-board' | 'train-rtt' | 'train-disruptions' | 'train-tfl' | 'train-planner' | 'train-signals'   (NAV_TRAVEL_SITES: the drawer's Travel links, and the same sites in the Calendar's Travel sheet)
+ *   'travel-sheet'   (the Calendar bar's 🚆 opening that sheet, calendar-travel-sheet.js)
  * The guide ids come from NAV_GUIDES in nav-destinations.js; nav-panel-markup.js stamps each onto its own
  * link — never matched from the href: './paycalc-guide.html'.includes('guide.html') is true, and a filename
  * is not a stable key.

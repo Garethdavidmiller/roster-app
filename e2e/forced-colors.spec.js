@@ -681,7 +681,7 @@ test.describe('Windows High Contrast — the Calendar', () => {
         expect(hairline, `the On-with card's hairline has ${hairline} px under forced colours`).toBeGreaterThan(100);
 
         // Team View's today column, back on this week.
-        await page.locator('#tvToday').click();
+        await page.locator('#backPill').click();
         await expect(page.locator('.team-table thead .tv-today-col')).toBeVisible();
         await stillPage(page);
         const head = await drawnBy(page, page.locator('.team-table thead .tv-today-col'), 'body.satinteam .team-table thead .tv-today-col { border-style: none !important; }');

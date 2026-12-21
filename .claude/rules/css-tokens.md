@@ -235,7 +235,7 @@ shared.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it,
 modal) and the Calendar's page-local overlays in `index.css` — the glass day detail, the solid leave
 panel, and the white Circular/Newsletter viewer (`min(420px, 88vw)`) — which size themselves.
 
-**Five overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026). The Calendar's day, leave and month panels, the dropdown lists
+**Six overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026; the Travel sheet, 21 Dec 2026). The Calendar's day, leave, month and Travel panels, the dropdown lists
 (`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared.css` ("BOTTOM SHEETS ON A
 PHONE"), whose `@media` is the breakpoint (index.css's sheet rules ask the same, `sheet-drag.test.mjs`), and ONE
 drag in `sheet-drag.js`, never a copy. At 600px and narrower: the bottom edge, full width, `--radius-panel` on
@@ -536,9 +536,9 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`; a stuck bar `--shadow-stuck` (`-up` at the foot, `-side` a column stuck at the left; Satin §6.10). The app stylesheets
-carry **15** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property: two
-white rings round the app icon, three Link Designer EDGE shadows, and eleven Satin soft drops (day
-hovers, chosen segments, app icons, the Today button, the waiting card). **The figure is measured, not remembered** —
+carry **14** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property: two
+white rings round the app icon, three Link Designer EDGE shadows, and nine Satin soft drops (day
+hovers, chosen segments, app icons, the waiting card). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load

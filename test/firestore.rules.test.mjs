@@ -2798,9 +2798,12 @@ describe('analytics', () => {
         }));
     });
 
-    test('auth can write the six Travel link counters, and only as whole numbers (20 and 21 Dec 2026)', async () => {
+    test('auth can write the six Travel link counters and the Travel button\'s, and only as whole numbers (20 and 21 Dec 2026)', async () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
-            month: monthAt(), counts: { 'train-board': 1, 'train-rtt': 2, 'train-disruptions': 3, 'train-tfl': 4, 'train-planner': 5, 'train-signals': 6 },
+            month: monthAt(), counts: { 'train-board': 1, 'train-rtt': 2, 'train-disruptions': 3, 'train-tfl': 4, 'train-planner': 5, 'train-signals': 6, 'travel-sheet': 7 },
+        }));
+        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(2)), {
+            month: monthAt(2), counts: { 'travel-sheet': 'one' },
         }));
         await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(1)), {
             month: monthAt(1), counts: { 'train-board': 'one' },
