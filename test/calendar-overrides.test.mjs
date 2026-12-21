@@ -366,6 +366,7 @@ describe('getShiftTypesInMonth', () => {
         }
     });
 
+    // @guards legend-sunday-suppression, legend-before-start
     test('a record the grid does not draw lights nothing: an absence on a Sunday or a rest day, anything before the start date', () => {
         // Each is the grid's own suppression, through the shared ladder (`resolveDayShift`; the Sunday rule's layer 5),
         // so the key follows it — a SICK on a Sunday must never render, nor an absence on a rest day.

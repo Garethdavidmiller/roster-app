@@ -100,6 +100,7 @@ describe('requirePageAuth — hard page WITH role (operations: admin only)', () 
 });
 
 describe('requirePage — convenience over real CONFIG', () => {
+    // @guards page-roles-from-member
     test('operations: admin → allow, manager → forbidden, staff → forbidden', () => {
         assert.equal(requirePage(snap('named', ADMIN),   'operations').decision, 'allow');
         assert.equal(requirePage(snap('named', MANAGER), 'operations').decision, 'forbidden');
@@ -119,6 +120,7 @@ describe('requirePage — convenience over real CONFIG', () => {
         assert.equal(requirePage(snap('signedOut'), 'paycalc').decision, 'soft-allow');
         assert.equal(requirePage(snap('error'), 'guides').decision, 'allow');
     });
+    // @guards page-unknown-fails-closed
     test('unknown page FAILS CLOSED (named admin required)', () => {
         assert.equal(requirePage(snap('named', ADMIN), 'bogus').decision, 'allow');     // admin clears the strict default
         assert.equal(requirePage(snap('named', PLAIN), 'bogus').decision, 'forbidden'); // non-admin denied
@@ -200,6 +202,7 @@ describe('the Other Staff grade — the Calendar and Settings, nothing else', ()
         assert.equal(rolesFor(MANAGER).otherStaff, false, 'a manager is not Other Staff');
     });
 
+    // @guards page-other-staff-refused
     test('the pages: exactly the Calendar and Settings admit them; every other named page refuses', () => {
         for (const page of Object.keys(PAGE_POLICIES)) {
             const d = requirePage(snap('named', OTHER), page).decision;

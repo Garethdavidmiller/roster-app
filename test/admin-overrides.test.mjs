@@ -365,6 +365,7 @@ describe('cache-load-failure guard (Finding #2)', () => {
     // …and the week grid's save asks it of EVERY member its batch names, not only the one in the
     // dropdown: each entry carries its own `memberName` (test audit, 7 Nov 2026 — narrowing the check
     // to the dropdown member left every suite green). Here only G. Miller has been read.
+    // @guards week-write-authority
     test('executeSave refuses a batch that names a member this cache has not read', async () => {
         auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
         const realGet = global.document.getElementById;
@@ -1255,6 +1256,7 @@ describe('two editors saving the same day', () => {
             'Someone else has changed Tue 16 Jun since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.');
     });
 
+    // @guards override-write-changed-by, range-write-changed-by
     test('the range writer: a second booking over a day another editor booked since is refused', async () => {
         setAllOverrides(LOADED());
         await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: MEMBER, changedBy: 'S. Siexample', dates: [DAY] });
@@ -1996,6 +1998,7 @@ describe('the week grid follows a range booking and a leave-year move', () => {
 // cache is seeded for them, so nothing here reads the roster.
 describe('the week grid records who made the change, not whom it is for', () => {
     const RECORDER = 'Y. Recorder', MEMBER = 'Z. Example', DAY = '2026-06-18';
+    // @guards week-write-changed-by
     test('a manager saving a colleague\'s day is the `changedBy` on the written payload', async () => {
         const { initOverrides } = await import('../admin-overrides.js');
         // The page's real init, as admin-app.js calls it. It wires the week editor's document-level

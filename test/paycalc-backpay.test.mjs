@@ -916,6 +916,7 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
 
 // ── A MEMBER WHO STARTED AFTER THE AWARD'S WINDOW (paycalc-2-17) ────────────────────────────────
 describe('a member who started after the award\'s window is told so, not "your payslip … yet"', () => {
+    // @guards contracted-hours-pro-rated
     test('every window payslip before their start: the joined-after state', () => {
         openCard();
         _members.push({ name: 'Z. Member', role: 'CEA', startDate: new Date(AWARD_FROM.getTime() + 23 * 864e5) });

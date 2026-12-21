@@ -461,6 +461,7 @@ describe('initCalendarAccess', () => {
     // THE TEARDOWN. A restored identity with no local session is not granted, and the boot asks
     // `reconcileExpiredIdentity` with NO argument — until the staff PIN was retired the
     // Calendar passed `preserveCalendarViewer` here, and nothing may be kept any more.
+    // @guards calendar-access-decides
     test('a restored identity with NO local session is NOT granted, and the boot asks the teardown to keep nothing', async () => {
         currentUser = { uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL };
         let started = 0;

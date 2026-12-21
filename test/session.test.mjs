@@ -469,6 +469,7 @@ describe('reconcileExpiredIdentity', () => {
     beforeEach(() => { store.clear(); _signOutCalled = false; _existingUser = null; _duringPushRelease = null; });
     afterEach(() => { auth.currentUser = null; _existingUser = null; _duringPushRelease = null; });   // don't leak identity into other tests
 
+    // @guards expired-identity-releases-push
     test('releases the push record BEFORE the sign-out, while the expired member still holds it', async () => {
         _pushReleases.length = 0;
         const member = { isAnonymous: false, email: 'g.miller@myb.test' };

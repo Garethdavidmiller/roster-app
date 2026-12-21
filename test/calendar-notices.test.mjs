@@ -622,6 +622,7 @@ describe('4 · a notice added later skipping the check', () => {
 });
 
 
+// @guards notice-pay-audience
 describe('5 · the install notice: a phone browser, third in line, and the right "how"', () => {
     // Owner, 22 Oct 2026: remind everyone to install the app on their phone rather than use the web
     // address. Organised by what a wrong answer costs. On a desktop, or inside the installed app, it

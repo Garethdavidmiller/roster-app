@@ -43,6 +43,7 @@ const PIN = { calendarViewer: true, firebase: { sign_in_provider: 'custom' } };
 
 describe('who may be handed a URL — and it must MIRROR firestore.rules', () => {
 
+    // @guards doc-door-bound-name
     test('the two doors the rules open, and nothing else', () => {
         assert.equal(C.mayReceiveDocumentUrl({ name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local',
             firebase: { sign_in_provider: 'password' } }), true, 'a member, on the account that name derives to');

@@ -414,6 +414,7 @@ async function ingest(/** @type {any} */ eps, /** @type {any} */ reqOpts) {
 const MEMBER_GM = { name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local', firebase: { sign_in_provider: 'password' } };
 
 describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () => {
+    // @guards huddle-ingest-secret
     test('a wrong bearer token is a 401 with no Storage write, no doc, no push', async () => {
         const b = build();
         const out = await ingest(b.eps, { auth: 'Bearer wrong-secret' });
@@ -1088,6 +1089,7 @@ describe('the pay reminder reaches CEA and CES phones only — never a Dispatche
             'gradeForRole now prices a grade beyond CEA and CES — decide whether the pay reminder goes to it (PAY_REMINDER_GRADES, functions/pay-reminder.js)');
     });
 
+    // @guards pay-reminder-grades, pay-reminder-targeted
     test('a cutoff Saturday reaches every CEA and CES phone, and no Dispatcher or manager phone', async () => {
         const w = buildDeviceWorld();
         await w.eps.sendPayReminderNotification.run({});
@@ -1127,6 +1129,7 @@ describe('the pay reminder reaches CEA and CES phones only — never a Dispatche
     });
 });
 
+// @guards pay-reminder-own-account, members-own-account-claim
 describe('the pay reminder reaches only a member\'s OWN account (whole-app review, 24 Nov 2026)', () => {
     // The admin notices already asked for an enabled account carrying the claim (enabledAdminUids);
     // the pay reminder took whatever account sat at the derived address.
@@ -1272,6 +1275,7 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
         assert.deepEqual(w.signed, [], 'a refused caller reached the signer');
     });
 
+    // @guards doc-door-check-revoked
     test('a token that still verifies by signature but has been REVOKED is refused (checkRevoked)', async () => {
         // The handler's own header calls this load-bearing: Firebase does not check revocation unless
         // asked. Every door is tried, because each is a different way a token reaches the signer.
@@ -1284,6 +1288,7 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
         }
     });
 
+    // @guards doc-door
     test('a token with NO door is 403, and still nothing is signed', async () => {
         const w = build({ seed: PUBLISHED });
         w.setClaims({ uid: 'x' });               // authenticated, but no bound name and no admin
@@ -1329,6 +1334,7 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
 
 describe('getDocumentUrl — the caller names a KIND and never a path', () => {
 
+    // @guards doc-path-for-kind
     test('the three kinds resolve to their own collections', async () => {
         for (const [kind, path] of [['huddle', 'huddles/2026-08-30.pdf'],
             ['circular', 'circulars/2026-08-28.docx'], ['newsletter', 'newsletters/2026-08-01.docx']]) {
@@ -1576,6 +1582,7 @@ const ROTATABLE = () => ({
 const keyIn = (/** @type {string} */ url) => new URL(url).searchParams.get('token');
 
 describe('rotateDocumentLinks — the admin door, and a preview unless asked', () => {
+    // @guards rotate-links-admin
     test('no token, a revoked admin, a member, a manager and a leftover PIN session are refused — and nothing is written', async () => {
         const doors = [
             [null, false, 401], [{ admin: true }, true, 401],

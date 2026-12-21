@@ -224,6 +224,7 @@ describe('computeYearSoFar', () => {
     //
     // The mirror is given the same two pro-rated inputs, so the case fails if EITHER is dropped, and
     // the second assertion states what the pension half alone is worth.
+    // @guards year-london-pro-rated, year-pension-pro-rated
     test('a joining payslip pro-rates the pension, not only the London Allowance', () => {
         const F = 10 / 28;                       // employed for the last ten days of the period
         _proRate = () => F;
@@ -291,6 +292,7 @@ describe('computeYearSoFar', () => {
         assert.equal(y.entered, 1);
     });
 
+    // @guards year-back-pay-own-payslip
     test('an INCLUDED back-pay lump is folded into its payslip (taxed) and added to the projection ONCE', () => {
         _ls.set('myb_pc_p60', JSON.stringify({ otH: 4, otM: 0 }));
         _ls.set('myb_pc_p61', JSON.stringify({ otH: 4, otM: 0 }));
@@ -488,6 +490,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
             slPaidOff: !!(o.slPaidOffFromP && p.num >= o.slPaidOffFromP) });
     };
 
+    // @guards year-loan-skip, year-loan-stopped
     test('every grade, pension state, loan, stop and tax code: to the penny', () => {
         let runs = 0, nonZeroLoans = 0;
         const pennies = (/** @type {number} */ x) => Math.round(x * 100);

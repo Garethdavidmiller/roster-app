@@ -644,6 +644,7 @@ describe('getProRateFactor', () => {
         assert.ok(f > 0 && f < 1, `factor should be in (0,1), got ${f}`);
     });
 
+    // @guards pro-rate-secondment
     test('returns 1 for noProRate member regardless of startDate', () => {
         signInMember('J. NoP', { startDate: new Date(2026, 0, 20), noProRate: true });
         const p = makePeriod(2026, 1, 11, 2026, 2, 7, 48);
