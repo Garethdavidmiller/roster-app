@@ -1381,14 +1381,15 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
         await settleAccess();
         assert.ok(_openedViaHelper.length > 0, 'a notice opened');
     });
-    test('every load corrects the eight records whose words went out of date — with or without storage', async () => {
+    test('every load corrects the nine records whose words went out of date — with or without storage', async () => {
         for (const storageWorks of [true, false]) {
             await wire({ accessType: 'named', storageWorks, store: { myb_notice_timetable_soon_2026_done: '1', myb_notice_newlink_vote_2026_done: '1' } });
-            assert.deepEqual(_revised.map(r => r.id).sort(), ['great-central-2026', 'newlink-2026', 'newlink-vote-2026', 'newlink-vote-open-2026', 'team-view-2026', 'timetable-countdown-2026', 'timetable-launch-2026', 'timetable-soon-2026']);
+            assert.deepEqual(_revised.map(r => r.id).sort(), ['great-central-2026', 'newlink-2026', 'newlink-vote-2026', 'newlink-vote-open-2026', 'team-view-2026', 'timetable-countdown-2026', 'timetable-launch-2026', 'timetable-soon-2026', 'train-sites-2026']);
             for (const r of _revised) {
                 // "built in 1899": the Great Central record's first day; the notice itself says Marylebone OPENED then.
                 // "above your calendar": where 👥 Team was in today's design only; the record is read in either.
-                assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899|Five days|above your calendar/, `${r.id} still says what will stop being true`);
+                // "under Trains": the menu section has been Travel since 21 Dec 2026.
+                assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899|Five days|above your calendar|under Trains/, `${r.id} still says what will stop being true`);
             }
         }
     });

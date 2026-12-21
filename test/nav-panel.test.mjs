@@ -293,11 +293,11 @@ describe('every way out of the drawer takes its history entry with it', () => {
         global.history = /** @type {any} */ ({ pushState() {}, back() { did.backs += 1; } });
         /** @type {any} */ (document.getElementById('navMenuBtn')).on.click();   // open: the drawer pushes its entry
         /** @param {{ href?: string, tagName?: string, ctrlKey?: boolean, guide?: boolean, out?: string }} link
-         *  `out`: a Trains link to another website, carrying that open id */
+         *  `out`: a Travel link to another website, carrying that open id */
         const click = ({ href = '', tagName = 'A', ctrlKey = false, guide = false, out = '' }) => {
             const el = { tagName, target: out ? '_blank' : '', href: out ? href : `https://example.test/${href.replace(/^\.\//, '')}`,
                 dataset: out ? { openId: out } : {}, getAttribute: (/** @type {string} */ a) => (a === 'href' ? href : null) };
-            // A Trains link is a `.nav-panel-link` as well, so the drawer's own branch for a link meets it too.
+            // A Travel link is a `.nav-panel-link` as well, so the drawer's own branch for a link meets it too.
             const wanted = out ? ['.nav-panel-link--out', '.nav-panel-pill, .nav-panel-link'] : guide ? ['.nav-panel-link--guide'] : ['.nav-panel-pill, .nav-panel-link'];
             /** @type {any} */ (document.getElementById('navPanel')).on.click({
                 target: { closest: (/** @type {string} */ sel) => (wanted.includes(sel) ? el : null) },
@@ -332,9 +332,9 @@ describe('every way out of the drawer takes its history entry with it', () => {
         assert.deepEqual([pill.backs, pill.replaced.length], [0, 1], 'and a plain pill still replaces it, unchanged');
     });
 
-    // A Trains link opens another website in a new tab and this page stays: the browser's own new tab is left to
+    // A Travel link opens another website in a new tab and this page stays: the browser's own new tab is left to
     // happen, the entry is popped, and the tap is counted once, against the session, once the sign-in is ready.
-    test('a Trains link leaves for its website in a new tab: the entry popped, the tap counted once', async () => {
+    test('a Travel link leaves for its website in a new tab: the entry popped, the tap counted once', async () => {
         opens.length = 0;
         const did = openDrawerAt('/index.html').click({ href: 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB', out: 'train-rtt' });
         assert.equal(did.prevented, false, 'the new tab is the browser\'s to open — preventing it opens nothing');

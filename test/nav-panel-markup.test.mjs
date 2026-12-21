@@ -2,7 +2,7 @@
 // @lane unit
 /**
  * nav-panel-markup.test.mjs — what the drawer DRAWS (`injectNavPanel`), read off a real DOM (test/fake-dom.mjs):
- * the pills a member may open with the current page inert, the Latest rows each as its kind, the Trains links
+ * the pills a member may open with the current page inert, the Latest rows each as its kind, the Travel links
  * out of the app, the Reference list
  * and its count, the footer only for a member, the bell only where push works, and the member's name and badge.
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/nav-panel-markup.test.mjs   (part of test:unit)
@@ -28,7 +28,7 @@ mock.module('../newsletter-recency.js', { namedExports: { newsletterInMenu: () =
 mock.module('../doc-dates.js', { namedExports: { docDateLabel: (/** @type {string} */ kind) => { dated.push(kind); return `date-of-${kind}`; } } });
 
 const { injectNavPanel } = await import('../nav-panel-markup.js');
-const { NAV_PAGES, NAV_INFORMATION, NAV_TRAIN_SITES, NAV_GUIDES } = await import('../nav-destinations.js');
+const { NAV_PAGES, NAV_INFORMATION, NAV_TRAVEL_SITES, NAV_GUIDES } = await import('../nav-destinations.js');
 const { APP_VERSION, avatarInitials, avatarHue } = await import('../roster-data.js');
 
 /** @type {(() => void)|null} */ let restoreDom = null;
@@ -86,7 +86,7 @@ test('a pill behind a gate the member has not got is not drawn at all', () => {
 
 test('Latest: the Huddle is a link to its viewer, the Circular and the Newsletter are buttons — each dated, each with its words for when there is none', () => {
     injectNavPanel('calendar', 'Q. Examplar', signOut, ALL_GATES);
-    const rows = $$('.nav-panel-section:not(#navTrainSites) .nav-panel-links:not(.nav-panel-guides-list) > li > *');
+    const rows = $$('.nav-panel-section:not(#navTravelSites) .nav-panel-links:not(.nav-panel-guides-list) > li > *');
     assert.equal(rows.length, NAV_INFORMATION.length);
     const [huddle, circular, newsletter] = NAV_INFORMATION;
     const h = $('.nav-panel-link--huddle');
@@ -110,17 +110,17 @@ test('Latest: the Huddle is a link to its viewer, the Circular and the Newslette
     assert.deepEqual(dated, ['huddle', 'circular', 'newsletter']);
 });
 
-test('Trains: under Latest, each site a new-tab link with its line, its counter, a ↗ and words saying it leaves the app', () => {
+test('Travel: under Latest, each site a new-tab link with its line, its counter, a ↗ and words saying it leaves the app', () => {
     // Drawn for an Other Staff login too: the sites are for anyone at the station, and nothing gates them.
     injectNavPanel('calendar', 'Q. Examplar', signOut, { ...ALL_GATES, isNotOtherStaff: false, isAdmin: false });
     const sections = $$('#navPanel .nav-panel-section');
-    const at = sections.findIndex(s => s.id === 'navTrainSites');
-    assert.ok(at > 0, 'no Trains section in the drawer');
-    assert.equal(sections[at - 1].querySelector('.nav-panel-section-heading')?.textContent, 'Latest', 'Trains is not directly under Latest');
-    assert.equal($('#navTrainSites .nav-panel-section-heading').textContent, 'Trains');
-    const links = $$('#navTrainSites a');
-    assert.equal(links.length, NAV_TRAIN_SITES.length);
-    NAV_TRAIN_SITES.forEach((l, i) => {
+    const at = sections.findIndex(s => s.id === 'navTravelSites');
+    assert.ok(at > 0, 'no Travel section in the drawer');
+    assert.equal(sections[at - 1].querySelector('.nav-panel-section-heading')?.textContent, 'Latest', 'Travel is not directly under Latest');
+    assert.equal($('#navTravelSites .nav-panel-section-heading').textContent, 'Travel');
+    const links = $$('#navTravelSites a');
+    assert.equal(links.length, NAV_TRAVEL_SITES.length);
+    NAV_TRAVEL_SITES.forEach((l, i) => {
         const a = links[i];
         assert.equal(a.getAttribute('href'), l.url);
         assert.equal(a.getAttribute('target'), '_blank', `${l.label} does not open in a new tab`);

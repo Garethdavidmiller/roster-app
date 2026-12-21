@@ -261,6 +261,21 @@ The address campaign is over: the app has opened on no device at the mirror sinc
 residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the two things that
 break if forgotten (the New link PDFs, Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
 
+### Travel links — easier to find
+**Status:** Idea · **Owner:** Gareth · **Trigger:** six weeks of tap counts (Operations → Usage) · **Review:** early February 2027
+
+**Why:** the six Travel links (☰ → Travel, 21 Dec 2026) are a tap and a scroll from the Calendar; the Trains page
+showed that a tool nobody finds goes unused. In order, each decided on the counts:
+1. **Trim.** Signal Map is on trial: unused, it goes.
+2. **A Travel button on the Calendar's bar**, opening a sheet of the same `NAV_TRAVEL_SITES` (so menu and sheet cannot
+   differ). One tap from the screen everyone opens; a sixth button must first fit the bar at 412px.
+3. **Android shortcuts**: long-press the installed app's icon for Disruptions or the Board (manifest `shortcuts`,
+   through a counted in-app address). Not on iPhone.
+4. **Live status on the row** — "Bakerloo: Good service" — from TfL's open data first; National Rail's needs a
+   registered feed and a server function. A new outside service: discuss first (CSP, offline).
+
+**Success:** more taps a month on the links, the bar's button among them.
+
 ### Link Designer generator — Recommended settings, with the five objectives behind Advanced
 
 **Status:** Blocked — the Link Designer is paused (`LINK_DESIGNER_REFERENCE.md` → Paused).

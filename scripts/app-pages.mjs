@@ -141,7 +141,7 @@ export const REDIRECT_PAGES = Object.freeze([
     // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
     // whose modules no longer link, so the old address answers with the Calendar instead.
     { file: 'overtime.html', kind: 'redirect', to: './' },
-    // Trains, retired 20 Dec 2026 for four websites under Trains in the drawer (NAV_TRAIN_SITES): the same reason.
+    // Trains, retired 20 Dec 2026 for websites under Travel in the drawer (NAV_TRAVEL_SITES): the same reason.
     { file: 'trains.html', kind: 'redirect', to: './' },
 ]);
 

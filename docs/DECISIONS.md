@@ -477,8 +477,10 @@ was retired (data audit O2): such a device now draws "Couldn't check" offline un
 
 The page answered from Chiltern's printed timetables, and the usage report showed it little used for a great deal of
 code (about 5% of the app's code and tests) and a re-import of Chiltern's books every spring and autumn. Four websites
-under **Trains** in the drawer (`NAV_TRAIN_SITES`, nav-destinations.js) replace it: they see delays, cancellations and
-today's platforms, which no timetable can, and nobody here keeps them. Each opens in a new tab and is counted on the
+in the drawer (`NAV_TRAVEL_SITES`, nav-destinations.js) replaced it: they see delays, cancellations and today's
+platforms, which no timetable can, and nobody here keeps them. On 21 Dec 2026 the section became **Travel**, with
+National Rail's Disruptions and TfL Line Status added (owner): Chiltern's own disruption page lists Chiltern alone, so
+National Rail's, which lists every operator, is the one linked. Each opens in a new tab and is counted on the
 tap (`train-*` in `pvCountIds()`). `trains.html` stays as a redirect stub to the Calendar, as `overtime.html` does, and
 firebase.json 301s it; old `counts.trains` page views stay as history. The page's own decisions (who it was for, the
 leaf-fall margin, its grid's buttons) went with it: `git log -- trains.html`. The link tools' removal is a separate,

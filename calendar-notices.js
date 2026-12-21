@@ -252,14 +252,16 @@ const EVERGREEN_RECORD = {
         + 'at Marylebone in 2006, 100 mph running from 2011, and Oxford in 2016.',
 };
 
-/** What App Notices keeps of the Trains notice: the page closed, where its replacement is, and what it can see. Kept for
- *  the usual six months, and true after its run: it names the menu route, not a date. */
+/** What App Notices keeps of the travel notice: the page closed, where its replacement is, and what it can see. Kept for
+ *  the usual six months, and true after its run: it names the menu route, not a date. Revised on every load, because the
+ *  section became Travel, with two more links, the day after it was posted (21 Dec 2026). */
 const TRAIN_SITES_RECORD = {
     id: 'train-sites-2026', section: 'General', date: '20 Dec 2026',
-    title: 'Trains, now live',
-    body: 'The Trains page has closed. In its place, four websites that show the trains as they are running today — the '
-        + 'Marylebone Board, Realtime Trains, a Journey Planner and a Signal Map — are in the menu (☰), under Trains. They '
-        + 'can see delays, cancellations and today’s platforms. Each opens in a new tab.',
+    title: 'Live travel, in the menu',
+    body: 'The Trains page has closed. In its place, six websites that show the trains, and the Tube, as they are running '
+        + 'today — the Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, a Journey Planner and a Signal Map — '
+        + 'are in the menu (☰), under Travel. They can see delays, cancellations, engineering work and today’s platforms. '
+        + 'Each opens in a new tab.',
 };
 
 /** What App Notices keeps of the Christmas message: its thought, unsigned. */
@@ -468,7 +470,7 @@ const THEIRS = {
  * WIRED FIRST, before every hand-written notice, waiting for nobody: on its days each opens before whatever else is
  * due (openNoticeIfClear leaves the rest unflagged for the next load). The two seasonal messages are about this season,
  * so neither is offered again in full, and each record LEAVES App Notices once its last day has passed (`until`,
- * notice-archive.js). Behind them, the Trains announcement: a record that stays, because it says where the links are.
+ * notice-archive.js). Behind them, the travel announcement: a record that stays, because it says where the links are.
  * @type {readonly PlainNotice[]}
  */
 export const SEASON_NOTICES = Object.freeze([
@@ -479,8 +481,8 @@ export const SEASON_NOTICES = Object.freeze([
     // 05:00 on Thursday 31 December (owner) through the whole of Sunday 3 January.
     { overlay: 'newYearNoticeLb', record: NEW_YEAR_RECORD, doneKey: 'myb_notice_new_year_2027_done',
       starts: new Date(2026, 11, 31, 5, 0), lastDay: '3 Jan 2027' },
-    // ── Trains, now live (owner, 20 Dec 2026) ── third, behind both (so a seasonal day keeps its message), and
-    // ahead of the history series: where the four websites are, from 20 December through the whole of 31 January.
+    // ── Live travel, in the menu (owner, 20 Dec 2026) ── third, behind both (so a seasonal day keeps its message), and
+    // ahead of the history series: where the Travel websites are, from 20 December through the whole of 31 January.
     { overlay: 'trainSitesNoticeLb', record: TRAIN_SITES_RECORD, doneKey: 'myb_notice_train_sites_2026_done',
       starts: new Date(2026, 11, 20), lastDay: '31 Jan 2027' },
 ]);
@@ -597,7 +599,7 @@ export function initCalendarNotices({ after } = {}) {
     // OPENED in 1899, as its notice does. The team record does not say where its button is: it is read in either design.
     // The launch record's title says the timetable STARTED (owner decision), so it is not a second row with the
     // timetable notice's title.
-    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD]) reviseArchivedNotice(record);
+    for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD, TRAIN_SITES_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
     // Asked for by address ("Read in full" on another page) — after the IIFEs below have built each lightbox, which

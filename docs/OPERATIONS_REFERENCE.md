@@ -786,7 +786,7 @@ way through should have had its use first.
 ## Adding an Other Staff login
 
 For somebody who needs the roster but has none of their own and no manager rights (owner, 23 Nov 2026).
-They sign in under their own name and see everyone's roster read-only, the Trains links, and the Huddle, Circular
+They sign in under their own name and see everyone's roster read-only, the Travel links, and the Huddle, Circular
 and Newsletter, plus their own Settings (password, notifications). No Admin, Pay Calculator,
 Link Designer, New CEA Link or Links Selector: the drawer hides those pills, and Admin and the Pay Calculator each show a card saying
 why if reached another way (owner, 24 Nov 2026).

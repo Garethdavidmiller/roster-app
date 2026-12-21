@@ -1491,8 +1491,8 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
         await expect(page.locator('.nav-panel-pill--admin')).toHaveCount(0);
         await expect(page.locator('.nav-panel-pill--pay')).toHaveCount(0);
         await expect(page.locator('.nav-panel-pill--operations')).toHaveCount(0);
-        // The Trains websites are for anyone at the station: nothing gates them (owner, 20 Dec 2026).
-        await expect(page.locator('#navTrainSites a.nav-panel-link--out')).toHaveCount(4);
+        // The Travel websites are for anyone at the station: nothing gates them (owner, 20 and 21 Dec 2026).
+        await expect(page.locator('#navTravelSites a.nav-panel-link--out')).toHaveCount(6);
         expect(errors).toEqual([]);
     });
 
