@@ -37,6 +37,22 @@
  * bookmark of Pay. Only a plain file name is carried, never a path, so nothing typed into the address bar can steer
  * the link off the main address.
  *
+ * ── THE INSTALLED APP ON ANDROID: THE BUTTON OPENS THE BROWSER ───────────────────────────────────────────────────
+ *
+ * An installed app on Android opens a link to another site in its own viewer, which has no address bar and no ⋮
+ * menu, so the new address could not be added to the home screen from it (owner, 21 Dec 2026). There, and only
+ * there, the button is an Android `intent:` address naming the browser the app was installed from (its user agent:
+ * Samsung Internet, Edge, Firefox, else Chrome), which opens the new address in that browser proper. Its
+ * `browser_fallback_url` is the plain address, for a phone without that browser. The page's own hash cannot ride in an
+ * `intent:` address (its `#` starts the intent's part), so this one path drops it. The step under the button says
+ * what to do if the browser still does not appear.
+ *
+ * ── THE PHONE'S STEPS: ONLY ITS OWN WORDS ───────────────────────────────────────────────────────────────────────
+ *
+ * "For dummies" (owner, 21 Dec 2026): the phone's steps come in variants, and `fill` shows one of each — by phone
+ * (`data-device`: ios as display-mode.js → isIOS reads it, android, else other, which names both) and by where the
+ * page is open (`data-in`: a browser tab, or the installed app, whose link may open with no address bar).
+ *
  * CSP: `script-src 'self'` forbids inline scripts, so this is a same-origin file. Guarded on `document`, so loading
  * it in a unit test without one is a no-op.
  */
@@ -64,6 +80,21 @@
         if (window.matchMedia) coarse = window.matchMedia('(pointer: coarse)').matches;
     } catch (_e) { /* keep the defaults */ }
     var computer = !standalone && !coarse;
+    var ua = userAgent();
+    var androidApp = isAndroidApp();
+
+    /** The browser's user agent, or '' where it cannot be read. @returns {string} */
+    function userAgent() {
+        try { return String((window.navigator && window.navigator.userAgent) || ''); } catch (_e) { return ''; }
+    }
+    /** Which phone's words to show (THE PHONE'S STEPS, above). @returns {'ios' | 'android' | 'other'} */
+    function deviceKind() {
+        var nav = /** @type {{ platform?: string, maxTouchPoints?: number }} */ (window.navigator || {});
+        if (/iPad|iPhone|iPod/.test(ua) || ((nav.platform === 'MacIntel' || /Macintosh/.test(ua)) && (nav.maxTouchPoints || 0) > 1)) return 'ios';
+        return /Android/i.test(ua) ? 'android' : 'other';
+    }
+    /** The installed app on Android (THE INSTALLED APP ON ANDROID, above). @returns {boolean} */
+    function isAndroidApp() { return standalone && /Android/i.test(ua); }
     var due = /github\.io$/i.test(loc.hostname);
 
     var payHere = false;
@@ -98,9 +129,30 @@
     if (!due) { loc.replace('./' + page + (search ? '?' + search : '') + (hash ? '#' + hash : '')); return; }
 
     var target = MAIN + page + (search ? '?' + search : '') + (hash ? '#' + hash : '');
+
+    /** The installed Android app's way out to the browser (above). @returns {string} */
+    function intentHref() {
+        var pkg = /SamsungBrowser\//.test(ua) ? 'com.sec.android.app.sbrowser'
+            : /EdgA\//.test(ua) ? 'com.microsoft.emmx'
+            : /Firefox\//.test(ua) ? 'org.mozilla.firefox'
+            : 'com.android.chrome';
+        var noHash = target.split('#')[0];
+        return 'intent://' + noHash.slice('https://'.length) + '#Intent;scheme=https;package=' + pkg
+            + ';S.browser_fallback_url=' + encodeURIComponent(noHash) + ';end';
+    }
+
     function fill() {
         var go = document.getElementById('mmGo');
-        if (go) go.setAttribute('href', target);
+        if (go) go.setAttribute('href', androidApp ? intentHref() : target);
+        var device = deviceKind();
+        var where = standalone ? 'app' : 'browser';
+        var parts = document.querySelectorAll ? document.querySelectorAll('[data-device], [data-in]') : [];
+        for (var j = 0; j < parts.length; j++) {
+            var part = /** @type {HTMLElement} */ (parts[j]);
+            var d = part.getAttribute('data-device');
+            var w = part.getAttribute('data-in');
+            part.hidden = (d !== null && d !== device) || (w !== null && w !== where);
+        }
         var pay = document.getElementById('mmPay');
         if (pay && payHere) pay.hidden = false;
         // The steps for this device: a computer's bookmark (shown by default), or a phone's home screen.
