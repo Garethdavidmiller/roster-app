@@ -165,10 +165,12 @@
     background: color-mix(in oklab, var(--k) 16%, white);
     box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white);
 }
-.feature-label--today { --k: oklch(84.7% 0.1734 92.3deg); color: var(--gold); }   /* = --accent-gold */
+.feature-label--travel { --k: oklch(48.0% 0.175 272.0deg); }                       /* = --indigo */
 .feature-label--al    { --k: oklch(52.0% 0.098 182.5deg); }                        /* = --al */
 .feature-label--admin { --k: oklch(84.5% 0 0); }                                   /* = --border-mid */
 .feature-label--pay   { --k: oklch(48.5% 0.145 144.2deg); }                        /* = --green */
+/* The Calendar's Back pill (calendar-back-pill.js), drawn as the app draws it: gold, navy words, a pill's corner. */
+.sg-backpill { padding: 1px 8px; border-radius: 999px; background: var(--gold); color: var(--navy); font-weight: 600; -webkit-box-decoration-break: clone; box-decoration-break: clone; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 .feature-desc { font-size: 11px; color: var(--mid); line-height: 1.45; }
 .feature-desc strong { color: var(--text); }
 

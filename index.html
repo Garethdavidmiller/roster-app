@@ -82,6 +82,7 @@
     <link rel="modulepreload" href="./calendar-access.js">
     <link rel="modulepreload" href="./calendar-al-lightbox.js">
     <link rel="modulepreload" href="./calendar-app.js">
+    <link rel="modulepreload" href="./calendar-back-pill.js">
     <link rel="modulepreload" href="./calendar-data-state.js">
     <link rel="modulepreload" href="./calendar-day-sheet.js">
     <link rel="modulepreload" href="./calendar-doc-access.js">
@@ -114,6 +115,7 @@
     <link rel="modulepreload" href="./calendar-team-view.js">
     <link rel="modulepreload" href="./calendar-team-week.js">
     <link rel="modulepreload" href="./calendar-tips.js">
+    <link rel="modulepreload" href="./calendar-travel-sheet.js">
     <link rel="modulepreload" href="./card-collapse.js">
     <link rel="modulepreload" href="./christmas-leave.js">
     <link rel="modulepreload" href="./claim-retry.js">
@@ -846,6 +848,21 @@
         </div>
     </div>
 
+    <!-- Travel — opened by the bar's 🚆 (owner, 21 Dec 2026): the drawer's Travel websites, one tap from the bar. Its rows
+         are drawn from NAV_TRAVEL_SITES (calendar-travel-sheet.js), the drawer's own list, so the two can never differ.
+         A bottom sheet on a phone, as the leave panel beside it is. -->
+    <div id="travelSheet" class="lb-overlay lb-sheet" role="dialog" aria-labelledby="travelSheetTitle" aria-modal="true">
+        <div id="travelSheetContent" class="lb-content">
+        <button id="travelSheetClose" class="lb-close" type="button" aria-label="Close">✕</button>
+        <button id="travelSheetGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
+            <div class="travel-lb-icon" aria-hidden="true">🚆</div>
+            <h2 class="travel-lb-title" id="travelSheetTitle">Travel</h2>
+            <p class="travel-lb-intro">Live trains and the Tube, each in a new tab.</p>
+            <p class="travel-lb-offline note-box note-box--amber" id="travelSheetOffline" hidden>You’re offline. These websites need a connection.</p>
+            <ul class="travel-lb-list" id="travelSheetList"></ul>
+        </div>
+    </div>
+
     <!-- Annual Leave lightbox — opened by tapping the 🏖️ AL button. On a phone (600px and narrower) a BOTTOM
          SHEET (owner, 29 Nov 2026), `lb-sheet` (shared.css), exactly as the day panel is. -->
     <div id="alLightbox" class="lb-overlay lb-sheet" role="dialog" aria-label="Annual Leave balance" aria-modal="true">
@@ -1193,12 +1210,14 @@
         </div>
     </div>
 
-    <!-- THE BAR along the foot: the Calendar's five actions, Today first (owner: "could just be a pin like now"). The
-         first three act on this page (jump to today, switch the view, open the leave panel); Admin and Pay leave it.
-         The word under 📍 shows on every width; every button carries its own aria-label, so the icons (spans, so
-         they can be styled apart) change nothing spoken. A computer's layout makes it a dock at the window's foot, below
-         the month, where it keeps its place as the view changes (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
-    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="todayBtn"   class="today-btn"  aria-label="Go to today"><span aria-hidden="true">📍</span><span class="today-word">Today</span></button><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn"       class="al-btn"    aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="adminBtn"  class="admin-btn"  aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn"    class="pay-btn"    aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
+    <!-- THE BAR along the foot: the Calendar's five actions, each of which OPENS something (owner, 21 Dec 2026) — switch
+         the view, the leave panel, the Travel websites, Admin, Pay. The way back to today is not one of them: it is the
+         gold pill above the bar, there only while the month or week on screen is not today's (calendar-back-pill.js),
+         inside the nav so it follows the bar into every layout and goes wherever the bar goes. Every button carries its
+         own aria-label, so the icons (spans, so they can be styled apart) change nothing spoken. A computer's layout
+         makes it a dock at the window's foot, below the month, where it keeps its place as the view changes
+         (shared-cards.css → THE DOCK KEEPS ITS PLACE). -->
+    <nav class="sp-bar" aria-label="Calendar actions"><button type="button" id="backPill" class="back-pill" hidden><span class="back-pill-arrow" aria-hidden="true">↩</span><span class="back-pill-word">Back to this month</span></button><button type="button" id="teamViewBtn" class="team-btn"  aria-label="Switch to Team Week View"><span class="btn-ico" aria-hidden="true">👥</span> Team</button><button type="button" id="alBtn" class="al-btn" aria-label="AL — view annual leave balance"><span class="btn-ico" aria-hidden="true">🏖️</span> AL</button><button type="button" id="travelBtn" class="travel-btn" aria-haspopup="dialog" aria-label="Travel — live trains and the Tube, on other websites"><span class="btn-ico" aria-hidden="true">🚆</span> Travel</button><button type="button" id="adminBtn" class="admin-btn" aria-label="Go to Admin"><span class="btn-ico" aria-hidden="true">📝</span> Admin</button><button type="button" id="payBtn" class="pay-btn" aria-label="Pay Calculator"><span class="btn-ico" aria-hidden="true">💷</span> Pay</button></nav>
 
     <script type="module" src="./calendar-app.js"></script>
 

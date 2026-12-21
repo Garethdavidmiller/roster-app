@@ -83,11 +83,10 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         if (k !== 1) await scaleText(page, k);
-        const read = () => page.evaluate(() => [...document.querySelectorAll('.sp-bar button')].map(b => {
+        const read = () => page.evaluate(() => [...document.querySelectorAll('.sp-bar > button:not(#backPill)')].map(b => {
             const box = b.getBoundingClientRect();
-            // The word, not the tile: a text node beside the tile's span, or Today's own word span.
-            const word = /** @type {Node} */ ([...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim())
-                ?? b.querySelector('.today-word'));
+            // The word, not the tile: the text node beside the tile's span.
+            const word = /** @type {Node} */ ([...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
             const range = document.createRange();
             range.selectNodeContents(word);
             const ink = range.getBoundingClientRect();
@@ -96,7 +95,7 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
                      lines: new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.top))).size };
         }));
         const bar = await read();
-        expect(bar.map(b => b.word), 'the five, in order, every word kept').toEqual(['Today', 'Team', 'AL', 'Admin', 'Pay']);
+        expect(bar.map(b => b.word), 'the five, in order, every word kept').toEqual(['Team', 'AL', 'Travel', 'Admin', 'Pay']);
         expect(new Set(bar.map(b => b.top)).size, `${width}px/${k}×: not one row (${JSON.stringify(bar.map(b => b.top))})`).toBe(1);
         const vw = width + 0.5;
         expect(bar.filter(b => b.left < -0.5 || b.right > vw || b.inkLeft < -0.5 || b.inkRight > vw).map(b => b.word), 'off the screen').toEqual([]);
@@ -105,9 +104,9 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
         if (k < 2) {
             expect(bar.filter(b => b.inkLeft < b.left - 0.5 || b.inkRight > b.right + 0.5).map(b => b.word), 'a word past its own column').toEqual([]);
         } else {
-            // Not only apart, but with AIR between them: at 320px "Today" and "Team" stood 0.3px into each other on one Chromium
+            // Not only apart, but with AIR between them: at 320px the old "Today" and "Team" stood 0.3px into each other on one Chromium
             // and ran together as "TodayTeam" on CI's (16 Dec 2026). A renderer's spare pixel is not a margin.
-            const over = bar.slice(1).filter((b, i) => b.inkLeft < bar[i].inkRight + 2).map((b, i) => `${bar[i].word}|${b.word}`);
+            const over = bar.slice(1).map((b, i) => ({ b, a: bar[i] })).filter(({ a, b }) => b.inkLeft < a.inkRight + 2).map(({ a, b }) => `${a.word}|${b.word}`);
             expect(over, 'a word over its neighbour\'s, or within 2px of it').toEqual([]);
         }
         if (width === 360) {
@@ -115,7 +114,7 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
             await page.locator('#teamViewBtn').click();
             await expect(page.locator('.team-week-text').first()).toBeVisible();
             const after = await read();
-            expect(after[1].word, 'Team View offers the month back').toBe('Month');
+            expect(after[0].word, 'Team View offers the month back').toBe('Month');
             expect(new Set(after.map(b => b.top)).size, 'and the bar is still one row').toBe(1);
         }
     });
@@ -329,7 +328,7 @@ test('calendar: a mouse gets the hand over the month arrows and the bar, and not
     const cursor = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => getComputedStyle(el).cursor);
     expect(await cursor('.calendar-day:not(.other-month)'), 'premise: a day takes the hand').toBe('pointer');
     expect(await cursor('.calendar-header #prevMonth')).toBe('pointer');
-    for (const id of ['todayBtn', 'teamViewBtn', 'alBtn', 'adminBtn', 'payBtn']) expect(await cursor(`#${id}`), id).toBe('pointer');
+    for (const id of ['teamViewBtn', 'alBtn', 'travelBtn', 'adminBtn', 'payBtn']) expect(await cursor(`#${id}`), id).toBe('pointer');
     await expect(page.locator('.calendar-header #nextMonth'), 'premise: the last month has no next').toHaveAttribute('aria-disabled', 'true');
     expect(await cursor('.calendar-header #nextMonth')).toBe('default');
 });
@@ -464,19 +463,14 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [390, 1.0], [412, 1.0], [3
     });
 }
 
-// ─── THE WEEK ROW: THE DATE, THEN THE WORDS (v22.85 → v22.88) ───────────────────────────────────
-// v22.85 said the current week with a gold rule under the date and put the way back in a glyph-only
-// ↩ beside the grade tabs — tidy, and two things a colleague had to decode. Reversed on review: the
-// centre is now a designed two-line stack on EVERY week — the date, then "This week" (a state) or
-// "↩ Back to this week" (an action) — with the arrows aligned to the date line, so nothing floats
-// and nothing moves between weeks. Pinned: both lines present in both states, the second beneath the
-// first, the action only while away and it works, the date line level with the arrows, and the
-// words themselves — because the words are the point.
-// IN SATIN (the Calendar's only design since 2.11) the arrows are circles centred on the whole stack — the date and its
-// words together — as the month's are on its heading, so "level with the date line" became "centred on the stack",
-// to 3px, in both states.
+// ─── THE WEEK ROW: ‹ THE DATE ›, AND THE WAY BACK ABOVE THE BAR (v22.85 → v22.88 → the Back pill) ──────────
+// v22.85 put the way back in a glyph-only ↩ beside the grade tabs; v22.88 made the centre a two-line stack, the date
+// over "This week" or "↩ Back to this week". The Back pill (owner, 21 Dec 2026) took that second line's job: the way
+// back to now is the gold pill above the bar on both views, so the week row is ‹ date ›, as the month's heading is.
+// Pinned: no second line on either week, the arrows centred on the date to 3px on both, the pill only while away and
+// reading "Back to this week", the announcement saying "this week" on return, and the pill gone once it has worked.
 for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) {
-    test(`calendar: the team week row is the date over its words, arrows centred on the two, at ${width}px / ${scale}× text`, async ({ page }) => {
+    test(`calendar: the team week row is ‹ the date ›, the pill the way back, at ${width}px / ${scale}× text`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);
         await page.clock.setFixedTime(new Date('2026-09-03T10:00:00Z'));   // a cross-month week: the longest label
@@ -488,49 +482,40 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
         if (scale !== 1) {
             // Scale the way the OS does — every size by the same factor — so the date line's em-based
             // height and the arrows' font-based height move together, as they do on a phone.
-            const base = await page.evaluate(() => Object.fromEntries(['.team-week-text', '.tv-week-nav', '.tv-week-status', '.grade-tab']
+            const base = await page.evaluate(() => Object.fromEntries(['.team-week-text', '.tv-week-nav', '.grade-tab']
                 .map(sel => [sel, parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector(sel))).fontSize)])));
             await page.addStyleTag({ content: Object.entries(base).map(([sel, px]) => `${sel} { font-size: ${(px * scale).toFixed(2)}px !important; }`).join(' ') });
         }
         await waitForPageAtRest(page);
 
         const state = () => page.evaluate(() => {
-            const r = (el) => el.getBoundingClientRect();
-            const label = /** @type {HTMLElement} */ (document.querySelector('.team-week-text'));
-            const status = /** @type {HTMLElement|null} */ (document.querySelector('.tv-week-status'));
-            const prev = r(document.querySelector('#tvPrevWeek'));
-            const lb = r(label);
+            const r = (/** @type {Element} */ el) => el.getBoundingClientRect();
+            const lb = r(/** @type {Element} */ (document.querySelector('.team-week-text')));
+            const prev = r(/** @type {Element} */ (document.querySelector('#tvPrevWeek')));
             return {
-                words: status ? status.innerText.trim() : null,
-                isButton: status ? status.tagName === 'BUTTON' && status.id === 'tvToday' : null,
-                beneath: status ? r(status).top >= lb.bottom - 1 : null,
-                // The arrows are centred on the stack: the date's top to its words' foot.
-                level: status ? Math.abs((prev.top + prev.bottom) / 2 - (lb.top + r(status).bottom) / 2) <= 3 : false,
-                jumpBesideTabs: !!document.querySelector('.grade-tabs-row #tvToday'),
+                level: Math.abs((prev.top + prev.bottom) / 2 - (lb.top + lb.bottom) / 2) <= 3,
+                lines: document.querySelectorAll('.tv-week-nav [class*="status"], #tvToday').length,
             };
         });
+        const pill = page.locator('#backPill');
 
         const here = await state();
-        expect(here.words, 'on the current week the second line says so').toBe('This week');
-        expect(here.isButton, 'and it is a statement, not a control').toBe(false);
-        expect(here.beneath, 'the words sit beneath the date').toBe(true);
-        expect(here.level, 'the arrows are centred on the date and its words').toBe(true);
-        expect(here.jumpBesideTabs, 'nothing beside the grade tabs').toBe(false);
+        expect(here.lines, 'no second line under the date').toBe(0);
+        expect(here.level, 'the arrows are centred on the date').toBe(true);
+        await expect(pill, 'on this week there is no way back to offer').toBeHidden();
 
         await page.locator('#tvNextWeek').click();
-        // Waited for by the words the week is redrawn with, not slept for: a snapshot read 300ms on could be the week before.
-        await expect(page.locator('.tv-week-status')).toHaveText('↩ Back to this week');
+        await expect(pill, 'browsing away, the pill offers the way back').toBeVisible();
+        await expect(pill).toHaveText(/Back to this week/);
         await waitForPageAtRest(page);
         const away = await state();
-        expect(away.words, 'browsing away, the second line is the way back, in words').toBe('↩ Back to this week');
-        expect(away.isButton, 'and it is a real button').toBe(true);
-        expect(away.beneath).toBe(true);
-        expect(away.level, 'and stay centred on the way back').toBe(true);
+        expect(away.lines).toBe(0);
+        expect(away.level, 'and stay centred away').toBe(true);
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/^Week of \d/);
         expect(await page.locator('#ariaAnnouncer').textContent()).not.toMatch(/this week/);
 
-        await page.locator('#tvToday').click();
-        await expect(page.locator('.tv-week-status'), 'the words bring you back').toHaveText('This week');
+        await pill.click();
+        await expect(pill, 'the pill brings you back, and goes').toBeHidden();
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/this week/);
     });
 }

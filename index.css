@@ -276,8 +276,7 @@
            (.rp-nav-btn) answer the same way. */
         .controls button[aria-disabled="true"] { cursor: default; }
 
-        /* The bar's buttons (Today, Team, AL, Admin, Pay) are `nav.sp-bar`'s, styled in index-loading.css. */
-        .today-word { display: none; }   /* the dock's own rules show it */
+        /* The bar's buttons (Team, AL, Travel, Admin, Pay) and the Back pill are `nav.sp-bar`'s, styled in index-loading.css. */
 
         .swipe-hint {
             /* On the navy body canvas — on-navy (light) text, not the card greys. */

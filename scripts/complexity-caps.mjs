@@ -47,7 +47,7 @@ export const CAPS = {
     'calendar-keyboard.js':              34,
     'calendar-member.js':                39,
     'calendar-renderer.js':              74,
-    'calendar-team-view.js':             39,
+    'calendar-team-view.js':             37,
     'clock-input.js':                    34,
     'functions/auth-endpoints.js':       53,
     'functions/huddle-ingest.js':        51,

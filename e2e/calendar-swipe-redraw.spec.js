@@ -492,11 +492,11 @@ test('calendar: T in Team View keeps focus on the control it was pressed from', 
     await page.locator('#tvNextWeek').click();   // a week away, so T has somewhere to go
     await expect(page.locator('#tvNextWeek')).toBeFocused();
     await page.keyboard.press('t');
-    await expect(page.locator('.tv-week-status--now'), 'premise: back on this week').toBeVisible();
+    await expect(page.locator('#backPill'), 'premise: back on this week').toBeHidden();
     await expect(page.locator('#tvNextWeek'), 'the rebuilt Next still has the focus').toBeFocused();
-    // "↩ Back to this week" is not drawn on this week, so focus moves to Next, as its own click does.
+    // The Back pill is not drawn on this week, so T pressed from it moves focus to Next, as the pill's own press does.
     await page.locator('#tvNextWeek').click();
-    await page.locator('#tvToday').focus();
+    await page.locator('#backPill').focus();
     await page.keyboard.press('t');
     await expect(page.locator('#tvNextWeek')).toBeFocused();
 });

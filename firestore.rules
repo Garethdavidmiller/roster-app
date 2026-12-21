@@ -1220,7 +1220,8 @@ service cloud.firestore {
         return ['calendar', 'admin', 'paycalc', 'operations', 'settings', 'links', 'newlink', 'selector',
                 'huddle', 'circular', 'newsletter',
                 'guide-staff', 'guide-paycalc', 'guide-railcard', 'guide-fip', 'guide-rangers',
-                'train-board', 'train-rtt', 'train-disruptions', 'train-tfl', 'train-planner', 'train-signals'];
+                'train-board', 'train-rtt', 'train-disruptions', 'train-tfl', 'train-planner', 'train-signals',
+                'travel-sheet'];
       }
       // The list judges what a write ADDS or CHANGES, never every key the document holds (10 Nov
       // 2026). Rules see the RESULTING document, so an id taken off the list — which the parity test
@@ -1272,6 +1273,7 @@ service cloud.firestore {
            (!('train-tfl'       in request.resource.data.counts) || request.resource.data.counts['train-tfl']       is int) &&
            (!('train-planner'   in request.resource.data.counts) || request.resource.data.counts['train-planner']   is int) &&
            (!('train-signals'   in request.resource.data.counts) || request.resource.data.counts['train-signals']   is int) &&
+           (!('travel-sheet'    in request.resource.data.counts) || request.resource.data.counts['travel-sheet']    is int) &&
            (resource == null || request.auth.token.admin == true ||
             request.resource.data.counts.keys().hasAll(resource.data.counts.keys()))) ||
           // Active-account counters: analytics/activeAccounts = { months?: {…}, daily?: {…} }

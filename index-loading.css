@@ -476,8 +476,6 @@
     body.spbar .sp-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); background: var(--primary-blue); border-top: 1px solid var(--on-navy-hairline); box-shadow: var(--shadow-up); }
     body.spbar .sp-bar button { padding: 0; border: 0; border-radius: var(--radius-button); background: none; box-shadow: none; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--on-navy-muted); font-size: var(--type-badge); font-weight: 600; letter-spacing: 0; }
     body.spbar .sp-bar .btn-ico { font-size: 21px; line-height: 1; }
-    body.spbar .sp-bar button.today-btn { position: relative; justify-self: center; align-self: start; width: 56px; height: 56px; margin-top: -24px; border-radius: 50%; background: var(--accent-gold); color: var(--primary-blue); font-size: var(--type-xl); box-shadow: 0 0 0 5px var(--primary-blue), 0 6px 16px color-mix(in srgb, black 35%, transparent); }
-    body.spbar .sp-bar button.today-btn .today-word { display: block; position: absolute; top: calc(100% + 1px); left: 50%; transform: translateX(-50%); margin: 0; color: var(--accent-gold); font-size: var(--type-badge); font-weight: 600; }
     body.spsub .controls { display: none; }
     body.spsub:has(.first-run-prompt) .controls { display: flex; flex-direction: column; margin-bottom: 8px; border-radius: var(--radius-panel); }
     body.spsub:has(.first-run-prompt) .controls .control-group:has(#prevMonth), body.spsub:has(.first-run-prompt) .controls .control-group:has(#nextMonth), body.spsub:has(.first-run-prompt) .controls .controls-row + .controls-row { display: none; }
@@ -502,31 +500,23 @@
     body.spsub #swipeHint { order: 1; padding: 0 16px 8px; }
     body.spsub .legend { order: 2; }
     body.spsub .sp-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-    /* A 320–340px PHONE (an older phone at a larger "Display size") gives each of five equal columns 62px, and at 2×
-       text "Today" and "Team" are each about 60px across: they met, "TodayTeam" (CI's Chromium, 16 Dec 2026). "AL" is
-       the shortest word in the bar, so its column gives up a little to the first two; each tile stays centred over its
-       word. Wider than 340px the five are equal again. (e2e/calendar-phone-layout.spec.js → the bar's five.) */
-    @media (max-width: 340px) { body.spsub .sp-bar:not(.sp-selbar) { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, .8fr) minmax(0, 1fr) minmax(0, 1fr); } }
-    body.spsub .sp-bar button.today-btn { width: auto; height: 52px; margin: 0; border-radius: var(--radius-button); align-self: end; justify-self: stretch; background: none; box-shadow: none; color: var(--accent-gold); font-size: var(--type-badge); }
-    body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { line-height: 1; }
-    body.spsub .sp-bar button.today-btn .today-word { display: block; position: static; transform: none; margin: 0; color: var(--accent-gold); font-size: var(--type-badge); }
+    /* ≤340px (an older phone at a larger Display size): at 2× text Travel and Admin, the bar's widest words, are 65–68px in 62px columns. AL and Pay give way (e2e/calendar-phone-layout.spec.js → the bar's five). */
+    @media (max-width: 340px) { body.spsub .sp-bar:not(.sp-selbar) { grid-template-columns: minmax(0, 1.1fr) minmax(0, .65fr) minmax(0, 1.2fr) minmax(0, 1.25fr) minmax(0, .8fr); } }
     body.satinpage .month-year { font-size: 20px; letter-spacing: -0.02em; }
     body.spsub .sp-sub .fieldpick { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; }
     body.spsub .sp-sub .week-info { font-size: var(--type-label); }
     body.spbar .sp-bar { padding-top: 8px; }
     body.spbar .sp-bar button { --k: var(--blue-sky); height: 56px; gap: 5px; }
-    body.spbar .sp-bar button.today-btn { --k: var(--accent-gold); }
     body.spbar .sp-bar button.al-btn { --k: var(--al); }
     body.spbar .sp-bar button.admin-btn { --k: var(--border-mid); }
     body.spbar .sp-bar button.pay-btn { --k: var(--green); }
-    body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { width: 36px; height: 30px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.spsub .sp-bar button.today-btn > span[aria-hidden="true"] { font-size: 17px; }
+    body.spbar .sp-bar .btn-ico { width: 36px; height: 30px; display: grid; place-items: center; font-size: 17px; line-height: 1; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.spbar { padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
     body.satinpage .calendar-day { border-radius: 10px; }
-    body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { border-radius: 10px; }
+    body.spbar .sp-bar .btn-ico { border-radius: 10px; }
     body.spbar .sp-bar { align-items: start; }
-    body.spbar .sp-bar button, body.spsub .sp-bar button.today-btn { height: auto; min-height: 56px; justify-content: flex-start; padding: 4px 0 2px; align-self: start; }
-    body.spbar .sp-bar .btn-ico, body.spbar .sp-bar button.today-btn > span[aria-hidden="true"] { flex: none; }
+    body.spbar .sp-bar button { height: auto; min-height: 56px; justify-content: flex-start; padding: 4px 0 2px; align-self: start; }
+    body.spbar .sp-bar .btn-ico { flex: none; }
     body.spbar .sp-bar button > span:not([aria-hidden="true"]):not(.btn-ico) { line-height: 1.15; }
     body.satinpage .title-icon { box-sizing: content-box; padding: 5px; margin: -5px; border-radius: 15px; box-shadow: none; outline: 1px solid var(--on-navy-hairline); outline-offset: -5px; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 35%, transparent)); }
     body.satinpage .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
@@ -664,7 +654,6 @@
     body.satinteam .btn-card-tips { border: 0; border-radius: 50%; color: var(--primary-blue); }
     body.satinteam .team-week-row { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 6px; margin-bottom: 4px; }
     body.satinteam .tv-week-nav { width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--primary-blue); color: white; font-size: 20px; font-weight: 600; box-shadow: none; }
-    body.satinteam .tv-week-status { font-size: var(--type-small); font-weight: 600; }
     body.satinteam .team-table-wrap { border: 0; box-shadow: none; background: none; }
     body.satinteam .team-table { border-collapse: separate; border-spacing: 2px; background: none; }
     body.satinteam .team-table thead th { background: var(--surface); color: var(--text-light); font-size: var(--type-badge); font-weight: 600; border: 0; }
@@ -696,7 +685,6 @@
     body.satinteam .tv-day-num { display: inline-block; margin: 0 0 0 3px; font-size: var(--type-label); padding: 0 4px; min-width: 0; }
     body.satinteam .team-table thead .tv-today-col .tv-day-num { padding: 0 5px; }
     body.satinteam .team-week-center { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 8px; text-align: center; }
-    body.satinteam .team-week-center .tv-week-status { display: inline-flex; margin: 0; }
     body.satinteam .grade-tab { height: 30px; }
     body.satinteam .grade-tabs-row { padding: 0 4px; margin-bottom: 6px; }
     body.satinteam .team-view-container { padding-top: 10px; }
@@ -704,8 +692,6 @@
     body.satinteam .team-week-text { font-size: 20px; letter-spacing: -0.02em; }
     body.satinteam .team-view-container { --team-foot: 6px; border-radius: var(--radius-panel); margin-bottom: 8px; padding-bottom: var(--team-foot); }
     body.spbar.satinteam { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-    body.satinteam .team-week-center .tv-week-status { align-items: center; line-height: 1.3; }
-    body.satinteam .team-week-center .tv-week-status::before { align-self: center; margin-top: 0; vertical-align: middle; }
     body.satinteam .tv-cell { border-radius: 7px; }
     body.satinteam .tv-week-nav { position: relative; }
     body.satinteam .tv-week-nav::before { content: ''; position: absolute; inset: -8px -4px; }
@@ -717,15 +703,15 @@
         body.satinteam .team-table-wrap { border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot)); }
     }
     /* A COMPUTER WITHOUT THE RAIL (1024px up to the rail's width): the masthead stands over the page and the dock under
-       the card, so what stands round the box is 312px, measured, where beside the rail it is index-team.css's 272px —
+       the card, so what stands round the box is 298px, measured, where beside the rail it is index-team.css's 272px —
        which let the page scroll 39px past the window here (found on the Calendar's move to Satin only, 2.11).
        e2e/calendar-team-view.spec.js → "the Team View card ends where the month does". */
     @media (min-width: 1024px) {
-        body.satinteam:not(.sp-rail) .team-table-wrap { max-height: max(calc(100vh - 312px), 50vh); max-height: max(calc(100dvh - 312px), 50dvh); }
+        body.satinteam:not(.sp-rail) .team-table-wrap { max-height: max(calc(100vh - 298px), 50vh); max-height: max(calc(100dvh - 298px), 50dvh); }
         /* BESIDE THE RAIL the dock stands at the window's foot (shared-cards.css → THE DOCK KEEPS ITS PLACE), not 16px under
-           the card, so the box takes the 13px that went above the dock: 259px, measured, and the card ends the page's own
-           24px over the dock as the month does. */
-        body.satinteam.sp-rail .team-table-wrap { max-height: max(calc(100vh - 259px), 50vh); max-height: max(calc(100dvh - 259px), 50dvh); }
+           the card, so the box takes the 13px that went above the dock: 243px, measured (16px and 14px less since the Back pill
+           took the week row's "This week" line), and the card ends the page's own 24px over the dock as the month does. */
+        body.satinteam.sp-rail .team-table-wrap { max-height: max(calc(100vh - 243px), 50vh); max-height: max(calc(100dvh - 243px), 50dvh); }
     }
     body.satinteam .team-table th.tv-name-col { max-width: 88px; }
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
@@ -945,6 +931,19 @@
         body.satinonwith .tv-onwith-row { grid-template-columns: minmax(0, 1fr) max-content; row-gap: 0; }
         body.satinonwith .tv-onwith-when { grid-column: 1 / -1; }
     }
+    body.spbar .sp-bar button.travel-btn { --k: var(--indigo); }
+    /* ── the way back to now (calendar-back-pill.js): gold 12px above the bar, centred, in every layout the bar takes (its
+       child). Gold is "now" (§3); 14/600 navy; a pop-up's lift; 40px drawn, 44px reached; by id, out of every bar rule's
+       reach. While it shows the container keeps 64px below the month (not the body's padding, which each layout sets). ── */
+    body.spbar #backPill { position: absolute; left: 50%; bottom: calc(100% + 12px); z-index: 1; transform: translateX(-50%); display: inline-flex; flex-direction: row; align-items: center; justify-content: center; align-self: auto; gap: 8px; width: auto; height: 40px; min-height: 0; margin: 0; padding: 0 18px 0 14px; border: 0; border-radius: var(--radius-pill); background: var(--accent-gold); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; line-height: 1; letter-spacing: 0; white-space: nowrap; box-shadow: var(--shadow-3); cursor: pointer; transition: background-color var(--dur-med) var(--ease-standard), transform var(--dur-fast) var(--ease-standard); }
+    body.spbar #backPill[hidden] { display: none; }
+    body.spbar #backPill::before { content: ''; position: absolute; inset: -2px 0; }
+    body.spbar #backPill > span { width: auto; height: auto; padding: 0; background: none; box-shadow: none; line-height: 1; }
+    body.spbar #backPill > .back-pill-arrow { font-size: var(--type-medium); font-weight: 700; }
+    body.spbar #backPill:focus-visible { outline: var(--focus-outline); outline-offset: 3px; }
+    body.spbar #backPill:active { transform: translateX(-50%) scale(var(--press-scale)); }
+    @media (hover: hover) and (pointer: fine) { body.spbar #backPill:hover { background: var(--accent-gold-dark); color: var(--primary-blue); } }
+    body.spbar:has(> nav #backPill:not([hidden])) > .container { padding-bottom: 64px; }   /* its 40px, its 12px over the bar, 12px of air */
     /* ── `hidden` still hides ── */
     body.spbar .sp-bar[hidden] { display: none; }
 }
@@ -956,7 +955,7 @@
 
 /* WINDOWS HIGH CONTRAST — the Calendar's own (drawing audit D3). The theme paints every fill `Canvas` and drops every
    shadow, and Satin drew these with nothing else: the ☰'s bars (an invisible button — kept, in ButtonText, by opting the
-   bars out), Today's gold ring (now a Highlight outline, except where focus rings it; also its key and Team View's
+   bars out), the Back pill's gold (an edge in ButtonText), today's gold ring (now a Highlight outline, except where focus rings it; also its key and Team View's
    column), the sheets' edge, the shift card's and the day panel's buttons' edges (a button read as words), and the
    filler days, which took every real day's border (theirs opts out, transparent, its date GrayText). Theme colours only
    (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Windows High Contrast — the Calendar". */
@@ -967,14 +966,15 @@
     body.satinpage .legend-color.today { border: 3px solid Highlight; }
     body.satinteam .team-table thead .tv-today-col { border: 2px solid Highlight; }
     body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
-    body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard { border: 1px solid CanvasText; }
+    body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard, body.satinpage #travelSheetContent { border: 1px solid CanvasText; }
+    body.spbar #backPill { border: 1px solid ButtonText; }
     body.satinday .day-detail-shift { border: 1px solid CanvasText; }
     body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { border: 1px solid ButtonText; }
     body.satinpage .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }
     body.satinpage .calendar-day.other-month .day-number { color: GrayText; }
 }
 /* …and on the bottom sheets, at shared.css's one sheet width (sheet-drag.test.mjs). */
-@media (forced-colors: active) and (max-width: 600px) { body.satinday .lb-sheet #dayDetailContent, body.satinal .lb-sheet #alLightboxContent { border: 1px solid CanvasText; } }
+@media (forced-colors: active) and (max-width: 600px) { body.satinday .lb-sheet #dayDetailContent, body.satinal .lb-sheet #alLightboxContent, body.satinpage .lb-sheet #travelSheetContent { border: 1px solid CanvasText; } }
 
 /* What a printout of the month never shows: the bar, the words drawn in each day and its corner, the arrows (the real
    ones and their copies) and the name in the month's head — the Calendar's own print rules hide them where they sat. */

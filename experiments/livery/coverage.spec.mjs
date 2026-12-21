@@ -60,6 +60,7 @@ const ITEMS = [
     ['calendar-month-jump', 'Calendar: tap the month', async p => { await calendar(p); await tap(p, '.month-year'); }],
     ['calendar-name-sheet', 'Calendar: the name picker', async p => { await calendar(p); await tap(p, '.sp-sub .fieldpick'); }],
     ['calendar-leave', 'Calendar: Annual Leave', async p => { await calendar(p); await tap(p, '#alBtn'); }],
+    ['calendar-travel', 'Calendar: 🚆 Travel', async p => { await calendar(p); await tap(p, '#travelBtn'); }],
     ['calendar-team-week', 'Team View: the week jump', async p => { await calendar(p); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); await tap(p, '#tvWeekJump'); }],
     ['calendar-huddle', 'Calendar: #huddle (the Daily Huddle viewer)', async p => { await calendar(p); await p.evaluate(() => { location.hash = '#huddle'; }); await wait(p, 900); }],
     ['calendar-circular', 'Calendar: #circular (the Weekly Retail Circular viewer)', async p => { await calendar(p); await p.evaluate(() => { location.hash = '#circular'; }); await wait(p, 900); }],

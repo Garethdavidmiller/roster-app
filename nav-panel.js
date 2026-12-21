@@ -24,7 +24,7 @@
  *
  * ── FOUR ZONES, ONE IDIOM EACH ──────────────────────────────────────────────────────────────────
  * One idiom per zone (five competing treatments were what "cluttered" meant): **pills** = go to a page ·
- * **Latest** = the documents you open on a shift · **Trains** = another website, in a new tab, marked ↗
+ * **Latest** = the documents you open on a shift · **Travel** = another website, in a new tab, marked ↗
  * (owner, 20 Dec 2026) · **Reference** = look something up. Three consequences that look like taste and are not:
  *   · **Settings is a PILL, not a pinned link.** It is a page; as an Information-style row it
  *     forced a zone of its own.
@@ -331,7 +331,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
 
     // Close the panel before navigating so it doesn't flash behind the new page. The document rows and "App
     // Notices" are buttons: they open the latest issue or a lightbox instead.
-    // A TRAINS link opens a new tab, so the branch for one below closes the drawer properly; this counts the tap, by
+    // A TRAVEL link opens a new tab, so the branch for one below closes the drawer properly; this counts the tap, by
     // `data-open-id`, once a Firebase session exists (an earlier write is refused by the rules, and lost).
     panel.addEventListener('click', e => {
         const openId = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--out'))?.dataset.openId;

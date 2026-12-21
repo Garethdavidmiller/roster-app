@@ -57,50 +57,6 @@
             justify-content: flex-end;
             align-items: center;
         }
-        /* THE SECOND LINE OF THE WEEK ROW: "This week" as a state, or "↩ Back to this week" as an
-           action — words, where a gold rule and a bare ↩ had to be decoded. Always present, so the
-           centre is the same shape on every week and the arrows, aligned to the date line, never
-           float. The state carries the app's today idiom as a small gold dot. */
-        .tv-week-status {
-            font-size: var(--type-small);
-            font-weight: 600;
-            line-height: 1.25;
-            white-space: nowrap;
-        }
-        .tv-week-status--now { color: var(--text-mid); }
-        .tv-week-status--now::before {
-            content: '';
-            display: inline-block;
-            width: 8px; height: 8px;
-            border-radius: 50%;
-            background: var(--accent-gold);
-            margin-right: 5px;
-            vertical-align: 1px;
-        }
-        .tv-week-status--back {
-            position: relative;              /* for the tap expander below */
-            background: none;
-            border: 0;
-            padding: 2px 6px;
-            margin: -2px -6px;
-            border-radius: var(--radius-xs);
-            color: var(--primary-blue);
-            font-family: inherit;
-            cursor: pointer;
-            text-decoration: underline;
-            text-decoration-color: var(--border-mid);
-            text-underline-offset: 3px;
-            touch-action: manipulation;
-            transition: text-decoration-color var(--dur-med), background var(--dur-med);
-        }
-        /* A 12px text button is a small target: the same invisible expander the grade tabs use,
-           vertical only so it cannot overlap the arrows either side. */
-        .tv-week-status--back::before { content: ''; position: absolute; inset: -12px 0; }
-        @media (hover: hover) and (pointer: fine) {
-            .tv-week-status--back:hover { text-decoration-color: var(--primary-blue); background: var(--bg-faint); }
-        }
-        .tv-week-status--back:active { opacity: 0.75; }
-        .tv-week-status--back:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         /* Today column — gold header matches calendar's today convention */
         .team-table thead .tv-today-col {
             background: var(--accent-gold);

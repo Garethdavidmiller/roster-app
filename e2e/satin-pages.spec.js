@@ -1312,7 +1312,7 @@ test('satin pages: every focus ring stands out from its surface — the Calendar
     await page.locator('.calendar-day .sf-body').first().waitFor({ state: 'attached' });
     /** @type {Record<string, number>} */ const got = {};
     const read = async (/** @type {string} */ sel) => { got[sel] = await ringContrast(page, sel); };
-    for (const sel of ['#todayBtn', '#teamViewBtn', '#alBtn', '#adminBtn', '#payBtn']) await read(sel);
+    for (const sel of ['#teamViewBtn', '#alBtn', '#travelBtn', '#adminBtn', '#payBtn']) await read(sel);
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navPanelClose')).toBeVisible();
     for (const sel of ['#navPanelClose', '.nav-panel-pill:not([aria-current])', '.nav-panel-link', '#navSignOutBtn']) await read(sel);
