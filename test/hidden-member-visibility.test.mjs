@@ -160,20 +160,17 @@ const rowNames = html => [...html.matchAll(/class="tv-name-col">([^<]*)</g)]
 
 describe('the Team Week View never draws somebody who has left', () => {
     for (const grade of TEAM_GRADES) {
-        test(`${grade}: no hidden row appears in the grid`, () => {
+        test(`${grade}: no hidden row appears in the grid — and every CURRENT member of the grade is drawn`, () => {
+            // One drawing, both directions: the leak first, named, and then exactly the grade's current staff,
+            // because a grid that draws nobody satisfies the leak check alone — and filtering too hard is the
+            // other way this rule goes wrong.
             const names = rowNames(renderTeamGrid(grade));
-            assert.ok(names.length > 0, `the ${grade} grid drew no rows at all`);
             const leaked = HIDDEN.filter(m => names.includes(m.name)).map(m => `${m.name} (${m.role})`);
             assert.deepEqual(leaked, [],
                 `these rows are hidden and were drawn in the ${grade} grid anyway:\n  ` + leaked.join('\n  '));
-        });
-
-        test(`${grade}: every CURRENT member of the grade is drawn, and nobody else`, () => {
-            // Without this the leak test above is satisfied by a grid that draws nobody — and
-            // filtering too hard is the other way this rule goes wrong.
-            const names    = rowNames(renderTeamGrid(grade)).sort();
             const expected = VISIBLE.filter(m => m.role === grade).map(m => m.name).sort();
-            assert.deepEqual(names, expected,
+            assert.ok(expected.length > 0, `premise: the ${grade} grade has current staff to draw`);
+            assert.deepEqual([...names].sort(), expected,
                 `the ${grade} grid must list every current ${grade} and nobody else`);
         });
     }

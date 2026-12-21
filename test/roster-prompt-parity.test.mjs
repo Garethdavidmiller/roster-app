@@ -36,6 +36,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { teamMembers } from '../roster-member-data.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -425,8 +426,9 @@ describe('the prompt never asks the AI to interpret a blank cell', () => {
 // weeks. When such a member is absent from the sheet, a model that copies the example produces a
 // believable week for a real person — on the name list, so it passes the name filter, is not listed
 // missing, and arrives pre-ticked. An example name no roster carries is dropped by that filter.
-describe('the prompts\' worked examples name nobody on any roster', async () => {
-    const { teamMembers } = await import('../roster-member-data.js');
+// The roster is imported at the top, not awaited inside the describe: the suites keep no async describe, so
+// scripts/mutate.mjs can run one test by name (roster-entry-control.test.mjs's header).
+describe('the prompts\' worked examples name nobody on any roster', () => {
     const names = teamMembers.map((/** @type {any} */ m) => m.name);
 
     test('the roster has names to look for — or this checks nothing', () => {

@@ -82,11 +82,10 @@ describe('a release reload is not a visit (v25.00)', () => {
         recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_pageViews, []);
         assert.deepEqual(_activeAccounts, []);
-    });
-
-    test('an ordinary load records as before', () => {
+        _release = false;   // …and the next, ordinary load records as before
         recordUsage('calendar', 'S. Siexample');
         assert.deepEqual(_pageViews, ['calendar']);
+        assert.equal(_activeAccounts.length, 1, 'the release reload set no flag that would keep the member out');
     });
 
     test('an OPEN is a tap, not a load — a release reload never suppresses one', () => {

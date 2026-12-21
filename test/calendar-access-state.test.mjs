@@ -27,7 +27,7 @@
  *
  * Firestore is mocked so the reads can be COUNTED: a gate that returned early but still issued the
  * query would be invisible to any assertion on a return value (calendar-access-gate.test.mjs says
- * the same, and its sixteen tests still pin the roster gate one read at a time — unchanged by v25.74).
+ * the same, and pins the roster gate one read at a time).
  *
  * The coordinator (`calendar-app.js`) cannot be loaded here, so its three lines of wiring are pinned
  * from the SOURCE at the foot, and walked in a real browser by e2e/calendar-access.spec.js.
@@ -194,6 +194,10 @@ describe('the roster gate and the document gate cannot disagree', () => {
         // v25.74 that shut the ROSTER reads only, and the documents stayed open unless the
         // coordinator's wrapper remembered them. Here there is no coordinator at all.
         setCalendarAccess(true);
+        // A month read while access held, so there is something to forget: a month still known `authoritative`
+        // after the session lost its right to read it is drawn as current the moment anything re-renders it.
+        await ensureOverridesCached(2031, 2, () => {});
+        assert.equal(knowledgeOf(monthKey(2031, 2)), 'authoritative', 'guard: the earlier month must be known first');
         /** @type {boolean[]} */ const docsHeard = [];
         onDocumentAccess(open => docsHeard.push(open));
         /** @type {any[]} */ const atHandler = [];
@@ -207,15 +211,20 @@ describe('the roster gate and the document gate cannot disagree', () => {
         // SHUT BEFORE THE CARD. The handler is what puts the lock card up, so everything must
         // already be shut when it is called — never a card over a gate still open.
         assert.deepEqual(atHandler, [ALL(false)], 'the handler ran with a gate still open behind the card it puts up');
+        assert.equal(knowledgeOf(monthKey(2031, 2)), 'unknown', 'a month read under the lost access is still known');
     });
 
-    test('an ordinary network failure shuts NEITHER', async () => {
+    test('an ordinary network failure shuts NEITHER, and is not an access loss', async () => {
+        // An offline blip keeps the last-good calendar and the retry chip; re-locking on it would demand a
+        // sign-in from someone whose sign-in is fine — a loop nobody can win.
         setCalendarAccess(true);
-        setOverrideAccessLostHandler(() => {});
+        let lost = 0;
+        setOverrideAccessLostHandler(() => { lost++; });
         calls.serverError = Object.assign(new Error('offline'), { code: 'unavailable' });
         const orig = console.error; console.error = () => {};
         try { await ensureOverridesCached(2031, 4, () => {}); } finally { console.error = orig; }
         assert.deepEqual(answers(), ALL(true), 'a network blip locked the Calendar');
+        assert.equal(lost, 0, 'a network failure was treated as an access failure');
     });
 
     test('a second grant over an OPEN Calendar: the roster reads start afresh, the documents are not told again', async () => {

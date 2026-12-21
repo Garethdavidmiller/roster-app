@@ -224,15 +224,19 @@ test.describe('links selector', () => {
         await expect(panel).toBeHidden();
     });
 
-    test('Christmas 2027: a day the proposal has you working is annual leave that is never counted', async ({ page }) => {
+    // ONE DECEMBER, ITS DAY AND ITS KEY (test audit, 21 Dec 2026: two tests opened the same month on the same line).
+    test('Christmas 2027: a day the proposal has you working is annual leave that is never counted, and the key names both', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2027-12-01T09:00:00Z'));
         const mb = WON;
         // a start line that has Saturday 25 December 2027 as a worked day
         const line = Array.from({ length: 26 }, (_, i) => i + 1).find(l => /** @type {any} */ (dayOn(mb, l, new Date(2027, 11, 25))).christmasLeave);
-        expect(line, 'some line works Christmas Day 2027').toBeTruthy();
+        expect(line, 'some line works Christmas Day 2027').toBeGreaterThan(0);
         await seedSession(page, ADMIN);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
         await expect(page.locator('.month-year')).toHaveText('December 2027');
+        await expect(page.locator('#legend-christmas')).toBeVisible();
+        await expect(page.locator('#legend-al')).toBeVisible();
+        await expect(page.locator('#selectorLegendBlank')).toBeHidden();
         const xmas = page.locator('.calendar-day[data-detail-day="Saturday 25 December 2027"]');
         await expect(xmas).toHaveAttribute('data-detail-shift-value', 'AL');
         await xmas.click();
@@ -327,18 +331,6 @@ test.describe('links selector', () => {
         await expect(shown('legend-easter')).toBeHidden();
     });
 
-    test('in December the key names Christmas, and Christmas leave on a line that works it', async ({ page }) => {
-        await page.clock.setFixedTime(new Date('2027-12-01T09:00:00Z'));
-        const mb = WON;
-        const line = Array.from({ length: 26 }, (_, i) => i + 1).find(l => /** @type {any} */ (dayOn(mb, l, new Date(2027, 11, 25))).christmasLeave);
-        await seedSession(page, ADMIN);
-        await page.goto(`/links-selector.html?proposal=${CODE}&line=${line}`);
-        await expect(page.locator('.month-year')).toHaveText('December 2027');
-        await expect(page.locator('#legend-christmas')).toBeVisible();
-        await expect(page.locator('#legend-al')).toBeVisible();
-        await expect(page.locator('#selectorLegendBlank')).toBeHidden();
-    });
-
     test('open: a colleague on a normal CEA contract is admitted and offered it in the drawer', async ({ page }) => {
         // New CEA Link's audience (owner, 28 Nov 2026), not the admin alone
         const colleague = /** @type {string} */ (teamMembers.find(m => m.role === 'CEA' && !m.hidden && !m.bilingualContract && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
@@ -352,12 +344,27 @@ test.describe('links selector', () => {
         await expect(page.locator('a.nav-panel-pill', { hasText: 'Links Selector' })).toHaveCount(1);
     });
 
-    test('a colleague outside its audience is refused with the app\'s card, and no menu offers them the page', async ({ page }) => {
+    // THE REFUSAL, WHOLE (test audit, 21 Dec 2026: three tests seated the same bilingual colleague on the same page, one
+    // for the card's words, one for the menu and one for the way on). What a wrong answer costs: "not yet" to somebody
+    // the page will never admit, or a way on to New CEA Link, which would refuse them a second time.
+    test('a colleague outside its audience is told their contract keeps its own link, offered no way on, and no menu offers the page', async ({ page }) => {
         const bilingual = /** @type {string} */ (teamMembers.find(m => m.bilingualContract && !m.hidden && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
+        expect(bilingual, 'premise: a colleague on a bilingual contract').toBeTruthy();
         await seedSession(page, bilingual);
         await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorNotForYou')).toBeVisible();
+        const card = page.locator('#selectorNotForYou');
+        await expect(card).toBeVisible();
+        await expect(card).toContainText('doesn’t apply to your contract');
+        // the refusal itself never promises "not open to you yet" (the page's own words for everyone else say the link is
+        // "not on your roster yet", which is true for everyone)
+        await expect(card.locator('.role-card-title')).not.toContainText('yet');
+        await expect(card.locator('.role-card-why')).not.toContainText('yet');
         await expect(page.locator('.calendar-day')).toHaveCount(0);
+        // New CEA Link is not theirs either, so About offers no way there; and no note about an address it never read
+        await expect(page.locator('#selectorNewlinkLink'), 'About offers no way to a second refusal').toHaveCount(0);
+        await expect(page.locator('#selectorLinkNote')).toHaveCount(0);
+        // the landmark names what it holds: the card, not a month
+        await expect(page.locator('#calendarDisplay')).toHaveAttribute('aria-label', /doesn’t apply to your contract/);
         // Satin docks the drawer as a rail on a computer, with no burger: open it only where there is one.
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
         // not even as the page they are on: a gated pill is drawn only for the people its page admits (nav-destinations.js)
@@ -435,18 +442,6 @@ test.describe('links selector', () => {
         await expect(page.locator('#selectorNote')).toBeHidden();
     });
 
-    test('a colleague whose contract keeps its own link is told so, not "not yet"', async ({ page }) => {
-        const bilingual = /** @type {string} */ (teamMembers.find(m => m.bilingualContract && !m.hidden && !CONFIG.ADMIN_NAMES.includes(m.name))?.name);
-        await seedSession(page, bilingual);
-        await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorNotForYou')).toContainText('doesn’t apply to your contract');
-        // the refusal itself never promises "not open to you yet" (the page's own words below it say the link is "not on your
-        // roster yet", which is true for everyone)
-        await expect(page.locator('#selectorNotForYou .role-card-title')).not.toContainText('yet');
-        await expect(page.locator('#selectorNotForYou .role-card-why')).not.toContainText('yet');
-        // New CEA Link is not theirs either, so About offers no way there
-        await expect(page.locator('#selectorNewlinkLink')).toHaveCount(0);
-    });
     test('Next is the faded end at December 2028, and stays there', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
@@ -1123,18 +1118,6 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await page.locator('#nextMonth').click();
         await expect(page.locator('.month-year')).toHaveText('February 2027');
         await expect.poll(() => failures.length, 'the failed start reaches the page\'s error handlers').toBeGreaterThan(0);
-    });
-
-    test('a colleague the page refuses is offered no way to New CEA Link, which would refuse them too', async ({ page }) => {
-        const bilingual = /** @type {any} */ (teamMembers.find(m => m.bilingualContract && !m.hidden));
-        expect(bilingual, 'premise: a colleague on a bilingual contract').toBeTruthy();
-        await seedSession(page, bilingual.name);
-        await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorNotForYou')).toBeVisible();
-        await expect(page.locator('#selectorNewlinkLink'), 'About offers no way to a second refusal').toHaveCount(0);
-        await expect(page.locator('#selectorLinkNote')).toHaveCount(0);
-        // the landmark names what it holds: the card, not a month
-        await expect(page.locator('#calendarDisplay')).toHaveAttribute('aria-label', /doesn’t apply to your contract/);
     });
 
     test('back in the app, the keyboard stays on the day before the start it was on', async ({ page }) => {

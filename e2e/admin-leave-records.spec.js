@@ -142,14 +142,6 @@ test('admin: a whole Spare week off is listed in full and counted as four days',
     expect(dates, 'the period runs Monday to Saturday — the member is off all week').toMatch(/^Mon \d+ – Sat \d+/);
 });
 
-// ── THE RECORDED-DATES LIST IS PER YEAR (v23.09, owner report) ──────────────────────────────────
-//
-// The owner's own card ran January 2026 to June 2027 in one scroll — fifteen bookings, every month
-// header repeating the year because nothing else on the card said which one a row was in. The rules
-// are unit-tested in admin-booked-periods.test.mjs; this is the WIRING, which is the half that
-// fails in practice: a chip that renders but filters nothing, or a chip offered for a year with no
-// bookings, which shows an empty list and reads as "nothing recorded for this member".
-
 // ── CHRISTMAS LEAVE IS ON RECORD, NEVER COUNTED (v25.37, owner 5 Nov 2026) ──────────────────────
 //
 // The owner asked for it to be RECORDED in the leave records, not merely shown. Nothing is stored
@@ -315,6 +307,13 @@ test('admin: the AL banner keeps its figures and the Boxing Day note inside the 
     expect(note.ratio, 'the entitlement note is under the 4.5:1 text floor').toBeGreaterThanOrEqual(4.5);
 });
 
+// ── THE RECORDED-DATES LIST IS PER YEAR (v23.09, owner report) ──────────────────────────────────
+//
+// The owner's own card ran January 2026 to June 2027 in one scroll — fifteen bookings, every month
+// header repeating the year because nothing else on the card said which one a row was in. The rules
+// are unit-tested in admin-booked-periods.test.mjs; this is the WIRING, which is the half that
+// fails in practice: a chip that renders but filters nothing, or a chip offered for a year with no
+// bookings, which shows an empty list and reads as "nothing recorded for this member".
 test('admin: the recorded-dates list shows one year at a time, and only years that have leave',
     async ({ page }) => {
         await serveInventedMember(page, ME);
@@ -509,15 +508,6 @@ test('admin: choosing a year from the keyboard keeps focus on the year you chose
     expect(focused?.cls, 'focus must still be on a year chip').toMatch(/al-year-chip/);
     expect(focused?.text, 'and on the one that was chosen').toBe('2028');
 });
-
-// ── SAVED CHANGES ROWS ARE ROWS (v23.12, owner review) ──────────────────────────────────────────
-//
-// Measured before the change at 375px: 76px on a desktop pointer and ~110px on a phone, for two
-// lines of 13px text — because Edit and Delete were stacked in a column and the touch block raised
-// each to 36px, so the actions cluster set the height of every row. The recorded-dates list beside
-// it had just been brought to 46px. This pins the shape that fixed it: the two controls side by
-// side at 44px, the row no taller than the pair of them plus its padding, and the member's name
-// stated once at the top rather than on every row of a single-member list.
 
 // ── THE WIRING AROUND THE YEAR SELECTOR (v23.15 review) ──────────────────────────────────────────
 //
@@ -872,8 +862,11 @@ test('admin: an armed Saved Changes delete says so in its accessible name, and s
     await btn.click();
     await expect(btn).toHaveText('Delete?');
     await expect(btn, 'armed: the name says so').toHaveAttribute('aria-label', 'Confirm delete Q. Example 1 September 2026');
-    // Let the confirm lapse (5s) rather than pressing again: the name has to come back WITH the glyph.
-    await expect(btn, 'idle again: the name comes back with the glyph').toHaveAttribute('aria-label', 'Delete Q. Example 1 September 2026', { timeout: 7000 });
+    // Let the confirm lapse (5s) rather than pressing again: the name has to come back WITH the glyph. Stepped on the
+    // page's own clock, not waited out on the real one (test audit, 21 Dec 2026).
+    await page.clock.fastForward(5_000);
+    await expect(btn, 'idle again at five seconds: the name comes back with the glyph')
+        .toHaveAttribute('aria-label', 'Delete Q. Example 1 September 2026', { timeout: 1000 });
     await expect(btn).toHaveText('✕');
     await expect(btn).not.toHaveClass(/confirming/);
 });

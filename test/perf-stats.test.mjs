@@ -50,11 +50,7 @@ describe('perfSampleKey / parsePerfSampleKey', () => {
             { version: '14_88', page: 'admin', metric: 'domReady', bucket: '1-3s', mode: 'standalone', device: '4g' });
     });
 
-    test('key contains no "." so it is a safe Firestore map key (no field-path hazard)', () => {
-        const key = perfSampleKey({ version: '14.88', page: 'calendar', metric: 'ttfb', bucket: 'over8s', mode: 'browser', device: 'unknown' });
-        assert.ok(!key.includes('.'), 'no dot in the key');
-    });
-
+    // No "." anywhere (a Firestore field-path hazard) — the version's own dot, and one in any other component.
     test('sanitises a dot/pipe in ANY component (e.g. a non-conforming connection value)', () => {
         const key = perfSampleKey({ version: '14.88', page: 'calendar', metric: 'domReady', bucket: '1-3s', mode: 'browser', device: 'weird.type|x' });
         assert.ok(!key.includes('.'), 'no dot');
@@ -182,16 +178,6 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         assert.equal(r.rows[1].pctSlow, 40);   // 4 of 10
     });
 
-    test('rows follow the declared order, not their size', () => {
-        // Sorted by volume, the busiest group would lead and the rows would swap places month to month.
-        const s = dimSamples([
-            ['calendar', 'lt500ms', 'browser',    '4g', 500],
-            ['calendar', 'over8s',  'standalone', '4g', 1],
-        ]);
-        const r = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
-        assert.deepEqual(r.rows.map(x => x.value), ['standalone', 'browser']);
-    });
-
     test('an UNRECOGNISED value still appears rather than vanishing', () => {
         // The mode is a written string. A value the label table has never heard of must not be
         // silently dropped, or the rows would stop adding up to the page total and nothing on
@@ -285,7 +271,8 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         assert.equal(r.rows[0].total, 3);
     });
 
-    test('mode is NOT rolled up — its values are a fixed, small set', () => {
+    test('mode is NOT rolled up — its values are a fixed, small set — and its rows follow the declared order, not their size', () => {
+        // Sorted by volume, the busiest group would lead and the rows would swap places month to month.
         // Only the version dimension is unbounded. Bucketing "Installed app" into "Browser tab" because
         // it is small would destroy the comparison the row exists to make.
         const r = summarisePerfBy(dimSamples([
@@ -348,19 +335,8 @@ describe('perfVerdict — a verdict is a CLAIM, and needs enough to make one (v2
         assert.equal(perfVerdict(from(10, 5), 'login').tone, 'thin', 'a middling split, still too few');
     });
 
-    test('EMPTY still reads as empty, not as thin', () => {
-        // Two different states and two different sentences: nothing recorded at all is not the same
-        // as a handful recorded, and the card says so ("builds up" vs "too few to read").
-        assert.equal(perfVerdict(from(0, 0), 'login').tone, 'none');
-    });
-
-    test('every journey has thin copy, so none falls back to another journey\'s words', () => {
-        for (const kind of /** @type {const} */ (['pages', 'login', 'fcp', 'ready'])) {
-            const v = perfVerdict(from(1, 0), kind);
-            assert.equal(v.tone, 'thin', kind);
-            assert.ok(v.text && !/undefined/.test(v.text), `${kind} has its own thin sentence`);
-        }
-    });
+    // EMPTY reads as empty, not as thin ('login kind uses sign-in copy', below); every journey's thin copy is its own
+    // ('the empty and thin sentences name no month', at the end).
 });
 
 describe('perfVerdict', () => {
@@ -481,7 +457,6 @@ describe('earlyRosterShareLabel', () => {
             at('v24.85', 'ready', 600),
             at('v24.85', 'rosterSnapshot', 360),
         ]), '60%');
-        assert.equal(Math.round(360 / 1900 * 100), 19, 'the old divisor — what the card used to print');
     });
 
     test('a version counts by its number, written with or without a v, and a later major counts', () => {
@@ -782,16 +757,8 @@ describe('a stored count must be a count — sample values are written by any si
         const samples = { [key('lt500ms')]: true, [key('500ms-1s')]: '7', [key('1-3s')]: 2.5, [key('3-8s')]: -3, [key('over8s')]: 1e308 };
         assert.equal(summarisePerf(/** @type {any} */ (samples)).total, 0);
         assert.equal(summarisePerfBy(/** @type {any} */ (samples), { page: 'calendar', dimension: 'mode' }).total, 0);
-    });
-
-    test('two absurd values can no longer sum to "∞ page opens"', () => {
-        const samples = { [key('lt500ms')]: 1e308, [key('1-3s')]: 1e308 };
-        assert.ok(Number.isFinite(summarisePerf(samples).total));
-        assert.equal(summarisePerf(samples).total, 0);
-    });
-
-    test('a real count still counts', () => {
-        assert.equal(summarisePerf({ [key('lt500ms')]: 41, [key('1-3s')]: 9 }).total, 50);
+        // …and two absurd values can no longer sum to "∞ page opens".
+        assert.equal(summarisePerf({ [key('lt500ms')]: 1e308, [key('1-3s')]: 1e308 }).total, 0);
     });
 });
 
@@ -866,11 +833,15 @@ describe('perfVerdict — quick the largest band but under half has its own sent
 describe('perfVerdict — the empty and thin sentences name no month', () => {
     // The headline renders under "Last month" too, where "not enough data yet — this builds up as
     // staff use the app" described a month that was over.
-    test('none and thin are true of any period', () => {
+    test('none and thin are true of any period — and every journey has its own, so none falls back to another\'s words', () => {
         for (const kind of /** @type {const} */ (['pages', 'login', 'fcp', 'ready'])) {
-            const none = perfVerdict(summarisePerf({}).overall, kind).text;
-            const thin = perfVerdict(summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 3]])).overall, kind).text;
-            for (const t of [none, thin]) assert.doesNotMatch(t, /\byet\b|builds up|this month/i, `${kind}: ${t}`);
+            const none = perfVerdict(summarisePerf({}).overall, kind);
+            const thin = perfVerdict(summarisePerf(samplesFrom([['admin', 'domReady', 'lt500ms', 3]])).overall, kind);
+            assert.deepEqual([none.tone, thin.tone], ['none', 'thin'], kind);
+            for (const t of [none.text, thin.text]) {
+                assert.doesNotMatch(t, /\byet\b|builds up|this month/i, `${kind}: ${t}`);
+                assert.ok(t && !/undefined/.test(t), `${kind} has its own sentence: ${t}`);
+            }
         }
     });
 });

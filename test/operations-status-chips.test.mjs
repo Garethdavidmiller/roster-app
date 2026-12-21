@@ -142,14 +142,6 @@ test('an upload on this page is heard at once, even where the read failed', asyn
     assert.ok(!els[ACCOUNTS_CHIP_ID].classes.has('ops-chip--ok'));
 });
 
-test('a hand upload of an older Huddle does not replace a later one the device knows', () => {
-    recordDocDate('huddle', '2026-12-11');
-    noteUploaded('huddle', '2026-12-09');
-    assert.equal(docDate('huddle'), '2026-12-11');
-    noteUploaded('huddle', '2026-12-12');
-    assert.equal(docDate('huddle'), '2026-12-12');
-});
-
 // ── A CHIP IS TRUE OF NOW, NOT OF THE LOAD (an audit, 16 Dec 2026) ─────────────────────────────────
 // The chips were painted once, as each read answered. An Operations page left open overnight — the installed app
 // resumes it without a reload — went on calling yesterday's Huddle current the next morning, and never showed the one

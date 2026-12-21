@@ -509,23 +509,6 @@ async function openLeaveAt(page, size) {
     await expect(page.locator('#alLightboxContent')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
 }
 const PHONE = { width: 375, height: 812 };
-/** Press the handle and drag it down by `fraction` of the sheet's height — slowly when asked, as a fast short
- *  drag is a flick. The finger is left down. @param {import('@playwright/test').Page} page @param {number} fraction */
-async function dragHandle(page, fraction, { slow = false } = {}) {
-    const grab = await page.locator('#alLightboxGrab').boundingBox();
-    const sheet = await page.locator('#alLightboxContent').boundingBox();
-    if (!grab || !sheet) throw new Error('the sheet has no box');
-    const x = grab.x + grab.width / 2, y = grab.y + grab.height / 2;
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    for (let i = 1; i <= 8; i++) {
-        await page.mouse.move(x, y + (sheet.height * fraction * i) / 8);
-        if (slow) await page.waitForTimeout(40);   // paces the gesture; nothing waits on it
-    }
-    if (slow) await page.waitForTimeout(150);
-    return sheet;
-}
-
 test('leave sheet: on a phone the panel is a sheet on the bottom edge, full width, shaped as the day panel’s', async ({ page }) => {
     await openLeaveAt(page, PHONE);
     /** The geometry both sheets must share, read off whichever is open. @param {string[]} sel  panel, ✕, handle */
@@ -589,61 +572,8 @@ test('leave sheet: on a phone the "more below" fade spans the sheet', async ({ p
     expect(g.w, 'the fade is drawn narrower than the sheet’s content').toBeGreaterThanOrEqual(g.inner - 1);
 });
 
-test('leave sheet: dragging the handle down closes it as the ✕ does — focus back on the AL button, and no Back entry left', async ({ page }) => {
-    await page.goto('/railcard-guide.html');                  // where the member came from
-    await openLeaveAt(page, PHONE);
-    const sheet = await dragHandle(page, 0.4);
-    // Mid-drag the sheet follows the finger: 40% of its height down, off the bottom edge.
-    const mid = await page.locator('#alLightboxContent').evaluate(el => el.getBoundingClientRect().top);
-    expect(Math.abs(mid - (sheet.y + sheet.height * 0.4)), 'the sheet does not follow the finger').toBeLessThanOrEqual(2);
-    await page.mouse.up();
-    await expect(page.locator('#alLightbox')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => document.activeElement?.id), 'focus did not come back to the AL button').toBe('alBtn');
-    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'the panel’s Back entry was left behind').toBeNull();
-    await expect.poll(() => page.evaluate(() => document.body.classList.contains('lb-open')), 'the page is still locked').toBe(false);
-    await page.goBack();
-    await expect(page, 'one Back leaves the Calendar: nothing was orphaned').toHaveURL(/\/railcard-guide\.html$/);
-});
-
-test('leave sheet: a short, slow drag of the handle snaps it back, and it stays open', async ({ page }) => {
-    await openLeaveAt(page, PHONE);
-    await dragHandle(page, 0.1, { slow: true });
-    await page.mouse.up();
-    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
-    await expect(page.locator('#alLightboxContent'), 'the sheet did not snap back').toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
-    await page.waitForTimeout(300);   // the press that ended the drag was not taken for a tap on the handle
-    await expect(page.locator('#alLightbox')).toHaveClass(/\bopen\b/);
-    await page.locator('#alLightboxClose').click();
-    await expect(page.locator('#alLightbox')).toBeHidden();
-});
-
-test('leave sheet: Tab never reaches the handle and a screen reader is never told of it — a tap on it still closes', async ({ page }) => {
-    await openLeaveAt(page, PHONE);
-    const grab = page.locator('#alLightboxGrab');
-    await expect(grab).toHaveAttribute('aria-hidden', 'true');
-    await expect(grab).toHaveAttribute('tabindex', '-1');
-    expect(await page.locator('#alLightboxContent').ariaSnapshot(), 'the handle is in the accessibility tree').not.toMatch(/button "Close"[\s\S]*button "Close"/);
-    /** @type {string[]} */ const stops = [];
-    for (let i = 0; i < 10; i++) {
-        await page.keyboard.press('Tab');
-        stops.push(await page.evaluate(() => document.activeElement?.id || document.activeElement?.className || ''));
-    }
-    expect(stops, 'Tab stopped on the handle').not.toContain('alLightboxGrab');
-    expect(stops, 'the ✕ is no longer a Tab stop').toContain('alLightboxClose');
-    await grab.click();
-    await expect(page.locator('#alLightbox')).toBeHidden();
-    await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
-});
-
-for (const key of ['Enter', 'Space']) {
-    test(`leave sheet: ${key} on the ✕ closes it`, async ({ page }) => {
-        await openLeaveAt(page, PHONE);
-        await page.locator('#alLightboxClose').focus();
-        await page.keyboard.press(key);
-        await expect(page.locator('#alLightbox')).toBeHidden();
-        await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
-    });
-}
+// (The sheet's drag away, its short drag, the handle kept out of Tab and the accessibility tree, and Escape, Enter and
+// Space on the ✕ are picker-sheets.spec.js's, where the leave sheet is a row beside the day sheet and the pickers.)
 
 // The day sheet's thumb rule, on this sheet's two links: 44px, full width, one under the other — and on a colleague's
 // calendar, where "Leave dates" is `hidden`, the sheet's `display` must not bring it back (page-visibility-parity).
@@ -695,12 +625,7 @@ test('leave sheet: the page behind it is not lifted, even after a day sheet lift
     expect(await lifted(), 'the page rose under the leave sheet').toBe('none');
 });
 
-test('leave sheet: under reduced motion it appears and goes without sliding', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await openLeaveAt(page, PHONE);
-    // Satin's reduced motion is 0.01ms, not 0 (a transition that never runs fires no transitionend); either is no slide.
-    expect(await page.locator('#alLightboxContent').evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(0.001);
-});
+// (Under reduced motion it appears without sliding: picker-sheets.spec.js, the leave sheet's row.)
 
 // ── AN ALLOWANCE FROM THE CLERKS' SHEET (owner, 30 Nov 2026) ─────────────────────────────────────
 // The panel reads the member's stored allowances beside their records (al-allowance-read.js): the figure, and

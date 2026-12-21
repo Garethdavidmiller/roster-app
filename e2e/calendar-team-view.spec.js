@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { teamMembers, getBaseShift, SHIFT_TIME_REGEX } from '../roster-data.js';
-import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
+import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -154,7 +154,7 @@ for (const [width, fontPx] of [[320, 14], [360, 14], [390, 14], [412, 14], [412,
         }
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
-        await page.waitForTimeout(400);
+        await waitForPageAtRest(page);
 
         const geo = await page.evaluate(() => {
             const b = (sel) => { const r = document.querySelector(sel).getBoundingClientRect();
@@ -191,7 +191,8 @@ for (const width of [768, 1024, 1280, 1440]) {
         await page.locator('#teamViewBtn').click();
         await page.waitForSelector('.team-week-text');
         await page.locator('#tvNextWeek').click();   // browsing away, the fuller state
-        await page.waitForTimeout(300);
+        await expect(page.locator('#tvToday'), 'premise: the week redrawn as browsed away').toBeVisible();
+        await waitForPageAtRest(page);
         const geo = await page.evaluate(() => {
             const r = (s) => document.querySelector(s).getBoundingClientRect();
             const row = r('.team-week-row'), tabs = r('.grade-tabs-row'), card = r('.team-view-container');

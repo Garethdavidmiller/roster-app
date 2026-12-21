@@ -621,39 +621,10 @@ test('guides: a jump the reader interrupts does not hold its chip where the read
 
 // A JUMP'S CHIP HOLDS where the page cannot scroll its section up to the line. At the bottom of a page the
 // one-column rule lights the LAST chip whatever was chosen, so a reader who tapped "Back pay" saw "Moving your
-// data" lit. A tall window makes the near-the-end case on any machine, and it is SIZED FROM THE PAGE: the page
-// below "Back pay", plus the header and bar above it, plus 200px, so the section comes to rest 200px under the
-// bar however the text wraps. A fixed 1800px stopped making the case when v25.82 added a note below "Back pay":
-// on CI's wrapping the section then rested 11px under the bar, inside the premise's 20, on every engine at once.
-test('guides: a chip near the end of a page stays lit after its jump, though its section never reaches the line', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto('/paycalc-guide.html');
-    await page.waitForFunction(() => document.fonts.status === 'loaded');
-    const room = await page.evaluate(() => {
-        const doc = document.documentElement.scrollHeight;
-        const top = /** @type {HTMLElement} */ (document.getElementById('pg-pay-rise-back-pay')).getBoundingClientRect().top + scrollY;
-        return { doc, below: Math.ceil(doc - top),
-            bar: Math.round(/** @type {HTMLElement} */ (document.querySelector('.chip-bar')).getBoundingClientRect().bottom) };
-    });
-    const height = room.below + room.bar + 200;
-    expect(height, 'premise: in that window the page still has a long way to scroll').toBeLessThan(room.doc - 1000);
-    await page.setViewportSize({ width: 375, height });
-    const backPay = page.locator('.chip-bar .chip[data-target="pg-pay-rise-back-pay"]');
-    expect(await jumpTo(page, backPay), 'premise: the jump ended').toBe('scrollend');
-    const geo = await page.evaluate(() => ({
-        bottom: Math.ceil(innerHeight + scrollY) >= document.documentElement.scrollHeight - 2,
-        top: Math.round(/** @type {HTMLElement} */ (document.getElementById('pg-pay-rise-back-pay')).getBoundingClientRect().top),
-        bar: Math.round(/** @type {HTMLElement} */ (document.querySelector('.chip-bar')).getBoundingClientRect().bottom),
-    }));
-    expect(geo.bottom, 'premise: the page bottomed out before the section reached the line').toBe(true);
-    expect(geo.top, 'premise: and the section is still well below the bar').toBeGreaterThan(geo.bar + 20);
-    await expect(backPay, 'the chip chosen, not the last one').toHaveAttribute('aria-current', 'true');
-
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('.chip-bar .chip').first(), 'moved on: the bar follows the reader again')
-        .toHaveAttribute('aria-current', 'true');
-});
-
+// data" lit. A tall window makes the near-the-end case on any machine, and it is SIZED FROM THE PAGE: the section's
+// distance from the foot, plus the header and bar above it, plus 200px, so the section comes to rest 200px under the
+// bar however the text wraps (a fixed 1800px stopped making the case when v25.82 added a note below "Back pay").
+//
 // …AND THE SHARED SCRIPT JUDGES A JUMP WHEN IT ENDS, NOT WHEN 1.5 s HAVE PASSED (17 Nov 2026). Its 1.5 s timer used
 // to judge every jump, so one that outlasted it — CI's Safari engine drew a tall window that slowly — was judged in
 // flight, as though the reader had stopped it, and its chip let go. A slow machine cannot be ordered up, so the timer
@@ -701,6 +672,11 @@ for (const { file, id, width } of [
         expect(geo.bottom, 'premise: the page bottomed out before the section reached the line').toBe(true);
         expect(geo.top, 'premise: and the section is still well below the bar').toBeGreaterThan(geo.bar + 20);
         await expect(chip, 'judged in flight, the chip let go and the last one was lit').toHaveAttribute('aria-current', 'true');
+        await expect(page.locator('.chip-bar .chip[aria-current]'), 'one chip, the one chosen').toHaveCount(1);
+        // …until the reader moves on: then the bar follows the reader again. (These two cases each had a test of
+        // their own, without the paused clock, until the test audit, 21 Dec 2026.)
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await expect(page.locator('.chip-bar .chip').first(), 'moved on: the bar follows the reader again').toHaveAttribute('aria-current', 'true');
     });
 }
 
@@ -2899,22 +2875,7 @@ async function stranded(page, id) {
     }), id);
 }
 
-// It waits for the jump to END, not for a set time. CI's Safari engine draws this 2,800px-tall window so slowly
-// that the jump outlasted the 1.8 s this test used to sleep — and the page's own 1.5 s timer, which then judged it
-// in flight and let the chip go. The page now judges a jump at scrollend where the browser has it (guide-chips.js).
-test('fip: a chip near the end of the page stays lit after its jump, though its section never reaches the line', async ({ page }) => {
-    const height = await heightToStrand(page, 'sec-ferries');
-    await page.setViewportSize({ width: 1280, height });
-    const ferries = page.locator('.chip-bar .chip[data-target="sec-ferries"]');
-    expect(await jumpTo(page, ferries), 'premise: the jump ended').toBe('scrollend');
-    const geo = await stranded(page, 'sec-ferries');
-    expect(geo.bottom, 'premise: the page bottomed out before the section reached the line').toBe(true);
-    expect(geo.top, 'premise: and the section is still well below the bar').toBeGreaterThan(geo.bar + 20);
-    await expect(ferries, 'the chip chosen, not the last one').toHaveAttribute('aria-current', 'true');
-    await expect(page.locator('.chip-bar .chip[aria-current]')).toHaveCount(1);
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await expect(page.locator('.chip-bar .chip').first(), 'moved on: the bar follows the reader again').toHaveAttribute('aria-current', 'true');
-});
+// (The FIP guide's jump to its last section is held by "a jump is judged when it ends", above, which runs on it.)
 
 test('fip: a link to a card near the end lights its own section\'s chip, through the landing', async ({ page }) => {
     const height = await heightToStrand(page, 'sec-ferries');

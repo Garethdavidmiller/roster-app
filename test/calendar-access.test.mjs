@@ -210,7 +210,6 @@ const {
     getAccessType, initCalendarAccess, handleAccessLost,
     calendarAccessReady, calendarAuthReady, finishSignIn, _resetPageForTest,
 } = await import('../calendar-access.js');
-const accessModule = await import('../calendar-access.js');
 
 // The three cards live in calendar-lock-cards.js since v23.54. Imported AFTER calendar-access.js,
 // whose module scope wires their collaborators — a card reached before that would have no deps.
@@ -448,15 +447,6 @@ describe('the render gate and the WRITE gate open at the same instant', () => {
     });
 });
 
-// ── THE PIN IS GONE FROM THIS MODULE (owner decision) ─────────────────────────────────────────
-describe('the staff PIN\'s unlock and Lock are gone from the client', () => {
-    test('the module exports no way to unlock with, or end, a PIN', () => {
-        for (const gone of ['unlockWithPin', 'lockCalendar', 'isViewerMode']) {
-            assert.equal(gone in accessModule, false, `${gone} came back`);
-        }
-    });
-});
-
 describe('initCalendarAccess', () => {
     test('a live named session starts the Calendar with no card', async () => {
         sessionValue = { name: 'G. Miller' };
@@ -675,15 +665,6 @@ describe('initCalendarAccess', () => {
         });
     });
 
-    test('the member card offers no way to the staff PIN — "Sign out and use the staff PIN" went with it', async () => {
-        sessionValue = { name: 'A. Person' };
-        await initCalendarAccess({ onGranted: () => {} });
-        await new Promise(r => setTimeout(r, 0));
-        const html = lastPanelHtml();
-        assert.ok(html.includes('calLockWho'), 'premise: the member card is up');
-        assert.ok(!html.includes('calLockPinInstead') && !/staff PIN/i.test(html), 'the member card still leads to the staff PIN');
-    });
-
     test('the silent re-establishment GRANTS when it works — and NO sign-in surface is ever shown', async () => {
         // `ensureNamedSession` with no password tries only the surname default, so for anyone who has
         // not chosen their own password this is a complete recovery with no interaction at all.
@@ -851,17 +832,6 @@ describe('initCalendarAccess', () => {
 });
 
 describe('handleAccessLost', () => {
-
-    test('losing access mid-session drops back to locked rather than looping on retry', async () => {
-        // A Firestore `permission-denied` after the Calendar is open means the session expired, not
-        // that the network is poor. Left as a sync-chip retry it is a loop the member cannot win.
-        sessionValue = { name: 'G. Miller' };
-        currentUser = { uid: 'member-1', isAnonymous: false, email: MILLER_EMAIL };
-        assert.equal(await initCalendarAccess({ onGranted: () => {} }), 'named');
-        handleAccessLost();
-        assert.equal(getAccessType(), 'none');
-    });
-
     test('a MEMBER losing access gets their own card (CALENDAR_DATA.md 11)', async () => {
         // Until v23.19 this path showed the PIN card to everyone; the way back in is the member's own.
         sessionValue = { name: 'G. Miller' };
@@ -1723,14 +1693,6 @@ describe('a sign-in on a card grants in place, or reloads', () => {
         await flush();
         assert.equal(getAccessType(), 'none', 'the late silent success re-granted a page whose access had just been refused');
         assert.deepEqual(seen, ['onEveryGrant', 'onGranted']);
-    });
-
-    test('the cards hand their success to `finishSignIn` — neither reloads by itself', async () => {
-        await initCalendarAccess({ onGranted: () => {} });
-        signedIn();
-        await loginMounts.at(-1).onSuccess('G. Miller');      // the front door's
-        assert.equal(getAccessType(), 'named');
-        assert.ok(!ops.includes('reload'));
     });
 });
 

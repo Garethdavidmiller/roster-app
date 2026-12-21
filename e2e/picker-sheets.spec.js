@@ -10,8 +10,9 @@
  * What only a browser shows is here: where each sheet sits and that it matches the day sheet field by field, that a
  * drag away is a DISMISSAL (focus back on the control that opened it, no Back entry left, nothing picked), that a
  * short drag snaps back, that the handle is never a Tab stop nor in the accessibility tree, that the keyboard still
- * closes it, and that a pick is written exactly as before. The day and leave sheets keep their own specs
- * (calendar-day-detail, calendar-leave-panel).
+ * closes it, and that a pick is written exactly as before. The Calendar's day and leave sheets are rows here too, for
+ * those (they each carried a copy of these tests until the test audit, 21 Dec 2026); what is theirs alone — the day
+ * sheet's lift and orientation, the leave sheet's links and ✕ — stays in calendar-day-detail and calendar-leave-panel.
  */
 import { test, expect, appTab } from './fixtures.js';
 import { seedCalendarMember, seedSession } from './helpers.js';
@@ -28,7 +29,27 @@ const OPEN = 'matrix(1, 0, 0, 1, 0, 0)';
  */
 /** @type {Picker[]} */
 const PICKERS = [
-    // Every page is Satin only (SATIN_ONLY_PLAN.md), so every picker is held to the Calendar's day sheet in Satin.
+    // Every page is Satin only (SATIN_ONLY_PLAN.md), so every picker is held to the Calendar's day sheet in Satin —
+    // the first two rows being the day sheet itself, and the leave sheet beside it.
+    {
+        name: 'the Calendar\'s day panel',
+        panel: '#dayDetailContent', overlay: '#dayDetailLightbox', grab: '#dayDetailGrab', close: '#dayDetailClose',
+        opener: '.calendar-day[role="button"][data-detail-iso="2026-10-15"]',
+        go: async (page) => {
+            await seedCalendarMember(page);
+            await page.goto('/');
+            await expect(page.locator('.calendar-day').first()).toBeVisible();
+        },
+    },
+    {
+        name: 'the leave panel',
+        panel: '#alLightboxContent', overlay: '#alLightbox', grab: '#alLightboxGrab', close: '#alLightboxClose', opener: '#alBtn',
+        go: async (page) => {
+            await seedCalendarMember(page);
+            await page.goto('/');
+            await expect(page.locator('.calendar-day').first()).toBeVisible();
+        },
+    },
     {
         name: 'the month picker',
         panel: '#monthJumpCard', overlay: '#monthJumpOverlay', grab: '#monthJumpGrab', close: '#monthJumpCancel', opener: '.month-year',
@@ -73,6 +94,9 @@ const PICKERS = [
         go: openLinksSelector,
     },
 ];
+
+/** A row of the table by its name, so a row added above it moves nothing. @param {string} name @returns {Picker} */
+const pickerNamed = (name) => /** @type {Picker} */ (PICKERS.find(p => p.name === name));
 
 /** The Calendar's day panel's backdrop at 1280px, in Satin. @param {import('@playwright/test').Page} page */
 async function deskVeil(page) {
@@ -185,6 +209,7 @@ for (const p of PICKERS) {
         });
 
         test('dragging the handle down past a quarter dismisses it: focus home, no Back entry, nothing picked', async ({ page }) => {
+            await page.goto('/railcard-guide.html');   // where the member came from: one Back must lead back there
             await openAt(page, p, PHONE);
             const before = await page.evaluate(() => location.href + '|' + [...document.querySelectorAll('select, input[type="date"]')]
                 .map(e => /** @type {HTMLInputElement} */ (e).value).join(','));
@@ -200,6 +225,8 @@ for (const p of PICKERS) {
             const after = await page.evaluate(() => location.href + '|' + [...document.querySelectorAll('select, input[type="date"]')]
                 .map(e => /** @type {HTMLInputElement} */ (e).value).join(','));
             expect(after, 'a drag away picked something').toBe(before);
+            await page.goBack();
+            await expect(page, 'one Back leaves the page: nothing was orphaned').toHaveURL(/\/railcard-guide\.html$/);
         });
 
         test('a short, slow drag snaps it back, and it stays open', async ({ page }) => {
@@ -219,24 +246,26 @@ for (const p of PICKERS) {
             await expect(grab).toHaveAttribute('tabindex', '-1');
             const tree = await page.locator(p.panel).ariaSnapshot();
             expect(tree.match(/button "(Close|Cancel)"/g) ?? [], 'the handle is in the accessibility tree').toHaveLength(1);
-            /** @type {boolean[]} */ const onGrab = [];
+            /** @type {Array<'grab' | 'close' | ''>} */ const stops = [];
             for (let i = 0; i < 12; i++) {
                 await page.keyboard.press('Tab');
-                onGrab.push(await page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, p.grab));
+                stops.push(await page.evaluate(([g, c]) => (document.activeElement?.matches(g) ? 'grab' : document.activeElement?.matches(c) ? 'close' : ''), [p.grab, p.close]));
             }
-            expect(onGrab, 'Tab stopped on the handle').not.toContain(true);
+            expect(stops, 'Tab stopped on the handle').not.toContain('grab');
+            expect(stops, 'the close is a Tab stop').toContain('close');
             await grab.click();
             await expect(page.locator(p.overlay)).toBeHidden();
             await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
         });
 
-        for (const key of ['Escape', 'Enter']) {
-            test(`${key === 'Escape' ? 'Escape' : 'Enter on its close'} still closes it, and focus goes home`, async ({ page }) => {
+        for (const key of ['Escape', 'Enter', 'Space']) {
+            test(`${key === 'Escape' ? 'Escape' : `${key} on its close`} still closes it, focus goes home, and no Back entry is left`, async ({ page }) => {
                 await openAt(page, p, PHONE);
-                if (key === 'Enter') await page.locator(p.close).focus();
+                if (key !== 'Escape') await page.locator(p.close).focus();
                 await page.keyboard.press(key);
                 await expect(page.locator(p.overlay)).toBeHidden();
                 await expect.poll(() => page.evaluate((sel) => document.activeElement?.matches(sel) ?? false, p.opener)).toBe(true);
+                await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null)).toBeNull();
             });
         }
 
@@ -252,7 +281,7 @@ for (const p of PICKERS) {
 // A PICK ON THE SHEET IS WRITTEN EXACTLY AS BEFORE: the select's value and its `change` (the Calendar redraws for the
 // member), the date input's value and its `change` (Admin's week moves), Go to month's month.
 test('picker sheet: a name picked on the phone sheet sets the member, and the face follows', async ({ page }) => {
-    await openAt(page, PICKERS[1], PHONE);
+    await openAt(page, pickerNamed('a dropdown list'), PHONE);
     const row = page.locator('.picker-sheet .picker-opt:not(.is-current):not(:disabled)').first();
     const name = (await row.locator('.picker-opt-name').innerText()).trim();
     await page.evaluate(() => {
@@ -268,7 +297,7 @@ test('picker sheet: a name picked on the phone sheet sets the member, and the fa
 });
 
 test('picker sheet: a day picked on the phone date sheet moves Admin’s week, as before', async ({ page }) => {
-    await openAt(page, PICKERS[2], PHONE);
+    await openAt(page, pickerNamed('the date picker'), PHONE);
     const day = page.locator('.dp-day[data-iso="2026-10-20"]');
     await day.click();
     await expect(page.locator('#datePickerLightbox')).toBeHidden();
@@ -277,7 +306,7 @@ test('picker sheet: a day picked on the phone date sheet moves Admin’s week, a
 });
 
 test('picker sheet: Go to month on the phone sheet moves the Calendar to the month chosen', async ({ page }) => {
-    await openAt(page, PICKERS[0], PHONE);
+    await openAt(page, pickerNamed('the month picker'), PHONE);
     await page.locator('#monthJumpMonth').selectOption('2');
     await page.locator('#monthJumpYear').selectOption('2027');
     await page.locator('#monthJumpConfirm').click();
@@ -290,7 +319,7 @@ test('picker sheet: Go to month on the phone sheet moves the Calendar to the mon
 // only, 2.11) every control keeps Satin's 44px target — the previous design's compact size went with it — and the selects
 // keep their own widths: the sheet's halves do not reach the dialog.
 test('picker sheet: the month sheet’s selects and buttons are equal 44px halves across it; centred the selects are not', async ({ page }) => {
-    await openAt(page, PICKERS[0], PHONE);
+    await openAt(page, pickerNamed('the month picker'), PHONE);
     const rows = () => page.evaluate(() => {
         const box = (/** @type {Element} */ e) => e.getBoundingClientRect();
         const card = box(/** @type {Element} */ (document.getElementById('monthJumpCard')));
@@ -315,7 +344,7 @@ test('picker sheet: the month sheet’s selects and buttons are equal 44px halve
 // A LONG LIST WITH A SEARCH BOX KEEPS ITS HEIGHT WHILE IT FILTERS (iPhone audit, 7 Nov 2026, carried onto the sheet):
 // a sheet that shrank with its list would drop the box and its matches towards the keyboard.
 test('picker sheet: filtering a long list leaves the sheet, and its search box, where they were', async ({ page }) => {
-    await openAt(page, PICKERS[1], PHONE);
+    await openAt(page, pickerNamed('a dropdown list'), PHONE);
     const at = () => page.evaluate(() => ({
         sheet: Math.round(/** @type {Element} */ (document.querySelector('.picker-sheet')).getBoundingClientRect().top),
         box: Math.round(/** @type {Element} */ (document.querySelector('.picker-search-input')).getBoundingClientRect().top),
@@ -330,7 +359,7 @@ test('picker sheet: filtering a long list leaves the sheet, and its search box, 
 // sheet standing on the bottom edge showed the page through it (a long list at 320px). On a sheet the fade is drawn in
 // the sheet's own ground instead.
 test('picker sheet: a long list’s "more below" fade is the sheet’s own colour, never a window onto the page', async ({ page }) => {
-    await openAt(page, PICKERS[1], { width: 320, height: 640 });
+    await openAt(page, pickerNamed('a dropdown list'), { width: 320, height: 640 });
     await expect(page.locator('.picker-sheet')).toHaveClass(/\bhas-more\b/);
     const g = await page.locator('.picker-sheet').evaluate(el => ({
         mask: getComputedStyle(el).maskImage, fade: getComputedStyle(el, '::after').backgroundImage, pos: getComputedStyle(el, '::after').position,

@@ -5,12 +5,11 @@
  * that decides which `?` panels end with a link to it.
  * Run: node scripts/run-tests.mjs test/glossary.test.mjs   (part of `npm run test:hygiene`)
  *
- * The wiring — the drawer row, the link at a panel's foot, the panel redrawn in place — is a browser's to show
+ * The drawer row's title is nav-panel-markup.test.mjs's. The wiring — the link at a panel's foot, the panel redrawn in place — is a browser's to show
  * (e2e/glossary.spec.js).
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { GLOSSARY, GLOSSARY_GROUPS, GLOSSARY_TITLE, glossaryLabel, mentionsGlossaryTerm } from '../glossary.js';
 
 describe('the words', () => {
@@ -85,10 +84,6 @@ describe('the words', () => {
 
     test('the panel title has no emoji: it is the dialog\'s name, read out', () => {
         assert.doesNotMatch(GLOSSARY_TITLE, /\p{Extended_Pictographic}/u);
-    });
-
-    test('the drawer row says the panel\'s title, so a reader knows where they have arrived', () => {
-        assert.match(readFileSync('nav-panel-markup.js', 'utf8'), new RegExp(`<span class="nav-link-title">${GLOSSARY_TITLE}</span>`));
     });
 });
 

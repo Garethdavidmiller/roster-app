@@ -50,49 +50,25 @@ async function inPrint(page, fn) {
 // ── PAPER SIZE ──────────────────────────────────────────────────────────────────────────────────
 // Without an `@page size` the browser picks its own default, and on a Chromium built for US locales
 // that is LETTER — 216×279mm, six wider and eighteen shorter than A4. Every page break is then
-// computed against a page that is not the sheet in the tray. Four of these five guides had no
-// `@page` at all until v23.20, and the failure is invisible from the screen.
+// computed against a page that is not the sheet in the tray. Four of the five guides had no
+// `@page` at all until v23.20, and the failure is invisible from the screen; and Trains (retired since) and the three
+// pages that print a note stated none either until a later review (Letter, on the reviewer's). The Calendar's month,
+// Team View's landscape and Pay's sheets are held by their own tests below.
 test.describe('every printable document states A4', () => {
-    for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
-        test(`${guide} prints A4 portrait @print`, async ({ page, browserName }) => {
+    for (const file of [...GUIDE_PAGES.map(p => p.file), 'admin.html', 'settings.html', 'operations.html']) {
+        test(`${file} prints A4 portrait @print`, async ({ page, browserName }) => {
             test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
-            await page.goto(`/${guide}.html`);
-            await expect(page.locator('h1, .page-header').first()).toBeVisible();
-            expect(await pageBox(page)).toEqual({ w: A4_W, h: A4_H });
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await seedSession(page, 'G. Miller');
+            await page.goto('/' + file);
+            await page.waitForLoadState('load');
+            expect(await pageBox(page), 'A4 portrait').toEqual({ w: A4_W, h: A4_H });
         });
     }
 });
 
-// ── A PRINTED MONTH IS ONE SHEET — checked where it can fail a merge (test audit, 7 Nov 2026) ───
-// print-visual.spec.js asserts this before it compares a picture, but that lane is opt-in and its CI
-// job is report-only, so a month that spilt onto a second sheet could not fail any gate. The count is
-// read off the PDF the same way, with no PDF library: the page tree's largest `/Count`, or the page
-// objects counted where a file has no `/Count`. This is the print-visual baseline's July 2026 (five rows); August 2026,
-// which starts on a Saturday and so needs SIX rows — the tallest a month gets, and the one that would spill first — is
-// "satin paper: a month opens with the masthead" below (it was asserted twice — docs-notifs-6).
-for (const [label, day, rows] of /** @type {Array<[string, string, number]>} */ ([
-    ['July 2026, five rows', '2026-07-15T09:00:00Z', 5],
-])) {
-    test(`a printed calendar month fits one sheet — ${label} @print`, async ({ page, browserName }) => {
-        test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
-        await page.clock.setFixedTime(new Date(day));
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await seedSession(page, 'G. Miller');
-        await seedMember(page, 'G. Miller');
-        // A restorable Firebase identity as well as the session: without it the Calendar shows its
-        // sign-in card rather than the roster, and that would be printed instead (visual-harness.js).
-        await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authUser: true }); });
-        await page.goto('/index.html');
-        await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
-        // The month drawn is the one meant: its weeks counted off the grid (the leading days of the
-        // previous month are drawn; the trailing ones are not), so the label above is a fact.
-        const cells = await page.locator('#calendarDisplay .calendar-day').count();
-        expect(Math.ceil(cells / 7), `premise: ${label}`).toBe(rows);
-        await page.evaluate(() => document.fonts.ready);
-        const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-        expect(sheetCount(pdf), 'a printed month must fit one sheet').toBe(1);
-    });
-}
+// (A printed month on one sheet is "satin paper: a month opens with the masthead" below, on August 2026 — six rows, the
+// tallest a month gets and the first to spill. A July twin, five rows, stood here until the test audit, 21 Dec 2026.)
 
 // ── THE ROSTER'S ORIENTATION FOLLOWS THE VIEW ───────────────────────────────────────────────────
 // Landscape used to be installed by the About lightbox's Print button, so Ctrl+P, File → Print, the
@@ -138,7 +114,6 @@ test('Team View owns its paper, and gives it back @print', async ({ page, browse
 test('a collapsed Settings card still prints its values @print', async ({ page }) => {
     await seedSession(page);
     await page.addInitScript(() => {
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_ns_migrated', '1');
     });
     await page.goto('/paycalc.html');
@@ -1115,7 +1090,7 @@ test('a filled pay estimate prints on two sheets, settings beside the result @pr
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+        for (const k of ['myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
     await page.goto('/paycalc.html');
@@ -1278,7 +1253,7 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
+        for (const k of ['myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup'])
             localStorage.setItem(k, '1');
     });
     await page.goto('/paycalc.html');
@@ -1434,15 +1409,4 @@ for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today b
     });
 }
 
-// A4 everywhere a page prints (the same review): Trains (retired since) and the three pages that print a note stated no
-// paper size, so the browser chose — Letter, on the reviewer's. Every other printout already states A4.
-for (const file of ['admin.html', 'settings.html', 'operations.html']) {
-    test(`${file} prints on A4 @print`, async ({ page, browserName }) => {
-        test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await seedSession(page, 'G. Miller');
-        await page.goto('/' + file);
-        await page.waitForLoadState('load');
-        expect(await pageBox(page), 'A4 portrait').toEqual({ w: A4_W, h: A4_H });
-    });
-}
+// (The three pages that print a note are held to A4 with the guides, in "every printable document states A4" at the top.)

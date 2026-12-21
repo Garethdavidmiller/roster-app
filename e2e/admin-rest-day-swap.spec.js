@@ -91,7 +91,7 @@ test('admin: AL across a rest day in a range skips it unasked, names it, and wri
     await waitForReadsToLand(page, `${p.name}'s records never answered`);
     await page.locator('#alToggleHeader').click();
     await expect(page.locator('#alRangePicker')).toBeVisible();
-    for (let i = 0; i < p.monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+    for (let i = 0; i < p.monthsAhead; i++) await page.locator('#alRpNext').click();
 
     await page.locator(`#alRpGrid .rp-day[data-iso="${p.work}"]`).click();
     // BY KEYBOARD, and focus must survive it (whole-app review, Oct 2026): every pick rebuilds the grid.
@@ -138,7 +138,7 @@ test('admin: a range with no rest days asks nothing at all', async ({ page }) =>
 
     await page.locator('#fieldMember').selectOption(p.name);
     await page.locator('#alToggleHeader').click();
-    for (let i = 0; i < p.monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+    for (let i = 0; i < p.monthsAhead; i++) await page.locator('#alRpNext').click();
     const cell = page.locator(`#alRpGrid .rp-day[data-iso="${p.work}"]`);
     await cell.click();
     await cell.click();
@@ -164,7 +164,7 @@ test('admin: a rest day that ALREADY holds leave is skipped by a range and named
     await page.locator('#fieldMember').selectOption(p.name);
     await waitForReadsToLand(page, `${p.name}'s records never answered`);
     await page.locator('#alToggleHeader').click();
-    for (let i = 0; i < p.monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+    for (let i = 0; i < p.monthsAhead; i++) await page.locator('#alRpNext').click();
     await page.locator(`#alRpGrid .rp-day[data-iso="${p.work}"]`).click();
     await page.locator(`#alRpGrid .rp-day[data-iso="${p.rest}"]`).click();
     await clickInView(page.locator('#alSaveBtn'));

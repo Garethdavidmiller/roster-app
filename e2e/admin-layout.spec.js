@@ -12,6 +12,23 @@ import { seedSession, clickInView, seedMemberSession, isTouchProject, scaleText,
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { deskAdmin, unfoldBulkBar } from './admin-helpers.js';
 
+/**
+ * An element's text against its own background, as a WCAG contrast ratio — run in the page (`locator.evaluate`). Each
+ * colour is resolved by painting it, so oklch and color-mix come out as the sRGB a reader sees. One copy for the two
+ * readability checks below. @param {Element} el @returns {number}
+ */
+function textContrast(el) {
+    const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+    /** @param {string} css */
+    const rgb = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    /** @param {number[]} c */
+    const lum = (c) => c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
+        .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const cs = getComputedStyle(el);
+    const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+}
+
 test('a tips panel with more below the fold says so, and stops saying it at the bottom', async ({ page }) => {
     // The fade is a MASK on a scroll container: it appears in no screenshot the suite takes (no
     // baseline captures a scrolling panel), it changes no text, and no behavioural test could
@@ -81,17 +98,7 @@ test('admin: the leave-left chip in the card header is readable when only a few 
     await page.locator('#fieldMember').selectOption('G. Miller');
     const chip = page.locator('#alHeaderBalance');
     await expect(chip, 'premise: 1–5 days left').toHaveClass(/\bbalance-low\b/);
-    const ratio = await chip.evaluate(el => {
-        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        /** Any CSS colour → sRGB, by painting it (resolves oklch and color-mix). @param {string} css */
-        const rgb = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-        /** @param {number[]} c */
-        const lum = (c) => c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
-            .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-        const cs = getComputedStyle(el);
-        const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
-        return (hi + 0.05) / (lo + 0.05);
-    });
+    const ratio = await chip.evaluate(textContrast);
     expect(ratio, '"2026: N left" at a low balance is under the 4.5:1 text floor').toBeGreaterThanOrEqual(4.5);
 });
 
@@ -116,18 +123,8 @@ test('admin: the "Removing" badge on a saved day staged for removal is readable'
     await row.locator('.type-pill-btn[data-type="rdw"]').click();
     const badge = row.locator('.overwrite-badge');
     await expect(badge).toContainText('Removing');
-    const ratio = await badge.evaluate(async el => {
-        await Promise.all(el.getAnimations().map(a => a.finished));   // its fill eases between states
-        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        /** @param {string} css */
-        const rgb = (css) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = css; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-        /** @param {number[]} c */
-        const lum = (c) => c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; })
-            .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-        const cs = getComputedStyle(el);
-        const [hi, lo] = [lum(rgb(cs.color)), lum(rgb(cs.backgroundColor))].sort((x, y) => y - x);
-        return (hi + 0.05) / (lo + 0.05);
-    });
+    await badge.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));   // its fill eases between states
+    const ratio = await badge.evaluate(textContrast);
     expect(ratio, 'the "Removing" badge is under the 4.5:1 text floor').toBeGreaterThanOrEqual(4.5);
 });
 
@@ -249,6 +246,14 @@ test('admin: the Unsaved bar keeps Discard and Save on a 360px screen, removals 
     }
 });
 
+// ── SAVED CHANGES ROWS ARE ROWS (v23.12, owner review) ──────────────────────────────────────────
+//
+// Measured before the change at 375px: 76px on a desktop pointer and ~110px on a phone, for two
+// lines of 13px text — because Edit and Delete were stacked in a column and the touch block raised
+// each to 36px, so the actions cluster set the height of every row. The recorded-dates list beside
+// it had just been brought to 46px. This pins the shape that fixed it: the two controls side by
+// side at 44px, the row no taller than the pair of them plus its padding, and the member's name
+// stated once at the top rather than on every row of a single-member list.
 test('admin: a Saved Changes row is one row — controls side by side, under 64px', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {

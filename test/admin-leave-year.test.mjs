@@ -84,6 +84,14 @@ describe('what the panel offers', () => {
 });
 
 describe('the wiring, with a stand-in page', () => {
+    /** Run `fn` with the leave-year switch pinned (`__E2E.leaveYearChoice`; ON since v25.19), or with nothing pinned
+     *  (`undefined`), and put the page's `__E2E` back afterwards. @param {boolean|undefined} on @param {() => Promise<void>} fn */
+    async function withSwitch(on, fn) {
+        const g = /** @type {any} */ (globalThis);
+        const was = g.__E2E;
+        if (on === undefined) delete g.__E2E; else g.__E2E = { leaveYearChoice: on };
+        try { await fn(); } finally { if (was === undefined) delete g.__E2E; else g.__E2E = was; }
+    }
     /** A tiny element: enough DOM for the panel to draw into and be clicked. */
     function fakeEl() {
         /** @type {any} */
@@ -101,39 +109,26 @@ describe('the wiring, with a stand-in page', () => {
         ...over,
     });
 
-    test('hidden while the switch is off — for everyone, whatever they hold', () => {
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: false };   // pinned off: the constant has been ON since v25.19
-        try {
+    test('hidden while the switch is off — for everyone, whatever they hold', async () => {
+        await withSwitch(false, async () => {
             const d = deps();
             initLeaveYearPanel(d).refresh();
             assert.equal(d.root.hidden, true);
             assert.equal(d.body.innerHTML, '');
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
-    test('ON by default — with nothing pinned, a member with January leave sees the panel', () => {
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        delete g.__E2E;
-        try {
+    test('ON by default — with nothing pinned, a member with January leave sees the panel', async () => {
+        await withSwitch(undefined, async () => {
             const d = deps();
             initLeaveYearPanel(d).refresh();
             assert.equal(d.root.hidden, false);
             assert.match(d.body.innerHTML, /data-date="2027-01-05"/);
-        } finally {
-            if (was !== undefined) g.__E2E = was;
-        }
+        });
     });
 
     test('with the switch on, a tap saves THAT day on THAT year — and the default year saves as nothing', async () => {
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+        await withSwitch(true, async () => {
             /** @type {any[]} */
             const saved = [];
             const d = deps({ save: async (/** @type {any} */ a) => { saved.push(a); } });
@@ -151,18 +146,13 @@ describe('the wiring, with a stand-in page', () => {
                 { memberName: 'G. Miller', date: '2027-01-05', leaveYear: null },
             ]);
             assert.match(d.feedback.textContent, /now comes out of 2027’s allowance/);
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
     test('a member picked while the save is out: the line says whose day it was, and their panel is not held', async () => {
         // Invented members. A manager who switched member mid-save had "Saved — Tue 5 Jan …" drawn under the
         // next member's panel, about a day that was not theirs, and that member's same day greyed out.
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+        await withSwitch(true, async () => {
             const A = { ...MEMBER, name: 'A. Person' }, B = { ...MEMBER, name: 'B. Person' };
             let shown = A;
             /** @type {() => void} */ let land = () => {};
@@ -194,18 +184,13 @@ describe('the wiring, with a stand-in page', () => {
             saving = tap();
             land(); await saving;
             assert.equal(d.feedback.textContent, 'Saved — Tue 5 Jan now comes out of 2026’s allowance.');
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
     test('A REFUSAL IS NEVER HIDDEN WITH THE PANEL — the day refused was the only one listed, and went meanwhile', async () => {
         // Invented member. The refusal line sits inside the panel, and the redraw that follows the refusal
         // finds the list empty: the panel hid, taking the only words about the refusal with it.
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+        await withSwitch(true, async () => {
             let overrides = [{ memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL' }];
             let shown = MEMBER;
             const d = deps({
@@ -235,16 +220,11 @@ describe('the wiring, with a stand-in page', () => {
             d.feedback.className = 'feedback success';
             panel.refresh();
             assert.equal(d.root.hidden, true);
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
     test('one save at a time: a tap while a save is out saves nothing — and a member switch clears the last line', async () => {
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+        await withSwitch(true, async () => {
             /** @type {any[]} */ const saved = [];
             /** @type {() => void} */ let land = () => {};
             let shown = MEMBER;
@@ -265,18 +245,13 @@ describe('the wiring, with a stand-in page', () => {
             shown = { ...MEMBER, name: 'B. Person' };
             panel.refresh();
             assert.equal(d.feedback.textContent, '', 'the last member\'s line is not left under the next member\'s panel');
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
     test('THE ROOM IS ASKED AGAIN AFTER THE WAIT: the earlier year filled meanwhile, so the day is not moved', async () => {
         // The tap was drawn while 2026 had room; the clerks' figures (or a colleague's booking) landed during
         // the wait and 2026 is now over. The tap is the save, with no bar to ask again — so the handler asks.
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+        await withSwitch(true, async () => {
             /** @type {any[]} */ const saved = [];
             const january = { memberName: 'G. Miller', date: '2027-01-05', type: 'annual_leave', value: 'AL' };
             /** @type {any[]} */ let overrides = [january];
@@ -292,29 +267,19 @@ describe('the wiring, with a stand-in page', () => {
                 ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
             assert.deepEqual(saved, []);
             assert.equal(d.feedback.textContent, 'Not moved — 2026 has no days left.');
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
-    test('unread records show nothing — an unread member and one with no leave look alike', () => {
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+    test('unread records show nothing — an unread member and one with no leave look alike', async () => {
+        await withSwitch(true, async () => {
             const d = deps({ hasAuthority: () => false });
             initLeaveYearPanel(d).refresh();
             assert.equal(d.root.hidden, true);
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 
     test('A MOVE BACK WAITS FOR THE CLERKS\' FIGURES, and is refused when they cannot be checked — a move forward never waits', async () => {
-        const g = /** @type {any} */ (globalThis);
-        const was = g.__E2E;
-        g.__E2E = { leaveYearChoice: true };
-        try {
+        await withSwitch(true, async () => {
             /** @type {any[]} */ const saved = [];
             let state = 'unchecked';
             let waited = 0;
@@ -342,8 +307,6 @@ describe('the wiring, with a stand-in page', () => {
             await tap(2026);
             assert.deepEqual(saved.at(-1), { memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026 });
             assert.doesNotMatch(d.body.innerHTML, /could not be checked yet/);
-        } finally {
-            if (was === undefined) delete g.__E2E; else g.__E2E = was;
-        }
+        });
     });
 });

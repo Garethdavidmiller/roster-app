@@ -357,7 +357,11 @@ test('huddle: offline with nothing cached, a tap says it could not load — neve
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(300);   // the cache-only snapshot has landed
+    // The cache-only snapshot has LANDED before the tap, so this is the warm tap the review found: waited for, not slept
+    // past (a tap before it is the cold path, which would pass here for a reason of its own). The stub answers a listener
+    // one timer after it attaches, so one timer set after the attach runs after the answer.
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.snapshotSubs || 0), { message: 'premise: the Huddle is listened for' }).toBe(1);
+    await page.evaluate(() => new Promise(r => setTimeout(r, 0)));
     await page.evaluate(() => { location.hash = '#huddle'; });
     const body = page.locator('#huddleViewerBody');
     await expect(body).toContainText("Couldn’t load the Daily Huddle", { timeout: 10_000 });

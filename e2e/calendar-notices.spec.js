@@ -679,121 +679,17 @@ test('History notice: its quiet second link, the BBC programme, opens a new page
     expect(errors).toHaveLength(0);
 });
 
-// ── The second history notice: the Great Central, after Balcombe Street (owner, 4 Dec 2026) ──
-//
-// Who gets it, the order and the dates are calendar-notices.test.mjs block 19. What only a browser shows: it opens once
-// the Balcombe Street notice is answered; its photo really loads from the app's own origin; and the card fits the
-// phones the app is measured at, the bigger photo and both links included, inside the 92% a photo's card may take.
+/** A day in the Great Central notice's run, the second history notice: App Notices' tests below file records on it. */
 const GREAT_CENTRAL_DAY = new Date('2026-12-05T09:00:00Z');
-for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
-    test(`Great Central notice: after Balcombe Street, fits a ${width}x${height} phone without scrolling, its photo the app's own, and its article opens in a new page`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.context().route('https://en.wikipedia.org/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
-        await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(GREAT_CENTRAL_DAY);
-        await seedSession(page, NEWLINK_COLLEAGUE);
-        await seedMemberSession(page, NEWLINK_COLLEAGUE);
-        await clearNoticeFlags(page, ['myb_notice_great_central_2026_done']);   // Balcombe Street's stays answered
-        await page.goto('/');
-        const notice = page.locator('#greatCentralNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#greatCentralNoticeContent .lightbox-app-name')).toHaveText('When Marylebone ran to Manchester');
-        await expect(page.locator('#greatCentralNoticeContent .notice-later')).toHaveCount(0);
-        const photo = page.locator('#greatCentralNoticeContent .notice-photo img');
-        await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBeGreaterThan(0);
-        await waitForOverlayAtRest(page.locator('#greatCentralNoticeContent'));
-        const fit = await page.locator('#greatCentralNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
-        const box = await photo.evaluate(img => { const r = img.getBoundingClientRect(); return { w: r.width, h: r.height }; });
-        console.log(`[great central notice] ${width}x${height}: scrollHeight ${fit.scroll}, clientHeight ${fit.client}, photo ${Math.round(box.w)}x${Math.round(box.h)}`);
-        expect(fit.scroll - fit.client, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
-        expect(Math.abs(box.w / box.h - (height >= 700 ? 2 : 5 / 2))).toBeLessThan(0.05);
-        await expect(page.locator('#greatCentralNoticeWatch')).toHaveText('Watch: BFI newsreel from 1962, 5 minutes');
 
-        const here = page.url();
-        const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator('#greatCentralNoticeGo').click()]);
-        await opened.waitForLoadState('domcontentloaded');
-        expect(opened.url()).toBe('https://en.wikipedia.org/wiki/Great_Central_Main_Line');
-        await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(page.url(), 'the Calendar did not navigate').toBe(here);
-        expect(await page.evaluate(() => localStorage.getItem('myb_notice_great_central_2026_done'))).toBe('1');
-        expect(errors).toHaveLength(0);
-    });
-}
-
-// ── The third history notice: the Beatles at Marylebone, after the Great Central one (owner, 4 Dec 2026) ──
-// Who, the order and the dates are calendar-notices.test.mjs block 22. Here: it opens once the Great Central notice is
-// answered, its photo (Boston Place) really loads from the app's own origin, the card fits, and its article opens in a
-// new page with the Calendar left where it was.
-for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
-    test(`Beatles notice: after Great Central, fits a ${width}x${height} phone without scrolling, and the BFI's article opens in a new page`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.context().route('https://www.bfi.org.uk/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
-        await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(new Date('2026-12-07T09:00:00Z'));
-        await seedSession(page, NEWLINK_COLLEAGUE);
-        await seedMemberSession(page, NEWLINK_COLLEAGUE);
-        await clearNoticeFlags(page, ['myb_notice_beatles_2026_done']);   // every notice before it stays answered
-        await page.goto('/');
-        const notice = page.locator('#beatlesNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#beatlesNoticeContent .lightbox-app-name')).toHaveText('The Beatles at Marylebone');
-        const photo = page.locator('#beatlesNoticeContent .notice-photo img');
-        await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBe(640);
-        await waitForOverlayAtRest(page.locator('#beatlesNoticeContent'));
-        const fit = await page.locator('#beatlesNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
-        console.log(`[beatles notice] ${width}x${height}: overflow ${fit}`);
-        expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
-
-        const here = page.url();
-        const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator('#beatlesNoticeGo').click()]);
-        await opened.waitForLoadState('domcontentloaded');
-        expect(opened.url()).toBe('https://www.bfi.org.uk/features/how-beatles-london-looks-today-60-years-hard-days-night');
-        await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(page.url(), 'the Calendar did not navigate').toBe(here);
-        expect(await page.evaluate(() => localStorage.getItem('myb_notice_beatles_2026_done'))).toBe('1');
-        expect(errors).toHaveLength(0);
-    });
-}
-
-// ── The fourth history notice: Wembley's tower that never was, after the Beatles one (owner, 4 Dec 2026) ──
-// Who, the order and the dates are calendar-notices.test.mjs block 23. Here: it opens once the Beatles notice is
-// answered, its photo (the postcard) really loads from the app's own origin, the card fits, and its article opens in a
-// new page with the Calendar left where it was.
-for (const [width, height] of [[360, 740], [375, 667], [390, 844]]) {
-    test(`Watkin's Tower notice: after the Beatles, fits a ${width}x${height} phone without scrolling, and Wikipedia's article opens in a new page`, async ({ page }) => {
-        const errors = collectFatalErrors(page);
-        await page.context().route('https://en.wikipedia.org/**', route => route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><title>stub</title>' }));
-        await page.setViewportSize({ width, height });
-        await page.clock.setFixedTime(new Date('2026-12-09T09:00:00Z'));
-        await seedSession(page, NEWLINK_COLLEAGUE);
-        await seedMemberSession(page, NEWLINK_COLLEAGUE);
-        await clearNoticeFlags(page, ['myb_notice_watkins_tower_2026_done']);   // every notice before it stays answered
-        await page.goto('/');
-        const notice = page.locator('#watkinNoticeLb');
-        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#watkinNoticeContent .lightbox-app-name')).toHaveText('Wembley’s tower that never was');
-        const photo = page.locator('#watkinNoticeContent .notice-photo img');
-        await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth)).toBe(500);
-        await waitForOverlayAtRest(page.locator('#watkinNoticeContent'));
-        const fit = await page.locator('#watkinNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
-        console.log(`[watkin notice] ${width}x${height}: overflow ${fit}`);
-        expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
-
-        const here = page.url();
-        const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator('#watkinNoticeGo').click()]);
-        await opened.waitForLoadState('domcontentloaded');
-        expect(opened.url()).toBe('https://en.wikipedia.org/wiki/Watkin%27s_Tower');
-        await expect(notice).not.toHaveClass(/\bopen\b/);
-        expect(page.url(), 'the Calendar did not navigate').toBe(here);
-        expect(await page.evaluate(() => localStorage.getItem('myb_notice_watkins_tower_2026_done'))).toBe('1');
-        expect(errors).toHaveLength(0);
-    });
-}
-
-// ── History notices five to twelve: nearly closed (10 Dec) to A Christmas Carol (24 Dec), one every other day ──
-// Who, the order and the words are calendar-notices.test.mjs blocks 24 and 25. Here: each opens once the one before is
-// answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page.
+// ── History notices two to twelve: the Great Central (5 Dec) to A Christmas Carol (24 Dec), one every other day ──
+// Who, the order and the words are calendar-notices.test.mjs blocks 19 and 22–25. Here: each opens once the one before is
+// answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page with
+// the Calendar left where it was. (The second to fourth had a hand-written test each until the test audit, 21 Dec 2026.)
 for (const [prefix, day, title, href] of /** @type {const} */ ([
+    ['greatCentralNotice', '2026-12-05', 'When Marylebone ran to Manchester', 'https://en.wikipedia.org/wiki/Great_Central_Main_Line'],
+    ['beatlesNotice', '2026-12-07', 'The Beatles at Marylebone', 'https://www.bfi.org.uk/features/how-beatles-london-looks-today-60-years-hard-days-night'],
+    ['watkinNotice', '2026-12-09', 'Wembley’s tower that never was', 'https://en.wikipedia.org/wiki/Watkin%27s_Tower'],
     ['closureNotice', '2026-12-10', 'The station that nearly closed', 'https://archive.londonreconnections.com/2014/near-terminal-case-saving-marylebone-rail-road-conversion/'],
     ['revampNotice', '2026-12-12', 'How the line was rebuilt', 'https://en.wikipedia.org/wiki/Marylebone_station'],
     ['platformsNotice', '2026-12-14', 'The station meant to be twice the size', 'https://en.wikipedia.org/wiki/Marylebone_station'],
@@ -811,7 +707,9 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
             await page.clock.setFixedTime(new Date(`${day}T09:00:00Z`));
             await seedSession(page, NEWLINK_COLLEAGUE);
             await seedMemberSession(page, NEWLINK_COLLEAGUE);
-            const key = { closureNotice: 'myb_notice_marylebone_closure_2026_done', revampNotice: 'myb_notice_marylebone_revamp_2026_done',
+            const key = { greatCentralNotice: 'myb_notice_great_central_2026_done', beatlesNotice: 'myb_notice_beatles_2026_done',
+                          watkinNotice: 'myb_notice_watkins_tower_2026_done',
+                          closureNotice: 'myb_notice_marylebone_closure_2026_done', revampNotice: 'myb_notice_marylebone_revamp_2026_done',
                           platformsNotice: 'myb_notice_marylebone_platforms_2026_done', westHampsteadNotice: 'myb_notice_west_hampstead_2026_done',
                           bankJobNotice: 'myb_notice_baker_street_bank_2026_done', shooterNotice: 'myb_notice_adrian_shooter_2026_done',
                           evergreenNotice: 'myb_notice_project_evergreen_2026_done', carolNotice: 'myb_notice_christmas_carol_2026_done' }[prefix];
@@ -828,12 +726,22 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
             console.log(`[${prefix}] ${width}x${height}: overflow ${fit}`);
             expect(fit, 'the card scrolls inside itself').toBeLessThanOrEqual(0);
 
+            if (prefix === 'greatCentralNotice') {
+                // Its own: the photo's shape follows the screen's height (as Balcombe Street's above), and its second link.
+                const box = await photo.evaluate(img => { const r = img.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+                expect(Math.abs(box.w / box.h - (height >= 700 ? 2 : 5 / 2))).toBeLessThan(0.05);
+                await expect(page.locator(`#${prefix}Content .notice-later`)).toHaveCount(0);
+                await expect(page.locator('#greatCentralNoticeWatch')).toHaveText('Watch: BFI newsreel from 1962, 5 minutes');
+            }
+
             const here = page.url();
+            await page.evaluate(() => { /** @type {any} */ (window).__stillThisPage = true; });
             const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator(`#${prefix}Go`).click()]);
             await opened.waitForLoadState('domcontentloaded');
             expect(opened.url()).toBe(href);
             await expect(notice).not.toHaveClass(/\bopen\b/);
             expect(page.url(), 'the Calendar did not navigate').toBe(here);
+            expect(await page.evaluate(() => /** @type {any} */ (window).__stillThisPage), 'nor reload').toBe(true);
             expect(await page.evaluate(k => localStorage.getItem(k), key)).toBe('1');
             expect(errors).toHaveLength(0);
         });

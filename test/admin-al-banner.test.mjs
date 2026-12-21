@@ -16,7 +16,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAlBanner } from '../admin-al-banner.js';
-import { alPosition, consumesEntitlement } from '../al-entitlement.js';
+import { alPosition, consumesEntitlement, balanceFace } from '../al-entitlement.js';
 import { CONFIG, getBaseShift } from '../roster-data.js';
 import { formatISO } from '../date-format.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
@@ -61,6 +61,15 @@ function bannerFor({ name = NAME, read = true, known = true, state = 'loaded', l
     });
     return { ...page, calls, update: banner.update };
 }
+
+/** The first `n` costing days of 2026 as leave (no Spare day: its week's cap is its own test). @param {number} n */
+const leaveDays = (n) => {
+    const out = [];
+    for (const d = new Date(2026, 1, 2, 12); out.length < n; d.setDate(d.getDate() + 1)) {
+        if (consumesEntitlement(MEMBER, formatISO(d), new Map()) && getBaseShift(MEMBER, d) !== 'SPARE') out.push({ id: `l${out.length}`, memberName: NAME, date: formatISO(d), type: 'annual_leave', value: 'AL' });
+    }
+    return out;
+};
 
 describe('nothing truthful to say: the banner and its chip are both hidden', () => {
     test('a member whose records were never read shows no figures — unread is not "no leave"', () => {
@@ -108,14 +117,18 @@ describe('nothing truthful to say: the banner and its chip are both hidden', () 
 
 describe('a read member: the figures are alPosition\'s, for the year on screen', () => {
     test('taken, booked, remaining and the allowance are drawn as the rule gives them, and the chip names the year', () => {
-        const b = bannerFor();
+        const overrides = leaveDays(3);   // so that no two of the four figures are the same number
+        const b = bannerFor({ overrides });
         b.update();
-        const want = alPosition({ overrides: [], member: MEMBER, year: '2026', todayStr: formatISO(new Date()) });
+        const want = alPosition({ overrides, member: MEMBER, year: '2026', todayStr: formatISO(new Date()) });
         assert.ok(want.entitlement !== null, 'the premise: an invented CEA on the main line has an allowance');
         assert.equal(b.els.get('alBanner').hidden, false);
         assert.equal(b.els.get('alBannerTaken').textContent, String(want.taken));
         assert.equal(b.els.get('alBannerBooked').textContent, String(want.booked));
         assert.equal(b.els.get('alBannerEntitlement').textContent, String(want.entitlement));
+        // The figure the reader acts on — the remaining one, on the banner and the chip — was never read back (test audit, 21 Dec 2026).
+        const face = balanceFace(/** @type {number} */ (want.remaining));
+        assert.deepEqual([b.els.get('alBannerRemaining').textContent, b.els.get('alHeaderRemaining').textContent], [face.figure, face.figure]);
         assert.equal(b.els.get('alBannerLblEntitlement').textContent, '2026 allowance');
         assert.equal(b.els.get('alHeaderYear').textContent, '2026');
         assert.equal(b.els.get('alHeaderBalance').hidden, false);
@@ -138,14 +151,6 @@ describe('a read member: the figures are alPosition\'s, for the year on screen',
 
     // Audit test gap (16 Dec 2026): `warnEl.hidden = remaining > 0` survived `>= 0` — "Allowance used up" was pinned nowhere.
     test('a year used to the last day says "Allowance used up"; one day short says nothing; one over says so', () => {
-        /** @param {number} n the first `n` costing days of 2026 as leave (no Spare day: its week's cap is its own test) */
-        const leaveDays = (n) => {
-            const out = [];
-            for (const d = new Date(2026, 1, 2, 12); out.length < n; d.setDate(d.getDate() + 1)) {
-                if (consumesEntitlement(MEMBER, formatISO(d), new Map()) && getBaseShift(MEMBER, d) !== 'SPARE') out.push({ id: `l${out.length}`, memberName: NAME, date: formatISO(d), type: 'annual_leave', value: 'AL' });
-            }
-            return out;
-        };
         const ent = /** @type {number} */ (alPosition({ overrides: [], member: MEMBER, year: '2026', todayStr: formatISO(new Date()) }).entitlement);
         const warn = (/** @type {number} */ n) => { const b = bannerFor({ overrides: leaveDays(n) }); b.update(); return b.els.get('alBannerWarn'); };
         assert.deepEqual([warn(ent).hidden, warn(ent).textContent], [false, 'Allowance used up']);

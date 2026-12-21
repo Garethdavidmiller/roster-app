@@ -89,10 +89,6 @@ describe('isRestGap — a rest day the member came in for is not a gap (review, 
         }
         assert.equal(isRestGap(RESTDAY, member, null), true, 'with no records to hand, the base roster alone');
     });
-
-    test('a Sunday stays a gap, as the header states', () => {
-        assert.equal(isRestGap(SUNDAY, member, new Map([[SUNDAY, { date: SUNDAY, type: 'rdw', value: '08:00-16:00' }]])), true);
-    });
 });
 
 describe('isRestGap — splitting a period that really was continuous', () => {
@@ -101,6 +97,8 @@ describe('isRestGap — splitting a period that really was continuous', () => {
         // between two booked weeks interrupted nothing. True even with no member at all.
         assert.equal(isRestGap(SUNDAY, member), true);
         assert.equal(isRestGap(SUNDAY, null), true);
+        assert.equal(isRestGap(SUNDAY, member, new Map([[SUNDAY, { date: SUNDAY, type: 'rdw', value: '08:00-16:00' }]])), true,
+            'even worked: a Sunday stays a gap, as the header states');
     });
 
     test("a day the member's own base roster gives them off is a gap", () => {
@@ -114,12 +112,6 @@ describe('addDays — stepping a date without falling off a month or a year', ()
         assert.equal(addDays('2026-12-31', 1), '2027-01-01');
         assert.equal(addDays('2027-01-01', -1), '2026-12-31');
         assert.equal(addDays('2028-02-28', 1), '2028-02-29', '2028 is a leap year');
-    });
-
-    test('it does not mutate its input', () => {
-        const d = '2026-06-15';
-        addDays(d, 30);
-        assert.equal(d, '2026-06-15');
     });
 });
 

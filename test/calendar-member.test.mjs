@@ -92,27 +92,13 @@ describe('getDefaultMemberIndex', () => {
 // ── takeStaleMemberName ───────────────────────────────────────────────────────
 
 describe('takeStaleMemberName', () => {
-    test('returns null when no stale detection has occurred', () => {
-        assert.equal(takeStaleMemberName(), null);
-    });
-
-    test('returns the stale name after a failed saved-name lookup', () => {
+    test('null until a saved name is not found; then that name, ONCE — and the saved key is cleared', () => {
+        assert.equal(takeStaleMemberName(), null, 'no stale detection has occurred');
         store.set(MEMBER_KEY, 'Z. Nobody');    // name not in roster
-        getSelectedMemberIndex();              // triggers stale detection
+        assert.equal(getSelectedMemberIndex(), 0, 'falls back to the default');
+        assert.equal(store.get(MEMBER_KEY), undefined, 'the saved key is cleared');
         assert.equal(takeStaleMemberName(), 'Z. Nobody');
-    });
-
-    test('is consumed on first call — subsequent calls return null', () => {
-        store.set(MEMBER_KEY, 'Z. Nobody');
-        getSelectedMemberIndex();
-        takeStaleMemberName();                 // consume
-        assert.equal(takeStaleMemberName(), null);
-    });
-
-    test('clears the saved localStorage key when a stale name is detected', () => {
-        store.set(MEMBER_KEY, 'Z. Nobody');
-        getSelectedMemberIndex();
-        assert.equal(store.get(MEMBER_KEY), undefined);   // lsDel was called
+        assert.equal(takeStaleMemberName(), null, 'consumed on the first call, so only one banner path fires');
     });
 });
 
@@ -131,21 +117,9 @@ describe('getSelectedMemberIndex', () => {
         assert.equal(idx, 0);   // default
     });
 
-    test('falls back to default and sets stale name when saved name is not in roster', () => {
-        store.set(MEMBER_KEY, 'Z. Nobody');
-        const idx = getSelectedMemberIndex();
-        assert.equal(idx, 0);
-        assert.equal(takeStaleMemberName(), 'Z. Nobody');
-    });
-
-    test('auto-selects the session member when no saved name is stored', () => {
+    test('auto-selects the session member when no saved name is stored, and persists the choice', () => {
         _session = { name: 'B. Jones' };
         assert.equal(getSelectedMemberIndex(), 1);
-    });
-
-    test('session-based selection persists the choice to localStorage', () => {
-        _session = { name: 'B. Jones' };
-        getSelectedMemberIndex();
         assert.equal(store.get(MEMBER_KEY), 'B. Jones');
     });
 

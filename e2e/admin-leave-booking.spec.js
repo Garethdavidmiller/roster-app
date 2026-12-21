@@ -126,7 +126,8 @@ test('admin: a January leave day can be moved to last year\'s allowance, and bac
     // The panel is redrawn twice around the save; the keyboard's place is the year just chosen (21 Nov 2026).
     await expect(y2026, 'focus is not dropped to the page when the panel redraws').toBeFocused();
     const moved = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.at(-1).data);
-    expect(moved).toMatchObject({ date: DAY, type: 'annual_leave', value: 'AL', leaveYear: 2026, source: 'manual', changedBy: 'G. Miller' });
+    // FOR THE INVENTED MEMBER, BY THE ADMIN: the move's `changedBy` is admin-app.js's signed-in name, not the member on screen.
+    expect(moved).toMatchObject({ memberName: YEAR_MEMBER.name, date: DAY, type: 'annual_leave', value: 'AL', leaveYear: 2026, source: 'manual', changedBy: 'G. Miller' });
 
 });
 
@@ -163,7 +164,7 @@ test('admin: a January 2026 leave day can be moved to 2025\'s allowance', async 
     await expect(figures).toHaveText('2025: 31 days left · 2026: 32 days left');
     await expect(page.locator('#alLeaveYearFeedback')).toContainText('now comes out of 2025’s allowance');
     const moved = await page.evaluate(() => /** @type {any} */ (window).__E2E.setWrites.at(-1).data);
-    expect(moved).toMatchObject({ date: DAY, type: 'annual_leave', value: 'AL', leaveYear: 2025, source: 'manual', changedBy: 'G. Miller' });
+    expect(moved).toMatchObject({ memberName: YEAR_MEMBER.name, date: DAY, type: 'annual_leave', value: 'AL', leaveYear: 2025, source: 'manual', changedBy: 'G. Miller' });
 });
 
 // The way back, from a fresh load of a day already moved — the stub's transaction does not write its
@@ -254,7 +255,7 @@ test('admin: the AL banner follows the year the picker is showing', async ({ pag
     }));
     /** Six presses from August reaches February — the month in the report. */
     const scroll = async (/** @type {string} */ id) => {
-        for (let i = 0; i < 6; i++) { await page.locator(id).click(); await page.waitForTimeout(60); }
+        for (let i = 0; i < 6; i++) await page.locator(id).click();   // an arrow's press redraws at once: nothing to wait for
     };
 
     const thisYear = await read();
@@ -814,7 +815,7 @@ test('admin: an absence recorded while the week grid\'s question is up leaves th
     await expect(page.locator('#sickFeedback')).toContainText('Recorded', { timeout: 10000 });
     await expect(page.locator('#saveToast')).toContainText('Recorded 1 absence day for G. Miller');
     await expect(page.locator('#formFeedback'), 'the range\'s words were written into Change a Shift\'s line').not.toContainText('Recorded');
-    await page.waitForTimeout(7500);   // past the 7-second fade of a Change a Shift success line
+    await page.clock.fastForward(7500);   // past the 7-second fade of a Change a Shift success line, on the page's own clock
     await expect(bar, 'the week grid\'s question went down unanswered').toHaveClass(/visible/);
 });
 

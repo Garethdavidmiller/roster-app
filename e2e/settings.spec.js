@@ -1115,17 +1115,7 @@ test('settings: a stale token refused on each account read is refreshed once, an
     await expect(page.locator('#settingsSummaryLine')).toHaveText('✓ You’re all set');
 });
 
-test('settings: login overlay renders with JS-populated grade options', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await page.goto('/settings.html');
-
-    await expect(page.locator('#loginOverlay')).toBeVisible();
-
-    const gradeCount = await page.locator('#loginGrade option').count();
-    expect(gradeCount, '#loginGrade should have JS-added grade options').toBeGreaterThan(1);
-
-    expect(errors, 'Uncaught JS exceptions on settings.html').toHaveLength(0);
-});
+// (Settings' signed-out card being built at all is held with every page's, in auth.spec.js.)
 
 // Regression: the settings login fields must be STYLED (full-width, like admin), not raw browser
 // controls. They fell back to defaults because the field CSS lived in admin.css's generic

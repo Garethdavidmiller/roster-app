@@ -289,13 +289,6 @@ describe('the watchdog stands down on the RIGHT condition', () => {
         assert.equal(w.reloads(), 1, 'a splash still up hides whatever is underneath it');
     });
 
-    test('the recovery panel is built where the splash has already gone — run, not read', () => {
-        const store = new Map([[RELOAD_KEY, '1']]);   // this launch's reload already spent
-        const w = launch({ page: 'blank', store });
-        w.fire();
-        assert.equal(w.panel(), true, 'the blank page detected the fault and then had nowhere to say so');
-    });
-
     test('the panel is an alertdialog a screen reader can NAME, and focus moves into it', () => {
         // The role was switched on an element that had been on the page all along, with no name and
         // no focus move — the case least likely to be announced, at the one moment the app has

@@ -1,9 +1,9 @@
-// @lane functions
+// @lane hygiene
 /**
  * account-lifecycle.test.mjs — the pure rules at the edges of an account's life
  * (functions/account-lifecycle.js, sign-in audit Nov 2026).
- * Run: node scripts/run-tests.mjs test/account-lifecycle.test.mjs   (part of `npm run test:functions`;
- * it needs nothing installed, since the module requires only the pure account-rules.js).
+ * Run: node scripts/run-tests.mjs test/account-lifecycle.test.mjs   (part of `npm run test:hygiene`: it needs
+ * nothing installed, since the module requires only the pure account-rules.js — so it runs on every `npm test`).
  *
  * Organised by what a wrong answer COSTS. auth-endpoints.test.mjs drives the handlers that ask these
  * rules for real; this pins the rules at their edges, which the handler tests do not reach.

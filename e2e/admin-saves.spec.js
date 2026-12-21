@@ -74,6 +74,12 @@ test('admin: saving reports the DAYS it changed, not just how many', async ({ pa
     const headline = await feedback.textContent();
     const stated = Number((headline || '').match(/(\d+) changes? saved/)?.[1]);
     expect(await lines.count(), 'the headline must agree with its own receipt').toBe(stated);
+    // WHO, ON THE WRITTEN RECORDS (test audit, 21 Dec 2026): the admin saving a colleague's week is `changedBy` and the
+    // colleague the `memberName`. admin-app.js hands `initOverrides` the signed-in name; no page test read it back.
+    const member = await page.locator('#fieldMember').inputValue();
+    expect(member, 'premise: the week on screen is a colleague\'s, not the admin\'s own').not.toBe('G. Miller');
+    const written = await page.evaluate(() => /** @type {any[]} */ ((/** @type {any} */ (window)).__E2E.batchWrites || []));
+    expect(written.map(w => `${w.memberName} by ${w.changedBy}`)).toEqual(Array(stated).fill(`${member} by G. Miller`));
 });
 
 // THE CONSEQUENCE BESIDE SAVE, AND THE SAME WORDS AFTER IT (owner, 27 Nov 2026): a staged day says what it

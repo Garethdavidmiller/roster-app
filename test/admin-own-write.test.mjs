@@ -71,6 +71,7 @@ describe('clearedDaysLine / withClearedDays — what the card that made the writ
         assert.equal(withClearedDays('✓ Deleted: A. Example — 24 Aug 2026 (Annual Leave)', []), '✓ Deleted: A. Example — 24 Aug 2026 (Annual Leave)');
     });
 
+    // Pinned word for word, so calm and in the house terms too: no exclamation mark, never "override".
     test('one day, and several: the days named, in Change a Shift\'s own words', () => {
         assert.equal(clearedDaysLine([MON]),
             'Your unsaved change to Mon 24 Aug in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
@@ -84,14 +85,6 @@ describe('clearedDaysLine / withClearedDays — what the card that made the writ
             `✓ Deleted 2 AL days for A. Example. ${clearedDaysLine([MON])}`);
         assert.equal(withClearedDays('Saved — Tue 5 Jan now comes out of 2026’s allowance.', [MON]),
             `Saved — Tue 5 Jan now comes out of 2026’s allowance. ${clearedDaysLine([MON])}`);
-    });
-
-    test('calm and in the house terms: no exclamation mark, no "override"', () => {
-        for (const line of [clearedDaysLine([MON]), clearedDaysLine([MON, TUE])]) {
-            assert.doesNotMatch(line, /!/);
-            assert.doesNotMatch(line, /override/i);
-            assert.match(line, /Change a Shift/);
-        }
     });
 });
 

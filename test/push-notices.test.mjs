@@ -66,7 +66,7 @@ describe('buildPushPayload', () => {
             assert.throws(() => buildPushPayload({ feature, body: 'x' }), /No url for notification feature/, feature);
             assert.throws(() => buildPushPayload({ feature, body: 'x', baseUrl: '' }), /No url/, `${feature}, empty base`);
         }
-        assert.equal(buildPushPayload({ feature: 'passwordReset', body: 'x', url: `${BASE}/trains.html` }).url, `${BASE}/trains.html`,
+        assert.equal(buildPushPayload({ feature: 'passwordReset', body: 'x', url: `${BASE}/operations.html` }).url, `${BASE}/operations.html`,
             'an explicit url still needs no base');
     });
 
@@ -82,13 +82,19 @@ describe('buildPushPayload', () => {
         assert.ok(p.title.startsWith('💷'), 'the leading feature emoji is preserved through the clip');
     });
 
-    test('design-language invariants hold for every feature: one leading emoji, no exclamation, title within budget', () => {
+    test('design-language invariants hold for every feature, through the builder: one leading emoji, no exclamation, a title that fits unclipped', () => {
+        // Through buildPushPayload itself: this test built the title out of `f.emoji` and then asserted it began
+        // with `f.emoji`, which could never fail. An event feature carries a realistic caller headline.
         for (const [key, f] of Object.entries(NOTIFICATION_FEATURES)) {
-            const title = f.defaultHeadline ? `${f.emoji} ${f.defaultHeadline}` : `${f.emoji} Pay cut-off today — payday Friday`;
-            assert.ok(title.startsWith(f.emoji), `${key} title must lead with its feature emoji`);
-            assert.ok(!title.includes('!'), `${key} title must not use an exclamation mark`);
-            assert.ok(title.length <= 40, `${key} title "${title}" exceeds the 40-char budget (${title.length})`);
-            assert.ok(typeof f.tag === 'string' && f.tag.length > 0, `${key} must have a stable tag`);
+            const p = buildPushPayload({ feature: key, body: 'x', baseUrl: BASE,
+                ...(f.defaultHeadline ? {} : { headline: 'Pay cut-off today — payday Friday' }),
+                ...(f.hashPath ? {} : { url: `${BASE}/` }) });
+            assert.ok(p.title.startsWith(`${f.emoji} `), `${key} title must lead with its feature emoji: ${p.title}`);
+            assert.equal(p.title.split(f.emoji).length, 2, `${key} title carries its emoji once: ${p.title}`);
+            assert.ok(!p.title.includes('!'), `${key} title must not use an exclamation mark`);
+            assert.ok(p.title.length <= 40 && !p.title.endsWith('…'), `${key} title "${p.title}" outgrew the 40-char budget`);
+            assert.equal(p.tag, f.tag);
+            assert.ok(f.tag.length > 0, `${key} must have a stable tag`);
         }
     });
 });
@@ -116,15 +122,12 @@ describe('isAllowedPushEndpoint — the server sends only to a real push service
 
 // ── shouldDeleteSubscription (fan-out dead-subscription decision, v16.15/v16.81) ──────────────
 describe('shouldDeleteSubscription', () => {
-    test('deletes on 410 Gone and 404 Not Found (genuinely dead endpoints)', () => {
-        assert.equal(shouldDeleteSubscription(410), true);
-        assert.equal(shouldDeleteSubscription(404), true);
-    });
-    test('does NOT delete on 401 — a VAPID-auth misconfig would wipe the whole collection', () => {
-        assert.equal(shouldDeleteSubscription(401), false);
-    });
-    test('does NOT delete on transient/server errors (5xx, 429, network) or missing status', () => {
-        for (const code of [500, 502, 503, 429, 400, 403, undefined, null, 0, NaN])
+    // 410 Gone and 404 Not Found are genuinely dead endpoints. A 401 is a VAPID-auth misconfiguration, which
+    // returns 401 for EVERY device, so deleting on it would wipe the whole collection; transient and server
+    // errors and a missing status are kept too. Both senders are driven through it in push-transport.test.mjs.
+    test('deletes on 410 and 404 only', () => {
+        for (const code of [410, 404]) assert.equal(shouldDeleteSubscription(code), true, `status ${code} must be deleted`);
+        for (const code of [401, 500, 502, 503, 429, 400, 403, undefined, null, 0, NaN])
             assert.equal(shouldDeleteSubscription(code), false, `status ${code} must be kept`);
     });
 });

@@ -764,7 +764,6 @@ test('admin: the leave preview names the days before the start date as such, not
     const preview = page.locator('#alPreview');
     await expect(preview).toContainText('3 days of Annual Leave');
     await expect(preview).toContainText('Also: 2 rest days not counted, nothing recorded: Sat 6 Jun, Sun 7 Jun; 2 days skipped before the start date');
-    await expect(preview).toContainText('2 days skipped before the start date');
 });
 
 test('admin: the week-grid header and its rows share ONE column template, at every width', async ({ page }) => {

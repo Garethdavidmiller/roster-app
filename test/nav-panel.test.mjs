@@ -1055,7 +1055,7 @@ describe('a refusal from the server asks for a sign-in, and never for a PIN, on 
     beforeEach(() => mock.timers.enable({ apis: ['setTimeout'] }));
     afterEach(() => { mock.timers.reset(); latestCircular = async () => null; });
     const flush = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
-    for (const pathname of ['/', '/index.html', '/trains.html']) {
+    for (const pathname of ['/', '/index.html', '/settings.html']) {   // the Calendar, by both names, and a page that is not it
         test(`on ${pathname}`, async () => {
             const { $ } = mountLive();
             /** @type {any} */ (global.window).location = { pathname };

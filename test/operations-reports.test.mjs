@@ -66,6 +66,8 @@ test('a heading\'s emoji is hidden from screen readers and its words are text, a
 
 test('metaFor reads a table\'s own entries only', () => {
     assert.deepEqual(metaFor(PAGE_META, 'paycalc'), { emoji: PAGE_META.paycalc.emoji, label: 'Pay Calculator' });
+    // The retired Trains page keeps a row while its December views are still read (v30.28): never a bare "trains".
+    assert.deepEqual(metaFor(PAGE_META, 'trains'), { emoji: '🚆', label: 'Trains (archived)' });
     for (const id of ['constructor', 'toString', '__proto__', 'nope']) assert.equal(metaFor(PAGE_META, id), null, id);
     assert.equal(metaFor(PAGE_META, null), null);
     assert.equal(metaFor(PAGE_META, undefined), null);

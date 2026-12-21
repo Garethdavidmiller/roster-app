@@ -7,8 +7,8 @@
  * add at run time — the week's quiet line, "Back to this week" by name, the bulk bar's folding title — and
  * admin-week-head.js decides only what depends on the screen. What this holds, on the real markup in a real DOM:
  *   1. the quiet line holds the member's select, then the way back to now, named by the words it shows (WCAG 2.5.3);
- *   2. "Apply to multiple days at once" is a button that opens and folds its panel: folded on a computer (1024px and
- *      wider) when the page opens, open on a phone, and each press says which (`aria-expanded`).
+ *   2. "Apply to multiple days at once" is a button that opens and folds its panel: folded on every screen when the
+ *      page opens, opened by a day's tick, and each press says which (`aria-expanded`).
  * How either LOOKS, and the one-line fit that needs a layout, are e2e/satin-pages.spec.js's.
  */
 import { test } from 'node:test';
@@ -43,29 +43,25 @@ test('the week\'s quiet line holds who, then the way back to now, named by what 
         'the select names itself: the Staff member bar that held its <label> went at Satin 2.9, and its picker names itself');
 });
 
-test('on a computer the bulk bar opens folded, and its title opens it', () => {
-    const { document, window } = page(1280);
-    const bar = /** @type {HTMLElement} */ (document.getElementById('bulkBar'));
-    const btn = /** @type {HTMLButtonElement} */ (document.getElementById('bulkBarToggle'));
-    assert.equal(btn.tagName, 'BUTTON');
-    assert.equal(btn.getAttribute('type'), 'button', 'never a submit');
-    foldBulkBar(window);
-    assert.ok(bar.classList.contains('sp-folded'));
-    assert.equal(btn.getAttribute('aria-expanded'), 'false');
-    btn.click();
-    assert.ok(!bar.classList.contains('sp-folded'));
-    assert.equal(btn.getAttribute('aria-expanded'), 'true');
-    btn.click();
-    assert.ok(bar.classList.contains('sp-folded'), 'and folds it again');
-    assert.equal(btn.getAttribute('aria-expanded'), 'false');
-});
-
-test('on a phone the bulk bar opens folded too (owner, 20 Dec 2026: open, it took 290px of the first screen)', () => {
-    const { document, window } = page(390);
-    foldBulkBar(window);
-    assert.ok(document.getElementById('bulkBar')?.classList.contains('sp-folded'));
-    assert.equal(document.getElementById('bulkBarToggle')?.getAttribute('aria-expanded'), 'false');
-});
+// Folded on every screen (owner, 20 Dec 2026: open on a phone, it took 290px of the first screen), and its title opens it.
+for (const [screen, wide] of /** @type {const} */ ([['a computer', 1280], ['a phone', 390]])) {
+    test(`on ${screen} the bulk bar opens folded, and its title opens it`, () => {
+        const { document, window } = page(wide);
+        const bar = /** @type {HTMLElement} */ (document.getElementById('bulkBar'));
+        const btn = /** @type {HTMLButtonElement} */ (document.getElementById('bulkBarToggle'));
+        assert.equal(btn.tagName, 'BUTTON');
+        assert.equal(btn.getAttribute('type'), 'button', 'never a submit');
+        foldBulkBar(window);
+        assert.ok(bar.classList.contains('sp-folded'));
+        assert.equal(btn.getAttribute('aria-expanded'), 'false');
+        btn.click();
+        assert.ok(!bar.classList.contains('sp-folded'));
+        assert.equal(btn.getAttribute('aria-expanded'), 'true');
+        btn.click();
+        assert.ok(bar.classList.contains('sp-folded'), 'and folds it again');
+        assert.equal(btn.getAttribute('aria-expanded'), 'false');
+    });
+}
 
 test('ticking a day in the week opens the bulk bar — the tick is its first step — and an untick never folds it', () => {
     const { document, window } = page(390);

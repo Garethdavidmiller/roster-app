@@ -8,18 +8,13 @@
  * file of 10,599 lines. Those now live in the admin-*.spec.js files (split by feature on 25 Nov 2026), link-designer.spec.js,
  * operations.spec.js, settings.spec.js and guides.spec.js, moved test for test and unchanged.
  */
-import { test, expect, forcePasswordSet, freshBrowser, withInventedMember } from './fixtures.js';
-import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled, signInThroughOverlay,
+import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
+import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled,
     openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
-import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
+import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
 
-// THE PAGES THAT HAVE MOVED TO SATIN ONLY (docs/SATIN_ONLY_PLAN.md, Part 2): every app page since the Calendar's move
-// (2.11), so the whole family, read from the one list of pages. A moved page draws Satin's shared layer, which
-// satin-pages.spec.js holds; a test that only needs SOME signed-in card page runs on Admin.
-/** @type {Set<string>} */
-const MOVED = new Set(APP_PAGES_LIST.map(p => p.file));
 // A CARD PAGE TO HOST A SHARED PART (the drawer, About, App Notices, a picker sheet): Admin, in Satin since its move (2.9),
 // as every card page is. (Until then it was TODAYS_HOST, the last card page on today's design.)
 const CARD_HOST = '/admin.html';
@@ -77,8 +72,8 @@ for (const [label, url, appJs] of [
         await page.goto(url);
         await expect(page.locator('.container')).toBeVisible({ timeout: 15000 });
         await expect(page.locator('#bootPlaceholder')).toBeHidden();
-        // A page that is Satin only (MOVED) draws no header on a computer: the rail is its way round, and arrives instead.
-        const railed = MOVED.has(url.slice(1)) && (page.viewportSize()?.width ?? 0) >= RAIL_MIN_WIDTH;
+        // Every page is Satin only (SATIN_ONLY_PLAN.md Part 2), and draws no header on a computer: the rail is its way round.
+        const railed = (page.viewportSize()?.width ?? 0) >= RAIL_MIN_WIDTH;
         await expect(page.locator(railed ? 'body.sp-rail #navPanel' : '.app-header'), 'the header arrives with the page').toBeVisible();
     });
 
@@ -93,7 +88,7 @@ for (const [label, url, appJs] of [
         for (const width of [375, 767, 768, 1023, 1024, 1280, 1920]) {
             await page.setViewportSize({ width, height: 800 });
             // The rail follows the window's width a frame later (satin-common.js → railWhenWide, a media-query listener).
-            const railed = MOVED.has(url.slice(1)) && width >= RAIL_MIN_WIDTH;
+            const railed = width >= RAIL_MIN_WIDTH;
             await expect(page.locator('body.sp-rail')).toHaveCount(railed ? 1 : 0);
             const m = await page.evaluate(() => {
                 const edges = (/** @type {string} */ sel) => {
@@ -102,7 +97,7 @@ for (const [label, url, appJs] of [
                 };
                 return { header: edges('.app-header'), band: edges('main.container') };
             });
-            // On a computer a Satin-only page (MOVED) has the rail and no header drawn: nothing there to span. The header stays
+            // On a computer a Satin-only page has the rail and no header drawn: nothing there to span. The header stays
             // in the tree, clipped to a pixel, as the page's banner and <h1> (screen-reader pass, 16 Dec 2026).
             if (railed) { expect(m.header[1] - m.header[0], `at ${width}px the rail replaces the header`).toBeLessThanOrEqual(1); continue; }
             expect(m.header, `at ${width}px the header spans ${m.header}, the page ${m.band}`).toEqual(m.band);
@@ -686,84 +681,8 @@ test('drawer: the guide search box looks the same on every card page while it is
     for (const [file, look] of rest) expect(look, `${file}'s drawer search differs from ${first[0]}'s`).toBe(first[1]);
 });
 
-// …and the sign-in card's hidden username field (the password manager's) took the page's
-// `input[type="text"] { width: 100% }` — 100% of the fixed overlay, from the card's middle — so the
-// sign-in screen, and the set-password screen after it, could be dragged half a screen sideways. The
-// overflow is inside a fixed overlay, so no document-width check could see it.
-test('the sign-in and set-password screens never scroll sideways, on any page', async ({ page }) => {
-    test.setTimeout(90_000);
-    // BEFORE the first page, as forcePasswordSet's contract says: WebKit serves a later page the roster-data.js
-    // it already holds, past the route that turns the setting on, so a call after the first loop never reached
-    // the set-password half there (10 Nov 2026). Nothing in the first loop signs in, so it changes nothing there.
-    await forcePasswordSet(page);
-    await page.setViewportSize({ width: 375, height: 800 });
-    const sideways = (/** @type {string} */ id) => page.locator(id).evaluate(el => el.scrollWidth - el.clientWidth);
-    for (const p of APP_PAGES_LIST.filter(x => x.cards)) {
-        await page.goto(p.url);
-        await page.locator('#loginOverlay.visible').waitFor();
-        expect(await sideways('#loginOverlay'), `${p.file}: the sign-in screen scrolls sideways`).toBeLessThanOrEqual(0);
-    }
-    for (const url of ['/admin.html', '/operations.html']) {
-        await page.goto(url);
-        await page.evaluate(() => localStorage.clear());   // the first page's sign-in must not carry over
-        await page.goto(url);
-        await signInThroughOverlay(page, 'G. Miller');
-        await expect(page.locator('#pwForceOverlay')).toBeVisible();
-        expect(await sideways('#pwForceOverlay'), `${url}: the set-password screen scrolls sideways`).toBeLessThanOrEqual(0);
-    }
-});
-
-// ── EVERY CONTROL A PAGE STYLES IS SET IN INTER (css-admin-ops-9, Nov 2026) ───────────────────────────
-// A <button> or an <input> does not inherit the page's font — the browser gives it the platform's — so
-// each rule that styles one has to say `font-family: inherit`, and on Admin and Operations eighteen did
-// not: "Upload Huddle", the review's ticks and choices, Reset, Set email, Mon–Fri, the month toggle were
-// Arial on the station PC beside Inter. The baselines were drawn with the wrong font in them, and
-// nothing read a control's font. This reads every control carrying a class the page's OWN stylesheet
-// styles, with the surfaces that build controls on demand opened first.
-test('every control Admin and Operations style is set in Inter', async ({ page }) => {
-    test.setTimeout(90_000);
-    // A sheet served as several files (STYLESHEET_PARTS) is read whole: every one of its files.
-    const offInter = (/** @type {string} */ sheet) => page.evaluate((files) => {
-        /** @type {Set<string>} */
-        const own = new Set();
-        /** @param {CSSRuleList} rules */
-        const walk = (rules) => {
-            for (const r of /** @type {any} */ (rules)) {
-                if (r.selectorText) for (const m of r.selectorText.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) own.add(m[1]);
-                if (r.cssRules) walk(r.cssRules);
-            }
-        };
-        for (const s of document.styleSheets) if (files.some(f => (s.href || '').endsWith('/' + f))) walk(s.cssRules);
-        const off = new Set();
-        for (const el of document.querySelectorAll('button, input, select, textarea')) {
-            if (el.matches('input[type="checkbox"], input[type="radio"], input[type="file"]')) continue;
-            if (![...el.classList].some(c => own.has(c))) continue;
-            if (!/^"?Inter\b/.test(getComputedStyle(el).fontFamily)) off.add(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
-        }
-        return { read: own.size, off: [...off] };
-    }, [...sheetFiles(sheet)]);
-
-    await seedSession(page, 'G. Miller');
-    await page.goto('/admin.html');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    const admin = await offInter('admin.css');
-    expect(admin.read, 'premise: admin.css was read').toBeGreaterThan(100);
-    expect(admin.off, 'Admin controls drawn in the platform font').toEqual([]);
-
-    await stubUsageReads(page, {});
-    await stubPerfReads(page, {});
-    await openRosterReview(page);   // the review's ticks, choices and skip-all
-    await page.evaluate(() => {
-        for (const id of ['accountStatusBody', 'usageBody', 'pageSpeedBody']) document.getElementById(id)?.classList.add('open');
-        for (const id of ['usageToggleHeader', 'pageSpeedToggleHeader']) document.getElementById(id)?.click();
-    });
-    await page.locator('.acct-row .email-set-btn').first().click();   // the email form, built on demand
-    await expect(page.locator('.email-set-input')).toBeVisible();
-    await expect(page.locator('.speed-toggle-btn').first(), 'premise: a month toggle is drawn').toBeAttached();
-    const ops = await offInter('operations.css');
-    expect(ops.read, 'premise: operations.css was read').toBeGreaterThan(100);
-    expect(ops.off, 'Operations controls drawn in the platform font').toEqual([]);
-});
+// (The sign-in and set-password screens' sideways scroll on every page is auth.spec.js's: "the sign-in screens never
+// scroll sideways", under each page's own rules and under an injected by-element one.)
 
 // ("Every card page puts its first card the same distance under the header, at 1366" went with Admin's move to Satin
 // only, SATIN_ONLY_PLAN.md 2.9: at 1366 every card page stands beside Satin's rail with no header, and each opens on its
@@ -778,7 +697,7 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
     test.skip(isTouchProject(info), 'the keyboard rows are a fine pointer\'s');
     await page.setViewportSize({ width: 1366, height: 900 });
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_hpp_notice_2526_shown', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_hpp_notice_2526_shown', '1'); });
     /** Top-to-bottom order of the panel's actions, and each one's corner. */
     const layout = () => page.evaluate(() => [...document.querySelectorAll('#iconLightbox .lightbox-print-btn, #iconLightbox .lightbox-bug-link')]
         .filter(el => /** @type {HTMLElement} */ (el).getClientRects().length)
@@ -836,7 +755,7 @@ test('About panel: one order, one corner, and the tips line up with the keyboard
 test('on a touch screen About\'s rows and the sign-in card\'s way back are each 44px tall', async ({ page, browser }, info) => {
     test.skip(!isTouchProject(info), 'a thumb\'s target; a mouse keeps the compact panel');
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_hpp_notice_2526_shown', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_hpp_notice_2526_shown', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('#settingsCard')).toBeVisible();
     await openMenu(page);
@@ -1395,6 +1314,7 @@ test('every page renders in Inter, not a browser default', async ({ page }) => {
 // or not, and of the two that are built only when opened. A box that names a face on purpose (the
 // monospace paste boxes) is not a browser default, and is the one face allowed besides Inter.
 test('every control on every page and guide is set in Inter, not the browser\'s control font', async ({ page }) => {
+    test.setTimeout(90_000);
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     const census = () => page.evaluate(() => [...document.querySelectorAll('button, input, select, textarea')]
@@ -1423,6 +1343,21 @@ test('every control on every page and guide is set in Inter, not the browser\'s 
     });
     await expect(page.locator('.dialog-overlay .dialog-input')).toBeVisible();
     wrong.push(...(await census()).map(c => `the prompt dialog ${c}`));
+    // Built on demand on Operations (css-admin-ops-9, Nov 2026: "Upload Huddle", the review's ticks and choices, Reset,
+    // Set email and the month toggle were Arial on the station PC beside Inter): the roster review, the email form, and
+    // the Usage and App Speed cards drawn from data. Last, because the review's seeded records stay for every later load.
+    await stubUsageReads(page, {});
+    await stubPerfReads(page, {});
+    await openRosterReview(page);
+    await page.evaluate(() => {
+        for (const id of ['accountStatusBody', 'usageBody', 'pageSpeedBody']) document.getElementById(id)?.classList.add('open');
+        for (const id of ['usageToggleHeader', 'pageSpeedToggleHeader']) document.getElementById(id)?.click();
+    });
+    await page.locator('.acct-row .email-set-btn').first().click();
+    await expect(page.locator('.email-set-input')).toBeVisible();
+    await expect(page.locator('.speed-toggle-btn').first(), 'premise: a month toggle is drawn').toBeAttached();
+    await expect(page.locator('.roster-change-row').first(), 'premise: the review is drawn').toBeVisible();
+    wrong.push(...(await census()).map(c => `Operations, every surface open: ${c}`));
     expect(wrong, 'controls in the browser\'s own font').toEqual([]);
 });
 
@@ -1931,7 +1866,6 @@ test('no select option is cut off at 360px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_links_welcome_seen', '1');
     });
     const offenders = [];

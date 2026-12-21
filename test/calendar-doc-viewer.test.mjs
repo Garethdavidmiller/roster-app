@@ -721,20 +721,13 @@ describe('cal-docs-1 · a tap the lock is holding survives the sign-in\'s reload
         assert.match(bodyText(), /Sign in to read the Weekly Retail Circular/, 'a tap made on this load was dropped with the carried one');
     });
 
-    test('an open Calendar writes nothing; a record older than a minute is not read; a bfcache restore drops one', async () => {
+    // A record's age and shape are `takeCarriedTap`'s (doc-viewer-common.js), tested at the foot of this file for both viewers.
+    test('an open Calendar writes nothing; a bfcache restore drops one', async () => {
         global.window.location.hash = '#circular';
         initDocViewer({ authReady: Promise.resolve(), docAccess: gateOf(true) });
         await flush();
         _winListeners.pagehide.forEach(fn => fn());
         assert.equal(_tabStore.has(HELD), false, 'a tap answered on an open Calendar was carried');
-
-        setupDOM();
-        _tabStore.set(HELD, `${Date.now() - 61_000}|circular`);
-        let fetched = 0;
-        _circularImpl = () => { fetched++; return Promise.resolve(null); };
-        initDocViewer({ authReady: Promise.resolve(), docAccess: gateOf(true) });
-        await flush();
-        assert.equal(fetched, 0, 'a tap from an earlier visit opened the document');
 
         setupDOM();
         global.window.location.hash = '#newsletter';

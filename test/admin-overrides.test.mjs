@@ -106,26 +106,18 @@ function openGetDocsGate() {
     return _getDocsGate;
 }
 
-// Faithful copy of firebase-client.writeWithClaimRetry so recordRangeOverrides exercises the real
-// retry wiring in tests (the true function can't be imported — firebase-client.js pulls the CDN).
-// Mirrors the real helper's error-preservation: if the token refresh itself fails, the ORIGINAL
-// permission-denied is re-thrown (not the refresh error) so callers key their message on err.code.
-async function mockWriteWithClaimRetry(writeFn) {
-    try {
-        return await writeFn();
-    } catch (err) {
-        const user = mockAuth.currentUser;
-        if (/** @type {any} */ (err)?.code === 'permission-denied' && user) {
-            try {
-                await user.getIdToken(true);
-            } catch {
-                throw err;                     // preserve the original permission-denied
-            }
-            return await writeFn();
-        }
-        throw err;
-    }
-}
+// THE REAL RETRY RULE, not a copy of it (test audit, 21 Dec 2026): `runWithClaimRetry` (claim-retry.js) is what
+// firebase-client's `writeWithClaimRetry` runs, and it is pure, so recordRangeOverrides and executeSave meet the
+// real decision — one forced refresh, the ORIGINAL permission-denied kept when the refresh fails. A hand copy here
+// let the "refresh fails" test below pass against the test's own code. (The SDK-bound sign-out watch around it is
+// firebase-client.test.mjs's.)
+const { runWithClaimRetry } = await import('../claim-retry.js');
+/** @template T @param {() => Promise<T>} writeFn @returns {Promise<T>} */
+const mockWriteWithClaimRetry = (writeFn) => runWithClaimRetry(writeFn, {
+    retryCode: 'permission-denied',
+    hasUser: () => !!mockAuth.currentUser,
+    refresh: () => /** @type {any} */ (mockAuth.currentUser).getIdToken(true),
+});
 
 // Must be called before importing the module under test.
 mock.module('../firebase-client.js', {
@@ -345,24 +337,14 @@ describe('cache-load-failure guard (Finding #2)', () => {
         auth.currentUser = null;
     });
 
-    test('a SUCCESSFUL load marks the cache loaded (flag latches true)', async () => {
+    // A load that lands is authority over the member it read, and nobody else — what every write below asks.
+    // (A delete widening that claim is admin-override-store.test.mjs block 2's.)
+    test('a SUCCESSFUL load grants authority over the member it read, and nobody else', async () => {
+        const { hasOverrideAuthorityFor } = await import('../admin-overrides.js');
         await loadOverrides({ member: 'G. Miller' });
         assert.equal(isOverrideCacheLoaded(), true);
-    });
-
-    // A DELETE MUST NOT WIDEN WHAT THE CACHE CLAIMS (v21.38). `setAllOverrides` asserts the array is
-    // the whole cache and grants full coverage; a delete removes rows and learns nothing. Routing
-    // the delete through the assertion made the cache claim it held EVERY member the moment anybody
-    // deleted a booking — after which "All staff" would render one member's slice and call it
-    // everybody. Nothing on screen would say so; the list would simply be short.
-    test('removing deleted rows does not grant authority over anyone new', async () => {
-        const { removeFromCache, hasOverrideAuthorityFor } = await import('../admin-overrides.js');
-        // Coverage here is exactly one member (loaded above); prove a delete leaves it that way.
         assert.equal(hasOverrideAuthorityFor('G. Miller'), true);
         assert.equal(hasOverrideAuthorityFor('S. Siexample'), false);
-        removeFromCache(['some-deleted-id']);
-        assert.equal(hasOverrideAuthorityFor('S. Siexample'), false,
-            'a delete must not make the cache claim it holds another member');
     });
 
     // ── THE STAGED LOAD'S OWN INVARIANT (v21.38) ────────────────────────────────────────────────
@@ -1069,49 +1051,20 @@ describe('recordRangeOverrides — Sunday prohibition', () => {
         auth.currentUser = { uid: 'test-user', displayName: 'Test' };
     });
 
-    test('Sunday (21 Jun 2026) is excluded from written AL overrides even when base shift is worked', async () => {
-        const dates = [
-            '2026-06-15', '2026-06-16', '2026-06-17',
-            '2026-06-18', '2026-06-19', '2026-06-20',
-            '2026-06-21', // Sunday — must be excluded from workingDates
-        ];
+    // What reaches the SERVER, not the cache the page draws from (test audit, 21 Dec 2026): Mon–Sat are leave, and
+    // the worked Sunday is a rest-day correction, never leave.
+    test('Sunday (21 Jun 2026) is never written as AL, even worked: it is written as an RD correction instead', async () => {
+        const dates = ['2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20',
+            '2026-06-21'];   // Sunday — must be excluded from the leave
         const result = await recordRangeOverrides({
             type: 'annual_leave', value: 'AL',
             memberName: 'G. Miller', dates, changedBy: 'G. Miller',
         });
-
-        // Sunday must not appear as an AL override (it may appear as an RD correction)
-        const writtenALDates = getAllOverrides()
-            .filter(o => o.type === 'annual_leave')
-            .map(o => o.date);
-        assert.ok(!writtenALDates.includes('2026-06-21'),
-            'Sunday 2026-06-21 must not be written as an AL override');
-
-        // workingCount covers Mon-Sat (Week 1 = all SPARE = worked), not Sunday
+        // workingCount covers Mon-Sat (Week 1 = all SPARE = worked), not Sunday; Jun 21 (Week 2) is worked 14:30-23:25.
         assert.equal(result.workingCount, 6, 'Mon-Sat SPARE days → workingCount 6');
-
-        // sundayCount: Jun 21 Week 2 Sunday has shift 14:30-23:25 (worked), no existing override
         assert.equal(result.sundayCount, 1, 'Worked Sunday should trigger an RD correction doc');
-    });
-
-    test('Sunday correction doc is type correction / value RD — the AL override is never written', async () => {
-        // Sat 20 Jun (SPARE = worked) + Sun 21 Jun (worked base 14:30-23:25):
-        // the batch runs (workingCount=1 for Saturday), Sunday correction is also committed.
-        const dates = ['2026-06-20', '2026-06-21'];
-        await recordRangeOverrides({
-            type: 'annual_leave', value: 'AL',
-            memberName: 'G. Miller', dates, changedBy: 'G. Miller',
-        });
-        const docs = getAllOverrides();
-        // Saturday is written as AL
-        assert.equal(docs.find(o => o.date === '2026-06-20')?.type, 'annual_leave');
-        // Sunday is NOT written as AL
-        assert.equal(docs.find(o => o.date === '2026-06-21' && o.type === 'annual_leave'), undefined,
-            'AL doc must not be written for a Sunday');
-        // Sunday is written as an RD correction instead
-        const rdDoc = docs.find(o => o.date === '2026-06-21' && o.type === 'correction');
-        assert.ok(rdDoc, 'RD correction doc should be written for a worked Sunday');
-        assert.equal(rdDoc?.value, 'RD');
+        const written = [..._server.values()].filter(o => o.memberName === 'G. Miller').map(o => `${o.date} ${o.type} ${o.value}`).sort();
+        assert.deepEqual(written, [...dates.slice(0, 6).map(d => `${d} annual_leave AL`), '2026-06-21 correction RD']);
     });
 
     test('a non-worked Sunday (RD base) is silently skipped — no override written at all', async () => {

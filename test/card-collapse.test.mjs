@@ -1,7 +1,6 @@
 // @lane hygiene
 /**
- * card-collapse.test.mjs — the deep link that opens a collapsed card by name (`openCardNamedByHash`), and
- * overlay.js still handing out both card functions.
+ * card-collapse.test.mjs — the deep link that opens a collapsed card by name (`openCardNamedByHash`).
  * Run: node scripts/run-tests.mjs test/card-collapse.test.mjs   (part of `npm run test:hygiene`)
  *
  * `initCardCollapse` is tested by overlay.test.mjs, through overlay.js's re-export. The deep link had no
@@ -39,7 +38,7 @@ class FakeResizeObserver {
     disconnect() { this.disconnected = true; }
 }
 
-const { openCardNamedByHash, initCardCollapse } = await import('../card-collapse.js');
+const { openCardNamedByHash } = await import('../card-collapse.js');
 
 /** A card, its body and its toggle, registered under the ids the deep link looks up. */
 function mountCard({ open = false } = {}) {
@@ -139,13 +138,5 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         assert.equal(card.scrolls.length, 1);
         mock.timers.tick(400);
         assert.equal(card.scrolls.length, 2);
-    });
-});
-
-describe('overlay.js still hands out the card functions', () => {
-    test('its re-exports ARE card-collapse.js\'s, so every page that imports them from overlay.js is unchanged', async () => {
-        const overlay = await import('../overlay.js');
-        assert.equal(overlay.initCardCollapse, initCardCollapse);
-        assert.equal(overlay.openCardNamedByHash, openCardNamedByHash);
     });
 });

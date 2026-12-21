@@ -535,8 +535,11 @@ describe('an absence on a base rest day asks, and only "Swapped" writes', () => 
 const notes = () => $$('#rosterChangeList .roster-crosscheck-note').map(n => n.textContent.trim());
 
 describe('the review says what the read could not vouch for', () => {
+    // A green "✓ layout checked" would be one more thing to read past on every import; and a read with no
+    // `duplicateMembers` (as an older Function sends) names nobody.
     test('a complete read with a complete layout check carries no note at all', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })]));
+        assert.ok(rowOf(A, TUE), 'premise: the review really rendered');
         assert.deepEqual(notes(), []);
         assert.equal($('.roster-alignment-stop'), null);
     });
@@ -558,11 +561,12 @@ describe('the review says what the read could not vouch for', () => {
         assert.deepEqual(notes(), []);
     });
 
-    test('a member listed twice gets one line each', async () => {
-        await read(parseOf([row(A, { [TUE]: NEW_TIME })], { duplicateMembers: ['Pat Example', 'Sam Sample'] }));
+    test('a member listed twice gets one line each, escaped', async () => {
+        await read(parseOf([row(A, { [TUE]: NEW_TIME })], { duplicateMembers: ['Pat Example', '<b>Sam Sample</b>'] }));
         assert.deepEqual(notes(), [
             '⚠ Pat Example appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.',
-            '⚠ Sam Sample appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.']);
+            '⚠ <b>Sam Sample</b> appeared more than once in the read; the first row that was not empty was used. Check it against the PDF.']);
+        assert.equal($('#rosterChangeList b'), null, 'a name was drawn as markup');
     });
 
     test('a layout check that could not run, or ran on some rows, says so', async () => {
@@ -572,10 +576,11 @@ describe('the review says what the read could not vouch for', () => {
         assert.match(notes().join('|'), /The extra PDF layout check couldn’t run for this file/);
     });
 
-    test('the notes stay when nothing changed', async () => {
+    test('the notes stay when nothing changed, and the PDF is still offered', async () => {
         await read(parseOf([row(A)], { missingMembers: ['Pat Example'] }));
         assert.equal(notes().length, 1);
         assert.match($('#rosterChangeList').textContent, /The roster matches what’s already saved/);
+        assert.ok($('.roster-download-pdf'), 'nothing to save, and nothing to check it against');
     });
 
     test('the review is headed with its week, and offers the PDF it was read from', async () => {
@@ -597,7 +602,11 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
     test('one refused member: a warning on their section, their rows start unticked, the summary says held back', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME }), row(B, { [THU]: NEW_TIME })], { geometryRefused: [A.name] }));
         assert.ok(sectionOf(A).classList.contains('roster-person-suspect'));
-        assert.match(sectionOf(A).querySelector('.roster-shift-warning').textContent, /These days may be one day out/);
+        const warning = sectionOf(A).querySelector('.roster-shift-warning').textContent;
+        assert.match(warning, /These days may be one day out/);
+        // The grid's own words: it has no direction to claim, unlike a base-roster drift.
+        assert.match(warning, /PDF’s own table has an empty cell/);
+        assert.doesNotMatch(warning, /shifted a day/);
         assert.equal(sectionOf(B).querySelector('.roster-shift-warning'), null);
         assert.equal(rowOf(A, TUE).querySelector('.roster-tick').getAttribute('aria-pressed'), 'false');
         assert.match($('#rosterOutcome').textContent, /1 day held back/);
@@ -605,9 +614,11 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
         assert.deepEqual(sets().map(r => r.memberName), [B.name], 'a suspect row was written without being ticked');
     });
 
-    test('a suspect row the admin ticks is written', async () => {
+    test('a suspect row the admin ticks is counted as saving, no longer as held back, and is written', async () => {
         await read(parseOf([row(A, { [TUE]: NEW_TIME })], { geometryRefused: [A.name] }));
         await tap(rowOf(A, TUE).querySelector('.roster-tick'));
+        assert.match($('#rosterOutcome').textContent, /will be updated/);
+        assert.doesNotMatch($('#rosterOutcome').textContent, /held back/, 'a ticked day read as withheld too');
         await tap($('#rosterApplyBtn'));
         assert.deepEqual(sets().map(r => r.date), [TUE]);
     });
@@ -619,6 +630,9 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
         assert.ok(stop, 'no stop banner');
         // Four names, then "and 2 more".
         assert.match(stop.textContent, /and 2 more/);
+        assert.match(stop.textContent, /has not been saved/);
+        assert.match(stop.textContent, /PDF’s own table has an empty cell/);
+        assert.doesNotMatch(stop.textContent, /shifted a day/);
         assert.equal(who.filter(m => stop.textContent.includes(m.name)).length, 4);
         assert.equal($('#rosterApplyBtn').hidden, true, 'Save stayed on a refused read');
         assert.equal($('#rosterApplyBtn').disabled, true);

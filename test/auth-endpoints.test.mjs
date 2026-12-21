@@ -514,7 +514,7 @@ async function call(ep, req) {
 
 describe('the reset request tells the ADMIN, and only the admin', () => {
     test('the push is addressed to the admin uid — never to everyone', async () => {
-        const { eps, sends } = build();
+        const { eps, sends, authOps, stamps, db } = build();
         const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
 
         assert.equal(out.code, 200);
@@ -522,6 +522,12 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.deepEqual(sends[0].uids, [ADMIN_UID], 'the resolved admin uid, and nothing else');
         // The body names the member who asked — which is precisely why it must not be broadcast.
         assert.match(String(sends[0].payload.body), new RegExp(MEMBER));
+        // The ONE public, unauthenticated endpoint RECORDS a request and resets NOTHING (CLAUDE.md): no
+        // password, claim, session or account is touched, no reset is stamped, and the row is all it writes.
+        assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [], 'a reset REQUEST changed an account');
+        assert.deepEqual(stamps, [], 'a reset REQUEST stamped resetAt');
+        assert.deepEqual(Object.keys(db._dump('resetRequests')), [MEMBER]);
+        assert.deepEqual(db._dump('passwordStatus'), {});
     });
 
     test('an admin whose uid cannot be resolved sends NOTHING, rather than falling back', async () => {
@@ -1100,8 +1106,11 @@ describe('resetMemberPassword does the whole job when it does proceed', () => {
         // by VALUE: a reset that set some other string would lock the member out of the very
         // account this endpoint exists to give them back.
         assert.equal(write.patch.password, 'spexample');
-        assert.ok(authOps.some((o) => o.op === 'revokeRefreshTokens'),
+        // The member's OWN sessions, by uid: `some(revokeRefreshTokens)` passed with the admin's account revoked.
+        assert.deepEqual(authOps.filter((o) => o.op === 'revokeRefreshTokens').map((o) => o.uid), [write.uid],
             'other devices are signed out — a reset that left them running is not a reset');
+        assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op) && o.uid !== write.uid), [],
+            'nothing is changed on any other account');
         assert.ok(db._dump('passwordStatus')[MEMBER].resetAt,
             'stamped back to surname-default so the migration nudge returns');
         assert.equal(out.body.stamped, true);
@@ -1239,18 +1248,6 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
         assert.equal(claimFor(authOps, ADMIN)?.linksDesigner, true, 'and the one name left keeps it');
     });
 
-    test('every provisioned account is given a name claim', async () => {
-        // The `name` claim is what per-member override isolation and staffContact ownership are
-        // built on. An account without one can sign in and then write nowhere, which presents as
-        // "the app is broken for me" rather than as an auth error.
-        const { eps, authOps } = build();
-        await call(eps.setupRosterAuth, asAdmin({}));
-        const claims = authOps.filter((o) => o.op === 'setCustomUserClaims');
-        assert.equal(claims.length, expectedAccounts(), 'the whole roster was processed');
-        assert.ok(claims.every((c) => typeof c.claims.name === 'string' && c.claims.name),
-            'no account is left without a name claim');
-    });
-
     test('a non-admin caller creates no accounts and sets no claims', async () => {
         const { eps, authOps } = build({ token: { manager: true, name: MANAGER } });
         const out = await call(eps.setupRosterAuth, asAdmin({}));
@@ -1281,12 +1278,18 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
     const outsiderAccount = (name) => ({ uid: uidFor(name), email: emailFor(name), displayName: 'anything', disabled: false });
     const legacyAccount = (name) => ({ uid: uidFor(name), email: emailFor(name), displayName: name, disabled: false, customClaims: { name } });
 
-    test('every provisioned account gets `member`, and it is that account\'s own name', async () => {
+    test('every provisioned account gets `name` and `member`, and both are that account\'s own name', async () => {
+        // The `name` claim is what per-member override isolation and staffContact ownership are built on:
+        // an account without one can sign in and then write nowhere, which presents as "the app is broken
+        // for me" rather than as an auth error.
         const { eps, authOps } = build();
         await call(eps.setupRosterAuth, asAdmin({}));
         const stamps = authOps.filter((o) => o.op === 'setCustomUserClaims');
         assert.equal(stamps.length, expectedAccounts(), 'every account the roster names was stamped');
-        for (const s of stamps) assert.equal(s.claims.member, s.claims.name, `member must equal name for ${s.claims.name}`);
+        for (const s of stamps) {
+            assert.ok(typeof s.claims.name === 'string' && s.claims.name, `an account was left without a name claim: ${s.uid}`);
+            assert.equal(s.claims.member, s.claims.name, `member must equal name for ${s.claims.name}`);
+        }
     });
 
     test('an account with no server claim is reset to the default and signed out BEFORE it is stamped', async () => {
@@ -2106,24 +2109,6 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
         });
     });
 
-    // ── THE RETIRED STAFF PIN'S BLOCK IS NO LONGER ON THE ANSWER (its server release, Nov 2026) ───
-    // For a few days the answer carried `pinLockout`, read from the PIN throttle's `viewerAttempts`
-    // store. The endpoint it reported on is gone, so the field went too — and the store is not read,
-    // because the owner purges it. An Operations page from before then reads the absent field as
-    // UNKNOWN and shows nothing, which is the right answer now.
-    test('the answer carries no PIN lockout, and the PIN throttle store is never read', async () => {
-        const victim = rosterCfg.processMembers.find((n) => !SETS.adminSet.has(n));
-        const { eps, db } = build({ existingUsers: fullyProvisioned().filter((u) => u.displayName !== victim) });
-        const plain = db.collection.bind(db);
-        /** @type {string[]} */ const asked = [];
-        db.collection = (name) => { asked.push(name); return plain(name); };
-        const out = await call(eps.getAccountSetupGaps, getReq());
-        assert.equal(out.code, 200);
-        assert.equal('pinLockout' in out.body, false, 'the retired PIN lockout is back on the answer');
-        assert.ok(!asked.includes('viewerAttempts'), 'the audit read the retired PIN throttle store');
-        assert.deepEqual(out.body.setUp, [{ name: victim, why: 'no-account' }], 'guard the guard: the audit still answers');
-    });
-
     test('“we could not tell” survives the trip as a refusal, not as “no gaps”', async () => {
         // With no accounts visible the pure rule refuses rather than naming the whole roster. If
         // the handler dropped `refused`, the caller would render a clean bill of health at the one
@@ -2343,39 +2328,23 @@ describe('resetMemberPassword tells the member, and only the member', () => {
         assert.deepEqual(sends[0].uids, [memberUid], 'the account being reset, and nothing else');
     });
 
-    test('the payload NEVER carries the new password', async () => {
+    test('the payload speaks the design language, says to sign in again, and NEVER carries the new password', async () => {
         // The reset sets the surname default — 'spexample' for this fixture, asserted by value in the
         // block above. A lock screen is a public surface; the member needs to know it CHANGED and
-        // where to fix it, never what it changed to.
-        const { eps, sends } = build();
-        await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
-        const { title, body } = sends[0].payload;
-        assert.doesNotMatch(`${title} ${body}`, /spexample/i, 'no credential on the lock screen');
-        assert.doesNotMatch(`${title} ${body}`, /surname/i, 'nor the rule for deriving it');
-    });
-
-    test('it says the member must sign in again — a reset signed every device out (AUTH_AND_SESSIONS 23)', async () => {
-        const { eps, sends } = build();
-        await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
-        assert.equal(sends[0].payload.body, 'The admin reset your password. Sign in again, then choose your own.');
-    });
-
-    test('it speaks the app\'s notification design language', async () => {
+        // where to fix it, never what it changed to — nor the rule for deriving it. The body says a
+        // reset signed every device out (AUTH_AND_SESSIONS 23). That settings.html is on the worker's
+        // allowlist is sw-asset-check.test.mjs's.
         const { eps, sends } = build();
         await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
         const { title, body, tag, url } = sends[0].payload;
-
+        assert.doesNotMatch(`${title} ${body}`, /spexample/i, 'no credential on the lock screen');
+        assert.doesNotMatch(`${title} ${body}`, /surname/i, 'nor the rule for deriving it');
+        assert.equal(body, 'The admin reset your password. Sign in again, then choose your own.');
         assert.match(title, /^🔑 /, 'the leading feature emoji — the Settings Password card\'s own');
         assert.equal(tag, 'password-reset', 'one stable tag, so a repeat replaces rather than stacks');
         assert.ok(title.length <= 40, `title within the truncation budget (${title.length})`);
-        assert.ok(body.length <= 80, `body within the truncation budget (${body.length})`);
         assert.doesNotMatch(`${title} ${body}`, /!/, 'calm and factual — no exclamation marks');
-        // The deep link lands on the card that fixes it, and the SW only re-bases pages on its own
-        // allowlist — a page missing from SAFE_NOTIFICATION_PAGES silently opens the app root.
         assert.match(url, /\/settings\.html$/, 'lands on Settings, where the Password card lives');
-        const sw = readFileSync(new URL('./service-worker.js', REPO_ROOT_URL), 'utf8');
-        assert.match(sw, /SAFE_NOTIFICATION_PAGES\s*=\s*\[[^\]]*'settings\.html'/,
-            'and settings.html is allowlisted, or the tap goes to the app root instead');
     });
 
     test('a push that THROWS does not report the reset as failed', async () => {

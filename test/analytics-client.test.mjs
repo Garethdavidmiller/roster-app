@@ -95,16 +95,8 @@ describe('telemetry never affects the app', () => {
         assert.equal(await ok.recordActiveAccount({ day: '2026-10-06' }), true);
     });
 
-    test('the Usage read survives its own prune — stale buckets go by FieldPath, never a dotted string', async () => {
-        const { client, updates } = harness({ docs: {
-            'analytics/activeAccounts': { months: {}, daily: { '2020-01-01': 3 } },
-        } });
-        const stats = await client.getUsageStats();
-        assert.equal(stats.month.length, 7);
-        assert.deepEqual(updates.map(u => u.field), [['daily', '2020-01-01']]);
-        assert.ok(updates.every(u => u.value === 'DEL'));
-    });
-
+    // The prune going by FieldPath, never a dotted string, is pinned through the real SDK shape in
+    // firebase-client.test.mjs ("the daily prune removes stale keys by FieldPath"); here, only that a throw cannot reach the read.
     test('a prune that throws SYNCHRONOUSLY still cannot reject the read', async () => {
         const { client } = harness({ updateThrows: true, docs: {
             'analytics/activeAccounts': { months: {}, daily: { '2020-01-01': 3 } },
@@ -156,16 +148,6 @@ describe('the error log', () => {
         }
     });
 
-    test('resolved records past retention are pruned; recent ones are kept', async () => {
-        const now = Date.now();
-        const { client, deletes } = harness({ queryResults: (q) => (q.parts[0].where[2] === true ? [
-            { id: 'old', resolved: true, resolvedAt: ts(now - 120 * DAY), timestamp: ts(now - 121 * DAY) },
-            { id: 'new', resolved: true, resolvedAt: ts(now - 1 * DAY), timestamp: ts(now - 2 * DAY) },
-        ] : []) });
-        await client.getClientErrors();
-        assert.deepEqual(deletes, ['clientErrors/old']);
-    });
-
     // ── PAST 200 RESOLVED (Nov 2026) ─────────────────────────────────────────────────────────────
     // The resolved read is `limit(200)` with no order, so past 200 Firestore hands back the 200 lowest
     // document ids — and the prune and the "recently resolved" rows both worked on that arbitrary 200.
@@ -204,16 +186,17 @@ describe('the error log', () => {
         }
     });
 
-    test('the expiry read failing costs the prune, never the Error Log', async () => {
+    test('the expiry read failing costs the prune, never the Error Log — what the resolved read saw past retention still goes', async () => {
         const now = Date.now();
         const old = { id: 'old', resolved: true, resolvedAt: ts(now - 120 * DAY), timestamp: ts(now - 121 * DAY) };
+        const recent = { id: 'new', resolved: true, resolvedAt: ts(now - 1 * DAY), timestamp: ts(now - 2 * DAY) };
         const { client, deletes } = harness({
             getDocsThrows: isExpiryRead,
-            queryResults: (q) => (q.parts[0].where[2] === true ? [old] : []),
+            queryResults: (q) => (q.parts[0].where[2] === true ? [old, recent] : []),
         });
         const { errors } = await client.getClientErrors();
         assert.ok(Array.isArray(errors), 'the card still gets its list');
-        assert.deepEqual(deletes, ['clientErrors/old'], 'and what the resolved read saw is still pruned');
+        assert.deepEqual(deletes, ['clientErrors/old'], 'past retention pruned from the resolved read; a recent one kept');
     });
 
     test('Resolve goes through the GATED write and stamps resolvedAt', async () => {

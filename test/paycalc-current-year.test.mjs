@@ -183,16 +183,14 @@ describe('SCOTLAND: every band and rate, as published — no payslip evidence ex
 describe('THE UPRATED FIGURES: literals, pinned to their published source', () => {
     // Honest framing: these catch a silent edit, not a wrong source. See the header.
     test('Plan 4 and the Postgraduate Loan, both years — published source only', () => {
-        // No payslip on record deducts either, so none of these six figures is payslip-evidenced.
+        // No payslip on record deducts either, so none of these figures is payslip-evidenced.
         // GOV.UK, "Rates and thresholds for employers 2025 to 2026" (read 17 Nov 2026):
         assert.equal(SL_BY_YEAR[ANCHORED].plan4.t, perPeriod(32745));     // Plan 4 £32,745 — published source only
         assert.equal(SL_BY_YEAR[ANCHORED].plan4.r, 0.09);                 // Plan 4 9% — published source only
         assert.equal(SL_BY_YEAR[ANCHORED].postgrad.t, perPeriod(21000));  // Postgraduate £21,000 — published source only
         assert.equal(SL_BY_YEAR[ANCHORED].postgrad.r, 0.06);              // Postgraduate 6% — published source only
-        // GOV.UK, "Rates and thresholds for employers 2026 to 2027" (read 17 Nov 2026); this year's two
-        // thresholds are pinned with the other three in the SL3 test below:
-        assert.equal(SL_BY_YEAR[CURRENT].plan4.r, 0.09);                  // Plan 4 9% — published source only
-        assert.equal(SL_BY_YEAR[CURRENT].postgrad.r, 0.06);               // Postgraduate 6% — published source only
+        // 2026 to 2027's (read 17 Nov 2026): the two thresholds are pinned with the other three in the SL3 test, and
+        // the two rates with every plan's in the Plan 5 test, both below.
     });
 
     test('the five student-loan thresholds match HMRC SL3 2026-27', () => {

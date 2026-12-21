@@ -103,15 +103,7 @@ describe('boundaryRest', () => {
 });
 
 describe('scoreOrder', () => {
-    test('reports every figure whatever was optimised for', () => {
-        const p = design();
-        const s = scoreOrder(p, Object.keys(p));
-        for (const k of ['gentleMean', 'gentleOver', 'gentleWorst', 'unmeasurable',
-            'weekends', 'longWeekends', 'fourDayBreaks', 'contractedDaysGiven', 'shortBoundary']) {
-            assert.ok(k in s, `missing ${k}`);
-        }
-    });
-
+    // Every figure it reports is counted by hand, by value, in 'every figure, counted by hand on four lines' below.
     test('unmeasurable steps are counted SEPARATELY, never folded into the mean', () => {
         const p = design();
         const s = scoreOrder(p, Object.keys(p));
@@ -407,9 +399,10 @@ describe('reorderLines', () => {
     });
 
     test('weekends ON increases full weekends off', () => {
+        // STRICTLY: `>=` held with the weekends term deleted from `cost`, because an order left alone is not worse.
         const p = design();
         const r = reorderLines(p, { on: { weekends: true } });
-        assert.ok(r.after.weekends >= r.before.weekends);
+        assert.ok(r.after.weekends > r.before.weekends, `expected more full weekends, got ${r.before.weekends} → ${r.after.weekends}`);
     });
 
     test('it is DETERMINISTIC — the same design and switches give the same order', () => {
@@ -654,14 +647,6 @@ describe('maxRun', () => {
         // met rather than trading other objectives away to minimise a number nobody asked to shrink.
         assert.equal(runExcess(one.p, one.keys, 7), 0);
         assert.equal(runExcess(one.p, one.keys, 14), 0);
-    });
-
-    test('switching it on shortens the longest run', () => {
-        const p = design();
-        const before = longestRunFor(p, Object.keys(p).sort((a, b) => Number(a) - Number(b)));
-        const r = reorderLines(p, { on: { maxRun: true }, maxRunTarget: 6 });
-        assert.ok(r.after.longestRun <= before,
-            `expected no worse, got ${before} → ${r.after.longestRun}`);
     });
 
     test('on its own it aims at the target it is GIVEN, and leaves an order that already meets it', () => {

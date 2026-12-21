@@ -23,20 +23,8 @@ test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 // ── CALENDAR (index.html) ──────────────────────────────────────────────────
 
-test('calendar: renders the current month from roster data', async ({ page }) => {
-    const errors = collectFatalErrors(page);
-    await seedMember(page);   // saved member → render the grid, not the first-run prompt (H1)
-    await page.goto('/');
-
-    // .month-year is built entirely by JS — if this is visible, the whole
-    // roster-data → buildCalendarContainer → renderCalendar pipeline ran.
-    await expect(page.locator('.month-year')).toBeVisible();
-
-    // At least one day cell must exist (the calendar grid rendered)
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
-
-    expect(errors, 'Uncaught JS exceptions on index.html').toHaveLength(0);
-});
+// (That the Calendar draws the month at all, with nothing thrown, is every-page.spec.js's — the release gate's — with
+// at least 28 days drawn and no sign-in card; its twin here went in the test audit, 21 Dec 2026.)
 
 // ── The grid is withheld until the overrides are known (v20.40) ──────────────────────────────────
 //

@@ -129,7 +129,7 @@ test('satin pages: the menu\'s "You are here" never covers the page\'s name — 
 // of their own; a voice-control user saying what they see matched nothing.
 test('satin pages: Admin\'s and Pay\'s way back to now are named by the words they show', async ({ page }) => {
     await seedSession(page, ADMIN);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/admin.html');
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('#thisWeekBtn')).toHaveAccessibleName('Back to this week');
@@ -522,7 +522,7 @@ for (const [url, title] of [['/newlink.html', 'New CEA Link'], ['/paycalc.html',
         await seedMemberSession(page, 'C. Frexample-Chexample');
         const { memberSlug } = await import('../paycalc-migrations.js');
         await page.addInitScript(k => {
-            try { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem(k, '1'); } catch { /* */ }
+            try { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem(k, '1'); } catch { /* */ }
             /** @type {any} */ (window).__shift = 0;
             /** @type {any} */ (window).__moved = [];
             new PerformanceObserver(l => { for (const e of /** @type {any[]} */ (l.getEntries())) if (!e.hadRecentInput) {
@@ -689,7 +689,7 @@ test('satin pages: beside the rail, Pay\'s total bar stands under the page — n
     await page.setViewportSize({ width: 1280, height: 650 });
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/sp-rail/);
     await expect(page.locator('#netDisplay')).toContainText('£');
@@ -1420,7 +1420,7 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#pmSub')).toHaveText(/Tax year/);
@@ -1473,7 +1473,7 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
     onPhone(info);
     test.setTimeout(90_000);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
-    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup', 'myb_notif_prompt_done', 'myb_install_prompt_done']) localStorage.setItem(k, '1'); });
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup', 'myb_notif_prompt_done', 'myb_install_prompt_done']) localStorage.setItem(k, '1'); });
     await stubPerfReads(page);
     await stubUsageReads(page);
     /** @type {string[]} */
@@ -1616,7 +1616,7 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     // Satin only since 2.8 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
@@ -1695,7 +1695,7 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
     onPhone(info);
     await page.clock.setFixedTime(new Date('2026-11-07T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     const read = () => page.evaluate(async () => {
         await document.fonts.ready;
         const box = (/** @type {Element | null} */ e) => { const b = /** @type {Element} */ (e).getBoundingClientRect(); return { x: b.x, y: b.y, w: b.width, right: b.right, bottom: b.bottom }; };
@@ -1748,7 +1748,7 @@ test('satin pages: a one-line choice is the compact segment — 32px to see, 44p
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     for (const [url, sel] of [['/paycalc.html', '#tyTabs button'], ['/newlink.html', '#nlWeeksTabs .nl-tab']]) {
         await page.goto(url);
         const first = page.locator(sel).first();
@@ -1799,7 +1799,7 @@ test('satin pages: Pay\'s group label is the one Settings wears', async ({ page 
     onPhone(info);
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     const look = (/** @type {import('@playwright/test').Locator} */ l, /** @type {string[]} */ props) => l.evaluate((e, ps) => {
         const cs = getComputedStyle(e);
         const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
@@ -1835,7 +1835,7 @@ test('satin pages: Pay\'s group label is the one Settings wears', async ({ page 
 // words as it ships.
 test('satin pages: a field\'s name is one label on every card page — Pay, Settings and Operations', async ({ page }, info) => {
     onPhone(info);
-    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     await seedSession(page, ADMIN);
     const LABEL = ['font-size', 'font-weight', 'color'];
     /** @type {Record<string, Record<string, string>>} */ const seen = {};
@@ -1898,7 +1898,7 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
 test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     // What sits inside a section, page by page: never above the section's 14px.
     /** @type {Map<string, number>} where each page's name stands under the masthead */
     const offsets = new Map();
@@ -2027,7 +2027,7 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
 test('satin pages: one look — no box sits on a line, every pill is the one pill, every ? the same', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
-    await page.addInitScript((sel) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem(sel, '1'); }, SELECTOR_WELCOME_KEY);
+    await page.addInitScript((sel) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem(sel, '1'); }, SELECTOR_WELCOME_KEY);
     /** @type {Set<string>} */ const glyphs = new Set();
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=MB-26-V6&line=7']) {
         await page.goto(url);
@@ -2090,7 +2090,7 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
     await page.setViewportSize({ width: 352, height: 760 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     const face = page.locator('#periodSelectTrigger .fieldpick-face');
@@ -2123,7 +2123,7 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#periodSelectTrigger .fieldpick-face')).toHaveText(/Paid/);
@@ -2195,7 +2195,7 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     await page.addInitScript((keys) => {
         for (const k of keys) localStorage.setItem(k, '1');
     }, ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', SELECTOR_WELCOME_KEY,
-        'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']);
+        'myb_links_welcome_seen', 'myb_pc_ns_migrated']);
     await seedCalendarMember(page, ADMIN);
     await suppressCalendarNotices(page);
     /** @type {string[]} */ const found = [];
@@ -2367,7 +2367,7 @@ test('satin pages: Operations shows its meanings — review days wear their kind
 test('satin pages: nothing on a Satin page is still drawn today\'s way', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, ADMIN);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await stubUsageReads(page);
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html', '/staff-guide.html',
         '/railcard-guide.html', '/fip-guide.html', '/paycalc-guide.html']) {
@@ -2391,7 +2391,7 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
 test('satin pages: the states the sweep found — notes, second acts, locked fields, the kinds of Other — wear Satin', async ({ page }, info) => {
     onPhone(info);
     await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await stubUsageReads(page);
     /** @type {Array<[string, string]>} each page, and what its code would put on it */
     const states = [
@@ -2526,7 +2526,7 @@ test('satin pages: the Link Designer\'s stuck bar keeps to two rows and its figu
     // Opened only if folded: with no design open the page may already show it, and a click would fold it.
     await page.evaluate(() => { if (!document.getElementById('generatorBody')?.classList.contains('open')) document.getElementById('generatorToggleHeader')?.click(); });
     await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm').catch(() => {});
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build" is always asked; a swallowed failure hid its absence
     const status = page.locator('#linksSaveStatus');
     await expect(status).toContainText('Link built');
     await page.evaluate(() => scrollTo(0, 0));
@@ -2565,7 +2565,7 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
     onPhone(info);
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 375, height: 812 });
-    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
+    await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
     /** @type {string[]} */ const found = [];
     for (const url of ['/', '/paycalc.html']) {
@@ -2744,7 +2744,7 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_notif_prompt_done', '1'); localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head .sp-ptile').first(), `${url}: the head's tile`).toBeVisible();
@@ -2961,7 +2961,7 @@ test('satin pages: the rail\'s document dates follow a new one, though the rail 
 test('satin pages: the masthead\'s name is two words, spoken and copied — and Pay\'s picker is named by what it shows', async ({ page }, info) => {
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_ytd_notice_2_shown', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
+    await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('.app-header h1')).toHaveText(/^\s*Marylebone Roster\s*$/);
@@ -3309,7 +3309,7 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
         await seedMemberSession(page);
         await page.addInitScript(() => {
             window.__E2E = Object.assign(window.__E2E || {}, { authUser: true });
-            for (const k of ['myb_pc_ytd_notice_2_shown', 'myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+            for (const k of ['myb_pc_hpp_notice_2526_shown', 'myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
         });
         await page.goto(url);
         await expect(page.locator(ready).first()).toBeVisible();

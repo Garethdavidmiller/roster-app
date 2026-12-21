@@ -17,9 +17,8 @@
  *      CONFIG's anchor and interval into functions/roster-members.json (`payCycle`), and the function
  *      reads them there. This file pins that it reads them and that they are CONFIG's; until then it
  *      compared two hand-kept literals with CONFIG.
- *   2. Behavioural — isPayCutoffDay() must recognise every roster-data cutoff that sits on the pure
- *      28-day grid (i.e. weeks with no bank-holiday payday shift, which isPayCutoffDay deliberately
- *      does not model — a documented, separate divergence).
+ *   2. Behavioural — isPayCutoffDay() must recognise every roster-data cutoff. It does not model a
+ *      bank holiday moving a payday; the last test holds that none in the app's years does.
  *
  * Pure — no Firebase, no network. Run: node scripts/run-tests.mjs test/payday-cutoff-parity.test.mjs
  */
@@ -70,25 +69,20 @@ describe('pay-cutoff cycle — browser ↔ functions parity', () => {
         assert.equal(isPayCutoffDay(at('2026-02-14')), false, 'the payday itself is not a cutoff');
     });
 
-    test('isPayCutoffDay recognises every pure-grid cutoff roster-data produces (2026–2027)', () => {
+    test('isPayCutoffDay recognises every cutoff roster-data produces (2026–2027)', () => {
         let checked = 0;
         for (const year of [2026, 2027]) {
             const { paydays, cutoffs } = getPaydaysAndCutoffs(year);
+            // Every cut-off, none skipped: no payday these years is moved by a bank holiday, which the next test holds.
             cutoffs.forEach((/** @type {Date} */ cutoff, /** @type {number} */ i) => {
                 const payday = paydays[i];
-                // Skip weeks where a bank holiday shifted the payday off the pure 28-day grid: there the
-                // real cutoff→payday gap is not the normal Friday-minus-Saturday 6 days, and isPayCutoffDay
-                // (which does not model BH adjustment) is EXPECTED to disagree — a documented divergence,
-                // not drift. A normal week: payday is a Friday exactly 6 days after its Saturday cutoff.
-                const normalWeek = payday.getDay() === 5 && Math.round((+payday - +cutoff) / DAY) === 6;
-                if (!normalWeek) return;
                 checked++;
                 assert.equal(isPayCutoffDay(cutoff), true,
-                    `isPayCutoffDay missed a pure-grid cutoff ${cutoff.toDateString()} (payday ${payday.toDateString()}) ` +
+                    `isPayCutoffDay missed a cutoff ${cutoff.toDateString()} (payday ${payday.toDateString()}) ` +
                     `— the functions anchor/interval no longer matches roster-data's cycle.`);
             });
         }
-        assert.ok(checked >= 20, `expected to exercise ≥20 pure-grid cutoffs across two years, only checked ${checked}`);
+        assert.ok(checked >= 20, `expected to exercise ≥20 cutoffs across two years, only checked ${checked}`);
     });
 
     test('no payday the app covers is moved by a bank holiday — the day one is, the reminder needs the rule (review, Nov 2026)', () => {

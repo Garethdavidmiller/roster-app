@@ -458,6 +458,7 @@ describe('2 · the cache claims to know what it never read', () => {
         store.removeFromCache(['a1']);
         assert.deepEqual(store.getAllOverrides().map(o => o.id), ['a2']);
         assert.equal(store.coversAllStaff(), false, 'removing a row learns nothing about anybody');
+        assert.equal(store.hasOverrideAuthorityFor('B. Two'), false, 'a delete must not make the cache claim it holds another member');
     });
 
     test('a post-write cache mutation learns nothing either', async () => {

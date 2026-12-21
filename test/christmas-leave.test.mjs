@@ -258,7 +258,12 @@ describe('the day in lieu — earned by working a Boxing Day you were due to wor
     });
 
     test('no entitlement on record stays null — a day is never added to nothing', () => {
-        const mgmt = { name: 'Z. Nobody', role: 'Management', rosterType: 'main', currentWeek: 1 };
+        // On the CEA's own line, so Boxing Day 2026 is due at work and worked: the earned day has a figure to join
+        // for the CEA, and none for a grade with no allowance (`null + 1` is 1, a number every surface would draw).
+        const mgmt = { name: 'Z. Nobody', role: 'Management', rosterType: CEA.rosterType, currentWeek: CEA.currentWeek };
+        const worked = [ov(mgmt, '2026-12-26', 'rdw', '06:00-14:00')];
+        assert.equal(boxingDayLieuDays(mgmt, 2027, worked), 1, 'premise: the day is earned on this line');
+        assert.equal(entitlementFor(mgmt, 2027, worked), null);
         assert.equal(entitlementFor(mgmt, 2026, []), null);
         assert.equal(entitlementFor(null, 2026, []), null);
     });
@@ -479,19 +484,6 @@ describe('a day shown wrongly — what each surface draws', () => {
         assert.equal(christmasLeaveLine(['2026-12-25', '2026-12-26']),
             'Christmas\u00a0Day and Boxing\u00a0Day: annual leave that does not come off the allowance');
     });
-
-    test('the worked-day test the day panel and Admin\'s note use is the allowance\'s own', () => {
-        // The renderer marks a day in lieu from the EFFECTIVE shift; the allowance counts from the
-        // winning document's value. They must agree on every type that can be recorded there.
-        // `true` for 26 December, as every surface passes `isChristmasOrBoxingDay`: left out, the drawn
-        // day kept a legacy Other day the Calendar hides, and this test could not see the two disagree.
-        for (const [type, value] of [['rdw', '06:00-14:00'], ['shift', '06:20-14:20'], ['other', 'TRG'], ['other', 'TRG RDW'],
-            ['annual_leave', 'AL'], ['sick', 'SICK'], ['correction', 'RD'], ['spare_shift', 'SPARE']]) {
-            const o = ov(CEA, '2026-12-26', type, value);
-            assert.equal(isWorkedShift(resolveDayShift(o, 'RD', false, true, true).shift) ? 1 : 0,
-                boxingDayLieuDays(CEA, 2027, [o]), type);
-        }
-    });
 });
 
 describe('isUncountedChristmasLeave — one rule for every surface that words the day (6 Nov 2026 review)', () => {
@@ -656,7 +648,9 @@ describe('what counts as due at work on 25 and 26 December — the pattern\'s va
 // D8: the day in lieu asks whether Boxing Day's record is SUPPRESSED against the pattern's value, where the Calendar asks
 // it against the day's base (`getBaseShift`, a rest day on 25/26 December). Only an absence depends on the base, and an
 // absence is never worked, so the two cannot differ — and this holds them to it: the day in lieu is earned exactly when
-// the Calendar draws the member's Boxing Day as work.
+// the Calendar draws the member's Boxing Day as work. The renderer marks a day in lieu from the EFFECTIVE shift, the
+// allowance from the winning record's value, and every surface passes `isChristmasOrBoxingDay` (`true` here): left out,
+// the drawn day kept a legacy Other day the Calendar hides, and nothing could see the two disagree.
 describe('the day in lieu is earned exactly when the Calendar draws Boxing Day as work', () => {
     const member = teamMembers.find(m => !m.hidden && isChristmasLeaveDay(m, new Date(2026, 11, 26)));
     test('every kind of record a Boxing Day can hold', () => {
@@ -664,6 +658,7 @@ describe('the day in lieu is earned exactly when the Calendar draws Boxing Day a
         const day = new Date(2026, 11, 26);
         const records = [
             { type: 'rdw', value: '06:00-14:00' }, { type: 'shift', value: '07:00-15:00' }, { type: 'other', value: 'TRG' },
+            { type: 'other', value: 'TRG RDW' },
             { type: 'spare_shift', value: 'SPARE' }, { type: 'annual_leave', value: 'AL' }, { type: 'sick', value: 'SICK' },
             { type: 'sick', value: 'SICK', replacedType: 'shift' }, { type: 'correction', value: 'RD' },
         ];

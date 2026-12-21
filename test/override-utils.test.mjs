@@ -44,13 +44,6 @@ it('toOverrideRecord carries the fields the day panel names a change from', () =
         + 'half of the feature goes on working');
 });
 
-it('an absent changedBy leaves no key, rather than an undefined one', () => {
-    const rec = toOverrideRecord({ value: 'AL', type: 'annual_leave', note: '', source: 'manual' });
-    assert.ok(!('changedBy' in rec),
-        'key presence is the convention here (same as replacedType and the write builders) — an '
-        + 'explicit undefined reads as "we know it is nobody"');
-});
-
 describe('collectOverrideRecords', () => {
     it('maps valid docs to {memberName, date, record} with toOverrideRecord defaults', () => {
         const recs = collectOverrideRecords(fakeSnapshot([
@@ -507,6 +500,7 @@ describe('computePeriodDeleteIds', () => {
         const sickAdjacent = { id: 's22', memberName: M, date: '2026-06-22', type: 'sick', value: 'SICK' };
         const ids = computePeriodDeleteIds([...range1AL, sunCorrection, sickAdjacent], params);
         assert.ok(!ids.includes('c21'), 'correction kept because an adjacent sick override remains');
+        assert.deepEqual(new Set(ids), new Set(['a15', 'a16', 'a20']), 'and the absence beside it is not the period\'s');
     });
 
     it('keeps the shared Sunday correction when the surviving range reaches it only via Friday (Saturday is base-RD)', () => {
@@ -566,11 +560,14 @@ describe('computePeriodDeleteIds', () => {
     const corr = (/** @type {string} */ d, /** @type {any} */ createdAt = BOOKED) =>
         ({ id: 'c' + d.slice(8), memberName: E, date: d, type: 'correction', value: 'RD', createdAt });
     const monToSat = ['2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25', '2026-09-26'];
+    /** Each case's answer as a sorted list, so a deletion reaching past the period fails, not only a missed one. */
+    const sorted = (/** @type {string[]} */ ids) => [...ids].sort();
+    const SIX = ['al21', 'al22', 'al23', 'al24', 'al25', 'al26'];
 
     it('deletes the correction on the Sunday straight after a listed period (a Mon–Sun booking)', () => {
         const ids = computePeriodDeleteIds([...alDays(monToSat), corr('2026-09-27')],
             { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' });
-        assert.ok(ids.includes('c27'), 'the booking reached Sunday 27th, so its correction goes with it');
+        assert.deepEqual(sorted(ids), sorted([...SIX, 'c27']), 'the booking reached Sunday 27th, so its correction goes with it');
     });
 
     it('reaches the edge Sunday across a base rest day, but only when told the day is one', () => {
@@ -587,14 +584,14 @@ describe('computePeriodDeleteIds', () => {
     it('deletes the correction on the Sunday straight before a listed period', () => {
         const ids = computePeriodDeleteIds([corr('2026-09-20'), ...alDays(monToSat)],
             { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' });
-        assert.ok(ids.includes('c20'));
+        assert.deepEqual(sorted(ids), sorted(['c20', ...SIX]));
     });
 
     it('keeps an edge-Sunday correction another booking still spans', () => {
         const next = { id: 'n28', memberName: E, date: '2026-09-28', type: 'annual_leave', value: 'AL' };
         const ids = computePeriodDeleteIds([...alDays(monToSat), corr('2026-09-27'), next],
             { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' });
-        assert.ok(!ids.includes('c27'), 'Monday 28th still holds leave, so Sunday 27th is still covered');
+        assert.deepEqual(sorted(ids), SIX, 'Monday 28th still holds leave, so Sunday 27th is still covered — and stays');
     });
 
     // ── R-A2: an edge Sunday is only the booking's when the booking WROTE it ─────────────────
@@ -604,27 +601,26 @@ describe('computePeriodDeleteIds', () => {
         const manual = corr('2026-09-27', { seconds: 1790500000, nanoseconds: 0 });
         const ids = computePeriodDeleteIds([...alDays(monToSat), manual],
             { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' });
-        assert.ok(!ids.includes('c27'), 'a Change-a-Shift Rest Day is not the booking\'s to delete');
-        assert.equal(ids.length, 6, 'the six leave days still go');
+        assert.deepEqual(sorted(ids), SIX, 'a Change-a-Shift Rest Day is not the booking\'s to delete; the six leave days still go');
     });
 
     it('keeps an edge-Sunday correction with no timestamp — unproven is not the booking\'s', () => {
         const ids = computePeriodDeleteIds([...alDays(monToSat), corr('2026-09-27', null)],
             { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' });
-        assert.ok(!ids.includes('c27'));
+        assert.deepEqual(sorted(ids), SIX);
     });
 
     it('matches the optimistic cache stamp (a Date) as well as a Firestore Timestamp', () => {
         const at = new Date(1790000000000);
         const all = [...alDays(monToSat).map(o => ({ ...o, createdAt: at })), corr('2026-09-27', at)];
-        assert.ok(computePeriodDeleteIds(all, { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' })
-            .includes('c27'));
+        assert.deepEqual(sorted(computePeriodDeleteIds(all, { type: 'annual_leave', memberName: E, start: '2026-09-21', end: '2026-09-26' })),
+            sorted([...SIX, 'c27']));
     });
 
     it('an INTERIOR Sunday correction is still deleted whatever its stamp (unchanged behaviour)', () => {
         const all = [...alDays(['2026-09-25', '2026-09-26', '2026-09-28']), corr('2026-09-27', { seconds: 1, nanoseconds: 0 })];
-        assert.ok(computePeriodDeleteIds(all, { type: 'annual_leave', memberName: E, start: '2026-09-25', end: '2026-09-28' })
-            .includes('c27'));
+        assert.deepEqual(sorted(computePeriodDeleteIds(all, { type: 'annual_leave', memberName: E, start: '2026-09-25', end: '2026-09-28' })),
+            ['al25', 'al26', 'al28', 'c27']);
     });
 
     it('ignores other members and out-of-range dates', () => {
@@ -633,9 +629,7 @@ describe('computePeriodDeleteIds', () => {
             { id: 'x', memberName: 'S. Siexample', date: '2026-06-16', type: 'annual_leave', value: 'AL' },
             { id: 'y', memberName: M, date: '2026-07-01', type: 'annual_leave', value: 'AL' },
         ];
-        const ids = computePeriodDeleteIds(all, params);
-        assert.ok(!ids.includes('x') && !ids.includes('y'));
-        assert.deepEqual(new Set(ids), new Set(['a15', 'a16', 'a20']));
+        assert.deepEqual(new Set(computePeriodDeleteIds(all, params)), new Set(['a15', 'a16', 'a20']));
     });
 
     it('returns empty when nothing matches', () => {
@@ -775,7 +769,11 @@ describe('resolveEffectiveShift — the shared display ladder (single source for
 });
 
 describe('toOverrideRecord — the shared cache-record shape (2 writers must not drift)', () => {
-    it('copies value and defaults note/type to "" and source/createdAt to null', () => {
+    it('copies value and defaults note/type to "" and source/createdAt to null — and nothing else', () => {
+        // Strict deep equality, so a key that should be ABSENT fails as well: memberName and date are not
+        // display fields, and an absent changedBy leaves no key rather than an undefined one — key presence is
+        // the convention here (same as replacedType and the write builders); an explicit undefined reads as
+        // "we know it is nobody".
         assert.deepEqual(toOverrideRecord({ memberName: 'X', date: '2026-05-01', value: 'AL' }),
             { value: 'AL', note: '', type: '', source: null, createdAt: null });
     });
@@ -784,11 +782,6 @@ describe('toOverrideRecord — the shared cache-record shape (2 writers must not
         assert.deepEqual(
             toOverrideRecord({ value: '09:00-17:00', note: 'ot', type: 'rdw', source: 'manual', createdAt: ts }),
             { value: '09:00-17:00', note: 'ot', type: 'rdw', source: 'manual', createdAt: ts });
-    });
-    it('does NOT carry memberName/date through (only the display-relevant fields)', () => {
-        const rec = toOverrideRecord({ memberName: 'X', date: '2026-05-01', value: 'SICK' });
-        assert.equal('memberName' in rec, false);
-        assert.equal('date' in rec, false);
     });
 });
 
@@ -1187,12 +1180,6 @@ describe('what may not be recorded on a Sunday', () => {
             assert.equal(r2.toSave[0].swapped, true, 'the write carries the declared swap');
         });
 
-        it('a saved day unset in the grid is a delete, and an untouched saved day is left alone', () => {
-            const r = save([makeRow({ date: MONDAY, type: '', existingId: 'gone' }),
-                            makeRow({ date: SUNDAY, type: 'rdw', start: '07:00', end: '15:00', existingId: 'kept', prefilled: true })]);
-            assert.deepEqual([r.toDelete, r.toSave], [['gone'], []]);
-        });
-
         it('precondition: the sample dates really are a Sunday and a Monday', () => {
             assert.equal(isSunday(SUNDAY), true);
             assert.equal(isSunday(MONDAY), false);
@@ -1258,12 +1245,13 @@ describe('what may not be recorded on a Sunday', () => {
             assert.equal(spare.toSave[0].value, 'SPARE');
         });
 
-        it('a deactivated row is deleted, and a prefilled untouched row is left alone', () => {
+        it('a saved day unset in the grid is a delete, and a prefilled untouched row is left alone — a Sunday RDW too', () => {
             // Guard on the guard: without this the harness could be feeding rows the collector
             // ignores, and every assertion above would pass over an effectively empty grid.
             const { toSave, toDelete } = save([
                 makeRow({ date: MONDAY, type: '', existingId: 'abc' }),
                 makeRow({ date: MONDAY, type: 'shift', start: '07:00', end: '15:00', prefilled: true }),
+                makeRow({ date: SUNDAY, type: 'rdw', start: '07:00', end: '15:00', existingId: 'kept', prefilled: true }),
             ]);
             assert.deepEqual(toDelete, ['abc']);
             assert.deepEqual(toSave, []);

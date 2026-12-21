@@ -112,31 +112,52 @@ describe('normaliseShift', () => {
             ['06:60-10:00', 'UNKNOWN|06:60-10:00', 'out-of-range minute only → UNKNOWN'],
             ['RDW 25:00-30:00', 'UNKNOWN|RDW 25:00-30:00', 'RDW with out-of-range time → UNKNOWN (surfaced, not a bogus shift)'],
             ['   ', 'RD', 'whitespace-only string → RD (genuinely blank, not flagged)'],
+            // Punctuated paper-roster codes strip to canonical (v16.83) — and dot-stripping never swallows a dotted time.
+            ['A/L', 'AL', 'punctuated'], ['A.L.', 'AL', 'punctuated'], ['R.D.', 'RD', 'punctuated'], ['S.P.', 'SPARE', 'punctuated'],
+            ['S/P', 'SPARE', 'punctuated'], ['05.30-11.30', '05:30-11:30', 'a dotted time is still a time'],
+            // Time-first RDW with a TRAILING annotation keeps RDW: the anchored match rejected " GER" and the cell came
+            // back a PLAIN shift, the day saved as normal pay (v16.19 pay-loss fix).
+            ['06:00-12:00 RDW GER', 'RDW|06:00-12:00', 'RDW kept past a trailing note'],
+            ['0600-1200 GER RDW', 'RDW|06:00-12:00', 'RDW kept past a note before it'],
+            // \bRDW\b is word-boundaried, so "HARDWARE" (…hARDWare…) must not trigger the RDW branch.
+            ['06:00-12:00 HARDWARE FAULT', '06:00-12:00', 'a word merely CONTAINING rdw'],
+            // A non-empty value it cannot parse is NOT defaulted to RD — on a base RD that classifies as MATCH and drops
+            // a real shift silently. UNKNOWN goes to review (skip-only, never written), the raw text riding along.
+            ['XYZZY', 'UNKNOWN|XYZZY', 'garbage → the UNKNOWN sentinel'],
+            ['XYZ RDW', 'UNKNOWN|XYZ RDW', 'an unknown word with an RDW marker is not swallowed by the Other-day grammar'],
+            ['RDW', 'RDW', 'bare RDW is still the review sentinel'],
+            ['A|B|C', 'UNKNOWN|A B C', 'the sentinel strips pipes from the raw text, so PREFIX|value stays decodable'],
+            // Paid absences → SICK, case-insensitive and punctuated, never UNKNOWN: HA (hospital appointment), OD, ML
+            // (maternity leave), CL (compassionate leave), and the raw sick code SC — the prompt asks for SICK, but a raw
+            // echo must still map, or a genuine absence surfaces as an unreadable cell (v16.68).
+            ...['HA', 'OD', 'ML', 'CL', 'ha', 'od', 'ml', 'cl', 'M.L', 'C/L', 'C.L.', 'SC', 'sc', 'O.D.', 'O/D', 'H.A']
+                .map(c => /** @type {[string, string, string]} */ ([c, 'SICK', 'a paid-absence code'])),
+            // SN is a REST DAY, not an absence — sick on a day not booked to work (v22.53). SC and SN are not synonyms,
+            // and the paper roster distinguishes them deliberately: read as SICK from v15.45, an SN against a base WORKED
+            // shift wrote Absent onto a day the roster office had marked as not booked.
+            ...['SN', 'sn', 'S/N', 'S.N.'].map(c => /** @type {[string, string, string]} */ ([c, 'RD', 'SN is a rest day'])),
+            // The Other family's words, every alias, any case; Team Day and Union course are the multi-word labels, and an
+            // OCR double space is tolerated.
+            ...[['TRG', 'TRG'], ['Training', 'TRG'], ['TRAIN', 'TRG'], ['trg', 'TRG'], ['Induction', 'IND'], ['IND', 'IND'],
+                ['Assess', 'ASSESS'], ['Assessment', 'ASSESS'], ['ASSESSMENTS', 'ASSESS'],
+                ['Team Day', 'TEAM'], ['TEAM DAY', 'TEAM'], ['team day', 'TEAM'], ['Team', 'TEAM'], ['Team  Day', 'TEAM'],
+                ['Union course', 'UNION'], ['UNION COURSE', 'UNION'], ['union course', 'UNION'], ['Union', 'UNION'], ['Union  course', 'UNION'],
+                ['MTG', 'MEET'], ['mtg', 'MEET'], ['Meeting', 'MEET'], ['MEETING', 'MEET'], ['Meetings', 'MEET'],
+                // The sentinel MEET is its own alias — it is what the prompt asks the model to return, and until v25.38
+                // every meeting an obedient model returned reached the review as an unreadable cell.
+                ['MEET', 'MEET'], ['meet', 'MEET'],
+                // The rest-day marker is kept, in either order, as the canonical "FLAVOUR RDW".
+                ['TRG RDW', 'TRG RDW'], ['Training RDW', 'TRG RDW'], ['RDW TRG', 'TRG RDW'], ['IND RDW', 'IND RDW'],
+                ['ASSESS RDW', 'ASSESS RDW'], ['Team Day RDW', 'TEAM RDW'], ['RDW Team Day', 'TEAM RDW'],
+                ['Union course RDW', 'UNION RDW'], ['RDW Union course', 'UNION RDW'],
+                ['MTG RDW', 'MEET RDW'], ['RDW MTG', 'MEET RDW'], ['MEET RDW', 'MEET RDW'], ['RDW MEET', 'MEET RDW'],
+            ].map(([c, w]) => /** @type {[string, string, string]} */ ([c, w, 'an Other-day word'])),
+            // A TIMED training cell is unexpected (the roster never sets times) → surfaced for review.
+            ['TRG 08:00-16:00', 'UNKNOWN|TRG 08:00-16:00', 'a timed training cell'],
+            // Overnight and short ranges are real: the zero-length guard (below) is about EQUALITY, not end < start.
+            ['00:00-08:00', '00:00-08:00', 'midnight start'], ['08:00-16:00', '08:00-16:00', 'a day shift'],
+            ['RDW 22:00-06:00', 'RDW|22:00-06:00', 'an overnight RDW'], ['08:00-08:01', '08:00-08:01', 'one minute apart'],
         ])) assert.equal(normaliseShift(cell), want, `${why}: ${JSON.stringify(cell)}`);
-    });
-    test('punctuated paper-roster codes strip to canonical (v16.83)', () => {
-        assert.equal(normaliseShift('A/L'),  'AL');
-        assert.equal(normaliseShift('A.L.'), 'AL');
-        assert.equal(normaliseShift('R.D.'), 'RD');
-        assert.equal(normaliseShift('S.P.'), 'SPARE');
-        assert.equal(normaliseShift('S/P'),  'SPARE');
-    });
-    test('time-first RDW with a TRAILING annotation keeps RDW (not dropped to a plain shift)', () => {
-        // "06:00-12:00 RDW GER": the anchored rdwMatch rejects the trailing " GER", so it fell to
-        // the leading-time extractor and returned a PLAIN shift, silently losing the RDW overtime
-        // marker → the day was saved as normal pay (v16.19 pay-loss fix).
-        assert.equal(normaliseShift('06:00-12:00 RDW GER'), 'RDW|06:00-12:00');
-        assert.equal(normaliseShift('0600-1200 GER RDW'), 'RDW|06:00-12:00');
-    });
-    test('a trailing word merely CONTAINING "rdw" as a substring does NOT force an RDW encode', () => {
-        // \bRDW\b is word-boundaried, so "HARDWARE" (…hARDWare…) must not trigger the RDW branch.
-        assert.equal(normaliseShift('06:00-12:00 HARDWARE FAULT'), '06:00-12:00');
-    });
-    test('garbage string → UNKNOWN sentinel (flagged for review, not silently RD)', () => {
-        // A non-empty value normaliseShift can't parse is NOT defaulted to RD — when the base is
-        // also RD that would classify as MATCH and silently drop a real shift. It's flagged UNKNOWN
-        // so the review surfaces it (skip-only, never written). The raw text rides along for display.
-        assert.equal(normaliseShift('XYZZY'), 'UNKNOWN|XYZZY');
     });
     // TWO TIME RANGES ARE NOT A TIME AND A NOTE (external review of v26.67): "06:00-10:00 / 14:00-18:00" came back as
     // 06:00-10:00, four worked hours gone with nothing on the review to say so. The whole cell goes to review instead —
@@ -151,7 +172,6 @@ describe('normaliseShift', () => {
             assert.ok(got.includes(cell.toUpperCase().slice(0, 11)), 'the cell is shown as it was printed');
         }
         assert.equal(normaliseShift('06:00-12:00 GER'), '06:00-12:00', 'a note is still read past');
-        assert.equal(normaliseShift('06:00-12:00 RDW GER'), 'RDW|06:00-12:00');
         assert.equal(normaliseShift('06:00-12:00 CEA 10'), '06:00-12:00', "a duty code's number is not a time");
         assert.equal(normaliseShift('0600-1200 CEA16'), '06:00-12:00');
     });
@@ -162,19 +182,6 @@ describe('normaliseShift', () => {
         for (const cell of ['|', '||', ' | ', '| |']) {
             assert.equal(quiet(() => normaliseShift(cell)), 'UNKNOWN|only a line was read in this cell — check the PDF', JSON.stringify(cell));
         }
-    });
-    test('paid-absence codes HA (hospital appointment), OD, ML (maternity leave), CL (compassionate leave) → SICK, case-insensitive, never UNKNOWN', () => {
-        assert.equal(normaliseShift('HA'), 'SICK');
-        assert.equal(normaliseShift('OD'), 'SICK');
-        assert.equal(normaliseShift('ML'), 'SICK');   // maternity leave
-        assert.equal(normaliseShift('CL'), 'SICK');
-        assert.equal(normaliseShift('ha'), 'SICK');
-        assert.equal(normaliseShift('od'), 'SICK');
-        assert.equal(normaliseShift('ml'), 'SICK');
-        assert.equal(normaliseShift('cl'), 'SICK');
-        assert.equal(normaliseShift('M.L'), 'SICK');  // punctuated paper-roster form
-        assert.equal(normaliseShift('C/L'), 'SICK');
-        assert.equal(normaliseShift('C.L.'), 'SICK');
     });
 
     // ── THE CODE LIST IS NOT WHY AN ABSENCE ARRIVES AS A REST DAY ──────────────────────────────
@@ -195,80 +202,7 @@ describe('normaliseShift', () => {
             assert.notEqual(got, 'RD');
         }
     });
-    test('raw sick code SC and punctuated absence forms → SICK (v16.68 hardening)', () => {
-        // The prompt tells the AI to return SICK for these, but a raw echo must still map —
-        // otherwise a genuine absence surfaces as an UNREADABLE cell instead of Absent.
-        assert.equal(normaliseShift('SC'), 'SICK');
-        assert.equal(normaliseShift('sc'), 'SICK');
-        // Punctuated paper-roster forms.
-        assert.equal(normaliseShift('O.D.'), 'SICK');
-        assert.equal(normaliseShift('O/D'), 'SICK');
-        assert.equal(normaliseShift('H.A'), 'SICK');
-        // Dot-stripping must NOT swallow dotted time forms (existing behaviour preserved).
-        assert.equal(normaliseShift('05.30-11.30'), '05:30-11:30');
-    });
-    test('SN is a REST DAY, not an absence — it is sick on a day not booked to work (v22.53)', () => {
-        // SC and SN are not synonyms and the paper roster distinguishes them deliberately. Read as
-        // 'SICK' from v15.45 to v22.53, which was invisible wherever the base roster also said rest
-        // (the client rewrote it to RD anyway) and wrong exactly where it mattered — an SN against
-        // a base WORKED shift wrote Absent onto a day the roster office had marked as not booked.
-        assert.equal(normaliseShift('SN'), 'RD');
-        assert.equal(normaliseShift('sn'), 'RD');
-        assert.equal(normaliseShift('S/N'), 'RD');   // punctuated paper-roster forms
-        assert.equal(normaliseShift('S.N.'), 'RD');
-        // The distinction is the point: the two codes must NOT collapse back together.
-        assert.notEqual(normaliseShift('SN'), normaliseShift('SC'));
-    });
-    test('training words → TRG (case-insensitive, all aliases)', () => {
-        assert.equal(normaliseShift('TRG'), 'TRG');
-        assert.equal(normaliseShift('Training'), 'TRG');
-        assert.equal(normaliseShift('TRAIN'), 'TRG');
-        assert.equal(normaliseShift('trg'), 'TRG');
-    });
-    test('induction words → IND', () => {
-        assert.equal(normaliseShift('Induction'), 'IND');
-        assert.equal(normaliseShift('IND'), 'IND');
-    });
-    test('assessment words → ASSESS', () => {
-        assert.equal(normaliseShift('Assess'), 'ASSESS');
-        assert.equal(normaliseShift('Assessment'), 'ASSESS');
-        assert.equal(normaliseShift('ASSESSMENTS'), 'ASSESS');
-    });
-    test('team day words → TEAM (the one multi-word roster label; "Team Day")', () => {
-        assert.equal(normaliseShift('Team Day'), 'TEAM');
-        assert.equal(normaliseShift('TEAM DAY'), 'TEAM');
-        assert.equal(normaliseShift('team day'), 'TEAM');
-        assert.equal(normaliseShift('Team'), 'TEAM');
-        assert.equal(normaliseShift('Team  Day'), 'TEAM');   // OCR double-space tolerated
-    });
-    test('union course words → UNION (multi-word roster label; "Union course")', () => {
-        assert.equal(normaliseShift('Union course'), 'UNION');
-        assert.equal(normaliseShift('UNION COURSE'), 'UNION');
-        assert.equal(normaliseShift('union course'), 'UNION');
-        assert.equal(normaliseShift('Union'), 'UNION');
-        assert.equal(normaliseShift('Union  course'), 'UNION');   // OCR double-space tolerated
-        assert.equal(normaliseShift('Union course RDW'), 'UNION RDW');
-        assert.equal(normaliseShift('RDW Union course'), 'UNION RDW');
-    });
-    test('meeting words → MEET (roster code "MTG"; also "MEETING")', () => {
-        assert.equal(normaliseShift('MTG'), 'MEET');
-        assert.equal(normaliseShift('mtg'), 'MEET');
-        assert.equal(normaliseShift('Meeting'), 'MEET');
-        assert.equal(normaliseShift('MEETING'), 'MEET');
-        assert.equal(normaliseShift('Meetings'), 'MEET');
-        assert.equal(normaliseShift('MTG RDW'), 'MEET RDW');
-        assert.equal(normaliseShift('RDW MTG'), 'MEET RDW');
-    });
     // ── A MEETING IS ALWAYS A MEETING (owner, 6 Nov 2026; v25.38) ───────────────────────────────
-    test('the sentinel MEET is its own alias — it is what the prompt asks the model to return', () => {
-        // The prompt says `MTG or MEETING = Meeting day. Return "MEET"`, and until v25.38 this
-        // function knew MTG and MEETING but not MEET — so every meeting an obedient model returned
-        // reached the review as an unreadable cell.
-        assert.equal(normaliseShift('MEET'), 'MEET');
-        assert.equal(normaliseShift('meet'), 'MEET');
-        assert.equal(normaliseShift('MEET RDW'), 'MEET RDW');
-        assert.equal(normaliseShift('RDW MEET'), 'MEET RDW');
-    });
     test('a meeting keeps its times — in either order, any time spelling, with or without RDW', () => {
         const CASES = {
             'MTG 10:00-14:00':      'MEET 10:00-14:00',
@@ -301,12 +235,10 @@ describe('normaliseShift', () => {
             }
         } finally { console.warn = warn; }
     });
-    test('only the whole word is a meeting, and an ordinary annotated shift is untouched', () => {
+    test('only the whole word is a meeting', () => {
         const warn = console.warn; console.warn = () => {};
         try {
             for (const raw of ['MEETS', 'MTGX 10:00-12:00', 'XMTG']) assert.ok(normaliseShift(raw).startsWith('UNKNOWN|'), raw);
-            assert.equal(normaliseShift('06:00-12:00 GER'), '06:00-12:00');
-            assert.equal(normaliseShift('06:00-12:00 RDW GER'), 'RDW|06:00-12:00');
         } finally { console.warn = warn; }
     });
     test('every meeting this reads is one the CLIENT reads back as a meeting, times and all', async () => {
@@ -318,23 +250,6 @@ describe('normaliseShift', () => {
                                         ['RDW 10:00-14:00 MTG', '10:00-14:00', true]]) {
             assert.deepEqual(parseOtherValue(normaliseShift(raw)), { flavour: 'MEET', rdw, time }, raw);
         }
-    });
-    test('training/team rest-day marker preserved, either order → canonical "FLAVOUR RDW"', () => {
-        assert.equal(normaliseShift('TRG RDW'), 'TRG RDW');
-        assert.equal(normaliseShift('Training RDW'), 'TRG RDW');
-        assert.equal(normaliseShift('RDW TRG'), 'TRG RDW');
-        assert.equal(normaliseShift('IND RDW'), 'IND RDW');
-        assert.equal(normaliseShift('ASSESS RDW'), 'ASSESS RDW');
-        assert.equal(normaliseShift('Team Day RDW'), 'TEAM RDW');
-        assert.equal(normaliseShift('RDW Team Day'), 'TEAM RDW');
-    });
-    test('training/team values never become UNKNOWN (they were UNREADABLE before v15.34)', () => {
-        for (const v of ['TRG', 'Training', 'Induction', 'Assessment', 'TRG RDW', 'Team Day', 'TEAM', 'Union course', 'UNION', 'MTG', 'Meeting']) {
-            assert.ok(!normaliseShift(v).startsWith('UNKNOWN|'), v);
-        }
-    });
-    test('a TIMED training cell is unexpected (roster never sets times) → UNKNOWN, surfaced for review', () => {
-        assert.equal(normaliseShift('TRG 08:00-16:00'), 'UNKNOWN|TRG 08:00-16:00');
     });
     test('…and so is one written TIME FIRST — never a plain shift with the day\'s code thrown away', () => {
         // Until Dec 2026 only a meeting was kept out of the trailing-content path, so "06:00-14:00 TRG"
@@ -348,20 +263,9 @@ describe('normaliseShift', () => {
                                '06:00-14:00 Union course', '06:00-14:00 RDW TRG', '06:00-14:00 TRG CEA 3']) {
                 assert.equal(normaliseShift(raw), `UNKNOWN|${raw.toUpperCase()}`, raw);
             }
-            // An ordinary annotation is still read past, and a word merely CONTAINING a code is not one.
-            assert.equal(normaliseShift('06:00-12:00 GER'), '06:00-12:00');
-            assert.equal(normaliseShift('06:00-12:00 CEA 10'), '06:00-12:00');
+            // A word merely CONTAINING a code is not one.
             assert.equal(normaliseShift('06:00-12:00 INDUSTRY'), '06:00-12:00');
         } finally { console.warn = warn; }
-    });
-    test('an unknown word with an RDW marker is still UNKNOWN (not swallowed by the training grammar)', () => {
-        assert.equal(normaliseShift('XYZ RDW'), 'UNKNOWN|XYZ RDW');
-    });
-    test('bare RDW is unaffected by the training grammar (still the review sentinel)', () => {
-        assert.equal(normaliseShift('RDW'), 'RDW');
-    });
-    test('UNKNOWN sentinel strips pipe chars from the raw text (so PREFIX|value stays decodable)', () => {
-        assert.equal(normaliseShift('A|B|C'), 'UNKNOWN|A B C');
     });
     test('it says what it did to a cell, unless the caller only classifies one (import-server-8)', () => {
         const lines = [];
@@ -2390,32 +2294,16 @@ describe('shouldNotifyAdmin', () => {
 // expensive outcome, which is exactly the shape that earns a guard rather than a comment. The
 // correct result is NOT a silent correction — nobody knows what the cell really said — so it must
 // become UNKNOWN and go to human review, like every other unreadable cell.
-test('normaliseShift: equal start and end is never accepted as a worked shift', () => {
-    for (const raw of ['08:00-08:00', '0800-0800', '8:00-8:00', '00:00-00:00', '23:59-23:59']) {
+test('normaliseShift: equal start and end is never accepted as a worked shift — RDW on BOTH orderings too', () => {
+    // RDW is overtime, so a 24-hour reading there is the most expensive version of the bug. The control — genuine
+    // overnight and same-clock-hour ranges still read — is in the single-readings table above.
+    for (const raw of ['08:00-08:00', '0800-0800', '8:00-8:00', '00:00-00:00', '23:59-23:59', 'RDW 08:00-08:00', '08:00-08:00 RDW', 'RDW 0800-0800']) {
         const out = normaliseShift(raw);
         assert.match(out, /^UNKNOWN\|/,
             `"${raw}" normalised to "${out}". Equal times are a zero-length range, and every ` +
             'duration helper in this app reads end <= start as an overnight wrap — so this would ' +
             'be paid as 24 hours. It must go to review, not be guessed at.');
     }
-});
-
-test('normaliseShift: an equal-time RDW is refused on BOTH orderings', () => {
-    // RDW is overtime, so a 24-hour reading here is the most expensive version of the bug.
-    for (const raw of ['RDW 08:00-08:00', '08:00-08:00 RDW', 'RDW 0800-0800']) {
-        assert.match(normaliseShift(raw), /^UNKNOWN\|/, `"${raw}" was accepted as an RDW shift`);
-    }
-});
-
-test('normaliseShift: genuine overnight and same-clock-hour ranges still work', () => {
-    // The guard must catch equality, not "end < start" — an overnight shift is legitimate and
-    // common on this roster, and 00:00-08:00 must not be mistaken for an empty range.
-    assert.equal(normaliseShift('22:00-06:00'), '22:00-06:00');
-    assert.equal(normaliseShift('00:00-08:00'), '00:00-08:00');
-    assert.equal(normaliseShift('08:00-16:00'), '08:00-16:00');
-    assert.equal(normaliseShift('RDW 22:00-06:00'), 'RDW|22:00-06:00');
-    // One minute apart is a real (if odd) range and must survive — the rule is equality, not brevity.
-    assert.equal(normaliseShift('08:00-08:01'), '08:00-08:01');
 });
 
 // ── A PHYSICALLY BLANK WEEKDAY, ALL THE WAY THROUGH THE PIPELINE (1 Sep 2026, external review) ──

@@ -60,8 +60,10 @@ function netRow(html) {
 test('buildSummaryRows: plain period → Total pay, tax, NI, take-home; no Regular/pension rows', () => {
     const html = buildSummaryRows(SUM_BASE);
     assert.ok(html.includes('<span class="lbl">Total pay</span><span class="val">£2,000.00</span>'));
-    assert.ok(html.includes('Income Tax'));
-    assert.ok(html.includes('National Insurance'));
+    // Each deduction's own figure under its own name — "Income Tax" and "National Insurance" present passed with the
+    // two figures swapped.
+    assert.match(html, /data-row="sum-tax"><span class="lbl">Income Tax<\/span><span class="val">−£300\.00<\/span>/);
+    assert.match(html, /data-row="sum-ni"><span class="lbl">National Insurance<\/span><span class="val">−£150\.00<\/span>/);
     assert.deepEqual(netRow(html), { label: 'Estimated take-home pay', val: '£1,550.00' });
     assert.ok(!html.includes('Regular pay'), 'no Regular pay row without bp/hpp');
     assert.ok(!html.includes('Pension contribution'), 'no pension row when pension = 0');

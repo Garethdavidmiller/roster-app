@@ -32,7 +32,6 @@ import { generateLink, targetExSundayMinutes } from '../link-designer-generate.j
 import { assessFatigue } from '../link-designer-fatigue.js';
 import { reorderLines, applyOrder, OBJECTIVES } from '../link-designer-adjacency.js';
 import { DEFAULT_WINDOW, windowMinutes } from '../link-designer-window.js';
-import { DEC_2026_DEMAND } from '../link-designer-demand.js';
 import { buildRosterTargets } from '../link-designer-seed.js';
 import { sameTargetTable, isSupersededMemory } from '../link-designer-default-targets.js';
 import { existsSync, readFileSync } from 'node:fs';

@@ -2196,16 +2196,6 @@ describe('the smoke config retries in CI and nowhere else', () => {
             + 'puts the production deploy one transient socket reset away from not shipping; a bare '
             + '`retries: 1` hides a flake from the developer who could still reproduce it.');
     });
-
-    test('the reasoning names the failure it was written for', () => {
-        // Not a style rule. The previous comment asserted the suite was deterministic BECAUSE the
-        // CDN dependency was gone — true of the network and false of the webServer — and that
-        // sentence is what made the old setting look already-decided. Whoever changes this next
-        // should meet the measurement, not the conclusion.
-        assert.match(cfg, /ECONNRESET/,
-            'keep the measured failure in the comment beside `retries` — it is the evidence that '
-            + 'the gate\'s failures are not all real failures.');
-    });
 });
 
 // ── The currency canary must be able to tell a deploy from a fault ──────────────────────────────

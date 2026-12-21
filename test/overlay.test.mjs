@@ -1139,6 +1139,7 @@ describe('overlay.js is the one door to the overlay layer (the split of 25 Nov 2
                 'suppressNextPop', 'whenHistorySettled', 'followLinkOutOf'],
             'overlay-focus.js': ['trapFocus'],
             'overlay-panel-scroll.js': ['watchScrollFade', 'pinCloseButton'],
+            'card-collapse.js': ['initCardCollapse', 'openCardNamedByHash'],
         };
         for (const [file, names] of Object.entries(parts)) {
             const part = await import(`../${file}`);

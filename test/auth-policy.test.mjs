@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { requirePageAuth, requirePage, rolesFor, PAGE_POLICIES, DECISIONS, navGatesFor, canOpenNewlink, canOpenSelector, linkDesignerEnabled } from '../auth-policy.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';
+import { AUTH_STATUSES } from '../auth-state-core.js';
 
 // Real role names, derived from CONFIG so the tests don't hard-code (and don't break if a name
 // changes). A synthetic name guaranteed to hold NO role.
@@ -54,7 +55,8 @@ describe('rolesFor (real CONFIG)', () => {
 // card, the drawer and the guides load for a signed-out reader. `requireNamed: true` here would put the Calendar
 // through startPage (page-contract-parity.test.mjs), which its lock cards replace by design.
 describe('requirePageAuth — pages whose policy is open (the Calendar\'s own gate decides)', () => {
-    for (const status of ['initialising', 'resolving', 'named', 'anonymous', 'signedOut', 'degraded', 'error']) {
+    // Every status the machine has (AUTH_STATUSES), so a new one is covered the day it is added.
+    for (const status of AUTH_STATUSES) {
         test(`the calendar PAGE loads for any status (${status}) — its access gate, not this policy, opens it`, () => {
             assert.equal(requirePageAuth(snap(status), PAGE_POLICIES.calendar, ROLES.none).decision, 'allow');
         });
@@ -64,7 +66,7 @@ describe('requirePageAuth — pages whose policy is open (the Calendar\'s own ga
 
 describe('requirePageAuth — soft page (paycalc) never blocks', () => {
     test('named → allow (full access)', () => assert.equal(requirePageAuth(snap('named', ADMIN), PAGE_POLICIES.paycalc).decision, 'allow'));
-    for (const status of ['initialising', 'resolving', 'anonymous', 'signedOut', 'degraded', 'error']) {
+    for (const status of AUTH_STATUSES.filter(st => st !== 'named')) {
         test(`${status} → soft-allow (local calculator still works)`, () => {
             assert.equal(requirePageAuth(snap(status), PAGE_POLICIES.paycalc).decision, 'soft-allow');
         });
@@ -74,9 +76,11 @@ describe('requirePageAuth — soft page (paycalc) never blocks', () => {
 describe('requirePageAuth — hard page, no role (admin / settings)', () => {
     const policy = PAGE_POLICIES.admin;   // requireNamed, role null
     test('named (any member) → allow', () => assert.equal(requirePageAuth(snap('named', PLAIN), policy, ROLES.none).decision, 'allow'));
-    test('signedOut, anonymous and error → login', () => {
-        for (const [state, title] of [['signedOut', 'signedOut → login'], ['anonymous', 'anonymous → login (named required)'], ['error', 'error → login']]) {
-            assert.equal(requirePageAuth(snap(state), policy).decision, 'login', title);
+    test('signedOut, anonymous and error → login — on Admin and on Settings', () => {
+        for (const page of ['admin', 'settings']) {
+            for (const [state, title] of [['signedOut', 'signedOut → login'], ['anonymous', 'anonymous → login (named required)'], ['error', 'error → login']]) {
+                assert.equal(requirePageAuth(snap(state), PAGE_POLICIES[page]).decision, 'login', `${page}: ${title}`);
+            }
         }
     });
     for (const status of ['initialising', 'resolving', 'degraded']) {
@@ -157,52 +161,25 @@ describe('requirePage — convenience over real CONFIG', () => {
 });
 
 describe('invariants', () => {
-    test('every decision is one of DECISIONS', () => {
-        const all = [];
+    test('every decision is one of DECISIONS, carries a reason, and is frozen — for every page and every status', () => {
         for (const page of Object.keys(PAGE_POLICIES)) {
-            for (const status of ['initialising', 'resolving', 'named', 'anonymous', 'signedOut', 'degraded', 'error']) {
-                all.push(requirePage(snap(status, ADMIN), page).decision);
+            for (const status of AUTH_STATUSES) {
+                const d = requirePage(snap(status, ADMIN), page);
+                assert.ok(DECISIONS.includes(d.decision), `${page}/${status}: "${d.decision}" not a valid decision`);
+                assert.ok(typeof d.reason === 'string' && d.reason.length > 0, `${page}/${status}: no reason`);
+                assert.ok(Object.isFrozen(d), `${page}/${status}: the decision is not frozen`);
             }
         }
-        for (const d of all) assert.ok(DECISIONS.includes(d), `"${d}" not a valid decision`);
     });
-    test('degraded NEVER yields allow on a hard page (no authority while degraded)', () => {
-        for (const page of ['admin', 'settings', 'operations', 'links']) {
-            const d = requirePage(snap('degraded', ADMIN), page).decision;
-            assert.notEqual(d, 'allow', `${page} must not allow under degraded`);
+    test('degraded NEVER yields allow on a hard page (no authority while degraded) — every hard page, read from PAGE_POLICIES', () => {
+        const hard = Object.entries(PAGE_POLICIES).filter(([, pol]) => pol.requireNamed && !pol.soft).map(([page]) => page);
+        assert.ok(hard.includes('admin') && hard.includes('operations') && hard.length >= 6, `premise: the hard pages were read (${hard})`);
+        for (const page of hard) {
+            assert.notEqual(requirePage(snap('degraded', ADMIN), page).decision, 'allow', `${page} must not allow under degraded`);
         }
-    });
-    test('soft page never yields login/forbidden/pending', () => {
-        for (const status of ['initialising', 'resolving', 'named', 'anonymous', 'signedOut', 'degraded', 'error']) {
-            const d = requirePage(snap(status, ADMIN), 'paycalc').decision;
-            assert.ok(d === 'allow' || d === 'soft-allow', `paycalc/${status} → ${d}`);
-        }
-    });
-    test('an open page policy always allows (the Calendar\'s gate decides access)', () => {
-        for (const status of ['initialising', 'named', 'anonymous', 'signedOut', 'degraded', 'error']) {
-            assert.equal(requirePage(snap(status), 'calendar').decision, 'allow');
-        }
-    });
-    test('every decision carries a non-empty reason string', () => {
-        const d = requirePage(snap('named', ADMIN), 'operations');
-        assert.equal(typeof d.reason, 'string');
-        assert.ok(d.reason.length > 0);
-        assert.ok(Object.isFrozen(d));
     });
 });
-
-describe('the staff PIN is retired (owner, 23 Nov 2026) — no page admits it', () => {
-    // It was a flag beside the policy (`staffPin`, v24.84) that had a page keep a station PC's PIN
-    // session. Every page now signs one out on arrival, so the flag must not come back on any page.
-    test('no policy carries the old `staffPin` flag, and the module no longer answers for it', async () => {
-        assert.deepEqual(Object.keys(PAGE_POLICIES).filter(p => 'staffPin' in PAGE_POLICIES[p]), []);
-        const policy = await import('../auth-policy.js');
-        assert.equal('admitsStaffPin' in policy, false, 'admitsStaffPin is gone with the PIN');
-    });
-    test('Settings asks a signed-out browser to sign in, and only that', () => {
-        assert.equal(requirePage({ status: 'signedOut', member: null }, 'settings').decision, 'login');
-    });
-});
+// (The retired staff PIN's `staffPin` policy key and `admitsStaffPin` are calendar-viewer-parity's Contract D.)
 
 // ── THE "OTHER STAFF" GRADE (owner, 23 Nov 2026) ────────────────────────────────────────────────────────────
 // A login with no roster and no rights beyond a member's, shown the Calendar and their own Settings.

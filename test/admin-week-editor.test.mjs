@@ -800,14 +800,8 @@ function draftRow({ date = '2026-12-08', type = '', existingId = '', prefilled =
 /** A grid element holding `rows`. */
 const gridOf = (rows) => ({ querySelectorAll: sel => (sel === '.day-row' ? rows : []) });
 
-describe('isStagedRow is the one test of a staged row, and _hasStagedEdits asks it', () => {
-    test('a change and a removal are staged; an untouched prefill and an empty row are not', () => {
-        assert.equal(isStagedRow(row({ type: 'rdw' })), true);
-        assert.equal(isStagedRow(row({ existingId: 'ov1' })), true, 'a prefilled row with its type taken away is a staged DELETE');
-        assert.equal(isStagedRow(row({ type: 'shift', existingId: 'ov1', prefilled: true })), false);
-        assert.equal(isStagedRow(row()), false);
-    });
-});
+// `isStagedRow` is the one test of a staged row: `_hasStagedEdits` asks it of every row, so its four cases — a change and
+// a removal staged, an untouched prefill and an empty row not — are the first describe block's, through the grid.
 
 describe('a staged row read as draft data, and put back', () => {
     test('everything the save reads is read: type, times, the Other flavour and tick, the swapped-day answer', () => {

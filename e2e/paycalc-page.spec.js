@@ -7,9 +7,9 @@
  * Some tests still sign in as a long-standing roster row by name; payroll-anonymity.test.mjs keeps any
  * payroll figure from being written beside one.
  */
-import { test, expect } from './fixtures.js';
+import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, pickFirstMemberAndPassword } from './helpers.js';
-import { JOINER, PROMOTED, LONG_SERVING, openReturning, PAY_2026_27_DAY, poundsOf } from './paycalc-helpers.js';
+import { JOINER, PROMOTED, LONG_SERVING, openReturning, openInvented, PAY_2026_27_DAY, poundsOf, payPageReady, savedPayslips } from './paycalc-helpers.js';
 import { calcProRateFactor } from '../paycalc-calc.js';
 import { periodByNum } from '../paycalc-periods.js';
 import { memberSlug } from '../paycalc-migrations.js';
@@ -72,7 +72,6 @@ for (const { name, seed, topVisible } of [
         const errors = collectFatalErrors(page);
         await seedSession(page);
         await page.addInitScript((kv) => {
-            localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
             localStorage.setItem('myb_pc_ns_migrated', '1');
             for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
         }, seed);
@@ -97,6 +96,66 @@ for (const { name, seed, topVisible } of [
     });
 }
 
+// ── A SHARED DEVICE: ANOTHER MEMBER'S PAY DATA REACHES NOTHING OF THIS MEMBER'S (paycalc.md invariant 3) ──────────
+// The rule is pinned in Node by key: paycalc-key-parity.test.mjs reads every key the source builds. What no source scan
+// sees is an ENUMERATION — a year's payslips, the premium's hours, the backup card's list — that walks localStorage
+// by the bare `myb_pc_` or slices keys by the prefix's LENGTH (Settings measured that one: 5 payslips counted against
+// 2). So the colleague here has a slug the same length as the member's, a whole year and more of hours, another tax
+// code and a loan, and every figure the page draws must be exactly what it draws with none of that on the device —
+// and nothing the member does may touch a key of theirs.
+test('paycalc: on a shared device a colleague’s pay data reaches no figure here, and nothing here writes to it', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const colleague = await withInventedMember(page, { name: 'Z. Ownexample', currentWeek: 3, rosterType: 'main', role: 'CEA' });
+    const theirs = `myb_pc_${memberSlug(colleague)}_`;
+    /** @type {Record<string, string>} */
+    const THEIRS = Object.fromEntries(Object.entries({
+        setup: '1', setup_2025_26: '1', setup_2026_27: '1', code: 'BR', sl: 'plan2', grade: 'cea',
+        ytd_src_2026_27: '53', ytd_pay_2026_27: '12000', ytd_tax_2026_27: '2400', hpp_est_2025_26: '987.65',
+        ...savedPayslips(37, 55, { satH: 30, rdwH: 24, otH: 12 }),
+    }).map(([k, v]) => [`${theirs}${k}`, v]));
+    await page.addInitScript((kv) => {
+        if (sessionStorage.getItem('__colleague_seeded')) return;
+        sessionStorage.setItem('__colleague_seeded', '1');
+        for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
+    }, THEIRS);
+    const pc = await openInvented(page, { name: 'B. Ownexample', clock: '2026-07-15T09:00:00Z', payday: '2026-07-31',
+        size: { width: 1366, height: 768 } });
+    expect(pc.length, 'premise: the two slugs are one length, so a slice by length would line up').toBe(theirs.length);
+
+    /** Every figure and count the page draws, read in one evaluate. */
+    const drawn = () => page.evaluate(() => {
+        const text = (/** @type {string} */ id) => document.getElementById(id)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+        const value = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value ?? '';
+        const rows = Object.fromEntries([...document.querySelectorAll('[data-row]')]
+            .map(el => [el.getAttribute('data-row'), el.querySelector('.val')?.textContent ?? el.textContent]));
+        return { rows, net: text('netDisplay'), code: value('taxCode'), loan: value('studentLoan'), sat: value('satH'),
+            ytdPay: value('ytdPay'), yearSoFar: text('ytdYearSoFar'), hpp: text('hppAmount') + ' ' + text('hppBasis'),
+            backup: `${text('ptSummary')} ${text('ptInventory')}` };
+    });
+    const theirsNow = () => page.evaluate((pre) => Object.fromEntries(Object.keys(localStorage)
+        .filter(k => k.startsWith(pre)).map(k => [k, localStorage.getItem(k)])), theirs);
+
+    await page.locator('#satH').fill('5');
+    await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').satH, `${pc}p54`),
+        'the member’s own figure is saved under their own name').toBe(5);
+    // Both states are read from a fresh load, so what is compared is the device's data and not what one visit painted
+    // when (the backup card's list is drawn on load and on opening, not on every keystroke).
+    await page.reload();
+    await payPageReady(page);
+    await expect(page.locator('#satH')).toHaveValue('5');
+    const withColleague = await drawn();
+    expect([withColleague.code, withColleague.loan, withColleague.ytdPay], 'none of the colleague’s settings').toEqual(['1257L', 'none', '']);
+    expect(await theirsNow(), 'not one of the colleague’s keys was written, moved or deleted').toEqual(THEIRS);
+
+    // The same member on the same device with the colleague gone: every figure the page draws is unchanged.
+    await page.evaluate((pre) => { for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k); }, theirs);
+    await page.reload();
+    await payPageReady(page);
+    await expect(page.locator('#satH')).toHaveValue('5');
+    await expect.poll(drawn, 'a figure on this page moved when the colleague’s pay data left the device').toEqual(withColleague);
+    expect(errors).toHaveLength(0);
+});
+
 // Desktop WORKSPACE layout (v16.67): Hours + Settings span the two wide work columns; a
 // col-3 sidebar (.pc-side) stacks the result card and the four occasional cards, filling the
 // column (the v16.14 lone-sticky-rail left a full-height navy void). Rendered-viewport
@@ -108,14 +167,13 @@ for (const { w, h } of [{ w: 1024, h: 900 }, { w: 1280, h: 1000 }, { w: 1366, h:
         await seedSession(page);
         // Suppress the one-time notices so we measure the underlying layout.
         await page.addInitScript(() => {
-            localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
             localStorage.setItem('myb_pc_ns_migrated', '1');
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#settingsCard')).toBeVisible();
-        // The roster-assist hint loads asynchronously and changes the Hours card height;
-        // let the layout settle so the measurement isn't a mid-render frame.
-        await page.waitForTimeout(800);
+        // The roster-assist hint loads asynchronously and changes the Hours card height: measure once it has
+        // answered and the take-home is priced, not after a guessed pause.
+        await payPageReady(page);
 
         const overflow = await page.evaluate(
             () => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -298,7 +356,6 @@ test('paycalc: the period picker names the period the page is computing', async 
     await page.clock.setFixedTime(new Date('2026-10-21T09:00:00Z'));
     await seedSession(page);
     await page.addInitScript(() => {
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_ns_migrated', '1');
     });
     await page.goto('/paycalc.html');
@@ -401,7 +458,6 @@ async function openOn19Dec(page, payday = '', seed = {}, day = R9_DAY) {
     await seedSession(page);
     await page.addInitScript((s) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_setup', '1');
         for (const [k, v] of Object.entries(s)) localStorage.setItem(`myb_pc_gmiller_${k}`, v);
     }, seed);
@@ -465,6 +521,7 @@ test('paycalc: in early April, before the new year\'s first payday, last year\'s
 });
 
 test('paycalc: every link that names a payslip in another year lands on THAT payslip — and the tabs then keep its place', async ({ page }) => {
+    test.setTimeout(60_000);   // four loads and four links: measured at 29–31 s against the 30 s default on a busy machine
     const errors = collectFatalErrors(page);
     /** Follow `link` and say where it landed. @param {import('@playwright/test').Locator} link */
     const follow = async (link) => {

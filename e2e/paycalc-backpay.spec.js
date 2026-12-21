@@ -13,7 +13,8 @@ import { collectFatalErrors, seedSession, seedMember } from './helpers.js';
 // a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES, TAX_YEARS, computeGross, computeTax, computeNI, getThresholds, getPensionForPeriod } from '../paycalc-calc.js';
-import { PAY_2026_27_DAY, poundsOf, PT_QUIET } from './paycalc-helpers.js';
+import { PAY_2026_27_DAY, poundsOf, PT_QUIET, openInvented } from './paycalc-helpers.js';
+import { HM_PAIRS } from '../paycalc-format.js';
 import { teamMembers } from '../roster-data.js';
 
 // ── THE BACK-PAY LUMP, AS THE PAGE ACTUALLY SHOWS IT (v21.82) ────────────────────────────────────
@@ -242,10 +243,19 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
     expect(errors, 'Uncaught JS exceptions on the back-pay opt-in').toHaveLength(0);
 });
 
+/** Type 0 into every hours box on the payslip on screen, so nothing of the calendar's is saved with an edit.
+ *  @param {import('@playwright/test').Page} page */
+async function typeZeros(page) {
+    for (const { hId, mId } of HM_PAIRS) {
+        for (const id of [hId, mId]) if (await page.locator(`#${id}`).isVisible()) await page.locator(`#${id}`).fill('0');
+    }
+    await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
+}
+
 // ── HOURS INSIDE THE AWARD WINDOW MOVE THE LUMP AT ONCE (paycalc-2-2, whole-app check, 10 Nov 2026) ──
 // The lump accrues from SAVED hours, and saving hours re-priced everything but it: 20 hours of overtime
 // on the 5 Jun payslip left the card on £476.18 until the member moved away and back (£494.93). The
-// figure must move on the edit, to exactly what a fresh look gives.
+// figure must move on the edit, to exactly what a fresh look gives — and to the figure worked by hand.
 test('paycalc: an hours edit inside the award window re-prices the back-pay lump at once', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(PAY_2026_27_DAY);
@@ -259,16 +269,17 @@ test('paycalc: an hours edit inside the award window re-prices the back-pay lump
         /** @type {HTMLElement} */ (t.querySelector('.collapse-chevron') || t).click();
     });
     const total = page.locator('#backPayTotalAmt');
-    await expect(total).toHaveText(/£\d/);
-    const before = await total.textContent();
-
+    // The window with no hours: basic and London arrears alone (the first test's £476.18). 20h of overtime on a whole
+    // window payslip adds its premium arrears, worked by hand: (£21.49 − £20.74) × 1.25 × 20h = £18.75. Every other box
+    // is typed 0 first, or the calendar's Saturdays and Sundays are saved with the overtime and priced too.
+    await typeZeros(page);
+    await expect(total).toHaveText('£476.18');
     await page.fill('#otH', '20');
     await page.dispatchEvent('#otH', 'input');
-    await expect(total, 'the overtime is priced into the lump on the edit').not.toHaveText(before ?? '');
-    const moved = await total.textContent();
+    await expect(total, 'the overtime is priced into the lump on the edit').toHaveText('£494.93');
     await page.locator('#periodSelect').selectOption('53');
     await page.locator('#periodSelect').selectOption('52');
-    await expect(total, 'and to exactly what a fresh look gives').toHaveText(moved ?? '');
+    await expect(total, 'and to exactly what a fresh look gives').toHaveText('£494.93');
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
@@ -287,18 +298,18 @@ test('paycalc: clearing a payslip inside the award window re-prices the back-pay
         /** @type {HTMLElement} */ (t.querySelector('.collapse-chevron') || t).click();
     });
     const total = page.locator('#backPayTotalAmt');
-    await expect(total).toHaveText(/£\d/);
-    const before = await total.textContent();
+    await typeZeros(page);
+    await expect(total).toHaveText('£476.18');                // the window with no hours, as the test above
     await page.fill('#otH', '20');
     await page.dispatchEvent('#otH', 'input');
-    await expect(total, 'premise: the overtime is in the lump').not.toHaveText(before ?? '');
+    await expect(total, 'premise: the overtime is in the lump').toHaveText('£494.93');
 
     await page.clock.pauseAt(new Date(PAY_2026_27_DAY.getTime() + 60_000));
     await page.locator('#clearBtn').click();                  // arms…
     await page.clock.runFor(1000);
     await page.locator('#clearBtn').click();                  // …and a second later, confirms
     await expect(page.locator('#otH'), 'premise: the payslip is cleared').toHaveValue('');
-    await expect(total, 'the cleared overtime leaves the lump at once').toHaveText(before ?? '');
+    await expect(total, 'the cleared overtime leaves the lump at once').toHaveText('£476.18');
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
@@ -397,6 +408,68 @@ test('paycalc: the take-home £ is the pay engine\'s figure for the payslip on s
     expect(s.pension === '' || Number(s.pension) === pension, `the pension on screen (${s.pension}) is this payslip’s default`).toBe(true);
     expect([s.loan, s.pg, s.ytd], 'premise: no student loan and no Year to Date figures').toEqual(['none', false, '']);
     expect(s.adj === '' || Number(s.adj) === 0, 'premise: no other adjustment').toBe(true);
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
+// THE LOAN AMOUNTS ON THE PAGE, AGAINST THE PUBLISHED TABLE (test audit, 21 Dec 2026). The rule is computeSL's, unit-tested;
+// the page's rows were checked for their words only, so a loan worked out on the wrong pay — before the pension, or on
+// another payslip's — kept every lane green. The thresholds are HMRC's 2026/27 annual figures ÷ 13, floored to the
+// penny, written here rather than read from the tables: Plan 2 £29,385 → £2,260.38 at 9%, the Postgraduate Loan £21,000
+// → £1,615.38 at 6%, each deduction rounded DOWN to a whole pound, on the Taxable Pay the summary shows.
+test('paycalc: the Plan 2 and Postgraduate Loan rows are the published thresholds and rates on the Taxable Pay shown', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'L. Loanexample', clock: '2026-10-21T09:00:00Z', payday: '2026-10-23',
+        size: { width: 1366, height: 768 }, seed: { sl: 'plan2', pg_loan: '1' } });
+    const th = getThresholds('2026/27');
+    /** Every figure the check needs, read in ONE evaluate. */
+    const read = () => page.evaluate(() => {
+        const val = (/** @type {string} */ key) => document.querySelector(`#summary [data-row="${key}"] .val`)?.textContent ?? '';
+        return { taxable: val('sum-after-pension'), sl: val('sum-sl'), pg: val('sum-pg'), net: val('sum-net'),
+            code: /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value };
+    });
+    /** Whole pounds of `rate` on the pay over `threshold`. @param {number} pay @param {number} threshold @param {number} rate */
+    const loan = (pay, threshold, rate) => Math.floor(Math.round(Math.max(0, pay - threshold) * rate * 1e6) / 1e6);
+    const off = async () => {
+        const r = await read();
+        const taxable = poundsOf(r.taxable);
+        const sl = loan(taxable, 2260.38, 0.09), pg = loan(taxable, 1615.38, 0.06);
+        const net = taxable - computeTax(taxable, r.code, th).tax - computeNI(taxable, th.ni) - sl - pg;
+        return [poundsOf(r.sl) - sl, poundsOf(r.pg) - pg, Math.abs(Math.round((poundsOf(r.net) - net) * 100))];
+    };
+    // Polled until the calendar's suggestions have landed: the inputs are read in the same moment as the rows.
+    await expect.poll(off, 'each loan row, and the take-home under them, is the published table’s on the Taxable Pay shown')
+        .toEqual([0, 0, 0]);
+    const r = await read();
+    expect(poundsOf(r.sl), 'premise: Plan 2 deducts on this payslip').toBeGreaterThan(0);
+    expect(poundsOf(r.pg), 'premise: so does the Postgraduate Loan').toBeGreaterThan(0);
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
+// THE BANK HOLIDAY AND BOXING DAY ROWS, AGAINST FIGURES WORKED BY HAND (test audit, 21 Dec 2026). The 15 Jan 2027 payslip
+// (13 Dec – 9 Jan) holds Christmas, Boxing Day and New Year, so it offers both rows. At the settled 2026/27 CEA rate,
+// £21.49, with London £286.10 after the 28 Aug 2026 award:
+//   Bank Holiday Rostered 7h × £21.49 × 1.25 = £188.04 — inside the 140 contracted hours, so basic is 133h × £21.49 = £2,858.17
+//   Bank Holiday Overtime 4h × £21.49 × 1.25 = £107.45 — on top of them
+//   Boxing Day 8h × £21.49 × 3 = £515.76
+//   Total pay £2,858.17 + £188.0375 + £107.45 + £515.76 + £286.10 = £3,955.52
+// Every other box is typed 0, so nothing of the calendar's reaches the £.
+test('paycalc: the Bank Holiday and Boxing Day rows are the hours at their rates, inside and on top of the contract', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'B. Holidayexample', clock: '2027-01-20T09:00:00Z', payday: '2027-01-15',
+        size: { width: 1366, height: 768 } });
+    const typed = { bhH: 7, bhOtH: 4, boxH: 8 };
+    for (const { hId, mId } of HM_PAIRS) {
+        await page.locator(`#${hId}`).fill(String(/** @type {Record<string, number>} */ (typed)[hId] ?? 0));
+        await page.locator(`#${mId}`).fill('0');
+    }
+    await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
+    const row = (/** @type {string} */ key) => page.locator(`[data-row="${key}"] .b-val, #summary [data-row="${key}"] .val`);
+    await expect(row('bd-bh')).toHaveText('£188.04');
+    await expect(row('bd-bh-ot')).toHaveText('£107.45');
+    await expect(row('bd-boxing')).toHaveText('£515.76');
+    await expect(row('bd-basic')).toHaveText('£2,858.17');
+    await expect(row('bd-london')).toHaveText('£286.10');
+    await expect(row('sum-total')).toHaveText('£3,955.52');
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 
@@ -505,7 +578,6 @@ test('paycalc: the Holiday Pay Premium joins take-home ONLY when the tick is on'
     const PREMIUM = 1843.01;
     await page.addInitScript((amt) => {
         localStorage.setItem('myb_pc_ns_migrated', '1');
-        localStorage.setItem('myb_pc_ytd_notice_2_shown', '1');
         localStorage.setItem('myb_pc_gmiller_hpp_actual_2025_26', String(amt));
     }, PREMIUM);
     await page.goto('/paycalc.html');
@@ -528,13 +600,22 @@ test('paycalc: the Holiday Pay Premium joins take-home ONLY when the tick is on'
         .toBeGreaterThan(excluded);
     const included = poundsOf(await page.locator('#netDisplay').textContent());
 
-    const delta = included - excluded;
-    expect(delta, 'the premium reaches take-home net of tax and NI, never in full').toBeLessThan(PREMIUM);
-    expect(delta, 'and the deductions do not swallow it either').toBeGreaterThan(PREMIUM * 0.4);
+    // WHAT the premium does to the take-home, to the penny, not only that it raises it: it is added to the pay
+    // BEFORE tax and NI, so each figure is the engine's for the Taxable Pay the summary shows (a range of 40–100%
+    // of the premium passed a premium added after tax, or taxed on the wrong base, alike).
+    const th = getThresholds('2026/27');
+    const row = async (/** @type {string} */ key) => poundsOf(await page.locator(`#summary [data-row="${key}"] .val`).textContent());
+    const code = await page.locator('#taxCode').inputValue();
+    const takeHome = (/** @type {number} */ taxable) => taxable - computeTax(taxable, code, th).tax - computeNI(taxable, th.ni);
+    expect(await row('sum-hpp'), 'the premium row carries the confirmed figure').toBe(PREMIUM);
+    const taxableWith = await row('sum-after-pension');
+    expect(Math.abs(Math.round((included - takeHome(taxableWith)) * 100)), 'ticked: the engine’s take-home for that Taxable Pay').toBe(0);
+    expect(Math.abs(Math.round((excluded - takeHome(taxableWith - PREMIUM)) * 100)), 'unticked: the same pay without the premium').toBe(0);
 
     await page.locator('#hppBannerTick').uncheck();
     await expect(page.locator('#hppBannerText')).toContainText('not added to this estimate');
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()))
         .toBe(excluded);
+    expect(Math.abs(Math.round((await row('sum-after-pension') - (taxableWith - PREMIUM)) * 100)), 'the premium came off the Taxable Pay').toBe(0);
     expect(errors, 'Uncaught JS exceptions on the Holiday Pay Premium opt-in').toHaveLength(0);
 });

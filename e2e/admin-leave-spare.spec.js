@@ -82,7 +82,7 @@ async function openLeaveCard(page, { who, monthsAhead, docs, today = TODAY }) {
     await page.locator('#fieldMember').selectOption(who.name);
     await page.locator('#alToggleHeader').click();
     await expect(page.locator('#alRangePicker')).toBeVisible();
-    for (let i = 0; i < monthsAhead; i++) { await page.locator('#alRpNext').click(); await page.waitForTimeout(60); }
+    for (let i = 0; i < monthsAhead; i++) await page.locator('#alRpNext').click();
 }
 
 test('admin: the AL preview names a Spare day and says it costs one day of leave', async ({ page }) => {
@@ -164,6 +164,10 @@ test('admin: booking one day of a Spare week whose four are booked says it costs
     await expect(page.locator('#alFeedback')).toContainText(
         `Recorded 1 day of Annual Leave for ${p.who.name} at no cost — this Spare week’s 4 days were already booked`, { timeout: 10000 });
     await expect(page.locator('#alFeedback')).not.toContainText('Recorded 0 days');
+    // …WRITTEN FOR THE MEMBER, BY THE ADMIN (test audit, 21 Dec 2026): the range card's `changedBy` is admin-app.js's
+    // `getCurrentUser`, and no page test booked for anybody but the signed-in member before.
+    const written = await page.evaluate(() => /** @type {any[]} */ ((/** @type {any} */ (window)).__E2E.batchWrites || []));
+    expect(written).toMatchObject([{ memberName: p.who.name, date: p.week[0], type: 'annual_leave', changedBy: 'G. Miller' }]);
 });
 
 // A SPARE WEEK OVER NEW YEAR SPENDS ITS FOUR ACROSS TWO ALLOWANCES (external review of v26.55). With Wednesday 30

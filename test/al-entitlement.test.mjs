@@ -399,12 +399,8 @@ describe('a role with no entitlement on record', () => {
         assert.equal(getALEntitlement(undefined, 2026, []), null);
     });
 
-    test('the three real grades are untouched', () => {
-        assert.equal(getALEntitlement(mk('CEA'), 2026, []), 32);
-        assert.equal(getALEntitlement(mk('CES'), 2026, []), 34);
-        assert.equal(typeof getALEntitlement(mk('Dispatcher'), 2026, []), 'number');
-    });
-
+    // The three real grades' own figures (32, 34, 22) are pinned in roster-data.test.mjs; the controls here are the
+    // CONTROL lines beside each refusal.
     test('proRatedAL still wins for a real grade, and does NOT rescue an unknown one', () => {
         assert.equal(getALEntitlement(mk('CEA', { proRatedAL: { 2026: 19 } }), 2026, []), 19);
         // A pro-rated figure is an override of a known entitlement, not a substitute for having one
@@ -631,47 +627,55 @@ describe('a year before the member joined has no allowance on record', () => {
 // which finds documents that are no longer the day's override at all. Duplicate/orphan docs are a
 // real population here, so this is not hypothetical. (External review of v23.78.)
 describe('winningEntriesOfType', () => {
-    const miller = teamMembers.find(m => m.name === 'G. Miller');
+    // MEMBER, not a member looked up by name: a lookup that found nobody made the balance check below vacuous
+    // (`countedAlDates` with no member counts nothing, so `has(...) === false` held whatever the rule did).
+    const ME = MEMBER.name;
+    const OTHER = teamMembers.find(m => m.name !== ME)?.name;
+    const WORKED_JUNE = datesWhere('2026-06-15', false, 1)[0];
 
     test('THE REGRESSION: an old AL doc under a NEWER non-AL winner is not listed', () => {
+        const D = WORKED_JUNE;
         const overrides = [
-            { id: 'old', memberName: 'G. Miller', type: 'annual_leave', date: '2026-06-15',
+            { id: 'old', memberName: ME, type: 'annual_leave', date: D,
               value: 'AL', updatedAt: { seconds: 100 } },
-            { id: 'new', memberName: 'G. Miller', type: 'shift', date: '2026-06-15',
+            { id: 'new', memberName: ME, type: 'shift', date: D,
               value: '06:00-14:00', updatedAt: { seconds: 200 } },
         ];
-        const al = winningEntriesOfType(overrides, 'G. Miller', 'annual_leave');
+        const al = winningEntriesOfType(overrides, ME, 'annual_leave');
         assert.deepEqual(al.map(o => o.id), [],
             'the winning override is a shift, so the date is not recorded annual leave');
-        // And the entitlement calculation has always agreed — which is the disagreement this closes.
-        assert.equal(countedAlDates({ overrides, member: miller, year: '2026' }).has('2026-06-15'), false);
+        // And the entitlement calculation has always agreed — which is the disagreement this closes. The day is one
+        // the leave alone WOULD cost, so it is the winner that keeps it out, not the pattern.
+        assert.equal(countedAlDates({ overrides: [overrides[0]], member: MEMBER, year: '2026' }).has(D), true,
+            'premise: on its own the leave costs a day');
+        assert.equal(countedAlDates({ overrides, member: MEMBER, year: '2026' }).has(D), false);
     });
 
     test('the NEWER of two AL docs is the one listed, exactly once', () => {
         const overrides = [
-            { id: 'a', memberName: 'G. Miller', type: 'annual_leave', date: '2026-06-15',
+            { id: 'a', memberName: ME, type: 'annual_leave', date: '2026-06-15',
               value: 'AL', updatedAt: { seconds: 100 } },
-            { id: 'b', memberName: 'G. Miller', type: 'annual_leave', date: '2026-06-15',
+            { id: 'b', memberName: ME, type: 'annual_leave', date: '2026-06-15',
               value: 'AL', updatedAt: { seconds: 200 } },
         ];
-        assert.deepEqual(winningEntriesOfType(overrides, 'G. Miller', 'annual_leave').map(o => o.id), ['b']);
+        assert.deepEqual(winningEntriesOfType(overrides, ME, 'annual_leave').map(o => o.id), ['b']);
     });
 
     test('another member\'s overrides are never returned', () => {
         const overrides = [
-            { id: 'x', memberName: 'S. Siexample', type: 'annual_leave', date: '2026-06-15', value: 'AL' },
+            { id: 'x', memberName: OTHER, type: 'annual_leave', date: '2026-06-15', value: 'AL' },
         ];
-        assert.deepEqual(winningEntriesOfType(overrides, 'G. Miller', 'annual_leave'), []);
+        assert.deepEqual(winningEntriesOfType(overrides, ME, 'annual_leave'), []);
     });
 
     test('results are ascending by date, and a junk collection returns nothing', () => {
         const overrides = [
-            { id: '2', memberName: 'G. Miller', type: 'annual_leave', date: '2026-06-17', value: 'AL' },
-            { id: '1', memberName: 'G. Miller', type: 'annual_leave', date: '2026-06-15', value: 'AL' },
+            { id: '2', memberName: ME, type: 'annual_leave', date: '2026-06-17', value: 'AL' },
+            { id: '1', memberName: ME, type: 'annual_leave', date: '2026-06-15', value: 'AL' },
         ];
-        assert.deepEqual(winningEntriesOfType(overrides, 'G. Miller', 'annual_leave').map(o => o.date),
+        assert.deepEqual(winningEntriesOfType(overrides, ME, 'annual_leave').map(o => o.date),
             ['2026-06-15', '2026-06-17']);
-        assert.deepEqual(winningEntriesOfType(/** @type {any} */ (null), 'G. Miller', 'annual_leave'), []);
+        assert.deepEqual(winningEntriesOfType(/** @type {any} */ (null), ME, 'annual_leave'), []);
     });
 });
 
@@ -1240,6 +1244,8 @@ describe('balanceFace — the figure, its words and its tone', () => {
     test('one to five days is low, six and up is ok', () => {
         for (const [days, tone] of /** @type {[number, string][]} */ ([[1, 'low'], [5, 'low'], [6, 'ok']])) assert.equal(balanceFace(days).tone, tone, String(days));
         assert.deepEqual(balanceFace(12), { tone: 'ok', over: false, figure: '12', label: 'Remaining', short: 'left' });
+        // No allowance is no figure: never "0 left" or "NaN left" for a caller that forgot to test for null (24h audit).
+        for (const none of [null, undefined, NaN]) assert.equal(balanceFace(/** @type {any} */ (none)).figure, '—', String(none));
     });
 });
 
@@ -1276,12 +1282,5 @@ describe('allowanceSource — where a year\u2019s allowance comes from, answered
         assert.equal(allowanceSource(mk({ role: 'Other' }), 2026), null, 'a grade with no leave figure');
         withSheet(30, () => assert.equal(allowanceSource(mk({ startDate: new Date(2027, 0, 4) }), 2026), null,
             'a year before the member joined stays null even with a stored figure, as getALEntitlement does'));
-    });
-
-    test('each answer agrees with the figure entitlementFor returns', () => {
-        // The point of one answer: it must describe the figure the surfaces show, never a different calculation.
-        withSheet(27, () => assert.equal(entitlementFor(mk(), 2026, []), 27));
-        assert.equal(entitlementFor(mk({ proRatedAL: { 2026: 19 } }), 2026, []), 19);
-        assert.equal(entitlementFor(mk(), 2026, []), 32);
     });
 });

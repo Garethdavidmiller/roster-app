@@ -134,20 +134,8 @@ describe('rules 4–5 — the words: counts, and nothing a lock screen should no
             { headline: 'Error Log — 1+ new', body: 'At least 1 new entry. Tap to open the Error Log.' });
     });
 
-    test('from the entries to the payload, no name, page or message reaches the notice (rule 5)', () => {
-        const entries = [
-            entry('TypeError: cannot read memberName of K. Jeexample', { memberName: 'K. Jeexample', page: 'paycalc.html' }),
-            entry(`${SLOW} · A. Haexample's week`, { memberName: 'A. Haexample' }),
-        ];
-        const words = noticeWords(summariseNewEntries(entries));
-        assert.ok(words);
-        const payload = buildPushPayload({ feature: 'errorLog', ...words, url: 'https://myb-roster.web.app/operations.html#error-log' });
-        const shown = JSON.stringify(payload);
-        for (const secret of ['Jeexample', 'Haexample', 'paycalc', 'TypeError', 'memberName', 'took 8.1s']) {
-            assert.ok(!shown.includes(secret), `"${secret}" reached the notification: ${shown}`);
-        }
-    });
-
+    // Rule 5 from the entries to the payload — no name, page or message reaches the notice — is driven through the
+    // real sender in error-log-notify.test.mjs ("nothing an entry says reaches the lock screen").
     test('through the REAL builder: the feature emoji leads, and the worst case fits the budgets untouched', () => {
         const worst = noticeWords({ errors: 50, slowSaves: 49, more: false });
         assert.ok(worst);

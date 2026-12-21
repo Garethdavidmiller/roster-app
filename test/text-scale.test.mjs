@@ -9,63 +9,23 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { COMPACT_FROM, LARGE_FROM, tierFor, measureTextScale, applyTextScale } from '../text-scale.js';
 
-/** The question the action row asks: is this scale in the compact tier? */
-const isCompact = (/** @type {number} */ scale) => tierFor(scale) === 'compact';
-
-describe('compacting too early — the default look on phones that fit', () => {
-    test('the default size is not compact', () => assert.equal(isCompact(1), false));
-    test('"Large" (1.15×) is not compact — it still fits at 412px', () => assert.equal(isCompact(1.15), false));
-    test('the threshold itself is where compact begins', () => assert.equal(isCompact(COMPACT_FROM), true));
-});
-
-describe('the heading row tightens a step earlier — 360px stops fitting at "Large"', () => {
-    test('below 1.1× no tier', () => assert.equal(tierFor(1.05), null));
-    test('"Large" (1.15×) is the large tier, not compact', () => assert.equal(tierFor(1.15), 'large'));
-    test('the large threshold itself', () => assert.equal(tierFor(LARGE_FROM), 'large'));
-    test('"Largest" (1.3×) is compact', () => assert.equal(tierFor(1.3), 'compact'));
-    test('a probe that cannot measure has no tier', () => { for (const v of [NaN, Infinity]) assert.equal(tierFor(v), null); });
-    test('applyTextScale stamps the large tier at 1.15×', () => {
-        const doc = fakeDoc(16 * 1.15); applyTextScale(doc);
-        assert.equal(doc.documentElement.attrs['data-text-scale'], 'large');
-    });
-});
-
-describe('compacting too late — the phones this exists for', () => {
-    test('"Largest" (1.3×) is compact — at 412px it needs 390px of 386', () => assert.equal(isCompact(1.3), true));
-});
-
-describe('a probe that cannot measure never says compact', () => {
-    test('NaN, Infinity and 0 are not compact', () => {
-        for (const v of [NaN, Infinity, 0, -1]) assert.equal(isCompact(v), false, String(v));
-    });
-    test('no document → scale 1', () => assert.equal(measureTextScale(/** @type {any} */ (undefined)), 1));
-    test('a document with no body → scale 1', () => assert.equal(measureTextScale(/** @type {any} */ ({})), 1));
-    test('a probe that renders a zero box → scale 1', () => {
-        const doc = fakeDoc(0);
-        assert.equal(measureTextScale(doc), 1);
-    });
-});
-
-// ── THE BOUNDARIES OF THE SHIPPED DECISION ──────────────────────────────────────────────────────
-//
-// These were once pinned on a separate exported `isCompact`, which nothing in the app called: the
-// shipped decision is `applyTextScale → tierFor`, and `tierFor`'s own compact boundary was unpinned
-// (turning its `>=` into `>` left every assertion green while a phone at exactly 1.2× drew the row
-// uncompacted). The unused export was removed on 17 Nov 2026; `isCompact` above is now a local
-// reading OF `tierFor`, so every assertion in this file exercises the function the page calls.
-//
-// Both directions, on both rungs.
-describe('the boundaries of the shipped decision — tierFor, not its sibling', () => {
-    test('exactly the compact threshold IS compact', () => {
-        assert.equal(tierFor(COMPACT_FROM), 'compact');
-    });
-    test('a hair under the compact threshold is still only large', () => {
-        // 1.19 rather than 1.15: a case comfortably inside the band cannot tell `>=` from a
-        // threshold that has quietly moved down a step.
-        assert.equal(tierFor(COMPACT_FROM - 0.01), 'large');
-    });
-    test('a hair under the large threshold is no tier at all', () => {
-        assert.equal(tierFor(LARGE_FROM - 0.01), null);
+// THE DECISION is tierFor, which applyTextScale (and so the page) calls. Each threshold is asked AT and a hair UNDER
+// it: a case comfortably inside a band cannot tell `>=` from `>` (turning tierFor's `>=` into `>` once left every
+// assertion green while a phone at exactly 1.2× drew the row uncompacted).
+describe('the shipped decision — tierFor', () => {
+    test('every scale, one row each', () => {
+        for (const [scale, tier, why] of /** @type {[number, string|null, string][]} */ ([
+            [1, null, 'the default size'],
+            [1.05, null, 'below 1.1×'],
+            [LARGE_FROM - 0.01, null, 'a hair under the large threshold'],
+            [LARGE_FROM, 'large', 'the large threshold itself: the heading row tightens a step earlier (360px)'],
+            [1.15, 'large', '"Large" is the large tier, not compact — it still fits at 412px'],
+            [COMPACT_FROM - 0.01, 'large', 'a hair under the compact threshold is still only large'],
+            [COMPACT_FROM, 'compact', 'exactly the compact threshold IS compact'],
+            [1.3, 'compact', '"Largest" — at 412px it needs 390px of 386'],
+            [NaN, null, 'a probe that cannot measure'], [Infinity, null, 'a probe that cannot measure'],
+            [0, null, 'a zero reading'], [-1, null, 'a negative reading'],
+        ])) assert.equal(tierFor(scale), tier, `${scale}×: ${why}`);
     });
     test('the stamp on <html> agrees with tierFor at both thresholds — this is the part CSS reads', () => {
         // applyTextScale is what `calendar-app.js` calls, and the attribute is the whole output.
@@ -138,6 +98,11 @@ describe('a failing probe costs the tier, never the page', () => {
 });
 
 describe('the measurement and the stamp', () => {
+    test('a probe that cannot measure reads 1, never compact: no document, no body, a zero box', () => {
+        assert.equal(measureTextScale(/** @type {any} */ (undefined)), 1);
+        assert.equal(measureTextScale(/** @type {any} */ ({})), 1);
+        assert.equal(measureTextScale(fakeDoc(0)), 1);
+    });
     test('a 16px probe rendered 20.8px tall is 1.3×, and the root is stamped compact', () => {
         const doc = fakeDoc(20.8);
         assert.equal(Math.round(measureTextScale(doc) * 100) / 100, 1.3);

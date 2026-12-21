@@ -375,6 +375,9 @@ export function alPosition({ overrides, member, year, todayStr }) {
  *   "Over"); `short` the word after it where the space is a chip's ("12 left" / "3 over").
  */
 export function balanceFace(remaining) {
+    // No figure to show (a grade with no allowance gives null, and `null - taken` is a NUMBER): a dash, never "0 left"
+    // (CLAUDE.md, AL entitlement). Every caller tests for null first; this holds the line for one that does not.
+    if (typeof remaining !== 'number' || !Number.isFinite(remaining)) return { tone: 'none', over: false, figure: '—', label: 'Remaining', short: 'left' };
     const over = remaining < 0;
     return {
         tone: remaining <= 0 ? 'none' : remaining <= 5 ? 'low' : 'ok',

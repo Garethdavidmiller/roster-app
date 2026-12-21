@@ -234,31 +234,33 @@ describe('every day must be a day the app could hold, said honestly', () => {
     /** @param {(f: any) => void} edit @returns {string[]} */
     const after = edit => { const f = sample(); edit(f); return codes(f); };
 
-    // Each row is [edit, the refusal it must produce, why].
+    // Each row is [edit, EXACTLY the refusals it must produce, why]. A day that is refused drops out of the count, so
+    // its person's printed Used no longer adds up as well (`sum-used`) — and nothing else may appear: `includes` let a
+    // second, unrelated refusal ride along unnoticed.
     test('each fault in a day, or in who is listed, is refused by its own code', () => {
-        for (const [edit, code, why] of /** @type {[(f: any) => void, string, string][]} */ ([
-            [f => { f.days[0].date = '2026-02-01'; }, 'sunday-leave', 'leave on a Sunday — the app never records one (SUNDAY_FORBIDDEN_TYPES)'],
-            [f => { f.days[1].date = '2026-02-10'; }, 'bad-day', 'a Sunday kind on a weekday'],
-            [f => { f.days[0].date = '2026-12-25'; }, 'christmas-leave', 'Christmas Day — the sheet marks it closed'],
-            [f => { f.days[0].date = '2026-12-26'; }, 'christmas-leave', 'Boxing Day — the sheet marks it closed'],
-            [f => { f.days[0].date = '2027-01-04'; }, 'outside-sheet', 'a date outside the sheet'],
-            [f => { f.days[0].date = '2026-02-30'; }, 'bad-date', 'not a real date'],
-            [f => { f.days[2].date = '2026-02-06'; }, 'duplicate-day', 'the same date twice for one person'],
+        for (const [edit, want, why] of /** @type {[(f: any) => void, string[], string][]} */ ([
+            [f => { f.days[0].date = '2026-02-01'; }, ['sunday-leave', 'sum-used'], 'leave on a Sunday — the app never records one (SUNDAY_FORBIDDEN_TYPES)'],
+            [f => { f.days[1].date = '2026-02-10'; }, ['bad-day'], 'a Sunday kind on a weekday'],
+            [f => { f.days[0].date = '2026-12-25'; }, ['christmas-leave', 'sum-used'], 'Christmas Day — the sheet marks it closed'],
+            [f => { f.days[0].date = '2026-12-26'; }, ['christmas-leave', 'sum-used'], 'Boxing Day — the sheet marks it closed'],
+            [f => { f.days[0].date = '2027-01-04'; }, ['outside-sheet', 'sum-used'], 'a date outside the sheet'],
+            [f => { f.days[0].date = '2026-02-30'; }, ['bad-date', 'sum-used'], 'not a real date'],
+            [f => { f.days[2].date = '2026-02-06'; }, ['duplicate-day', 'sum-used'], 'the same date twice for one person'],
             // Next January on this year's sheet must say it comes out of THIS year; no other day may.
-            [f => { delete f.days[4].leaveYear; }, 'bad-leave-year', 'next January with no leaveYear'],
-            [f => { f.days[4].leaveYear = 2027; }, 'bad-leave-year', 'next January on next year\u2019s allowance'],
-            [f => { f.days[0].leaveYear = 2026; }, 'bad-leave-year', 'a leaveYear on a day that is not next January'],
-            [f => { f.days[5].name = 'E. Example'; }, 'unknown-person', 'a day for somebody with no entry of their own'],
-            [f => { f.notImported[0].name = 'A. Example'; }, 'duplicate-person', 'one person in two lists (notImported)'],
-            [f => { f.absentFromWorkbook.push('D. Example'); }, 'duplicate-person', 'one person in two lists (absentFromWorkbook)'],
-            [f => { f.people.push({ ...f.people[1] }); }, 'duplicate-person', 'one person listed twice in people'],
-            [f => { f.notImported[0].reason = 'left in March'; }, 'bad-field', 'a reason that is not a code (no free text reaches the screen)'],
-        ])) assert.ok(after(edit).includes(code), why);
+            [f => { delete f.days[4].leaveYear; }, ['bad-leave-year', 'sum-used'], 'next January with no leaveYear'],
+            [f => { f.days[4].leaveYear = 2027; }, ['bad-leave-year', 'sum-used'], 'next January on next year\u2019s allowance'],
+            [f => { f.days[0].leaveYear = 2026; }, ['bad-leave-year', 'sum-used'], 'a leaveYear on a day that is not next January'],
+            [f => { f.days[5].name = 'E. Example'; }, ['unknown-person'], 'a day for somebody with no entry of their own'],
+            [f => { f.notImported[0].name = 'A. Example'; }, ['duplicate-person'], 'one person in two lists (notImported)'],
+            [f => { f.absentFromWorkbook.push('D. Example'); }, ['duplicate-person'], 'one person in two lists (absentFromWorkbook)'],
+            [f => { f.people.push({ ...f.people[1] }); }, ['duplicate-person'], 'one person listed twice in people'],
+            [f => { f.notImported[0].reason = 'left in March'; }, ['bad-field'], 'a reason that is not a code (no free text reaches the screen)'],
+        ])) assert.deepEqual(after(edit), want, why);
     });
     test('countedBySheet cannot lie: each place fixes it', () => {
         for (const [foundIn, rule] of Object.entries(FOUND_IN)) {
             const d = { name: 'A. Example', date: rule.kinds.includes('leave') ? '2026-03-03' : '2026-03-01', kind: rule.kinds[0], foundIn, countedBySheet: !rule.counted };
-            assert.ok(after(f => { f.days.push(d); }).includes('bad-day'), foundIn);
+            assert.deepEqual(after(f => { f.days.push(d); }), ['bad-day'], foundIn);
         }
     });
 });

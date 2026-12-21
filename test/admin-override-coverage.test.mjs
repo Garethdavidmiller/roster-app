@@ -104,15 +104,8 @@ describe('saying no when it does know', () => {
 });
 
 describe('the records themselves', () => {
-    test('recording a member does not mutate the record handed in', () => {
-        // Coverage is authority. A function that widened its argument in place would let a caller
-        // holding a reference gain authority it never asked for, which is the whole hazard inverted.
-        const before = emptyCoverage();
-        const after = withMember(before, 'G. Miller');
-        assert.deepEqual(before.members, [], 'the original is untouched');
-        assert.deepEqual(after.members, ['G. Miller']);
-    });
-
+    // A record widened IN PLACE would let a caller holding a reference gain authority it never asked for:
+    // "an empty record forgets everything", above, holds that for both `withMember` and `withAll`.
     test('recording the same member twice changes nothing', () => {
         const once = withMember(emptyCoverage(), 'G. Miller');
         const twice = withMember(once, 'G. Miller');
@@ -138,18 +131,12 @@ describe('replacing a member slice', () => {
             'the deleted g1 is gone, not merged alongside g2');
     });
 
-    test('every other member is left exactly as it was', () => {
+    test('every other member is left exactly as it was, and an empty fresh read genuinely empties that member', () => {
+        // The member who had everything deleted: their slice must go — precisely the state that is
+        // indistinguishable from "never read" by looking at the array, which is why authority is tracked apart.
         const before = [OTHER, { id: 'g1', memberName: 'G. Miller', date: '2026-06-01' }];
         const after = replaceMemberSlice(before, 'G. Miller', []);
         assert.deepEqual(after, [OTHER], 'S. Siexample survives a G. Miller read that returned nothing');
-    });
-
-    test('an empty fresh read genuinely empties that member', () => {
-        // The member who had everything deleted. Their slice must go — and note this is precisely
-        // the state that is indistinguishable from "never read" by looking at the array, which is
-        // why authority is tracked separately rather than inferred from it.
-        const after = replaceMemberSlice([{ id: 'g1', memberName: 'G. Miller' }], 'G. Miller', []);
-        assert.deepEqual(after, []);
     });
 
     test('it does not mutate the array handed in', () => {

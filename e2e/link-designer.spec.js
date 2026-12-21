@@ -102,7 +102,11 @@ test('links: a sign-in\'s set-password marker is spent as the page opens, not on
 // guide" staff report). So with unsaved changes a drawer guide link must now be CAUGHT by the
 // links unsaved-changes guard exactly like a page pill: the leave-confirm appears; cancelling
 // keeps the page and the unsaved design intact.
-test('links: a guide link (same-tab) routes through the unsaved-changes guard', async ({ page }) => {
+// …and ANSWERED "Leave", the drawer's own handling runs (links-app-18). Link Designer asked through an older
+// guard of its own that then navigated by itself, so the guide opened without `?from=link-designer.html` — its
+// ← went to the Calendar — and the drawer's history entry stayed behind to swallow one press of Back.
+// ONE TEST, BOTH ANSWERS (test audit, 21 Dec 2026): they were two tests with the same build and the same guide link.
+test('links: a guide link (same-tab) routes through the unsaved-changes guard, and "Leave" opens the guide knowing where it came from', async ({ page }) => {
     // v20.98: the generator refuses targets that cannot pay the contracted week, and the
     // roster seed cannot at this rotation — so a spec that generates brings work with it.
     await seedContractTargets(page);
@@ -133,27 +137,13 @@ test('links: a guide link (same-tab) routes through the unsaved-changes guard', 
     await expect(page.locator('.dialog-overlay')).toHaveCount(0);
     await expect(page).toHaveURL(/link-designer\.html/);
     await expect(page.locator('#linksSaveRow')).toBeVisible();
-});
 
-// …and ANSWERED "Leave", the drawer's own handling runs (links-app-18). Link Designer asked through an older
-// guard of its own that then navigated by itself, so the guide opened without `?from=link-designer.html` — its
-// ← went to the Calendar — and the drawer's history entry stayed behind to swallow one press of Back.
-test('links: a guide link answered "Leave" opens the guide knowing where it came from', async ({ page }) => {
-    await seedContractTargets(page);
-    await page.setViewportSize({ width: 1024, height: 800 });
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
-    await page.goto('/link-designer.html');
-    await expect(page.locator('#generatorToggleHeader')).toBeVisible();
-    await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build" — now there is unsaved work
-    await expect(page.locator('.dialog-overlay')).toHaveCount(0);
-    await expect(page.locator('#linksSaveRow')).toBeVisible();
-    const guide = await openGuideLink(page, 'Staff & Admin Guide');
+    // Asked again — the drawer is still open behind the question it answered — and answered "Leave": the guide opens
+    // with the page it came from.
     await guide.click();
-    const dialog = page.locator('.dialog-overlay.visible');
-    await expect(dialog).toContainText('unsaved changes');
-    await dialog.getByRole('button', { name: 'Leave' }).click();
+    const asked = page.locator('.dialog-overlay.visible');
+    await expect(asked).toContainText('unsaved changes');
+    await asked.getByRole('button', { name: 'Leave' }).click();
     await expect(page).toHaveURL(/from=link-designer\.html/);
 });
 
@@ -206,25 +196,6 @@ test('links: opening the auto-generator causes no horizontal page overflow (narr
         clientW: document.documentElement.clientWidth,
     }));
     expect(scrollW, `page scrollWidth ${scrollW}px vs viewport ${clientW}px`).toBeLessThanOrEqual(clientW + 1);
-});
-
-// Extraction smoke (v17.70): the Coverage heat map + Design-checks panels are rendered by
-// link-designer-analysis.js. Apply a generated design and confirm both populate in a real browser — proving
-// the extracted renderers + the getDesign() seam work end-to-end with an actual design.
-test('links: the analysis panels render for a generated design', async ({ page }) => {
-    // Since v20.98 the generator refuses targets that cannot pay the contracted week, and the
-    // roster seed cannot at this rotation — see seedContractTargets.
-    await seedContractTargets(page);
-    await page.setViewportSize({ width: 1024, height: 900 });
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
-    await page.goto('/link-designer.html');
-    await expect(page.locator('#generatorToggleHeader')).toBeVisible();
-    await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build"
-    await expect(page.locator('.dialog-overlay')).toHaveCount(0);
-    await expect(page.locator('#coverageHeatmap .cov-heat')).toBeVisible();   // heat map table
-    await expect(page.locator('#checksContent .check-rows')).toBeVisible();   // checks panel
 });
 
 // ── LINKS SOFT DELETE (v19.41) ────────────────────────────────────────────
@@ -832,37 +803,6 @@ test('links: printing opens every collapsed disclosure, and closes it again afte
     // Printing must not permanently expand something the designer collapsed on purpose.
     await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
     await expect.poll(() => rows.count()).toBe(onScreen);
-});
-
-test('links: a build with the line-order switches on says what the reorder cost', async ({ page }) => {
-    // v20.98: the generator refuses targets that cannot pay the contracted week, and the
-    // roster seed cannot at this rotation — so a spec that generates brings work with it.
-    await seedContractTargets(page);
-    // Reordering lines is FREE with respect to coverage — permuting rows leaves each day's multiset
-    // identical — so the line-order objectives compete only with each other. That is exactly why they are
-    // switches with a stated price rather than one blended score, and why the status line has to name
-    // the trade: a bare "generated" would let a designer assume everything improved. (Every switch OFF is
-    // "every line-order switch OFF leaves the generated order untouched", below.)
-    async function generate(page) {
-        await page.setViewportSize({ width: 1280, height: 1400 });
-        await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => {
-            localStorage.setItem('myb_links_welcome_seen', '1');
-            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {}; w.__E2E.docs = [];
-        });
-        await page.goto('/link-designer.html');
-        await linksOpened(page);   // was a 600ms sleep (test audit, 7 Nov 2026) — see the helper
-        await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-        await pressBuild(page);
-        await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: 'Link built' }));
-        await expect(page.locator('#linksSaveStatus')).toContainText('Link built');
-        return (await page.locator('#linksSaveStatus').textContent()).trim();
-    }
-
-    // Switches ON: the reorder runs and reports before→after for each objective.
-    const on = await generate(page);
-    expect(on, 'the status line must state the trade, not just "generated"').toMatch(/average week-to-week move \d+h \d\dm → \d+h \d\dm,/);
-    expect(on).toMatch(/full weekends off \d+ → \d+/);
 });
 
 // THE LINE-ORDER NOTE STATES THE MINIMUM REST FROM THE CONSTANT (links-analysis-14's twin, routed here).
@@ -1492,50 +1432,41 @@ test('links: a designer sees every rotating line and the saved design', async ({
     await expect(page.locator('tr.row-unfilled')).toHaveCount(ROTATING_LINES - 1);
 });
 
-test('links: painting a cell marks the design dirty and enables Save', async ({ page }) => {
+// PAINT, THEN SAVE — one journey (test audit, 21 Dec 2026: three tests opened the same page for its three steps).
+// The RD chip leads the paint bar, so the obvious first move is to paint RD onto a rest day — which changed nothing
+// yet armed the whole unsaved-changes apparatus (beforeunload, the "changes will be lost" confirm on every design
+// switch and on sign-out): one stray tap and the page believed there was work to lose (fixed v19.38). A real SHIFT
+// chip is a change, and Save writes it: asserted on the WRITE, because a save that reported "Saved" and disarmed
+// the dirty flag while sending the old grid would pass on the status line and the button alone.
+test('links: painting a cell with the value it already has is not a change; a real paint is, and Save writes it', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
     await openLinks(page);
-
     const save = page.locator('#linksSaveBtn');
     await expect(save).toBeDisabled();                       // nothing changed yet
 
-    // A real SHIFT chip, not the RD one that leads the bar — painting RD onto a rest day changes
-    // nothing, and (since v19.38) correctly does not dirty the design.
-    await page.locator('#brushBar .brush-chip.type-early').first().click();
-    await page.locator('tr[data-pos="2"] .shift-cell-btn').nth(1).click();
-
-    await expect(save).toBeEnabled();
-    await expect(page.locator('tr[data-pos="2"]')).not.toHaveClass(/row-unfilled/);
-});
-
-test('links: painting a cell with the value it already has is not a change', async ({ page }) => {
-    // Found by writing the test above: the RD chip leads the paint bar, so the obvious first move is
-    // to paint RD onto a rest day — which changed nothing yet armed the whole unsaved-changes
-    // apparatus (beforeunload, the "changes will be lost" confirm on every design switch and on
-    // sign-out). One stray tap and the page believed there was work to lose (fixed v19.38).
-    await page.setViewportSize({ width: 390, height: 900 });
-    await seedSession(page, 'G. Miller');
-    await openLinks(page);
-
     await page.locator('#brushBar .brush-chip.type-rd').first().click();   // the RD brush
     await page.locator('tr[data-pos="2"] .shift-cell-btn').nth(1).click(); // onto an existing RD
+    await expect(save, 'RD onto RD is not a change').toBeDisabled();
 
-    await expect(page.locator('#linksSaveBtn')).toBeDisabled();
-});
+    const early = page.locator('#brushBar .brush-chip.type-early').first();
+    const time = String(await early.getAttribute('data-shift'));
+    await early.click();
+    await page.locator('tr[data-pos="2"] .shift-cell-btn').nth(1).click();   // line 2, Monday
+    await expect(save).toBeEnabled();
+    await expect(page.locator('tr[data-pos="2"]')).not.toHaveClass(/row-unfilled/);
 
-test('links: saving writes the patterns and clears the dirty state', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 900 });
-    await seedSession(page, 'G. Miller');
-    await openLinks(page);
-    await page.locator('#brushBar .brush-chip.type-early').first().click();
-    await page.locator('tr[data-pos="2"] .shift-cell-btn').nth(1).click();
-    await page.locator('#linksSaveBtn').click();
-
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.setWrites = []; });
+    await save.click();
     // The status line and the button are the user-visible contract; asserting only one of them
     // would pass on a save that reported success without disarming the dirty flag.
     await expect(page.locator('#linksSaveStatus')).toContainText('Saved');
-    await expect(page.locator('#linksSaveBtn')).toBeDisabled();
+    await expect(save).toBeDisabled();
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
+        .filter((/** @type {any} */ w) => String(w.path).startsWith('linkDesigns/') && w.data && w.data.patterns).map((/** @type {any} */ w) => w.data.patterns));
+    expect(written, 'one save, carrying the grid').toHaveLength(1);
+    expect(written[0]['2']?.mon, 'the painted cell is what was written').toBe(time);
+    expect(written[0]['1']?.mon, 'and the line it did not touch is as it was').toBe('06:20-14:20');
 });
 
 // A SAVE WHOSE READ-BACK COMES BACK EMPTY STILL MOVES THE MASTHEAD'S TIME (Sep 2026 polish).
@@ -1597,6 +1528,10 @@ test('links: the generator fills every line and names what it replaces', async (
 
     await expect(page.locator('tr.row-unfilled')).toHaveCount(0);   // every line now designed
     await expect(page.locator('#linksSaveBtn')).toBeEnabled();
+    // …and the analysis panels read the built design (link-designer-analysis.js through the getDesign() seam): the heat
+    // map and the checks are drawn (test audit, 21 Dec 2026: a smoke test of its own, built the same way, said only this).
+    await expect(page.locator('#coverageHeatmap .cov-heat')).toBeVisible();
+    await expect(page.locator('#checksContent .check-rows')).toBeVisible();
 });
 
 test('links: paint-mode analysis keeps up with rapid tapping', async ({ page }) => {
@@ -2115,28 +2050,6 @@ test('links sets: a set changed while the confirm sat open is not deleted', asyn
         .filter((/** @type {string} */ p) => p.includes('linkTargetSets')).length)).toBe(0);
 });
 
-test('links sets: the row says whether the table still matches the set', async ({ page }) => {
-    // "Save changes" was a leap of faith before this: nothing said whether the table on screen WAS
-    // the set, or your own work about to overwrite it. The state has to survive a single keystroke,
-    // which is why it is asserted after an edit rather than only after a load.
-    await openLinksWithTargetSets(page);
-    await page.locator('#genSetSelect').selectOption('ts-roexample');
-    await expect(page.locator('#genSetHint')).toContainText('Press Use setup');
-
-    await page.locator('#genSetLoadBtn').click();
-    await expect(page.locator('#genSetHint')).toContainText('still matches it');
-
-    await page.locator('#genSlotRows tr').first().locator('[data-class="weekday"]').fill('7');
-    await expect(page.locator('#genSetHint')).toContainText('You have changed the table');
-    await expect(page.locator('#genSetHint')).not.toContainText('still matches');
-
-    // …and a SECOND edit (links-analysis-2). The first edit used to be the only one the row knew came
-    // after a load: the second dropped the setup's stamp, and the row offered to load it over the work.
-    await page.locator('#genSlotRows tr').first().locator('[data-class="weekday"]').fill('8');
-    await expect(page.locator('#genSetHint')).toContainText('You have changed the table');
-    await expect(page.locator('#genSetHint')).not.toContainText('Press Use setup');
-});
-
 test('links sets: Load asks before it throws away a table you have changed', async ({ page }) => {
     // Designs have warned on every equivalent act since v16 — switching design, starting a new one,
     // signing out, closing the tab. The target table had no such guard and no undo, so a mis-tap on
@@ -2609,13 +2522,17 @@ test('links grid: a total that is only a floor says so with a "+", not by its co
         localStorage.setItem('myb_links_welcome_seen', '1');
         const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
         w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', updatedAt: 1_750_000_000_000,
-            patterns: { ...pats, 2: { ...pats[2], mon: 'TBC' } } }];
+            patterns: { ...pats, 2: { ...pats[2], mon: 'TBC' }, 4: { ...pats[4], mon: 'SPARE' } } }];
     }, MIXED_NO_SPARE);
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
+    // …and a Mon–Sat SPARE on a line that is not a whole cover week (line 4) carries no times either: it was skipped as
+    // rest, so the line read as a lighter week with nothing to say why (Nov 2026; its own test until 21 Dec 2026).
+    await expect(page.locator('#linksGridBodyRows tr[data-pos="4"] td.tot-cell').first())
+        .toHaveAttribute('aria-label', /1 spare day on this line carries no times, so these totals are a floor$/);
     const mark = (/** @type {string} */ sel) => page.locator(sel).evaluateAll(els => els.map(el => getComputedStyle(el, '::after').content));
     const floors = await mark('#linksGridBodyRows td.tot-uncertain');
-    expect(floors, 'the premise: line 2\'s three totals are floors').toHaveLength(3);
+    expect(floors, 'the premise: lines 2 and 4 carry three floor totals each').toHaveLength(6);
     for (const c of floors) expect(c, 'a floor total carries the +').toMatch(/^"\+"/);
     const plain = await mark('#linksGridBodyRows tr[data-pos="3"] td.tot-cell');
     for (const c of plain) expect(c, 'an ordinary total carries no mark').not.toMatch(/\+/);
@@ -2642,24 +2559,6 @@ test('links grid: the hours averages in the footer say "(partial)" when a whole 
         await expect(avgs.nth(i).locator('.tot-avg-partial')).toHaveText('(partial)');
     }
     await expect(avgs.nth(2).locator('.tot-avg-partial'), 'the days average is not an hours figure').toHaveCount(0);
-});
-
-test('links grid: a lone spare day makes its line\'s totals a floor, and the cell says why', async ({ page }) => {
-    // A Mon–Sat SPARE on a line that is not a whole cover week carries no times. It was skipped as rest, so
-    // the line read as a lighter week with nothing to say why (Nov 2026).
-    await page.setViewportSize({ width: 1366, height: 768 });
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(pats => {
-        localStorage.setItem('myb_links_welcome_seen', '1');
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Option A', updatedBy: 'S. Siexample', updatedAt: 1_750_000_000_000,
-            patterns: { ...pats, 2: { ...pats[2], mon: 'SPARE' } } }];
-    }, MIXED_NO_SPARE);
-    await page.goto('/link-designer.html');
-    const totals = page.locator('#linksGridBodyRows tr[data-pos="2"] td.tot-cell');
-    await expect(totals).toHaveCount(3);
-    for (const c of await totals.all()) await expect(c).toHaveClass(/\btot-uncertain\b/);
-    await expect(totals.first()).toHaveAttribute('aria-label', /1 spare day on this line carries no times, so these totals are a floor$/);
 });
 
 // THE LEGEND'S WORDS NAME WHAT ITS SAMPLE DRAWS (whole-app fix, Nov 2026). The floor sample draws
@@ -3511,22 +3410,6 @@ test('links: a design at the current length shows no such notice', async ({ page
     await seedSession(page, 'G. Miller');
     await openLinks(page);
     await expect(page.locator('#linksOverLengthNotice')).toBeHidden();
-});
-
-test('links: generating names the construction that produced the design', async ({ page }) => {
-    // v20.98: the generator refuses targets that cannot pay the contracted week, and the
-    // roster seed cannot at this rotation — so a spec that generates brings work with it.
-    await seedContractTargets(page);
-    // Two constructions live behind one button and they give visibly different designs — settled
-    // weeks keep a line inside one wave, the fallback walks it across the whole day. A designer who
-    // is not told which they got cannot account for the difference.
-    await page.setViewportSize({ width: 900, height: 1000 });
-    await seedSession(page, 'G. Miller');
-    await openLinks(page);
-    await page.locator('#generatorToggleHeader').click();
-    await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page);
-    await expect(page.locator('#linksSaveStatus')).toContainText(/each line kept to one wave of similar start times \(\d+ waves?\)/);
 });
 
 // ── Pressing Generate again explores (v20.07) ────────────────────────────────────────────────────
@@ -4451,10 +4334,18 @@ test('links: the variety switch is what keeps you off one shift type for months'
         const txt = await page.locator('#linksSaveStatus').innerText();
         const m = txt.match(/same shift type in a row (\d+) → (\d+) weeks/);
         if (!m) throw new Error(`status did not report the block: ${txt}`);
-        return { before: Number(m[1]), after: Number(m[2]) };
+        return { before: Number(m[1]), after: Number(m[2]), txt };
     };
 
     const on = await blockAfter();
+    // WHAT THE REORDER COST, AND WHICH CONSTRUCTION RAN (two tests of their own until the test audit of 21 Dec 2026, each
+    // building this same link to read this same line). Reordering lines is FREE with respect to coverage, so the line-order
+    // objectives compete only with each other: the line names the trade, never a bare "generated" a designer would read as
+    // everything improved. And two constructions live behind one button, giving visibly different designs — settled weeks
+    // keep a line inside one wave, the fallback walks it across the whole day — so it names which ran.
+    expect(on.txt, 'the status line must state the trade, not just "generated"').toMatch(/average week-to-week move \d+h \d\dm → \d+h \d\dm,/);
+    expect(on.txt).toMatch(/full weekends off \d+ → \d+/);
+    expect(on.txt).toMatch(/each line kept to one wave of similar start times \(\d+ waves?\)/);
     expect(on.before, 'the raw generated design blocks badly — that is what the switch is for')
         .toBeGreaterThan(on.after);
     expect(on.after, 'with variety on, no longer than the live roster runs').toBeLessThanOrEqual(3);

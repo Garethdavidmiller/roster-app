@@ -470,17 +470,12 @@ describe('buildCalendarContainer — withheld grid', () => {
         assert.ok(during.querySelectorAll('.calendar-day').length > 0, 'and the cached grid still shows');
     });
 
-    test('an authoritative month renders as current', () => {
-        knowTestMonth();
-        const container = buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year);
-        assert.ok(container.querySelectorAll('.calendar-day').length > 0);
-        assert.equal(container.dataset.overrideState, 'render');
-    });
-
     test('knowledge is per MONTH — knowing January says nothing about February', () => {
         _resetKnowledge();
         noteKnowledge('2026-01', 'authoritative');
-        assert.ok(buildCalendarContainer(0, 2026).querySelectorAll('.calendar-day').length > 0);
+        const jan = buildCalendarContainer(0, 2026);
+        assert.ok(jan.querySelectorAll('.calendar-day').length > 0);
+        assert.equal(jan.dataset.overrideState, 'render', 'an authoritative month renders as current');
         assert.equal(buildCalendarContainer(1, 2026).querySelectorAll('.calendar-day').length, 0,
             'February was never read — swiping to it must not inherit January\'s confidence');
     });
@@ -794,43 +789,29 @@ describe('buildCalendarContainer — shift classes', () => {
         assert.ok(cell._classes.has('rest-day'));
     });
 
-    test('AL override → al-day class', () => {
+    test('a recorded kind draws its class on a worked weekday (Fri 2 Jan 2026)', () => {
         _mockGetBaseShift = () => '06:00-14:00';
-        // Jan 2 2026 is a Friday — not a Sunday
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 2);
-        assert.ok(cell?._classes.has('al-day'), 'AL override → al-day');
+        for (const [type, value, cls] of [['annual_leave', 'AL', 'al-day'], ['sick', 'SICK', 'sick-day']]) {
+            _overrideCache.set('G. Miller|2026-01-02', { type, value, note: '', source: 'manual' });
+            assert.ok(getDayCell(buildCalendarContainer(0, 2026), 2)?._classes.has(cls), `${value} → ${cls}`);
+        }
     });
 
-    test('SICK override on a worked weekday → sick-day class', () => {
-        _mockGetBaseShift = () => '06:00-14:00';
-        // Jan 2 2026 is a Friday
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 2);
-        assert.ok(cell?._classes.has('sick-day'), 'SICK on weekday → sick-day');
-    });
-
-    test('SICK override on a Sunday is suppressed — base shift class kept', () => {
-        _mockGetBaseShift = () => '06:00-14:00';
-        // Jan 4 2026 is a Sunday — _realIsSunday returns true
+    test('a record the grid must not draw keeps the base class: an absence on a Sunday or a rest day, anything before the start date', () => {
+        // Sun 4 Jan 2026 over an Early turn (`_realIsSunday` says so); Fri 2 Jan over a rest day.
+        _mockGetBaseShift = (/** @type {any} */ _m, /** @type {Date} */ d) => (d.getDate() === 4 ? '06:00-14:00' : 'RD');
         _overrideCache.set('G. Miller|2026-01-04', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 4);
-        assert.ok(cell, 'day 4 cell should exist');
-        assert.ok(!cell._classes.has('sick-day'), 'SICK on Sunday must be suppressed');
-        assert.ok(cell._classes.has('early-shift'), 'base worked-shift class should remain');
-    });
-
-    test('SICK override when base shift is RD is suppressed — rest-day kept', () => {
-        // Default _mockGetBaseShift returns 'RD'
-        // Jan 2 is Friday, but base is RD so sick is invalid
         _overrideCache.set('G. Miller|2026-01-02', { type: 'sick', value: 'SICK', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 2);
-        assert.ok(!cell?._classes.has('sick-day'), 'SICK on base RD must be suppressed');
-        assert.ok(cell?._classes.has('rest-day'), 'rest-day class should remain');
+        let container = buildCalendarContainer(0, 2026);
+        assert.ok(!getDayCell(container, 4)?._classes.has('sick-day'), 'SICK on Sunday must be suppressed');
+        assert.ok(getDayCell(container, 4)?._classes.has('early-shift'), 'and the base worked-shift class kept');
+        assert.ok(!getDayCell(container, 2)?._classes.has('sick-day'), 'SICK on base RD must be suppressed');
+        assert.ok(getDayCell(container, 2)?._classes.has('rest-day'), 'and the rest-day class kept');
+        _mockIsBeforeMember = () => true;
+        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
+        container = buildCalendarContainer(0, 2026);
+        assert.ok(!getDayCell(container, 2)?._classes.has('al-day'), 'an override before startDate should be suppressed');
+        assert.ok(getDayCell(container, 2)?._classes.has('rest-day'), 'and the base class kept');
     });
 
     test('RDW override → rdw-day class and tooltip includes shift time', () => {
@@ -839,15 +820,6 @@ describe('buildCalendarContainer — shift classes', () => {
         const cell = getDayCell(container, 2);
         assert.ok(cell?._classes.has('rdw-day'), 'RDW override → rdw-day');
         assert.ok(cell?.dataset.tooltip?.includes('09:00-17:00'), 'tooltip should include RDW time');
-    });
-
-    test('override suppressed before member startDate', () => {
-        _mockIsBeforeMember = () => true;
-        _overrideCache.set('G. Miller|2026-01-02', { type: 'annual_leave', value: 'AL', note: '', source: 'manual' });
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 2);
-        assert.ok(!cell?._classes.has('al-day'), 'override before startDate should be suppressed');
-        assert.ok(cell?._classes.has('rest-day'), 'base class should be kept');
     });
 
     // THE CONSUMER OF `isWorkedShift`, WHICH IS WHY THAT MOCK ENTRY IS THE REAL FUNCTION.
@@ -1200,44 +1172,21 @@ describe('buildCalendarContainer — special markers', () => {
 // ── buildCalendarContainer — grid structure ───────────────────────────────────
 
 describe('buildCalendarContainer — grid structure', () => {
-    test('container has calendar-container class', () => {
+    test('January 2026: the container, 7 day headers, 4 hidden leading fillers (it starts on a Thursday), 31 day buttons', () => {
         const container = buildCalendarContainer(0, 2026);
         assert.ok(container._classes.has('calendar-container'));
-    });
-
-    test('exactly 31 in-month day cells built for January 2026', () => {
-        const container = buildCalendarContainer(0, 2026);
         const grid = container._children[1];
-        const inMonthCells = grid._children.filter(c =>
-            !c._classes.has('other-month') && (c.getAttribute?.('aria-label') || '').includes('January 2026')
-        );
-        assert.equal(inMonthCells.length, 31);
-    });
-
-    test('4 leading other-month cells for January 2026 (starts Thursday)', () => {
-        // Jan 2026 starts Thursday (day-index 4) → 4 leading filler cells
-        const container = buildCalendarContainer(0, 2026);
-        const grid = container._children[1];
-        // Skip 7 day-header divs; next 4 should be other-month
-        const leading = grid._children.slice(7, 11);
-        leading.forEach((c, i) => {
+        const headers = grid._children.slice(0, 7);
+        assert.ok(headers.every(h => h._classes.has('day-header')), '7 day-header columns');
+        grid._children.slice(7, 11).forEach((c, i) => {
             assert.ok(c._classes.has('other-month'), `leading cell ${i} should be other-month`);
             assert.equal(c.getAttribute('aria-hidden'), 'true', `leading cell ${i} should be aria-hidden`);
         });
-    });
-
-    test('7 day-header columns present', () => {
-        const container = buildCalendarContainer(0, 2026);
-        const grid = container._children[1];
-        const headers = grid._children.slice(0, 7);
-        assert.equal(headers.length, 7);
-        assert.ok(headers.every(h => h._classes.has('day-header')));
-    });
-
-    test('day cells have role=button', () => {
-        const container = buildCalendarContainer(0, 2026);
-        const cell = getDayCell(container, 1);
-        assert.equal(cell?.getAttribute('role'), 'button');
+        assert.ok(!grid._children[11]._classes.has('other-month'), 'the 1st follows the fourth filler');
+        const inMonthCells = grid._children.filter(c =>
+            !c._classes.has('other-month') && (c.getAttribute?.('aria-label') || '').includes('January 2026'));
+        assert.equal(inMonthCells.length, 31);
+        assert.equal(getDayCell(container, 1)?.getAttribute('role'), 'button');
     });
 });
 

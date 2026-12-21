@@ -29,6 +29,8 @@ describe('nothing is left out', () => {
         const { lines } = build([], [{ date: '2026-07-15', value: '07:00-15:00' }]);
         assert.equal(lines.length, 1);
         assert.match(lines[0], /removed/);
+        // …and it does not repeat the old value: naming what it used to be invites reading it as what it now is.
+        assert.doesNotMatch(lines[0], /07:00/);
     });
 
     test('the headline counts both, and agrees with the list', () => {
@@ -71,12 +73,6 @@ describe('what a line says', () => {
     test('a day says what it now IS', () => {
         const { lines } = build([{ date: '2026-07-13', type: 'shift', value: '07:00-15:00' }]);
         assert.match(lines[0], /13\/07 — shift 07:00-15:00/);
-    });
-
-    test('a removed line does not repeat the old value', () => {
-        // Naming what it used to be invites reading it as what it now is.
-        const { lines } = build([], [{ date: '2026-07-15', value: '07:00-15:00' }]);
-        assert.doesNotMatch(lines[0], /07:00/);
     });
 
     test('a removal the cache could not resolve is still counted and still named', () => {

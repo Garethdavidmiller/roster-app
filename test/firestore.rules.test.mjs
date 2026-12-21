@@ -794,134 +794,114 @@ describe('overrides — per-member isolation (STRICT, B3)', () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// huddles
+// huddles, circulars, newsletters — one rule, `docUploadOk(folder, …)`, CALLED once per collection
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('huddles', () => {
-    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or the admin);
-    // an anonymous session holds no claim and is refused, which is the substance of the change.
-    test('UNAUTHENTICATED cannot read', async () => {
-        await assertFails(getDocs(collection(anonDb(), 'huddles')));
-    });
-    test('ANONYMOUS auth cannot read — a session with no claims grants nothing', async () => {
-        await assertFails(getDocs(collection(staffDb(), 'huddles')));
-    });
-    test('a NAMED member can read', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('G. Miller'), 'huddles')));
-    });
-    test('a leftover STAFF-PIN session cannot read', async () => {
-        await assertFails(getDocs(collection(viewerDb(), 'huddles')));
-    });
-    test('an ADMIN can read', async () => {
-        await assertSucceeds(getDocs(collection(adminDb(), 'huddles')));
-    });
+// Each collection is driven through every case, because a call that passed the wrong folder, or a block that
+// lost a clause, fails nothing in the other two. (Three near-identical describes until 21 Dec 2026, which ran
+// the storagePath shapes on circulars alone and never tested the 250 KB cap on a Huddle's converted text.)
+describe('huddles / circulars / newsletters — who reads, who writes, and the record\'s shape', () => {
+    for (const [coll, make] of /** @type {const} */ ([['huddles', VALID_HUDDLE], ['circulars', VALID_CIRCULAR], ['newsletters', VALID_CIRCULAR]])) {
+        // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or
+        // the admin); an anonymous session holds no claim and is refused, which is the substance of the change.
+        test(`${coll}: a NAMED member and the ADMIN read; no session, an anonymous one or a leftover STAFF-PIN one do not`, async () => {
+            for (const db of [anonDb(), staffDb(), viewerDb()]) await assertFails(getDocs(collection(db, coll)));
+            for (const db of [namedDb('G. Miller'), adminDb()]) await assertSucceeds(getDocs(collection(db, coll)));
+        });
 
-    test('anon cannot create', async () => {
-        await assertFails(setDoc(doc(anonDb(), 'huddles', '2026-06-25'), VALID_HUDDLE()));
-    });
-
-    test('auth (non-admin) cannot create', async () => {
-        await assertFails(setDoc(doc(staffDb(), 'huddles', '2026-06-25'), VALID_HUDDLE()));
-    });
-
-    test('admin can create a valid huddle', async () => {
-        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE)));
-    });
-
-    test('admin cannot create with missing storageUrl', async () => {
-        const day = dayId();
-        const { storageUrl: _s, ...missing } = VALID_HUDDLE(day);
-        await assertFails(setDoc(doc(adminDb(), 'huddles', day), missing));
-    });
-
-    test('admin can create huddle with optional htmlContent', async () => {
-        await assertSucceeds(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: '<p>Hello</p>' }))
-        );
-    });
-
-    test('admin cannot create with an uploadedAt of their own choosing — it is the server\'s clock', async () => {
-        // pruneOldDocs (doc-retention.js) takes this field as its TRUSTED clock for a destructive
-        // six-month sweep, and only `== request.time` makes it one (whole-app fix, 10 Nov 2026).
-        for (const at of [Timestamp.fromDate(new Date('2099-01-01')), Timestamp.fromDate(new Date('2020-01-01'))]) {
-            await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { uploadedAt: at })));
-        }
-    });
-
-    test('admin cannot create with uploadedAt as string', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { uploadedAt: '2026-06-25' }))
-        );
-    });
-
-    test('admin cannot create with extra field (hasOnly violation)', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { extra: 'field' }))
-        );
-    });
-
-    test('admin cannot create with a malformed date (must be YYYY-MM-DD)', async () => {
-        // Parity with circulars/newsletters — a malformed date would break the string-range prune.
-        await assertFails(setDoc(doc(adminDb(), 'huddles', '2026-6-5'), VALID_HUDDLE('2026-6-5')));
-        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { date: '2026/06/25' })));
-        await assertFails(setDoc(doc(adminDb(), 'huddles', '2026-13-01'), VALID_HUDDLE('2026-13-01')));
-    });
-
-    test('admin cannot create with an invalid fileType', async () => {
-        // A MIME type (the old fixture value) or anything outside ['pdf','docx'] is rejected.
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { fileType: 'application/pdf' }))
-        );
-    });
-
-    // The same v24.18 binding on huddles. The rule is one function, `docUploadOk(folder, …)`, called
-    // once per collection — so each collection is still checked, because a call that passed the wrong
-    // folder would bind it to another collection's files with the other two still passing.
-    test('admin cannot create a huddle whose storagePath belongs to another collection', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { storagePath: 'circulars/2026-06-25.pdf' }))
-        );
-    });
-
-    test('admin cannot create a huddle whose storagePath traverses out of it', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { storagePath: 'huddles/../roster/x.pdf' }))
-        );
-    });
-
-    test('admin cannot create with non-string uploadedBy', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { uploadedBy: 12345 }))
-        );
-    });
-
-    test('admin cannot create with non-string htmlContent', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 12345 }))
-        );
-    });
-
-    test('admin can delete', async () => {
-        const id = dayId();
-        await setDoc(doc(adminDb(), 'huddles', id), VALID_HUDDLE(id));
-        await assertSucceeds(deleteDoc(doc(adminDb(), 'huddles', id)));
-    });
-
-    test('auth (non-admin) cannot delete', async () => {
-        const id = dayId();
-        await setDoc(doc(adminDb(), 'huddles', id), VALID_HUDDLE(id));
-        await assertFails(deleteDoc(doc(staffDb(), 'huddles', id)));
-    });
-
-    // A COLLEAGUE AND A MANAGER, not only a claim-less session. Every refusal above used `staffDb`, a
-    // token that fails every identity check, so a rule widened to any named member, or to a manager,
-    // left this suite green — and any member could then have erased the day's Huddle record.
-    test('a named member and a manager can neither create nor delete a huddle — the admin alone', async () => {
-        for (const db of [namedDb('A. Person'), managerDb('Q. Example')]) {
-            await assertFails(setDoc(...dayDoc(db, 'huddles', VALID_HUDDLE)));
+        // A COLLEAGUE AND A MANAGER, not only a claim-less session: a rule widened to any named member, or to a
+        // manager, left the old refusals (all `staffDb`) green — and any member could have erased the day's record.
+        test(`${coll}: the admin alone creates and deletes — not anon, a bare session, a named member or a manager`, async () => {
+            for (const db of [anonDb(), staffDb(), namedDb('A. Person'), managerDb('Q. Example')]) {
+                await assertFails(setDoc(...dayDoc(db, coll, make)));
+                const id = dayId();
+                await setDoc(doc(adminDb(), coll, id), make(id));
+                await assertFails(deleteDoc(doc(db, coll, id)));
+            }
+            await assertSucceeds(setDoc(...dayDoc(adminDb(), coll, make)));
             const id = dayId();
-            await setDoc(doc(adminDb(), 'huddles', id), VALID_HUDDLE(id));
-            await assertFails(deleteDoc(doc(db, 'huddles', id)));
+            await setDoc(doc(adminDb(), coll, id), make(id));
+            await assertSucceeds(deleteDoc(doc(adminDb(), coll, id)));
+        });
+
+        test(`${coll}: a PDF or a DOCX, with a versioned or a legacy path of its own folder, or none at all`, async () => {
+            // No path is the direction a tightening gets wrong: the first cut of the storagePath rule REQUIRED the
+            // field and failed eight existing tests, because `legacyDocPath` exists for records that carry none.
+            for (const extra of [{ fileType: 'docx' }, { storagePath: `${coll}/2026-06-25-abc123.pdf` },
+                { storagePath: `${coll}/2026-06-25.pdf` }, { storagePath: `${coll}/2026-06-25-abc123.docx`, fileType: 'docx' }]) {
+                await assertSucceeds(setDoc(...dayDoc(adminDb(), coll, make, extra)), JSON.stringify(extra));
+            }
+            const day = dayId();
+            const { storagePath: _p, ...noPath } = make(day);
+            await assertSucceeds(setDoc(doc(adminDb(), coll, day), noPath), 'no storagePath');
+        });
+
+        test(`${coll}: a missing link, a fileType outside pdf/docx, a non-string uploadedBy or an unknown field is refused`, async () => {
+            const day = dayId();
+            const { storageUrl: _s, ...missing } = make(day);
+            await assertFails(setDoc(doc(adminDb(), coll, day), missing), 'missing storageUrl');
+            // A MIME type (the old fixture value) is not a fileType.
+            for (const fileType of ['application/pdf', 'txt', 'pdf2']) {
+                await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { fileType })), fileType);
+            }
+            await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { uploadedBy: 12345 })), 'uploadedBy');
+            await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { extra: 'field' })), 'hasOnly');
+        });
+
+        test(`${coll}: uploadedAt is the server's clock — never one of the admin's choosing, nor a string`, async () => {
+            // pruneOldDocs (doc-retention.js) takes this field as its TRUSTED clock for a destructive six-month
+            // sweep, and only `== request.time` makes it one (whole-app fix, 10 Nov 2026).
+            for (const uploadedAt of [Timestamp.fromDate(new Date('2099-01-01')), Timestamp.fromDate(new Date('2020-01-01')), '2026-06-25']) {
+                await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { uploadedAt })), String(uploadedAt));
+            }
+        });
+
+        // THE DATE IS THE ID (v29.75). The readers take the newest record by `date`, and the Circular's and
+        // Newsletter's retention sweep (doc-retention.js) selects by `date` and deletes by id: a record dated apart
+        // from its id would show the wrong day and be kept, or swept, on the wrong one. The upload engine always
+        // writes the two equal. A malformed date would also break the string-range prune.
+        test(`${coll}: the record is dated as its id, in YYYY-MM-DD, on a real month`, async () => {
+            const day = dayId();
+            await assertSucceeds(setDoc(doc(adminDb(), coll, day), make(day)));
+            await assertFails(setDoc(doc(adminDb(), coll, dayId()), make(day)), 'dated a day before its id');
+            await assertFails(setDoc(doc(adminDb(), coll, `${day}-x`), make(day)), 'an id that only starts with the date');
+            for (const bad of ['2026-6-5', '2026-6-25', '2026-13-01']) {
+                await assertFails(setDoc(doc(adminDb(), coll, bad), make(bad)), bad);
+            }
+            await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { date: '2026/06/25' })), 'slashes');
+        });
+
+        // ── storagePath is bound to its OWN collection (v24.18, external review of v24.17) ─────────
+        // Until v24.18 this field was in `hasOnly` and otherwise unchecked, which was defensible while a wrong
+        // value could only break a link. `getDocumentUrl` signs whatever path it reads, through the Admin SDK,
+        // which bypasses storage.rules — so a record carrying another collection's path is a privileged read of
+        // a file this rule never meant to release. The endpoint refuses it too (`isSignablePathForKind`); this is
+        // the layer that stops it being STORED, the only one that helps for a record written before that check.
+        test(`${coll}: a storagePath outside its own folder, or of any other shape, is refused`, async () => {
+            const other = coll === 'huddles' ? 'circulars' : 'huddles';
+            for (const [label, storagePath] of [
+                ['another collection\'s path', `${other}/2026-06-25-abc123.pdf`],
+                ['an unrelated bucket path',   'roster/2026-06-25.pdf'],
+                ['a nested path',              `${coll}/nested/thing.pdf`],
+                ['a traversing path',          `${coll}/../${other}/x.pdf`],
+                ['an absolute path',           `/${coll}/2026-06-25.pdf`],
+                ['a prefix-only path',         `${coll}/`],
+                ['a lookalike collection',     `${coll}X/2026-06-25.pdf`],
+                ['another file type',          `${coll}/2026-06-25.html`],
+                ['a non-string',               42],
+            ]) {
+                await assertFails(setDoc(...dayDoc(adminDb(), coll, make, { storagePath })), label);
+            }
+        });
+    }
+
+    test('huddles alone carry a DOCX Huddle\'s converted text: optional, a string, at most 250 KB', async () => {
+        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: '<p>Hello</p>' })));
+        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_000) })));
+        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 'x'.repeat(250_001) })), 'over the cap');
+        await assertFails(setDoc(...dayDoc(adminDb(), 'huddles', VALID_HUDDLE, { htmlContent: 12345 })), 'a non-string');
+        for (const coll of ['circulars', 'newsletters']) {
+            await assertFails(setDoc(...dayDoc(adminDb(), coll, VALID_CIRCULAR, { htmlContent: '<p>' })), coll);
         }
     });
 });
@@ -2101,150 +2081,6 @@ describe('alUploads (the annual leave uploader\'s log)', () => {
     });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// circulars
-// ─────────────────────────────────────────────────────────────────────────────
-
-describe('circulars', () => {
-    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or the admin);
-    // an anonymous session holds no claim and is refused, which is the substance of the change.
-    test('UNAUTHENTICATED cannot read', async () => {
-        await assertFails(getDocs(collection(anonDb(), 'circulars')));
-    });
-    test('ANONYMOUS auth cannot read — a session with no claims grants nothing', async () => {
-        await assertFails(getDocs(collection(staffDb(), 'circulars')));
-    });
-    test('a NAMED member can read', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('G. Miller'), 'circulars')));
-    });
-    test('a leftover STAFF-PIN session cannot read', async () => {
-        await assertFails(getDocs(collection(viewerDb(), 'circulars')));
-    });
-    test('an ADMIN can read', async () => {
-        await assertSucceeds(getDocs(collection(adminDb(), 'circulars')));
-    });
-
-    test('anon cannot create', async () => {
-        await assertFails(setDoc(doc(anonDb(), 'circulars', '2026-06-25'), VALID_CIRCULAR()));
-    });
-
-    test('auth (non-admin) cannot create', async () => {
-        await assertFails(setDoc(...dayDoc(staffDb(), 'circulars', VALID_CIRCULAR)));
-    });
-
-    test('admin can create a valid circular', async () => {
-        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR)));
-    });
-
-    test('admin can create a DOCX circular (Word uploads allowed)', async () => {
-        await assertSucceeds(
-            setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { fileType: 'docx' }))
-        );
-    });
-
-    test('admin cannot create with an invalid fileType (not pdf/docx)', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { fileType: 'txt' }))
-        );
-    });
-
-    test('admin cannot create with date not 10 chars', async () => {
-        await assertFails(
-            setDoc(doc(adminDb(), 'circulars', '2026-6-25'), VALID_CIRCULAR('2026-6-25'))
-        );
-    });
-
-    test('admin cannot create with impossible date (2026-13-01) — B2 date bounding', async () => {
-        await assertFails(
-            setDoc(doc(adminDb(), 'circulars', '2026-13-01'), VALID_CIRCULAR('2026-13-01'))
-        );
-    });
-
-    test('admin can create with storagePath field (v13.99+)', async () => {
-        await assertSucceeds(
-            setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { storagePath: 'circulars/2026-06-25-abc123.pdf' }))
-        );
-    });
-
-    // ── storagePath is bound to its OWN collection (v24.18, external review of v24.17) ─────────
-    // Until v24.18 this field was in `hasOnly` and otherwise unchecked, which was defensible while
-    // a wrong value could only break a link. `getDocumentUrl` signs whatever path it reads, through
-    // the Admin SDK, which bypasses storage.rules — so a circulars document carrying another
-    // collection's path is a privileged read of a file this rule never meant to release. The
-    // endpoint refuses it too (`isSignablePathForKind`); this is the layer that stops it being
-    // STORED, which is the only one that helps for a document written before that check existed.
-    for (const [label, path] of [
-        ['a huddles path',           'huddles/2026-06-25-abc123.pdf'],
-        ['a newsletters path',       'newsletters/2026-06-25.pdf'],
-        ['an unrelated bucket path', 'roster/2026-06-25.pdf'],
-        ['a nested path',            'circulars/nested/thing.pdf'],
-        ['a traversing path',        'circulars/../huddles/x.pdf'],
-        ['an absolute path',         '/circulars/2026-06-25.pdf'],
-        ['a prefix-only path',       'circulars/'],
-        ['a lookalike collection',   'circularsX/2026-06-25.pdf'],
-        ['a non-string',             42],
-    ]) {
-        test(`admin cannot create a circular whose storagePath is ${label}`, async () => {
-            await assertFails(
-                setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { storagePath: path }))
-            );
-        });
-    }
-
-    test('a circular with NO storagePath is still allowed — pre-v13.99 documents have none', async () => {
-        // The direction a tightening gets wrong, and it is not hypothetical: the first cut of this
-        // rule REQUIRED the field and failed eight existing tests, because `legacyDocPath` exists
-        // precisely for documents that do not carry one.
-        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR)));
-    });
-
-    test('the legacy unversioned path shape is still allowed', async () => {
-        await assertSucceeds(
-            setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { storagePath: 'circulars/2026-06-25.pdf' }))
-        );
-    });
-
-    test('admin cannot create with extra field (hasOnly violation)', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { extra: 'field' }))
-        );
-    });
-
-    test('admin cannot create with an uploadedAt of their own choosing — it is the server\'s clock', async () => {
-        for (const at of [Timestamp.fromDate(new Date('2099-01-01')), Timestamp.fromDate(new Date('2020-01-01'))]) {
-            await assertFails(setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { uploadedAt: at })));
-        }
-    });
-
-    test('admin cannot create with uploadedAt as string', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'circulars', VALID_CIRCULAR, { uploadedAt: '2026-06-25' }))
-        );
-    });
-
-    test('admin can delete', async () => {
-        const id = dayId();
-        await setDoc(doc(adminDb(), 'circulars', id), VALID_CIRCULAR(id));
-        await assertSucceeds(deleteDoc(doc(adminDb(), 'circulars', id)));
-    });
-
-    test('auth (non-admin) cannot delete', async () => {
-        const id = dayId();
-        await setDoc(doc(adminDb(), 'circulars', id), VALID_CIRCULAR(id));
-        await assertFails(deleteDoc(doc(staffDb(), 'circulars', id)));
-    });
-
-    // A colleague and a manager, as for huddles above (whose comment says why `staffDb` was not enough).
-    test('a named member and a manager can neither create nor delete a circular — the admin alone', async () => {
-        for (const db of [namedDb('A. Person'), managerDb('Q. Example')]) {
-            await assertFails(setDoc(...dayDoc(db, 'circulars', VALID_CIRCULAR)));
-            const id = dayId();
-            await setDoc(doc(adminDb(), 'circulars', id), VALID_CIRCULAR(id));
-            await assertFails(deleteDoc(doc(db, 'circulars', id)));
-        }
-    });
-});
-
 describe('linkTargetSets — saved generator target sets, per-creator write (v21.04)', () => {
     // The one promise: anyone may save a NEW set; only the creator (or admin) may overwrite or
     // delete one. Every case here has a client-side twin in link-designer-target-sets.test.mjs — that copy
@@ -2470,118 +2306,6 @@ describe('linkDesigns — the design store\'s real writes', () => {
         assert.equal(res.status, 'queued');
         assert.equal(await res.settled, 'acked');
         assert.equal((await serverCopy(id)).patterns['1'].sun, 'SPARE');
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// newsletters  (mirror of circulars rules — tests kept separate for regression safety)
-// ─────────────────────────────────────────────────────────────────────────────
-
-// THE DATE IS THE ID (v29.75). The readers take the newest record by `date`, and the Circular's and Newsletter's
-// retention sweep (doc-retention.js) selects by `date` and deletes by id: a record dated apart from its id would show
-// the wrong day and be kept, or swept, on the wrong one. The upload engine always writes the two equal.
-describe('a document record is dated as its id — huddles, circulars, newsletters', () => {
-    for (const [coll, make] of /** @type {const} */ ([['huddles', VALID_HUDDLE], ['circulars', VALID_CIRCULAR], ['newsletters', VALID_CIRCULAR]])) {
-        test(`${coll}: the admin's record under its own date is accepted, under another day refused`, async () => {
-            const day = dayId();
-            await assertSucceeds(setDoc(doc(adminDb(), coll, day), make(day)));
-            await assertFails(setDoc(doc(adminDb(), coll, dayId()), make(day)), 'dated a day before its id');
-            await assertFails(setDoc(doc(adminDb(), coll, `${day}-x`), make(day)), 'an id that only starts with the date');
-        });
-    }
-});
-
-describe('newsletters', () => {
-    // READ REQUIRES ACCESS (v23.18 — was `anon can read`). The same two doors as `overrides` (a bound member or the admin);
-    // an anonymous session holds no claim and is refused, which is the substance of the change.
-    test('UNAUTHENTICATED cannot read', async () => {
-        await assertFails(getDocs(collection(anonDb(), 'newsletters')));
-    });
-    test('ANONYMOUS auth cannot read — a session with no claims grants nothing', async () => {
-        await assertFails(getDocs(collection(staffDb(), 'newsletters')));
-    });
-    test('a NAMED member can read', async () => {
-        await assertSucceeds(getDocs(collection(namedDb('G. Miller'), 'newsletters')));
-    });
-    test('a leftover STAFF-PIN session cannot read', async () => {
-        await assertFails(getDocs(collection(viewerDb(), 'newsletters')));
-    });
-    test('an ADMIN can read', async () => {
-        await assertSucceeds(getDocs(collection(adminDb(), 'newsletters')));
-    });
-
-    test('anon cannot create', async () => {
-        await assertFails(setDoc(...dayDoc(anonDb(), 'newsletters', VALID_CIRCULAR)));
-    });
-
-    test('auth (non-admin) cannot create', async () => {
-        await assertFails(setDoc(...dayDoc(staffDb(), 'newsletters', VALID_CIRCULAR)));
-    });
-
-    test('admin can create a valid newsletter', async () => {
-        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR)));
-    });
-
-    test('admin can create a DOCX newsletter (Word uploads allowed)', async () => {
-        await assertSucceeds(setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR, { fileType: 'docx' })));
-    });
-
-    test('admin cannot create with wrong fileType', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR, { fileType: 'pdf2' }))
-        );
-    });
-
-    test('admin cannot create with date not 10 chars', async () => {
-        await assertFails(
-            setDoc(doc(adminDb(), 'newsletters', '2026-6-25'), VALID_CIRCULAR('2026-6-25'))
-        );
-    });
-
-    test('admin can create with storagePath field (v13.99+)', async () => {
-        await assertSucceeds(
-            setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR, { storagePath: 'newsletters/2026-06-25-abc123.pdf' }))
-        );
-    });
-
-    test('admin cannot create with extra field', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR, { htmlContent: '<p>' }))
-        );
-    });
-
-    test('admin cannot create with an uploadedAt of their own choosing — it is the server\'s clock', async () => {
-        for (const at of [Timestamp.fromDate(new Date('2099-01-01')), Timestamp.fromDate(new Date('2020-01-01'))]) {
-            await assertFails(setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR, { uploadedAt: at })));
-        }
-    });
-
-    test('admin cannot create with uploadedAt as string', async () => {
-        await assertFails(
-            setDoc(...dayDoc(adminDb(), 'newsletters', VALID_CIRCULAR, { uploadedAt: '2026-06-25' }))
-        );
-    });
-
-    test('admin can delete', async () => {
-        const id = dayId();
-        await setDoc(doc(adminDb(), 'newsletters', id), VALID_CIRCULAR(id));
-        await assertSucceeds(deleteDoc(doc(adminDb(), 'newsletters', id)));
-    });
-
-    test('auth (non-admin) cannot delete', async () => {
-        const id = dayId();
-        await setDoc(doc(adminDb(), 'newsletters', id), VALID_CIRCULAR(id));
-        await assertFails(deleteDoc(doc(staffDb(), 'newsletters', id)));
-    });
-
-    // A colleague and a manager, as for huddles (whose comment says why `staffDb` was not enough).
-    test('a named member and a manager can neither create nor delete a newsletter — the admin alone', async () => {
-        for (const db of [namedDb('A. Person'), managerDb('Q. Example')]) {
-            await assertFails(setDoc(...dayDoc(db, 'newsletters', VALID_CIRCULAR)));
-            const id = dayId();
-            await setDoc(doc(adminDb(), 'newsletters', id), VALID_CIRCULAR(id));
-            await assertFails(deleteDoc(doc(db, 'newsletters', id)));
-        }
     });
 });
 

@@ -522,84 +522,22 @@ describe('service worker — an icon, font or manifest.json', () => {
     });
 });
 
-// ── THE PACK UNDER docs/ IS LEFT TO THE NETWORK (v25.67)─────────────────────────────────────────
-// The New link pack's PDFs live under docs/ on the GitHub Pages mirror, and the in-app PDF viewer
-// (pdf-viewer.js) reads them from there. The worker's cache-first branch used to answer them — and keep
-// each one for the life of the release, so a pack file updated under the same name stayed old on that
-// phone until the next version. They are documents, not the app: the worker does not answer them at all.
-// The viewer's OWN files (pdfjs/<version>/) are app assets and stay with the worker.
-/**
- * Boot the real worker and send it one request; report whether it answered.
- * @param {{ origin: string, scope: string, path: string, destination?: string, mode?: string }} o
- */
-function answers(o) {
-    const { api } = makeCaches({ [CACHE]: { './__precache-complete': 'ok' } });
-    /** @type {Record<string, Function>} */
-    const listeners = {};
-    const ctx = {
-        self: {
-            registration: { scope: o.scope, navigationPreload: null },
-            location: { origin: o.origin },
-            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
-            skipWaiting() {}, clients: { claim: async () => {} },
-        },
-        caches: api,
-        fetch: async () => new Response('%PDF-1.7', { status: 200, headers: { 'content-type': 'application/pdf' } }),
-        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => setTimeout(fn, (ms || 0) / SPEED),
-        clearTimeout,
-        console: { log() {}, warn() {}, error() {} },
-        Request, Response, Headers, URL, AbortController, Promise,
-    };
-    vm.createContext(ctx);
-    vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
-    let responded = false;
-    listeners.fetch({
-        request: { url: `${o.origin}${o.path}`, method: 'GET', headers: new Headers(), mode: o.mode ?? 'cors', destination: o.destination ?? '', credentials: 'same-origin' },
-        respondWith: () => { responded = true; },
-        waitUntil: () => {},
-    });
-    return responded;
-}
-
-describe('service worker — the pack under docs/ goes to the network, never to the cache (v25.67)', () => {
-    const MIRROR = { origin: 'https://garethdavidmiller.github.io', scope: 'https://garethdavidmiller.github.io/roster-app/' };
-    const FIREBASE = { origin: ORIGIN, scope: SCOPE };
-
-    test('on the mirror, where the pack is served, a pack PDF is not answered by the worker', () => {
-        assert.equal(answers({ ...MIRROR, path: '/roster-app/docs/links-26/links-26-rules.pdf' }), false,
-            'the viewer\'s fetch of a pack file must reach the network — the worker kept it for a whole release');
-        assert.equal(answers({ ...MIRROR, path: '/roster-app/docs/links-26/presentations/x.pdf', mode: 'navigate', destination: 'document' }), false,
-            'nor a pack file opened on its own');
-    });
-
-    test('nor on Firebase, whose scope is the whole host', () => {
-        assert.equal(answers({ ...FIREBASE, path: '/docs/links-26/links-26-rules.pdf' }), false);
-    });
-
-    test('nor the pack where it is served since 20 Dec 2026, newlink-pack/ — on its own address, and fetched from another', () => {
-        assert.equal(answers({ ...FIREBASE, path: '/newlink-pack/links-26-rules.pdf' }), false, 'kept for a release, an updated file stays old');
-        assert.equal(answers({ ...MIRROR, path: '/roster-app/newlink-pack/presentations/x.pdf' }), false);
-        assert.equal(answers({ ...FIREBASE, path: '/newlink-pack-notes.png', destination: 'image' }), true, 'the folder, not the prefix');
-    });
-
-    test('the viewer\'s own library is still the worker\'s — it is part of the app', () => {
-        assert.equal(answers({ ...MIRROR, path: '/roster-app/pdfjs/6.5.438/pdf.min.mjs', destination: 'script' }), true);
-        assert.equal(answers({ ...FIREBASE, path: '/pdf-viewer.js', destination: 'script' }), true);
-    });
-
-    test('only docs/ AT THE SCOPE is a document: a file merely named docs-something is not', () => {
-        assert.equal(answers({ ...FIREBASE, path: '/docs-index.png', destination: 'image' }), true);
-    });
-});
-
-// THE SAME RULE, THROUGH A WHOLE NAVIGATION (whole-app check, Nov 2026). Found independently of v25.67:
-// the cache-first branch stored each pack PDF a colleague opened and served that copy, with no request,
-// after the pack had been republished under the same name. One check in the worker answers both blocks.
-describe('service worker — a document under docs/ is never kept in the app\'s cache', () => {
+// ── THE PACK UNDER docs/ AND newlink-pack/ IS LEFT TO THE NETWORK (v25.67) ─────────────────────────────
+// The New link pack's PDFs (read by the in-app PDF viewer, pdf-viewer.js) were answered by the worker's
+// cache-first branch — and kept for the life of the release, so a pack file updated under the same name
+// stayed old on that phone until the next version. A whole-app check (Nov 2026) found the same through a
+// navigation. They are documents, not the app: the worker does not answer them at all. The viewer's OWN
+// files (pdfjs/<version>/) are app assets and stay with the worker. One check in the worker answers both.
+describe('service worker — a document under docs/ or newlink-pack/ is never kept in the app\'s cache', () => {
     const pdf = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'application/pdf' } });
     const MIRROR = 'https://garethdavidmiller.github.io/roster-app/';
+    /** Send the real worker one request; true when it answered rather than leaving it to the browser.
+     *  @param {{ path: string, scope?: string, mode?: string, destination?: string }} o */
+    const answers = async (o) => (await navigate({ network: async () => pdf('x'), unanswered: true, mode: 'cors', destination: '', ...o })).answered !== false;
 
-    test('on the Pages mirror, a pack PDF opened in a new tab is left to the network', async () => {
+    test('on the Pages mirror, a pack PDF — fetched by the viewer, or opened in a new tab — is left to the network', async () => {
+        assert.equal(await answers({ scope: MIRROR, path: '/roster-app/docs/links-26/links-26-rules.pdf' }), false,
+            'the viewer\'s fetch of a pack file must reach the network — the worker kept it for a whole release');
         const r = await navigate({ scope: MIRROR, path: '/roster-app/docs/links-26/links-26-rules.pdf',
             network: async () => pdf('version 1'), unanswered: true });
         assert.equal(r.answered, false, 'the worker answered it, so the next open could come from its cache');
@@ -607,13 +545,22 @@ describe('service worker — a document under docs/ is never kept in the app\'s 
     });
 
     test('so is any other file under docs/, an HTML one included, and on the main address too', async () => {
-        for (const path of ['/docs/links-26/README.md', '/docs/links-26/presentations/', '/docs/links-26/x.html']) {
+        for (const path of ['/docs/links-26/links-26-rules.pdf', '/docs/links-26/README.md', '/docs/links-26/presentations/', '/docs/links-26/x.html']) {
             const r = await navigate({ path, network: async () => ok('x'), unanswered: true });
             assert.equal(r.answered, false, path);
         }
     });
 
-    test('CONTROL: the app\'s own icon is still answered from the cache — the pass-through is for docs/ alone', async () => {
+    test('nor the pack where it is served since 20 Dec 2026, newlink-pack/ — on its own address, and fetched from another', async () => {
+        assert.equal(await answers({ path: '/newlink-pack/links-26-rules.pdf' }), false, 'kept for a release, an updated file stays old');
+        assert.equal(await answers({ scope: MIRROR, path: '/roster-app/newlink-pack/presentations/x.pdf' }), false);
+        assert.equal(await answers({ path: '/newlink-pack-notes.png', destination: 'image' }), true, 'the folder, not the prefix');
+    });
+
+    test('CONTROL: the app\'s own files are still the worker\'s — the viewer\'s library, the icon, a file merely named docs-', async () => {
+        assert.equal(await answers({ scope: MIRROR, path: '/roster-app/pdfjs/6.5.438/pdf.min.mjs', destination: 'script' }), true);
+        assert.equal(await answers({ path: '/pdf-viewer.js', destination: 'script' }), true);
+        assert.equal(await answers({ path: '/docs-index.png', destination: 'image' }), true, 'only docs/ AT THE SCOPE is a document');
         const { body, fetches } = await navigate({
             path: '/icon-192.png', mode: 'no-cors', destination: 'image',
             cached: { './icon-192.png': 'cached icon' }, network: async () => pdf('network icon'),

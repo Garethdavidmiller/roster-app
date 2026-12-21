@@ -29,11 +29,8 @@ const anon    = { uid: 'anon-1', isAnonymous: true };
 const session = { name: 'G. Miller' };
 
 describe('decideAccess', () => {
-    test('a Firebase user who is somebody ELSE is not this session\'s member', async () => {
-        const { nameToEmail } = await import('../auth-identity.js');
-        const s = { name: 'G. Miller' };
-        assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'a', isAnonymous: false, email: nameToEmail('G. Miller') } }), 'named');
-        assert.equal(decideAccess({ session: s, firebaseUser: { uid: 'b', isAnonymous: false, email: nameToEmail('S. Siexample') } }), 'none',
+    test('a Firebase user who is somebody ELSE is not this session\'s member', () => {
+        assert.equal(decideAccess({ session, firebaseUser: { uid: 'b', isAnonymous: false, email: _email('S. Siexample') } }), 'none',
             'another tab signed a colleague in: the page must not show G. Miller over their reads');
     });
 
@@ -78,17 +75,6 @@ describe('decideAccess', () => {
     test('nothing at all → none', () => {
         assert.equal(decideAccess({ session: null, firebaseUser: null }), 'none');
         assert.equal(decideAccess({}), 'none');
-    });
-});
-
-describe('the constants are the contract', () => {
-    test('no PIN helper is left in the client (the staff PIN is retired, 23 Nov 2026)', async () => {
-        const core = await import('../calendar-access-core.js');
-        // The second half went in the cleanup release, with the account.
-        for (const gone of ['PIN_LENGTH', 'PIN_FIRST_HASH', 'normalisePin', 'isCompletePin', 'classifyUnlockFailure', 'attemptBackoffMs',
-            'isViewerUser', 'CALENDAR_VIEWER_UID', 'CALENDAR_VIEWER_CLAIM']) {
-            assert.equal(gone in core, false, `${gone} came back`);
-        }
     });
 });
 

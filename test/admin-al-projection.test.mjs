@@ -76,13 +76,16 @@ describe('projectAlBooking — the range skips rest days, the grid warns about r
 });
 
 describe('projectAlBooking — a declared swap reaches every layer', () => {
-    test('an unanswered rest day is neither counted nor skipped', () => {
-        const p = projectAlBooking({ member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV });
-        assert.deepEqual(p.unanswered, [SAT]);
-        assert.deepEqual(p.consuming, [MON]);
-        // THE POINT: it must not be reported as skipped either. It has no answer yet, and a
-        // date the reader is about to decide is not a date the app has decided.
-        assert.equal(p.skipped.length, 0, 'an unanswered day is a question, not a skip');
+    test('an unanswered rest day is neither counted nor skipped, nor answered free — it blocks the save instead', () => {
+        for (const swapAnswers of [null, new Map()]) {
+            const p = projectAlBooking({ member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV, swapAnswers });
+            assert.deepEqual(p.unanswered, [SAT]);
+            assert.deepEqual(p.consuming, [MON]);
+            // THE POINT: it must not be reported as skipped either. It has no answer yet, and a
+            // date the reader is about to decide is not a date the app has decided.
+            assert.equal(p.skipped.length, 0, 'an unanswered day is a question, not a skip');
+            assert.deepEqual(p.answeredFree, []);
+        }
     });
 
     test('answered SWAPPED: the rest day consumes, and is never called skipped', () => {
@@ -93,6 +96,8 @@ describe('projectAlBooking — a declared swap reaches every layer', () => {
         assert.deepEqual(p.consuming.sort(), [SAT, MON].sort());
         assert.equal(p.counts.consuming, 2);
         assert.equal(p.counts.skipped, 0, 'nothing may say "skipped" about a day Save will count');
+        assert.deepEqual(p.answeredFree, [], 'nor "answered free"');
+        assert.deepEqual(p.writing.sort(), [SAT, MON].sort(), 'it is written');
         // And the v23.78 rule — the one this replaces — still says the opposite about that day,
         // which is what made the defect invisible.
         assert.equal(consumesEntitlement(fixedCea, SAT, NO_OV), false);
@@ -120,22 +125,12 @@ describe('projectAlBooking — a declared swap reaches every layer', () => {
         assert.equal(p.counts.writing, 1);
         assert.deepEqual(p.skipped.sort(), [SAT, SUN].sort(), 'both free days are written nowhere');
         assert.deepEqual(p.freeWritten, [], 'nothing here is written free of charge');
-    });
-
-    test('answered FREE: the rest day is skipped and costs nothing', () => {
-        const p = projectAlBooking({
-            member: fixedCea, dates: [MON, SAT], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, false]]),
-        });
-        assert.deepEqual(p.consuming, [MON]);
-        assert.deepEqual(p.skipped, [SAT]);
-    });
-
-    test('a Sunday is skipped and never asked about', () => {
-        const p = projectAlBooking({ member: fixedCea, dates: [SUN], ovByDate: NO_OV });
-        assert.deepEqual(p.asked, []);
-        assert.deepEqual(p.skipped, [SUN]);
-        assert.equal(p.counts.writing, 0);
+        // …and the answer is told apart from the Sunday nobody was asked about (`answeredFree`, below).
+        assert.deepEqual(p.consuming, [MON], 'the free answer costs nothing');
+        assert.deepEqual(p.answeredFree, [SAT]);
+        assert.equal(p.counts.answeredFree, 1);
+        assert.equal(p.counts.skipped, 2);
+        for (const d of p.answeredFree) assert.equal(p.consuming.includes(d), false);
     });
 
     test('no member, no projection — and no throw', () => {
@@ -347,34 +342,13 @@ describe('answeredFree — the half of `skipped` that is an ANSWER (v23.88, exte
     // showing AL on a day the manager had just called a genuine rest day. The grid now drops those
     // dates from its batch — and it must read THIS set rather than `skipped`, which also holds days
     // nobody was asked about.
-    test('a rest day answered "free" is answeredFree, is skipped, and is not written', () => {
-        const p = projectAlBooking({ member: fixedCea, dates: [SAT], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, false]]) });
-        assert.deepEqual(p.answeredFree, [SAT]);
-        assert.deepEqual(p.skipped, [SAT]);
-        assert.deepEqual(p.writing, []);
-        assert.deepEqual(p.consuming, []);
-        assert.equal(p.counts.answeredFree, 1);
-    });
-
-    test('answered "swapped" is in neither — it is written, and it costs a day', () => {
-        const p = projectAlBooking({ member: fixedCea, dates: [SAT], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, true]]) });
-        assert.deepEqual(p.answeredFree, []);
-        assert.deepEqual(p.writing, [SAT]);
-        assert.deepEqual(p.consuming, [SAT]);
-    });
-
-    test('an UNANSWERED rest day is neither — it blocks the save instead', () => {
-        const p = projectAlBooking({ member: fixedCea, dates: [SAT], ovByDate: NO_OV, swapAnswers: new Map() });
-        assert.deepEqual(p.unanswered, [SAT]);
-        assert.deepEqual(p.answeredFree, []);
-        assert.deepEqual(p.skipped, []);
-    });
-
-    test('a SUNDAY is skipped and is NOT answeredFree — nobody was asked about it', () => {
+    // A rest day answered "free" is answeredFree, skipped and not written; answered "swapped" is in neither; an
+    // unanswered one blocks: each above, beside the swap's other layers ("WRITING is every day…").
+    test('a SUNDAY is skipped and is NOT answeredFree — nobody was asked about it, and nothing is written', () => {
         const p = projectAlBooking({ member: fixedCea, dates: [SUN], ovByDate: NO_OV, swapAnswers: new Map() });
+        assert.deepEqual(p.asked, []);
         assert.deepEqual(p.skipped, [SUN]);
+        assert.equal(p.counts.writing, 0);
         assert.deepEqual(p.answeredFree, [], 'a day nobody was asked about is not an answer');
     });
 
@@ -391,18 +365,6 @@ describe('answeredFree — the half of `skipped` that is an ANSWER (v23.88, exte
         assert.deepEqual(p.consuming, []);
         assert.deepEqual(p.answeredFree, [], 'nothing was asked, so nothing was answered');
         assert.deepEqual(p.skipped, []);
-    });
-
-    test('a mixed booking separates them, and every set stays disjoint from consuming', () => {
-        const p = projectAlBooking({ member: fixedCea, dates: [MON, SAT, SUN], ovByDate: NO_OV,
-            swapAnswers: new Map([[SAT, false]]) });
-        assert.deepEqual(p.consuming, [MON]);
-        assert.deepEqual(p.answeredFree, [SAT]);
-        assert.deepEqual(p.skipped, [SAT, SUN]);
-        assert.deepEqual(p.writing, [MON]);
-        for (const d of p.answeredFree) assert.equal(p.consuming.includes(d), false);
-        assert.equal(p.counts.answeredFree, 1);
-        assert.equal(p.counts.skipped, 2);
     });
 });
 

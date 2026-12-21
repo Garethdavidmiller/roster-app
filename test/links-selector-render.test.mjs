@@ -98,8 +98,9 @@ test('a member\'s fixed early or late is drawn, said and counted as on their Cal
         { today: new Date(2026, 10, 27), caption: 'x' });
     const mon = /** @type {Element} */ (table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')[0].querySelector('td'));
     assert.ok(mon.classList.contains('tv-early'), 'drawn as an early');
-    const earlies = table.querySelector('tr.cmp-total--early td');
-    assert.ok(earlies && Number(earlies.textContent) > 0, 'counted as earlies');
+    // February 2027's 24 days that are not Sundays: every one an early, and none a late (a Sunday is counted apart).
+    assert.equal(Number(table.querySelector('tr.cmp-total--early td')?.textContent), 24, 'counted as earlies, every one');
+    assert.equal(table.querySelector('tr.cmp-total--late td')?.textContent ?? '0', '0', 'and never as a late');
 });
 
 test('the Year: seven days a row, today marked, a cover week\'s spare day says so, and the days before the start blank', () => {

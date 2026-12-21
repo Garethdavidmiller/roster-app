@@ -795,7 +795,7 @@ describe('a write no page started holds every update reload', () => {
         return { land: async () => { resolve(); await new Promise(r => setTimeout(r, 0)); } };
     }
 
-    test('the default path (Trains, New link, Links Selector): held while the write is out, then ONE reload at the next hide', async () => {
+    test('the default path (New link, Links Selector): held while the write is out, then ONE reload at the next hide', async () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         const w = backgroundWrite();
         try {
@@ -976,7 +976,7 @@ describe('a notification tap taking the page away holds every update reload', ()
         } finally { h.restore(); }
     });
 
-    test('the default path (Trains, New link, Links Selector): an update landing just after the tap waits too', async () => {
+    test('the default path (New link, Links Selector): an update landing just after the tap waits too', async () => {
         const h = makeHarness({ hasRegistration: true, controlled: true });
         try {
             registerServiceWorker();

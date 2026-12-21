@@ -1279,8 +1279,8 @@ test('every sign-in message box that hides while empty sits inside a live region
 // deep link. Each coordinator asks `reconcileExpiredIdentity` as it starts — with its DEFAULT, which signs a
 // leftover session of the retired staff PIN out too — and so does the Calendar's access gate, which kept a
 // viewer until the PIN was retired (owner, 23 Nov 2026). Deleting the call from Settings or Operations left
-// every suite green; an argument on the Calendar or Trains would keep a PIN viewer there again.
-test('every page asks reconcileExpiredIdentity as it starts, with no argument — the Calendar and Trains included', () => {
+// every suite green; an argument on the Calendar would keep a PIN viewer there again.
+test('every page asks reconcileExpiredIdentity as it starts, with no argument — the Calendar included', () => {
     for (const p of APP_PAGE_ENTRIES) {
         const file = p.id === 'calendar' ? 'calendar-access.js' : p.coordinator;
         const args = [...codeOf(file).matchAll(/\breconcileExpiredIdentity\(([^)]*)\)/g)].map(m => m[1].trim());

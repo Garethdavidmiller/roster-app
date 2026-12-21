@@ -335,6 +335,10 @@ const PERSONAL_COMMENT = [
     /\bv\d+\.\d+\b/,                                     // a release: history belongs in git log
     /\b\d+(\.\d+)?\s*(days?|day[’']s|days[’'])/i, // a leave figure in words
     /\bday-count of\b/i,
+    // Absence or health, named — or implied without being named: "dated from her return" survived a first version
+    // of this check beside a named row (10 Nov 2026). The reason for an absence is never stored (CLAUDE.md, 🪑).
+    /\babsen(ce|ces|t)\b|\bsick|\billness|\binjur|\bmedical|\bhealth|maternity|paternity|bereave|compassionate|pregnan|disabilit|\bGDPR\b|🪑|🤒/i,
+    /\b(her|his|their) return\b|\breturn(s|ed|ing)? to work\b|\bback (at|to) work\b|\boff work\b|\bwhile (she|he|they) (is|are|was|were) away\b/i,
 ];
 
 /**
@@ -366,6 +370,8 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
             '// moved on Sun 7 Jun', '// read in 2031', '// the 4th of the month', '// until v1.23',
             '// so 6 days', '// a day-count of 8', '/* an earlier mistake */',
             '// not a pattern of his own', '// i.e. her line', '// a trainee on pattern 3',
+            '// recorded as Absent days', '// on maternity leave', '// dated from their return', '// back at work on Monday',
+            '// while they are away',
         ];
         for (const c of caught) assert.ok(isPersonal(c), `the detector missed an invented case: ${c}`);
         const allowed = [

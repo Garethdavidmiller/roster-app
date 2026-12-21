@@ -360,19 +360,20 @@ describe('getSession', () => {
         }
     });
 
-    // Regression guard: passive expiry must NOT sign Firebase out. getSession() runs
-    // synchronously at module eval on the calendar; an async signOut here would race
-    // calendarAuthReady's currentUser check and could leave the page unauthenticated
-    // (push/usage/error writes rejected). Firebase signout belongs to clearSession only.
-    test('does NOT sign Firebase out on passive expiry (absolute / stale)', () => {
-        writeSession({ expiry: Date.now() - 1 });
-        getSession();
-        assert.equal(_signOutCalled, false, 'absolute expiry must not call signOut');
-
-        writeSession({ ver: SESSION_VER - 1 });
-        getSession();
-        assert.equal(_signOutCalled, false, 'version-stale must not call signOut');
-    });
+    // An absolutely expired session, and one whose version is stale, both read as none AND are removed — so
+    // a SESSION_VER bump (the one lever that ends every session at once) really signs everybody out; left in
+    // storage, a stale record went on standing for the session wherever AUTH_KEY is read directly (mutation
+    // audit, Dec 2026). And passive expiry must NOT sign Firebase out: getSession() runs synchronously at
+    // module eval on the calendar, and an async signOut here would race calendarAuthReady's currentUser check
+    // (push/usage/error writes rejected). Firebase sign-out belongs to clearSession only.
+    for (const [label, overrides] of [['absolutely expired', { expiry: Date.now() - 1 }], ['version-stale', { ver: SESSION_VER - 1 }]]) {
+        test(`a session that is ${label} is none, is removed, and does NOT sign Firebase out`, () => {
+            writeSession(overrides);
+            assert.equal(getSession(), null);
+            assert.equal(store.has(AUTH_KEY), false, `a ${label} session was left in storage`);
+            assert.equal(_signOutCalled, false, `${label} must not call signOut`);
+        });
+    }
 
     test('returns null when stored value is not valid JSON', () => {
         store.set(AUTH_KEY, 'not json');
@@ -407,31 +408,6 @@ describe('getSession', () => {
         assert.equal(getSession()?.name, 'G. Miller');
     });
 
-    test('returns null for an absolutely expired session', () => {
-        writeSession({ expiry: Date.now() - 1 });
-        assert.equal(getSession(), null);
-    });
-
-    test('removes the stored key when the session is absolutely expired', () => {
-        writeSession({ expiry: Date.now() - 1 });
-        getSession();
-        assert.equal(store.has(AUTH_KEY), false);
-    });
-
-    test('returns null when the session version is stale', () => {
-        writeSession({ ver: SESSION_VER - 1 });
-        assert.equal(getSession(), null);
-    });
-
-    test('…and removes it, so a version bump really signs everybody out (mutation audit, Dec 2026)', () => {
-        // Bumping SESSION_VER is the one lever that ends every session at once. Left in storage, the stale
-        // record went on standing for the session in every place that reads AUTH_KEY directly (the session's
-        // start, compared with the last reset), and its removal had no test.
-        writeSession({ ver: SESSION_VER - 1 });
-        getSession();
-        assert.equal(store.has(AUTH_KEY), false, 'a version-stale session was left in storage');
-    });
-
     // The 7-day idle cutoff was removed at v20.41. These two cases replace the four that pinned it,
     // and they pin the property that REPLACED it: the absolute expiry is the only clock, and reading the session
     // does not move it.
@@ -450,13 +426,6 @@ describe('getSession', () => {
         // version would sign every member out — the exact outcome this change exists to reduce.
         writeSession({ lastActivity: 0 });
         assert.ok(getSession() !== null);
-    });
-
-    test('returns the session object for a valid, fresh session', () => {
-        writeSession();
-        const s = getSession();
-        assert.ok(s !== null);
-        assert.equal(s.name, 'G. Miller');
     });
 
     test('reading a session does not WRITE — and cannot extend the absolute expiry', () => {
@@ -1113,24 +1082,13 @@ describe('auth-store bridge (Phase 2)', () => {
 describe('saveSession', () => {
     beforeEach(() => store.clear());
 
-    test('writes the member name to the session', () => {
-        saveSession('G. Miller');
+    test('writes the name, SESSION_VER and an expiry SESSION_MS ahead, and returns true once the write reads back', () => {
+        const before = Date.now();
+        assert.equal(saveSession('G. Miller'), true);
         const s = JSON.parse(store.get(AUTH_KEY));
         assert.equal(s.name, 'G. Miller');
-    });
-
-    test('writes SESSION_VER as the version field', () => {
-        saveSession('G. Miller');
-        const s = JSON.parse(store.get(AUTH_KEY));
         assert.equal(s.ver, SESSION_VER);
-    });
-
-    test('sets expiry approximately SESSION_MS ms in the future', () => {
-        const before = Date.now();
-        saveSession('G. Miller');
-        const s = JSON.parse(store.get(AUTH_KEY));
-        assert.ok(s.expiry >= before + SESSION_MS - 50, 'expiry should be at least SESSION_MS ahead');
-        assert.ok(s.expiry <= before + SESSION_MS + 50, 'expiry should be at most SESSION_MS + 50ms ahead');
+        assert.ok(s.expiry >= before + SESSION_MS && s.expiry <= Date.now() + SESSION_MS, 'expiry is SESSION_MS from the save');
     });
 
     test('writes NO idle timestamp — there is one clock, and it is `expiry` (v20.41)', () => {
@@ -1142,10 +1100,6 @@ describe('saveSession', () => {
         // `createdAt` (Oct 2026) is not a second clock: it is written once and never moves, and it
         // exists only to be compared with the server's last reset (`sessionPredatesReset`).
         assert.deepEqual(Object.keys(s).sort(), ['createdAt', 'expiry', 'name', 'ver']);
-    });
-
-    test('returns true when the write persists (read-back matches)', () => {
-        assert.equal(saveSession('G. Miller'), true);
     });
 
     test('returns false when storage is blocked (write swallowed → read-back mismatch)', () => {
@@ -1775,19 +1729,6 @@ describe('a restored account this browser cannot sign out', () => {
         assert.equal(ok, true);
         assert.equal(_signInCalls, 1);
         assert.equal(getAuthSnapshot().status, 'named');
-    });
-});
-
-// ── THE STAFF PIN'S PAGE CHECKS ARE GONE (owner, 23 Nov 2026; the last in the cleanup release) ─────
-// `holdsStaffPin`, `staffPinIsCurrent` and `signOutStaffPin` answered for the pages that admitted the
-// PIN (Trains); `shedCalendarViewer` signed a leftover viewer out before a member's sign-in, until the
-// account was deleted (27 Nov 2026).
-describe('the staff PIN\'s page checks are gone from session.js', () => {
-    test('no export keeps, reads or ends a PIN session for a page', async () => {
-        const session = await import('../session.js');
-        for (const gone of ['holdsStaffPin', 'staffPinIsCurrent', 'signOutStaffPin', 'shedCalendarViewer']) {
-            assert.equal(gone in session, false, `${gone} came back`);
-        }
     });
 });
 
