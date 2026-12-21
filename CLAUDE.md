@@ -281,8 +281,8 @@ These bind more than one area. A decision that binds only one area is in that ar
 
 **Invoke `/new-notice` to add, re-post or retire a notice** — the skill holds the template, the rules,
 the lessons and **the current-notices table**. A notice is for signed-in members only, opens through
-`openNoticeIfClear`, and goes INERT the moment `isNoticeExpired` fires. **Monthly cleanup:** on the 1st,
-remove every notice 180 days past Posted by the skill's checklist, and bump the version.
+`openNoticeIfClear`, and goes INERT the moment `isNoticeExpired` fires. **Cleanup:** its code carries `@removeAfter`
+(Posted + 180 days), `npm test` fails after it, and the skill's checklist removes it.
 
 ## Shift types
 

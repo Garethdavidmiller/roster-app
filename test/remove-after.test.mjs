@@ -1,0 +1,64 @@
+// @ts-check
+// @lane hygiene
+/**
+ * remove-after.test.mjs — temporary code is gone by the date it names (scripts/remove-after.mjs says why).
+ *
+ * The real check is the last test: every `@removeAfter` tag in the repository, and none of them past its day by
+ * London's calendar. When it fails, delete what the tag's line describes — or, if it is still needed, move the date
+ * and say why in that line. Never delete only the tag: that is the reminder, not the work.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { tagsIn, overdue, londonToday, findTags } from '../scripts/remove-after.mjs';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const T = '@remove' + 'After';   // so this file's own examples are not tags
+
+test('a tag is read in any comment style, with its date and what goes', () => {
+    const src = [
+        `// ${T} 2027-01-04 festive.js and its CSS rule`,
+        `/* ${T} 2027-03-31 the Overtime purge */`,
+        `<!-- ${T} 2027-06-01 the old address's page -->`,
+        `# ${T} 2027-02-01 the mirror's workflow`,
+        ` * ${T} 2027-05-01 a line inside a block comment`,
+        `const note = 'see ${T} in the docs';`,
+        'const nothing = 1;',
+    ].join('\n');
+    assert.deepEqual(tagsIn('x.js', src).map(t => [t.line, t.date, t.reason, t.problem]), [
+        [1, '2027-01-04', 'festive.js and its CSS rule', null],
+        [2, '2027-03-31', 'the Overtime purge', null],
+        [3, '2027-06-01', "the old address's page", null],
+        [4, '2027-02-01', "the mirror's workflow", null],
+        [5, '2027-05-01', 'a line inside a block comment', null],
+    ], 'a mention in code that does not open a comment is not a tag');
+});
+
+test('a malformed tag is refused, never skipped — a typo must not hide one from the check', () => {
+    const bad = (/** @type {string} */ line) => tagsIn('x.js', line)[0]?.problem;
+    assert.match(bad(`// ${T} 4 Jan 2027 festive`) ?? '', /not "@removeAfter YYYY-MM-DD what goes"/);
+    assert.match(bad(`// ${T} 2027-01-04`) ?? '', /not "@removeAfter/, 'no reason');
+    assert.match(bad(`// ${T} 2027-02-30 a day that does not exist`) ?? '', /not a real day/);
+    assert.match(bad(`// ${T}`) ?? '', /not "@removeAfter/);
+});
+
+test('due on the day AFTER its date, by London\'s calendar', () => {
+    const tags = tagsIn('x.js', `// ${T} 2027-01-04 festive.js`);
+    assert.deepEqual(overdue(tags, '2027-01-04'), [], 'the named day itself is still allowed');
+    assert.equal(overdue(tags, '2027-01-05').length, 1);
+    assert.deepEqual(overdue(tagsIn('x.js', `// ${T} 2027-02-30 nope at all`), '2099-01-01'), [], 'a malformed tag is reported as malformed, not as due');
+    // 23:30 UTC on 4 Jan is still 4 Jan in London (GMT); 23:30 UTC on 30 Jun is already 1 Jul (BST).
+    assert.equal(londonToday(new Date('2027-01-04T23:30:00Z')), '2027-01-04');
+    assert.equal(londonToday(new Date('2027-06-30T23:30:00Z')), '2027-07-01');
+});
+
+test('every @removeAfter tag in the repository is well formed, and none is past its day', () => {
+    const tags = findTags(ROOT);
+    assert.ok(tags.length > 0, 'no tags found — the scan is not reading the repository');
+    const malformed = tags.filter(t => t.problem).map(t => `${t.file}:${t.line} — the tag ${t.problem}`);
+    assert.deepEqual(malformed, [], malformed.join('\n'));
+    const today = londonToday();
+    const due = overdue(tags, today).map(t => `${t.file}:${t.line} — due after ${t.date}: ${t.reason}`);
+    assert.deepEqual(due, [], `Temporary code is past its date (today is ${today} in London). Delete what each line `
+        + 'describes, or move the date and say why in the same line — never delete only the tag:\n' + due.join('\n'));
+});

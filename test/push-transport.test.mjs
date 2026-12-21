@@ -131,6 +131,7 @@ describe('sendTargetedPush fails CLOSED — an addressed notice never widens', (
         assert.deepEqual(sent, []);
     });
 
+    // @guards targeted-push-owner-filter
     test('a subscription with no owner stamp is skipped, never assumed', async () => {
         // Legacy docs written before v17.76 carry no `owner`. Guessing that an unowned device
         // belongs to the target is how a private notice reaches a shared office PC.
@@ -296,6 +297,7 @@ test('fanOutPush reaches EVERY subscription, owner stamp or not', async () => {
 // A stored endpoint is whatever a browser — or anybody signed in — wrote. Sending to it unchecked made
 // the Function POST to a destination of somebody else's choosing. Both senders refuse, and neither
 // DELETES the record: an unrecognised host might be a real provider this list has not met.
+// @guards push-endpoint-guard
 test('both senders skip an endpoint that is not a push service, and keep the record', async () => {
     const hostile = [sub('a', 'uid_admin'), sub('x', 'uid_admin', 'https://127.0.0.1:8443/audit-only'),
         sub('y', 'uid_admin', 'https://fcm.googleapis.com.evil.example/z')];

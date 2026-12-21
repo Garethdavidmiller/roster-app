@@ -412,6 +412,7 @@ describe('a role with no entitlement on record', () => {
     });
 
     describe('alPosition propagates the refusal instead of doing arithmetic on it', () => {
+        // @guards entitlement-null-stays-null, al-position-null-balance
         test('entitlement and remaining are both null', () => {
             const p = alPosition({ overrides: [], member: mk('Management'), year: 2026, todayStr: '2026-09-02' });
             assert.equal(p.entitlement, null);
@@ -498,6 +499,7 @@ describe('a Dispatcher entitlement splits into the two things it is made of', ()
         assert.equal(split.proRated, false);
     });
 
+    // @guards dispatcher-lieu-days-added
     test('the lieu part is the clerks’ `lieuDays`, never a count — the allowance and the split start from ONE base', () => {
         // Both read `dispatcherBaseAL` (al-contract.js). Each held its own literal 22 until 10 Nov 2026,
         // and the identity above could not see them drift: the lieu part is derived by subtraction, so
@@ -602,6 +604,7 @@ describe('a year before the member joined has no allowance on record', () => {
         assert.equal(dispatcherBreakdown({ member: disp, year: 2026, overrides: [] })?.base, 12);
     });
 
+    // @guards leave-year-choices-null
     test('the January carry-back offers a January starter nothing from the year before they joined', () => {
         const jan = { name: 'X. Test', currentWeek: 3, rosterType: 'main', role: 'CEA',
                       startDate: new Date(2027, 0, 4), proRatedAL: { 2027: 31 } };

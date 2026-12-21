@@ -190,6 +190,7 @@ describe('_saveOverrideBatches — stale-claim retry parity', () => {
 
     const one = [{ memberName: 'G. Miller', date: MON, value: '06:30-14:30', baseShift: 'RD' }];
 
+    // @guards import-write-source
     test('happy path — one batch, one commit, no token refresh, roster_import payload', async () => {
         await _saveOverrideBatches(one, 'G. Miller');
         assert.equal(_batchOps.length, 1);

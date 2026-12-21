@@ -126,6 +126,7 @@ describe('who is on Christmas leave — the pattern decides, and nothing else ch
         assert.equal(isChristmasLeaveDay(joiner, BOXING_2026), false);
     });
 
+    // @guards base-shift-christmas
     test('getBaseShift is UNCHANGED: both days are still a rest day for everybody', () => {
         // The CLAUDE.md rule "isChristmasRD() applied before Firestore overrides" — the leave is
         // built on top of it, never by weakening it.
@@ -339,6 +340,7 @@ describe('which allowance a Boxing Day goes into — one rule, asked from either
 });
 
 describe('the one door — every allowance is read through entitlementFor', () => {
+    // @guards al-position-entitlement-for
     test('alPosition, the banner\'s figures, include the earned day — in the next year', () => {
         const worked = [ov(CEA, '2026-12-26', 'rdw', '06:00-14:00')];
         const pos = alPosition({ overrides: worked, member: CEA, year: 2027, todayStr: '2027-01-04' });
@@ -452,6 +454,7 @@ describe('a day shown wrongly — what each surface draws', () => {
         assert.deepEqual(christmasLeaveDates({ member: P, year: 2026, overrides: theirs }), ['2026-12-25', '2026-12-26']);
     });
 
+    // @guards day-shift-suppression
     test('leave RECORDED on a Christmas day the member rests by pattern is listed too (7 Nov 2026 review)', () => {
         // The Calendar draws it as Christmas leave, not counted, and the ordinary rows drop it
         // (consumesEntitlement), so unless it is listed here it can be deleted from nowhere.
@@ -530,6 +533,7 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
     const contract27 = () => getALEntitlement(CEA, 2027, []);
     const worked = () => ov(CEA, '2026-12-26', 'rdw', '06:00-14:00');
 
+    // @guards boxing-lieu-taken-late
     test('the year\'s allowance used up, leave from 27 December takes the day in lieu — and the next year does not get it as well', () => {
         const recs = [worked(), ...leaveDays(CEA, 2026, contract26()), ov(CEA, lateDay(CEA, 2026), 'annual_leave', 'AL')];
         assert.equal(boxingDayLieuYear(CEA, 2026, recs), 2026);
@@ -541,6 +545,7 @@ describe('the Boxing Day in lieu — taken from 27 December where the year has r
         assert.equal(entitlementNote({ member: CEA, year: 2027, overrides: recs }), null);
     });
 
+    // @guards boxing-lieu-own-leave-first
     test('the year\'s own leave goes first: with a day still left, the day in lieu waits for the next year', () => {
         const recs = [worked(), ...leaveDays(CEA, 2026, contract26() - 1), ov(CEA, lateDay(CEA, 2026), 'annual_leave', 'AL')];
         assert.equal(boxingDayLieuYear(CEA, 2026, recs), 2027);

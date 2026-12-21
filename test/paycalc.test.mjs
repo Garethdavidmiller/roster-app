@@ -523,6 +523,7 @@ describe('computeSL', () => {
     assert.equal(computeSL(4169.23, 'plan1', T26.sl), 189, '£2,100.00 over £2,069.23 at 9% is £189');
   });
 
+  // @guards price-pension-before-tax
   test('…and through pricePayslip, on every whole-£100 boundary', () => {
     const wrong = [];
     for (const label of ['2025/26', '2026/27']) {
@@ -599,6 +600,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
     assert.equal(r.net, takeHome(83));
   });
 
+  // @guards price-postgrad-stops
   test('the stop-deducting payslip and "not deducted this period" stop the Postgraduate Loan too', () => {
     // One control in Settings covers both loans (.claude/rules/paycalc.md → Deductions STOP).
     const here = String(nth(9).num);
@@ -657,6 +659,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // hand; nothing ran the call that GIVES it. Pricing with `otherDeductions: 0` let a mistyped Tax Paid
   // take the whole pay as tax with NI and the loan on top — a take-home below £0 — and every lane
   // stayed green (scripts/mutation-manifest.mjs → price-tax-after-deductions survived).
+  // @guards price-tax-after-deductions
   test('a mistyped Tax Paid, priced as calculate() prices it, never takes the take-home below £0', () => {
     const PAY = 3142.84;
     // The year's FIRST payslip, carrying a Taxable Pay no first payslip could: nothing before it to
@@ -673,6 +676,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // YEAR TO DATE FIGURES SHARPEN ONLY THE PAYSLIP STRAIGHT AFTER THEIR SOURCE (paycalc.md → "That guard
   // is one line and its regression is quiet on screen"). Anywhere else the totals would be read as last
   // payslip's, and the chip — which follows what computeTax DID — would call them "in use".
+  // @guards take-home-ytd-source-anchor
   test('Year to Date figures reach the pricing only on the payslip straight after their source', () => {
     const opts = (/** @type {number} */ n, /** @type {number} */ src) =>
       inputs({ p: nth(n), ytdSrc: src, ytdPay: 21000, ytdTax: 2500 }).pricing.taxOptions;
@@ -703,6 +707,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // A BLANK PENSION BOX IS THE PAYSLIP'S DEFAULT, NEVER £0 — or retyping the field would flash a
   // take-home inflated by the whole pension. The box is read by parseSmartFloatOrNull (number-utils.js)
   // as calculate() reads it, so a lone "." or "-" mid-edit is blank too.
+  // @guards take-home-pension-blank-default
   test('the pension: a blank or unreadable box is the default, a typed 0 is kept, a negative is £0', () => {
     const pension = (/** @type {string} */ typed) => inputs({ pensionBox: parseSmartFloatOrNull(typed), pensionDefault: 151.86 }).pension;
     assert.equal(pension(''), 151.86, 'blank: the payslip\'s default');
@@ -718,6 +723,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
   // to a value no option carries reads ''. If the payslip list ever stops offering the stored stop —
   // the rollover note in paycalc-periods.js says why a year may leave it — calculate() read "still
   // deducted" and priced the loan back onto every payslip, with nothing on screen to say so.
+  // @guards take-home-loan-stop-stored
   test('the student-loan stop is read from storage when the select cannot show it', () => {
     const stop = (/** @type {string|null|undefined} */ shown, /** @type {string|null} */ stored, /** @type {number} */ num) => {
       const r = inputs({ p: { num }, slStopShown: shown, slStopStored: stored });

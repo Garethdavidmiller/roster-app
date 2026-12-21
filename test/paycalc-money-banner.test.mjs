@@ -345,6 +345,7 @@ describe('the CALLER passes the added sum, not the available one', () => {
         assert.match(args, /premium:\s*\{[^}]*included:\s*_hppIncluded\b/, 'the premium is gated on a tick other than the banner\'s');
     });
 
+    // @guards take-home-back-pay-own-payslip, take-home-back-pay-ticked, take-home-premium-ticked
     test('3 — and the sum only exists once the member has opted in, on the payslip that carries it', () => {
         // What contract 1 cannot see: the two sides agreeing about a value that stopped meaning
         // "added". Both are defined from their own tick, and if either definition drops it the banner

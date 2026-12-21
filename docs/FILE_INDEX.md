@@ -875,6 +875,7 @@ roster-app/
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
 │   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run
 │   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here
+│   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date (London's calendar); the tag's format, and every tag in the repository
 │   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites
 │   ├── bump-version-script.test.mjs ← `scripts/bump-version.mjs`, run on a scratch copy and in a scratch repository with a remote
 │   ├── version-claims.test.mjs ← `scripts/version-claims.mjs`'s rule
@@ -1093,7 +1094,9 @@ roster-app/
 │   ├── xlsx-read.mjs             ← just enough .xlsx reading for that script; the workbook is untrusted
 │   ├── mutate.mjs                ← break ONE line on purpose, run a command, put the file back — the tool CLAUDE.md requires before claiming a guard. Its header
 │   ├── mutation-sweep.mjs        ← `npm run test:mutation`: every manifest entry through mutate.mjs, one table; fails on a survivor or a stale entry. Weekly in `mutation.yml`. Its header
-│   ├── mutation-manifest.mjs     ← the WIRING lines that sweep breaks — money, access, naming — each with its narrowest test and what it would break. Its header
+│   ├── mutation-manifest.mjs     ← the WIRING lines that sweep breaks — money, access, naming — each with what it would break; its test is the one tagged `// @guards <id>` (mutation-guards.mjs). Its header
+│   ├── mutation-guards.mjs       ← which test guards each manifest entry, read from its `// @guards <id>` line; a missing or misspelt tag stops the manifest loading
+│   ├── remove-after.mjs          ← `npm run expiries`: every `@removeAfter YYYY-MM-DD` tag on temporary code, soonest first; test/remove-after.test.mjs fails once one is past
 │   ├── refresh-visual-baselines.mjs ← `npm run test:visual:refresh` — updates only the failed visual baselines, or copies CI's render from the artifact. Its header
 │   ├── refresh-baselines-from-pr.mjs ← `npm run test:visual:from-pr <PR>`: fetch a PR's visual-diff artifacts and refresh the failed baselines
 │   ├── typecheck.mjs             ← `npm run typecheck`; with no local compiler it REFUSES rather than run an unpinned `npx tsc`

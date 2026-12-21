@@ -90,6 +90,7 @@ const MOVED_TO_OTHER_STAFF = { name: 'Test Moved Colleague', role: 'Other Staff'
     roleHistory: [{ role: 'CEA', until: new Date(2026, 9, 1) }] };
 
 describe('the page policy and the pay audience give one answer', () => {
+    // @guards pay-audience-page-policy
     test('an Other Staff row with an earlier priced grade is not priced, over any span', () => {
         assert.equal(payCalculatorPrices(MOVED_TO_OTHER_STAFF, { periods: PAGE, today: new Date(2026, 8, 1) }), false,
             'not even while the CEA grade is today\'s');

@@ -269,6 +269,8 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 
 **Before merging: `npm run notice:photos`, and send the owner its picture.**
 
+**Tag its code**: `// @removeAfter <Posted + 180 days> the <id> notice …` directly above its IIFE or list entry (one for a series that retires together).
+
 Add a row to the "Current notices" table below:
 
 | ID | Page | Title | Badge | Posted | Expiry | Status | Dismiss mechanism |
@@ -378,7 +380,8 @@ rhythm of the notices beside it. Three habits:
 
 ## Monthly cleanup — run on the 1st of each month
 
-**At the start of any session on the 1st of each month**, check the "Current notices" table above for notices whose posted date is more than 180 days ago. Those notices are completely inert — remove them.
+**`npm test` reminds you** (21 Dec 2026): each notice's `@removeAfter` line fails `test/remove-after.test.mjs` from
+the day after it; `npm run expiries` lists what is due. The checklist below removes it.
 
 **Remove a notice when `(today − Posted) > 180 days`:**
 
@@ -391,6 +394,7 @@ rhythm of the notices beside it. Three habits:
    (`sw-asset-check` fails on the ghost entry)
 4. Remove the row from the "Current notices" table above
 5. Bump the version (HTML and JS files are being modified)
+6. Its `@removeAfter` line goes with it — never that line alone.
 
 **Do not remove a notice before its own expiry** unless you are retiring it early (below): until
 `isNoticeExpired` fires — its window, or its `LAST_DAY` — it still opens for a member who has not

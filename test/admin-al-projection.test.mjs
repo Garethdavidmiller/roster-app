@@ -205,6 +205,7 @@ describe('projectAlOverage — the warning the manager did not get', () => {
         assert.equal(countedAlDates({ overrides: existing, member: fixedCea, year: '2026' }).size, usedDates.length);
     });
 
+    // @guards projection-skips-null-year
     test('no entitlement on record → no bar, and no throw', () => {
         // On the Mon–Fri line, so the booking really spends a day and the year is judged — a rest day would
         // spend nothing, and the check would never reach the missing figure.

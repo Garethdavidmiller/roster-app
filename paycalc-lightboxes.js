@@ -99,6 +99,7 @@ export function initPaycalcLightboxes() {
   //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (no "Not now", owner
   //    decision: it would do what the ✕ does, so the card would offer one answer twice).
   // paycalc-notice-order.test.mjs pins the dates, the order and the link to the payslip grid.
+  // @removeAfter 2027-05-15 the holiday pay premium notice (hpp_2526, posted 16 Nov 2026), 180 days on — /new-notice's retire checklist
   const showHppNotice = (function () {
     const NOTICE_DATE = '16 Nov 2026';
     const STARTS      = new Date(2026, 10, 16);   // local midnight, its posting day
