@@ -75,7 +75,7 @@ const CAPS = {
     '.claude/rules/notifications.md':        22_000,
     '.claude/rules/operations.md':            6_000,
     '.claude/rules/paycalc.md':              26_000,
-    '.claude/rules/pwa.md':                   9_000,
+    '.claude/rules/pwa.md':                   9_200,   // ← 21 Dec 2026: the retired-address redirect, a decision of the worker's own
     '.claude/rules/roster-data.md':          11_000,
     '.claude/rules/roster-import.md':        28_000,
     '.claude/rules/sessions.md':              6_000,

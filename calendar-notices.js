@@ -32,8 +32,6 @@ import { teamMembers, hasTeamGradeLine } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
 import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
-// The three retired timetable notices' App Notices records (their code is gone), still corrected below.
-import { TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD } from './timetable-notice-words.js';
 
 /**
  * Open a notice once access is decided AND this device is in its audience — checked here, the first moment
@@ -74,6 +72,27 @@ function _openWhenAudienceAllows(lb, audience, alsoWhen = () => true, whenDecide
         }, deferMs);
     }).catch(err => console.warn('[Notices] A notice’s check failed, so it waits for the next load:', err));
 }
+
+/**
+ * What App Notices keeps of the three retired notices about the new timetable (Sunday 13 December 2026): the timetable
+ * notice, its countdown and the launch notice. Their code is gone; the records are corrected on every load for the 180
+ * days a device lists them, so remove them from mid-June 2027. Words that stay true after the day (never "today", "soon"
+ * or a count of days), a title each, and a body that says where the closed Trains page's replacement is (21 Dec 2026:
+ * moved here from timetable-notice-words.js, a module every Calendar open fetched for these three records alone).
+ */
+const TRAINS_PAGE_CLOSED = 'The Trains page has since closed: live times, delays and platforms are under Travel in the menu (☰).';
+const TIMETABLE_SOON_RECORD = {
+    id: 'timetable-soon-2026', section: 'Trains', date: '16 Nov 2026', title: 'The new timetable from Sunday 13 December',
+    body: `Chiltern’s new timetable runs from Sunday 13 December 2026. ${TRAINS_PAGE_CLOSED}`,
+};
+const TIMETABLE_COUNTDOWN_RECORD = {
+    id: 'timetable-countdown-2026', section: 'Trains', date: '8 Dec 2026', title: 'The countdown to the new timetable',
+    body: `A notice each day from 8 December until Chiltern’s new timetable, which runs from Sunday 13 December 2026. ${TRAINS_PAGE_CLOSED}`,
+};
+const TIMETABLE_LAUNCH_RECORD = {
+    id: 'timetable-launch-2026', section: 'Trains', date: '13 Dec 2026', title: 'The new timetable started on Sunday 13 December',
+    body: `Chiltern’s new timetable started on Sunday 13 December 2026. ${TRAINS_PAGE_CLOSED}`,
+};
 
 /**
  * What App Notices keeps of the FIRST New link notice (retired). Still revised on every load, because a device that

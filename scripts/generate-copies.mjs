@@ -62,6 +62,13 @@
  *              one conflicted in them; the pages and their stylesheets joined on 26 Nov 2026. One file
  *              per line, sorted within each group, so two such branches seldom touch the same line.
  *
+ *   sw-retired
+ *              `RETIRED_ADDRESSES` in service-worker.js — every old address a page has moved from (REDIRECT_PAGES
+ *              and RETIRED_REDIRECTS in scripts/app-pages.mjs) and where it now lives. The worker answers a visit
+ *              to one with a redirect before it looks in any cache (21 Dec 2026): before, it warmed each old address
+ *              and Firebase's 301 stored a whole second copy of the page it leads to (two of the Calendar and one
+ *              of the Link Designer, ~286 KB on every device, every release).
+ *
  *   rules-page-ids
  *              the first line of `pvCountIds()` in firestore.rules — one analytics id per app page,
  *              each page's `id` in scripts/app-pages.mjs. A page missing there counted nothing, and
@@ -167,7 +174,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { APP_PAGES, servedFiles, sheetFiles } from './app-pages.mjs';
+import { APP_PAGES, REDIRECT_PAGES, RETIRED_REDIRECTS, servedFiles, sheetFiles } from './app-pages.mjs';
 import { gradeForRole, teamMembers, isOtherStaff } from '../roster-data.js';
 import { NAV_PAGES, pageName } from '../nav-destinations.js';
 import { OTHER_FLAVOURS } from '../other-day.js';
@@ -478,6 +485,29 @@ function swAppFiles(read) {
         /^\/\/ GENERATED app (?:modules|files)[^\n]*\n[\s\S]*?^\/\/ END GENERATED app (?:modules|files)$/m,
         () => [SW_FILES_BEGIN, 'const APP_FILES = [', ...files.map(f => `    '${f}',`), '];', SW_FILES_END].join('\n'),
         'service-worker.js', 'GENERATED app files region');
+    return [['service-worker.js', out]];
+}
+
+// ── sw-retired ──────────────────────────────────────────────────────────────────────────────────
+
+const SW_RETIRED_BEGIN = '// GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from '
+    + 'REDIRECT_PAGES and RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.';
+const SW_RETIRED_END = '// END GENERATED retired addresses';
+
+/** Every retired address → where it now lives, relative to the worker's scope (so the Pages mirror's sub-path holds).
+ *  @returns {Array<[string, string]>} */
+export function retiredAddresses() {
+    const rel = (/** @type {string} */ to) => (to.startsWith('./') ? to : `.${to.startsWith('/') ? '' : '/'}${to}`);
+    return [...REDIRECT_PAGES, ...RETIRED_REDIRECTS].map(({ file, to }) => [file, rel(to)]);
+}
+
+/** @param {Reader} read @returns {Owned} */
+function swRetired(read) {
+    const out = replaceOne(read('service-worker.js'),
+        /^\/\/ GENERATED retired addresses[^\n]*\n[\s\S]*?^\/\/ END GENERATED retired addresses$/m,
+        () => [SW_RETIRED_BEGIN, '/** @type {Readonly<Record<string, string>>} */', 'const RETIRED_ADDRESSES = Object.freeze({',
+            ...retiredAddresses().map(([file, to]) => `    '${file}': '${to}',`), '});', SW_RETIRED_END].join('\n'),
+        'service-worker.js', 'GENERATED retired addresses region');
     return [['service-worker.js', out]];
 }
 
@@ -952,6 +982,7 @@ export const COPIES = Object.freeze(/** @type {Array<[string, (read: Reader) => 
     ['module-preloads', modulePreloads],
     ['stylesheets', stylesheets],
     ['sw-app-files', swAppFiles],
+    ['sw-retired', swRetired],
     ['rules-page-ids', rulesPageIds],
     ['rules-other-flavours', rulesOtherFlavours],
     ['rules-other-staff', rulesOtherStaff],

@@ -302,7 +302,7 @@ Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice 
 Retired or replaced, and what still refers to them: `newlink-2026`, `newlink-vote-2026` and `newlink-vote-open-2026`
 (replaced in turn) — their archived records are still corrected on every load, and nothing follows their keys.
 `timetable-soon-2026`, `-countdown-2026` and `-launch-2026` (retired 20 Dec 2026, past their ends) — their records
-(`timetable-notice-words.js`) are still corrected on every load; `timetable-soon-2026`'s key keeps its `FOLLOWED_ENDS`
+(in `calendar-notices.js`) are still corrected on every load; `timetable-soon-2026`'s key keeps its `FOLLOWED_ENDS`
 entry and its place in `e2e/notice-flags.js` while Team View, the Links Selector and Balcombe Street name it. The Trains
 page and its badge retired with them (20 Dec 2026); their section chip stays while the records are listed. `ytd_2627`
 (retired 20 Dec 2026) — `myb_pc_ytd_notice_2_shown` is a RETIRED device key (`paycalc-migrations.js`, `mirror-gate.js`).

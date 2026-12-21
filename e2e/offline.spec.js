@@ -76,6 +76,15 @@ test('service worker precaches the app and serves it offline', async ({ page, co
     //    serves the cached Calendar, the path a tap takes when the site is down.
     const fallback = await page.goto('/never-cached-page.html', { waitUntil: 'commit' });
     expect(fallback?.status(), 'offline uncached navigation should hit the SW fallback').toBe(200);
+
+    // 7) An OLD address (the retired Trains page) lands on the Calendar, keeping its query. Since 21 Dec 2026 the WORKER
+    //    answers it with a redirect before any cache (it used to warm a second copy of the Calendar under it), and this
+    //    proves a real browser FOLLOWS that redirect for a navigation. It is not the guard: the dev server copies
+    //    firebase.json's 301s and the worker's own fetches cannot be intercepted here, so with the worker's redirect
+    //    removed this still passes (mutation, 21 Dec 2026). sw-fetch-doc.test.mjs (8) is the guard.
+    const moved = await page.goto('/trains.html?from=settings.html', { waitUntil: 'commit' });
+    expect(moved?.url(), 'the old address was not redirected before a page committed').toMatch(/\/\?from=settings\.html$/);
+    expect(moved?.fromServiceWorker(), 'the Calendar under it came from the worker').toBe(true);
 });
 
 // ── WHAT THIS LANE CANNOT REACH: the no-fallback document path (v24.61, iOS audit B3) ──────────

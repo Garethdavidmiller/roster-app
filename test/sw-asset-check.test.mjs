@@ -109,7 +109,9 @@ test('every root .html and .css file is precached (offline availability, non-JS 
     const arrayOf = (name) => swArray(sw, name);
     const precache = arrayOf('CORE_ASSETS') + arrayOf('SUPPLEMENTARY_ASSETS');
     const inList = (f) => precache.includes(`'${f}'`) || precache.includes(`"${f}"`) || precache.includes(`'./${f}'`) || precache.includes(`"./${f}"`);
-    const assets  = readdirSync(ROOT).filter(f => (f.endsWith('.html') || f.endsWith('.css')) && !f.includes('.test.'));
+    // An old address's stub is the exception (21 Dec 2026): the worker redirects it before any cache (RETIRED_ADDRESSES),
+    // so warming it only stored a second copy of the page it leads to — sw-fetch-doc.test.mjs holds that it is NOT warmed.
+    const assets  = readdirSync(ROOT).filter(f => (f.endsWith('.html') || f.endsWith('.css')) && !f.includes('.test.') && !LEGACY_REDIRECTS.has(f));
     const missing = assets.filter(f => !inList(f));
     assert.deepEqual(missing, [], `Root HTML/CSS files not in a SW precache list (would lose offline availability):\n  ${missing.join('\n  ')}`);
 });

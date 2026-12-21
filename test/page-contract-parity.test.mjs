@@ -1290,28 +1290,22 @@ test('every page asks reconcileExpiredIdentity as it starts, with no argument �
     }
 });
 
-// ── EVERY PAGE IS ANSWERED OFFLINE BY ITSELF, AND A STUB BY ITS PAGE (Link Designer rename, 27 Nov 2026) ──
+// ── EVERY PAGE IS ANSWERED OFFLINE BY ITSELF, AND AN OLD ADDRESS IS REDIRECTED (Link Designer rename, 27 Nov 2026) ──
 // The service worker picks an offline fallback by the page's file name. A page with no entry is answered
 // with the Calendar, saying "the roster is not available": the rename to link-designer.html left the old
 // 'links' entry behind, so the Link Designer's offline copy was the Calendar, and every suite stayed green.
-test('every served page has an offline fallback in the service worker: itself, or for a stub, the page it moved to', () => {
+// An old address (a stub, or a retired one) never reaches the fallbacks: since 21 Dec 2026 the worker redirects it
+// first (RETIRED_ADDRESSES, generated from scripts/app-pages.mjs; sw-fetch-doc.test.mjs drives it), so it has none.
+test('every served page has an offline fallback in the service worker, itself, and no old address has one', () => {
     const body = (codeOf('service-worker.js').match(/const PAGE_FALLBACKS = \[([\s\S]*?)\n\s*\];/) || [])[1];
     assert.ok(body, 'service-worker.js: PAGE_FALLBACKS is not found');
     const fallbacks = Object.fromEntries([...body.matchAll(/\['([\w-]+)',\s*'([^']+)'/g)].map(m => [m[1], m[2]]));
-    // A stub to the app root ('./', overtime.html since the archive) falls back to the Calendar's cached copy,
-    // which the service worker holds as './index.html' — the address a redirect avoids, the key a cache uses.
-    const stubs = Object.fromEntries(REDIRECT_PAGES.map(p => [p.file, p.to === './' ? './index.html' : p.to]));
-    // A retired stub's address is served by its 301 alone, and offline still falls back to its destination's cached
-    // copy: an old bookmark opened with no connection lands on the guide, not on the Calendar.
-    for (const { file, to } of RETIRED_REDIRECTS) {
-        assert.equal(fallbacks[file.replace(/\.html$/, '')], `.${to}`, `service-worker.js: the retired ${file} does not fall back offline to .${to}`);
-    }
-    const retired = RETIRED_REDIRECTS.map(r => r.file);
-    for (const file of servedFiles().filter(f => f !== 'index.html')) {
+    const old = new Set([...REDIRECT_PAGES, ...RETIRED_REDIRECTS].map(p => p.file));
+    for (const file of servedFiles().filter(f => f !== 'index.html' && !old.has(f))) {
         const seg = file.replace(/\.html$/, '');
         assert.ok(seg in fallbacks, `service-worker.js: ${file} has no PAGE_FALLBACKS entry, so offline it is answered with the Calendar`);
-        assert.equal(fallbacks[seg], stubs[file] ?? `./${file}`, `service-worker.js: ${file} falls back to ${fallbacks[seg]}`);
+        assert.equal(fallbacks[seg], `./${file}`, `service-worker.js: ${file} falls back to ${fallbacks[seg]}`);
     }
-    const unknown = Object.keys(fallbacks).filter(seg => !servedFiles().includes(`${seg}.html`) && !retired.includes(`${seg}.html`));
-    assert.deepEqual(unknown, [], `service-worker.js: PAGE_FALLBACKS names pages that are not served — ${unknown.join(', ')}`);
+    const unknown = Object.keys(fallbacks).filter(seg => !servedFiles().includes(`${seg}.html`) || old.has(`${seg}.html`));
+    assert.deepEqual(unknown, [], `service-worker.js: PAGE_FALLBACKS names pages that are not served, or an old address the worker redirects — ${unknown.join(', ')}`);
 });

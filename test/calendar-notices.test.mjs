@@ -900,7 +900,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
 
 // 8 · the timetable notice (16 Nov – 12 Dec 2026) was retired on 20 Dec 2026, past its end, with the countdown and launch
 // notices (block 34). Its key is still followed (RETIRED_TIMETABLE_KEY; block 12), and its App Notices record is still
-// corrected (block 14; trains-timetable-notice-words.test.mjs). The number is kept, not reused.
+// corrected (block 14). The number is kept, not reused.
 
 describe('9 · every notice key is pre-dismissed by the browser suites\' session seeders', () => {
     // A notice the seeders do not pre-dismiss opens over every real-clock browser journey during its
@@ -969,7 +969,7 @@ describe('10 · every section a notice archives under has its colour in App Noti
     const here = new URL('.', REPO_ROOT_URL);
     const { readdirSync } = await import('node:fs');
     const { SECTION_MODS } = await import('../nav-destinations.js');
-    // A file that archives, or one that holds the records another files (timetable-notice-words.js, 9 Dec 2026).
+    // A file that archives, or one that holds records another file revises (the `_RECORD = {` shape).
     const ARCHIVERS = readdirSync(here).filter(f => f.endsWith('.js') && f !== 'notice-archive.js')
         .filter(f => /\barchiveNotice\(|_RECORD = \{[^}]*?section:/s.test(readFileSync(new URL(`./${f}`, here), 'utf8')));
     const sections = new Set(ARCHIVERS.flatMap(f =>
@@ -1392,6 +1392,18 @@ describe('14 · where storage will not keep a flag, no notice opens — and arch
                 assert.doesNotMatch(r.title + r.body, /\bstarts on Sunday|Nothing is decided|built in 1899|Five days|above your calendar|under Trains/, `${r.id} still says what will stop being true`);
             }
         }
+    });
+    test('the three timetable records keep a title each, and the id, section and date they were filed under', async () => {
+        // Moved from timetable-notice-words.js into calendar-notices.js (21 Dec 2026), read here as the page revises them.
+        await wire({ accessType: 'named' });
+        const records = ['timetable-soon-2026', 'timetable-countdown-2026', 'timetable-launch-2026'].map(id => _revised.find(r => r.id === id));
+        assert.ok(records.every(Boolean), 'each timetable record is revised on load');
+        assert.equal(new Set(records.map(r => r.title)).size, 3, records.map(r => r.title).join(' / '));
+        assert.equal(records[2].title, 'The new timetable started on Sunday 13 December');
+        // `reviseArchivedNotice` finds a device's record by its id, so the ids and dates the notices archived under stay put.
+        assert.deepEqual(records.map(r => [r.section, r.date]), [['Trains', '16 Nov 2026'], ['Trains', '8 Dec 2026'], ['Trains', '13 Dec 2026']]);
+        // Kept 180 days: words that stay true after the day, never a "today", "now", "soon" or a count of days.
+        for (const r of records) assert.doesNotMatch(`${r.title} ${r.body}`, /\btoday\b|\bnow\b|\bsoon\b|tomorrow|\bstarts on\b|\d+ days\b/i, r.id);
     });
     test('every menu route a record or a notice names is a drawer pill as it is labelled NOW', async () => {
         // A pill renamed (v27.15: "🔁 New link" → "🔁 New CEA Link") left App Notices sending members to a pill

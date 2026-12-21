@@ -418,7 +418,6 @@ const APP_FILES = [
     'sw-register.js',
     'team-overlap.js',
     'text-scale.js',
-    'timetable-notice-words.js',
     'tips-lightbox.js',
     'two-tap.js',
     'typed-since.js',
@@ -446,6 +445,20 @@ const MANAGED_FILES = [
     ...APP_FILES,
 ];
 
+// Old addresses of pages that have moved or retired, and where each now lives (scope-relative). A navigation to one
+// is answered with a redirect BEFORE any cache is read, online or offline (the fetch handler, `movedTo`). None of them
+// is warmed: Firebase's 301 made each warm-up store a whole second copy of the page it leads to.
+// GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from REDIRECT_PAGES and RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.
+/** @type {Readonly<Record<string, string>>} */
+const RETIRED_ADDRESSES = Object.freeze({
+    'links.html': './link-designer.html',
+    'overtime.html': './',
+    'trains.html': './',
+    'guide.html': './staff-guide.html',
+    'fip.html': './fip-guide.html',
+});
+// END GENERATED retired addresses
+
 // Precached by the warm-up, one file at a time in batches, so a 404 or a blip skips that one file
 // (retried on the next wake) rather than aborting the warm-up.
 const CORE_ASSETS = [
@@ -460,18 +473,6 @@ const SUPPLEMENTARY_ASSETS = [
     "./staff-guide.html",
     "./railcard-guide.html",
     "./rangers-guide.html",
-    // The legacy URLs (the old address of the Link Designer, and the archived Overtime and Trains pages), cached so an
-    // old bookmark lands offline. The two old guide addresses have no stubs (RETIRED_REDIRECTS,
-    // scripts/app-pages.mjs): a 301 answers them online, and offline
-    // PAGE_FALLBACKS still gives them their guide. WHAT is cached differs by origin: on
-    // the Pages mirror, which serves no redirect rules, it is the ~3 KB stub itself; on Firebase Hosting the
-    // fetch follows the 301, so it is the DESTINATION page, re-wrapped (unredirect) under the old address —
-    // the right page, shown at the old URL. The Overtime and Trains ones also stop an update falling back to the
-    // previous release's cached page, whose modules no longer link against this release's.
-    // Do NOT write a quoted string in a comment here: the ghost-entry check parses quoted paths.
-    "./links.html",
-    "./overtime.html",
-    "./trains.html",
     // What every device at the Pages mirror is sent to instead of the app (mirror-gate.js).
     "./moved.html",
     "./mirror-moved.css",
@@ -745,6 +746,16 @@ self.addEventListener("fetch", event => {
     const relPath        = path.startsWith(SCOPE_PATH) ? path.slice(SCOPE_PATH.length) : path.replace(/^\//, '');
     const isManagedAsset = MANAGED_FILES.includes(relPath);
 
+    // A RETIRED ADDRESS IS REDIRECTED FIRST, online or offline (21 Dec 2026): to where its page lives now, keeping the
+    // query (the browser keeps the #fragment). Before any cache, so an older release's copy of the retired page —
+    // whose modules no longer link against this release's — can never be served under it.
+    const movedTo = event.request.destination === 'document' && Object.prototype.hasOwnProperty.call(RETIRED_ADDRESSES, relPath)
+        ? RETIRED_ADDRESSES[relPath] : null;
+    if (movedTo) {
+        event.respondWith(Response.redirect(new URL(movedTo, self.registration.scope).href + url.search, 301));
+        return;
+    }
+
     if (isDoc) {
         // A miss is network-first: 'no-cache' (a 304 when unchanged), stored, and a cached copy if the
         // network fails or passes 2 s. AbortController is feature-detected (it throws in an iOS < 15.1 SW).
@@ -770,18 +781,13 @@ self.addEventListener("fetch", event => {
             ['links-selector', './links-selector.html', 'The Links Selector'],
             ['admin',      './admin.html',       'Admin'],
             // The guides fall back to THEMSELVES (owner decision), not to the default Calendar, when the warm-up
-            // has not reached them. A stub falls back to its page.
+            // has not reached them. An old address never gets here: it is redirected first (`movedTo`).
             ['staff-guide',    './staff-guide.html',    'The Staff &amp; Admin Guide'],
             ['paycalc-guide',  './paycalc-guide.html',  'The Pay Calculator Guide'],
             ['railcard-guide', './railcard-guide.html', 'The Railcard Guide'],
             ['rangers-guide',  './rangers-guide.html',  'The Rangers &amp; Rovers Guide'],
             ['fip-guide',      './fip-guide.html',      'The FIP Travel Guide'],
-            ['guide',          './staff-guide.html',    'The Staff &amp; Admin Guide'],
-            ['fip',            './fip-guide.html',      'The FIP Travel Guide'],
-            ['links',          './link-designer.html',  'The Link Designer'],
             ['moved',          './moved.html',          'This page'],
-            ['overtime',       './index.html',          'The Calendar'],
-            ['trains',         './index.html',          'The Calendar'],
         ];
         // Match the page by its exact path segment, not a substring — path.includes('admin') would mis-route
         // a future '/admin-report.html' to the wrong fallback (the class of the historical /admin-app.js MIME bug).
