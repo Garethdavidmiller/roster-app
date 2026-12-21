@@ -83,6 +83,13 @@ export function weekContext(member, date) {
 }
 
 /**
+ * Whether a month is not the one we are in, asked as it is DRAWN: every way of moving (the arrows, a swipe, the keys,
+ * the picker, the date turning at midnight) draws the month, so none has to be followed.
+ * @param {number} month 0–11  @param {number} year  @param {Date} [now]
+ */
+export const isAwayFromNow = (month, year, now = new Date()) => month !== now.getMonth() || year !== now.getFullYear();
+
+/**
  * Builds the HTML string for the calendar's month/week header.
  * Pure — takes explicit params, reads no global state.
  * `cycleWeeks` — the rotation's length, so a month that runs off the end of the cycle and starts it
@@ -94,8 +101,13 @@ export function weekContext(member, date) {
  * for each arrow either side of the title, and under the month the quiet line — the name, a dot, the weeks. Each place
  * (`.sp-slot`) is filled once the panel is in the page, with the real control in the month on screen and an inert copy
  * everywhere else (calendar-month-head.js says why that is decided then, not here).
+ *
+ * `away` — THE WAY BACK TO NOW (owner, 21 Dec 2026): on any month but this one the quiet line reads "📍 Back to this
+ * month" where the weeks were, as Admin's week and Pay's payslip do. It takes a line the heading already has, so nothing
+ * moves and nothing is covered; the gold pill over the bar it replaced hid part of the key. The weeks stay in the
+ * markup, undrawn (`sp-away`, index-loading.css), because a printout's masthead names them (satin-common.js).
  */
-export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0, named = false) {
+export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0, named = false, away = false) {
     let weekDisplay = '';
     if (weekPrefix !== '') {
         if (firstWeekNum === lastWeekNum) {
@@ -122,9 +134,10 @@ export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type 
     // THE DOT SEPARATES THE NAME FROM THE WEEKS, SO IT IS DRAWN ONLY WHEN THERE ARE WEEKS: a member on a fixed line, and
     // any month a roster change runs through, has no week note, and a dot hanging after the name — "A. Name ·" — is
     // forbidden (owner decision; e2e/satin-calendar.spec.js).
-    const dot = weekDisplay ? '<span class="sp-dot" aria-hidden="true">·</span>' : '';
+    const dot = weekDisplay && !away ? '<span class="sp-dot" aria-hidden="true">·</span>' : '';
     const line = named
-        ? `<div class="sp-sub"><span class="sp-slot" data-slot="name"></span>${dot}${weeks}</div>`
+        ? `<div class="sp-sub${away ? ' sp-away' : ''}"><span class="sp-slot" data-slot="name"></span>${dot}${weeks}`
+            + `${away ? '<span class="sp-slot" data-slot="back"></span>' : ''}</div>`
         : weeks;
     // THE MONTH IS THE PAGE'S SECOND HEADING, for a screen reader only (owner decision): someone who
     // moves by headings jumps from "Marylebone Roster" straight to the month. Its visible name stays the month-jump button,
@@ -392,7 +405,7 @@ export function buildRenderErrorPanel(month, year) {
     container.className = 'calendar-container';
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    header.innerHTML = createCalendarHeader(0, 0, '', month, year, 0, true);
+    header.innerHTML = createCalendarHeader(0, 0, '', month, year, 0, true, isAwayFromNow(month, year));
     container.appendChild(header);
     const err = document.createElement('div');
     err.className = 'calendar-error';
@@ -482,7 +495,8 @@ export function buildCalendarContainer(month, year, opts = {}) {
 
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    header.innerHTML = createCalendarHeader(firstWeekNum, lastWeekNum, weekPrefix, month, year, roster.cycleLength, true);
+    header.innerHTML = createCalendarHeader(firstWeekNum, lastWeekNum, weekPrefix, month, year, roster.cycleLength, true,
+        isAwayFromNow(month, year));
     calendarContainer.appendChild(header);
 
     // ── May this month's shifts be drawn at all? (CALENDAR_DATA.md 1, 2) ────────────────────────

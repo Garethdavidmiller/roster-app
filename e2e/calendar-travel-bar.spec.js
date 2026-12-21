@@ -1,11 +1,11 @@
 // @ts-check
 /**
  * calendar-travel-bar.spec.js — the Calendar's bar after the Travel button (owner, 21 Dec 2026): Team · AL · Travel ·
- * Admin · Pay, with the way back to now as a gold pill ABOVE the bar, shown only while the screen is away from now.
+ * Admin · Pay, with the way back to now in the heading, as Admin's week has it, only while the screen is away from now.
  *
- * The rules each module holds are unit-tested (calendar-back-pill.test.mjs, travel-sheet.test.mjs); these are
- * what only a browser can see: where the pill stands over the real bar on a phone and over the dock on a computer, that
- * the month never hides under it, that a keyboard press of it leaves focus on a control, and that the Travel sheet is
+ * What each module decides is unit-tested (calendar-month-head.test.mjs, calendar-renderer.test.mjs, travel-sheet.test.mjs);
+ * these are what only a browser can see: that the way back stands on the name's line and moves nothing, that a keyboard
+ * press of it leaves focus on a control, that paper keeps the weeks it stands in for, and that the Travel sheet is
  * the drawer's list, opens new tabs and goes away when one is chosen.
  */
 import { test, expect } from './fixtures.js';
@@ -23,62 +23,68 @@ async function openCalendar(page, size) {
     await expect(page.locator('.calendar-day:not(.other-month)').first()).toBeVisible();
 }
 
-// A phone shorter than the page (412×732), so the room kept below the month is what decides the gap at the foot.
-for (const [name, size] of /** @type {const} */ ([['a phone', { width: 412, height: 732 }], ['a computer\'s dock', { width: 1366, height: 768 }]])) {
-    test(`back pill: on ${name}, it shows only away from now, stands centred above the bar, and hides nothing`, async ({ page }) => {
+for (const [name, size] of /** @type {const} */ ([['a phone', PHONE], ['a computer', { width: 1366, height: 768 }]])) {
+    test(`way back: on ${name}, another month's heading offers it beside the name, and nothing on the page moves`, async ({ page }) => {
         await openCalendar(page, size);
-        const pill = page.locator('#backPill');
-        await expect(pill, 'on this month there is no way back to offer').toBeHidden();
+        const back = page.locator('#backToNow');
+        const gridTop = () => page.evaluate(() => /** @type {Element} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-grid')).getBoundingClientRect().top);
+        await expect(back, 'on this month there is no way back to offer').toBeHidden();
+        await expect(page.locator('.week-info-text')).toBeVisible();
+        await waitForPageAtRest(page);
+        const before = await gridTop();
 
         await page.locator('#nextMonth').click();
-        await expect(pill).toBeVisible();
-        await expect(pill).toHaveText(/Back to this month/);
+        await expect(back).toBeVisible();
+        await expect(back, 'its words are its name, for a voice user').toHaveAccessibleName('Back to this month');
+        await expect(page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .week-info-text'), 'in the weeks\' place').toBeHidden();
         await waitForPageAtRest(page);
+        expect(Math.abs(await gridTop() - before), 'it takes a line the heading already has').toBeLessThanOrEqual(1);
         const g = await page.evaluate(() => {
-            const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
-            const p = r('#backPill'), bar = r('.sp-bar');
-            const days = [...document.querySelectorAll('.calendar-day')].map(d => d.getBoundingClientRect());
-            const lastDay = Math.max(...days.map(d => d.bottom)) + window.scrollY;
-            window.scrollTo(0, document.documentElement.scrollHeight);
-            const pAtFoot = r('#backPill'), card = r('#calendarDisplay');
-            return { centred: Math.abs((p.left + p.right) / 2 - (bar.left + bar.right) / 2), gap: bar.top - p.bottom,
-                     height: p.height, lastDayUnder: lastDay - window.scrollY > pAtFoot.top + 0.5,
-                     air: pAtFoot.top - Math.max(card.bottom, document.getElementById('calendarLegend')?.getBoundingClientRect().bottom ?? 0) };
+            const r = (/** @type {string} */ q) => /** @type {Element} */ (document.querySelector(q)).getBoundingClientRect();
+            const b = r('#backToNow'), n = r('.calendar-header .fieldpick'), grid = r('.calendar-grid');
+            const reach = getComputedStyle(/** @type {Element} */ (document.querySelector('#backToNow')), '::before');
+            return { level: Math.abs((b.top + b.bottom) / 2 - (n.top + n.bottom) / 2), beside: b.left - n.right,
+                     clear: grid.top - b.bottom, reach: b.height - parseFloat(reach.top) - parseFloat(reach.bottom) };
         });
-        expect(g.centred, 'centred on the bar').toBeLessThanOrEqual(1);
-        expect(g.gap, 'clear of the bar, by its breathing space').toBeGreaterThanOrEqual(8);
-        expect(g.height, 'a target a thumb can find').toBeGreaterThanOrEqual(40);
-        expect(g.lastDayUnder, 'scrolled to the foot, the month\'s last week clears the pill').toBe(false);
-        // The sheet's foot is its key; 64px of room leaves 20px between it and the pill (52px left 8, and read as touching).
-        expect(g.air, 'and the month\'s card ends with air above the pill, not against it').toBeGreaterThanOrEqual(16);
+        expect(g.level, 'on the name\'s line').toBeLessThanOrEqual(1);
+        expect(g.beside, 'beside it, not on it').toBeGreaterThanOrEqual(4);
+        expect(g.clear, 'and over no day').toBeGreaterThanOrEqual(0);
+        expect(g.reach, 'a target a thumb can find').toBeGreaterThanOrEqual(44);
 
-        await pill.click();
-        await expect(pill, 'pressed, it brings the reader to now, and goes').toBeHidden();
+        await back.click();
+        await expect(back, 'pressed, it brings the reader to now, and goes').toBeHidden();
         await expect(page.locator('.calendar-day.today')).toHaveCount(1);
     });
 }
 
-test('back pill: pressed from the keyboard, focus lands on the month\'s Next arrow, not the page', async ({ page }, info) => {
+test('way back: pressed from the keyboard, focus lands on the Next arrow, not the page, in both views', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the keyboard route');
     await openCalendar(page, PHONE);
     await page.locator('#nextMonth').click();
-    const pill = page.locator('#backPill');
-    await pill.focus();
+    await page.locator('#backToNow').focus();
     await page.keyboard.press('Enter');
-    await expect(pill).toBeHidden();
+    await expect(page.locator('#backToNow')).toBeHidden();
     await expect(page.locator('#nextMonth'), 'focus is never dropped to the page').toBeFocused();
+    await page.locator('#teamViewBtn').click();
+    await page.locator('#tvNextWeek').click();
+    await page.locator('#tvBackToNow').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#tvBackToNow')).toBeHidden();
+    await expect(page.locator('#tvNextWeek')).toBeFocused();
 });
 
-test('back pill: in Team View it says "this week", and replaces the line that used to', async ({ page }) => {
+// The weeks go from the screen on another month, never from the paper: a printed month is read away from the app, where no
+// day can be tapped for its week, and there is nothing to press.
+test('way back: another month, printed, names its roster weeks and draws no button', async ({ page }) => {
     await openCalendar(page, PHONE);
-    await page.locator('#teamViewBtn').click();
-    await expect(page.locator('.team-week-text').first()).toBeVisible();
-    const pill = page.locator('#backPill');
-    await expect(pill).toBeHidden();
-    await page.locator('#tvNextWeek').click();
-    await expect(pill).toHaveText(/Back to this week/);
-    await page.locator('#teamViewBtn').click();   // back to the month, still this month: nothing to go back to
-    await expect(pill, 'the month view asks its own question').toBeHidden();
+    await page.locator('#nextMonth').click();
+    await expect(page.locator('#backToNow')).toBeVisible();
+    const weeks = await page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .week-info-text').textContent();
+    expect(weeks, 'premise').toMatch(/Weeks? \d/);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('#backToNow')).toBeHidden();
+    await expect(page.getByText(weeks ?? '', { exact: false }).filter({ visible: true }).first(), 'the masthead names the weeks').toBeVisible();
 });
 
 test('travel: the bar\'s 🚆 opens the drawer\'s Travel websites, each a new tab, and a choice closes the sheet', async ({ page }) => {

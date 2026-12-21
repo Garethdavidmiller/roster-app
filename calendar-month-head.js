@@ -46,8 +46,9 @@ export function ghost(real, slot) {
 }
 
 /**
- * @typedef {{ prev: HTMLElement|null, next: HTMLElement|null, name?: HTMLElement|null }} MonthControls
- *   the real controls: the arrows and, on the Calendar, the name picker's group
+ * @typedef {{ prev: HTMLElement|null, next: HTMLElement|null, name?: HTMLElement|null, back?: HTMLElement|null }} MonthControls
+ *   the real controls: the arrows and, on the Calendar, the name picker's group and the way back to this month (its place
+ *   is drawn only on another month, so on this one the button is out of the page)
  */
 
 /**
@@ -86,7 +87,7 @@ export function placeMonthControls(o) {
     const live = /** @type {HTMLElement|null} */ (display.querySelector(':scope > .calendar-container:not(.carousel-panel)'));
     if (!live) return;
     let moved = false;
-    for (const [slot, real] of /** @type {[string, HTMLElement|null|undefined][]} */ ([['prev', o.prev], ['next', o.next], ['name', o.name]])) {
+    for (const [slot, real] of /** @type {[string, HTMLElement|null|undefined][]} */ ([['prev', o.prev], ['next', o.next], ['name', o.name], ['back', o.back]])) {
         const g = live.querySelector(`.sp-ghost[data-slot="${slot}"]`);
         if (real && g && !live.contains(real)) {
             g.replaceWith(real);
@@ -96,9 +97,11 @@ export function placeMonthControls(o) {
     (o.fit ?? stackNameLines)(display);
     if (!moved) return;
     o.afterMove?.();
-    const want = o.lastFocus.el;
+    // THE WAY BACK, PRESSED, HAS NOTHING LEFT TO DO AND IS GONE: this month draws no place for it. A keyboard that pressed it
+    // goes to Next, the control beside where the reader is, rather than being dropped to the page.
+    const want = o.lastFocus.el === o.back && !o.back?.isConnected ? o.next : o.lastFocus.el;
     if (want && want.isConnected && (!doc.activeElement || doc.activeElement === doc.body)
-        && (want === o.prev || want === o.next || o.name?.contains(want))) {
+        && (want === o.prev || want === o.next || want === o.back || o.name?.contains(want))) {
         /** @type {HTMLElement} */ (want).focus({ preventScroll: true });
     }
 }
@@ -123,8 +126,8 @@ export function nameTheCopy(copy) {
 export function stackNameLines(root) {
     for (const s of root?.querySelectorAll('.calendar-header .sp-sub') ?? []) {
         if (!s.clientWidth) continue;   // not laid out (a hidden panel): nothing to measure
-        const parts = [...s.children].filter(c => c instanceof HTMLElement && getComputedStyle(c).display !== 'none');
-        if (parts.length < 3) continue;
+        const parts = [...s.children].filter(c => c instanceof HTMLElement && getComputedStyle(c).display !== 'none' && c.textContent?.trim());
+        if (parts.length < 2) continue;   // the name alone: nothing to part it from
         const gap = parseFloat(getComputedStyle(s).columnGap) || 0;
         const need = parts.reduce((w, c) => w + /** @type {HTMLElement} */ (c).scrollWidth, 0) + gap * (parts.length - 1);
         s.classList.toggle('sp-stack', need > s.clientWidth);
@@ -141,6 +144,8 @@ export function initMonthHeads(controls) {
     const win = doc.defaultView ?? window;
     /** The last element that had the keyboard's focus. @type {{ el: Element|null }} */
     const lastFocus = { el: null };
+    // Out of the controls row at once: that row is drawn on a first run, and this month's heading has no place for it.
+    controls.back?.remove();
     doc.addEventListener('focusin', e => { lastFocus.el = /** @type {Element} */ (e.target); });
     // ONE MEASURE A FRAME. The watcher hears every change to the page, and the name lines are fitted by measuring them; done
     // on every change, that forced a layout each time start-up touched the page, and the stored copy waited longer behind

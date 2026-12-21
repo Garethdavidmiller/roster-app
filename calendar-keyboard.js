@@ -168,7 +168,7 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
  * MONTH NAVIGATION IS WRITTEN ONCE. ← → press `#prevMonth` / `#nextMonth`, as PageUp/PageDown above do, so
  * the button's own guards — the swipe cooldown, the first-run prompt and the year-boundary no-op
  * (`aria-disabled`, set at the boundary during render) — are the key's too; a restated copy re-rendered and
- * announced the clamped month at Dec MAX_YEAR / Jan MIN_YEAR. T is `goToToday`, the Back pill's own action.
+ * announced the clamped month at Dec MAX_YEAR / Jan MIN_YEAR. T is `goToToday`, the heading's 📍 action.
  *
  * Registered BEFORE `initCalendarKeyboard`'s listener (calendar-app.js wires this in its init block, that at
  * the module tail): a key another handler has already taken (`defaultPrevented`, a grade tab's arrows) is left alone.
