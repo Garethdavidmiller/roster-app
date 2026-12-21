@@ -931,7 +931,7 @@ async function openTeamView(page, { away = false } = {}) {
     await settle(page, '.calendar-day');
     await page.locator('#teamViewBtn').click();
     await settle(page, '.team-week-text');
-    if (away) { await page.locator('#tvNextWeek').click(); await settle(page, '#backPill'); }
+    if (away) { await page.locator('#tvNextWeek').click(); await settle(page, '#tvBackToNow'); }
     await waitForPageAtRest(page);
 }
 test('team view — mobile 360, this week', async ({ page }) => {

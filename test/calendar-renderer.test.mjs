@@ -256,6 +256,21 @@ describe('createCalendarHeader', () => {
         } finally { _mockRoster = _defaultRoster; }
     });
 
+    // THE WAY BACK TO NOW (owner, 21 Dec 2026): asked of the month as it is drawn, through the builder every route to a
+    // month ends in. The weeks stay in the markup, for paper; the Links Selector's heading (not `named`) has no way back.
+    test('another month\'s heading has a place for the way back, in the weeks\' stead; this month\'s has none', () => {
+        const now = new Date();
+        const at = (/** @type {number} */ by) => { const d = new Date(now.getFullYear(), now.getMonth() + by, 1); return buildCalendarContainer(d.getMonth(), d.getFullYear())._children[0].innerHTML; };
+        assert.ok(!at(0).includes('data-slot="back"') && !at(0).includes('sp-away'), 'this month');
+        for (const by of [-12, -1, 1, 12]) {
+            const html = at(by);
+            assert.ok(html.includes('data-slot="back"') && html.includes('sp-away'), `${by} months away (12: the same month's name, another year)`);
+            assert.ok(html.includes('week-info-text'), 'the weeks are kept for the printout');
+            assert.ok(!html.includes('sp-dot'), 'no dot: the pin parts the two');
+        }
+        assert.ok(!createCalendarHeader(3, 5, 'Week', 0, 2026, 20).includes('data-slot="back"'), 'a heading with no name has no way back');
+    });
+
     // The audit's T8: the month is the page's second heading for a screen reader (screen-reader pass, 16 Dec 2026).
     test('the month is a heading a screen reader can move to, drawn nowhere', () => {
         assert.match(createCalendarHeader(3, 3, 'CEA Week', 0, 2026, 0, true), /<h2 class="visually-hidden">January 2026<\/h2>/);

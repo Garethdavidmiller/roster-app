@@ -141,7 +141,7 @@ Links are relative to this file. "Today" below means the retired legacy design, 
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
 | A message after an edit, and the toast | "Saved", a failure | **`createFeedback`** ([`admin-feedback.js`](../../admin-feedback.js)) and `#saveToast` — **Admin only today**; elsewhere a `role="status"` line under the act | Admin's Change a Shift |
 | A one-time notice | tell staff once | the `/new-notice` skill's template, opened by **`openNoticeIfClear`** | [`calendar-notices.js`](../../calendar-notices.js) |
-| The way back to now | a view that can move away from today | the Calendar's **Back pill**: a gold pill inside the bar, absolute above it, shown only while away, its words the place it returns to; **`initBackPill({ pill, watch, state, press, fallbackFocus })`** ([`calendar-back-pill.js`](../../calendar-back-pill.js)) reads what is DRAWN, so every route to a month or week agrees | `#backPill` in [`index.html`](../../index.html) |
+| The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week", or away "📍 Back to this week" — 28px, `--type-label` 600, navy, no box, 44px reached. **Never a pill floating over the page**: the gold one tried on 21 Dec 2026 covered the key and the "Swipe table" hint, and was the loudest thing on the screen (owner) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index-loading.css`](../../index-loading.css)) |
 | A list of other websites | links that leave the app | a sheet of 48px rows, each a tinted tile, the name 15/600 with a quiet ↗, a 12px line under it, `target="_blank"` and "(opens another website)" read out; a choice closes the sheet | the Travel sheet, [`travel-sheet.js`](../../travel-sheet.js) |
 | The page head, menu, About | every page | the page's own `.sp-page-head` markup; `startSatinPage` ([`satin-dress-cards.js`](../../satin-dress-cards.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
 
@@ -1622,7 +1622,7 @@ For a whole new screen. A new control on an existing screen needs only §0 (the 
 | The Matt finish | "isn't any better… change for changes sake" — merged and reverted, 6 Dec 2026 |
 | Words that jump around a cell | the owner reads a week's kinds straight across: one line for every kind's word |
 | The member's name in the masthead | "the name in the masthead is bad" |
-| A floating Today BUTTON, always there / Today as the bar's loudest | the least-used button was the most prominent. **Superseded on 21 Dec 2026 (owner):** the bar lost Today to 🚆 Travel, and the way back is the gold **Back pill** above it — shown only while away from now, so it is never the loudest thing on a screen at rest (`calendar-back-pill.js`) |
+| A floating Today BUTTON, always there / Today as the bar's loudest | the least-used button was the most prominent. **Settled 21 Dec 2026 (owner):** Today left the bar to 🚆 Travel; a gold pill over the bar, shown only while away, covered the key and lasted a day; the way back is the heading's 📍 line, as on Admin (§1) |
 | A date line under the app's name | today's ring on the month already says it |
 | Stretching the sheet down to the bar on a short month | "not a good idea" |
 | A hero figure for Remaining leave | four equal figures, as today |

@@ -132,9 +132,9 @@ test('satin: a computer wears it — the menu a rail, the bar a dock under the m
     expect(bar && sheet && Math.abs((bar.x + bar.width / 2) - (sheet.x + sheet.width / 2)) <= 2, 'centred under the month').toBe(true);
     const legend = await page.locator('#calendarLegend').boundingBox();
     expect(bar && legend && bar.y >= legend.y + legend.height, 'the dock never covers the month or its key').toBe(true);
-    // The way back to now still answers above the dock.
+    // The way back to now still answers in the heading.
     await page.locator('#nextMonth').click();
-    await page.locator('.sp-bar #backPill').click();
+    await page.locator('.calendar-header #backToNow').click();
     await expect(page.locator('.calendar-day.today')).toHaveCount(1);
 });
 
@@ -218,10 +218,10 @@ test('satin: the Calendar wears it, and every control in the month\'s heading an
     // The keyboard presses the same button.
     await page.locator('body').press('ArrowLeft');
     await expect(month).toHaveText(first ?? '');
-    // The Back pill above the bar brings back today's month after a move away.
+    // 📍 in the heading brings back today's month after a move away.
     await page.locator('#nextMonth').click();
     await expect(month).not.toHaveText(first ?? '');
-    await page.locator('#backPill').click();
+    await page.locator('#backToNow').click();
     await expect(month).toHaveText(first ?? '');
     // Team Week View opens from the bar.
     await page.locator('#teamViewBtn').click();

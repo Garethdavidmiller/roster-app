@@ -83,7 +83,7 @@ for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         if (k !== 1) await scaleText(page, k);
-        const read = () => page.evaluate(() => [...document.querySelectorAll('.sp-bar > button:not(#backPill)')].map(b => {
+        const read = () => page.evaluate(() => [...document.querySelectorAll('.sp-bar > button')].map(b => {
             const box = b.getBoundingClientRect();
             // The word, not the tile: the text node beside the tile's span.
             const word = /** @type {Node} */ ([...b.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent?.trim()));
@@ -463,14 +463,13 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [390, 1.0], [412, 1.0], [3
     });
 }
 
-// ─── THE WEEK ROW: ‹ THE DATE ›, AND THE WAY BACK ABOVE THE BAR (v22.85 → v22.88 → the Back pill) ──────────
-// v22.85 put the way back in a glyph-only ↩ beside the grade tabs; v22.88 made the centre a two-line stack, the date
-// over "This week" or "↩ Back to this week". The Back pill (owner, 21 Dec 2026) took that second line's job: the way
-// back to now is the gold pill above the bar on both views, so the week row is ‹ date ›, as the month's heading is.
-// Pinned: no second line on either week, the arrows centred on the date to 3px on both, the pill only while away and
-// reading "Back to this week", the announcement saying "this week" on return, and the pill gone once it has worked.
+// ─── THE WEEK ROW: ‹ THE DATE ›, AND UNDER IT WHERE YOU ARE ─────────────────────────────────────────────────
+// v22.85 put the way back in a glyph-only ↩ beside the grade tabs, which had to be decoded; a gold pill above the bar
+// covered the "Swipe table" hint. The centre is Admin's (owner, 21 Dec 2026): the date over "This week" or "📍 Back to
+// this week". Pinned: one line under the date on EVERY week, so the grid never moves between them; the arrows centred on
+// the date to 3px on both; the announcement saying "this week" on return.
 for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) {
-    test(`calendar: the team week row is ‹ the date ›, the pill the way back, at ${width}px / ${scale}× text`, async ({ page }) => {
+    test(`calendar: the team week row is ‹ the date ›, and under it where you are, at ${width}px / ${scale}× text`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);
         await page.clock.setFixedTime(new Date('2026-09-03T10:00:00Z'));   // a cross-month week: the longest label
@@ -494,28 +493,32 @@ for (const [width, scale] of [[320, 1.0], [412, 1.3], [412, 1.6], [1280, 1.0]]) 
             const prev = r(/** @type {Element} */ (document.querySelector('#tvPrevWeek')));
             return {
                 level: Math.abs((prev.top + prev.bottom) / 2 - (lb.top + lb.bottom) / 2) <= 3,
-                lines: document.querySelectorAll('.tv-week-nav [class*="status"], #tvToday').length,
+                lines: document.querySelectorAll('.team-week-center > :is(.now-line, .back-now)').length,
+                // The grid's top less the date's own height: a cross-month date may take a second line of its own.
+                grid: Math.round(r(/** @type {Element} */ (document.querySelector('.team-table-wrap'))).top - lb.height),
             };
         });
-        const pill = page.locator('#backPill');
+        const back = page.locator('#tvBackToNow');
 
         const here = await state();
-        expect(here.lines, 'no second line under the date').toBe(0);
+        expect(here.lines, 'one line under the date').toBe(1);
+        await expect(page.locator('.team-week-center .now-line')).toHaveText('This week');
         expect(here.level, 'the arrows are centred on the date').toBe(true);
-        await expect(pill, 'on this week there is no way back to offer').toBeHidden();
+        await expect(back, 'on this week there is no way back to offer').toBeHidden();
 
         await page.locator('#tvNextWeek').click();
-        await expect(pill, 'browsing away, the pill offers the way back').toBeVisible();
-        await expect(pill).toHaveText(/Back to this week/);
+        await expect(back, 'browsing away, the same line offers the way back').toBeVisible();
+        await expect(back).toHaveAccessibleName('Back to this week');
         await waitForPageAtRest(page);
         const away = await state();
-        expect(away.lines).toBe(0);
+        expect(away.lines, 'one line still').toBe(1);
+        expect(away.grid, 'so the grid has not moved').toBe(here.grid);
         expect(away.level, 'and stay centred away').toBe(true);
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/^Week of \d/);
         expect(await page.locator('#ariaAnnouncer').textContent()).not.toMatch(/this week/);
 
-        await pill.click();
-        await expect(pill, 'the pill brings you back, and goes').toBeHidden();
+        await back.click();
+        await expect(back, 'it brings you back, and goes').toBeHidden();
         await expect.poll(() => page.locator('#ariaAnnouncer').textContent()).toMatch(/this week/);
     });
 }
