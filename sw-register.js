@@ -17,6 +17,7 @@ import { SW_UPDATE_RELOAD as SW_RELOAD_KEY } from './storage-keys.js';
 // claim-retry.js imports nothing but the two pure modules it re-exports, so this file stays free of the Firebase SDK and still loads in Node
 // with no mocks (sw-register.test.mjs runs in test:hygiene).
 import { backgroundWritesInFlight } from './claim-retry.js';
+import { signInUnderWay } from './unsaved-work.js';   // imports nothing
 // Christmas 2026's background pattern, until 31 December (festive.js): every app page loads this module at start-up.
 import './festive.js';
 
@@ -49,8 +50,12 @@ let _leavingUntil = 0;
 const markLeaving = (ms = LEAVE_HOLD_MS) => { _leavingUntil = Math.max(_leavingUntil, Date.now() + ms); };
 /** True while a reload would cancel the trip this page is taking. */
 const leaving = () => Date.now() < _leavingUntil;
-/** Every update reload asks this: a write no page started still on its way, or this page leaving. */
-const holdUpdateReload = () => backgroundWriteOnItsWay() || leaving();
+/** What `lazyImport` asks: a write no page started still on its way, or this page leaving. NOT a sign-in: a page that
+ *  cannot load the module it needs after one is stuck without the reload. */
+const cannotLeaveYet = () => backgroundWriteOnItsWay() || leaving();
+/** Every other update reload also waits for a sign-in under way, on every page, whatever its own busy check asks
+ *  (sign-in audit, 21 Dec 2026: a release arriving as somebody typed their password blanked the card). */
+const holdUpdateReload = () => cannotLeaveYet() || signInUnderWay();
 
 // Once-per-page-life guard: a coordinator whose init() is RE-INVOKED (the in-place sign-in re-entry on
 // operations/links/paycalc) must not stack a second controllerchange handler and hourly interval.
@@ -96,7 +101,7 @@ export function hasPendingUpdate() { return _updateClaimed; }
 export async function lazyImport(load) {
     try { return await load(); }
     catch (err) {
-        if (_updateClaimed && !holdUpdateReload()) { markUpdateReload(); try { window.location.reload(); } catch { /* nothing more to do */ } }
+        if (_updateClaimed && !cannotLeaveYet()) { markUpdateReload(); try { window.location.reload(); } catch { /* nothing more to do */ } }
         throw err;
     }
 }

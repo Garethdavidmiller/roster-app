@@ -523,14 +523,12 @@ function callSites(/** @type {string} */ code, /** @type {string} */ name) {
 
 /**
  * Where a page's after-auth writer is called: the coordinator itself, or — for a page that starts through
- * page-start.js with its session step on — the start-up, which calls all three for it (the latency sample
- * stays the page's when it passes `recordLatency: false`; no page has since Overtime, archived 4 Dec 2026).
- * @param {string} file the coordinator @param {string} fn @returns {{ file: string, barrier: string }}
+ * page-start.js with its session step on — the start-up, which calls all three for it.
+ * @param {string} file the coordinator @returns {{ file: string, barrier: string }}
  */
-function writerHome(file, fn, /** @type {string} */ barrier) {
+function writerHome(file, /** @type {string} */ barrier) {
     const step = sessionStepOf(codeOnly(read(`./${file}`)));
-    const own = fn === 'recordPageLatency' && /\brecordLatency:\s*false\b/.test(step);
-    return step && !own ? { file: 'page-start.js', barrier: 'sessionReady' } : { file, barrier };
+    return step ? { file: 'page-start.js', barrier: 'sessionReady' } : { file, barrier };
 }
 
 test('every app page coordinator installs the error reporter and both telemetry writers', () => {
@@ -539,7 +537,7 @@ test('every app page coordinator installs the error reporter and both telemetry 
         const file = coordinatorFor(page);
         assert.ok(existsSync(new URL(file, REPO_ROOT_URL)), `${page} has no coordinator ${file}`);
         for (const fn of WIRED_AFTER_AUTH) {
-            const home = writerHome(file, fn, '');
+            const home = writerHome(file, '');
             if (!callSites(codeOnly(read(`./${home.file}`)), fn).length) missing.push(`${home.file} never calls ${fn}()${home.file === file ? '' : ` (for ${file})`}`);
         }
     }
@@ -559,7 +557,7 @@ test('each after-auth writer runs INSIDE its page\'s auth barrier, never bare', 
         const barrier = COORDINATOR_AUTH_BARRIER[/** @type {keyof typeof COORDINATOR_AUTH_BARRIER} */ (page)];
         assert.ok(barrier, `${page} declares no auth barrier — add one to COORDINATOR_AUTH_BARRIER with its reason`);
         for (const fn of WIRED_AFTER_AUTH) {
-            const home = writerHome(file, fn, barrier);
+            const home = writerHome(file, barrier);
             const code = codeOnly(read(`./${home.file}`));
             const inside = callSites(code, fn).some((at) => {
                 const brace = enclosingBrace(code, at);

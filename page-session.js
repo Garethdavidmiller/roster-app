@@ -42,6 +42,8 @@ import { resetNavPanel } from './nav-panel.js';
 import { huddleOpensAsFile } from './doc-dates.js';
 import { confirmDialog, whenHistorySettled } from './overlay.js';
 import { writesInFlight } from './slow-save.js';
+import { signInUnderWay } from './unsaved-work.js';
+import { heldLockReason } from './calendar-access-core.js';
 
 /** Set once a sign-out or a leave has been answered, so `warnOnUnload` does not ask a second time and
  *  `keepDraftWhenHidden` keeps nothing of the work the member chose to leave. */
@@ -51,6 +53,10 @@ let _leaving = false;
  *  That reload must not be stoppable — "Stay" kept a page up for somebody who had signed out in another
  *  tab — but nobody answered a leave, so a draft is still kept (`_leaving` is not). */
 let _identityReload = false;
+/** Reload because the IDENTITY changed — signed in again, or signed out by the server. Never stoppable (`_identityReload`):
+ *  "Stay" on the browser's own question left the sign-in card up, its button dead on "Signed in — opening Admin…"
+ *  (sign-in audit, 21 Dec 2026). A draft is still kept. */
+export function reloadForIdentity() { _identityReload = true; window.location.reload(); }
 
 /**
  * What every way off a page with unsaved work asks — the drawer, the About links and the header logos. A move
@@ -311,7 +317,7 @@ export function reloadIfRestoredForSomeoneElse() {
     window.addEventListener('pagehide', () => { _leftAs = getSession()?.name ?? null; });
     window.addEventListener('pageshow', (e) => {
         const now = getSession()?.name ?? null;
-        if (e.persisted && (now !== _builtFor || now !== _leftAs)) { _identityReload = true; window.location.reload(); }
+        if (e.persisted && (now !== _builtFor || now !== _leftAs)) reloadForIdentity();
     });
     // ANOTHER TAB, WHILE THIS ONE IS OPEN. Signing out in one tab of a shared PC would otherwise leave the
     // next tab fully rendered, and a colleague signing in elsewhere would leave this tab showing the first
@@ -321,7 +327,7 @@ export function reloadIfRestoredForSomeoneElse() {
     // before and after, so the two names compare directly — a renewal for the same member reloads nothing.
     window.addEventListener('storage', (e) => {
         if (e.key !== AUTH_KEY) return;
-        if (sessionName(e.oldValue) !== (getSession()?.name ?? null)) { _identityReload = true; window.location.reload(); }
+        if (sessionName(e.oldValue) !== (getSession()?.name ?? null)) reloadForIdentity();
     });
 }
 
@@ -379,49 +385,53 @@ export const SIGNED_OUT_NOTICE = 'You’ve been signed out on this device. Sign 
  *  the session is kept (owner decision). It promises only what the page does — Try again, and one reload when the
  *  browser says it is back online. */
 export const NO_CONNECTION_NOTICE = 'Can’t connect right now. You’re still signed in, so there’s no need to sign in again: press Try again when you have a signal.';
+/** What the card says when the sign-in could not be confirmed though the connection is there (too many tries, a fault at the
+ *  sign-in's end — `heldLockReason`): "no signal" would be untrue, and each Try again would only extend a rate limit. */
+export const SIGN_IN_AGAIN_NOTICE = 'This device needs to sign you in again. You’ll only need your password.';
 /** sessionStorage key: when the page last reloaded because the browser came back online. Its own allowance, apart
  *  from the late identity's, so one cannot use up the other. */
 const ONLINE_RELOAD = 'myb_online_reload';
+
+/** The card's line, by why it is up. */
+const CARD_NOTICE = Object.freeze({ 'signed-out': SIGNED_OUT_NOTICE, back: LATE_IDENTITY_NOTICE, 'no-answer': NO_CONNECTION_NOTICE, unconfirmed: SIGN_IN_AGAIN_NOTICE });
 
 /**
  * Once the page's Firebase session settles: sign in again now if unconfirmed, and later if the account goes
  * mid-visit.
  * @param {{ page: string, pageLabel: string, member: string, established: Promise<any>|any,
- *           beforeSignIn?: () => void, about?: import('./login-overlay.js').LoginAbout|null }} opts
+ *           about?: import('./login-overlay.js').LoginAbout|null }} opts
  *        The card is the shared in-place sign-in, reloading on success, on EVERY page — a page's own card
  *        never hears `back`, so a tab that cannot reload by itself would show no "signed in again" and no
  *        Try again. It is FOR `member` (their grade and name chosen, the password next) and, once this page
  *        has cleared the session, says so (`SIGNED_OUT_NOTICE`): a blank card asking for grade and name again
  *        reads like a fault. `about` is what it says the page is, for a page whose card at load carries one
- *        (Trains, Admin). `beforeSignIn` runs before each card is drawn — what the page must put away first,
- *        e.g. so Ctrl+P cannot print it from behind the card (no page passes one today).
+ *        (Admin).
  * @returns {Promise<void>}
  */
-export function guardNamedSession({ page, pageLabel, member, established, beforeSignIn = () => {}, about = null }) {
+export function guardNamedSession({ page, pageLabel, member, established, about = null }) {
     // Loaded on demand: the Calendar and the Pay Calculator import this module for the sign-out
     // routines and never call this one, and the sign-in is 44 KB they would otherwise load at start.
     // Every page that DOES call it already has the module (it shows its own sign-in at load).
-    /** @type {(signedOut: boolean, back?: boolean, noAnswer?: boolean) => void} */
-    const showSignIn = (signedOut, back = false, noAnswer = false) => { import('./login-overlay.js')
+    /** @type {(why: 'signed-out'|'back'|'no-answer'|'unconfirmed') => void} */
+    const showSignIn = (why) => { import('./login-overlay.js')
         .then(({ initLoginOverlay, dismissLoginOverlay }) => {
             // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF (`lateReloadAllowed` → 'no-memory'): the card is
             // drawn again saying so, with Try again in place of "Back to calendar". Never under a sign-in in
             // flight, which reloads into the page itself when it lands. "In flight" is the card's busy Back
             // link, marked for exactly the round trip (login-overlay.js; the Calendar asks the same,
             // `signInInFlight`) — NOT a disabled button: the 30-second wrong-password lock disables it too.
-            if (back) { if (document.querySelector('#loginOverlay .login-back--busy')) return; dismissLoginOverlay(); }
-            beforeSignIn();
+            if (why === 'back') { if (document.querySelector('#loginOverlay .login-back--busy')) return; dismissLoginOverlay(); }
             initLoginOverlay({ pageLabel, about, presetName: member,
-                notice: back ? LATE_IDENTITY_NOTICE : signedOut ? SIGNED_OUT_NOTICE : noAnswer ? NO_CONNECTION_NOTICE : '', onSuccess: () => window.location.reload(),
-                alternative: back ? { label: 'Try again', hint: 'Opens the page again, now your sign-in is back.', onSelect: () => window.location.reload() }
-                    : noAnswer ? { label: 'Try again', hint: 'Opens the page again once you have a signal.', onSelect: () => window.location.reload() } : null });
+                notice: CARD_NOTICE[why], onSuccess: reloadForIdentity,
+                alternative: why === 'back' ? { label: 'Try again', hint: 'Opens the page again, now your sign-in is back.', onSelect: reloadForIdentity }
+                    : why === 'no-answer' ? { label: 'Try again', hint: 'Opens the page again once you have a signal.', onSelect: reloadForIdentity } : null });
         })
-        .catch((err) => { console.error('[page-session] sign-in could not load:', err); window.location.reload(); }); };
+        .catch((err) => { console.error('[page-session] sign-in could not load:', err); reloadForIdentity(); }); };
     // The sign-in waits for the reset's history step to land: it pushes an entry of its own. This device's
     // push record goes FIRST, as at every other end of a member's hold — never awaited. The
     // identity has usually gone already, so the release drops the browser subscription and the next send's
     // 410 deletes the record.
-    const relogin = () => { releasePushForEndingHold(); clearSession(); resetNavPanel(); whenHistorySettled(() => showSignIn(true)); };
+    const relogin = () => { releasePushForEndingHold(); clearSession(); resetNavPanel(); whenHistorySettled(() => showSignIn('signed-out')); };
     // NOTHING IS KNOWN YET, SO NOTHING IS TAKEN AWAY: `pending` means no answer (stalled start-up or a
     // transient failure — `terminalAuthEvent`, session.js), not a refusal. Keep the session and drawer, show
     // the sign-in, and reload into a late identity rather than leave a page whose writes fail.
@@ -430,18 +440,15 @@ export function guardNamedSession({ page, pageLabel, member, established, before
     // set-password step: the card writes its marker as the attempt starts (login-core.js
     // `holdPasswordMarker`).
     const holdForLateIdentity = () => {
-        showSignIn(false, false, true);
+        const { status, error } = getAuthSnapshot();
+        showSignIn(heldLockReason({ online: navigator.onLine, authStatus: status, authError: error }) === 'no-answer' ? 'no-answer' : 'unconfirmed');
         // THE SIGNAL COMING BACK OPENS THE PAGE: a reload re-runs the sign-in the dropped connection stopped. Once per two
         // minutes, on an allowance of its own (`ONLINE_RELOAD`) so it never uses up the late identity's; never over
-        // anything typed — a sign-in in flight, or a password half entered, keeps the card. The password box is asked for
-        // BY ITS ID, never by `type="password"`: Show makes it a text box, and a password typed in plain sight would be
-        // thrown away by the reload.
+        // a sign-in under way (`signInUnderWay`).
         const onOnline = () => {
             window.removeEventListener('online', onOnline);
-            const form = document.getElementById('loginOverlay');
-            const typed = /** @type {HTMLInputElement|null} */ (form?.querySelector('#loginPassword'))?.value;
-            if (form?.querySelector('.login-back--busy') || typed) return;
-            if (lateReloadAllowed(Date.now(), ONLINE_RELOAD) === 'reload') window.location.reload();
+            if (signInUnderWay()) return;
+            if (lateReloadAllowed(Date.now(), ONLINE_RELOAD) === 'reload') reloadForIdentity();
         };
         window.addEventListener('online', onOnline);
         const email = nameToEmail(member);
@@ -449,8 +456,8 @@ export function guardNamedSession({ page, pageLabel, member, established, before
             if (!user || user.isAnonymous || user.email !== email) return;
             stop();
             const may = lateReloadAllowed(Date.now());
-            if (may === 'reload') window.location.reload();
-            else if (may === 'no-memory') showSignIn(false, true);   // asks
+            if (may === 'reload') reloadForIdentity();
+            else if (may === 'no-memory') showSignIn('back');   // asks
         });
     };
     return Promise.resolve(established).then(() => {
