@@ -242,7 +242,7 @@ const ENTRIES = [
     {
         id: 'setup-old-leavers-push-released',
         file: 'functions/auth-endpoints.js',
-        find: 'if (confirmOrphanRemoval) for (const uid of disabledLeaverUids(users, activeEmails)) {',
+        find: 'for (const uid of disabledLeaverUids(users, activeEmails)) {',
         replace: 'if (false) for (const uid of disabledLeaverUids(users, activeEmails)) {',
         breaks: 'a leaver disabled on an earlier run keeps receiving every broadcast on their phone',
     },

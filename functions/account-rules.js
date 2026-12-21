@@ -146,10 +146,18 @@ function summarisePushDevices(subs, adminUids) {
     return out;
 }
 
+/** The claims this app stamps on an account (claimsForTier) — the only ones the audit compares. */
+const MANAGED_CLAIMS = ['name', 'member', 'admin', 'manager', 'linksDesigner'];
+
 /**
- * Which Firebase Auth accounts are leaver ORPHANS: a `@myb-roster.local` account not in the active
- * set, and not disabled. Pure; the handler previews or disables+revokes them.
- * @template {{ uid?: string, email?: string, displayName?: string, disabled?: boolean }} User
+ * Which Firebase Auth accounts are leaver ORPHANS: not in the active set, not disabled, and either at a
+ * `@myb-roster.local` address or carrying one of this app's claims. Pure; the handler previews or
+ * disables+revokes them.
+ * THE CLAIM COUNTS WHATEVER THE ADDRESS (sign-in audit, 21 Dec 2026): what an account may do is its claims, and
+ * only the server sets those, so one that holds them away from its roster address is one no reset, no change of tier and no
+ * leaver step can reach — `getUserByEmail` finds the account at the roster address instead. An account with
+ * no claim and another address is nobody's here, and is left alone.
+ * @template {{ uid?: string, email?: string, displayName?: string, disabled?: boolean, customClaims?: Record<string, any>|null }} User
  * @param {User[]} users  a real UserRecord always has a uid, and the answer keeps that
  * @param {Set<string>} activeEmails  emails of currently-provisioned members (never disabled)
  * @returns {Array<{ uid: User['uid'], label: string }>}
@@ -157,23 +165,23 @@ function summarisePushDevices(subs, adminUids) {
 function computeOrphanLabels(users, activeEmails) {
     const out = [];
     for (const user of users || []) {
-        if (user && user.email &&
-            user.email.endsWith('@myb-roster.local') &&
-            !activeEmails.has(user.email) &&
-            !user.disabled) {
+        const email = ((user && user.email) || '').toLowerCase();
+        const ours = email.endsWith('@myb-roster.local') || MANAGED_CLAIMS.some((k) => user?.customClaims?.[k]);
+        if (user && ours && !activeEmails.has(email) && !user.disabled) {
             // Its display name only when the ADDRESS was made from it: the holder can set any name,
             // and a leaver renamed after a current member was listed as that member (functions-core lead).
             // `shown` is the display name exactly when it is a string, so `own` implies it is that name.
             const shown = typeof user.displayName === 'string' ? user.displayName : '';
-            const own = shown.trim() !== ''
-                && nameToEmail(shown.trim()).toLowerCase() === user.email.toLowerCase();
-            out.push({ uid: user.uid, label: own ? shown : user.email });
+            const own = email !== '' && shown.trim() !== ''
+                && nameToEmail(shown.trim()).toLowerCase() === email;
+            // Away from its own address, the claim says whose it was — the holder cannot set that.
+            const was = claimedByAnotherMember(user);
+            const at = email || 'no email address';
+            out.push({ uid: user.uid, label: own ? shown : was ? `${was} (now ${at})` : at });
         }
     }
     return out;
 }
-
-const MANAGED_CLAIMS = ['name', 'member', 'admin', 'manager', 'linksDesigner'];
 
 /**
  * Which active members are NOT properly set up, and which leavers still are. Provisioning leaves no trace

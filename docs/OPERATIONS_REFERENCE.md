@@ -832,8 +832,11 @@ comes before `hidden: true`** (it drops them from the parser's name lists, so a 
   designer from (`demoted`); their sessions are revoked at once, their password untouched.
 - **Failures:** `reclaim-failed` or `re-enable-failed` (the latter stays disabled), `lookup-failed` or
   `stamp-failed` — nothing was done or no claims stamped for that name. Run Set up accounts again.
-- A confirmed leaver run also switches off notifications that leavers disabled on an earlier run had
-  saved again, and counts them.
+- **"A. Name (now another@address)"** in the leavers preview, or in "can still sign in" — an account that
+  carries that person's permissions but is no longer at their roster sign-in address. Confirm disables it;
+  the person signs in on the account Set up accounts makes at the roster address.
+- A run with the leavers box ticked, the preview included, also switches off notifications that leavers
+  disabled on an earlier run had saved again, and counts them. It says so when it could not.
 
 ## A member changes grade
 
