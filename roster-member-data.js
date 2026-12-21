@@ -105,6 +105,7 @@ export const teamMembers = [
     { name: 'T. Nsuala',               currentWeek: 20, rosterType: 'main',       role: 'CEA' },
     { name: 'D. Irvine',               currentWeek: 3,  rosterType: 'bilingual',  role: 'CEA', bilingualContract: true },
     { name: 'T. Gherbi',               currentWeek: 6,  rosterType: 'bilingual',  role: 'CEA', bilingualContract: true },
+    { name: 'S. Fayombo',              currentWeek: 1,  rosterType: 'bilingual',  role: 'CEA', startDate: new Date(2026, 11, 21), proRatedAL: { 2026: 0 } },
     { name: 'C. Reen',                 currentWeek: 1,  rosterType: 'fixed',      role: 'CEA' },
     // K. Jedlinski's row is with the CES, below.
 
@@ -214,7 +215,6 @@ export const teamMembers = [
     // Other Staff — login-only accounts with no roster and no manager or admin rights: they see what the
     // retired staff PIN showed, under their own name. One row each, in this shape:
     //   { name: 'A. Surname', currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true },
-    { name: 'S. Fayombo',       currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true },
     { name: 'K. Matuseviciute', currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true },
     // Then `npm run generate:roster-members`, and once the functions deploy has finished, Operations → Set up accounts.
 ];

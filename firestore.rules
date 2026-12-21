@@ -701,7 +701,7 @@ service cloud.firestore {
     }
 
     function otherStaffNames() {
-      return ['S. Fayombo', 'K. Matuseviciute'];
+      return ['K. Matuseviciute'];
     }
 
     match /staffContact/{memberName} {
