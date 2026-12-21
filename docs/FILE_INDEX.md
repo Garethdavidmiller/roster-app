@@ -1524,7 +1524,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `functions/huddle-retention.js` — `pruneOldHuddles` · `sweepHuddleOrphans` · `huddleCutoffISO` · `HUDDLE_ORPHAN_MIN_AGE_MS`
 - `functions/index.js` — `parseRosterPDF` · and every endpoint `buildDocumentEndpoints`, `buildAuthEndpoints` returns
 - `functions/london-clock.js` — `londonOffsetMinutes` · `londonTimestamp` · `londonIsoDate` · `isValidIsoDate` · `isoDayOfWeek` · `addDays`
-- `functions/member-identity.js` — `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
+- `functions/member-identity.js` — `holdsRole` · `memberNameFromClaims` · `mustReclaim` · `claimedByAnotherMember` · `unlinkOtherProviders`
 - `functions/pay-reminder.js` — `PAY_REMINDER_GRADES` · `sendPayReminder`
 - `functions/push-guards.js` — `shouldDeleteSubscription` · `isAllowedPushEndpoint`
 - `functions/push-notices.js` — `NOTIFICATION_FEATURES` · `PASSWORD_RESET_BODY` · `buildPushPayload`

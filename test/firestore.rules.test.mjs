@@ -73,7 +73,7 @@ function anonymousSessionDb(uid = 'uid_anon') {
     return testEnv.authenticatedContext(uid, { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 }
 /** Authenticated admin (admin custom claim). */
-function adminDb()                     { return testEnv.authenticatedContext('uid_admin', { admin: true }).firestore(); }
+function adminDb()                     { return testEnv.authenticatedContext('uid_admin', { admin: true, email: 'g.miller@myb-roster.local' }).firestore(); }
 /**
  * The claims a REAL member's token carries (v24.23, v24.27). A `name` is believed only when the
  * session signed in with a password, its email is the one that name derives to, AND the server has
@@ -1475,6 +1475,41 @@ describe('resetRequests (the reset-request queue)', () => {
     });
 });
 
+// A TIER COUNTS ONLY AT A ROSTER SIGN-IN ADDRESS (owner, 21 Dec 2026): the claim stays on an account whose address has
+// changed, and no reset, change of tier or leaver step finds it there. One rule per tier, each with its control.
+describe('admin, manager and link designer count only at the account\'s own roster address', () => {
+    const as = (/** @type {string} */ role, /** @type {string|undefined} */ email, /** @type {string|undefined} */ member = 'G. Miller') => {
+        const claims = memberClaims('G. Miller', { [role]: true, email, member });
+        if (email === undefined) delete claims.email;
+        if (member === undefined) delete claims.member;
+        return testEnv.authenticatedContext('uid_moved', claims).firestore();
+    };
+    const HOME = 'g.miller@myb-roster.local';
+    const AWAY = ['someone@example.com', 'g.miller@myb-roster.local.example.com', 'a.nother@myb-roster.local', undefined];
+    /** Deletes, because they turn on the tier alone: a write also checks the writer's own name. */
+    const deleteAfresh = async (/** @type {any} */ db, /** @type {string} */ coll, /** @type {any} */ data) => {
+        const id = uid();
+        await testEnv.withSecurityRulesDisabled(ctx => setDoc(doc(ctx.firestore(), coll, id), data));
+        return deleteDoc(doc(db, coll, id));
+    };
+    const ACTS = /** @type {Record<string, (db: any) => Promise<any>>} */ ({
+        admin: db => getDoc(doc(db, 'resetRequests', 'R. Sample')),
+        manager: db => deleteAfresh(db, 'overrides', { memberName: 'S. Siexample' }),
+        linksDesigner: db => deleteAfresh(db, 'linkDesigns', { name: 'x', deletedAt: new Date('2026-01-01') }),
+    });
+    for (const [role, act] of Object.entries(ACTS)) {
+        test(`${role}: at home it works, and at any other address it does not`, async () => {
+            await assertSucceeds(act(as(role, HOME)));
+            for (const email of AWAY) await assertFails(act(as(role, email)));
+        });
+    }
+    test('an admin claim set by hand, naming nobody, still works at a roster address — the runbook\'s way back in', async () => {
+        const byHand = (/** @type {string} */ email) => testEnv.authenticatedContext('uid_hand', { admin: true, email }).firestore();
+        await assertSucceeds(ACTS.admin(byHand(HOME)));
+        await assertFails(ACTS.admin(byHand('someone@example.com')));
+    });
+});
+
 describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")', () => {
     const NAME = 'G. Miller';
     test('anon cannot read', async () => {
@@ -2730,7 +2765,7 @@ describe('pushSubscriptions — a sign-in from before the member\'s last reset s
         // dropping the guard passed every other case here), so a record of that name is planted to show
         // that it is never read.
         await resetAt('null');
-        const adminOnly = testEnv.authenticatedContext('uid_admin_only', { admin: true, auth_time: 1, iat: 1 }).firestore();
+        const adminOnly = testEnv.authenticatedContext('uid_admin_only', { admin: true, email: 'g.miller@myb-roster.local', auth_time: 1, iat: 1 }).firestore();
         await assertSucceeds(setDoc(doc(adminOnly, 'pushSubscriptions', uid()), { ...VALID_SUB(), owner: 'uid_admin_only' }));
         // …and a leftover staff-PIN session is refused, reset or none: it is not a known identity.
         await assertFails(setDoc(doc(viewerDb(), 'pushSubscriptions', uid()), VALID_SUB()));

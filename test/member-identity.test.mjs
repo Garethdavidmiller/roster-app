@@ -10,12 +10,13 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { teamMembers } from '../roster-member-data.js';
 import { nameToEmail } from '../auth-identity.js';
+import { CONFIG } from '../roster-data.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const require = createRequire(REPO_ROOT_URL);
-const { memberNameFromClaims } = require('./functions/member-identity.js');
+const { memberNameFromClaims, holdsRole } = require('./functions/member-identity.js');
 
 const real = (/** @type {string} */ name) =>
     ({ name, member: name, email: nameToEmail(name), firebase: { sign_in_provider: 'password' } });
@@ -86,6 +87,25 @@ test('an account whose claims name another member is somebody else\'s; this addr
     }
     assert.equal(claimedByAnotherMember({ email: undefined, customClaims: { name: 'L. Spexample' } }), 'L. Spexample',
         'an account with no address is never assumed to be the claimed member\'s');
+});
+
+// holdsRole (owner, 21 Dec 2026) — a tier counts only on an account at its roster address. Checked for every REAL
+// role-holder, because the way this rule could go wrong is to lock the only admin out.
+test('every listed admin, manager and designer holds their tier at their own address, and nowhere else', () => {
+    const tiers = /** @type {const} */ ([['admin', CONFIG.ADMIN_NAMES], ['manager', CONFIG.MANAGER_NAMES], ['linksDesigner', CONFIG.LINKS_DESIGNERS]]);
+    for (const [role, names] of tiers) {
+        assert.ok(names.length > 0, role);
+        for (const name of names) {
+            const token = { [role]: true, name, member: name, email: nameToEmail(name) };
+            assert.equal(holdsRole(token, role), true, `${name} would lose ${role}`);
+            for (const email of ['someone@example.com', nameToEmail('Q. Nobody'), `${nameToEmail(name)}.example.com`, '', undefined]) {
+                assert.equal(holdsRole({ ...token, email }, role), false, `${role} at ${email}`);
+            }
+            assert.equal(holdsRole({ ...token, [role]: 'true' }, role), false, 'strictly true');
+        }
+    }
+    assert.equal(holdsRole({ admin: true, name: 'Anything', email: nameToEmail('G. Miller') }, 'admin'), true, 'set by hand, naming nobody');
+    assert.equal(holdsRole(null, 'admin'), false);
 });
 
 // unlinkOtherProviders (v24.56) — what a take-back or a re-enable removes beside the password. The

@@ -15,6 +15,7 @@
  */
 
 const { fieldsOf } = require('./caught');
+const { holdsRole } = require('./member-identity');
 
 /**
  * A JSON request body as an object, whatever shape the runtime handed it over in, or `{}`.
@@ -81,8 +82,8 @@ function bearerToken(req) {
 /**
  * The gate every admin endpoint asks first. No token is refused before anything is verified. A token
  * is verified WITH `checkRevoked` — a disabled or revoked admin's cached token must be refused at
- * once, not honoured for up to an hour — and must carry `admin === true`, strictly, so any
- * other value fails closed. Answers 401/403 itself and returns null; otherwise the decoded token.
+ * once, not honoured for up to an hour — and must hold the admin tier (`holdsRole`: strictly `true`, on
+ * an account at its roster address), so anything else fails closed. Answers 401/403 itself and returns null; otherwise the decoded token.
  * @param {import('express').Request & { rawBody?: Buffer }} req
  * @param {import('express').Response} res
  * @param {string} [logTag]  logged on a refused token
@@ -103,7 +104,7 @@ async function requireAdmin(req, res, logTag) {
         res.status(401).json({ error: 'Unauthorised' });
         return null;
     }
-    if (!decoded || decoded.admin !== true) {
+    if (!holdsRole(decoded, 'admin')) {
         res.status(403).json({ error: 'Forbidden — admin claim required' });
         return null;
     }

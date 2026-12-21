@@ -54,7 +54,8 @@ describe('who may be handed a URL — and it must MIRROR firestore.rules', () =>
         assert.equal(C.mayReceiveDocumentUrl({ name: 'G. Miller' }), false, 'a bare name string');
         assert.equal(C.mayReceiveDocumentUrl({ name: 'G. Miller', firebase: { sign_in_provider: 'anonymous' } }), false,
             'an anonymous session that named itself');
-        assert.equal(C.mayReceiveDocumentUrl({ admin: true }), true, 'an admin');
+        assert.equal(C.mayReceiveDocumentUrl({ admin: true, email: 'g.miller@myb-roster.local' }), true, 'an admin');
+        assert.equal(C.mayReceiveDocumentUrl({ admin: true, email: 'someone@example.com' }), false, 'an admin claim away from a roster address');
         // The retired staff PIN's capability was a third door until its server release; the rules
         // dropped it in the same change, so this must refuse it on EVERY sign-in method.
         assert.equal(C.mayReceiveDocumentUrl(PIN), false, 'a leftover staff-PIN session, on its own custom token');
@@ -76,7 +77,7 @@ describe('who may be handed a URL — and it must MIRROR firestore.rules', () =>
 
     test('a truthy-but-not-true claim grants nothing, because the rules compare == true', () => {
         for (const v of ['true', 1, 'yes', {}]) {
-            assert.equal(C.mayReceiveDocumentUrl({ admin: /** @type {any} */ (v) }), false,
+            assert.equal(C.mayReceiveDocumentUrl({ admin: /** @type {any} */ (v), email: 'g.miller@myb-roster.local' }), false,
                 `admin: ${JSON.stringify(v)} was honoured`);
         }
     });
@@ -104,7 +105,7 @@ describe('who may be handed a URL — and it must MIRROR firestore.rules', () =>
             const text = read[1];
             assert.match(text, /isMember\(\)/, `${collection}: the member door moved (v24.23: isMember(), never a bare 'name' in token)`);
             assert.doesNotMatch(text, /'name' in request\.auth\.token/, `${collection}: a bare name claim is a door again`);
-            assert.match(text, /request\.auth\.token\.admin == true/, `${collection}: the admin door moved`);
+            assert.match(text, /isAdmin\(\)/, `${collection}: the admin door moved`);
             assert.doesNotMatch(text, /calendarViewer|isCalendarViewer/,
                 `${collection}: the retired staff PIN's door is back — doc-url-core.js refuses it, so the two disagree`);
             assert.doesNotMatch(text, /manager/,

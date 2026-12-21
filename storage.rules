@@ -7,6 +7,12 @@ service firebase.storage {
     function isDocFolder(folder) {
       return folder in ['huddles', 'circulars', 'newsletters'];
     }
+    // The admin claim, on an account at a roster sign-in address only — firestore.rules → `isAdmin` says why.
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.get('admin', false) == true
+        && request.auth.token.get('email', '').matches('[^@]+@myb-roster[.]local');
+    }
     match /{folder}/{fileName} {
       // READ IS ADMIN-ONLY. These rules gate only DIRECT Storage SDK reads (get, list,
       // getDownloadURL), and the only direct reader is the admin upload (documents-client.js calls
@@ -36,18 +42,16 @@ service firebase.storage {
       // those conditions would always evaluate to false — blocking the browser's clean-up of the
       // file a re-upload replaced, and the six-month prune.
       allow read:           if isDocFolder(folder)
-          && request.auth != null && request.auth.token.admin == true;
+          && isAdmin();
       allow create, update: if isDocFolder(folder)
-          && request.auth != null
-          && request.auth.token.admin == true
+          && isAdmin()
           && request.resource.size <= 20 * 1024 * 1024
           && request.resource.contentType in [
               'application/pdf',
               'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
           ];
       allow delete:         if isDocFolder(folder)
-          && request.auth != null
-          && request.auth.token.admin == true;
+          && isAdmin();
     }
     // Deny everything else
     match /{allPaths=**} {

@@ -94,4 +94,20 @@ function claimedByAnotherMember(user) {
     return derived && own && derived.toLowerCase() === own ? null : claimed;
 }
 
-module.exports = { memberNameFromClaims, mustReclaim, claimedByAnotherMember, unlinkOtherProviders };
+/**
+ * Whether a decoded ID token holds a TIER — `admin`, `manager` or `linksDesigner` — on an account at its roster
+ * sign-in address. The server's copy of `isAdmin()`/`isManager()` in firestore.rules, which says why the
+ * claim alone is not enough. Strictly `true`; a token whose `member` names nobody (the runbook's hand-set
+ * admin) needs only a roster address. `name` is not consulted: without the claim it is the display name.
+ * @param {Record<string, unknown>|null|undefined} claims  a verified, decoded ID token
+ * @param {'admin'|'manager'|'linksDesigner'} role
+ * @returns {boolean}
+ */
+function holdsRole(claims, role) {
+    if (!claims || typeof claims !== 'object' || claims[role] !== true) return false;
+    const email = typeof claims.email === 'string' ? claims.email.toLowerCase() : '';
+    return /^[^@]+@myb-roster\.local$/.test(email)
+        && claimedByAnotherMember({ email, customClaims: { member: claims.member } }) === null;
+}
+
+module.exports = { holdsRole, memberNameFromClaims, mustReclaim, claimedByAnotherMember, unlinkOtherProviders };

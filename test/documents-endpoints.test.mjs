@@ -411,6 +411,8 @@ async function ingest(/** @type {any} */ eps, /** @type {any} */ reqOpts) {
 
 /** A REAL member's decoded token (v24.23): the name, on the password account that name derives to.
  *  A bare `{ name }` is what a self-renamed anonymous session looks like, and is refused now. */
+/** An admin's token: the tier counts only at a roster address (`holdsRole`). */
+const ADMIN_CLAIMS = { admin: true, email: 'g.miller@myb-roster.local' };
 const MEMBER_GM = { name: 'G. Miller', member: 'G. Miller', email: 'g.miller@myb-roster.local', firebase: { sign_in_provider: 'password' } };
 
 describe('ingestHuddle — the refusals, and that a refusal writes NOTHING', () => {
@@ -562,7 +564,7 @@ describe('ingestHuddle — the happy path, executed to its side effects', () => 
 describe('ingestHuddle — a re-run of its record transaction never undoes a link Replace gave the record', () => {
     test('Replace landing between the commit and the re-run keeps its link: the re-run writes nothing over it', async () => {
         const b = build();
-        b.setClaims({ admin: true });   // the Replace run's door; the ingest's is its bearer secret
+        b.setClaims(ADMIN_CLAIMS);   // the Replace run's door; the ingest's is its bearer secret
         b.loseCommitAnswerOnce(async () => {
             const run = await askToRotate(b.eps, { rotate: true });
             assert.equal(run.body.rotated, 1, JSON.stringify(run.body));
@@ -1279,7 +1281,7 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
     test('a token that still verifies by signature but has been REVOKED is refused (checkRevoked)', async () => {
         // The handler's own header calls this load-bearing: Firebase does not check revocation unless
         // asked. Every door is tried, because each is a different way a token reaches the signer.
-        for (const claims of [MEMBER_GM, { admin: true }]) {
+        for (const claims of [MEMBER_GM, ADMIN_CLAIMS]) {
             const w = build({ seed: PUBLISHED });
             w.setClaims(claims);
             w.setRevoked(true);
@@ -1313,7 +1315,7 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
     });
 
     test('each of the two doors is admitted', async () => {
-        for (const claims of [MEMBER_GM, { admin: true }]) {
+        for (const claims of [MEMBER_GM, ADMIN_CLAIMS]) {
             const w = build({ seed: PUBLISHED });
             w.setClaims(claims);
             const out = await askForUrl(w.eps, { kind: 'huddle' });
@@ -1323,7 +1325,7 @@ describe('getDocumentUrl — the door, and that it is exactly the rules\' door',
 
     test('GET is refused before anything else happens', async () => {
         const w = build({ seed: PUBLISHED });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         const { res, out, done } = makeRes();
         const p = w.eps.getDocumentUrl({ method: 'GET', headers: {}, get: () => undefined, header: () => undefined }, res);
         await Promise.race([done, p]);
@@ -1349,7 +1351,7 @@ describe('getDocumentUrl — the caller names a KIND and never a path', () => {
     test('a path, a collection name or junk in `kind` is a 400 that signs nothing', async () => {
         for (const kind of ['huddles', '../secrets/x', 'circulars/2026-08-28', '', null, 7, { }]) {
             const w = build({ seed: PUBLISHED });
-            w.setClaims({ admin: true });
+            w.setClaims(ADMIN_CLAIMS);
             const out = await askForUrl(w.eps, { kind });
             assert.equal(out.code, 400, `${JSON.stringify(kind)} was accepted`);
             assert.deepEqual(w.signed, [], `${JSON.stringify(kind)} reached the signer`);
@@ -1358,7 +1360,7 @@ describe('getDocumentUrl — the caller names a KIND and never a path', () => {
 
     test('a storagePath the SERVER wrote badly fails closed rather than reaching the signer', async () => {
         const w = build({ seed: { 'huddles/2026-08-30': { date: '2026-08-30' } } });   // no storagePath
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         const out = await askForUrl(w.eps, { kind: 'huddle' });
         assert.equal(out.code, 503);
         assert.deepEqual(w.signed, []);
@@ -1366,7 +1368,7 @@ describe('getDocumentUrl — the caller names a KIND and never a path', () => {
 
     test('nothing published yet is a 404, not an error', async () => {
         const w = build({ seed: {} });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         const out = await askForUrl(w.eps, { kind: 'newsletter' });
         assert.equal(out.code, 404);
         assert.match(String(out.body.error), /Newsletter/, 'the refusal should name what is missing');
@@ -1392,13 +1394,13 @@ describe('getDocumentUrl — the body may not be parsed, and that must not read 
 
     test('a raw STRING body is honoured too', async () => {
         const w = build({ seed: PUBLISHED });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         assert.equal((await askForUrl(w.eps, '{"kind":"circular"}')).code, 200);
     });
 
     test('but the fallback widens NOTHING — a bad kind in a raw body is still a 400', async () => {
         const w = build({ seed: PUBLISHED });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         for (const body of [Buffer.from('{"kind":"../secrets"}'), '{"kind":"huddles"}', Buffer.from('not json')]) {
             const out = await askForUrl(w.eps, body);
             assert.equal(out.code, 400, `${String(body).slice(0, 30)} was accepted`);
@@ -1430,7 +1432,7 @@ describe('getDocumentUrl — the URL is SHORT-LIVED, which is the whole point', 
         // versioned per upload, so it is what the client compares — and it must be the path the
         // SIGNER was given, or the comparison is checking a claim rather than the file.
         const w = build({ seed: PUBLISHED });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         for (const kind of ['huddle', 'circular', 'newsletter']) {
             const out = await askForUrl(w.eps, { kind });
             assert.equal(out.code, 200);
@@ -1441,7 +1443,7 @@ describe('getDocumentUrl — the URL is SHORT-LIVED, which is the whole point', 
 
     test('the response carries the fileType, because the client picks the viewer from it', async () => {
         const w = build({ seed: PUBLISHED });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         assert.equal((await askForUrl(w.eps, { kind: 'circular' })).body.fileType, 'docx');
         assert.equal((await askForUrl(w.eps, { kind: 'huddle' })).body.fileType, 'pdf');
     });
@@ -1451,7 +1453,7 @@ describe('getDocumentUrl — the URL is SHORT-LIVED, which is the whole point', 
             date: '2026-08-30', storagePath: 'huddles/2026-08-30.pdf',
             storageUrl: 'https://firebasestorage.example/permanent?token=forever',
         } } });
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         const out = await askForUrl(w.eps, { kind: 'huddle' });
         assert.equal(out.code, 200);
         assert.doesNotMatch(JSON.stringify(out.body), /token=forever/,
@@ -1585,7 +1587,7 @@ describe('rotateDocumentLinks — the admin door, and a preview unless asked', (
     // @guards rotate-links-admin
     test('no token, a revoked admin, a member, a manager and a leftover PIN session are refused — and nothing is written', async () => {
         const doors = [
-            [null, false, 401], [{ admin: true }, true, 401],
+            [null, false, 401], [ADMIN_CLAIMS, true, 401],
             [MEMBER_GM, false, 403], [{ ...MEMBER_GM, manager: true }, false, 403],
             [{ calendarViewer: true, firebase: { sign_in_provider: 'custom' } }, false, 403],
         ];
@@ -1602,7 +1604,7 @@ describe('rotateDocumentLinks — the admin door, and a preview unless asked', (
 
     test('GET is refused before anything else happens', async () => {
         const w = build(ROTATABLE());
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         assert.equal((await askToRotate(w.eps, undefined, { method: 'GET' })).code, 405);
         assert.deepEqual(w.metaWrites, []);
     });
@@ -1610,7 +1612,7 @@ describe('rotateDocumentLinks — the admin door, and a preview unless asked', (
     test('an admin whose body does not say rotate: true exactly gets a PREVIEW, and nothing changes', async () => {
         for (const body of [undefined, {}, { rotate: 'true' }, { rotate: 1 }, { preview: true }]) {
             const w = build(ROTATABLE());
-            w.setClaims({ admin: true });
+            w.setClaims(ADMIN_CLAIMS);
             const out = await askToRotate(w.eps, body);
             assert.equal(out.code, 200, JSON.stringify(out.body));
             assert.equal(out.body.rotate, false, `${JSON.stringify(body)} ran the rotation`);
@@ -1626,7 +1628,7 @@ describe('rotateDocumentLinks — the admin door, and a preview unless asked', (
 describe('rotateDocumentLinks — asked to rotate, every old link stops and the stored links follow', () => {
     test('each record\'s stored link now opens its file with a NEW key, the only key that file accepts', async () => {
         const w = build(ROTATABLE());
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         const out = await askToRotate(w.eps, { rotate: true });
         assert.equal(out.code, 200, JSON.stringify(out.body));
         assert.equal(out.body.rotate, true);
@@ -1656,7 +1658,7 @@ describe('rotateDocumentLinks — asked to rotate, every old link stops and the 
         // handler passes no clock, so this is the production age check, against the time now.
         const NEW = 'huddles/2026-11-13-ab12.pdf';
         const w = build(ROTATABLE());
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         w.beforeList(() => {
             w.objects.add(NEW);
             w.created.set(NEW, new Date().toISOString());
@@ -1674,7 +1676,7 @@ describe('rotateDocumentLinks — asked to rotate, every old link stops and the 
         const world = ROTATABLE();
         world.seed['huddles/2026-11-12'].storageUrl = dlink('huddles/2026-11-12-a1.pdf', 'gone');   // a key its file no longer carries
         const w = build(world);
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         /** @type {string[]} */
         const said = [];
         const realLog = console.log;
@@ -1694,7 +1696,7 @@ describe('rotateDocumentLinks — asked to rotate, every old link stops and the 
 
     test('the body may arrive unparsed — rotate: true in raw bytes is still a run', async () => {
         const w = build(ROTATABLE());
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         const raw = Buffer.from(JSON.stringify({ rotate: true }));
         const out = await askToRotate(w.eps, raw, { rawBody: raw });
         assert.equal(out.body.rotate, true);
@@ -1703,7 +1705,7 @@ describe('rotateDocumentLinks — asked to rotate, every old link stops and the 
 
     test('a read failure is a 503 that says nothing changed — and nothing did', async () => {
         const w = build(ROTATABLE());
-        w.setClaims({ admin: true });
+        w.setClaims(ADMIN_CLAIMS);
         w.failListing();
         const out = await askToRotate(w.eps, { rotate: true });
         assert.equal(out.code, 503);

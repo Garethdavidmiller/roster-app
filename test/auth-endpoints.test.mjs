@@ -275,7 +275,7 @@ function build({
     vapidFail = false,
     seed = {},
     authFail = {},
-    token = { admin: true, name: ADMIN },
+    token = { admin: true, name: ADMIN, member: ADMIN },
     tokenRevoked = false,
     rosterJson = null,
     existingUsers = null,
@@ -359,7 +359,8 @@ function build({
             if (tokenRevoked && checkRevoked) {
                 const e = new Error('revoked'); e.code = 'auth/id-token-revoked'; throw e;
             }
-            return token;
+            // Every token says its account's address, as a real one does, so a refusal is never for want of it.
+            return { ...(token.name ? { email: emailFor(token.name) } : {}), ...token };
         },
         getUserByEmail: async (email) => {
             if (authFail.getUserByEmail === email) { const e = new Error('unavailable'); e.code = 'auth/internal-error'; throw e; }
@@ -1006,6 +1007,14 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
         assert.equal(out.code, 403);
         assert.deepEqual(passwordWrites(authOps), [], 'nothing was reset on the way to the refusal');
+    });
+
+    test('an admin claim on an account away from its roster address is refused', async () => {
+        for (const email of ['someone@example.com', emailFor(MEMBER)]) {
+            const { eps, authOps } = build({ token: { admin: true, name: ADMIN, member: ADMIN, email } });
+            assert.equal((await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 403, email);
+            assert.deepEqual(passwordWrites(authOps), []);
+        }
     });
 
     test('a manager claim is not enough — only admin', async () => {

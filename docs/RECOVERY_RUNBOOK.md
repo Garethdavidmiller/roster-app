@@ -448,6 +448,7 @@ has no field for a custom claim; only the Admin SDK can set one.
    ```
    NODE_PATH=<path to the repository>/functions/node_modules node restore-admin-claim.cjs
    ```
+   The claim counts only on that address: at any other, the rules and every endpoint ignore it.
    `name` and `member` must both equal the roster name: the Firestore rules and every member
    endpoint believe a name only beside a `member` claim that matches it (AUTH_AND_SESSIONS.md).
    An account that already carries a claim is never taken back by Set up accounts (`mustReclaim`,

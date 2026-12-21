@@ -17,7 +17,8 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 21 Dec 2026 (on v30.40): `signedInSince` moved to the top and passwordStatus' update asks it too; before that,
+// Last swept 21 Dec 2026 (on v30.43): every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
+// passwordStatus' update asks `signedInSince` (v30.40); before that,
 // on v30.29, the analytics block re-read for the two new Travel counters (four Trains
 // counters on 20 Dec, v30.26); before that,
 // on 19 Dec (v29.90), the blocks changed since 18 Dec re-read against their comments,
@@ -105,6 +106,24 @@ service cloud.firestore {
       return isMember() ? request.auth.token.name : null;
     }
 
+    // ── A TIER IS BELIEVED ONLY AT A ROSTER SIGN-IN ADDRESS (owner, 21 Dec 2026) ─────────────────
+    // `admin`, `manager` and `linksDesigner` are claims only the server sets, but they stay on an account
+    // whose address has changed, and there no reset, change of tier or leaver step finds it. So a tier counts
+    // only on an account at a roster address, and at the one its `member` claim derives to when it names
+    // somebody (the runbook's hand-set admin may name nobody). EVERY rule asks these three helpers, never
+    // the claim itself: rules-claim-gate.test.mjs. The server's copy: `holdsRole`, functions/member-identity.js.
+    function atRosterAddress() {
+      let email = request.auth.token.get('email', '');
+      let member = request.auth.token.get('member', null);
+      return email.matches('[^@]+@myb-roster[.]local') && (member == null || email == memberEmailFor(member));
+    }
+    function isAdmin() {
+      return request.auth != null && request.auth.token.get('admin', false) == true && atRosterAddress();
+    }
+    function isManager() {
+      return request.auth != null && request.auth.token.get('manager', false) == true && atRosterAddress();
+    }
+
     // Is this session's sign-in at or after `resetAt` (a passwordStatus stamp, or null for never)? A reset
     // revokes the member's sessions, but a token inside its hour still passes `isMember()`. `auth_time` is
     // whole seconds, so a sign-in in the reset's own second is refused — the safe direction. Asked by
@@ -121,7 +140,7 @@ service cloud.firestore {
     // third identity here until its server release (Nov 2026): a token still carrying its claim has
     // no `name`, `member` or `admin`, so it is refused like an anonymous one.
     function isKnownIdentity() {
-      return isMember() || request.auth.token.get('admin', false) == true;
+      return isMember() || isAdmin();
     }
 
     // ── WHO MAY WRITE THE LINKS WORKSPACE: the `linksDesigner` claim, or admin (who outranks) ──────
@@ -129,8 +148,8 @@ service cloud.firestore {
     // Nov 2026 — two copies of an access rule are two places for them to come apart. setupRosterAuth
     // sets `linksDesigner: true` for CONFIG.LINKS_DESIGNERS (AUTH_AND_SESSIONS.md → "The claim tiers").
     function isLinksWriter() {
-      return request.auth != null &&
-        (request.auth.token.linksDesigner == true || request.auth.token.admin == true);
+      return isAdmin()
+        || (request.auth != null && request.auth.token.get('linksDesigner', false) == true && atRosterAddress());
     }
 
     // ── A LINK DESIGN'S "SAVED BY" AND "DELETED BY" ARE THE WRITER'S, AT THE SERVER'S TIME ────────
@@ -151,7 +170,7 @@ service cloud.firestore {
     // `{ name, revision }`, so the content under it, which is a colleague's, is not signed as ours
     // (link-designer-design-store.js `rename`). Every content write stamps now: create, save, restore.
     function linkStampIsWriters(by, at) {
-      return (by == memberName() || request.auth.token.get('admin', false) == true)
+      return (by == memberName() || isAdmin())
         && at == request.time;
     }
     function linkSaveStampOk() {
@@ -239,7 +258,7 @@ service cloud.firestore {
     function docUploadOk(folder, id, fields) {
       let d = request.resource.data;
       return request.auth != null &&
-        request.auth.token.admin == true &&
+        isAdmin() &&
         d.keys().hasOnly(fields) &&
         d.date is string &&
         // The date IS the id (v29.75): the readers take the newest by `date`, and the retention sweep
@@ -316,7 +335,7 @@ service cloud.firestore {
       // permission failure. firestore.rules.test.mjs runs that exact read for each saving identity.
       allow read: if request.auth != null && (
         isMember() ||
-        request.auth.token.admin == true
+        isAdmin()
       );
       allow create, update: if
         request.auth != null &&
@@ -393,7 +412,7 @@ service cloud.firestore {
         request.resource.data.createdAt == request.time &&
         (!request.resource.data.keys().hasAny(['changedBy']) ||
           (request.resource.data.changedBy is string && request.resource.data.changedBy == memberName())) &&
-        (request.resource.data.source == 'manual' || request.auth.token.admin == true) &&
+        (request.resource.data.source == 'manual' || isAdmin()) &&
         // ── A FIXED manual id must NAME the record it holds (v24.56) ─────────────────────────
         //
         // Since v24.48 a manual save lands on `m_<date>_<encoded name>` (override-id.js), so the
@@ -470,7 +489,7 @@ service cloud.firestore {
         // is written after the records it describes. `matches()` is a string method, so a number, a
         // list or a null is an evaluation error and refused; no `is string` is needed before it.
         (!request.resource.data.keys().hasAny(['uploadId']) || (
-          request.auth.token.admin == true &&
+          isAdmin() &&
           request.resource.data.type == 'annual_leave' &&
           request.resource.data.source == 'manual' &&
           request.resource.data.uploadId.matches('[A-Za-z0-9]{20}')
@@ -493,13 +512,13 @@ service cloud.firestore {
         (
           resource == null ||
           memberName() == resource.data.memberName ||
-          request.auth.token.admin == true ||
-          request.auth.token.manager == true
+          isAdmin() ||
+          isManager()
         ) &&
         (
           memberName() == request.resource.data.memberName ||
-          request.auth.token.admin == true ||
-          request.auth.token.manager == true
+          isAdmin() ||
+          isManager()
         );
       // Delete mirrors the same three-tier STRICT check against the EXISTING doc's
       // memberName (request.resource is null on delete). Previously any authenticated user
@@ -513,8 +532,8 @@ service cloud.firestore {
       allow delete: if request.auth != null && (
         (resource == null && memberName() != null) ||
         memberName() == resource.data.memberName ||
-        request.auth.token.admin == true ||
-        request.auth.token.manager == true
+        isAdmin() ||
+        isManager()
       );
     }
 
@@ -533,7 +552,7 @@ service cloud.firestore {
       // NOT protected here — ARCHITECTURE.md EXC-007.
       allow read: if request.auth != null && (
         isMember() ||
-        request.auth.token.admin == true
+        isAdmin()
       );
       // Cloud Function writes use the Admin SDK and bypass these rules; a browser write (Operations'
       // manual upload) is the admin's alone. The shape is `docUploadOk`'s (above), with one field the
@@ -543,7 +562,7 @@ service cloud.firestore {
         docUploadOk('huddles', date, ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy', 'htmlContent']) &&
         (!('htmlContent' in request.resource.data) ||
          (request.resource.data.htmlContent is string && request.resource.data.htmlContent.size() <= 250000));
-      allow delete: if request.auth != null && request.auth.token.admin == true;
+      allow delete: if isAdmin();
     }
 
     match /linkDesigns/{document=**} {
@@ -562,7 +581,7 @@ service cloud.firestore {
       // writeWithClaimRetry. Requiring a bound member (`isMember()`) keeps that escape hatch (every
       // provisioned member is one) while excluding the anonymous sessions that were never meant to be included.
       allow read: if request.auth != null &&
-        (isMember() || request.auth.token.admin == true);
+        (isMember() || isAdmin());
       // Writes require the linksDesigner claim (or admin, who outranks). setupRosterAuth
       // sets linksDesigner:true for CONFIG.LINKS_DESIGNERS. Closes H2 — before this, the
       // link-designer-app.js client redirect was the ONLY control and the server accepted a write
@@ -652,7 +671,7 @@ service cloud.firestore {
       //
       // Read matches linkDesigns exactly, for the same self-heal reason documented there.
       allow read: if request.auth != null &&
-        (isMember() || request.auth.token.admin == true);
+        (isMember() || isAdmin());
 
       // Writers are `isLinksWriter()` (top of the file), the same people who write designs.
       function validShape() {
@@ -689,11 +708,11 @@ service cloud.firestore {
       // ownership is not transferable by editing. Without the immutability clause, the creator
       // check would hold only until the first overwrite rewrote the owner field.
       allow update: if isLinksWriter() && validShape() &&
-        (resource.data.createdBy == memberName() || request.auth.token.admin == true) &&
+        (resource.data.createdBy == memberName() || isAdmin()) &&
         request.resource.data.createdBy == resource.data.createdBy;
       // DELETE: creator or admin. No body to validate.
       allow delete: if isLinksWriter() &&
-        (resource.data.createdBy == memberName() || request.auth.token.admin == true);
+        (resource.data.createdBy == memberName() || isAdmin());
     }
 
     // THE OTHER STAFF LOGINS (owner, 12 Dec 2026) — the only records whose email may be on a domain
@@ -719,10 +738,10 @@ service cloud.firestore {
       // record and saves or removes a work email on a member's behalf. A manager cannot — staff are
       // told that only they and the admin can see this email.
       allow read: if request.auth != null &&
-        (memberName() == memberName || request.auth.token.admin == true);
+        (memberName() == memberName || isAdmin());
       allow create, update: if
         request.auth != null &&
-        (memberName() == memberName || request.auth.token.admin == true) &&
+        (memberName() == memberName || isAdmin()) &&
         // hasOnly (not hasAll) — a client must not be able to write extra fields
         // (e.g. a future server-only `verified: true`). See ROADMAP.md password stages.
         request.resource.data.keys().hasOnly(['memberName', 'workEmail', 'updatedAt']) &&
@@ -743,7 +762,7 @@ service cloud.firestore {
             request.resource.data.workEmail.matches('^' + emailLocal() + '@' + emailDomain() + '$'))) &&
         request.resource.data.updatedAt is timestamp;
       allow delete: if request.auth != null &&
-        (memberName() == memberName || request.auth.token.admin == true);
+        (memberName() == memberName || isAdmin());
     }
 
     // passwordStatus/{memberName} — the per-member password-migration record (AUTH_AND_SESSIONS.md → "Password migration status").
@@ -765,7 +784,7 @@ service cloud.firestore {
     // account-status table as a security assertion — it is a migration-progress aid.
     match /passwordStatus/{memberName} {
       allow read: if request.auth != null &&
-        (memberName() == memberName || request.auth.token.admin == true);
+        (memberName() == memberName || isAdmin());
       allow create: if request.auth != null &&
         memberName() == memberName &&
         request.resource.data.keys().hasOnly(['passwordSetAt']) &&
@@ -791,11 +810,11 @@ service cloud.firestore {
     //
     // Doc ID is the member name, so this collection can never exceed the roster size.
     match /resetRequests/{memberName} {
-      allow read:   if request.auth != null && request.auth.token.admin == true;
+      allow read:   if isAdmin();
       allow create: if false;   // Admin SDK only (requestPasswordReset)
       allow update: if false;   // Admin SDK only
       // The admin clears a row once they have actioned it.
-      allow delete: if request.auth != null && request.auth.token.admin == true;
+      allow delete: if isAdmin();
     }
 
     match /clientErrors/{docId} {
@@ -842,7 +861,7 @@ service cloud.firestore {
         // pinning the timestamp closes the forgery vector now.)
         request.resource.data.timestamp == request.time;
       allow read, update, delete: if
-        request.auth != null && request.auth.token.admin == true;
+        isAdmin();
     }
 
     match /circulars/{date} {
@@ -852,22 +871,22 @@ service cloud.firestore {
       // stops new readers DISCOVERING one without a sign-in. The write is `docUploadOk`'s (above).
       allow read: if request.auth != null && (
         isMember() ||
-        request.auth.token.admin == true
+        isAdmin()
       );
       allow create, update: if
         docUploadOk('circulars', date, ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
-      allow delete: if request.auth != null && request.auth.token.admin == true;
+      allow delete: if isAdmin();
     }
 
     match /newsletters/{date} {
       // ── READ REQUIRES ACCESS (v23.18) — same rule as circulars above.
       allow read: if request.auth != null && (
         isMember() ||
-        request.auth.token.admin == true
+        isAdmin()
       );
       allow create, update: if
         docUploadOk('newsletters', date, ['date', 'storageUrl', 'storagePath', 'fileType', 'uploadedAt', 'uploadedBy']);
-      allow delete: if request.auth != null && request.auth.token.admin == true;
+      allow delete: if isAdmin();
     }
 
     match /pushSubscriptions/{docId} {
@@ -916,8 +935,7 @@ service cloud.firestore {
         // claim is an evaluation ERROR in Rules, and inside an `&&` chain an error denies the whole
         // clause — so a bare `token.someClaim != true` refuses every ordinary write. Guard it with
         // `!('someClaim' in request.auth.token) || …`. An error is harmless inside an `||` chain, or
-        // wherever it denies exactly what `false` would deny, which is why the bare
-        // `token.admin == true` reads in this file can use the shorter form.
+        // wherever it denies exactly what `false` would deny — but take the `.get()` form, as `isAdmin()` does.
         // Not from a sign-in older than the member's last reset (`signedInSinceLastReset`, above).
         signedInSinceLastReset() &&
         // hasOnly prevents injecting extra fields (e.g. memberName, metadata). `owner` is
@@ -1032,16 +1050,13 @@ service cloud.firestore {
     // can still be uploaded (DATA_MODEL.md → alUploads). The log guards the admin's leave records
     // against mistakes, not against the admin, who could equally delete a log and write another.
     match /alUploads/{uploadId} {
-      function isAdminSession() {
-        return request.auth != null && request.auth.token.admin == true;
-      }
       function logFields() {
         return ['year', 'fileDigest', 'workbookSha256', 'clerksLastSaved', 'lastSavedByClerk',
                 'savedAt', 'savedBy', 'appVersion', 'inLine', 'added', 'writesMarked', 'removed', 'fromAbsence',
                 'removedReplaced', 'fromShift', 'allowances', 'startedAt'];
       }
-      allow read, delete: if isAdminSession();
-      allow create: if isAdminSession() &&
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() &&
         // Nothing else rides in. Every field but `writesMarked` is REQUIRED as well, by its own check
         // below: reading a missing field is an evaluation error, which refuses the write as surely as
         // `false`.
@@ -1132,7 +1147,7 @@ service cloud.firestore {
         (!('startedAt' in request.resource.data) || (
           request.resource.data.startedAt is timestamp &&
           request.resource.data.startedAt <= request.time + duration.value(1, 'h')));
-      allow update: if isAdminSession() &&
+      allow update: if isAdmin() &&
         !('undoneAt' in resource.data) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&
         // `restored`: what the undo PUT BACK of the days the Save removed. Optional, a list, and never
@@ -1157,9 +1172,9 @@ service cloud.firestore {
     // public in the member table until now. Written and removed by the admin alone, `setBy` the
     // writer's own bound name. Backend-first (CLAUDE.md → Workflows): accepted before the page writes it.
     match /alAllowances/{docId} {
-      allow read: if request.auth != null && (isMember() || request.auth.token.admin == true);
-      allow delete: if request.auth != null && request.auth.token.admin == true;
-      allow create, update: if request.auth != null && request.auth.token.admin == true &&
+      allow read: if request.auth != null && (isMember() || isAdmin());
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin() &&
         request.resource.data.keys().hasOnly(['memberName', 'year', 'allowance', 'source', 'fileDigest', 'setAt', 'setBy']) &&
         request.resource.data.memberName is string &&
         request.resource.data.memberName.size() >= 3 &&
@@ -1204,7 +1219,7 @@ service cloud.firestore {
       // number; the usage readers take a non-number as zero). App Check is the eventual integrity
       // control; the data is non-sensitive aggregate counts. No client delete — daily-bucket
       // pruning is a field-level update.
-      allow read: if request.auth != null && request.auth.token.admin == true;
+      allow read: if isAdmin();
       // ── A COUNTER MONTH IS THE PRESENT ONE, OR ONE EITHER SIDE (10 Nov 2026) ─────────────────
       // `pv_` and `perf_` ids were pinned to a YYYY-MM SHAPE but not to the present, so any member
       // could create a document for any month a YYYY-MM can name, and no client can
@@ -1285,14 +1300,14 @@ service cloud.firestore {
            (!('train-planner'   in request.resource.data.counts) || request.resource.data.counts['train-planner']   is int) &&
            (!('train-signals'   in request.resource.data.counts) || request.resource.data.counts['train-signals']   is int) &&
            (!('travel-sheet'    in request.resource.data.counts) || request.resource.data.counts['travel-sheet']    is int) &&
-           (resource == null || request.auth.token.admin == true ||
+           (resource == null || isAdmin() ||
             request.resource.data.counts.keys().hasAll(resource.data.counts.keys()))) ||
           // Active-account counters: analytics/activeAccounts = { months?: {…}, daily?: {…} }
           (docId == 'activeAccounts' &&
            request.resource.data.keys().hasOnly(['months', 'daily']) &&
            (!('months' in request.resource.data) || request.resource.data.months is map) &&
            (!('daily'  in request.resource.data) || request.resource.data.daily  is map) &&
-           (resource == null || request.auth.token.admin == true ||
+           (resource == null || isAdmin() ||
             ((!('months' in resource.data) || ('months' in request.resource.data && request.resource.data.months.keys().hasAll(resource.data.months.keys()))) &&
              (!('daily'  in resource.data) || ('daily'  in request.resource.data && request.resource.data.daily.keys().hasAll(resource.data.daily.keys())))))) ||
           // Page-load latency (Project 0): analytics/perf_YYYY-MM = { month: 'YYYY-MM', samples: {…} }.
@@ -1305,7 +1320,7 @@ service cloud.firestore {
            docId == 'perf_' + request.resource.data.month &&
            isCounterMonth(request.resource.data.month) &&
            request.resource.data.samples is map &&
-           (resource == null || request.auth.token.admin == true ||
+           (resource == null || isAdmin() ||
             request.resource.data.samples.keys().hasAll(resource.data.samples.keys())))
         );
       allow delete: if false;
