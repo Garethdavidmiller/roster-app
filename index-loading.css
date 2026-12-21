@@ -966,7 +966,7 @@
     body.satinpage .legend-color.today { border: 3px solid Highlight; }
     body.satinteam .team-table thead .tv-today-col { border: 2px solid Highlight; }
     body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
-    body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard, body.satinpage #travelSheetContent { border: 1px solid CanvasText; }
+    body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard { border: 1px solid CanvasText; }
     body.spbar #backPill { border: 1px solid ButtonText; }
     body.satinday .day-detail-shift { border: 1px solid CanvasText; }
     body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { border: 1px solid ButtonText; }
@@ -974,7 +974,7 @@
     body.satinpage .calendar-day.other-month .day-number { color: GrayText; }
 }
 /* …and on the bottom sheets, at shared.css's one sheet width (sheet-drag.test.mjs). */
-@media (forced-colors: active) and (max-width: 600px) { body.satinday .lb-sheet #dayDetailContent, body.satinal .lb-sheet #alLightboxContent, body.satinpage .lb-sheet #travelSheetContent { border: 1px solid CanvasText; } }
+@media (forced-colors: active) and (max-width: 600px) { body.satinday .lb-sheet #dayDetailContent, body.satinal .lb-sheet #alLightboxContent { border: 1px solid CanvasText; } }
 
 /* What a printout of the month never shows: the bar, the words drawn in each day and its corner, the arrows (the real
    ones and their copies) and the name in the month's head — the Calendar's own print rules hide them where they sat. */

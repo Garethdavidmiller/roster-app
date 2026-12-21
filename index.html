@@ -115,7 +115,6 @@
     <link rel="modulepreload" href="./calendar-team-view.js">
     <link rel="modulepreload" href="./calendar-team-week.js">
     <link rel="modulepreload" href="./calendar-tips.js">
-    <link rel="modulepreload" href="./calendar-travel-sheet.js">
     <link rel="modulepreload" href="./card-collapse.js">
     <link rel="modulepreload" href="./christmas-leave.js">
     <link rel="modulepreload" href="./claim-retry.js">
@@ -188,6 +187,7 @@
     <link rel="modulepreload" href="./team-overlap.js">
     <link rel="modulepreload" href="./text-scale.js">
     <link rel="modulepreload" href="./tips-lightbox.js">
+    <link rel="modulepreload" href="./travel-sheet.js">
     <link rel="modulepreload" href="./upload-commit.js">
     <link rel="modulepreload" href="./usage-reporter.js">
     <link rel="modulepreload" href="./usage-stats.js">
@@ -845,21 +845,6 @@
                 <img id="photoViewerImg" alt="" decoding="async">
                 <figcaption id="photoViewerCaption" class="photo-viewer-caption"></figcaption>
             </figure>
-        </div>
-    </div>
-
-    <!-- Travel — opened by the bar's 🚆 (owner, 21 Dec 2026): the drawer's Travel websites, one tap from the bar. Its rows
-         are drawn from NAV_TRAVEL_SITES (calendar-travel-sheet.js), the drawer's own list, so the two can never differ.
-         A bottom sheet on a phone, as the leave panel beside it is. -->
-    <div id="travelSheet" class="lb-overlay lb-sheet" role="dialog" aria-labelledby="travelSheetTitle" aria-modal="true">
-        <div id="travelSheetContent" class="lb-content">
-        <button id="travelSheetClose" class="lb-close" type="button" aria-label="Close">✕</button>
-        <button id="travelSheetGrab" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"></button>
-            <div class="travel-lb-icon" aria-hidden="true">🚆</div>
-            <h2 class="travel-lb-title" id="travelSheetTitle">Travel</h2>
-            <p class="travel-lb-intro">Live trains and the Tube, each in a new tab.</p>
-            <p class="travel-lb-offline note-box note-box--amber" id="travelSheetOffline" hidden>You’re offline. These websites need a connection.</p>
-            <ul class="travel-lb-list" id="travelSheetList"></ul>
         </div>
     </div>
 

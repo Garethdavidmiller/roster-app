@@ -88,6 +88,11 @@ mock.module('../usage-reporter.js', {
     },
 });
 
+/** Each time the drawer's Travel row asked for the Travel sheet. */
+let travelSheetOpens = 0;
+/** @type {any} What the drawer handed the sheet when it last opened it. */
+let travelSheetOpts = null;
+mock.module('../travel-sheet.js', { namedExports: { openTravelSheet: (/** @type {any} */ o) => { travelSheetOpens += 1; travelSheetOpts = o; } } });
 const { initNavPanel, resetNavPanel } = await import('../nav-panel.js');
 const { createDrawerLightboxes } = await import('../nav-drawer-lightboxes.js');
 
@@ -281,25 +286,26 @@ describe('a drawer-link click with the drawer SHUT closes nothing (48-hour revie
 // else that left by a link only FORGOT it, so a same-URL entry stayed behind and the next Back press did
 // nothing: every Daily Huddle opened from the drawer, every guide or page opened in a new tab.
 describe('every way out of the drawer takes its history entry with it', () => {
+    /** The page's session promise, which the drawer hands the Travel sheet for its counts. */
+    const pageSession = new Promise(() => {});
     /** The drawer on a page at `pathname`, opened, and a click on one of its links. @param {string} pathname */
     function openDrawerAt(pathname) {
         // The module keeps its flags between mounts: clear them against an empty page.
         global.document = /** @type {any} */ ({ getElementById: () => null, addEventListener() {}, removeEventListener() {} });
         resetNavPanel();
-        mountDrawer({ onSignOut: () => {} });
+        mountDrawer({ onSignOut: () => {}, authReady: pageSession });
         const did = { backs: 0, replaced: /** @type {string[]} */ ([]), prevented: false };
         const location = { pathname, hash: '', replace: (/** @type {string} */ to) => { did.replaced.push(to); } };
         Object.assign(/** @type {any} */ (global.window), { location });
         /** @type {any} */ (global).location = location;
         global.history = /** @type {any} */ ({ pushState() {}, back() { did.backs += 1; } });
         /** @type {any} */ (document.getElementById('navMenuBtn')).on.click();   // open: the drawer pushes its entry
-        /** @param {{ href?: string, tagName?: string, ctrlKey?: boolean, guide?: boolean, out?: string }} link
-         *  `out`: a Travel link to another website, carrying that open id */
-        const click = ({ href = '', tagName = 'A', ctrlKey = false, guide = false, out = '' }) => {
-            const el = { tagName, target: out ? '_blank' : '', href: out ? href : `https://example.test/${href.replace(/^\.\//, '')}`,
-                dataset: out ? { openId: out } : {}, getAttribute: (/** @type {string} */ a) => (a === 'href' ? href : null) };
-            // A Travel link is a `.nav-panel-link` as well, so the drawer's own branch for a link meets it too.
-            const wanted = out ? ['.nav-panel-link--out', '.nav-panel-pill, .nav-panel-link'] : guide ? ['.nav-panel-link--guide'] : ['.nav-panel-pill, .nav-panel-link'];
+        /** @param {{ href?: string, tagName?: string, ctrlKey?: boolean, guide?: boolean, travel?: boolean }} link
+         *  `travel`: the Travel row, a button that opens the Travel sheet */
+        const click = ({ href = '', tagName = 'A', ctrlKey = false, guide = false, travel = false }) => {
+            const el = { tagName: travel ? 'BUTTON' : tagName, target: '', href: `https://example.test/${href.replace(/^\.\//, '')}`,
+                dataset: travel ? { opensOver: 'travel' } : {}, getAttribute: (/** @type {string} */ a) => (a === 'href' ? href : null) };
+            const wanted = travel ? ['[data-opens-over]', '.nav-panel-pill, .nav-panel-link'] : guide ? ['.nav-panel-link--guide'] : ['.nav-panel-pill, .nav-panel-link'];
             /** @type {any} */ (document.getElementById('navPanel')).on.click({
                 target: { closest: (/** @type {string} */ sel) => (wanted.includes(sel) ? el : null) },
                 button: 0, ctrlKey, preventDefault: () => { did.prevented = true; } });
@@ -333,16 +339,20 @@ describe('every way out of the drawer takes its history entry with it', () => {
         assert.deepEqual([pill.backs, pill.replaced.length], [0, 1], 'and a plain pill still replaces it, unchanged');
     });
 
-    // A Travel link opens another website in a new tab and this page stays: the browser's own new tab is left to
-    // happen, the entry is popped, and the tap is counted once, against the session, once the sign-in is ready.
-    test('a Travel link leaves for its website in a new tab: the entry popped, the tap counted once', async () => {
-        opens.length = 0;
-        const did = openDrawerAt('/index.html').click({ href: 'https://www.realtimetrains.co.uk/search/simple/gb-nr:MYB', out: 'train-rtt' });
-        assert.equal(did.prevented, false, 'the new tab is the browser\'s to open — preventing it opens nothing');
-        assert.equal(did.backs, 1, 'the drawer\'s entry was left behind, so the next Back does nothing');
-        assert.deepEqual(did.replaced, [], 'this page is not navigated anywhere');
-        await Promise.resolve(); await Promise.resolve();
-        assert.deepEqual(opens, [['train-rtt', 'A. Test']], 'the tap is counted once, against the member');
+    // The Travel row opens the Travel sheet over this page: the drawer closes properly (its entry popped, or the
+    // sheet's own entry would sit on a dead one), and the sheet is asked for once that Back has landed.
+    test('the Travel row closes the drawer and opens the Travel sheet, on any page', async () => {
+        for (const path of ['/index.html', '/admin.html']) {
+            opens.length = 0;
+            travelSheetOpens = 0;
+            const did = openDrawerAt(path).click({ travel: true });
+            assert.equal(did.backs, 1, 'the drawer\'s entry popped');
+            assert.deepEqual(did.replaced, [], 'this page is not navigated anywhere');
+            for (let i = 0; i < 5 && travelSheetOpens === 0; i++) await new Promise(r => setTimeout(r, 0));
+            assert.equal(travelSheetOpens, 1, `the sheet opened once on ${path}`);
+            assert.equal(travelSheetOpts?.ready, pageSession, 'the sheet was not handed the page\'s session, so its counts can be refused and lost');
+            assert.deepEqual(opens, [], 'the sheet counts its own opening; the drawer counts nothing');
+        }
     });
 });
 

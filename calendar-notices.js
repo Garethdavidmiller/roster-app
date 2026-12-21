@@ -510,12 +510,12 @@ export const SEASON_NOTICES = Object.freeze([
 ]);
 
 /**
- * THE 📜 HISTORY SERIES (owner decision), WIRED LAST, in this order, each straight after the one before: a
- * vendored photo a tap shows whole, links that open outside the app, re-readable from App Notices. What each says, and
- * why, is beside its markup in index.html; every one names nobody (staff-copy rules). All end with Sunday 31 January
- * 2027, and each one's end is in `FOLLOWED_ENDS`.
+ * THE 📜 HISTORY SERIES (owner decision), WIRED LAST, in this order, each straight after the one before: a vendored
+ * photo a tap shows whole, links out of the app, re-readable from App Notices. What each says, and why, is beside its
+ * markup in index.html; every one names nobody (staff-copy rules). All end on 31 January 2027 (`FOLLOWED_ENDS`).
  * @type {readonly PlainNotice[]}
  */
+// @removeAfter 2027-06-22 the 📜 History series, all twelve together, 180 days on from the last (posted 24 Dec 2026) — /new-notice's retire checklist
 export const HISTORY_NOTICES = Object.freeze([
     // ── The siege beside the station: Balcombe Street, 6–12 December 1975 ── The first: behind whatever THIS member's
     // queue has before it, never a notice that is not theirs — the timetable notice (every member's; retired, so its end in

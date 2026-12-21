@@ -194,9 +194,9 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
     /** The Calendar's sheets in its markup: the overlay, its panel's opening, and the module that wires them. */
     const marked = [...html.matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
         .map(m => ({ overlay: m[1], panel: m[2], head: m[3] }));
-    const WIRER = /** @type {Record<string, string>} */ ({ alLightbox: 'calendar-al-lightbox.js', dayDetailLightbox: 'calendar-al-lightbox.js', monthJumpOverlay: 'calendar-month-jump.js', travelSheet: 'calendar-travel-sheet.js' });
-    test('premise: the day, leave, month and Travel panels are the Calendar’s marked-up sheets', () => {
-        assert.deepEqual(marked.map(s => s.overlay).sort(), ['alLightbox', 'dayDetailLightbox', 'monthJumpOverlay', 'travelSheet']);
+    const WIRER = /** @type {Record<string, string>} */ ({ alLightbox: 'calendar-al-lightbox.js', dayDetailLightbox: 'calendar-al-lightbox.js', monthJumpOverlay: 'calendar-month-jump.js' });
+    test('premise: the day, leave and month panels are the Calendar’s marked-up sheets', () => {
+        assert.deepEqual(marked.map(s => s.overlay).sort(), ['alLightbox', 'dayDetailLightbox', 'monthJumpOverlay']);
     });
     for (const s of marked) {
         test(`${s.overlay}: a pointer-only handle at its top, wired to the drag`, () => {
@@ -205,9 +205,9 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
             assert.match(read(WIRER[s.overlay]), new RegExp(`wireSheetDrag\\(\\{ handle: document\\.getElementById\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
         });
     }
-    // The two built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
+    // The three built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
     // e2e/picker-sheets.spec.js's (a drag away is a dismissal, focus home, no Back entry left).
-    for (const f of ['select-sheet.js', 'date-picker.js']) {
+    for (const f of ['select-sheet.js', 'date-picker.js', 'travel-sheet.js']) {
         test(`${f}: builds an \`.lb-sheet\` overlay and hands its handle to wireSheetDrag`, () => {
             const js = read(f);
             assert.match(js, /lb-overlay [\w-]+ lb-sheet|lb-overlay lb-sheet/, `${f} no longer builds its overlay as an .lb-sheet`);

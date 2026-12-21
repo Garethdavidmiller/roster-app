@@ -269,7 +269,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
 
 **Before merging: `npm run notice:photos`, and send the owner its picture.**
 
-**Tag its code**: `// @removeAfter <Posted + 180 days> the <id> notice …` directly above its IIFE or list entry.
+**Tag its code**: `// @removeAfter <Posted + 180 days> the <id> notice …` directly above its IIFE or list entry (one for a series that retires together).
 
 Add a row to the "Current notices" table below:
 

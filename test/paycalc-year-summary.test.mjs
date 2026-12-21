@@ -462,11 +462,13 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
         { ty: TY25, periods: [P43, P44, P45], now: new Date(2025, 11, 1) },
     ];
     // Three paid payslips: hours of every kind, the period default pension, the payslip's own pension,
-    // a pasted negative one (floored), an adjustment, peer days and the loan skip.
+    // a pasted negative one (floored), an adjustment, peer days and the loan skip. The skip is NOT on the
+    // second payslip, where the grid's stop falls: a skipped payslip deducts nothing either way, so a stop
+    // that began one payslip late would pass.
     const SAVED = [
         { otH: 6, otM: 15, sunH: 7, satH: 8, peer: 1 },
-        { rdwH: 10, rdwM: 7, pension: 100, slSkip: true, otherAdj: 42.5 },
-        { otH: 30, sunH: 22, satH: 16, pension: -50 },
+        { rdwH: 10, rdwM: 7, pension: 100, otherAdj: 42.5 },
+        { otH: 30, sunH: 22, satH: 16, pension: -50, slSkip: true },
     ];
     const CODES = ['1257L', 'S1257L', 'K500', 'BR', 'SD0', 'D0', '0T', 'NT', 'C1257L', '1257LW1', 'OT'];
     const LOANS = [
@@ -517,6 +519,7 @@ describe('the year so far is the sum of the take-homes the result card shows, pa
             if (y.sl > 0) nonZeroLoans++;
             runs++;
         }
+        assert.ok(SAVED.slice(0, 2).every(d => !('slSkip' in d)), 'premise: both sides of the stop would deduct without it');
         assert.equal(runs, 2 * 2 * 2 * CODES.length * LOANS.length * 2 * 2, 'premise: the whole grid ran');
         assert.ok(nonZeroLoans > runs / 3, `premise: loans actually deduct in much of the grid (${nonZeroLoans} of ${runs})`);
     });
