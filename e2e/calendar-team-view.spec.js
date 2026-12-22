@@ -8,7 +8,8 @@
  * calendar-access.spec.js.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { teamMembers, getBaseShift, SHIFT_TIME_REGEX } from '../roster-data.js';
+import { teamMembers, getBaseShift, getPatternShift, SHIFT_TIME_REGEX } from '../roster-data.js';
+import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject, waitForPageAtRest } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
@@ -1134,6 +1135,55 @@ test('team view: "Who’s on with me" is offered to the Saturday three weeks on,
         await page.locator('#dayDetailClose').click();
         await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/\bopen\b/);
     }
+});
+
+// THE WEEK GRID DRAWS A SUNDAY, CHRISTMAS DAY AND BOXING DAY AS THE MEMBER'S OWN CALENDAR DOES (test audit, 22 Dec
+// 2026). Team View has its OWN call of the day resolver (`effectiveDay`, calendar-team-view.js), handing it three
+// facts about the date: is it a Sunday, is the member due Christmas leave, is it Christmas Day or Boxing Day. With any
+// one of them turned off this whole file passed (55 tests), so a colleague's leave was free to be drawn on a Sunday,
+// Christmas leave to vanish from the grid, and a Spare day to be drawn over Boxing Day. The unit test holds the three
+// through a stand-in page; this holds them through the real one. Each "not drawn" has its premise in the same week:
+// the same record IS drawn on the Monday, and on the Wednesday. The colleague is invented, on a week of the cycle
+// whose pattern has them at work on both days — found from the pattern, so no week number is written here.
+test('team view: a Sunday shows no leave, Christmas Day shows Christmas leave, and Boxing Day no Spare day', async ({ page }) => {
+    const NAME = 'T. Vexample';
+    const timed = (/** @type {number} */ week, /** @type {number} */ day) =>
+        SHIFT_TIME_REGEX.test(getPatternShift(/** @type {any} */ (inventedRow({ name: NAME, currentWeek: week })), new Date(2026, 11, day)));
+    const week = Array.from({ length: 60 }, (_, i) => i + 1).find(w => timed(w, 25) && timed(w, 26));
+    expect(week, 'premise: some week of the cycle is at work on both 25 and 26 December 2026').toBeTruthy();
+    await withInventedMember(page, { name: NAME, currentWeek: week });
+    await page.clock.setFixedTime(new Date('2026-12-22T09:00:00Z'));      // the Tuesday of Christmas week
+    await page.addInitScript(({ name }) => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        const row = (/** @type {string} */ id, /** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value) =>
+            ({ id, memberName: name, date, type, value, note: '' });
+        w.__E2E.docs = [
+            row('x1', '2026-12-20', 'annual_leave', 'AL'),     // a Sunday: never drawn
+            row('x2', '2026-12-21', 'annual_leave', 'AL'),     // the Monday: the premise that leave is drawn
+            row('x3', '2026-12-23', 'spare_shift', 'SPARE'),   // the Wednesday: the premise that a Spare day is drawn
+            row('x4', '2026-12-26', 'spare_shift', 'SPARE'),   // Boxing Day: never drawn
+        ];
+    }, { name: NAME });
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('#teamViewBtn').click();
+    await expect(page.locator('#tvWeekJump')).toHaveText('20–26 Dec 2026');
+    const cells = page.locator('.team-table tr', { has: page.locator('th.tv-name-col', { hasText: NAME }) }).locator('td.tv-cell');
+    await expect(cells, 'premise: the invented colleague has a row of seven days, Sunday first').toHaveCount(7);
+    const [sunday, monday, wednesday, christmasDay, boxingDay] = [0, 1, 3, 5, 6].map(i => cells.nth(i));
+
+    await expect(monday, 'premise: the leave record is read, and drawn on a weekday').toHaveClass(/\btv-al\b/);
+    await expect(monday).toHaveAttribute('aria-label', 'Annual Leave');
+    await expect(sunday, 'leave was drawn on a Sunday, which is not a contracted day').not.toHaveClass(/\btv-al\b/);
+    await expect(sunday).not.toContainText('AL');
+
+    await expect(christmasDay, 'a colleague due at work on Christmas Day is not shown on Christmas leave').toHaveText('🏖️ AL');
+    await expect(christmasDay).toHaveAttribute('aria-label', 'Annual Leave (Christmas, not counted)');
+
+    await expect(wednesday, 'premise: the Spare record is read, and drawn on a weekday').toHaveClass(/\btv-spare\b/);
+    await expect(boxingDay, 'a Spare day was drawn over Boxing Day').not.toHaveClass(/\btv-spare\b/);
+    await expect(boxingDay).toHaveText('🏖️ AL');
+    await expect(boxingDay).toHaveAttribute('aria-label', 'Annual Leave (Christmas, not counted)');
 });
 
 // THE CARD'S OWN TRY AGAIN (28 Nov 2026). The card reads the day after as well, so a Saturday ending a month
