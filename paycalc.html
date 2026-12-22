@@ -523,7 +523,7 @@
         <!-- The promise is only made where it is kept (the iPhone audit, 7 Nov 2026): a browser that
              will not save gets the warning instead — `body.storage-blocked`, set from ls.js's
              `lsAvailable()` by paycalc-app.js, and swapped in paycalc.css. -->
-        <span class="hint"><span class="hours-contracted">Your contracted hours are already in your basic pay — enter only the hours and days paid at a different rate, or on top of them.</span> <span class="hours-save-ok">Saved automatically as you type · type 7.5 to <span class="keep-whole">auto-convert</span> to 7h 30m</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
+        <span class="hint"><span class="hours-contracted">Enter only hours paid at a different rate, or on top of your basic pay.</span> <span class="hours-save-ok">Saved as you type.</span><span class="hours-save-blocked"><span aria-hidden="true">⚠️</span> This browser isn’t letting the app save, so figures you enter here will be lost when you close the page.</span></span>
         <!-- The "↓ Estimated take-home" peek button that lived here was removed at v16.78:
              the take-home figure appeared THREE times on mobile (this line, the result card
              directly below, and the #stickyTotal bar). The sticky bar shows the same live
@@ -572,7 +572,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🗓️</span> Rostered Saturday</div>
           <span class="rate-badge badge-sat" id="badge-sat">1.25×</span>
-          <div class="h-sub">A Saturday in your roster, or one you swapped a weekday for. Came in on a rest day as extra? Use Rest Day Working instead. <span class="h-payslip">Shows as “Ord Basic Pay&nbsp;@1.25” on your payslip.</span></div>
+          <div class="h-sub">On your roster, or swapped for a weekday. A Saturday worked as extra goes in Rest Day Working. <span class="h-payslip">Shows as “Ord Basic Pay&nbsp;@1.25” on your payslip.</span></div>
           <div class="val-warn" id="satWarn" role="alert"><span aria-hidden="true">⚠</span> You’ve entered more Saturday hours than your roster allows — check the total</div>
         </div>
         <div>
@@ -595,7 +595,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">☀️</span> Sunday Working</div>
           <span class="rate-badge badge-sun" id="badge-sun">1.5×</span>
-          <div class="h-sub">Any hours you worked on a Sunday, rostered or not — <strong>Sunday pays 1.5×</strong>, except on 26 December, which is Boxing Day Working. <span class="h-payslip">Shows as “RDW Sun&nbsp;1.5” on your payslip.</span></div>
+          <div class="h-sub">Any Sunday, rostered or not: <strong>1.5×</strong>, except on 26 December, which is Boxing Day Working. <span class="h-payslip">Shows as “RDW Sun&nbsp;1.5” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -617,7 +617,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🏛️</span> Bank Holiday Rostered</div>
           <span class="rate-badge badge-bh" id="badge-bh">1.25×</span>
-          <div class="h-sub">You were rostered to work and it fell on a bank holiday (Easter, May Day, etc.), or you swapped a weekday for the bank holiday. <span class="h-payslip">Shows as “Bank Holiday Rostered&nbsp;1.25” on your payslip.</span></div>
+          <div class="h-sub">A rostered shift that fell on a bank holiday, or a bank holiday you swapped a weekday for. <span class="h-payslip">Shows as “Bank Holiday Rostered&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -639,7 +639,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🏛️</span> Bank Holiday Overtime</div>
           <span class="rate-badge badge-bh" id="badge-bhot">1.25×</span>
-          <div class="h-sub">Hours on a bank holiday beyond your rostered shift, or a rest day on a bank holiday worked as extra. A bank holiday swapped for a weekday goes in Bank Holiday Rostered. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;1.25” on your payslip.</span></div>
+          <div class="h-sub">Bank holiday hours past your rostered shift, or a rest day worked as extra. A swapped one goes in Bank Holiday Rostered. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -690,7 +690,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">💼</span> Rest Day Working</div>
           <span class="rate-badge badge-rdw" id="badge-rdw">1.25×</span>
-          <div class="h-sub">Came in on a rest day as extra work — a Saturday off included. A Saturday swapped for a weekday goes in Rostered Saturday. <strong>Sundays go in Sunday Working instead</strong> — it pays 1.5×, even though your payslip calls it “RDW&nbsp;Sun&nbsp;1.5”. <span class="h-payslip">Shows as “RDW&nbsp;1.25” on your payslip.</span></div>
+          <div class="h-sub">A rest day you came in on as extra, a Saturday off included. <strong>Sundays go in Sunday Working</strong>, though your payslip calls them “RDW&nbsp;Sun&nbsp;1.5”. <span class="h-payslip">Shows as “RDW&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -714,7 +714,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🎁</span> Boxing Day Working</div>
           <span class="rate-badge badge-box" id="badge-box">3×</span>
-          <div class="h-sub">Hours worked on 26 December, whichever day of the week it falls on — the highest pay rate of the year. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;3.0” on your payslip.</span></div>
+          <div class="h-sub">Hours worked on 26 December, whichever day of the week it falls on. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;3.0” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -1002,7 +1002,7 @@
   </div>
 
   <!-- ── HOLIDAY PAY PREMIUM ESTIMATOR ── -->
-  <div class="content-card" id="hppCard">
+  <div class="content-card keeps-line" id="hppCard">
     <div class="card-header card-header-toggle" id="hppCardToggle">
       <div>
         <h2><span aria-hidden="true">🏖️</span> Holiday Pay Premium (HPP)</h2>
@@ -1135,7 +1135,7 @@
   </div>
 
   <!-- ── PAY RISE BACK-PAY CALCULATOR ── -->
-  <div class="content-card" id="backPayCard">
+  <div class="content-card keeps-line" id="backPayCard">
     <div class="card-header card-header-toggle" id="backPayCardToggle">
       <div>
         <h2><span aria-hidden="true">📈</span> Pay Rise Back Pay</h2>

@@ -212,8 +212,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel #selectorControls .fieldpick:focus-visible { outline: none; }
     body.satinsel .calendar-container { padding-top: 12px; }
     body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
-    body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none; }
-    body.satinsel .yr-title { font-size: 20px; letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
+    body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: var(--type-title); box-shadow: none; }
+    body.satinsel .yr-title { font-size: var(--type-title); letter-spacing: -0.02em; line-height: 1.15; color: var(--primary-blue); }
     body.satinsel .calendar-day.selector-blank { background: transparent; border: 1px dashed var(--border-mid); }
     body.satinsel .calendar-day.selector-blank .day-number { color: var(--text-light); }
     body.satinsel .legend-color.selector-blank-key { background: transparent; border: 1px dashed var(--border-mid); }

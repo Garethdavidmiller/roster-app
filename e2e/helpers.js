@@ -1053,3 +1053,17 @@ export async function waitForPageAtRest(page) {
         .filter(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity).length),
     { message: 'the page never came to rest' }).toBe(0);
 }
+
+/**
+ * Press a section's ?, opening the section first if it is folded: a folded section is one row, and its ? comes when it
+ * opens (SATIN_DESIGN_LANGUAGE.md §6.2). As a reader does it — by the section's own open/close.
+ * @param {import('@playwright/test').Page} page @param {string} key the ?'s `data-card`
+ */
+export async function openCardTips(page, key) {
+    const q = page.locator(`.btn-card-tips[data-card="${key}"]`);
+    const card = page.locator('.is-folded', { has: q });
+    // Which sections are folded is written as the page is dressed: settled once the ? shows, or its card says it is folded.
+    await expect(async () => expect(await q.isVisible() || await card.count() > 0).toBe(true)).toPass();
+    if (await card.count()) await card.locator('.collapse-chevron').first().click();
+    await q.click();
+}

@@ -287,12 +287,11 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
     body.satinpay .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }
     body.satinpay .period-nav { display: contents; }
-    body.satinpay #prevBtn, body.satinpay #nextBtn { min-height: 0; border: 0; display: grid; place-items: center; overflow: visible; background: var(--primary-blue); box-shadow: none; position: relative; }
-    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { position: absolute; display: grid; place-items: center; padding-bottom: 2px; color: white; font-size: 20px; font-weight: 600; line-height: 1; }
+    body.satinpay #prevBtn, body.satinpay #nextBtn { min-height: 0; border: 0; display: grid; place-items: center; overflow: visible; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; }
+    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { position: absolute; display: grid; place-items: center; padding-bottom: 2px; color: var(--primary-blue); font-size: var(--type-title); font-weight: 600; line-height: 1; }
     body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
     body.satinpay #nextBtn::after { content: '›'; content: '›' / ''; }
-    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { position: absolute; }
-    body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-mid); }
+    body.satinpay #prevBtn:disabled, body.satinpay #nextBtn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinpay #prevBtn:disabled::after, body.satinpay #nextBtn:disabled::after { color: var(--text-light); }
     body.satinpay .period-controls > .sp-sub { grid-row: 4; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 36px; }
     body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { min-height: 0; margin-top: 2px; }
@@ -300,7 +299,8 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #todayPeriodBtn::before { content: ''; position: absolute; }
     /* "Which payslip?" over the title it names (Release 9): a field's name, 13px / 600 quiet ink, 2px over its picker. */
     body.satinpay .period-pick-label { grid-row: 2; justify-self: center; margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-    body.satinpay #periodSelectTrigger { grid-row: 3; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
+    body.satinpay #periodSelectTrigger { grid-row: 3; justify-self: center; align-self: center; position: relative; display: inline-flex; align-items: center; width: auto; max-width: 100%; min-height: 0; height: auto; padding: 2px 20px 2px 6px; border: 0; outline: 0; border-radius: var(--radius-button); box-shadow: none; background-color: transparent; background-position: right 2px center; background-size: 0.62em auto; color: var(--primary-blue); font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; text-align: center; }
+    @container pc-period (max-width: 300px) { body.satinpay #periodSelectTrigger { font-size: var(--type-large); padding-inline: 2px 16px; } }   /* a 320px phone, or 412px at 1.3 times: "Paid 18 Dec 2026" broke in two between the arrows */
     body.satinpay .period-controls > .fieldpick .fieldpick-face { display: block; white-space: normal; text-wrap: balance; line-height: 1.2; }
     body.satinpay .sp-now-dot { display: inline-block; width: 9px; height: 9px; margin: 0 2px 0 1px; vertical-align: middle; position: relative; top: -0.06em; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 0 1.5px var(--primary-blue); font-size: inherit; line-height: 1; color: transparent; overflow: hidden; }
     body.satinpay .period-controls > .fieldpick .fieldpick-sizer { display: none; }
@@ -516,7 +516,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .guide-footer-link a { min-height: 44px; }
     body.satinpay .period-controls { grid-template-columns: 44px minmax(0, 1fr) 44px; }
     body.satinpay #periodSelectTrigger { grid-column: 2; }
-    body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 3; justify-self: center; width: 40px; height: 40px; margin: 0; padding: 0; border-radius: 50%; color: transparent; font-size: 0; }
+    body.satinpay #prevBtn, body.satinpay #nextBtn { grid-row: 3; justify-self: center; width: 36px; height: 36px; margin: 0; padding: 0; border-radius: 50%; color: transparent; font-size: 0; }
     body.satinpay #prevBtn { grid-column: 1; }
     body.satinpay #nextBtn { grid-column: 3; }
     body.satinpay #prevBtn::after { content: '‹'; content: '‹' / ''; }
@@ -531,7 +531,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #todayPeriodBtn:not(.hidden) { width: auto; height: auto; min-height: 24px; padding: 0 2px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; gap: 4px; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; }
     body.satinpay #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
     body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
-    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
+    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -4px; }
     body.satinpay .collapsible-body.open { padding-top: 3px !important; }
     body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
     body.satinpay .field > label { font-size: var(--type-label); }
@@ -539,7 +539,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay .btn-action.btn-secondary { font-size: var(--type-button); }
     body.satinpay .card-explainer { font-size: var(--type-label); }
     body.satinpay .hpp-mode-text, body.satinpay .bp-mode-text, body.satinpay .bp-mode-opt { font-size: var(--type-body); }
-    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; inset: -4px; top: -4px; left: -4px; transform: none; padding: 0; }
+    body.satinpay #prevBtn::before, body.satinpay #nextBtn::before { content: ''; position: absolute; inset: -4px; transform: none; padding: 0; }
     body.satinpay .period-controls > .sp-sub, body.satinpay .period-controls > .sp-sub:not(:has(#todayPeriodBtn:not(.hidden))) { margin-top: 6px; justify-content: center; }
     body.satinpay .pm-sub-text:not(:empty)::after { content: ' · paid every 4 weeks'; }
     body.satinpay .period-meta { margin: 14px 0 0; padding: 12px 14px 0; border-top: 0; background: white; border-radius: 14px 14px 0 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; row-gap: 2px; align-items: center; }
@@ -623,7 +623,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
         body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body.satinpay .adj-sign-btn.negative:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
         body.satinpay .fill-roster-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
-        body.satinpay #prevBtn:hover:not(:disabled), body.satinpay #nextBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinpay #prevBtn:hover:not(:disabled), body.satinpay #nextBtn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         body.satinpay :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         body.satinpay :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
     }

@@ -35,14 +35,14 @@
     body.satinadmin #nextWeekBtn { grid-column: 3; grid-row: 1 / span 2; }
     body.satinadmin .week-date-wrap { grid-column: 2; grid-row: 1; justify-self: center; max-width: none; }
     body.satinadmin #thisWeekBtn { grid-column: 2; grid-row: 2; justify-self: center; }
-    body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; box-shadow: none; position: relative; }
+    body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-title); line-height: 1; box-shadow: none; position: relative; }
     body.satinadmin #prevWeekBtn::before, body.satinadmin #nextWeekBtn::before { content: ''; position: absolute; inset: -4px; }
     /* AN ARROW THAT CANNOT GO ON SAYS SO (Admin drawing audit, 16 Dec 2026). At the edge of the configured years the arrow is
        `disabled` and was drawn exactly like a live one, navy with a pointer. The range picker's disabled arrow is the recipe
        (`.rp-nav-btn[aria-disabled="true"]`, below): a pale tint, light ink, no pointer. A disabled control is exempt from the
        contrast floor (WCAG 1.4.3), and no opacity, so no fade to argue (css-tokens.md). */
-    body.satinadmin #prevWeekBtn:disabled, body.satinadmin #nextWeekBtn:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); cursor: default; }
-    body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em; }
+    body.satinadmin #prevWeekBtn:disabled, body.satinadmin #nextWeekBtn:disabled { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); cursor: default; }
+    body.satinadmin .week-nav-label, body.satinadmin .week-nav-label.is-current-week { height: auto; padding: 0 20px 0 0; background-color: transparent; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; }
     body.satinadmin #thisWeekBtn { min-height: 24px; height: auto; width: auto; padding: 0 6px; border: 0; border-radius: var(--radius-xs); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; position: relative; }
     body.satinadmin #thisWeekBtn::before { content: ''; position: absolute; inset: -10px -4px; }
     body.satinadmin #thisWeekBtn > span:first-child { font-size: var(--type-small); }
@@ -202,12 +202,12 @@
     body.satinadmin .rp-chip.rp-chip-set { background: color-mix(in oklab, var(--page-accent) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--page-accent) 46%, white); color: var(--primary-blue); font-weight: 700; }
     body.satinadmin .rp-sep { color: var(--text-light); }
     body.satinadmin .rp-nav { margin-bottom: 4px; }
-    body.satinadmin .rp-nav-btn { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; position: relative; background: var(--primary-blue); color: white; font-size: 20px; line-height: 1; display: grid; place-items: center; }
+    body.satinadmin .rp-nav-btn { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-title); line-height: 1; display: grid; place-items: center; }
     body.satinadmin .rp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
     @media (hover: hover) and (pointer: fine) {
-        body.satinadmin .rp-nav-btn:hover:not([aria-disabled="true"]) { background: var(--primary-blue-dark); }
+        body.satinadmin .rp-nav-btn:hover:not([aria-disabled="true"]) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
     }
-    body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-light); opacity: 1; }
+    body.satinadmin .rp-nav-btn[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); opacity: 1; }
     body.satinadmin .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
     body.satinadmin .rp-dow { color: var(--text-light); }
     body.satinadmin .rp-day { color: var(--primary-blue); font-weight: 600; font-variant-numeric: tabular-nums; }

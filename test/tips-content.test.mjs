@@ -384,13 +384,14 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     test('the Staff Guide promises in the card\'s words, and no timetable change it cannot date', () => {
         const hint = [...settings.matchAll(/<span class="hint">((?:[^<]|<span\b[^>]*>[^<]*<\/span>)*)<\/span>/g)]
             .map(m => m[1]).find(h => h.includes('id="notifHintPay"')) ?? '';
-        const shared = /a notification for each new [^<]+/.exec(hint)?.[0]?.trim();
-        assert.ok(shared, `premise: the card's subtitle names what it sends ("${hint}")`);
-        const pay = /<span\b[^>]*\bid="notifHintPay"[^>]*>([^<]*)<\/span>/.exec(hint)?.[1];
+        const pay = /<span\b[^>]*\bid="notifHintPay"[^>]*>([^<]*)<\/span>/.exec(hint)?.[1]?.replace(/^, and /, '');
         assert.ok(pay, `premise: the card's pay piece was read ("${hint}")`);
+        // The subtitle says "each new document" (Satin 1.1: two lines at most); which documents is the card's list.
+        const documents = ['Daily Huddle', 'Weekly Retail Circular', 'Marylebone Newsletter'];
+        for (const d of documents) assert.ok(settings.includes(`data-kind="${d}"`), `premise: the card lists the ${d}`);
         const line = (/<strong>Notifications<\/strong>[^<]*(?:<[^>]+>[^<]*)*?Settings/.exec(guide)?.[0] ?? '').replace(/<[^>]+>/g, '');
-        assert.ok(line.toLowerCase().includes(`${shared}${pay}`.toLowerCase()),
-            `the guide's notifications line has drifted from the card's wording ("${shared}${pay}"): ${line}`);
+        for (const said of [...documents, pay]) assert.ok(line.toLowerCase().includes(said.toLowerCase()),
+            `the guide's notifications line has drifted from the card's: no "${said}" in: ${line}`);
         assert.doesNotMatch(line, /timetable/i, `the guide promises a timetable change, which Settings lists only until its reminder is sent: ${line}`);
     });
     test('Settings names the two documents by their whole names', () => {

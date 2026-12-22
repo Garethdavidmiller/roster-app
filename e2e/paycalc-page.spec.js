@@ -208,8 +208,8 @@ for (const { w, h } of [{ w: 1024, h: 900 }, { w: 1280, h: 1000 }, { w: 1366, h:
                 settingsWide: ss.width > pp.width * 1.2,
                 // The occasional cards STACK under the result in col 3: same left edge as the
                 // result, and Back-Pay is BELOW Improve-Accuracy (a column, not a 2-up row).
-                // (Satin, only since 2.8: the take-home's card stands 16px inside the column its sections fill.)
-                stacked: Math.abs(rr.left - 16 - pp.left) < 2 && Math.abs(pp.left - bp.left) < 2 && bp.top > pp.top + 10,
+                // (Folded, they are one white list, inset 16px as the take-home's card is: Satin 1.1.)
+                stacked: Math.abs(rr.left - pp.left) < 2 && Math.abs(pp.left - bp.left) < 2 && bp.top > pp.top + 10,
                 resultNotSticky: getComputedStyle(document.querySelector('.result-card')).position !== 'sticky',
             };
         });

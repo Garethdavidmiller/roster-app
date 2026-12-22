@@ -67,7 +67,7 @@ export const HELP_CONTENT = {
       ]},
       { heading: 'Good to know', items: [
         { icon: '✂️', html: 'The <strong>cut-off date</strong> is the last shift date counted on this payslip — shifts <em>on</em> it count. Only shifts <strong>after</strong> it go on the next payslip.' },
-        { icon: '⚡', html: 'Each entry updates the estimate instantly — no need to press a calculate button.' },
+        { icon: '⚡', html: 'Each entry updates the estimate and saves as you type. Hours as a decimal are fine: type 7.5 and it becomes 7h 30m.' },
       ]},
     ],
   },

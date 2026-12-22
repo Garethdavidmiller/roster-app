@@ -18,7 +18,7 @@
   .decimal-hrs-input:focus-visible { border-color: var(--primary-blue); outline: var(--focus-outline); outline-offset: 2px; box-shadow: var(--focus-ring); background-color: white; }
   /* Both columns carry an eyebrow label, so the boxes align; the = centres on the box row. */
   .decimal-conv-equals {
-    font-size: 20px; font-weight: 700; color: var(--text-light);
+    font-size: var(--type-title); font-weight: 700; color: var(--text-light);
     flex-shrink: 0; align-self: flex-end; padding-bottom: 9px;
   }
   .decimal-conv-result {

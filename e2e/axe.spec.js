@@ -13,7 +13,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference } from './helpers.js';
+import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
@@ -457,7 +457,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         for (let i = 0; i < 3 && await page.locator('.lb-overlay.visible').count(); i++) await page.keyboard.press('Escape');
-        await page.locator('.btn-card-tips[data-card="hpp"]').click();
+        await openCardTips(page, 'hpp');
         await expect(page.locator('#tipsLightbox')).toHaveClass(/\bopen\b/);
         await expect(page.locator('#tipsLbBody .tips-lb-section').first()).toBeVisible();
         const v = await scan(page);

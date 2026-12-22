@@ -2663,10 +2663,10 @@ test('guides: the three sizes are the screen\'s, and every printed sheet keeps i
 });
 
 // ONE SUB-HEADING. The Rangers guide's notes were headed at 13px and 800, the FIP guide's "What you get" cards at
-// 14px and 700 in the text colour. On screen both are now the app's card title, read off an app page's own
-// recipe (a `.card-header h2` built on the Pay page) — compared by colour value, since the app names its navy in
-// oklch and the guides in hex.
-test('guides: a sub-heading on screen is the app\'s card title', async ({ page }) => {
+// 14px and 700 in the text colour. On screen both are now the app's title inside a section: 14px, in the weight,
+// tracking and navy of its section titles, read off an app page's own recipe (a `.card-header h2` built on the Pay page)
+// — compared by colour value, since the app names its navy in oklch and the guides in hex.
+test('guides: a sub-heading on screen is the app\'s title inside a section', async ({ page }) => {
     await page.goto('/paycalc.html');
     const app = await page.evaluate(() => {
         const head = document.body.appendChild(document.createElement('div'));
@@ -2676,7 +2676,7 @@ test('guides: a sub-heading on screen is the app\'s card title', async ({ page }
         const s = getComputedStyle(h);
         const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
         ctx.fillStyle = s.color; ctx.fillRect(0, 0, 1, 1);
-        return { size: s.fontSize, weight: s.fontWeight, tracking: s.letterSpacing, colour: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) };
+        return { size: '14px', weight: s.fontWeight, tracking: `${(14 * parseFloat(s.letterSpacing) / parseFloat(s.fontSize)).toFixed(2)}px`, colour: [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3) };
     });
     for (const file of ['rangers-guide.html', 'fip-guide.html']) {
         await page.goto(`/${file}`);

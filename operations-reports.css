@@ -360,7 +360,7 @@
     body.satinops #attentionStrip .attn-items li { margin: 0; }
     body.satinops #attentionStrip .attn-items li + li { border-top: 1px solid color-mix(in oklab, var(--orange) 26%, white); }
     body.satinops #attentionStrip .attn-item { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-inline: -8px; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; transform: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none; }
-    body.satinops #attentionStrip .attn-item::after { content: '›'; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+    body.satinops #attentionStrip .attn-item::after { content: '›'; color: var(--orange-text); font-size: var(--type-title); font-weight: 600; line-height: 1; }
     body.satinops #attentionStrip .attn-count { margin: 0 0 0 auto; padding: 0 7px; line-height: var(--ops-pill-lh); border: 0; border-radius: var(--radius-pill); box-shadow: none; background: color-mix(in oklab, var(--orange) 16%, white); color: var(--orange-text); font-size: var(--type-small); font-weight: 700; }
     body.satinops #attentionStrip .attn-count--unchecked { background: var(--surface-sunken); color: var(--text-mid); }
     body.satinops #attentionStrip .status-strip-line { margin: 0; font-size: var(--type-body); font-weight: 700; }

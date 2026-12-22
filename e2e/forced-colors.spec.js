@@ -759,3 +759,18 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
         }
     });
 });
+
+// A FOLDED LIST KEEPS ITS EDGE AND THE LINES BETWEEN ITS ROWS (Satin 1.1, 22 Dec 2026): both are shadows, which forced
+// colours drop — twelve section names loose on Operations' page, and nothing to say where one ends.
+test('high contrast: folded sections keep their list\'s edge and the lines between them', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.goto('/operations.html');
+    const rows = page.locator('.is-folded');
+    await expect(rows.first()).toBeVisible();
+    await expectForced(page);
+    for (const [what, sel] of /** @type {const} */ ([['the first of a list', '.is-folded-first'], ['the last', '.is-folded-last:not(.is-folded-first)']])) {
+        const edge = await drawnBy(page, page.locator(sel).first(), 'body.satinadmin .is-folded { border-style: none !important; }');
+        expect(edge, `${what} has ${edge} px of edge under forced colours`).toBeGreaterThan(200);
+    }
+});

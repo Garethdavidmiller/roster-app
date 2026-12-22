@@ -75,7 +75,7 @@
 }
 
 .app-header h1 {
-    font-size: 20px;   /* a step above --type-large (owner, 29 Nov 2026) */
+    font-size: var(--type-title);   /* a step above --type-large (owner, 29 Nov 2026) */
     font-weight: 700;
     color: white;
     margin: 0;
