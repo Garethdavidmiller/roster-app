@@ -371,6 +371,7 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
     // AS WHOM, AND ON WHICH TOKEN (test audit, 22 Dec 2026). The fake `fetch` kept only the body, so a request sent with
     // no Authorization header — every run a 401 — or a Confirm sent on the first run's token, expired an hour on, passed
     // every test here. The Confirm renews for itself: the first call reuses the token minted for the claim check.
+    // @guards account-setup-fresh-token, account-setup-authorization
     test('each request is POSTed to setupRosterAuth as the admin, on a token FORCED fresh — and the Confirm renews its own', async () => {
         await previewThenConfirm([PREVIEW, { created: [], skipped: [], disabled: ['X. Gone', 'Y. Gone'] }]);
         assert.deepEqual(_renewals, [true, true],

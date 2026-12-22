@@ -965,6 +965,7 @@ describe('Case A — a left-shifted row whose empty Saturday arrives as BLANK', 
     // about this member: a row the grid could not match was looked at by nobody, so its disputed Sunday is a question
     // exactly as it is with no witness at all. Dropping the `unmatched` test let the row read stand — a worked Sunday the
     // scan saw as empty, written unasked — and every test here stayed green (proved with scripts/mutate.mjs).
+    // @guards import-disputed-sunday-unmatched
     test('the grid ran but could not find THIS row: nobody looked at its Sunday, so it goes to review', () => {
         const safe = read({ ...DRIFTED, Sat: '10:00-18:00' });
         const disputed = quiet(() => applySundayScanCorrections(safe, { 'X. Test': 'BLANK' }, true, DATES));

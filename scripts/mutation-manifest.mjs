@@ -649,7 +649,30 @@ const ENTRIES = [
         breaks: 'a page refused its start-up goes on to read the cards that name colleagues: who has no account, who asked for a reset',
     },
 
-    // ── THE WEEKLY ROSTER IMPORT'S DEFENCES (roster-review-states.js) ──────────────────────────
+    // ── SET UP ACCOUNTS IS SENT AS THE ADMIN, ON A TOKEN FORCED FRESH (operations-account-setup.js) ──
+    {
+        id: 'account-setup-fresh-token',
+        file: 'operations-account-setup.js',
+        find: 'try { return await currentUser.getIdTokenResult(/* forceRefresh */ true); }',
+        replace: 'try { return await currentUser.getIdTokenResult(/* forceRefresh */ false); }',
+        breaks: 'Set up accounts runs on a token up to an hour old, so an admin claim taken away since still creates and disables accounts',
+    },
+    {
+        id: 'account-setup-authorization',
+        file: 'operations-account-setup.js',
+        find: "headers: { 'Authorization': `Bearer ${fresh.token}`, 'Content-Type': 'application/json' },",
+        replace: "headers: { 'Content-Type': 'application/json' },",
+        breaks: 'Set up accounts is sent as nobody, and every press is refused with nothing on the card saying why',
+    },
+
+    // ── THE WEEKLY ROSTER IMPORT'S DEFENCES (roster-review-states.js, functions/roster-sunday-repair.js) ──
+    {
+        id: 'import-disputed-sunday-unmatched',
+        file: 'functions/roster-sunday-repair.js',
+        find: 'if (geoStats && geoStats.ran && !unmatched.has(entry.memberName)',
+        replace: 'if (geoStats && geoStats.ran',
+        breaks: 'a disputed Sunday on a row the grid never found stands as a worked Sunday, saved to that colleague unasked',
+    },
     {
         id: 'import-blocked-read-unticked',
         file: 'roster-review-states.js',
