@@ -107,7 +107,9 @@ export const writeBatch = () => {
     /** @type {any[]} */ const landing = [];   // writesLand: applied at commit, as the server would
     return {
         set: (/** @type {any} */ _ref, /** @type {any} */ data) => { e2e.batchWrites.push(data); landing.push([_ref && _ref.path, data, 'set']); },
-        update: noop,
+        // RECORDED, like set and delete (test audit, 22 Dec 2026): nothing in the app updates through a batch today, and
+        // a no-op here would have let the first code that does pass every browser test while writing nothing.
+        update: (/** @type {any} */ ref, /** @type {any} */ data) => { (e2e.batchUpdates = e2e.batchUpdates || []).push({ path: String(ref?.path || ''), data }); landing.push([ref && ref.path, data, 'update']); },
         // RECORDED, not discarded: the roster re-import defect was a DELETE, and a
         // harness that drops deletes cannot see one happen.
         delete: (/** @type {any} */ ref) => { (e2e.batchDeletes = e2e.batchDeletes || []).push(String(ref?.path || '')); landing.push([ref && ref.path, null, 'delete']); },

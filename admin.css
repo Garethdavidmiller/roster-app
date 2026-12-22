@@ -80,6 +80,13 @@
     body.satinadmin .week-grid-header { padding: 0 12px 4px; }
     body.satinadmin .day-row { --k: var(--primary-blue); padding: 9px 12px; min-height: 52px; border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinadmin .col-day { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; }
+    /* THE DAY'S TAP IS THE WHOLE OF ITS LINE, tick included (test audit, 22 Dec 2026). The label is the tick's target, and
+       it was one line of words: a 23px band in a 52px row, with the rest of the row answering nothing. It now fills the
+       row's first line, and reaches over the tick's column and the row's own padding; the tick stays on top, so a tap on
+       the box is still the box's. It stops at the row gap, short of the pills a ticked day opens beneath. */
+    body.satinadmin .day-row .col-day { position: relative; align-self: stretch; align-content: center; }
+    body.satinadmin .day-row .col-day::before { content: ''; position: absolute; inset: -9px 0 -8px -52px; }
+    body.satinadmin .day-row .col-check { position: relative; z-index: 1; }
     body.satinadmin .col-day .day-name { font-size: var(--type-button); color: var(--primary-blue); }
     body.satinadmin .col-day .day-date { font-size: var(--type-label); color: var(--text-mid); }
     body.satinadmin .day-row.today .col-day .day-date { color: var(--text-mid); }

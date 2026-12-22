@@ -198,3 +198,48 @@ async function settled(page, sel) {
         });
     }
 }
+
+// WHAT A THUMB CAN ACTUALLY HIT, asked of the screen and not of a box's size (test audit, 22 Dec 2026). The rule above
+// reads the label's rectangle, and passes a target that is under 24px one way only: Admin's day tick was a 23px band
+// in a 52px row, and a phone number in the FIP guide 16px of words. Each is hit-tested: every point down a line through
+// the target is asked what a tap there would reach.
+test('admin: a day\'s tick answers a thumb down the whole of its line, and across to the base roster', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedSession(page, ADMIN);
+    await page.goto('/admin.html');
+    await expect(page.locator('.day-row')).toHaveCount(7);
+    await waitForPageAtRest(page);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.day-row')].map(row => {
+        const box = /** @type {HTMLInputElement} */ (row.querySelector('.day-cb'));
+        const label = /** @type {HTMLLabelElement} */ (row.querySelector('.col-day'));
+        row.scrollIntoView({ block: 'center' });
+        const rr = row.getBoundingClientRect(), lr = label.getBoundingClientRect(), br = box.getBoundingClientRect();
+        const ticks = (/** @type {number} */ x, /** @type {number} */ y) => { const el = document.elementFromPoint(x, y);
+            return !!el && (el === box || /** @type {HTMLLabelElement | null} */ (el.closest('label'))?.control === box); };
+        let tall = 0, wide = 0;
+        for (let y = Math.floor(rr.top); y < rr.bottom; y++) if (ticks(lr.left + 20, y)) tall++;
+        for (let x = Math.floor(rr.left); x < rr.right; x++) if (ticks(x, lr.top + lr.height / 2)) wide++;
+        return { tall, wide, row: Math.round(rr.height), boxIsItsOwn: document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2) === box,
+            base: !ticks(/** @type {HTMLElement} */ (row.querySelector('.col-base')).getBoundingClientRect().left + 4, lr.top + lr.height / 2) };
+    }));
+    for (const r of rows) {
+        expect(r.tall, `the tick's band is a thumb tall (${JSON.stringify(r)})`).toBeGreaterThanOrEqual(44);
+        expect(r.wide, 'and runs from the row\'s edge to the day\'s words').toBeGreaterThanOrEqual(150);
+        expect(r.boxIsItsOwn, 'a tap on the box is the box\'s').toBe(true);
+        expect(r.base, 'the base roster\'s badge is not the tick\'s').toBe(true);
+    }
+});
+
+test('fip guide: a phone number in a line of words has a thumb\'s reach above and below', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/fip-guide.html');
+    await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+    const numbers = await page.evaluate(() => [...document.querySelectorAll('a[href^="tel:"]:not([class])')].map(a => {
+        a.scrollIntoView({ block: 'center' });
+        const r = a.getBoundingClientRect(); let tall = 0;
+        for (let y = Math.floor(r.top) - 30; y < r.bottom + 30; y++) if (document.elementFromPoint(r.left + r.width / 2, y) === a) tall++;
+        return { number: a.textContent, tall, words: Math.round(r.height) };
+    }));
+    expect(numbers.length, 'the guide has numbers to dial').toBeGreaterThanOrEqual(5);
+    for (const n of numbers) expect(n.tall, `${n.number} can be hit (${JSON.stringify(n)})`).toBeGreaterThanOrEqual(40);
+});
