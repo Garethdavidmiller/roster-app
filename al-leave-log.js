@@ -63,7 +63,7 @@ const ABSENCE = 'sick';
  * @typedef {{ year: number, fileDigest: string, workbookSha256: string, clerksLastSaved: string,
  *             lastSavedByClerk: boolean|null, savedAt?: any, startedAt?: any, savedBy: string, appVersion: string,
  *             inLine: string[], added: string[], writesMarked?: true, removed?: string[], fromAbsence?: string[],
- *             removedReplaced?: string[], fromShift?: string[], allowances?: string[], undoneAt?: any, undoneBy?: string, undone?: string[],
+ *             removedReplaced?: string[], removedYears?: string[], fromShift?: string[], allowances?: string[], undoneAt?: any, undoneBy?: string, undone?: string[],
  *             restored?: string[], id?: string }} UploadLog
  *   `removed`: the days this Save took out (absent on a log from before removals); `restored`: what its Undo put back;
  *   `fromAbsence`: the days of `added` it wrote over an absence (header; absent on a log from before them);
@@ -327,6 +327,20 @@ export function logFields({ file, inLine, added, removed = [], fromAbsence = [],
 }
 
 /**
+ * A log's list of "Name|YYYY-MM-DD|value" entries, by day. An entry that does not parse, or whose value is not one, is no
+ * entry. Read only by a day's own key, so an entry for a day the log does not list can put nothing back.
+ * @param {unknown} list @param {RegExp} value @returns {Map<string, string>}
+ */
+function entriesOf(list, value) {
+    /** @type {Map<string, string>} */ const out = new Map();
+    for (const entry of Array.isArray(list) ? list : []) {
+        const m = /^(.+\|\d{4}-\d{2}-\d{2})\|(.+)$/.exec(typeof entry === 'string' ? entry : '');
+        if (m && value.test(m[2])) out.set(m[1], m[2]);
+    }
+    return out;
+}
+
+/**
  * What an Undo of `log` may take back: each day the Save ADDED whose record is still its own (fixed id, AL,
  * by the log's author, carrying the log's id). Rewritten since → kept; gone → neither. A pre-mark log takes
  * NOTHING back (the second lock behind withholding its Undo). A 'swap' is never undone: the rules stamp every
@@ -371,23 +385,12 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
     /** @type {PlannedWrite[]} */ const reshift = [];
     /** @type {string[]} */ const alreadyShift = [];
     const fromAbsence = new Set(Array.isArray(log.fromAbsence) ? log.fromAbsence : []);
-    // Each added day's shift (above): only an entry that parses with a timed value; anything else is no entry.
-    /** @type {Map<string, string>} */ const shiftOf = new Map();
-    for (const entry of Array.isArray(log.fromShift) ? log.fromShift : []) {
-        // Bounded as firestore.rules bounds a shift's value (`TIMED_SHIFT`): an entry the rules would refuse to
-        // write back is as no entry, so its day is deleted, as before, rather than sent to a refusal.
-        const m = /^(.+\|\d{4}-\d{2}-\d{2})\|(.+)$/.exec(typeof entry === 'string' ? entry : '');
-        if (m && TIMED_SHIFT.test(m[2])) shiftOf.set(m[1], m[2]);
-    }
-    // What each removed day's leave replaced (above): only an entry that parses. One naming a day not in
-    // `removed` is never read — the restore below asks this only of `removed`'s own keys — so it can never
-    // put back a day the Save did not remove (mutation-checked: a filter on `removed` here would decide
-    // nothing).
-    /** @type {Map<string, string>} */ const replacedOf = new Map();
-    for (const entry of Array.isArray(log.removedReplaced) ? log.removedReplaced : []) {
-        const m = /^(.+\|\d{4}-\d{2}-\d{2})\|([a-z_]+)$/.exec(typeof entry === 'string' ? entry : '');
-        if (m) replacedOf.set(m[1], m[2]);
-    }
+    // Each added day's shift, and what each removed day's leave replaced (above). A shift is bounded as firestore.rules
+    // bounds its value (`TIMED_SHIFT`): one the rules would refuse is as no entry, so its day is deleted, not sent to a refusal.
+    const shiftOf = entriesOf(log.fromShift, TIMED_SHIFT), replacedOf = entriesOf(log.removedReplaced, /^[a-z_]+$/);
+    // The year each returned day was paid from, where the log keeps one per day (`leaveMoves`: one person's days can span
+    // two sheets' years); otherwise the log's own `year` stands.
+    const yearOf = entriesOf(log.removedYears, /^\d{4}$/);
     // From when the Save BEGAN, where the log says (`startedAt`): a log written late, from a later check, has a
     // `savedAt` after changes made in between. The earlier of the two, so a fast clock changes nothing (`logBegan`, header).
     const savedAt = logBegan(log);
@@ -402,9 +405,10 @@ export function planUndo({ log, recordsByName, undoneBy = '' }) {
         const back = onDay.find(r => r.id === fixedId && r.type === LEAVE && (r.source ?? '') === 'manual' && markedBy(r, log.id));
         if (back && onDay.every(r => r === back || !writtenSince(r))) { already.push(key); continue; }
         if (onDay.some(writtenSince)) { kept.push(key); continue; }
+        const year = Number(yearOf.get(key) ?? log.year);
         restore.push({ kind: 'add', date: day.date, fixedId, shown: null, replaces: [],
             fields: { memberName: day.name, date: day.date, type: LEAVE, value: 'AL', note: '', source: 'manual',
-                changedBy: undoneBy, replacedType: replacedOf.get(key) ?? null, leaveYear: isValidLeaveYear(day.date, log.year) ? log.year : null } });
+                changedBy: undoneBy, replacedType: replacedOf.get(key) ?? null, leaveYear: isValidLeaveYear(day.date, year) ? year : null } });
     }
     for (const key of log.added ?? []) {
         const day = parseDayKey(key);

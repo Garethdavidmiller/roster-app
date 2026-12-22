@@ -152,6 +152,14 @@
 .al-sheet-save, .al-sheet-last { display: flex; flex-direction: column; gap: 8px; }
 .al-sheet-save-intro, .al-sheet-last p { font-size: var(--type-label); color: var(--text-dark); }
 
+/* Booked leave on a new line (operations-line-move.js) borrows everything above; its own is the clerks' list, kept as
+   typed so it copies and selects as it reads. */
+.line-move-clerks { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-light); }
+.line-move-list {
+    padding: 10px 12px; border-radius: var(--radius-xs); background: var(--surface-sunken); white-space: pre-line; overflow-wrap: anywhere;
+    font-size: var(--type-label); line-height: 1.5; color: var(--text-dark); -webkit-user-select: text; user-select: text;
+}
+
 /* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
 .print-notice[hidden] { display: none; }
 

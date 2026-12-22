@@ -3,7 +3,7 @@
 // Every person here is invented; the lines are the main link's own, found by the shape a test needs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lineMoveFor, nextLineMove, withoutMove } from '../al-line-move.js';
+import { lineMoveFor, lineMoveToCheck, withoutMove } from '../al-line-move.js';
 import { CONFIG, getBaseShift } from '../roster-data.js';
 import { formatISO, isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
@@ -60,6 +60,10 @@ test('leave marked as a swapped working day comes back when the new line rests t
     const move = run(m, [leave(wed, { replacedType: 'shift' })]);
     assert.deepEqual([move.back, move.marked], [[wed], [wed]]);
     assert.equal(move.years[0].after - move.years[0].before, 1);
+    // Unless the admin keeps it: a swap agreed since the move looks the same. It is still named, and still costs its day.
+    const kept = lineMoveFor({ member: m, change: m.rosterChanges[0], records: [leave(wed, { replacedType: 'shift' })], todayStr: TODAY, keep: new Set([wed]) });
+    assert.deepEqual([kept.back, kept.marked, kept.years[0].after - kept.years[0].before], [[], [wed], 0]);
+    assert.deepEqual(kept.holidays.map(h => h.marked), [[wed]]);
     // The same day unmarked was free before the move and still is: nothing changed, so nothing is said.
     assert.deepEqual(run(m, [leave(wed)]).back, []);
 });
@@ -85,6 +89,33 @@ test('a holiday that starts before the move is joined up, and only its days from
         if (move.add.length && move.holidays[0].start < move.from) seen++;
     }
     assert.ok(seen, 'premise: some holiday crosses the start');
+});
+
+test('checked after the start day, only the days from today on are touched', () => {
+    const { m, o, mon } = find((a, b) => a.startsWith('W') && a[5] === 'W' && /^-W.*-/.test(b.slice(0, 2) + b.slice(3)) && a[1] === '-' && b[1] === 'W');
+    const records = days(mon, 6).filter(d => works(o, d)).map(d => leave(d));
+    const ahead = run(m, records);
+    assert.ok(ahead.back.includes(mon) && ahead.add.some(a => a.date === add(mon, 1)), 'premise: both of the first two days change');
+    const late = lineMoveFor({ member: m, change: m.rosterChanges[0], records, todayStr: add(mon, 2) });
+    assert.deepEqual(late.back, ahead.back.filter(d => d >= add(mon, 2)));
+    assert.deepEqual(late.add, ahead.add.filter(a => a.date >= add(mon, 2)));
+});
+
+test('a day already given back is still part of its holiday, so the holiday stays one and its neighbours are still named', () => {
+    const { m, o, mon } = find((a, b) => a.startsWith('WWWWW-') && b[2] === '-' && b[5] === 'W');
+    const booked = days(mon, 5), wed = add(mon, 2), sat = add(mon, 5);
+    assert.ok(booked.every(d => works(o, d)), 'premise');
+    const before = run(m, booked.map(d => leave(d)));
+    assert.ok(before.back.includes(wed) && before.beside.includes(sat), 'premise: Wednesday comes back, Saturday beside it is named');
+    const records = booked.filter(d => !before.back.includes(d)).map(d => leave(d));
+    assert.ok(records.length, 'premise: some of it stays leave');
+    const read = gaveBack => lineMoveFor({ member: m, change: m.rosterChanges[0], records, todayStr: TODAY, gaveBack });
+    const after = read(new Set(before.back));
+    assert.deepEqual([after.holidays.map(h => [h.start, h.end]), after.back, after.beside], [[[mon, add(mon, 4)]], [], before.beside]);
+    assert.notDeepEqual(read(new Set()).holidays.map(h => [h.start, h.end]), [[mon, add(mon, 4)]], 'without it, the holiday is broken by the day it gave back');
+    // A day given back and since used for something else is that something else.
+    const shift = { ...leave(wed), type: 'shift', value: '06:00-14:00' };
+    assert.deepEqual(lineMoveFor({ member: m, change: m.rosterChanges[0], records: [...records, shift], todayStr: TODAY, gaveBack: new Set(before.back) }).back, []);
 });
 
 test('every line to every line: afterwards no holiday has a hole, no leave sits on new rest, and a second look finds nothing', () => {
@@ -147,12 +178,14 @@ test('25 and 26 December are neither added nor taken back', () => {
     }
 });
 
-test('the next move is the nearest one still ahead, today included; a person with none has none', () => {
+test('the move checked is the nearest one still ahead, today included, or else one of the last four weeks', () => {
     const c = d => ({ from: parseISODate(d), rosterType: 'main', currentWeek: 1 });
     const m = { ...mover(1, 2), rosterChanges: [c('2026-03-01'), c('2027-05-02'), c('2027-02-07')] };
-    assert.equal(formatISO(nextLineMove(m, TODAY).from), '2027-02-07');
-    assert.equal(formatISO(nextLineMove(m, '2027-02-07').from), '2027-02-07');
-    assert.equal(nextLineMove(m, '2027-05-03'), null);
-    assert.equal(nextLineMove({ name: NAME }, TODAY), null);
+    assert.equal(formatISO(lineMoveToCheck(m, TODAY).from), '2027-02-07');
+    assert.equal(formatISO(lineMoveToCheck(m, '2027-02-07').from), '2027-02-07');
+    assert.equal(formatISO(lineMoveToCheck(m, '2027-02-08').from), '2027-05-02', 'a move still ahead comes before one just made');
+    assert.equal(formatISO(lineMoveToCheck(m, '2027-05-30').from), '2027-05-02');
+    assert.equal(lineMoveToCheck(m, '2027-05-31'), null);
+    assert.equal(lineMoveToCheck({ name: NAME }, TODAY), null);
     assert.deepEqual(m.rosterChanges.map(x => formatISO(x.from)), ['2026-03-01', '2027-05-02', '2027-02-07'], 'the member table is not re-ordered');
 });

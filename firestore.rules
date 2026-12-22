@@ -17,7 +17,9 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 21 Dec 2026 (on v30.43): every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
+// Last swept 22 Dec 2026 (on v30.58): the one block added since, `leaveMoves`, read against its comments, DATA_MODEL.md and its
+// client writer (al-line-move-save.js); before that,
+// on 21 Dec (v30.43), every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
 // passwordStatus' update asks `signedInSince` (v30.40); before that,
 // on v30.29, the analytics block re-read for the two new Travel counters (four Trains
 // counters on 20 Dec, v30.26); before that,
@@ -1163,7 +1165,7 @@ service cloud.firestore {
     }
 
     // ── leaveMoves — booked leave put right for a new line, and its Undo (owner, 22 Dec 2026) ──
-    // One document per person confirmed on Operations → Leave when a line changes: which days that
+    // One document per person confirmed on Operations → Booked leave on a new line: which days that
     // confirmation added as leave and which it gave back, so its Undo can put both back. Written in the
     // SAME transaction as the leave it describes, so there is never leave changed with no record of it.
     // The admin only, both ways: it names a colleague against their leave. Every field is REQUIRED —

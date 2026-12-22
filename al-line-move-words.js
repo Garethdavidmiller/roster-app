@@ -1,0 +1,137 @@
+// @ts-check
+/**
+ * al-line-move-words.js — every sentence of the "Booked leave on a new line" card (operations-line-move.js), pure and
+ * tested as text (al-line-move-words.test.mjs). What a day IS is al-line-move.js's; this says it.
+ *
+ * The clerks' list is the one text that leaves the app: names and dates, and nothing about why anybody is off.
+ */
+import { formatWeekdayDate, parseISODate } from './date-format.js';
+
+/** @typedef {import('./al-line-move.js').LineMove} LineMove */
+/** @typedef {import('./al-line-move-save.js').MoveRecord} MoveRecord */
+
+/** "Wed 10 February 2027". @param {string} iso */
+export const dayWords = iso => formatWeekdayDate(parseISODate(iso), true);
+/** @param {number} n @param {string} one @param {string} many */
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const days = (/** @type {number} */ n) => count(n, 'day', 'days');
+/** "a, b and c". @param {string[]} xs */
+const andList = xs => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+/** "Name|2027-02-10" → the date. @param {string} key */
+const dateOf = key => key.split('|')[1] ?? '';
+
+export const MOVE_WORDS = Object.freeze({
+    check: 'Check booked leave',
+    again: 'Check again',
+    checking: 'Checking everybody’s booked leave…',
+    saving: 'Saving…',
+    undoing: 'Undoing…',
+    offline: 'You’re offline, so the leave couldn’t be read. Reconnect and check again.',
+    readFailed: 'The leave couldn’t be read, so nothing is shown. Check your connection and try again.',
+    saveOffline: 'No connection to the server. Reconnect, then check again to see whether this was saved.',
+    recheckFailed: 'The leave couldn’t be read again, so the list below may be out of date. Check again before going on.',
+    noName: 'Your name couldn’t be read, so nothing can be saved. Please sign out and back in.',
+    mention: 'Nothing to change, but worth telling them',
+    settled: 'Nothing to put right',
+    done: 'Put right',
+    undo: 'Undo',
+    undoTitle: 'Undo this?',
+    undoNothing: 'Every one of those days has been changed since, so nothing was undone.',
+    clerks: 'For the clerks’ workbook',
+    clerksHow: 'The clerks keep their own sheet, so tell them about these days. Until they change it, their next leave file will disagree with the app.',
+    copy: 'Copy the list',
+    copied: 'Copied',
+    copyFailed: 'Couldn’t copy. Select the list and copy it.',
+    marked: 'Rest day on the new line, but this leave was recorded over a swapped or changed shift. If that swap still stands, leave it unticked.',
+    giveBack: 'Give this day back',
+});
+
+/** What the move does to days of one kind, on the tile that lists them. @type {Record<'add'|'back'|'held'|'beside', (n: number) => string>} */
+export const KIND_WORDS = Object.freeze({
+    add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole.`,
+    back: n => (n === 1 ? 'Rest day on the new line. The leave day comes back.' : 'Rest days on the new line. The leave days come back.'),
+    held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
+    beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
+});
+/** A tile's dates. The year is the holiday heading's, or the one day's own where there is no heading. @param {string[]} dates @param {boolean} year */
+export const tileDates = (dates, year) => andList(dates.map(d => formatWeekdayDate(parseISODate(d), year)));
+
+/** Who is moving, before any check: known from the roster alone. @param {Array<{ from: string }>} moves @returns {string} */
+export function movingWords(moves) {
+    const starts = [...new Set(moves.map(m => m.from))].sort();
+    const who = count(moves.length, 'person', 'people');
+    return starts.length === 1 ? `${who} on a new line from ${dayWords(starts[0])}.`
+        : `${who} on a new line, from ${andList(starts.map(dayWords))}.`;
+}
+
+/** The headline over the list. @param {number} look people with something to put right @param {number} all */
+export const headline = (look, all) => (look === 0 ? `Nothing left to put right for ${all === 1 ? 'the person' : `the ${all} people`} moving.`
+    : `${count(look, 'person has', 'people have')} leave to put right, out of ${all}.`);
+
+/** A holiday's own heading. @param {{ start: string, end: string }} h */
+export const holidayWords = h => (h.start === h.end ? dayWords(h.start) : `${dayWords(h.start)} to ${dayWords(h.end)}`);
+
+/** A person's allowance, one phrase a year: either side of what the button would do, or, with nothing to do, what is left. @param {LineMove} move @returns {string} */
+export function allowanceWords(move) {
+    const changes = move.add.length > 0 || move.back.length > 0;
+    return move.years.filter(y => y.before !== null && y.after !== null).map(({ year, before, after }) =>
+        `${year}: ${days(/** @type {number} */ (after))} left${!changes ? '' : before === after ? ', no change' : `, was ${before}`}`).join(' · ');
+}
+
+/** A person's pills. @param {LineMove} move @returns {Array<{ key: string, text: string }>} */
+export function movePills(move) {
+    const back = move.back.filter(d => !move.marked.includes(d)).length;
+    return [
+        { key: 'not-in-app', n: move.add.length, text: `${days(move.add.length)} to add` },
+        { key: 'app-only', n: back, text: `${days(back)} to give back` },
+        { key: 'rest-day', n: move.marked.length, text: `${days(move.marked.length)} to ask about` },
+        { key: 'differs', n: move.held.length + move.beside.length, text: `${days(move.held.length + move.beside.length)} to mention` },
+    ].filter(p => p.n > 0).map(({ key, text }) => ({ key, text }));
+}
+
+/** What pressing the person's button does. @param {LineMove} move @returns {string} */
+export function saveWords(move) {
+    const parts = [move.add.length ? `add ${days(move.add.length)}` : '', move.back.length ? `give back ${days(move.back.length)}` : ''].filter(Boolean);
+    const said = parts.join(' and ');
+    return said ? `${said[0].toUpperCase()}${said.slice(1)} for ${move.name}` : 'Nothing ticked to save';
+}
+
+/** What a confirmation did. @param {Pick<MoveRecord, 'added'|'removed'>} r @returns {string} */
+const didWords = r => andList([r.added.length ? `${days(r.added.length)} added` : '', r.removed.length ? `${days(r.removed.length)} given back` : ''].filter(Boolean));
+/** The receipt. @param {string} name @param {Pick<MoveRecord, 'added'|'removed'>} r */
+export const savedWords = (name, r) => `Saved for ${name}: ${didWords(r)}.`;
+/** A confirmation kept, by date and who. @param {MoveRecord} r @param {Date|null} at */
+export const keptWords = (r, at) => `${at ? `${formatWeekdayDate(at, true)}, by` : 'By'} ${r.savedBy}: ${didWords(r)}.`;
+/** What the Undo asks. @param {MoveRecord} r */
+export const undoAsk = r => `${r.memberName}’s leave goes back to how it was before: ${andList([
+    r.added.length ? `${days(r.added.length)} of leave taken off` : '', r.removed.length ? `${days(r.removed.length)} put back` : ''].filter(Boolean))}. A day changed since is left alone.`;
+
+/** What the Undo did. @param {{ undone: string[], restored: string[], kept: string[] }} u @param {string} name @returns {string[]} */
+export function undoneWords({ undone, restored, kept }, name) {
+    const did = andList([undone.length ? `${days(undone.length)} of leave taken off` : '', restored.length ? `${days(restored.length)} put back` : ''].filter(Boolean));
+    return [did ? `Undone for ${name}: ${did}.` : MOVE_WORDS.undoNothing,
+        ...(did && kept.length ? [`Left alone, because it has changed since: ${andList(kept.map(k => dayWords(dateOf(k))))}.`] : [])];
+}
+
+/** A person whose days changed under the check. @param {string} name @param {string[]} dates @returns {string} */
+export const changedWords = (name, dates) => `Nothing was saved for ${name}. ${dates.length ? `${andList(dates.map(dayWords))} changed` : 'A day changed'} after the check, so look at the list below again first.`;
+
+/**
+ * The clerks' list, as text to copy: each person put right, the days to write in and the days to take off, taken together
+ * over every confirmation of theirs that still stands.
+ * @param {MoveRecord[]} records not undone @returns {string}
+ */
+export function clerksList(records) {
+    /** @type {Map<string, { from: string, add: Set<string>, off: Set<string> }>} */ const people = new Map();
+    // Oldest first, so a day added by one and given back by a later one ends where the later one left it.
+    for (const r of [...records].reverse()) {
+        const p = people.get(r.memberName) ?? { from: r.moveFrom, add: new Set(), off: new Set() };
+        p.from = r.moveFrom;
+        for (const d of r.added.map(dateOf)) if (!p.off.delete(d)) p.add.add(d);
+        for (const d of r.removed.map(dateOf)) if (!p.add.delete(d)) p.off.add(d);
+        people.set(r.memberName, p);
+    }
+    const line = (/** @type {string} */ lead, /** @type {Set<string>} */ set) => (set.size ? [`${lead}: ${[...set].sort().map(dayWords).join(', ')}`] : []);
+    return [...people].filter(([, p]) => p.add.size || p.off.size).sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, p]) => [`${name} (new line from ${dayWords(p.from)})`, ...line('Write in', p.add), ...line('Take off', p.off)].join('\n')).join('\n\n');
+}
