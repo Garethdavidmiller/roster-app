@@ -606,7 +606,7 @@ roster-app/
 ├── test-fixtures/
 │   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it: e2e/fixtures.js serves it for every gstatic URL, steered by `window.__E2E`. Runs in the page; linted and type-checked
 │   ├── memory-storage.mjs ← a real `Storage` in memory, so a unit test runs the REAL ls.js over it (seeded, inspected, refusing by key) instead of mocking ls.js
-│   ├── firebase-sdk/ ← a RECORDING fake of the three Firebase SDK modules and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
+│   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK modules (app, auth, Firestore, Storage) and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
 │   ├── link-designer-designs/ ← real Link Designer grids kept UNCHANGED as fixtures for the compare tests, because the asserted figures are theirs
 │   ├── xlsx-write.mjs ← a real .xlsx built at test time for the leave file's session script. Invented people only
 │   ├── vendor/ ← test-only libraries kept in the tree, unchanged and licensed in their headers, so `npm test` needs nothing installed: linkedom (test/fake-dom.mjs). Never served to staff, never linted

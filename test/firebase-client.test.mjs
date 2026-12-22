@@ -358,6 +358,51 @@ describe('the account goes while a write is still out', () => {
             }
         });
     }
+
+    // A DOCUMENT UPLOAD, through the real module (test audit, 22 Dec 2026). The fake SDK had no Storage, so the two
+    // lines that tie an upload to its account were held only by a test that read their source text.
+    /** A one-page PDF as a picker hands it over: the signature the client checks, then some bytes. */
+    const pdf = () => new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37, 0x0a, 1, 2, 3])], 'huddle.pdf', { type: 'application/pdf' });
+
+    for (const [how, next] of /** @type {Array<[string, any]>} */ ([
+        ['signs out', null],
+        ['is replaced by another account', { uid: 'uid_second', email: 'other@myb-roster.local', getIdToken: async () => 'other-token' }],
+    ])) {
+        test(`an upload's record stops waiting when its account ${how} — and its file is kept, because the record may still land`, async () => {
+            let acknowledge = () => {};
+            try {
+                signIn({ uid: 'uid_first' });
+                state.holdNext.set('huddles/', new Promise((r) => { acknowledge = () => r(undefined); }));
+                const uploading = fc.uploadHuddle('2026-12-22', pdf(), 'G. Miller');
+                await sent('huddles/');
+                const [file] = state.storageOps;
+                assert.equal(file?.op, 'upload', 'premise: the file went to Storage before the record was written');
+                assert.equal(writes('huddles/')[0].data.storagePath, file.path, 'premise: the record names that file');
+                assert.equal(await standing(uploading), 'waiting', 'premise: the server has not answered');
+                accountBecomes(next);
+                assert.equal(await standing(uploading), SIGNED_OUT_CODE, 'the upload went on waiting for an account that has gone');
+                assert.deepEqual(state.storageOps.filter((o) => o.op === 'delete'), [], 'the file was deleted under a record that may still name it');
+            } finally {
+                acknowledge();
+            }
+        });
+    }
+
+    test('a file Storage refuses on a stale claim is sent once more, after a FORCED token refresh — and never a third time', async () => {
+        signIn({ uid: 'uid_first' });
+        state.storageFailNext = { code: 'storage/unauthorized', times: 1 };
+        await fc.uploadHuddle('2026-12-22', pdf(), 'G. Miller');
+        assert.deepEqual(state.storageOps.filter((o) => o.op === 'upload').map((o) => o.uid), ['uid_first', 'uid_first'], 'one refusal, one retry');
+        assert.deepEqual(state.authOps.filter((o) => o.op === 'getIdToken').map((o) => o.force), [true], 'the retry went out on the old token');
+        assert.equal(writes('huddles/').length, 1, 'the record was written once the file was in');
+
+        resetState();
+        signIn({ uid: 'uid_first' });
+        state.storageFailNext = { code: 'storage/unauthorized', times: 2 };
+        await assert.rejects(fc.uploadHuddle('2026-12-22', pdf(), 'G. Miller'), { code: 'storage/unauthorized' });
+        assert.equal(state.storageOps.filter((o) => o.op === 'upload').length, 2, 'a refused file is retried once, not for ever');
+        assert.deepEqual(writes('huddles/'), [], 'a record was written for a file Storage never took');
+    });
 });
 
 describe('the password stamp', () => {
