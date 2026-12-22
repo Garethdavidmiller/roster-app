@@ -17,12 +17,13 @@
  *                comes down; new depth uses `--shadow-*`.
  *   5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read.
  *   6. OVERLAY BANDS — no literal z-index at or above the lowest overlay band; those are `--z-*`.
+ *   7. `:has()` — never followed by a bare `*`: that restyles the whole page after every change on it.
  *
  * What is shared: the stylesheet list (shared.css and every app page's own sheet, from
  * scripts/app-pages.mjs — v25.21: a hand-written seven missed overtime, trains and newlink), the
  * comment stripper, and the one helper behind every "defined once in shared.css" check. The guide
  * stylesheets are out of scope for blocks 1–4: they load none of shared.css, so there is no token to
- * read. Block 5 reads every root stylesheet, the guides' included. Block 6 reads the app's, as 1–4 do.
+ * read. Blocks 5 and 7 read every root stylesheet, the guides' included. Block 6 reads the app's, as 1–4 do.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -748,4 +749,39 @@ test('the z-index guard can see: a band literal is refused, a token and a small 
     assert.deepEqual(zLiterals('.a { z-index: 9000; }\n.b { z-index:9999 !important }').map(x => x.z), [9000, 9999]);
     assert.deepEqual(zLiterals('.a { z-index: var(--z-login); } /* z-index: 9000 */ .b { --my-z-index: 9 }'), []);
     assert.equal(zLiterals('.a {\n  z-index: 8500;\n}')[0].line, 2);
+});
+
+// ═══ 7. `:has()` NEVER STYLES A BARE `*` ═══════════════════════════════════════════════════════════════
+//
+// A browser answers `X:has(Y) > .z` by restyling the `.z`s when a Y may have come or gone. Give it `> *` and there is
+// nothing to narrow by, so it restyles EVERY element, after ANY change anywhere: one such line (`.sp-door-head:not(:has(…))
+// > *`, the sign-in cards' heading) cost each tap on every page up to 29% of its response time, with nothing on screen to
+// show for it (latency check, 21 Dec 2026). Name the children, or have the script that builds the box set a class.
+
+/** Each selector where a `:has()` is followed by a compound that starts with the universal `*`. @param {string} css */
+function hasThenStar(css) {
+    /** @type {string[]} */ const found = [];
+    for (const [, prelude] of stripComments(css).matchAll(/([^{}]+)\{/g)) {
+        if (prelude.trim().startsWith('@') || !prelude.includes(':has(')) continue;
+        let depth = 0, end = -1;   // walk to the close of each `:has(…)`, and of whatever holds it (`:not(:has(…))`)
+        for (let i = prelude.indexOf(':has('); i < prelude.length; i++) {
+            if (prelude[i] === '(') depth++;
+            else if (prelude[i] === ')') { depth--; if (depth <= 0) { end = i; if (/^\)*[^\s>+~,()]*\s*[>+~\s]\s*\*/.test(prelude.slice(i + 1))) { found.push(prelude.trim()); break; } } }
+            else if (prelude[i] === ',' && depth <= 0 && end >= 0) { const next = prelude.indexOf(':has(', i); if (next < 0) break; i = next; depth = 0; end = -1; }
+        }
+    }
+    return found;
+}
+
+test('no stylesheet follows a :has() with a bare *', () => {
+    assert.ok(ALL_CSS.filter(f => read(f).includes(':has(')).length > 10, 'premise: the scan reads sheets that use :has()');
+    const bad = ALL_CSS.flatMap(f => hasThenStar(read(f)).map(s => `${f}: ${s.slice(0, 160)}`));
+    assert.deepEqual(bad, [], `the whole page is restyled after every change on it — name the children, or set a class:\n  ${bad.join('\n  ')}`);
+});
+
+test('the :has() guard can see: the shipped defect and its neighbours, and not a named child', () => {
+    for (const css of ['.h:not(:has(> :is(.a, .b))) > * { color: red }', '.h:has(.a) * { color: red }', '.h:has(.a).b > *:hover { color: red }',
+        '.x, .h:has(.a) > * { color: red }', '@media print { .h:has(.a) + * { color: red } }']) assert.equal(hasThenStar(css).length, 1, css);
+    for (const css of ['.h:has(.a) > .b { color: red }', '.h > *:not(:has(.a)) { color: red }', '.h:has(> *) > .b { color: red }', '.h:has(.a), .c > * { color: red }',
+        '.h:has(.a) { width: calc(2px * 3) }']) assert.equal(hasThenStar(css).length, 0, css);
 });

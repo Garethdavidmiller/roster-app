@@ -18,7 +18,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
-import { CONFIG } from '../roster-data.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CHOSEN } from '../newlink-config.js';
 import { unfoldBulkBar } from './admin-helpers.js';
@@ -1129,6 +1129,30 @@ test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens
     const close = await page.locator('#pdfViewerClose').boundingBox();
     const zoomIn = await page.locator('#pdfViewerZoomIn').boundingBox();
     expect(close && zoomIn && close.y + close.height <= zoomIn.y, 'the ✕ stands above the zoom\'s +, not on it').toBe(true);
+});
+
+// A DOOR WITH NO LINE UNDER ITS TITLE — a page's refusal card, the set-a-password step — stands its title level with the
+// tile; with a line, the two share the tile's height. The class that says which is set in `dressDoorHeads`.
+test('satin pages: a door head with no line under it centres its title on the tile, and one with a line does not', async ({ page }, info) => {
+    onPhone(info);
+    const off = (/** @type {import('@playwright/test').Locator} */ head) => head.evaluate(h => {
+        const mid = (/** @type {string} */ q) => { const r = /** @type {Element} */ (h.querySelector(q)).getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+        return Math.abs(mid('.sp-ptile') - mid('.sp-door-title, .role-card-title'));
+    });
+    await page.goto('/paycalc.html');
+    const signIn = page.locator('#loginCard .sp-door-head');
+    await expect(signIn.locator('.sp-door-line')).toBeVisible();
+    expect(await off(signIn), 'the title over its line, above the middle').toBeGreaterThan(4);
+
+    const dispatcher = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'Dispatcher')?.name);
+    await seedMemberSession(page, dispatcher);
+    await page.goto('/paycalc.html');
+    const refusal = page.locator('.role-card .sp-door-head');
+    await expect(refusal).toBeVisible();
+    await expect(refusal.locator('.sp-door-line, .login-subtitle'), 'premise: no line').toHaveCount(0);
+    // One line of title: at two it fills the tile's height and stands level however it is aligned.
+    await refusal.locator('.role-card-title').evaluate(t => { t.textContent = 'One line'; });
+    expect(await off(refusal), 'level with the tile').toBeLessThanOrEqual(1);
 });
 
 // NEW CEA LINK FOR THE KEYBOARD AND THE SCREEN READER (owner, 8 Dec 2026: "Do all"): no screenshot shows a focus ring,

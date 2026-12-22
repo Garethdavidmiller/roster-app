@@ -228,7 +228,10 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
     const pageTile = (/** @type {string} */ emoji, /** @type {string} */ kind) => { const t = hide(el('span', 'sp-ptile', emoji)); t.dataset.page = kind; return t; };
     const door = (/** @type {Element|null} */ card, /** @type {HTMLElement} */ tile, /** @type {Element|null} */ title, /** @type {Element|null} */ line) => {
         if (!card || card.querySelector('.sp-door-head') || !title) return;
-        const head = el('div', 'sp-door-head');
+        // `--lone`: the tile and title alone, centred on each other. A CLASS, NOT `:not(:has(…)) > *`: that one selector made
+        // the browser restyle the whole page after every change on it, on every page (measured 21 Dec 2026: 1,550 elements
+        // for a change of payslip, 71 without it). css-scale-parity.test.mjs, block 7.
+        const head = el('div', line ? 'sp-door-head' : 'sp-door-head sp-door-head--lone');
         head.append(tile, title);
         if (line) head.append(line);
         card.prepend(head);

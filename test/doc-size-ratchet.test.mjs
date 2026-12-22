@@ -100,7 +100,7 @@ const CAPS = {
     'docs/GUIDE_SOURCES.md':                144_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
+    'docs/LATENCY.md':                       3_500,   // 22 Dec 2026: the tap finding, still binding (a `:has()` never styles a bare `*`)
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/HISTORY.md':               685_000,
     'docs/links-26/README.md':                 30_000,
