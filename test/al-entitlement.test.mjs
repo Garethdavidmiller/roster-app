@@ -969,6 +969,17 @@ describe('the grade at the time decides a year\'s allowance', () => {
         assert.equal(getALEntitlement(down, 2025, []), 34);
     });
 
+    test('a grade that changes at the turn of the year: 31 December is the old grade\'s last day or the new one\'s first', () => {
+        // The boundary itself (test audit, 22 Dec 2026): judging the year by 1 JANUARY NEXT instead left every test green,
+        // and a promotion from New Year's Day would have re-read the whole year before it at the new grade's figure.
+        const fromNewYear = mk('CES', [{ role: 'CEA', until: until(2026, 12, 31) }]);
+        assert.equal(allowanceRole(fromNewYear, 2026), 'CEA', 'a CEA through 31 December 2026');
+        assert.equal(getALEntitlement(fromNewYear, 2026, []), 32);
+        assert.equal(getALEntitlement(fromNewYear, 2027, []), 34, 'a CES from 1 January 2027');
+        const fromNewYearsEve = mk('CES', [{ role: 'CEA', until: until(2026, 12, 30) }]);
+        assert.equal(getALEntitlement(fromNewYearsEve, 2026, []), 34, 'a CES on 31 December 2026 itself');
+    });
+
     test('without a roleHistory the grade is `role`, for every year — nothing changes for anyone else', () => {
         for (const role of ['CEA', 'CES', 'Dispatcher', 'Management']) {
             for (const y of [2024, 2026, 2030]) assert.equal(allowanceRole(mk(role, null), y), role);

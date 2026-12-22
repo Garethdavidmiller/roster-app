@@ -426,6 +426,7 @@ describe('a day shown wrongly — what each surface draws', () => {
         // The calendar asks `resolveDayShift` with each day's winning document; so does the list.
         const overrides = [ov(CEA, '2026-12-26', 'rdw', '06:00-14:00')];
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides: [] }), ['2026-12-25', '2026-12-26']);
+        assert.deepEqual(christmasLeaveDates({ member: null, year: 2026, overrides: [] }), [], 'nobody resolved: nothing, and no throw');
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides }), ['2026-12-25'],
             'a worked Boxing Day is work, not leave');
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides: [ov(CEA, '2026-12-25', 'correction', 'RD')] }),
