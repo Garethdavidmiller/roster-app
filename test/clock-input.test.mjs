@@ -137,6 +137,17 @@ describe('a box remembers whether its digits are what is left of a time', () => 
         assert.equal(isClockTime(settleClockBox(b)), false, 'refused at Save like any unfinished time');
     });
 
+    it('what is left keeps EVERY digit, a 9 included: 19:59 with its last digit deleted stays 19:5', () => {
+        // The reader of "the box as it was left" took digits by range, and no test left a 9 in one (test audit, 22 Dec
+        // 2026): with the range one short, 19:5 was left as "1:5" — two different digits, and no longer the member's.
+        const b = box('19:59');
+        backspace(b);
+        assert.equal(b.value, '19:5');
+        assert.equal(settleClockBox(b), '19:5');
+        const all = box('09:08'); backspace(all);
+        assert.equal(settleClockBox(all), '09:0', 'and a 0, at the other end of the range');
+    });
+
     it('the same when the time was typed in this visit, then edited', () => {
         const b = box();
         for (const d of '2235') key(b, d);
