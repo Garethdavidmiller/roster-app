@@ -204,7 +204,7 @@
     @media (hover: hover) and (pointer: fine) {
         body.satinlinks .dm-more:hover:not(:disabled), body.satinlinks .btn-print-design:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body.satinlinks #genApplyBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
-        /* The setup buttons: link-designer-tools.css's older hover out-ranks a plain `:hover` here and turned the navy "Use setup" pale. */
+        /* The setup buttons, never a chosen or disabled one. */
         body.satinlinks .btn-set:hover:not(:disabled):not([aria-pressed="true"]) { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); }
         body.satinlinks .btn-set--primary:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--primary-blue-dark); color: white; }
         body.satinlinks .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { background: color-mix(in oklab, var(--error-red) 12%, white); color: var(--error-text); }
