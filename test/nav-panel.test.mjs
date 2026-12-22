@@ -16,6 +16,7 @@ import assert from 'node:assert/strict';
 // mirror that could drift from the real bucket-allowlist rule.
 import { isSafeStorageUrl, officeViewerUrl, resolveDocumentOpenUrl } from '../storage-utils.js';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -63,12 +64,14 @@ mock.module('../notif.js', {
 let scrollUnlocks = 0;
 /** …and the locks, so a test can say the two balance. */
 let scrollLocks = 0;
+/** The popstate echoes the drawer asked overlay.js to absorb: one for each Back it makes itself. */
+let popsSuppressed = 0;
 /** The drawer's claim on a popstate, which overlay.js asks before it pops its own stack. @type {Array<() => boolean>} */
 const popInterceptors = [];
 mock.module('../overlay.js', {
     namedExports: {
         lockBodyScroll: () => { scrollLocks += 1; }, unlockBodyScroll: () => { scrollUnlocks += 1; },
-        suppressNextPop: () => {}, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
+        suppressNextPop: () => { popsSuppressed += 1; }, registerPopInterceptor: (/** @type {() => boolean} */ fn) => { popInterceptors.push(fn); },   // v16.23 pop-ownership hooks
         whenHistorySettled: (/** @type {() => void} */ fn) => fn(),
         watchScrollFade: () => () => {},   // the body's "more below" fade — decoration; e2e/pages.spec.js tests it
         pinCloseButton: () => {},          // the coming-soon ✕ kept in reach as it scrolls — layout; e2e/pages.spec.js tests it
@@ -95,6 +98,10 @@ let travelSheetOpts = null;
 mock.module('../travel-sheet.js', { namedExports: { openTravelSheet: (/** @type {any} */ o) => { travelSheetOpens += 1; travelSheetOpts = o; } } });
 const { initNavPanel, resetNavPanel } = await import('../nav-panel.js');
 const { createDrawerLightboxes } = await import('../nav-drawer-lightboxes.js');
+const { setNavRail } = await import('../nav-rail.js');
+const { docDateLabel, huddleOpensAsFile, HUDDLE_FORM_KEY } = await import('../doc-dates.js');
+const { newsletterInMenu } = await import('../newsletter-recency.js');
+const { archiveNotice, READ_AGAIN_IDS } = await import('../notice-archive.js');
 
 // ── initNavPanel DOM guard ────────────────────────────────────────────────────
 
@@ -1154,5 +1161,233 @@ describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ON
         assert.deepEqual(log, ['push']);
         lbs.csLb.closeFromBack();
         assert.deepEqual(log, ['push', 'forget', 'burger focus'], 'the browser already popped it: no history.back()');
+    });
+});
+
+// ── THE DRAWER ON A REAL PAGE (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────────────
+// Everything above drives the drawer on elements built by hand, most of them inert, and asks for one thing at a time.
+// What the drawer DOES to the page was held by no Node test: of 65 lines deleted or inverted in nav-panel.js one at a
+// time, 47 passed every drawer suite — the backdrop tap, the scroll lock, what a screen reader is told, the whole Tab
+// trap, a guide's 120 ms hand-over, the rail. Here the real `initNavPanel` draws its real markup into a real DOM
+// (fake-dom.mjs), and a test taps what a member taps and presses what they press. Layout is the browser lanes'.
+describe('the drawer on a real page', () => {
+    /** @type {() => void} */ let restore = () => {};
+    afterEach(() => { setNavRail(false); restore(); restore = () => {}; store.delete(HUDDLE_FORM_KEY); store.delete('myb_app_notices'); });
+
+    /**
+     * A page at `pathname` with the drawer wired, closed. Timers are the test's to move (`t.mock.timers.tick`).
+     * @param {import('node:test').TestContext} t
+     * @param {{ pathname?: string, rail?: boolean } & Record<string, any>} [o] `rail`: a wide screen; the rest is `initNavPanel`'s
+     */
+    function realPage(t, { pathname = '/admin.html', rail = false, ...opts } = {}) {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const { document, window: view } = domFrom('<header><button id="navMenuBtn" type="button">Menu</button></header><main><a id="outside" href="./elsewhere.html">Elsewhere</a></main>');
+        restore = installDom(document, view);
+        const went = { backs: 0, pushes: 0, replaced: /** @type {string[]} */ ([]), assigned: /** @type {string[]} */ ([]) };
+        /** @type {Record<string, Function[]>} */ const heard = {};
+        const location = { pathname, hash: '', search: '', href: `https://roster.test${pathname}`,
+            replace: (/** @type {string} */ to) => { went.replaced.push(to); }, assign: (/** @type {string} */ to) => { went.assigned.push(to); } };
+        global.window = /** @type {any} */ ({
+            addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (heard[type] ??= []).push(fn); },
+            removeEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { heard[type] = (heard[type] ?? []).filter(f => f !== fn); },
+            matchMedia: () => ({ matches: false }), location,
+            setTimeout: (/** @type {any[]} */ ...a) => setTimeout(...a), clearTimeout: (/** @type {any} */ id) => clearTimeout(id) });
+        /** @type {any} */ (global).location = location;
+        const history = { state: /** @type {any} */ (null), pushState(/** @type {any} */ state) { this.state = state; went.pushes += 1; }, back() { went.backs += 1; } };
+        global.history = /** @type {any} */ (history);
+        global.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ fn) => { fn(); return 0; });
+        resetNavPanel();   // the module keeps its flags between mounts: clear the last test's against this page
+        setNavRail(rail);
+        initNavPanel({ currentPage: 'admin', memberName: 'A. Test', onSignOut: () => {}, isAdmin: true, ...opts });
+        Object.assign(went, { backs: 0, pushes: 0 });
+        scrollLocks = 0; scrollUnlocks = 0; popsSuppressed = 0; opens.length = 0;
+        const $ = (/** @type {string} */ sel) => /** @type {any} */ (document.querySelector(sel));
+        // A link's `href` reads whole, as a browser resolves it against the page (the parser hands back the attribute).
+        for (const a of document.querySelectorAll('#navPanel a[href]')) {
+            Object.defineProperty(a, 'href', { get: () => new URL(/** @type {string} */ (a.getAttribute('href')), location.href).href, configurable: true });
+        }
+        const panel = $('#navPanel'), backdrop = $('#navPanelOverlay'), burger = $('#navMenuBtn');
+        return { document, $, panel, backdrop, burger, went, history, location,
+            /** A primary-button tap, as a browser sends it; the event, to ask whether the page stopped it. */
+            tap: (/** @type {any} */ el, /** @type {Record<string, any>} */ how = {}) => {
+                const e = Object.assign(new Event('click', { bubbles: true, cancelable: true }), { button: 0, ...how });
+                el.dispatchEvent(e);
+                return e;
+            },
+            /** A key pressed on the page; true when the page kept the key from the browser. */
+            key: (/** @type {string} */ key, shiftKey = false) => {
+                const e = Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key, shiftKey });
+                document.dispatchEvent(e);
+                return e.defaultPrevented;
+            },
+            /** Android Back, landing on the entry beneath the drawer's. */
+            back: () => { history.state = null; (heard.popstate ?? []).slice().forEach(fn => fn({})); },
+            /** What the page shows and says of the drawer now. */
+            drawer: () => ({ shown: [panel.classList.contains('open'), backdrop.classList.contains('open')],
+                hidden: [panel.getAttribute('aria-hidden'), backdrop.getAttribute('aria-hidden')], expanded: burger.getAttribute('aria-expanded') }) };
+    }
+    const SHUT = { shown: [false, false], hidden: ['true', 'true'], expanded: 'false' };
+    const OPEN = { shown: [true, true], hidden: [null, null], expanded: 'true' };
+
+    test('the menu button opens it — shown, said to be open, the page behind held still — and a tap on the backdrop closes it and takes its entry', (t) => {
+        const p = realPage(t);
+        assert.equal(p.burger.getAttribute('aria-haspopup'), 'dialog');
+        assert.deepEqual(p.drawer(), SHUT, 'premise: the drawer is drawn closed');
+        p.tap(p.burger);
+        assert.deepEqual(p.drawer(), OPEN);
+        assert.deepEqual([scrollLocks, p.went.pushes], [1, 1], 'the page behind still scrolls, or Back has nothing of the drawer’s to pop');
+        p.tap(p.backdrop);
+        assert.deepEqual(p.drawer(), SHUT, 'a tap beside the drawer left it open, or left a screen reader told it is');
+        assert.deepEqual([scrollUnlocks, p.went.backs, popsSuppressed], [1, 1, 1],
+            'closed, the page must scroll again, the drawer’s entry must be popped, and that pop’s echo absorbed — once each');
+        assert.ok(p.document.activeElement === p.burger, 'focus was left inside a hidden drawer');
+    });
+
+    test('Android Back closes it too: the page scrolls again, and no second Back is spent', (t) => {
+        const p = realPage(t);
+        p.tap(p.burger);
+        p.back();
+        assert.deepEqual(p.drawer(), SHUT);
+        assert.deepEqual([scrollUnlocks, p.went.backs], [1, 0]);
+    });
+
+    // A guide opens in THIS window (a new tab leaves the installed app). The tap closes the drawer; 120 ms later the
+    // drawer's entry is replaced by the guide — time for the anonymous count to reach the local queue.
+    test('a guide: the tap closes the drawer, and 120 ms on its entry is replaced by the guide, told where to come back to, and counted once', (t) => {
+        const p = realPage(t);
+        p.tap(p.burger);
+        const guide = p.$('.nav-panel-link--guide');
+        const tapped = p.tap(guide);
+        assert.equal(tapped.defaultPrevented, true, 'the link navigated by itself, stacking the guide on the drawer’s entry');
+        assert.deepEqual([p.drawer().shown, scrollUnlocks], [[false, false], 1], 'the drawer stayed up, or the page stayed locked, while the guide loaded');
+        t.mock.timers.tick(119);
+        assert.deepEqual([p.went.replaced, opens], [[], []], 'it left, or counted, before the 120 ms were up');
+        t.mock.timers.tick(1);
+        const home = new URL(guide.getAttribute('href'), p.location.href);
+        assert.deepEqual(p.went.replaced, [`${home.href}?from=admin.html`], 'the guide’s ← must come back to this page');
+        assert.deepEqual(opens, [[guide.dataset.openId, 'A. Test']]);
+        assert.deepEqual([p.went.assigned, p.went.backs, scrollUnlocks], [[], 0, 1]);
+        // Back from the guide can restore this page as it was left: the entry is spent, so opening the drawer again pushes a new one.
+        p.tap(p.burger);
+        assert.equal(p.went.pushes, 2, 'the drawer still claims an entry it gave to the guide, so this opening has none and Back leaves the page');
+    });
+
+    test('a guide: Back inside the 120 ms cancels the navigation, and nothing is counted', (t) => {
+        const p = realPage(t);
+        p.tap(p.burger);
+        p.tap(p.$('.nav-panel-link--guide'));
+        p.back();
+        t.mock.timers.tick(500);
+        assert.deepEqual([p.went.replaced, p.went.assigned, opens], [[], [], []], 'Back was pressed and the page left anyway');
+    });
+
+    // On a wide screen the menu stands as a rail (nav-rail.js): never opened, so it holds no history entry.
+    test('a rail: a drawer rebuilt on a wide screen stands as one, its rows are painted without it ever opening, and a guide goes at once', (t) => {
+        const p = realPage(t, { rail: true });
+        assert.deepEqual([p.panel.getAttribute('role'), p.panel.getAttribute('aria-hidden')], ['navigation', null],
+            'the rebuilt drawer was left written closed: on screen, and hidden from a screen reader');
+        const dates = [...p.document.querySelectorAll('[data-doc-date]')];
+        assert.equal(dates.length, 3, 'premise: the three document rows are dated');
+        for (const d of dates) d.textContent = 'out of date';
+        t.mock.timers.tick(1);
+        assert.deepEqual(dates.map(d => d.textContent), dates.map(d => docDateLabel(/** @type {any} */ (d).dataset.docDate)), 'a rail that never opens was never brought up to date');
+        const guide = p.$('.nav-panel-link--guide');
+        const tapped = p.tap(guide);
+        assert.equal(tapped.defaultPrevented, true);
+        assert.deepEqual(p.went.assigned, [`${new URL(guide.getAttribute('href'), p.location.href).href}?from=admin.html`], 'with no entry to replace, the guide is simply gone to');
+        assert.deepEqual([opens, p.went.replaced, p.went.backs], [[[guide.dataset.openId, 'A. Test']], [], 0]);
+    });
+
+    test('the rows that change while the page is open are brought up to date on opening, and when the page comes back into view', (t) => {
+        const p = realPage(t);
+        const dates = [...p.document.querySelectorAll('[data-doc-date]')], newsletter = p.$('.nav-panel-link--newsletter').parentElement;
+        const age = () => { for (const d of dates) d.textContent = 'out of date'; newsletter.hidden = newsletterInMenu(); };
+        const rows = () => [dates.map(d => d.textContent), newsletter.hidden];
+        const upToDate = [dates.map(d => docDateLabel(/** @type {any} */ (d).dataset.docDate)), !newsletterInMenu()];
+        const seen = (/** @type {string} */ state) => { Object.defineProperty(p.document, 'visibilityState', { value: state, configurable: true }); p.document.dispatchEvent(new Event('visibilitychange')); };
+        age();
+        p.tap(p.burger);
+        assert.deepEqual(rows(), upToDate, 'the drawer opened on the dates it was built with');
+        age();
+        seen('hidden');
+        assert.notDeepEqual(rows(), upToDate, 'premise: a page going out of view repaints nothing');
+        seen('visible');
+        assert.deepEqual(rows(), upToDate, 'back in view, the menu still names the Huddle it knew when the page was left');
+    });
+
+    test('the keyboard stays in the open drawer: Tab wraps at each end, focus that got out is brought back, a row not on show is no stop — never under a dialog, or with the drawer shut', (t) => {
+        const p = realPage(t);
+        const outside = p.$('#outside');
+        /** Is the focus on this element? (A yes or no: an element in a failed assertion prints the whole page.) */
+        const on = (/** @type {any} */ el) => p.document.activeElement === el;
+        outside.focus();
+        assert.deepEqual([p.key('Tab'), p.key('Escape'), on(outside), scrollUnlocks], [false, false, true, 0], 'a shut drawer took a key');
+        p.tap(p.burger);
+        const stops = [...p.panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')];
+        const notOnShow = (/** @type {any} */ el) => Object.defineProperty(el, 'offsetParent', { value: null, configurable: true });
+        notOnShow(stops.at(-1));   // as a link under the folded Reference heading is
+        const first = stops[0], last = stops.at(-2), middle = stops[2];
+        last.focus();
+        assert.deepEqual([p.key('Tab'), on(first)], [true, true], 'Tab from the last row on show left the drawer');
+        assert.deepEqual([p.key('Tab', true), on(last)], [true, true], 'Shift+Tab from the first row left the drawer');
+        outside.focus();
+        assert.deepEqual([p.key('Tab'), on(first)], [true, true], 'focus outside the drawer was not brought back');
+        outside.focus();
+        assert.deepEqual([p.key('Tab', true), on(last)], [true, true], 'focus outside the drawer was not brought back by Shift+Tab');
+        middle.focus();
+        assert.deepEqual([p.key('Tab'), p.key('Tab', true), on(middle)], [false, false, true], 'between the ends the browser moves the focus, not the drawer');
+        // A dialog over the drawer ("Leave this page anyway?") owns the keyboard: the drawer answers nothing beneath it.
+        const dialog = p.document.body.appendChild(Object.assign(p.document.createElement('div'), { className: 'lb-overlay open' }));
+        outside.focus();
+        assert.deepEqual([p.key('Tab'), p.key('Escape'), on(outside), p.drawer().shown], [false, false, true, [true, true]], 'the drawer took a key from the dialog over it');
+        dialog.remove();
+        for (const stop of stops) notOnShow(stop);
+        assert.equal(p.key('Tab'), false, 'with nothing in the drawer to stop on, Tab is the browser’s');
+        p.key('Escape');
+        assert.deepEqual(p.drawer(), SHUT, 'Escape did not close the drawer');
+    });
+
+    // What opens over the page pushes an entry of its own, so the drawer's goes first — and the drawer with it.
+    test('the brand closes the drawer and pops its entry, then opens About', (t) => {
+        /** @type {any[]} */ const said = [];
+        const p = realPage(t, { onLogoClick: () => { said.push([p.drawer().shown, p.went.backs]); } });
+        p.tap(p.burger);
+        p.tap(p.$('#navPanelBrand'));
+        assert.deepEqual(said, [[[false, false], 1]], 'About opened over an open drawer, or on top of the drawer’s entry — or not at all');
+    });
+
+    test('Sign out closes the drawer and pops its entry before the page is asked anything', async (t) => {
+        /** @type {any[]} */ const said = [];
+        const p = realPage(t, { onSignOut: () => { said.push([p.drawer().shown, p.went.backs]); } });
+        p.tap(p.burger);
+        p.tap(p.$('#navSignOutBtn'));
+        for (let i = 0; i < 10; i++) await Promise.resolve();
+        assert.deepEqual(said, [[[false, false], 1]], 'the sign-out question was asked over the drawer’s entry: a ghost entry for Back');
+    });
+
+    // "Read in full" on a page that is not the Calendar leads to the Calendar, asked to open the notice — by REPLACING
+    // the entry App Notices shares with the drawer, as a pill replaces it with its page.
+    test('App Notices → Read in full, from another page, replaces the drawer’s entry with the Calendar asked to open that notice', (t) => {
+        archiveNotice({ id: READ_AGAIN_IDS[0], title: 'A notice with a photograph', section: 'Calendar', date: '2026-12-01', body: 'The first lines of it.' });
+        const p = realPage(t);
+        p.tap(p.burger);
+        p.tap(p.$('.nav-panel-link--notices'));
+        const more = p.$('#navNoticesLightbox .notices-item-more');
+        assert.equal(more?.textContent, 'Read in full ›', 'premise: the record is offered again');
+        p.tap(more);
+        assert.deepEqual(p.went.replaced.map(to => new URL(to, p.location.href).href), [`https://roster.test/?notice=${READ_AGAIN_IDS[0]}`]);
+        assert.deepEqual([p.went.assigned, p.went.backs], [[], 0]);
+    });
+
+    // The Daily Huddle opens in one tap when it is a file — for somebody who may read it. Anyone else follows the row's
+    // link to the viewer, which says why it is locked; a one-tap open would be a refusal with no viewer to explain it.
+    test('the Daily Huddle, when it is a file and this session may not read documents, is still the link to its viewer', (t) => {
+        store.set(HUDDLE_FORM_KEY, 'file');
+        assert.equal(huddleOpensAsFile(), true, 'premise: this device last heard the Huddle is a file');
+        const p = realPage(t, { canReadDocuments: () => false });
+        p.tap(p.burger);
+        const tapped = p.tap(p.$('.nav-panel-link--huddle'));
+        assert.deepEqual([p.went.replaced, tapped.defaultPrevented], [['https://roster.test/#huddle'], true], 'the tap was taken as a one-tap open that this session is refused');
+        assert.equal(p.$('#navComingSoonLightbox').classList.contains('open'), false);
     });
 });

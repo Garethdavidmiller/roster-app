@@ -195,8 +195,14 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
     test('the file picker is shut while an upload is in flight, and open again once it has its answer', async () => {
         const u = await inFlight();
         assert.equal(u.els.file.disabled, true, 'a new file cannot be picked mid-upload');
+        assert.equal(u.els.btn.textContent, 'Uploading…', 'premise: the button says an upload is running');
         await u.release();
         assert.equal(u.els.file.disabled, false, 'and the picker is back once the upload has answered');
+        // The card is as it was before the pick: the button's own words, and no file left in it (test audit, 22 Dec 2026 —
+        // with the label never put back, a card that had uploaded read "Uploading…" until the page was reloaded).
+        assert.equal(u.els.btn.textContent, 'Upload Huddle', 'the button still says an upload is running');
+        assert.equal(u.els.file.files.length, 0, 'the uploaded file is still in the picker');
+        assert.deepEqual([u.els.label.textContent, u.els.label.classList.contains('visible')], ['', false], 'and still named beside it');
     });
 
     test('a pick that reaches the card mid-upload changes nothing — Upload stays shut, the label keeps the file in flight', async () => {
@@ -218,6 +224,49 @@ describe('one upload at a time, per card (cal-docs-4, whole-app review 10 Nov 20
         await second;
         assert.equal(docUploadInFlight(), false, 'and stops seeing one when it has answered');
         assert.equal(u.els.feedback.textContent, 'Huddle uploaded for 10 November 2026 — staff can open it from ☰ → Daily Huddle');
+    });
+});
+
+// ── WHAT A PICK LEAVES THE CARD AS (test audit, 22 Dec 2026) ──────────────────────────────────────────────────────────
+// `isPdfFile` and `isDocxFile` are tested above, and nothing drove the card's own use of them: with the type check, the
+// size check, or the lines that shut Upload after a refusal deleted from the `change` handler, this file passed. Through
+// the handler: what the admin reads, and whether Upload can be pressed.
+describe('a pick the card refuses leaves nothing to upload, and says why', () => {
+    const MB = 1024 * 1024;
+    /** What a pick left: the feedback line, whether Upload can be pressed, the file named beside it, the files held. */
+    const state = (/** @type {ReturnType<typeof card>} */ els) => ({ says: els.feedback.textContent, err: /--err/.test(els.feedback.className),
+        upload: !els.btn.disabled, named: els.label.classList.contains('visible') ? els.label.textContent : null, held: els.file.files.length });
+    /** A card whose Upload starts shut, as the page draws it. @param {Record<string, any>} [cfg] */
+    const shutCard = (cfg = {}) => { const els = card({ uploadFn: async () => 'url', ...cfg }); els.btn.disabled = true; return els; };
+
+    test('a PDF or a Word file within the size limit opens Upload and is named beside it', async () => {
+        for (const file of [pdf('circular.pdf'), { name: 'circular.docx', type: '', size: 20 * MB }]) {
+            const els = shutCard();
+            await pick(els, file);
+            assert.deepEqual(state(els), { says: '', err: false, upload: true, named: file.name, held: 1 }, file.name);
+        }
+    });
+
+    for (const [what, file, cfg, words] of /** @type {Array<[string, any, Record<string, any>, string]>} */ ([
+        ['a file of another kind', { name: 'scan.png', type: 'image/png', size: 10 }, {}, 'Please choose a PDF or Word (.docx) file'],
+        ['a file over 20 MB', { name: 'big.pdf', type: 'application/pdf', size: 20 * MB + 1 }, {}, 'File too large — maximum 20 MB'],
+        ['a Word file on a card that takes PDFs only', { name: 'circular.docx', type: '', size: 10 }, { isAccepted: isPdfFile, rejectTypeMsg: 'Please choose a PDF' }, 'Please choose a PDF'],
+    ])) {
+        test(`${what} is refused in words, and Upload is shut on it — even after a good pick`, async () => {
+            const els = shutCard(cfg);
+            await pick(els, pdf('good.pdf'));
+            assert.equal(state(els).upload, true, 'premise: a good pick opened Upload');
+            await pick(els, file);
+            assert.deepEqual(state(els), { says: words, err: true, upload: false, named: null, held: 0 });
+        });
+    }
+
+    test('a pick cancelled after a good one shuts Upload again, with no file named', async () => {
+        const els = shutCard();
+        await pick(els, pdf('good.pdf'));
+        els.file.files = [];
+        await els.file.fire('change');
+        assert.deepEqual(state(els), { says: '', err: false, upload: false, named: null, held: 0 });
     });
 });
 
@@ -249,7 +298,33 @@ describe('what the admin is told is what the engine decided (cal-docs-12, cal-do
         assert.equal(els.feedback.textContent,
             'Couldn’t confirm it was saved — the connection dropped. Reload to see whether it’s there, and upload again if it isn’t.');
         assert.deepEqual(e.deleted, [], 'the file the document may name is kept');
+        // …and the card is left ready for the admin's next move: Upload back, under its own words, the file still picked.
+        assert.equal(els.btn.disabled, false, 'after an upload that did not succeed, Upload stayed shut — a reload is the only way on');
+        assert.equal(els.btn.textContent, 'Upload Huddle');
+        assert.equal(els.file.files.length, 1, 'the file was dropped, so trying again means finding it again');
     });
+
+    // The three sentences the card itself chooses between when the engine refuses (test audit, 22 Dec 2026): each named
+    // code could be renamed, or its sentence dropped, with every test passing — and "try again" after a SUPERSEDED
+    // upload is an instruction to overwrite a colleague's newer file.
+    for (const [what, error, cfg, words] of /** @type {Array<[string, any, Record<string, any>, string]>} */ ([
+        ['somebody else saved a newer file for the date', Object.assign(new Error('late'), { code: 'upload/superseded' }), {},
+            'Someone else saved a newer file for this date. Reload to see it, then upload again only if yours should replace it.'],
+        ['the file is not what its name says', new Error('SIGNATURE_MISMATCH'), {},
+            'That file isn’t a valid PDF or Word document — please choose the original file'],
+        ['the file is not what its name says, on a card with its own words for it', new Error('SIGNATURE_MISMATCH'), { sigMismatchMsg: 'That isn’t a PDF.' },
+            'That isn’t a PDF.'],
+        ['anything else', new Error('boom'), {}, 'Upload failed — please try again'],
+    ])) {
+        test(`a refused upload is worded for what happened: ${what}`, async (t) => {
+            t.mock.method(console, 'error', () => {});
+            const els = card({ uploadFn: async () => { throw error; }, ...cfg });
+            await pick(els, pdf('circular.pdf'));
+            await els.btn.fire('click');
+            assert.equal(els.feedback.textContent, words);
+            assert.match(els.feedback.className, /--err/);
+        });
+    }
 
     test('signed out mid-upload: told to sign in again, counted by the page\'s gate, and the next upload is refused before it starts', async (t) => {
         t.mock.method(console, 'warn', () => {});
@@ -389,6 +464,34 @@ describe('the upload date is London’s day, whatever the device’s clock is se
             assert.equal(huddle.date.value, '2026-06-11');
             assert.equal(huddle.date.max, '2026-06-12', 'the Huddle allows London’s tomorrow');
         });
+    });
+
+    // A TAB LEFT OPEN OVERNIGHT (test audit, 22 Dec 2026). The date and its cap are worked out again at every press and
+    // every opening of the date picker; with either taken out, an untouched date was filed under YESTERDAY — replacing
+    // yesterday's document — and no test said so.
+    test('a tab left open past midnight files an untouched date under today, and tells the date picker', async () => {
+        _realISO = true;
+        let now = Date.parse('2026-11-10T12:00:00Z');
+        Date.now = () => now;
+        try {
+            /** @type {string[]} */ const filedUnder = [];
+            const els = card({ uploadFn: async (/** @type {string} */ d) => { filedUnder.push(d); return 'url'; } });
+            let told = 0;
+            els.date.addEventListener('date-refreshed', () => { told++; });
+            assert.deepEqual([els.date.value, els.date.max], ['2026-11-10', '2026-11-10'], 'premise: the card opened on the 10th');
+            now = Date.parse('2026-11-11T12:00:00Z');
+            await pick(els, pdf('circular.pdf'));
+            await els.btn.fire('click');
+            assert.deepEqual(filedUnder, ['2026-11-11'], 'the upload was filed under the day the tab was opened, over that day’s document');
+            assert.equal(els.date.max, '2026-11-11', 'and today could not be chosen');
+            assert.equal(told, 1, 'the date picker’s face was not told the date moved, so it still shows yesterday');
+            now = Date.parse('2026-11-12T12:00:00Z');
+            els.date.dispatchEvent(/** @type {any} */ ({ type: 'date-picker-opening' }));
+            assert.deepEqual([els.date.value, els.date.max], ['2026-11-12', '2026-11-12'], 'the picker opened on the stale day, with today greyed out');
+        } finally {
+            Date.now = realNow;
+            _realISO = false;
+        }
     });
 
     for (const [offset, words] of /** @type {[number|undefined, RegExp][]} */ ([
