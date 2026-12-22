@@ -355,7 +355,10 @@ describe('every way out of the drawer takes its history entry with it', () => {
             const did = openDrawerAt(path).click({ travel: true });
             assert.equal(did.backs, 1, 'the drawer\'s entry popped');
             assert.deepEqual(did.replaced, [], 'this page is not navigated anywhere');
-            for (let i = 0; i < 5 && travelSheetOpens === 0; i++) await new Promise(r => setTimeout(r, 0));
+            // The sheet's module is loaded on demand: wait for it by time, not by five turns (which a loaded machine
+            // outran — one run in six, test audit of 22 Dec 2026). A sheet that never opens still fails, two lines down.
+            for (const until = Date.now() + 5_000; Date.now() < until && travelSheetOpens === 0;) await new Promise(r => setTimeout(r, 5));
+            await new Promise(r => setTimeout(r, 20));   // …and a moment more, so a SECOND opening would be counted
             assert.equal(travelSheetOpens, 1, `the sheet opened once on ${path}`);
             assert.equal(travelSheetOpts?.ready, pageSession, 'the sheet was not handed the page\'s session, so its counts can be refused and lost');
             assert.deepEqual(opens, [], 'the sheet counts its own opening; the drawer counts nothing');
