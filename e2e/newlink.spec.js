@@ -891,7 +891,7 @@ test.describe('new link', () => {
         const card = page.locator('#nlNotForYou');
         await expect(card.locator('h2')).toHaveText('The new link doesn’t apply to your contract');
         await expect(card, 'the app\'s one refusal card, as Admin\'s and Pay\'s').toHaveClass(/\brole-card\b/);
-        await expect(card).toContainText(`${NAME} is the new CEA link from January 2027.`);
+        await expect(card).toContainText(`${NAME} is the new link from January 2027.`);
         await expect(card).toContainText('It is the new rota for colleagues on a normal CEA contract');
         await expect(card, 'chosen, so never "proposed"').not.toContainText('proposed');
         await expect(card).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
@@ -951,7 +951,7 @@ test.describe('new link', () => {
             const errors = collectFatalErrors(page);
             await page.goto('/newlink.html');
             const about = page.locator('#loginAbout');
-            await expect(about).toContainText(`${NAME} is the new CEA link from January 2027.`);
+            await expect(about).toContainText(`${NAME} is the new link from January 2027.`);
             await expect(about).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
             await expect(page.locator('#loginOverlay')).toHaveAttribute('aria-describedby', 'loginAbout');
             await signInThroughOverlay(page, someone(who, fits));
@@ -1069,6 +1069,6 @@ test('a session lost mid-visit brings the standard card: the reason, the name ke
     const card = page.locator('#loginOverlay');
     await expect(card).toBeVisible({ timeout: 8000 });
     await expect(card.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');   // page-session.js SIGNED_OUT_NOTICE
-    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new CEA link from January 2027.`);
+    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new link from January 2027.`);
     await expect(card).toContainText('G. Miller');
 });

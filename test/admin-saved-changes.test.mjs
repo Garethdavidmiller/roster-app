@@ -434,33 +434,6 @@ describe('1c. the confirm is armed for ONE selection (v25.06, whole-app review)'
         assert.deepEqual(_deleted, [], 'armed for one row, it must not delete two');
         assert.equal(el('bulkDeleteBtn').textContent, 'Delete 2?');
     });
-    test('a re-arm keeps its own five seconds (48-hour review, Nov 2026)', async (t) => {
-        // Re-arming inside the window became a designed path above — and the FIRST arm's timer was
-        // never cancelled, so it disarmed the new confirm early and the confirming tap re-armed instead.
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        _checked = ['a'].map(row);
-        await fire('bulkDeleteBtn', 'click');                 // t=0: armed for one (its timer due at 5s)
-        t.mock.timers.tick(4000);
-        _checked = ['a', 'b', 'c'].map(row);
-        await fire('selectAllOverrides', 'change');
-        await fire('bulkDeleteBtn', 'click');                 // t=4s: re-armed for three (due at 9s)
-        t.mock.timers.tick(1500);                             // t=5.5s: the first arm's 5s has passed
-        assert.equal(el('bulkDeleteBtn').textContent, 'Delete 3?', 'still asking, 1.5s into its own window');
-        await fire('bulkDeleteBtn', 'click');
-        assert.deepEqual([..._deleted].sort(), ['a', 'b', 'c'], 'the confirming tap deletes');
-    });
-    test('…and so does a re-arm made WHILE armed, with no disarm in between (10 Nov 2026)', async (t) => {
-        // The case above re-arms through a disarm (a change event), which stops the first timer itself;
-        // this one does not, so only the re-arm can stop it — the shared helper's own clear.
-        t.mock.timers.enable({ apis: ['setTimeout'] });
-        _checked = ['a'].map(row);
-        await fire('bulkDeleteBtn', 'click');                 // t=0: armed for one (due at 5s)
-        t.mock.timers.tick(4000);
-        _checked = ['a', 'b'].map(row);                       // a redraw — nothing announced it
-        await fire('bulkDeleteBtn', 'click');                 // t=4s: re-armed for two (due at 9s)
-        t.mock.timers.tick(1500);
-        assert.equal(el('bulkDeleteBtn').textContent, 'Delete 2?', 'the first arm\'s timer disarmed the second');
-    });
 });
 
 describe('1d. a double tap is one gesture — its second tap deletes nothing (confirm review, Nov 2026)', () => {

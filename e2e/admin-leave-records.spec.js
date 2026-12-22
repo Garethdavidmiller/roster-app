@@ -842,7 +842,7 @@ test('admin: an armed Saved Changes delete says so in its accessible name, and s
     // The recorded-dates ✕ already renames itself "Confirm delete …" while armed; this control kept
     // announcing "Delete <name> 2026-09-01" under a button reading "Delete?" (external review,
     // v23.16). A destructive two-step control has to communicate that its meaning changed — and
-    // change back, on every exit. The exit a browser can SEE is the confirm lapsing: a successful
+    // change back, on every exit. The exit a browser can SEE is leaving it unanswered: a successful
     // delete removes the row (unlike the recorded-dates control, this one does not refuse without
     // a Firebase user), and the failure exit is pinned in admin-saved-changes.test.mjs.
     await page.clock.setFixedTime(LEAVE_LIST_DAY);   // the list opens on the current year
@@ -862,10 +862,11 @@ test('admin: an armed Saved Changes delete says so in its accessible name, and s
     await btn.click();
     await expect(btn).toHaveText('Delete?');
     await expect(btn, 'armed: the name says so').toHaveAttribute('aria-label', 'Confirm delete Q. Example 1 September 2026');
-    // Let the confirm lapse (5s) rather than pressing again: the name has to come back WITH the glyph. Stepped on the
-    // page's own clock, not waited out on the real one (test audit, 21 Dec 2026).
-    await page.clock.fastForward(5_000);
-    await expect(btn, 'idle again at five seconds: the name comes back with the glyph')
+    // It waits for an answer, however long that takes (WCAG 2.2.1); Escape takes it back, and the name returns WITH the glyph.
+    await page.clock.fastForward(60_000);
+    await expect(btn, 'a minute later it still asks').toHaveText('Delete?');
+    await page.keyboard.press('Escape');
+    await expect(btn, 'left: the name comes back with the glyph')
         .toHaveAttribute('aria-label', 'Delete Q. Example 1 September 2026', { timeout: 1000 });
     await expect(btn).toHaveText('✕');
     await expect(btn).not.toHaveClass(/confirming/);

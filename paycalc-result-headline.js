@@ -38,7 +38,7 @@
  * makes no decision about who may see it — the gate stays with the caller, where the identity is.
  */
 
-import { fmt, fdShort, estimated } from './paycalc-format.js';
+import { fmt, fdShort, lumpsIncluded } from './paycalc-format.js';
 import { setStatus, speakAfterMount } from './status-text.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { buildActualCheck, buildActualComparison } from './paycalc-breakdown.js';
@@ -89,11 +89,7 @@ export function headlineLabels({ hasActual, payday, bpThisPeriod = 0, hppForPeri
     // composition. Each part hedged by its OWN flag, never back pay's for both. In
     // words, not abbreviations: this is the page's most-read line, above any card that expands
     // "HPP", so it names the Holiday Pay Premium and says "includes" rather than "inc.".
-    const parts = [
-        ...(bpThisPeriod > 0 ? [estimated('back pay', bpIsEstimate)] : []),
-        ...(hppForPeriod > 0 ? [estimated('Holiday Pay Premium', hppIsEstimate)] : []),
-    ];
-    const suffix = parts.length ? `includes ${parts.join(' and ')}` : null;
+    const suffix = lumpsIncluded({ backPay: bpThisPeriod, backPayIsEstimate: bpIsEstimate, hpp: hppForPeriod, hppIsEstimate }) || null;
 
     return {
         netLabel: suffix ? `💷 Estimated take-home pay (${suffix})` : '💷 Estimated take-home pay',

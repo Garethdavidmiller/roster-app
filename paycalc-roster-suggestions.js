@@ -262,7 +262,7 @@ export function getRosterSuggestion(p, member) {
     const iso  = formatISO(cur);
     // A record dated before the member's start date is suppressed, exactly as every display layer
     // suppresses it — the base there is already RD (getBaseShift), and the Calendar shows a rest day,
-    // so the suggestion must not pay for one (paycalc-3-6).
+    // so the suggestion must not pay for one.
     const ov   = isBeforeMemberStart(member, noon) ? undefined : changes.get(iso);
 
     // Always read baseValue independently so the split logic can compare

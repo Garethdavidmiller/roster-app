@@ -395,7 +395,7 @@ roster-app/
 ├── paycalc-ytd-in-place.js ← a year's Taxable Pay typed in the premium card, into an EMPTY Year to Date pair only (call 8). Tested by paycalc-ytd-in-place.test.mjs
 ├── paycalc-disclosures.js  ← the Pay page's button-and-panel disclosures. Tested by paycalc-disclosures.test.mjs
 ├── paycalc-payslip-header.js ← how the page names the payslip on screen; labels only. Tested by paycalc-payslip-header.test.mjs
-├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, the countdown and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
+├── paycalc-clear-confirm.js ← the two-tap "Clear all entries": the arm, what ends it and which tap confirms. Tested by paycalc-clear-confirm.test.mjs. See also paycalc-entries.spec.js.
 ├── paycalc-calendar-figures.js ← the calendar's figures not saved yet: the one derivation, the dashed edge, the Fill receipt. Tested by paycalc-calendar-figures.test.mjs
 ├── paycalc-save-line.js    ← the "not saved" line: its words and its Retry are one failure's, "saved" only for what storage kept, and who hears it change; and the status line's words for a payslip. Tested by paycalc-save-line.test.mjs. See also paycalc-saving.spec.js.
 ├── paycalc-unread.js       ← a payslip, its January premium, the back-pay card or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
@@ -1019,6 +1019,7 @@ roster-app/
 │   ├── operations.spec.js  ← Operations in a real browser
 │   ├── operations-drawing.spec.js ← how Operations is DRAWN: a mouse's hover on every control, larger text on a phone, the fold arrows' names (High Contrast is forced-colors.spec.js's)
 │   ├── hover.spec.js ← a mouse's hover on Admin, Settings, the Calendar, New CEA Link and the pop-ups: a control's own colour a shade deeper, a chosen one never repainted
+│   ├── press.spec.js ← a press answers: every control on the Calendar, Admin, Settings, Pay and a guide held down, each showing it was reached
 │   ├── hover-faults.js ← how a hover is read as painted, for hover.spec.js, operations-drawing.spec.js and link-designer.spec.js (not a spec)
 │   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never typed by name
 │   ├── settings.spec.js    ← Settings in a real browser
@@ -1030,6 +1031,7 @@ roster-app/
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
 │   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
 │   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md
+│   ├── accessibility.spec.js ← what the accessibility audit found that axe cannot see: a text box's edge at 3:1, headings under their group, the box at fault saying so, one main landmark, no name cut short, nothing focused behind a pinned bar, room for the page at 400% zoom
 │   ├── screen-reader.spec.js ← what a screen reader reads on every page, phone and rail: one <h1> and a banner each, no emoji or stray marks read as words, nothing tabbable in a clipped header
 │   ├── csp.spec.js         ← the deployed-CSP proof (`npm run test:csp`): the Hosting emulator serves the real header and any violation fails. Excluded from the smoke run
 │   ├── visual.spec.js ← visual-regression baselines (`npm run test:visual`). **Report-only in branch CI** — run it before merging a CSS change. Its header
@@ -1417,7 +1419,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-backpay.js` — `viewedAwardTaxYear` · `applyBpMode` · `prefillBackPay` · `restoreBpState` · `raiseByPercent` · `bpStoryHtml` · `calcBackPay` · `bpState` · `onBackPayChange` · `runCalcBackPay` · `applyBpRisePct` · `refreshBackPayCard` · `syncBackPayForViewedYear`
 - `paycalc-boot.js` — none
 - `paycalc-breakdown.js` — `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildActualCheck` · `buildActualComparison` · `buildProvChips` · `buildBreakBar`
-- `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `takeHomePay` · `calcBandedTax` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `payslipGross` · `readTaxCode` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `pricePayslip` · `takeHomeInputs`
+- `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `takeHomePay` · `calcBandedTax` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `payslipGross` · `readTaxCode` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `loanThreshold` · `pricePayslip` · `takeHomeInputs`
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-evidence.js` — `checkEvidence`
@@ -1425,7 +1427,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-disclosures.js` — `setDisclosure` · `toggleHoursExtra` · `toggleHppNote` · `toggleBD` · `toggleBpBreakdown` · `toggleActualMore` · `toggleDisclaimer`
 - `paycalc-fill-year.js` — `FETCH_TIMEOUT_MS` · `answerWithin` · `fillablePeriods` · `fillYearFromCalendar` · `fillYearReceipt`
 - `paycalc-form-data.js` — `emptyPeriodData` · `syncNoSpecialTick` · `pensionToStore` · `readOtherAdj` · `readFormData` · `settingFieldsWrite` · `planSettingWrite` · `writeFormData`
-- `paycalc-format.js` — `fdShort` · `fdLong` · `fdRange` · `estimated` · `fmt` · `fmtRate` · `fdList` · `clampMinute` · `minutesFieldText` · `decimalToHM` · `HM_PAIRS` · `HOURS_LABELS` · `hasSavedComparison` · `isDataEmpty`
+- `paycalc-format.js` — `fdShort` · `fdLong` · `fdRange` · `estimated` · `lumpsIncluded` · `listWords` · `plural` · `fmt` · `fmtRate` · `fdList` · `clampMinute` · `minutesFieldText` · `decimalToHM` · `HM_PAIRS` · `HOURS_LABELS` · `hasSavedComparison` · `isDataEmpty`
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getLoggedMember` · `gradeToOffer` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
@@ -1433,13 +1435,13 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppTileReading` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
 - `paycalc-hpp-confirm.js` — `commitHppActual` · `hppDifference` · `renderHppConfirm`
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_sourceOf`
-- `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `HPP_LEAD_HOLD_PAYSLIPS` · `hppLeadTaxYear`
+- `paycalc-hpp-schedule.js` — `periodsInTaxYear` · `januaryPayslipInTaxYear` · `hppPayslipForTaxYear` · `hppTaxYearForPayslip` · `hppPaidInTaxYear` · `hppLeadTaxYear`
 - `paycalc-hpp.js` — `hppFromYtdTaxable` · `knownYtdLumps` · `hppFigureFor` · `keepYearFigure` · `hppLeadYear` · `hppBlockYear` · `applyHppMode` · `saveHppState` · `restoreHppState` · `calcHPP`
 - `paycalc-inputs.js` — `numVal` · `pctVal` · `intVal` · `hoursTextReads` · `HOURS_UNREADABLE` · `hoursTextToHM` · `hmPair` · `hhmmDec` · `clampMins` · `_decHintEl` · `decimalHoursText` · `decPreview` · `paintTaxCodeWarning` · `paintHoursWarning` · `MONEY_BOXES` · `MONEY_UNREADABLE` · `MONEY_LEFT_ATTR` · `wireMoneyBoxesLeft` · `paintMoneyWarning` · `commitFocusedField` · `wireIosTap`
 - `paycalc-inventory.js` — `KEY_KINDS` · `isSavedPeriodShape` · `classifyPayKey` · `describePayKey` · `keysWithFigures` · `inventoryOf` · `damagedEntries` · `inventoryLines` · `inventorySummary`
 - `paycalc-lightboxes.js` — `initPaycalcAbout` · `initPaycalcLightboxes`
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
-- `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
+- `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `taxYearSlug` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
 - `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `wireBannerTicks`
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
@@ -1480,7 +1482,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `roster-member-data.js` — `teamMembers`
 - `roster-review-rows.js` — `reviewRow`
 - `roster-review-states.js` — `CHRISTMAS_NOTE` · `RDW_PREFIX` · `isRdwEncoded` · `stripRdw` · `UNKNOWN_PREFIX` · `isUnknownEncoded` · `stripUnknown` · `alignmentOf` · `computeCellStates` · `guardCopy` · `swapQuestionApplies` · `guardedWriteValue` · `replacedFromState` · `guardedWrites` · `restOverRest` · `answerIsBase` · `collectRosterWrites` · `reviewOutcome` · `outcomeHtml` · `personSummary` · `guardedRowHtml` · `unreadableTagClass` · `carryReviewAnswers` · `pressTick` · `skipRow` · `answerSwap` · `pickReading` · `toggleEntryOpen` · `pickConflict` · `unsavedWork`
-- `roster-roles.js` — `roleOn` · `rolesInRange`
+- `roster-roles.js` — `dayNumber` · `roleOn` · `rolesInRange`
 - `satin-boot.js` — `BOOT_PAGES` · `bootPage`
 - `satin-common.js` — `RAIL_MIN_WIDTH` · `railWhenWide` · `el` · `hide` · `watch` · `PAGE_DRAWN_EVENT` · `dressSubMasthead` · `chipsBesideTitles` · `chipsBesideTitlesOnResize` · `dressShared` · `refreshPrintMast` · `startPrintMast`
 - `satin-dress-cards.js` — `startSatinPage`
@@ -1500,14 +1502,14 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `silent-sign-in.js` — `AUTH_RESTORE_TIMEOUT_MS` · `noDefaultKey` · `RESET_RECHECK_MS` · `planSilentAttempt` · `afterRecheck` · `remembersRefusal` · `SIGN_IN_CLOCK_SKEW_MS` · `sessionStartMs` · `RENEW_STEP_MS` · `renewedExpiry`
 - `slow-save.js` — `SLOW_SAVE_MS` · `SLOW_SAVE_TEXT` · `SLOW_SAVE_TEXT_BATCHED` · `SLOW_SAVE_TEXT_ONLINE` · `SLOW_SAVE_TEXT_BATCHED_ONLINE` · `SLOW_SAVE_TEXT_UNHELD` · `SLOW_SAVE_TEXT_UNHELD_ONLINE` · `slowSaveText` · `SLOW_SAVE_EVENT` · `watchSlowCommit` · `trackHiddenTime` · `trackOwnWritesWaits` · `writesInFlight` · `withSlowSaveNotice`
 - `splash-watchdog.js` — none
-- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `speakAfterMount`
+- `status-text.js` — `STATUS_GLYPHS` · `splitStatusGlyph` · `setStatus` · `speakAfterMount` · `markFault`
 - `storage-keys.js` — `SELECTED_MEMBER` · `TEAM_VIEW` · `CALENDAR_SNAPSHOT` · `NOTIF_PROMPT_DONE` · `PW_FORCE_PENDING_PREFIX` · `SW_UPDATE_RELOAD` · `SELECTOR_CHOICE` · `SELECTOR_WELCOME_SEEN`
 - `storage-utils.js` — `isSafeStorageUrl` · `isDocxUpload` · `officeViewerUrl` · `SIGNED_URL_MARGIN_MS` · `resolveDocumentOpenUrl` · `sixMonthCutoffISO` · `legacyDocPath` · `versionedDocPath` · `uploadMimeType`
 - `sw-register.js` — `_resetForTest` · `hasPendingUpdate` · `lazyImport` · `reloadWhileHidden` · `reloadWhenNotBusy` · `reloadForUpdate` · `registerServiceWorker`
 - `team-overlap.js` — `DAY_MINUTES` · `MAX_DUTY_MINUTES` · `shiftSpan` · `workedTimes` · `clockAt` · `whoIsOnWith` · `togetherWords`
 - `tips-lightbox.js` — `GLOSSARY_KEY` · `openGlossary` · `initTipsLightbox`
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
-- `two-tap.js` — `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
+- `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
 - `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
 - `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `signInUnderWay` · `_resetUnsavedWorkForTest`

@@ -1742,3 +1742,19 @@ test.describe('sign-in audit: nobody is told something untrue, or loses what the
         });
     }
 });
+
+// NOTHING BEHIND THE SIGN-IN CARD CAN BE REACHED (audit, 22 Dec 2026). The full-page card covers the page; on Pay, New CEA Link and
+// the Links Selector the page was drawn beneath it and only covered, so Pay's 21 controls — the hours boxes among them —
+// stood in the accessibility tree before anybody had signed in. shared-cards.css → THE PAGE BEHIND A FULL-PAGE DOOR.
+test('signed out: nothing behind the sign-in card can be reached, on any page', async ({ page }) => {
+    for (const url of ['/', '/admin.html', '/settings.html', '/paycalc.html', '/operations.html', '/link-designer.html', '/newlink.html', '/links-selector.html']) {
+        await page.goto(url);
+        await expect(page.locator('#loginOverlay.visible'), `${url}: premise`).toBeVisible();
+        const behind = () => page.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
+            .filter(e => /** @type {HTMLElement} */ (e).tabIndex >= 0 && !e.matches(':disabled') && e.checkVisibility({ visibilityProperty: true })
+                && !e.closest('[inert], [aria-hidden="true"], #loginOverlay, .app-header, .header, #navPanel, .skip-link'))   // the menu, and the link to it, stay
+            .map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`.slice(0, 60)));
+        await expect.poll(behind, { message: `${url}: reachable behind the card` }).toEqual([]);
+        expect(await page.evaluate(() => [...document.querySelectorAll('main, [role="main"]')].filter(m => m.checkVisibility({ visibilityProperty: true })).length), `${url}: at most one main landmark`).toBeLessThanOrEqual(1);
+    }
+});

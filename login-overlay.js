@@ -42,7 +42,7 @@ import { lockBodyScroll, unlockBodyScroll, trapFocus, createLightbox } from './o
 import { enhanceSelect } from './select-sheet.js';
 import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } from './perf-reporter.js';
 
-import { setStatus, speakAfterMount } from './status-text.js';
+import { setStatus, speakAfterMount, markFault } from './status-text.js';
 import { warmSignInConnections } from './warm-connections.js';
 import { focusStillWith } from './two-tap.js';
 /** What the card says once a sign-in has been out for 8 seconds (owner's wording): slow, not
@@ -163,6 +163,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // A card in the page, not a dialog: the drawer, the guides and the rest of the page are
         // meant to stay reachable around it, and `aria-modal` would tell a screen reader they are not.
         overlay.classList.add('login-overlay--inline');
+        // The page's main landmark is the slot it stands in (calendar-lock-slot.js).
     } else {
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-label', `Sign in to ${pageLabel}`);
@@ -430,12 +431,13 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         submitBtn.textContent = held ? 'Try again in 30 seconds' : 'Sign in →';
     }
 
-    /** @param {string} msg */
-    function showError(msg) {
+    /** @param {string} msg @param {HTMLElement|null} [at]  the box it is about */
+    function showError(msg, at = null) {
         // The box is display:none while empty, so it is NOT the live region: its always-rendered parent
         // is (calendar-lock-cards.js `say` has the reasoning).
         errorEl.classList.add('visible');
         errorEl.textContent = msg;
+        markFault([passwordInput], 'loginError', at);
     }
 
     /**
@@ -653,10 +655,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // only for the empty-field guard.
             const typedPw = passwordInput.value;
             errorEl.classList.remove('visible');
+            markFault([passwordInput], 'loginError');
 
             if (!gradeSelect.value)   { showError('Choose your grade first.'); gradeTrigger()?.focus(); return; }
             if (!name)                { showError('Choose your name first.'); nameTrigger()?.focus(); return; }
-            if (!typedPw.trim())      { showError('Enter your password.'); passwordInput.focus(); return; }
+            if (!typedPw.trim())      { showError('Enter your password.', passwordInput); passwordInput.focus(); return; }
 
             lsSet(GRADE_KEY, gradeSelect.value);
             // Visible in-progress state — the button must not look idle and silently swallow taps. The Back
@@ -712,7 +715,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                     if (_failCount >= 3) {
                         submitBtn.disabled = true;
                         submitBtn.textContent = 'Try again in 30 seconds';
-                        showError(/** @type {string} */ (_result.error));
+                        showError(/** @type {string} */ (_result.error), passwordInput);
                         passwordInput.value = '';
                         passwordInput.focus();
                         return;
@@ -723,7 +726,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Sign in →';
                 if (hadFocus && focusStillWith(submitBtn)) submitBtn.focus();   // to try again; a wrong password went to its box
-                showError(/** @type {string} */ (_result.error));
+                showError(/** @type {string} */ (_result.error), _result.kind === 'credential' ? passwordInput : null);
                 return;
             }
             _heldLateSignIn = null;   // this attempt signed them in itself

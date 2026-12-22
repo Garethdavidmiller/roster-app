@@ -196,7 +196,7 @@ would change meaning, not tidy it.
 | `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`; a Satin segment is 10px); a SHOW-MORE is a button (Pay's `.show-more-btn`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
 | `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator |
-| `--field-border` | `2px solid var(--border-mid)` | the field's edge |
+| `--field-border` | `1.5px solid var(--border-control)` | the field's edge: 3:1 on any ground it stands on (WCAG 1.4.11) |
 
 Two corners a few pixels apart in one card, or a field on a fainter hairline than its neighbours, read
 as assembled rather than designed. A field that is the second half of another (Settings' `@chilternrailways.co.uk` suffix)

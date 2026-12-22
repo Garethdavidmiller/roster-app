@@ -31,6 +31,7 @@
  */
 
 import { pensionTimelineReadable } from './paycalc-pension.js';
+import { isDataEmpty, hasSavedComparison } from './paycalc-format.js';
 
 /**
  * The kinds, in the order a member would want them read back. Each entry declares:
@@ -128,10 +129,23 @@ export function describePayKey(tail) {
 
 /**
  * The keys worth telling a member about: those that hold something. Saving Your Settings writes its empty boxes too ("" for
- * a Year to Date figure, "[]" for a pension never changed), and counted they were listed as figures nobody had entered.
- * For the WORDS only — a backup still carries every key. @param {string[]} keys @param {(key: string) => string|null} read
+ * a Year to Date figure, "[]" for a pension never changed), and counted they were listed as figures nobody had entered;
+ * so is a payslip saved with nothing in it (its entries cleared again). A DAMAGED payslip counts: it held something.
+ * For the WORDS only — a backup still carries every key.
+ * @param {string[]} keys @param {string} prefix `pcPrefix()` @param {(key: string) => string|null} read
  */
-export const keysWithFigures = (keys, read) => keys.filter(k => !['', '[]', null, undefined].includes(read(k)));
+export const keysWithFigures = (keys, prefix, read) => keys.filter(k => {
+    const raw = read(k);
+    return !['', '[]', null, undefined].includes(raw)
+        && !(classifyPayKey(k.slice(prefix.length)).kind === 'payslip' && _savedEmpty(/** @type {string} */ (raw)));
+});
+
+/** A readable payslip record with no entries, no pension of its own and no payslip figures. @param {string} raw */
+function _savedEmpty(raw) {
+    let d;
+    try { d = JSON.parse(raw); } catch { return false; }
+    return isSavedPeriodShape(d) && isDataEmpty(d) && !hasSavedComparison(d) && d.pension == null;
+}
 
 /**
  * What a set of keys adds up to, in the terms the card speaks. `taxYears` is a sorted LIST, not a count:

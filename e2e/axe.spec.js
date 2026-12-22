@@ -49,8 +49,9 @@ const signedOut = (page) => page.addInitScript(() => {
 // in that page's seeder the same way.
 
 
-// WCAG 2.0 + 2.1, levels A and AA — the standard staff-facing target.
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// WCAG 2.0 to 2.2, levels A and AA — the standard staff-facing target. 2.2's one machine rule is `target-size`: every
+// control 24px, or with 24px of room round it (accessibility audit, 22 Dec 2026).
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // Rules waived everywhere, each with a reason. Keep this list SHORT and justified — a waiver is
 // a decision to accept a known gap, not a way to silence noise.
@@ -400,17 +401,17 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         await expect(page.locator('.override-card .row-select')).toHaveCount(2);
         // Armed by the real clicks, so the words and names are the app's own.
         await page.locator('#selectAllOverrides').check();
+        // One at a time: arming the ✕ is a press away from the bulk question, which leaves it unanswered.
         await page.locator('#bulkDeleteBtn').click();
         await expect(page.locator('#bulkDeleteBtn')).toHaveText('Delete 2?');
+        const bulk = await scan(page);
+        expect(bulk.length, report(bulk)).toBe(0);
+        await expect(page.locator('#bulkDeleteBtn'), 'still armed when scanned').toHaveText('Delete 2?');
         await page.locator('.override-card .btn-delete').first().click();
-        await expect(page.locator('.override-card .btn-delete').first()).toHaveText('Delete?');
-        // An armed confirm lapses after five seconds, and a scan can take longer than that on a slow
-        // runner — so hold it open for the scan rather than racing it.
-        await page.evaluate(() => document.querySelectorAll('.confirming')
-            .forEach(b => clearTimeout(/** @type {any} */ (b).armTimer)));
+        await expect(page.locator('#bulkDeleteBtn')).toHaveText('Delete selected');
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
-        await expect(page.locator('#bulkDeleteBtn'), 'still armed when scanned').toHaveText('Delete 2?');
+        await expect(page.locator('.override-card .btn-delete').first(), 'still armed when scanned').toHaveText('Delete?');
     });
 
     // The page as it opens, then EVERY CARD OPEN (desktop audit, 7 Nov 2026), on one load. A shut card's body is

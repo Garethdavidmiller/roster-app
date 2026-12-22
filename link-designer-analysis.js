@@ -138,7 +138,7 @@ export function initLinksAnalysis({ getDesign, getBaseline = () => null, isCompa
             // axe gate sees it only on a LOADED page, not the empty state.
             `<div class="cov-heat-wrap" tabindex="0" role="region" aria-label="Coverage and demand by hour">` +
             `<table class="cov-heat">` +
-            `<thead><tr><th class="cov-heat-day"></th>${hourTh.join('')}<th class="cov-heat-spare-h">SP</th></tr></thead>` +
+            `<thead><tr><td class="cov-heat-day"></td>${hourTh.join('')}<th class="cov-heat-spare-h">SP</th></tr></thead>` +
             `<tbody>${rows}</tbody>` +
             demandBody(sum, minH, maxH) +
             `</table></div>` +

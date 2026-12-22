@@ -118,11 +118,11 @@
     /* A FIGURE THE CALENDAR SUGGESTED IS GOLD (owner, 16 Dec 2026; drawing audit B1): drawn as the plain field, "the
        calendar's, not saved" (invariant 11) looked like "mine, saved", and the ? panel and the guide said "filled fields
        turn gold". A gold ground and a deeper gold edge; the figure keeps the field's dark ink; focused, it turns white. */
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); border-color: color-mix(in oklab, var(--accent-gold) 60%, var(--gold-text)); background-color: color-mix(in oklab, var(--accent-gold) 16%, white); }
+    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested:not(:focus-visible) { border: var(--field-border); border-color: color-mix(in oklab, var(--accent-gold) 20%, var(--gold-text)); background-color: color-mix(in oklab, var(--accent-gold) 16%, white); }
     /* …and NOT SAVED YET, a dashed edge on the same gold (owner's call 1; paycalc-calendar-figures.js paints the class).
        A dash survives High Contrast, which repaints every colour, so the difference is kept there too; on paper the
        boxes print bare, as every figure does. */
-    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested.roster-unsaved:not(:focus-visible) { border-style: dashed; border-color: color-mix(in oklab, var(--accent-gold) 30%, var(--gold-text)); }
+    body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]).roster-suggested.roster-unsaved:not(:focus-visible) { border-style: dashed; }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"])::placeholder { color: var(--text-light); }
     body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]):focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-color: var(--primary-blue); background-color: white; box-shadow: var(--focus-ring); }
     body.satinpay .hhmm-lbl { color: var(--text-light); font-size: var(--type-badge); font-weight: 600; letter-spacing: normal; }
@@ -255,7 +255,7 @@
     body.satinpay .decimal-conv-result { border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinpay .actuals-status { color: var(--text-mid); }
     body.satinpay .actuals-status:empty { min-height: 0; margin: 0; }
-    body.satinpay .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-light); background: white; }
+    body.satinpay .actuals-textarea { border: 0; border-radius: var(--radius-field); box-shadow: inset 0 0 0 1px var(--border-control); background: white; }
     body.satinpay { --row-matched-text: var(--success-text); }
     body.satinpay .guide-footer-link a { min-height: 44px; }
     body.satinpay .period-controls { grid-template-columns: 44px minmax(0, 1fr) 44px; }

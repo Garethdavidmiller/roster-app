@@ -685,24 +685,8 @@ describe('after a delete from the keyboard, focus is handed on — never dropped
     });
 });
 
-describe('the two-tap ✕ keeps ONE disarm timer (the copy Saved Changes had fixed, now shared)', () => {
-    it('a re-arm after a quick failure gets its own five seconds', async () => {
-        const del = renderList({ entries: [leaveOn('2026-11-02')], counted: ['2026-11-02'], onDelete: async () => { throw new Error('refused'); } });
-        const x = del.xs()[0];
-        x.click();                                       // t=0: armed (first timer due at 5s)
-        advance(1000);
-        x.click();                                       // t=1s: confirmed — refused at once
-        for (let i = 0; i < 5; i++) await Promise.resolve();
-        assert.equal(x.textContent, '✕', 'premise: the refusal disarmed it');
-        advance(1000);
-        x.click();                                       // t=2s: re-armed (its own timer due at 7s)
-        advance(3500);                                   // t=5.5s: the FIRST arm's five seconds are up
-        assert.equal(x.textContent, 'Delete?', 'the first arming must not disarm the second');
-        x.click();
-        assert.equal(del.calls.length, 2, 'the confirming tap deletes');
-    });
-
-    it('a slow delete keeps its in-flight mark — the timer does not put ✕ back over it', async () => {
+describe('the two-tap ✕ and a slow delete', () => {
+    it('a slow delete keeps its in-flight mark — nothing puts ✕ back over it', async () => {
         /** @type {Function} */ let finish = () => {};
         const del = renderList({ entries: [leaveOn('2026-11-02')], counted: ['2026-11-02'],
             onDelete: (/** @type {any[]} */ ...a) => { const btn = a[5]; btn.disabled = true; btn.textContent = '…';
@@ -715,23 +699,11 @@ describe('the two-tap ✕ keeps ONE disarm timer (the copy Saved Changes had fix
         for (let i = 0; i < 5; i++) await Promise.resolve();
         assert.equal(x.textContent, '✕');
     });
-
-    it('the countdown is the control\'s own `armTimer` — what e2e/axe.spec.js clears to hold a confirm for its scan', () => {
-        // The Saved Changes copy kept it there, and the a11y scan of both armed deletes depends on it:
-        // a private map would let the confirm lapse mid-scan and the scan's "still armed" check fail.
-        const del = renderList({ entries: [leaveOn('2026-11-02')], counted: ['2026-11-02'] });
-        const x = del.xs()[0];
-        x.click();
-        assert.ok(/** @type {any} */ (x).armTimer, 'armed: the countdown is on the control');
-        clearTimeout(/** @type {any} */ (x).armTimer);   // exactly what the axe spec does
-        advance(6000);
-        assert.equal(x.textContent, 'Delete?', 'held open past its five seconds');
-    });
 });
 
 // A DOUBLE TAP IS ONE GESTURE (confirm review, Nov 2026): the second tap of a double tap met an armed ✕ and deleted
 // at once. The minimum lives in `twoTap`, the one way to arm, and two-tap.test.mjs holds it (and the bulk delete's
-// re-arm). That a row's ✕ arms THROUGH `twoTap` is held above: the Christmas row's ✕ and the `armTimer` countdown
+// re-arm). That a row's ✕ arms THROUGH `twoTap` is held above: the Christmas row's ✕ and the slow delete
 // both go red when the row arms any other way.
 
 // ── THE DELETE IS IN FLIGHT FROM THE CONFIRMING TAP (review, 22 Nov 2026) ──────────────────────────

@@ -738,7 +738,7 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
         const box = (/** @type {string} */ id) => page.locator(`#${id}`);
         await expect(box('satH'), 'premise: the calendar\'s Saturday, not saved').toHaveClass(/roster-suggested.*roster-unsaved|roster-unsaved.*roster-suggested/);
         await expect(box('otH'), 'premise: Overtime is a plain box').not.toHaveClass(/roster-suggested/);
-        const asPlain = 'body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border-style: solid !important; border-width: 2px !important; }';
+        const asPlain = 'body.satinpay .hhmm-field input:not([type="checkbox"]):not([type="radio"]) { border-style: solid !important; border-width: 1.5px !important; }';
         await stillPage(page);
         const plain = await drawnBy(page, box('otH'), asPlain);
         expect(plain, 'premise: a typed box already wears the plain edge — the rule changes nothing there').toBeLessThan(10);

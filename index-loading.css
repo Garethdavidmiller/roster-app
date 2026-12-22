@@ -708,7 +708,7 @@
     }
     body.satinteam .team-table th.tv-name-col { max-width: 88px; }
     body.satinteam .team-table thead th.tv-name-col, body.satinteam .team-table tbody th.tv-name-col { padding-left: 8px; }
-    body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); }
+    body.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-small); letter-spacing: -0.02em; }
     body.satinteam .tv-cell { padding-inline: 3px; font-variant-numeric: normal; letter-spacing: -0.02em; }
     body.satinteam .btn-card-tips { font-size: var(--type-body); width: 28px; height: 28px; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; position: relative; }
     body.satinteam .btn-card-tips::before { content: ''; position: absolute; inset: -8px; }

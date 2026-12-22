@@ -910,7 +910,15 @@ describe('the line a restore ends on', () => {
         const settingsOnly = makeBlob({ data: { [`${PREFIX}code`]: '1257L', [`${PREFIX}ytd_pay_2026_27`]: '21758.94' } });
         const res = validateBackup(settingsOnly, { currentSlug: SLUG });
         assert.equal(res.ok, true, 'premise: a settings-only backup restores');
-        assert.equal(restoredLine(/** @type {any} */ (res).counts), 'Restored your backup — it held no payslips. Reloading…');
+        assert.equal(restoredLine(/** @type {any} */ (res).inventory), 'Restored your backup — it held no payslips. Reloading…');
+    });
+
+    test('it counts what the question before it counted: a payslip saved empty is not one brought back', () => {
+        const empty = JSON.stringify({ satH: 0, satM: 0, pension: null }), entered = JSON.stringify({ satH: 8, satM: 0, pension: null });
+        const res = /** @type {any} */ (validateBackup(makeBlob({ data: { [`${PREFIX}p16`]: entered, [`${PREFIX}p17`]: empty } }), { currentSlug: SLUG }));
+        assert.equal(res.ok, true, 'premise');
+        assert.equal(restoredLine(res.inventory), 'Restored 1 payslip. Reloading…');
+        assert.deepEqual(Object.keys(res.blob.data).length, 2, 'the empty one is still carried');
     });
 
     test('payslips are counted, one and many', () => {

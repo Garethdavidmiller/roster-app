@@ -186,7 +186,7 @@ test('paycalc: a CES promoted into management keeps the CES payslips — and a p
     for (const sel of ['#summary', '#bdBtn', '#stickyTotal', '#ytdYearSoFar']) {
         await expect(page.locator(sel), `${sel} is fed by a figure, so it goes`).toBeHidden();
     }
-    // …and the page's foot does not keep the hidden bar's room (paycalc-3-5). `sticky-active` is the
+    // …and the page's foot does not keep the hidden bar's room. `sticky-active` is the
     // observer's answer about the £'s position (paycalc-sticky-total.test.mjs), which knows nothing of the
     // payslip; it is set here as the observer would set it once the £ scrolls away.
     await page.evaluate(() => document.body.classList.add('sticky-active'));

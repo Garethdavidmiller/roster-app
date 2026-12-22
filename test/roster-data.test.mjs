@@ -1515,6 +1515,36 @@ test('rolesInRange: the 22 Nov 2026 promotion across the three 28-day periods ar
     assert.deepEqual(rolesInRange(k, new Date(2026, 10, 21), new Date(2026, 10, 22)), [{ role: 'CEA', days: 1 }, { role: 'CES', days: 1 }]);
 });
 
+// It goes stretch by stretch, not day by day (a keystroke in the Pay Calculator asks it of some seventy payslips): each step
+// must land on the NEAREST change whatever order the history is written in, count a clock change's days whole, and join
+// neighbours in one grade.
+test('rolesInRange: several changes in one range, an unordered history, a clock change and a repeated grade', () => {
+    const m = { role: 'CES', roleHistory: [{ role: 'CEA', until: new Date(2026, 9, 28) }, { role: 'CEA', until: new Date(2026, 9, 20) },
+        { role: 'Dispatcher', until: new Date(2026, 9, 22) }] };
+    assert.deepEqual(rolesInRange(/** @type {any} */ (m), new Date(2026, 9, 18, 9), new Date(2026, 9, 31)), [
+        { role: 'CEA', days: 3 }, { role: 'Dispatcher', days: 2 }, { role: 'CEA', days: 6 }, { role: 'CES', days: 3 }]);
+    const same = { role: 'CEA', roleHistory: [{ role: 'CEA', until: new Date(2026, 9, 20) }] };
+    assert.deepEqual(rolesInRange(/** @type {any} */ (same), new Date(2026, 9, 18), new Date(2026, 9, 31)), [{ role: 'CEA', days: 14 }]);
+});
+
+// THE CALENDAR'S 💷 AND ✂️ AND THE PAY CALCULATOR'S PAYSLIPS ARE TWO SUMS (`getPaydaysAndCutoffs`; `getPeriods` in
+// paycalc-periods.js, which takes no account of a bank holiday). Where they part, the two pages name different paydays: this
+// says so years ahead. Red for a payday on a holiday means `getPeriods` needs the same move, not a wider test.
+test('the Calendar and the Pay Calculator agree on every payday and cut-off', async () => {
+    const { getPeriods } = await import('../paycalc-periods.js');
+    const iso = (/** @type {Date} */ d) => formatISO(d);
+    const pay = getPeriods().map(p => ({ payday: iso(p.payday), cutoff: iso(p.cutoff) }));
+    const [first, last] = [pay[0].payday, pay[pay.length - 1].payday];
+    const cal = [];
+    for (let y = Number(first.slice(0, 4)); y <= Number(last.slice(0, 4)); y++) {
+        const { paydays, cutoffs } = getPaydaysAndCutoffs(y);
+        paydays.forEach((d, i) => cal.push({ payday: iso(d), cutoff: iso(cutoffs[i]) }));
+    }
+    const seen = cal.filter(c => c.payday >= first && c.payday <= last);
+    assert.ok(seen.length > 25, `premise: ${seen.length} paydays compared`);
+    assert.deepEqual(pay.filter(p => p.payday >= seen[0].payday), seen);
+});
+
 test('S. Faure: her Dispatcher line until Sun 28 Jun 2026, then the placeholder pattern 4 from Mon 29 Jun — whose bank holidays are rest days', () => {
     const m = teamMembers.find(x => x.name === 'S. Faure');
     assert.ok(m, 'S. Faure not found');

@@ -25,7 +25,7 @@ import { summarise, shouldOpen } from './settings-status.js';
 import { CARD_TIPS, cardTipsFor } from './settings-tips.js';
 import { initPasswordCard, passwordSaving, passwordTyped } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
-import { setStatus } from './status-text.js';
+import { setStatus, markFault } from './status-text.js';
 import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
 import { watchTyping } from './typed-since.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
@@ -302,7 +302,7 @@ export function init() {
             // EVERY kind it holds, not payslips and tax years alone: pension history, settings or back pay
             // alone would otherwise read "None saved" and hide the Install card's copy-your-figures step from
             // a member with figures to lose. `inventorySummary` words it.
-            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), lsGet), pcPrefix()));
+            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), pcPrefix(), lsGet), pcPrefix()));
             if (line) line.textContent = sum.any
                 ? `${sum.line} — saved in this browser on this device`
                 : 'No pay calculator history saved in this browser yet';
@@ -375,11 +375,11 @@ export function init() {
             else if (feedback.classList.contains('pending') && boxIsSaved()) setFeedback('', '');
         });
 
-        function setFeedback(/** @type {string} */ msg, /** @type {string} */ state) {
+        function setFeedback(/** @type {string} */ msg, /** @type {string} */ state, /** @type {HTMLElement|null} */ at = null) {
             setStatus(feedback, msg);   // a leading ✓ is decoration, not a word to announce (status-text.js)
             feedback.className   = `contact-feedback${state ? ' ' + state : ''}`;
+            markFault([emailInput], 'contactFeedback', at);   // the box says it is at fault too
         }
-
         function formatDate(/** @type {any} */ ts) {
             try {
                 const d = ts?.toDate?.();
@@ -469,7 +469,7 @@ export function init() {
                 setFeedback({ 'empty': 'Please enter your work email address.',
                     'too-long': `That address is too long. An email address can be up to ${CONTACT_EMAIL_MAX} characters.`,
                     'invalid': 'That doesn’t look like a valid email address.',
-                    'not-chiltern': `Please use your Chiltern work email (ending @${CONFIG.WORK_EMAIL_DOMAIN}).` }[problem], 'err');
+                    'not-chiltern': `Please use your Chiltern work email (ending @${CONFIG.WORK_EMAIL_DOMAIN}).` }[problem], 'err', emailInput);
                 emailInput.focus(); return;
             }
 

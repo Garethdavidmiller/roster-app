@@ -244,8 +244,8 @@ export function initLinksCompare(deps) {
         const row = (/** @type {string} */ label, /** @type {unknown} */ x, /** @type {unknown} */ y, extra = '') =>
             `<li><span class="compare-sum-label">${escapeHtml(label)}</span>${val(x, y)}${extra}</li>`;
         const group = (/** @type {string} */ title, /** @type {string} */ body, note = '') =>
-            `<div class="compare-an-group"><h4 class="compare-an-head">${escapeHtml(title)}` +
-            `${note ? ` <span class="compare-an-claim">${escapeHtml(note)}</span>` : ''}</h4>${body}</div>`;
+            `<div class="compare-an-group"><h3 class="compare-an-head">${escapeHtml(title)}` +
+            `${note ? ` <span class="compare-an-claim">${escapeHtml(note)}</span>` : ''}</h3>${body}</div>`;
 
         // ── Against the service ──
         const ua = r.service.uncovered.a, ub = r.service.uncovered.b;

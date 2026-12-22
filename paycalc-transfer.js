@@ -15,7 +15,7 @@ import { inventoryOf, keysWithFigures, damagedEntries, classifyPayKey, describeP
 import { teamMembers } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { periodByNum, payslipPeriodNum } from './paycalc-periods.js';
-import { fdLong } from './paycalc-format.js';
+import { fdLong, listWords, plural } from './paycalc-format.js';
 
 /** Identifies our own blobs. A file that does not carry this is not ours, whatever its extension. */
 export const BACKUP_FORMAT = 'myb-paycalc-backup';
@@ -133,8 +133,7 @@ export function unreadableBackupLine(failure, prefix, button, nothing) {
     const shown = names.slice(0, 4);
     const more = names.length - shown.length;
     const list = more > 0 ? `${shown.join(', ')} and ${more} more`
-        : shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown[shown.length - 1]}`
-        : shown[0];
+        : listWords(shown);
     return `${list.charAt(0).toUpperCase()}${list.slice(1)} couldn’t be read on this device, so a backup made now `
         + `would be missing ${names.length === 1 ? 'it' : 'them'}. ${retry}`;
 }
@@ -208,7 +207,7 @@ export function validateBackup(text, { currentSlug }) {
     }
     // Every version this app has written is a whole number from 1. Anything else — missing, text, 0 —
     // is a damaged file, and telling its owner to update their phone would send them the wrong way
-    // (paycalc-2-15). Only a well-formed version ABOVE ours is "newer".
+    //. Only a well-formed version ABOVE ours is "newer".
     if (!Number.isInteger(blob.version) || blob.version < 1) {
         return { ok: false, error: 'That backup is damaged (its version record). Nothing was changed.' };
     }
@@ -305,7 +304,7 @@ export function validateBackup(text, { currentSlug }) {
         // `blob.slug` again, so what was validated is what is written.
         ok: true, blob, unnamespaced, srcSlug,
         counts: summarise(keys, srcPrefix),
-        inventory: inventoryOf(keysWithFigures(keys, k => blob.data[k]), srcPrefix),
+        inventory: inventoryOf(keysWithFigures(keys, srcPrefix, k => blob.data[k]), srcPrefix),
         // Each named as the member knows it — a payslip by its payday, never the internal number a member
         // reads as a printed P-number and cannot find — as a backup that could not be MADE names it.
         damaged: damagedEntries(blob.data, srcPrefix).map(d => ({ ...d, label: nameOfEntry(d.key, srcPrefix) })),
@@ -339,11 +338,11 @@ export function rekeyEntries(entries, fromSlug, toSlug) {
  * The line a restore ends on: the payslips it brought back, the count a member reads back to us. A backup can
  * hold none — settings and Year to Date figures only — and "Restored 0 payslips" reads as a restore that did
  * nothing, so that one says what it was.
- * @param {{ periods: number }} counts  `validateBackup`'s `counts` @returns {string}
+ * @param {{ periods: number }} inventory  `validateBackup`'s, the count the question before it showed @returns {string}
  */
-export function restoredLine(counts) {
-    const n = counts?.periods ?? 0;
-    return n > 0 ? `Restored ${n} payslip${n === 1 ? '' : 's'}. Reloading…` : 'Restored your backup — it held no payslips. Reloading…';
+export function restoredLine(inventory) {
+    const n = inventory?.periods ?? 0;
+    return n > 0 ? `Restored ${plural(n, 'payslip')}. Reloading…` : 'Restored your backup — it held no payslips. Reloading…';
 }
 
 /**

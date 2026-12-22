@@ -165,7 +165,7 @@ describe('the modal card and the inline card', () => {
         assert.equal(modal.overlay.classList.contains('visible'), true, 'the card was mounted but never shown');
         assert.equal(locks, 1, 'the page behind a modal card scrolled under it');
         const inline = mount({ inline: true });
-        assert.equal(inline.overlay.hasAttribute('role'), false, 'an inline card told a screen reader it was a dialog');
+        assert.equal(inline.overlay.getAttribute('role') ?? null, null, 'an inline card is no dialog — and no landmark: the slot it stands in is the page\'s main part (calendar-lock-slot.js)');
         assert.equal(inline.overlay.hasAttribute('aria-modal'), false);
         assert.equal(inline.overlay.classList.contains('visible'), true);
         assert.equal(locks, 1, 'an inline card locked the page it sits in');

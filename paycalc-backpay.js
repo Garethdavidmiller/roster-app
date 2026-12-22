@@ -107,13 +107,13 @@ let _lastAwardYear = null;
 
 // The grade the card's rate boxes were last filled or restored under. A box with no figure on record
 // for the grade now in force keeps its contents, so a grade change must blank it, or one grade's
-// figure is priced against another's (paycalc-2-9; see blobFitsGrade).
+// figure is priced against another's (see blobFitsGrade).
 /** @type {string|null} */
 let _bpGrade = null;
 
 // The award year whose saved card state restoreBpState found UNREADABLE (not merely absent) and
 // reset (no-silent-caps; Finding #7). Its notice carries the warning on EVERY render until the member
-// changes that year's card (paycalc-2-10) — not one-shot, as the coordinator renders twice in one tick.
+// changes that year's card — not one-shot, as the coordinator renders twice in one tick.
 /** @type {string|null} */
 let _bpCorruptYear = null;
 
@@ -371,7 +371,7 @@ export function restoreBpState() {
     if (s !== null && (typeof s !== 'object' || Array.isArray(s))) throw new TypeError('not a saved card state');
   } catch {
     // Corrupt saved card state — self-heal the bad key and flag the YEAR, so every render of its card
-    // tells the member their entries were reset (no-silent-caps; Finding #7, paycalc-2-10).
+    // tells the member their entries were reset (no-silent-caps).
     _bpCorruptYear = awardTy.label;
     if (payDel(bpKey(awardTy))) _bpSeen.set(bpKey(awardTy), null);
     s = null;
@@ -385,7 +385,7 @@ export function restoreBpState() {
     if (_el) _el.value = value;
   }
   // A blob saved under another grade: its figure in a box this grade has NO record for is that other
-  // grade's, so it comes back blank rather than priced (paycalc-2-9). Recorded boxes need nothing —
+  // grade's, so it comes back blank rather than priced. Recorded boxes need nothing —
   // calcBackPay writes the record into them.
   const _grade = awardGrade(awardTy);
   const _auth = resolveAuthoritativeRates(awardTy, _grade ? awardRatesFor(_grade, awardTy.label) : null);
@@ -511,7 +511,7 @@ function _applyRateLocks(awardTy, grade) {
   const _auth = resolveAuthoritativeRates(awardTy, awardRatesFor(grade, awardTy?.label ?? ''));
   // The GRADE changed since these boxes were filled: a box the new grade has no record for still
   // holds the old grade's figure (often the record it was locked to a moment ago). Blank it — the
-  // member is its only source now (paycalc-2-9). The coordinator's grade listener lands here.
+  // member is its only source now. The coordinator's grade listener lands here.
   const _gradeChanged = _bpGrade !== null && _bpGrade !== grade;
   _bpGrade = grade;
   for (const [_id, _v] of Object.entries(_auth)) {
@@ -658,7 +658,7 @@ export function calcBackPay() {
   const bpIncluded = !!(/** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'))?.checked);
 
   // "Enter the amount from your payslip" needs the paid-in payslip in the member's HAND — from its
-  // CUT-OFF (`payslipMayBeInHand`, paycalc-2-3) — or the option is disabled. A restored manual
+  // CUT-OFF (`payslipMayBeInHand`) — or the option is disabled. A restored manual
   // selection for a payslip not yet in hand falls back to compute.
   const _payslipExists = !!(bpP && payslipMayBeInHand(bpP));
   const _manualRadio   = /** @type {HTMLInputElement|null} */ (document.getElementById('bpModeManual'));
@@ -743,7 +743,7 @@ export function calcBackPay() {
   }
 
   // No usable hourly-rate pair: the London arrears alone are a sliver and must
-  // not pose as the lump. No total; the card says what it needs (paycalc-2-5; invariant 1).
+  // not pose as the lump. No total; the card says what it needs (invariant 1).
   // Two ways in, so two sentences: a rate MISSING (CES 2025/26's unrecorded old rate, untyped), or both
   // typed with the new one not higher (a typo or swapped boxes) — hence the guard on `hasRate`, not on
   // presence, else the London part alone is priced as the lump.
@@ -759,7 +759,7 @@ export function calcBackPay() {
 
   const grandTotal = est.total;
   // A member who started after the whole window owes nothing and is owed nothing: say THAT, and never "your …
-  // payslip" or "yet" — they had no such payslip, and nothing is coming (paycalc-2-17).
+  // payslip" or "yet" — they had no such payslip, and nothing is coming.
   /** @type {'computed'|'joined-after'|'empty-window'} */
   const state = grandTotal > 0 ? 'computed' : est.inWindow > 0 && est.employed === 0 ? 'joined-after' : 'empty-window';
   _noLedger();

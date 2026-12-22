@@ -1067,3 +1067,11 @@ export async function openCardTips(page, key) {
     if (await card.count()) await card.locator('.collapse-chevron').first().click();
     await q.click();
 }
+
+/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
+ *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
+ *  @param {import('@playwright/test').Page} page */
+export const atRest = async page => {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+};

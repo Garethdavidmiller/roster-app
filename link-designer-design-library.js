@@ -388,7 +388,7 @@ export function createDesignLibrary(ctx) {
                     `<button class="bin-restore dialog-btn dialog-btn-confirm" data-id="${id}" type="button" ` +
                         `aria-label="Restore ${escapeHtml(d.name)}">Restore</button>` +
                     `<button class="bin-purge dialog-btn dialog-btn-cancel" data-id="${id}" type="button" ` +
-                        `aria-label="Remove ${escapeHtml(d.name)} for good">Remove for good</button>` +
+                        `aria-label="Remove for good — ${escapeHtml(d.name)}">Remove for good</button>` +
                 `</div></div>`;
         }).join('');
     }

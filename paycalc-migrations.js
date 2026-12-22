@@ -71,7 +71,7 @@ const _MEMBER_SLUGS = new Set(teamMembers.map(m => memberSlug(m.name)));
  * member's data as claimable legacy, and a backup with its `slug` stripped passing as legacy
  * (paycalc-transfer).
  *
- * A slug the roster NO LONGER names owns its keys too (paycalc-3-5: a renamed or removed member) — else its
+ * A slug the roster NO LONGER names owns its keys too (a renamed or removed member) — else its
  * data was offered to the next person to sign in. It is told apart from legacy by what the key IS
  * (`classifyPayKey`, the one authority — invariant 15): the remainder after the slug is a pay key this app
  * writes, which no legacy key's remainder is (paycalc-migrations.test.mjs runs every legacy shape).
@@ -108,7 +108,7 @@ function _rebuildSK() {
     SK.sl      = `${p}sl`;      // undergraduate plan: 'none'|'plan1'|'plan2'|'plan4'|'plan5'
     SK.pgLoan  = `${p}pg_loan`; // separate Postgraduate Loan flag ('1' | absent) — repayable ALONGSIDE a plan
     SK.slPaidOff = `${p}sl_paid_off`; // loan fully repaid: p.num of the FIRST payslip with no deduction ('' = still repaying). Once-ever fact → member-level, not per-tax-year
-    // RETIRED, still declared: a member-level pension default that nothing read (paycalc-3-15) — each
+    // RETIRED, still declared: a member-level pension default that nothing read — each
     // payslip keeps its own figure, and one with none takes its period default.
     SK.pension = `${p}pension`;
     // NOT in the pension scheme at all: '1' | absent. A SEPARATE flag from the amount, deliberately:
@@ -177,29 +177,31 @@ export function readSavedPeriod(pNum) {
     const read = lsGetChecked(periodKey(pNum));
     return read.ok ? parseSavedPeriod(read.value) : { data: null, error: true, unread: true };
 }
+/** A tax year's part of a storage key: '2026/27' → '2026_27'. @param {string} label */
+export const taxYearSlug = label => label.replace('/', '_');
 /** @param {{ label:string }} ty @returns {string} */
-export function hppEstKey(ty)     { return `${pcPrefix()}hpp_est_${ty.label.replace('/', '_')}`; }
+export function hppEstKey(ty)     { return `${pcPrefix()}hpp_est_${taxYearSlug(ty.label)}`; }
 /** @param {{ label:string }} ty @returns {string} */
-export function hppActualKey(ty)  { return `${pcPrefix()}hpp_actual_${ty.label.replace('/', '_')}`; }
+export function hppActualKey(ty)  { return `${pcPrefix()}hpp_actual_${taxYearSlug(ty.label)}`; }
 /** Per-tax-year opt-in flag ('1' = the member ticked "add my HPP to the January take-home"). @param {{ label:string }} ty @returns {string} */
-export function hppIncKey(ty)     { return `${pcPrefix()}hpp_inc_${ty.label.replace('/', '_')}`; }
+export function hppIncKey(ty)     { return `${pcPrefix()}hpp_inc_${taxYearSlug(ty.label)}`; }
 /**
  * HPP amount-source state `{ mode, exact }` (saveHppState), PER TAX YEAR: estimate from hours (default), a
  * rough figure from Taxable Pay, or the member's own figure. @param {{ label:string }} ty @returns {string}
  */
-export function hppModeKey(ty)    { return `${pcPrefix()}hpp_mode_${ty.label.replace('/', '_')}`; }
+export function hppModeKey(ty)    { return `${pcPrefix()}hpp_mode_${taxYearSlug(ty.label)}`; }
 /** Back-pay card state (rates/%/paid-in/mode/manual, one JSON blob) — PER TAX YEAR since v17.86 (the
  *  card follows the viewed payslip's award year), keyed like hppIncKey. @param {{ label:string }} ty @returns {string} */
-export function bpKey(ty)          { return `${pcPrefix()}bp_state_${ty.label.replace('/', '_')}`; }
+export function bpKey(ty)          { return `${pcPrefix()}bp_state_${taxYearSlug(ty.label)}`; }
 /** @param {{ label:string }} ty @returns {string} */
-export function ytdPayKey(ty)     { return `${pcPrefix()}ytd_pay_${ty.label.replace('/', '_')}`; }
+export function ytdPayKey(ty)     { return `${pcPrefix()}ytd_pay_${taxYearSlug(ty.label)}`; }
 /**
  * The payslip the year's Year to Date figures were copied from (internal period num). The cumulative method
  * engages only on the payslip straight after it. @param {{ label:string }} ty @returns {string}
  */
-export function ytdSrcKey(ty)     { return `${pcPrefix()}ytd_src_${ty.label.replace('/', '_')}`; }
+export function ytdSrcKey(ty)     { return `${pcPrefix()}ytd_src_${taxYearSlug(ty.label)}`; }
 /** @param {{ label:string }} ty @returns {string} */
-export function ytdTaxKey(ty)     { return `${pcPrefix()}ytd_tax_${ty.label.replace('/', '_')}`; }
+export function ytdTaxKey(ty)     { return `${pcPrefix()}ytd_tax_${taxYearSlug(ty.label)}`; }
 
 /**
  * The Holiday Pay Premium notice's seen-flag (`hpp_2526`), set by every way of answering it and silently once
@@ -377,7 +379,7 @@ function _migrateCeaKeys({ getPeriods }) {
 
     // Per-tax-year keys
     TAX_YEARS.forEach(ty => {
-        const slug = ty.label.replace('/', '_');
+        const slug = taxYearSlug(ty.label);
         migrate(`cea_setup_${slug}`,      `myb_pc_setup_${slug}`);
         migrate(`cea_hpp_est_${slug}`,    `myb_pc_hpp_est_${slug}`);
         migrate(`cea_hpp_actual_${slug}`, `myb_pc_hpp_actual_${slug}`);
@@ -637,7 +639,7 @@ function _rehomeMemberLevelYtd(skip) {
 export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }) {
     _migrateCeaKeys({ getPeriods });
 
-    // (The legacy rate → per-year `rates` migration is retired (paycalc-3-15): the rate is fixed by grade and
+    // (The legacy rate → per-year `rates` migration is retired: the rate is fixed by grade and
     // never read from storage — invariant 8.)
 
     // The ownership question's leftovers are tidied BEFORE the legacy re-homes below, not after them. A key
@@ -736,7 +738,7 @@ export function runMigrations({ getPeriods, getLoggedMember, getPensionDefault }
             const _parsed = JSON.parse(_oldBp);
             const _yr = _parsed && typeof _parsed.year === 'string' ? _parsed.year : null;
             if (_yr) {
-                const _yk = `${pcPrefix()}bp_state_${_yr.replace('/', '_')}`;
+                const _yk = `${pcPrefix()}bp_state_${taxYearSlug(_yr)}`;
                 // Re-homed only once the year key holds it — the blob can carry a hand-entered rate (money
                 // the member typed). The year key is read checked: unreadable is never written over.
                 _rehomeLegacyValue(`${pcPrefix()}bp_state`, _yk, _oldBp);

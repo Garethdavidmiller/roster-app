@@ -598,5 +598,6 @@
 
 /* The paused card's way out shares its paragraph's left edge: the refusal cards' link is centred, and its 8px of padding
    (shared.css → .role-card-back) indented it here, under left-aligned words (29 Nov 2026 polish). */
+#linksPausedCard .card-body { padding-top: 14px; }   /* no section title above the words: the head’s line is their neighbour */
 #linksPausedCard .role-card-back { margin-left: -8px; }
 #linksPausedCard p { max-width: 68ch; }   /* the reading measure the other cards' prose keeps */

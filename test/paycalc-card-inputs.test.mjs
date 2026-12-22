@@ -28,7 +28,8 @@ const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycal
 const { wireHppInputs } = await import('../paycalc-card-inputs.js');
 const { saveSettings } = await import('../paycalc-settings.js');
 const { hppBlockYear } = await import('../paycalc-hpp.js');
-const { ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
+const { readHppState } = await import('../paycalc-hpp-reads.js');
+const { ytdPayKey, ytdTaxKey, ytdSrcKey, hppModeKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, lastPNumOf } = await import('../paycalc-calc.js');
 const { setUnread } = await import('../paycalc-store.js');
 
@@ -64,5 +65,27 @@ describe('the rough source\'s Taxable Pay box, for the tax year on screen', () =
         assert.equal($('ytdSrcSelect').value, String(lastPNumOf(TY25)), 'and its picker names the payslip it was stamped to');
         await new Promise(r => setTimeout(r, 5));
         assert.equal(runs, 1, 'the repaint still follows, once');
+    });
+});
+
+// "Choose an option below": the option wanted can be the one already ticked as the stand-in, whose press fires no `change`,
+// so the card kept asking for a choice the member had just made (review R3-8, 22 Dec 2026).
+describe('a saved choice that could not be read', () => {
+    const press = (/** @type {string} */ stored) => {
+        _ls.set(hppModeKey(TY25), stored);
+        let runs = 0;
+        wireHppInputs({ calculate: () => { runs++; } });
+        assert.ok($('hppModeHours').matches(':checked'), 'premise: the stand-in is ticked as the page opens');
+        $('hppModeHours').dispatchEvent(new Event('click'));
+        return runs;
+    };
+    test('pressing the option already ticked is the choice: saved, and priced', () => {
+        assert.equal(press('{"mode":"ho'), 1);
+        assert.deepEqual([readHppState(TY25).damaged, readHppState(TY25).mode], [false, 'hours']);
+    });
+    test('with a choice that reads, the same press writes nothing and prices nothing', () => {
+        const kept = '{"mode":"ytd","exact":""}';
+        assert.equal(press(kept), 0);
+        assert.equal(_ls.get(hppModeKey(TY25)), kept);
     });
 });

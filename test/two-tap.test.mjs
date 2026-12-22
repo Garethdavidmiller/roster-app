@@ -23,11 +23,28 @@ const advance = (/** @type {number} */ ms) => { _now += ms; mock.timers.tick(ms)
 beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); mock.method(performance, 'now', () => _now); });
 afterEach(() => { mock.timers.reset(); mock.restoreAll(); });
 
+/** A document that hears what the page hears, and holds the one spoken region. */
+function page() {
+    /** @type {Map<string, Set<Function>>} */ const on = new Map();
+    /** @type {any[]} */ const added = [];
+    return /** @type {any} */ ({
+        hidden: false, added,
+        addEventListener(/** @type {string} */ t, /** @type {Function} */ f) { on.set(t, (on.get(t) ?? new Set()).add(f)); },
+        removeEventListener(/** @type {string} */ t, /** @type {Function} */ f) { on.get(t)?.delete(f); },
+        fire(/** @type {string} */ t, /** @type {object} */ e = {}) { for (const f of [...on.get(t) ?? []]) f(e); },
+        listening: () => [...on.values()].reduce((n, s) => n + s.size, 0),
+        getElementById: (/** @type {string} */ id) => added.find(x => x.id === id) ?? null,
+        createElement: () => ({ setAttribute(/** @type {string} */ k, /** @type {string} */ v) { this[k] = v; } }),
+        body: { append: (/** @type {any} */ x) => added.push(x) },
+    });
+}
+
 /** The parts of a button the control touches: its classes, text, data, attributes and `disabled`. */
-function button(/** @type {string} */ label = 'Delete this day') {
+function button(/** @type {string} */ label = 'Delete this day', ownerDocument = page()) {
     /** @type {Set<string>} */ const classes = new Set();
     /** @type {Record<string, string>} */ const attrs = { 'aria-label': label };
     return /** @type {any} */ ({
+        ownerDocument, contains(/** @type {any} */ x) { return x === this; },
         textContent: '✕', disabled: false, dataset: /** @type {Record<string, string>} */ ({}),
         classList: { add: (/** @type {string} */ c) => classes.add(c), remove: (/** @type {string} */ c) => classes.delete(c),
                      contains: (/** @type {string} */ c) => classes.has(c) },
@@ -68,33 +85,64 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         assert.equal(twoTap(b, 'Delete 3?', 'Delete selected', 'Confirm delete 3', 'a|b|c'), true);
     });
 
-    it('disarms itself after five seconds — but never while disabled, which is how a delete in flight is marked', () => {
-        const idle = button();
-        twoTap(idle, 'Delete?', '✕');
-        advance(5000);
-        assert.equal(idle.textContent, '✕');
-        assert.equal(idle.getAttribute('aria-label'), 'Delete this day', 'the idle name is back, not "Confirm confirm …"');
+    it('an armed question has NO time limit: a reader who needs a minute still has it (WCAG 2.2.1)', () => {
+        const b = button();
+        twoTap(b, 'Delete?', '✕');
+        advance(10 * 60_000);
+        assert.equal(b.textContent, 'Delete?');
+        assert.equal(twoTap(b, 'Delete?', '✕'), true, 'and its answer still takes');
+    });
 
+    for (const [how, leave] of /** @type {Array<[string, (d: any, b: any) => void]>} */ ([
+        ['a press anywhere else', d => d.fire('click', { target: {} })],
+        ['focus on another control', d => d.fire('focusin', { target: {} })],
+        ['Escape', d => d.fire('keydown', { key: 'Escape' })],
+        ['the page put away', d => { d.hidden = true; d.fire('visibilitychange'); }],
+    ])) it(`${how} is leaving it unanswered: idle again, and nothing left listening`, () => {
+        const b = button(), d = b.ownerDocument;
+        twoTap(b, 'Delete?', '✕');
+        d.fire('click', { target: b }); d.fire('focusin', { target: b }); d.fire('keydown', { key: 'Tab' }); d.fire('visibilitychange');
+        assert.equal(b.textContent, 'Delete?', 'premise: its own press and focus are not leaving it');
+        leave(d, b);
+        assert.equal(b.textContent, '✕');
+        assert.equal(b.getAttribute('aria-label'), 'Delete this day', 'the idle name is back, not "Confirm confirm …"');
+        assert.equal(d.listening(), 0);
+    });
+
+    it('a delete in flight (disabled) is never put back by a press elsewhere', () => {
         const busy = button();
         twoTap(busy, 'Delete?', '✕');
         busy.disabled = true;
         busy.textContent = '…';
-        advance(5000);
+        busy.ownerDocument.fire('click', { target: {} });
         assert.equal(busy.textContent, '…', 'a slow delete keeps its "…"');
     });
 
-    it('disarmConfirm puts label, class and name back together, and stops the countdown', () => {
+    it('is SAID: a screen reader hears the question, and hears it again when it is asked again', () => {
+        const d = page(), b = button('Delete Tue 8 Dec', d);
+        twoTap(b, 'Delete?', '✕');
+        const region = d.getElementById('twoTapSay');
+        assert.equal(region.role, 'status');
+        assert.equal(region.textContent, '', 'emptied first, so the same words twice are two announcements');
+        advance(100);
+        assert.equal(region.textContent, 'Confirm delete Tue 8 Dec. Select again to confirm.');
+        disarmConfirm(b, '✕');
+        twoTap(button('Remove', d), 'Remove?', 'Remove', 'Remove? Press again to remove the email for A. Example');
+        advance(100);
+        assert.equal(region.textContent, 'Remove? Press again to remove the email for A. Example', 'a name that already says how is not told twice');
+        assert.equal(d.added.length, 1, 'one region a page');
+    });
+
+    it('disarmConfirm puts label, class and name back together, and stops listening', () => {
         const b = button();
         twoTap(b, 'Delete?', '✕');
+        twoTap(b, 'Delete 2?', '✕', undefined, 'two');   // re-armed while armed: the first arming's listeners go
+        assert.equal(b.ownerDocument.listening(), 4);
         disarmConfirm(b, '✕');
         assert.equal(b.textContent, '✕');
         assert.ok(!b.classList.contains('confirming'));
         assert.equal(b.getAttribute('aria-label'), 'Delete this day');
-        assert.equal(b.armTimer, undefined);
-        // Re-armed, the earlier countdown cannot take the new question down early.
-        twoTap(b, 'Delete?', '✕');
-        advance(4999);
-        assert.equal(b.textContent, 'Delete?');
+        assert.equal(b.ownerDocument.listening(), 0);
     });
 });
 

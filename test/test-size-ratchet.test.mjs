@@ -37,7 +37,8 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 const CAPS = {
     'test/': 176_000,   // ← 22 Dec 2026, raised from 174,000 (the suite + 1,000, rounded up): the Pay review's fixes each came with a test through
                         //   its entry point, two of them for modules no Node test reached (the pricing pass's refused reads, the premium card's listeners)
-    'e2e/':   72_000,   // the same
+    'e2e/':   72_300,   // ← 22 Dec 2026, raised from 72,000: accessibility.spec.js holds what axe cannot see (a text box's edge, a heading's group, the box at
+                        //   fault, a control behind a pinned bar), none of it guarded before
 };
 
 describe('the test suites may not quietly grow', () => {

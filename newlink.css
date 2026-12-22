@@ -679,8 +679,8 @@ body.satinnewlink #nlSheetNote .nl-note { margin-top: 10px; }
 body.satinnewlink .nl-side--same { --ink: var(--primary-blue); border-color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 12%, white); }
 @media (min-width: 700px) {
     body.satinnewlink .nl-side--same { grid-column: 1 / -1; }
-    body.satinnewlink .nl-side--same .nl-list li { margin-top: 0; }
-    body.satinnewlink .nl-side--same .nl-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; }
+    body.satinnewlink .nl-side--same .nl-list li { margin-block: 0; }
+    body.satinnewlink .nl-side--same .nl-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 28px; }
 }
 body.satinnewlink .nl-change-key { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-label); }
 body.satinnewlink .nl-change-key b { color: var(--primary-blue); }

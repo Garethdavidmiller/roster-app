@@ -59,7 +59,7 @@ test('paycalc: the Peer Training stepper draws its focus ring whole', async ({ p
     // The stepper clipped (`overflow: hidden`) and its buttons sat flush against three of its edges, so
     // a ring drawn 2px OUTSIDE a button lost those three sides: one navy bar beside the number. Satin
     // (since v29.34) draws the stepper unclipped (`overflow: visible`); this holds the ring whole should a
-    // clip come back. (The row is Peer Training: "Training Days" was its name before paycalc-3-18.)
+    // clip come back. (The row is Peer Training: "Training Days" was its old name.)
     test.skip(isTouchProject(info), 'a keyboard');
     await seedSession(page);
     await page.addInitScript(() => localStorage.setItem('myb_pc_ns_migrated', '1'));
@@ -934,7 +934,7 @@ test('paycalc: a figure the calendar suggested is marked gold, apart from one th
         const cs = getComputedStyle(e); return { ground: cs.backgroundColor, edge: cs.borderTopColor };
     }));
     const goldGround = await pcGround(page, 'color-mix(in oklab, var(--accent-gold) 16%, white)');
-    const goldEdge = await pcColour(page, 'color-mix(in oklab, var(--accent-gold) 60%, var(--gold-text))');
+    const goldEdge = await pcColour(page, 'color-mix(in oklab, var(--accent-gold) 20%, var(--gold-text))');
     for (const id of ['satH', 'satM']) {
         expect(await look(id), `${id}, the calendar's`).toEqual({ ground: goldGround, edge: goldEdge });
     }

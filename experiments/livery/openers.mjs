@@ -42,7 +42,7 @@ export const ops = async (/** @type {Page} */ p) => { await p.clock.setFixedTime
 export const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p);
     await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); await wait(p, 600); };
 
-export const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('.nl-name-title').first().waitFor(); await wait(p, 600); };
+export const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('#nlWeeksCard').first().waitFor(); await wait(p, 600); };
 
 /** Team Week View: the Calendar, then its Team button. @param {Page} p */
 export const team = async (p) => { await calendar(p); await p.locator('#teamViewBtn').click({ timeout: 5000 }); await p.locator('.team-table').first().waitFor({ timeout: 8000 }); await wait(p, 600); };

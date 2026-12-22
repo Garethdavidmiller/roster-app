@@ -134,7 +134,7 @@ export const CHOSEN = 'Balanced V6';
  * @returns {string}
  */
 export function pageLine(chosen = chosenProposal(), starts = STARTS) {
-    return `${proposalDisplayName(chosen)} is the new CEA link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
+    return `${proposalDisplayName(chosen)} is the new link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
 }
 
 /**
