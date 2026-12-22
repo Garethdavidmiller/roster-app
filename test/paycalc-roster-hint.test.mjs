@@ -427,6 +427,42 @@ describe('the fill receipt says what happened, and nothing it cannot do', () => 
         assert.equal(_els.rosterFillStatus.textContent, '', 'cleared with the receipt, so the next fill is news');
     });
 
+    // "REPLACE" REPLACES ONLY ON COMPLETE DATA (Pay review, 22 Dec 2026). With the tap's retry refused the fill was the
+    // usual pattern's, written over a typed 8h Saturday (the other was leave) under a receipt that read "✓ Filled".
+    test('a fill from the usual pattern alone keeps the member\'s figures, typed or saved, and the receipt says both', async () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _els.rosterHintText = statusLine();
+        _els.satH.value = '8';                                                   // typed
+        _els.bhH.value = '7'; _els.bhH.classList.add('roster-suggested');        // the calendar's, and saved
+        _store.set(periodKey(Number(A)), JSON.stringify({ bhH: 7, bhM: 0 }));
+        _store.set(snapKey(Number(A)), JSON.stringify({ bhH: 7, bhM: 0 }));
+        _els.sunH.value = '8'; _els.sunH.classList.add('roster-suggested');      // suggested on view, saved nowhere
+        _suggestion = () => ({ satH: 16, satM: 0, sunH: 8, sunM: 55, bhH: 14, bhM: 0, days: [] });
+        const run = fillFromRoster(autosave);
+        _resolveFetch('base-only');
+        await run;
+        assert.deepEqual([_els.satH.value, _els.bhH.value], ['8', '7'], 'the usual pattern replaced figures typed or saved');
+        assert.deepEqual([_els.sunH.value, _els.sunM.value], ['8', '55'], 'a suggestion nothing had saved is still written');
+        assert.equal(JSON.parse(String(localStorage.getItem(snapKey(Number(A))))).bhH, 7, 'a kept figure\'s snapshot moved');
+        assert.equal(_els.rosterHintText.textContent, '✓ Filled Sunday Working from your usual pattern only — recorded shift '
+            + 'changes could not be loaded (check signal) · kept what you had for Rostered Saturday + Bank Holiday Rostered');
+        const again = fillFromRoster(autosave);                                  // CONTROL: the changes load, and Replace replaces
+        _resolveFetch('loaded');
+        await again;
+        assert.deepEqual([_els.satH.value, _els.bhH.value], ['16', '14']);
+    });
+
+    test('a retry that never answers does not hold the button for ever: after 15 seconds the usual pattern is filled', async () => {
+        setupDom(A);
+        const run = fillFromRoster(autosave);                                    // the mock's fetch is never resolved
+        assert.equal(_els.fillFromRosterBtn.disabled, true);
+        mock.timers.tick(15000);
+        await run;
+        assert.equal(_els.fillFromRosterBtn.disabled, false, 'the button never came back');
+        assert.deepEqual([String(_els.otH.value), _autosaves], ['5', 1], 'and nothing was filled');
+    });
+
     test('the status region is in the page, and the hint paragraph is not live', async () => {
         const { readFileSync } = await import('node:fs');
         const page = readFileSync(new URL('./paycalc.html', REPO_ROOT_URL), 'utf8');
@@ -758,6 +794,25 @@ describe('the background refresh a period change starts', () => {
         assert.equal(_els.rdwH.value, '8', 'cleared on the usual pattern, which cannot know about a recorded RDW');
         assert.equal(_els.satH.value, '8', 'premise: the pattern\'s Saturday filled');
     });
+
+    // AN ANSWER THAT IS NOT COMPLETE REPLACES NOTHING (Pay review, 22 Dec 2026). A payslip filled from complete data
+    // (one Saturday: the other was annual leave) and reopened with no signal took the usual pattern's 16h over its
+    // saved 8h, gold, and the next keystroke anywhere on the payslip saved it. loadPeriodData's order, then the fetch.
+    for (const answer of ['cached', 'base-only']) {
+        test(`a "${answer}" answer fills blank rows only: a figure restored from the saved payslip stays`, async () => {
+            setupDom('58');
+            for (const id of HM_IDS) _els[id] = input();
+            _els.peerVal = { textContent: '' }; _els.slSkipCheck = { checked: false }; _els.otherAdj = { value: '' };
+            _store.set(snapKey(58), JSON.stringify({ satH: 8, satM: 0 }));
+            writeFormData({ satH: 8, satM: 0 }); _restoreRosterSuggested(58);
+            _suggestion = () => ({ satH: 16, satM: 0, sunH: 8, sunM: 55, days: [] });   // the usual pattern alone
+            const run = refreshFromCalendarInBackground(P58, 'G. Miller', coord());
+            _resolveFetch(answer);
+            await run;
+            assert.equal(_els.satH.value, '8', 'the usual pattern replaced a saved calendar figure, for the next keystroke to save');
+            assert.deepEqual([_els.sunH.value, _els.sunM.value], ['8', '55'], 'premise: a blank row is still filled');
+        });
+    }
 
     test('…and never a figure the member typed', async () => {
         staleGoldRdw();

@@ -177,16 +177,17 @@ export function _accrueBackPayPeriod(i) {
  *
  * Every payslip in the window counts, even one never opened: a contracted week is owed the rise whether worked or
  * on leave (owner decision), so one with no hours saved accrues the contracted part and London only — and is NAMED in
- * `missing`, unless it is from before a joiner started (pro-rate 0, which owes nothing). A payslip whose hours
+ * `missing`, unless it is from before a joiner started (pro-rate 0, which owes nothing) or is not yet PAID at
+ * `now` (the one still being earned: its hours cannot all be in). A payslip whose hours
  * cannot be read is NAMED in `skipped`, never dropped silently. Only the FIRST period is ever a fraction
  * (`awardWindowFactor`, VAL-PAY-001); without that the lump is 19% high against the real payslip.
  * @param {{ window: Period[], rateDiff: number, londonDiff: number, backdate: Date|null,
  *   read: (p: Period) => { data?: any, error?: boolean, unread?: boolean },
  *   effContr: (p: Period) => number, proRateFactor: (p: Period) => number,
- *   hours: (p: Period, d: any) => any }} a
+ *   hours: (p: Period, d: any) => any, now?: Date }} a
  * @returns {BackPayAccrual}
  */
-export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, effContr, proRateFactor, hours }) {
+export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read, effContr, proRateFactor, hours, now = new Date() }) {
   /** @type {BackPayAccrual} */
   const out = { rows: [], total: 0, inWindow: 0, employed: 0, entered: 0, missing: [], skipped: [], unread: 0 };
   for (const p of window) {
@@ -202,7 +203,7 @@ export function accrueAwardWindow({ window, rateDiff, londonDiff, backdate, read
       }
       const d = parsed.data || {};
       if (proRateFactor(p) !== 0) {
-        if (!parsed.data || isDataEmpty(d)) out.missing.push(p.payday); else out.entered++;
+        if (parsed.data && !isDataEmpty(d)) out.entered++; else if (p.payday <= now) out.missing.push(p.payday);
       }
       const { backPay } = _accrueBackPayPeriod({
         effContr: effContr(p), proRateFactor: proRateFactor(p),

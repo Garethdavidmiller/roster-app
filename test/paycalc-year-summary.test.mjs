@@ -398,6 +398,15 @@ describe('computeYearSoFar', () => {
         assert.ok(Math.abs(withHpp.projectedNet - (base.projectedNet + lumpNet)) < 0.005,
             `January's ticked premium is missing from the year: £${withHpp.projectedNet.toFixed(2)} against £${(base.projectedNet + lumpNet).toFixed(2)}`);
         assert.equal(withHpp.net, base.net);
+        // ON ITS OWN PAYDAY TOO (review, 22 Dec 2026): 16 Jan, P62 paid and its hours not saved yet. The lump
+        // loop skipped every PAID payslip, so the projection fell by the premium's net the day it was paid.
+        const JAN = { ...OPTS, now: new Date(2027, 0, 16) };
+        const paid = computeYearSoFar(TY, { ...JAN, hppLump: { amount: 800 } });
+        assert.ok(Math.abs(paid.projectedNet - (computeYearSoFar(TY, JAN).projectedNet + lumpNet)) < 0.005,
+            `the premium left the projection at payday: £${paid.projectedNet.toFixed(2)}`);
+        assert.ok(Math.abs(paid.projectedNet - withHpp.projectedNet) < 0.005, 'the same year, the day before payday and the day after');
+        assert.deepEqual(paid.missing, [P61.payday, P62.payday], 'the payslip is still named as not entered');
+        assert.equal(paid.net, base.net, 'and is in none of the "so far" rows');
     });
 
     test('a later payslip with hours already saved prices its lump on those hours', () => {

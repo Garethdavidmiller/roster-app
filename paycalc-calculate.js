@@ -29,11 +29,11 @@
 import { formatISO } from './date-format.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { RATE_125, RATE_150, RATE_300, taxYearForPeriod, getThresholds, payslipGross, pricePayslip, takeHomeInputs } from './paycalc-calc.js';
-import { lsGet } from './ls.js';
+import { lsGetChecked } from './ls.js';
 import { unreadNow } from './paycalc-store.js';
 import {
   currentPeriodNum, periodByNum, hasBoxingDay, hasBankHoliday, getPeriods,
-  isTaxYearVisible, payslipMayBeInHand, ytdUpdateFrom,
+  isTaxYearVisible, payslipMayBeInHand, ytdUpdateFrom, ytdHelpsNextPayslip,
 } from './paycalc-periods.js';
 import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
@@ -79,6 +79,19 @@ function _comingFacts(p, card, greenNote) {
 /** This payslip carries a premium the estimate has none of — unless the member has recorded that it paid nothing.
  *  @param {import('./paycalc-calc.js').TaxYear|null|undefined} ty the year whose premium it carries @param {number} counted @param {{ hasActual: boolean, amount: number }} held */
 const _premiumMissing = (ty, counted, held) => !!ty && isTaxYearVisible(ty) && counted === 0 && !(held.hasActual && held.amount === 0);
+
+/**
+ * The two STORED answers the pass prices on beside the boxes — the payslip the Year to Date figures came from and
+ * the loans' stop — read CHECKED (paycalc-unread.js rule 1). Read unchecked, a refused read was "no source" and
+ * "no stop on record", and the payslip was priced on that with nothing said.
+ * @param {import('./paycalc-calc.js').TaxYear} ty
+ * @returns {{ unread: import('./paycalc-unread.js').UnreadPart|null, ytdSrc: number, slStop: string|null }}
+ *   `unread` — the part whose read storage refused (the source is the Year to Date card's, the stop the settings')
+ */
+function _storedAnswers(ty) {
+  const src = lsGetChecked(ytdSrcKey(ty)), stop = lsGetChecked(SK.slPaidOff);
+  return { unread: !src.ok ? 'ytd' : !stop.ok ? 'settings' : null, ytdSrc: parseInt(src.value ?? '', 10) || 0, slStop: stop.value };
+}
 
 /**
  * The pass, closed over what only the coordinator holds.
@@ -217,8 +230,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _slPaidOffSel   = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
     const _slPaidOffField = document.getElementById('slPaidOffField');
     if (_slPaidOffField) _slPaidOffField.classList.toggle('hidden', !_anyLoan);
-    // The Year to Date figures and the payslip they came from (cumulative PAYE; W1/M1/X excluded).
-    const _ytdSrc = parseInt(lsGet(ytdSrcKey(_ty)) ?? '', 10) || 0;
+    // The Year to Date figures and the payslip they came from (cumulative PAYE; W1/M1/X excluded), and the
+    // loans' stop on record: read CHECKED, and refused, the page goes unread (`_storedAnswers`).
+    const _stored = _storedAnswers(_ty);
+    if (_stored.unread) { becomeUnread(_stored.unread); return; }
+    const _ytdSrc = _stored.ytdSrc;
 
     // WHAT THIS PAYSLIP IS PRICED ON: the boxes, read (a blank or unreadable box is null, never 0);
     // the rules that decide from them are takeHomeInputs' (paycalc-calc.js), tested there.
@@ -233,7 +249,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       pensionDefault: periodDefaultPension(_curP),
       // The select's choice only when it holds one: nothing selected is "not shown", never "No" (rule 4).
       slStopShown: _slPaidOffSel && _slPaidOffSel.selectedIndex !== -1 ? _slPaidOffSel.value : null,
-      slStopStored: lsGet(SK.slPaidOff),
+      slStopStored: _stored.slStop,
       ytdPay: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay'))?.value),
       ytdTax: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdTax'))?.value),
       ytdSrc: _ytdSrc,
@@ -271,7 +287,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _srcP = _ytdSrc ? periodByNum(_ytdSrc) : null;
     renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
       deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative && _srcP ? fdShort(_srcP.payday) : '',
-      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes),
+      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), ytdHelpsNext: ytdHelpsNextPayslip(_curP, _ty, taxCodeUsed),
       estimate: { gross: _shownAfterPension, pension, tax, ni, net } });
 
     // Provenance chips under the take-home £ — what fed THIS number; none on a normal payslip.

@@ -35,6 +35,8 @@ import { openCard } from './card-collapse.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 import { hppIncKey } from './paycalc-migrations.js';
 import { paySet, payDel } from './paycalc-store.js';
+import { visiblePeriods, _setSelectPeriod } from './paycalc-periods.js';
+import { formatISO } from './date-format.js';
 
 
 /**
@@ -94,7 +96,8 @@ export function hppBannerCopy({ forPeriod, amount, isEstimate, inHand = false })
         text: forPeriod > 0
             ? `✓ Includes ${isEstimate ? 'estimated ' : ''}Holiday Pay Premium of ${fmt(amount)}`
             : isEstimate
-                ? `ℹ️ Estimated Holiday Pay Premium of ${fmt(amount)} could land on this payslip — not added to this estimate`
+                // The January payslip is decided (invariant 4), so once it may be in hand nothing is still to "land".
+                ? `ℹ️ Estimated Holiday Pay Premium of ${fmt(amount)} could ${inHand ? 'be' : 'land'} on this payslip — not added to this estimate`
                 : `ℹ️ Your Holiday Pay Premium of ${fmt(amount)} is on this payslip — not added to this estimate`,
         note: (forPeriod > 0 && isEstimate)
             ? `${inHand ? 'Once you have this payslip' : 'When your payslip arrives'}, enter the confirmed figure in the Holiday Pay Premium card to replace this estimate.`
@@ -170,10 +173,35 @@ const goTo = (which) => {
     openCard(cardId, bodyId, toggleId, { smooth: true, focusId });
 };
 
+/**
+ * A link to ANOTHER payslip's Year to Date card (`./paycalc.html?payday=<date>#payslipCard`, written by the premium
+ * and back-pay cards) is a page load — and the browser makes none when the address already names that payslip. The
+ * address never follows the picker, so the link only scrolled to the card of the payslip on screen. Then the payslip
+ * is put on screen here, by the picker's own `change` (the page's period change), and its card opened. Any other
+ * click stays the browser's.
+ * @param {MouseEvent} e
+ */
+function payslipLinkInPlace(e) {
+    const a = e.target instanceof Element ? e.target.closest('a[href*="?payday="]') : null;
+    if (!a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // a new tab
+    const to = new URL(/** @type {HTMLAnchorElement} */ (a).href);
+    if (to.pathname !== window.location.pathname || to.search !== window.location.search) return;   // a load
+    const slip = visiblePeriods().find(p => formatISO(p.payday) === to.searchParams.get('payday'));
+    const picker = /** @type {HTMLSelectElement|null} */ (document.getElementById('periodSelect'));
+    if (!slip || !picker) return;
+    e.preventDefault();
+    if (+picker.value !== slip.num) {
+        _setSelectPeriod(picker, slip.num);
+        picker.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    goTo('ytd');
+}
+
 /** The cross-links the evolution plan's §2 adds, delegated where the page rewrites them on every calculation:
- *  the "Coming up" rows, the premium card's "Year to Date ›" and "From which payslip? ›", and the Year to Date
- *  card's "Holiday Pay Premium ›". */
+ *  the "Coming up" rows, the premium card's "Year to Date ›" and "From which payslip? ›", the Year to Date
+ *  card's "Holiday Pay Premium ›", and both cards' links to another payslip (`payslipLinkInPlace`). */
 function wireCrossLinks() {
+    for (const id of ['hppCard', 'backPayCard']) document.getElementById(id)?.addEventListener('click', payslipLinkInPlace);
     document.getElementById('lumpsComing')?.addEventListener('click', (e) => {
         const row = e.target instanceof Element ? e.target.closest('button[data-card]') : null;
         const kind = row?.getAttribute('data-card');

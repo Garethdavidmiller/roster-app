@@ -35,7 +35,8 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 174_000,   // lowered by `npm run ratchets:update` as tests leave; every raise, and why, is in git log
+    'test/': 176_000,   // ← 22 Dec 2026, raised from 174,000 (the suite + 1,000, rounded up): the Pay review's fixes each came with a test through
+                        //   its entry point, two of them for modules no Node test reached (the pricing pass's refused reads, the premium card's listeners)
     'e2e/':   72_000,   // the same
 };
 

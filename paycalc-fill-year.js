@@ -46,8 +46,8 @@ export const FETCH_TIMEOUT_MS = 15000;
 
 /**
  * A fetch's answer, or 'timeout' once `ms` pass without one. EVERY fetch a fill waits on goes through this —
- * the loop's, and the card's re-fetch of the payslip on screen afterwards, which could otherwise hold the
- * fill for ever after the loop had finished. A rejection is the fetch's own, passed on to the caller.
+ * the loop's, the card's re-fetch of the payslip on screen afterwards, which could otherwise hold the
+ * fill for ever after the loop had finished, and the single Fill's retry. A rejection is the fetch's own, passed on to the caller.
  * @template T @param {Promise<T>} promise @param {number} ms @returns {Promise<T|'timeout'>}
  */
 export async function answerWithin(promise, ms) {
@@ -173,7 +173,7 @@ export function fillYearReceipt(r, fd) {
             + `as entered. If you did work extra hours on ${one ? 'it' : 'one'}, type them in on that payslip.`);
     }
     // Singular for one payslip: a receipt naming "15 Jan" and then "each of those payslips" reads as
-    // though some were left out of the list (paycalc-2-20).
+    // though some were left out of the list (paycalc-fill-year.test.mjs).
     if (r.unreached.length) {
         lines.push(`Couldn’t check your recorded shift changes for ${list(r.unreached)} — `
             + `open ${r.unreached.length === 1 ? 'that payslip' : 'each of those payslips'} and use "Fill from calendar" there.`);

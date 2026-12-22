@@ -232,8 +232,8 @@ export function initTransferCard() {
             // The clipboard deserves the SHARPER warning of the two: clipboard history and
             // cross-device sync (Windows, Android, iCloud) can retain it well after the paste, on
             // machines the member never thought about.
-            saveStatus('Copied. Paste it into the Restore box on the new web address, then copy something '
-                 + 'else — this is your pay data in readable text and some devices keep clipboard history.', 'ok');
+            saveStatus('Copied. Paste it under “Restore a backup” on the phone, Home Screen app or web address you are moving '
+                 + 'to, then copy something else — this is your pay data in readable text and some devices keep clipboard history.', 'ok');
         } catch {
             saveStatus("Couldn’t copy — use Download backup instead.", 'warn');
         }

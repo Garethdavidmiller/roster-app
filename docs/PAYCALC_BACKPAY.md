@@ -56,7 +56,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
 - **A DECIDED award sets its paid-in automatically** (owner: "that should be automatic"): with its
   payment date on record (`awardFromForYear(ty.label)`) the "which payslip carries this lump?" selector
   is HIDDEN and set for the member; it shows only for an as-yet-undecided future award.
-- **A CONFIRMED award's rates are enforced and locked from the record** (`!ty.rateUnconfirmed`):
+- **A CONFIRMED award's rates are enforced and locked from the record** (`!ty.rateUnconfirmed` and a
+  `londonAllowFrom` — a year the rollover added locks nothing, and its lump is an estimate):
   `calcBackPay` WRITES the `AWARD_RATES`/`TAX_YEARS` figure into each compute-mode box whose figure is
   on record and locks exactly those (the lock rules: The back-pay assembly, below). A figure NOT on record (the CES
   2025/26 award's old rate) leaves its box permanently editable. The "Pay rise %" helper

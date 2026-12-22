@@ -24,6 +24,7 @@ import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
 import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
+import { answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 
 import { setStatus } from './status-text.js';
 // The seven special-rate categories and their hour/minute field ids — the ONE source for that pairing. A
@@ -438,16 +439,19 @@ export function clearRosterSuggestedAll() {
 /**
  * Applies a suggestion object to all H/M field pairs.
  * force=false (default): skips fields already manually entered.
- * force=true: overwrites all fields — used by the "Replace with calendar values" button.
+ * force=true: overwrites all fields but the rows in `keep` — used by the "Replace with calendar values" button.
  * @param {any} s
  * @param {boolean} [force]
+ * @param {{ clearZeros?: boolean, keep?: Set<string>|null }} [o] keep — the rows left exactly as they are (`_rowsToKeep`)
  */
-export function _applyRosterSuggestion(s, force = false, { clearZeros = false } = {}) {
+export function _applyRosterSuggestion(s, force = false, { clearZeros = false, keep = null } = {}) {
   // Count what was actually WRITTEN: "✓ Filled" after a tap that wrote nothing turns "nothing to fill this
   // payslip" (true, diagnosable) into "the button doesn't work" (undiagnosable).
-  const written = [], cleared = [];
+  const written = [], cleared = [], kept = [];
   for (const { hId, mId, cat } of HM_PAIRS) {
     const hVal = s[hId], mVal = s[mId];
+    // A row the answer may not touch (`_rowsToKeep`); `kept` names those it had a figure for, for the receipt.
+    if (keep?.has(cat)) { if (_hasFigure(hVal, mVal)) kept.push(cat); continue; }
     // A CALENDAR FIGURE THE CALENDAR NO LONGER GIVES. When a record moves CATEGORY (a plain shift on a
     // Saturday off now prices as a rostered Saturday, not RDW; on a rest-day bank holiday as Bank Holiday
     // Rostered, not Bank Holiday Overtime), a payslip filled before keeps its old figure in the old box,
@@ -501,8 +505,36 @@ export function _applyRosterSuggestion(s, force = false, { clearZeros = false } 
   // visit and 8 on the next; adding pairs filled from BLANK wrote pay data on a mere look (a
   // "Roster-suggested figures" entry offered for download and asked about on restore). A member's next edit
   // is saved by autosave, which records the gold pairs it saved (`recordCalendarFigures`).
-  if (force) _saveRosterSnap(currentPeriodNum(), s);
-  return { written, cleared };
+  if (force) _snapFill(currentPeriodNum(), s, keep, written);
+  return { written, cleared, kept };
+}
+
+/** Does the calendar's answer hold a figure for a pair? @param {unknown} hVal @param {unknown} mVal */
+const _hasFigure = (hVal, mVal) => (Number(hVal) || 0) > 0 || (Number(mVal) || 0) > 0;
+
+/**
+ * Record an explicit fill in the snapshot: the whole answer — or, when rows were KEPT, only the rows written,
+ * so a kept figure's entry stays what was saved.
+ * @param {number} pNum @param {Record<string, unknown>} s @param {Set<string>|null} keep @param {string[]} written
+ */
+function _snapFill(pNum, s, keep, written) {
+  if (!keep) { _saveRosterSnap(pNum, s); return; }
+  _mergeRosterSnap(pNum, HM_PAIRS.filter(hm => written.includes(hm.cat))
+    .map(({ hId, mId }) => ({ hId, mId, hVal: s[hId], mVal: s[mId] })));
+}
+
+/**
+ * The rows an answer that is NOT COMPLETE (cached, failed, refused, late) leaves exactly as they are. The usual
+ * pattern cannot know a Saturday was annual leave or a rest day was worked, so it fills a blank row and
+ * replaces nothing. On a look: any row holding a figure — one restored from the saved payslip may have come
+ * from complete data, and the next keystroke would save whatever stood in its place. On the single Fill: a row
+ * holding a figure of the member's own, typed or saved (`_hasMembersOwn`, the rule that words the button
+ * "Replace"), so a suggestion nothing has saved yet is still written, and saved by the press.
+ * @param {number} pNum @param {boolean} [fill] the single Fill, not the background refresh
+ * @returns {Set<string>} HM_PAIRS `cat`s
+ */
+function _rowsToKeep(pNum, fill = false) {
+  return new Set(HM_PAIRS.map(hm => hm.cat).filter(cat => _hasEntry(cat) && (!fill || _hasMembersOwn(pNum, [cat]))));
 }
 
 /**
@@ -644,8 +676,10 @@ export function refreshFromCalendarInBackground(p, memberName, { calculate, touc
     const s = _suggestionOrNone(refreshP, getLoggedMember());
     // clearZeros on the server's complete answer only: a gold figure the calendar no longer gives is
     // taken off the screen (never saved — this refresh saves nothing), so a record that moved
-    // category is not counted twice (`_calendarOwns`).
-    if (s) { _applyRosterSuggestion(s, false, { clearZeros: status === 'loaded' }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
+    // category is not counted twice (`_calendarOwns`). On any other answer a gold figure does NOT follow
+    // the calendar: only blank rows are filled (`_rowsToKeep`).
+    const complete = status === 'loaded';
+    if (s) { _applyRosterSuggestion(s, false, { clearZeros: complete, keep: complete ? null : _rowsToKeep(fetchedPNum) }); calculate(); updateRosterHint(); }   // the hint again AFTER the fill
   });
 }
 
@@ -664,7 +698,8 @@ export async function fillFromRoster(autosave) {
   const member = getLoggedMember();
   // Second chance for the shift-changes fetch: on a poor signal the period-change fetch can fail silently,
   // and a base-only fill misses exactly the RECORDED CHANGES the member wanted. The tap is an explicit "give
-  // me the calendar", so try once more; a failure falls through to base-only, as it would have anyway. Every
+  // me the calendar", so try once more; a failure, or no answer in FETCH_TIMEOUT_MS (a connection that is up
+  // but silent would hold the button for ever), falls through to base-only. Every
   // state read here names THIS payslip: while the year fill runs, the last fetch is another payslip's, and
   // "loaded" alone would price this one from its changes.
   if (getOverridesFetchState(p) !== 'loaded' && member?.name) {
@@ -672,7 +707,7 @@ export async function fillFromRoster(autosave) {
     _fillInFlight = true;
     if (btn) btn.disabled = true;
     let res = 'base-only';
-    try { res = await fetchOverridesForPeriod(p, member.name); } catch { /* base-only fallback */ }
+    try { res = await answerWithin(fetchOverridesForPeriod(p, member.name), FETCH_TIMEOUT_MS); } catch { /* base-only fallback */ }
     finally { _fillInFlight = false; if (btn) btn.disabled = false; }
     // THE PERIOD MAY HAVE CHANGED UNDER THE AWAIT. The fill writes into whatever form is on screen and saves
     // under currentPeriodNum(), so switching payslip mid-fetch would write period A's calendar into B as B's
@@ -687,9 +722,12 @@ export async function fillFromRoster(autosave) {
   const takeHome = () => document.getElementById('netDisplay')?.textContent ?? null;
   const before = takeHome();
   // clearZeros only when the calendar data is COMPLETE: clearing on base-only counts could
-  // wipe real hours whose recorded changes simply failed to load (the inverse of the bug).
-  const { written, cleared } = _applyRosterSuggestion(s, true,
-    { clearZeros: getOverridesFetchState(p) === 'loaded' });
+  // wipe real hours whose recorded changes simply failed to load (the inverse of the bug). And for the
+  // same reason "Replace" replaces only on complete data: on the usual pattern alone the member's own
+  // figures stay (`_rowsToKeep`), and the receipt says so.
+  const complete = getOverridesFetchState(p) === 'loaded';
+  const { written, cleared, kept } = _applyRosterSuggestion(s, true,
+    { clearZeros: complete, keep: complete ? null : _rowsToKeep(pNum, true) });
   autosave();
   // Refresh row states (✓ matched) before the confirmation text swap below.
   updateRosterHint();
@@ -704,7 +742,7 @@ export async function fillFromRoster(autosave) {
     // a fill of figures already counted leaves the £ where it was, and the receipt says so rather than nothing.
     const said = fillReceiptWords({
       written: written.map(c => HOURS_LABELS[c] ?? c), cleared: cleared.map(c => HOURS_LABELS[c] ?? c),
-      loaded: getOverridesFetchState(p) === 'loaded', before, after: takeHome(),
+      kept: kept.map(c => HOURS_LABELS[c] ?? c), loaded: complete, before, after: takeHome(),
     });
     setStatus(hint, said);
     // …and to a screen reader, through a status region of its own (paycalc-3-14): the paragraph above

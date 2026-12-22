@@ -71,13 +71,14 @@ export function bpFieldWrites(blob) {
  * Which of the four rate boxes are ON RECORD, and their figures; `null` = not recorded, so permanently
  * editable (CES 2025/26's old rate). **The decision never looks at what the box contains** (defect 4). **A
  * locked box is WRITTEN, not merely disabled** (defect 5) — hence the value is returned with the lock. An
- * UNSETTLED award (`rateUnconfirmed`) records nothing.
- * @param {{rateUnconfirmed?: boolean, londonAllow?: number|null, londonAllowPre?: number|null}|null|undefined} taxYear
+ * UNSETTLED award records nothing: one flagged `rateUnconfirmed`, or with no date applied (`londonAllowFrom`) —
+ * a year the rollover added, whose `londonAllow` is still LAST year's figure, the award's old one.
+ * @param {{rateUnconfirmed?: boolean, londonAllow?: number|null, londonAllowPre?: number|null, londonAllowFrom?: Date|null}|null|undefined} taxYear
  * @param {{rate?: number|null, pre?: number|null}|null|undefined} award - awardRatesFor(grade, label)
  * @returns {{oldRate: number|null, newRateInput: number|null, oldLondon: number|null, newLondon: number|null}}
  */
 export function resolveAuthoritativeRates(taxYear, award) {
-    const settled = !taxYear?.rateUnconfirmed;
+    const settled = !taxYear?.rateUnconfirmed && !!taxYear?.londonAllowFrom;
     const on = (/** @type {unknown} */ v) => (settled && typeof v === 'number' ? v : null);
     return {
         oldRate:      on(award?.pre),

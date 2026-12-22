@@ -42,20 +42,28 @@
  * @returns {PensionChange[]} ascending by `from`, at most one change per payslip, each a real change of
  *   state. Empty on anything unreadable.
  */
-export function parsePensionTimeline(raw) {
+export function parsePensionTimeline(raw) { return readTimeline(raw) ?? []; }
+
+/** Whether stored text is a timeline this module reads WHOLE: nothing stored and `[]` are (contributing); what the
+ *  trust boundary refuses is not — the backup's damage preflight asks. @param {string|null|undefined} raw */
+export function pensionTimelineReadable(raw) { return readTimeline(raw) !== null; }
+
+/** `parsePensionTimeline`'s reading, with a REFUSAL kept apart from an empty timeline: null.
+ *  @param {string|null|undefined} raw @returns {PensionChange[]|null} */
+function readTimeline(raw) {
     if (!raw) return [];
     let parsed;
-    try { parsed = JSON.parse(raw); } catch { return []; }
-    if (!Array.isArray(parsed) || parsed.length === 0) return [];
+    try { parsed = JSON.parse(raw); } catch { return null; }
+    if (!Array.isArray(parsed)) return null;
     /** @type {PensionChange[]} */
     const out = [];
     for (const entry of parsed) {
-        if (!entry || typeof entry !== 'object') return [];
+        if (!entry || typeof entry !== 'object') return null;
         const from = entry.from;
-        if (typeof from !== 'number' || !Number.isFinite(from) || !Number.isInteger(from)) return [];
-        if (typeof entry.out !== 'boolean') return [];
+        if (typeof from !== 'number' || !Number.isFinite(from) || !Number.isInteger(from)) return null;
+        if (typeof entry.out !== 'boolean') return null;
         // A duplicated payslip is ambiguous about which state wins — refuse rather than pick.
-        if (out.some(c => c.from === from)) return [];
+        if (out.some(c => c.from === from)) return null;
         out.push({ from, out: entry.out });
     }
     out.sort((a, b) => a.from - b.from);
@@ -138,9 +146,19 @@ export function withPensionChange(timeline, pNum, out) {
 export function withOptOutStartAt(timeline, pNum) {
     const start = optOutStartsAt(timeline);
     if (start == null) return withPensionChange(timeline, pNum, true);
-    const rejoin = timeline.filter(c => !c.out && c.from < start).pop();
-    if (rejoin && pNum <= rejoin.from) return timeline;
+    if (optOutStartRefusedBy(timeline, pNum)) return timeline;
     return withPensionChange(timeline.filter(c => c.from !== start), pNum, true);
+}
+
+/**
+ * The rejoin that REFUSES `pNum` as the current spell's start (`withOptOutStartAt`): the change that ended the spell
+ * before it, when `pNum` is at or before it — else null. Asked by the page too, so a refused pick says why.
+ * @param {PensionChange[]} timeline @param {number} pNum @returns {PensionChange|null}
+ */
+export function optOutStartRefusedBy(timeline, pNum) {
+    const start = optOutStartsAt(timeline);
+    const rejoin = start == null ? null : timeline.filter(c => !c.out && c.from < start).pop();
+    return rejoin && pNum <= rejoin.from ? rejoin : null;
 }
 
 /**

@@ -32,6 +32,9 @@ const shownTaxCode = code => {
 /** The code without its marker, for the hints that read the code's own letters — "MONTH1" holds an O
  *  that is no typo for 0T. @param {string} plain */
 const codeBase = plain => readTaxCode(plain).base;
+/** Whether an unrecognised code is the look-alike: a letter O typed for a zero ("OT", "DO"), so that swapping them
+ *  gives a code the calculator reads — never any code that merely holds an O ("NONE"). @param {string|null} plain */
+const zeroTypedAsO = plain => !!plain && codeBase(plain).includes('O') && readTaxCode(codeBase(plain).replace(/O/g, '0')).recognised;
 
 /**
  * What the page says when the Tax Code box holds a code `computeTax` does not recognise. Such a code is
@@ -45,7 +48,7 @@ const codeBase = plain => readTaxCode(plain).base;
  */
 export function taxCodeNotRecognised(code) {
     const plain = plainTaxCode(code);
-    const hint = plain && codeBase(plain).includes('O') ? ' 0T and D0 are written with a zero, not the letter O.'
+    const hint = zeroTypedAsO(plain) ? ' 0T and D0 are written with a zero, not the letter O.'
         : plain && /^\d+$/.test(codeBase(plain)) ? ' A tax code made of numbers ends in a letter, like the L in 1257L.'
         : '';
     return {
@@ -375,7 +378,7 @@ const LOOK_FURTHER = "this payslip’s hours are complete, and look for absence,
  *  lines prove it right (owner decision). @param {number} ad @param {string} gap @param {string|null} plainCode
  *  @param {{ pension?: number, pensionProven?: boolean }} used */
 function unrecognisedCodeLine(ad, gap, plainCode, used) {
-    const zeroNotO = plainCode && codeBase(plainCode).includes('O') ? ' — 0T and D0 are written with a zero, not the letter O' : '';
+    const zeroNotO = zeroTypedAsO(plainCode) ? ' — 0T and D0 are written with a zero, not the letter O' : '';
     const notKnown = plainCode
         ? `The tax code in Your Settings, <strong>${shownTaxCode(plainCode)}</strong>, isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip${zeroNotO}.`
         : "The tax code in Your Settings isn’t one the calculator recognises, so this estimate uses the standard allowance instead. Check it against the Tax Code on your payslip.";
@@ -413,8 +416,8 @@ function settingsFirst(code, pension, proven) {
  * THE ESTIMATE'S OWN SETTINGS COME FIRST: a colleague £111.51 out with every hour right had no pension and
  * the default code set, and the line sent her to dead ends. They are facts about the estimate's inputs, not
  * guesses. The close band names the code alone, BEFORE the Year to Date advice: Year to Date figures make a
- * wrong code WORSE (£23.20 out without, £207.60 with). Only a plain alphanumeric code is quoted — nothing
- * typed becomes markup.
+ * wrong code WORSE (£23.20 out without, £207.60 with) — and the advice is left out where copying them cannot help
+ * the next estimate (`ytdHelpsNext` false). Only a plain alphanumeric code is quoted — nothing typed becomes markup.
  * A SETTING THE TYPED LINES PROVE RIGHT IS DROPPED (owner decision): the pension, when the payslip's
  * pension line as typed is the estimate's to the penny (`pensionProven`, paycalc-check-evidence.js). The tax code is
  * ALWAYS named. Never red: every gap is `check-near`, information, not an error.
@@ -427,11 +430,11 @@ function settingsFirst(code, pension, proven) {
  * `change` (paycalc-result-headline.js → wireActualCheckSpeech).
  * @param {number} actual    take-home printed on the payslip (0/absent → '')
  * @param {number} estimated the app's take-home for the same payslip
- * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string, pensionProven?: boolean, premiumMissing?: boolean }} [used]
+ * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string, pensionProven?: boolean, premiumMissing?: boolean, ytdHelpsNext?: boolean }} [used]
  *   what THIS estimate applied: the code `computeTax` read, whether it recognised it, the pension
  *   deducted, and — only when the cumulative method used Year to Date figures — the payday of the
  *   payslip they are counted from ("25 Sep"); and `pensionProven`, the typed lines' evidence; `premiumMissing`, this payslip's Holiday Pay Premium is not in the
- *   estimate. Absent, the lines
+ *   estimate; `ytdHelpsNext`, `ytdHelpsNextPayslip`'s answer (paycalc-periods.js). Absent, the lines
  *   name no setting (the generic wording); `recognised` absent is taken as recognised.
  * @returns {string}
  */
@@ -462,7 +465,7 @@ export function buildActualCheck(actual, estimated, used = {}) {
         const codeCheck = plainCode
             ? `First check that this estimate’s tax code, <strong>${shownCode}</strong>, matches the Tax Code on your payslip — you can change it in Your Settings.`
             : 'First check that the tax code in Your Settings matches the Tax Code on your payslip.';
-        if (ytdFrom)
+        if (ytdFrom || used.ytdHelpsNext === false)
             return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments.</div>`;
         return `<div class="check-actual-line check-near">Close — your payslip pays ${gap} ${codeCheck} If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer.</div>`;
     }
@@ -545,13 +548,14 @@ export function buildProvChips(d) {
 /**
  * The share-of-pay bar above the summary, and its legend: the pension, each deduction and the
  * take-home as a part of the total pay. A share of £0 is not drawn — a sliver for nothing would read
- * as something — and without pay to divide there is no bar at all (null: the caller hides both).
+ * as something — and without pay to divide there is no bar at all (null: the caller hides both). A pension larger
+ * than the pay is drawn as the pay it took, all of it: never "Pension 152%".
  * @param {{ gross:number, pension:number, tax:number, ni:number, sl:number, net:number }} d
  * @returns {{ bar: string, legend: string } | null} innerHTML for #payBreakBar and #payBreakLegend
  */
 export function buildBreakBar({ gross, pension, tax, ni, sl, net }) {
     if (!(gross > 0)) return null;
-    const parts = /** @type {[string, number, string][]} */ ([['pbb-pension', pension, 'Pension'], ['pbb-tax', tax, 'Tax'],
+    const parts = /** @type {[string, number, string][]} */ ([['pbb-pension', Math.min(pension, gross), 'Pension'], ['pbb-tax', tax, 'Tax'],
         ['pbb-ni', ni, 'National Insurance'], ['pbb-sl', sl, 'Student Loan'], ['pbb-net', net, 'Take-home']]).filter(([, v]) => v > 0);
     const share = (/** @type {number} */ v, /** @type {number} */ dp) => ((v / gross) * 100).toFixed(dp);
     return {
