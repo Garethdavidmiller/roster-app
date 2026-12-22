@@ -153,15 +153,23 @@ test('a collapsed Settings card still prints its values @print', async ({ page }
 // `guide-shell.css` hides every guide's HEADER back arrow; the footer link is a per-guide element
 // and railcard's was simply missed, printing 38px tall. Asserted across all five rather than the
 // one that broke — a per-guide element is exactly the kind that gets added again.
+// EVERY WAY BACK, BY WHAT IT IS (test audit, 22 Dec 2026). The header's arrow draws "‹" and carries its words in
+// `aria-label`, so a filter on the link's TEXT never looked at it: with `.btn-back` taken out of the print rule
+// this test passed, and on the two guides with no footer link it examined nothing at all. So the links are found by
+// class and by either wording, and each guide must show one on screen before its print is believed.
 test('no guide prints a website navigation link @print', async ({ page }) => {
-    for (const guide of GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''))) {
+    const guides = GUIDE_PAGES.map(p => p.file.replace(/\.html$/, ''));
+    expect(guides.length, 'premise: there are guides to print').toBeGreaterThanOrEqual(5);
+    const waysBack = () => [...document.querySelectorAll('a')]
+        .filter(a => a.matches('.btn-back, .guide-back-link')
+            || /back to /i.test(`${a.getAttribute('aria-label') || ''} ${a.textContent || ''}`))
+        .filter(a => a.getBoundingClientRect().height > 0)
+        .map(a => (a.getAttribute('aria-label') || a.textContent || '').trim());
+    for (const guide of guides) {
         await page.goto(`/${guide}.html`);
-        const visible = await inPrint(page, () =>
-            [...document.querySelectorAll('a')]
-                .filter(a => /back to (calendar|roster)/i.test(a.textContent || ''))
-                .filter(a => a.getBoundingClientRect().height > 0)
-                .map(a => a.textContent.trim()));
-        expect(visible, `${guide} prints a back link`).toEqual([]);
+        await expect(page.locator('.btn-back'), `premise: ${guide} has its header arrow`).toBeVisible();
+        expect((await page.evaluate(waysBack)).length, `premise: ${guide} shows a way back on screen`).toBeGreaterThan(0);
+        expect(await inPrint(page, waysBack), `${guide} prints a back link`).toEqual([]);
     }
 });
 
@@ -1305,7 +1313,10 @@ test('satin paper: the fullest pay estimate is a ledger on two sheets — earnin
     await page.locator('#adjSignBtn').click();
     for (const [id, v] of [['satH', '16'], ['sunH', '8'], ['bhH', '8'], ['bhOtH', '4'], ['boxH', '8'], ['otH', '6'], ['rdwH', '8'], ['otherAdj', '25.50']]) {
         const box = page.locator('#' + id);
-        if (await box.isVisible()) { await box.fill(v); await box.blur(); }
+        // Every box, or it is not the fullest estimate: filled only "if visible", a box that had gone left a shorter
+        // ledger and this test still called it the fullest (test audit, 22 Dec 2026).
+        await expect(box, `premise: #${id} is there to fill`).toBeVisible();
+        await box.fill(v); await box.blur();
     }
     await expect(page.locator('#bdRows')).toContainText('Boxing Day Working');
     const mast = await readMast(page);

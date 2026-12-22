@@ -21,7 +21,7 @@
  * Every finding names the page, the size, the design and the element, so a failure reads as the defect.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { seedMemberSession, seedSession } from './helpers.js';
+import { seedMemberSession, seedSession, waitForPageAtRest } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
@@ -167,11 +167,19 @@ async function settled(page, sel) {
                 }
                 await page.locator(p.drawn).first().waitFor({ state: 'visible', timeout: 20_000 });
                 await expect(page.locator('body'), 'premise: the page wears Satin').toHaveClass(/satin/);
-                await page.waitForTimeout(400);   // fonts and late dressing settle
+                // Fonts in, two frames for the page's own placing, and nothing still moving: awaited, where a 400ms sleep
+                // guessed it (test audit, 22 Dec 2026) — on a loaded runner a guess reads a page half way through a slide.
+                await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
+                await waitForPageAtRest(page);
                 for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
                 for (const o of [drawer, ...p.opens]) {
-                    if (!(await page.locator('#navMenuBtn').isVisible()) && o === drawer) continue;
+                    // A guide has no drawer. Every other page's burger must be THERE at a phone's size: skipped whenever it
+                    // was not visible, a page that lost its burger passed with its drawer unread (test audit, 22 Dec 2026).
+                    if (o === drawer) {
+                        if (/-guide\.html$/.test(p.url)) continue;
+                        await expect(page.locator('#navMenuBtn'), `premise: ${p.page} at ${size.name} has its burger`).toBeVisible();
+                    }
                     await o.open(page);
                     // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
                     // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).
@@ -180,7 +188,9 @@ async function settled(page, sel) {
                     // Only the opened sheet: the page behind it was read above, and is under the sheet's dimmer now.
                     for (const f of await page.evaluate(readFindings, o.sheet)) findings.push(`${size.name}, ${o.name} open: ${f}`);
                     await page.keyboard.press('Escape');
-                    await page.waitForTimeout(350);
+                    // Closed and still before the next one opens: the sheet's box at rest, then the page (not a 350ms sleep).
+                    await settled(page, o.sheet);
+                    await waitForPageAtRest(page);
                 }
             }
             await info.attach(`${p.page} — ${design}`, { body: findings.join('\n') || 'nothing found', contentType: 'text/plain' });

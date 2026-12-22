@@ -335,10 +335,18 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(settled.length, report(settled)).toBe(0);
         // Force one pill of EACH type active (the collector normally allows one per row; forcing
         // all in one row is fine for a colour scan — .active sets the fill + white text).
-        await page.evaluate(() => {
-            const row = document.querySelector('.day-row');
-            row?.querySelectorAll('.type-pill-btn').forEach(p => p.classList.add('active'));
+        // ON A DAY WHOSE PILLS ARE SHOWN (test audit, 22 Dec 2026). A day's pills are drawn once the day is ticked; forced
+        // on the first row as it loads they were hidden, axe skips what is hidden, and the scan below was the scan
+        // above again — with the active pill's words set to its own fill it still passed. So the day is ticked as a
+        // manager ticks it, and the pills must be SHOWN before the scan is believed.
+        const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+        await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
+        await expect(day.locator('.type-pill-btn').first()).toBeVisible();
+        const forced = await day.evaluate(row => {
+            row.querySelectorAll('.type-pill-btn').forEach(p => p.classList.add('active'));
+            return [...row.querySelectorAll('.type-pill-btn.active')].filter(p => /** @type {HTMLElement} */ (p).checkVisibility()).length;
         });
+        expect(forced, 'premise: the day\'s pills are shown, and forced active').toBeGreaterThanOrEqual(4);
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });

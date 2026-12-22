@@ -9,6 +9,7 @@ import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, openGuideLink, scaleText, seedMemberSession, seedSession } from './helpers.js';
 import { GUIDE_PAGES, cardGuides } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
+import { hoverFaults, still } from './hover-faults.js';
 
 // ── FIP GUIDE (fip-guide.html) — jump-to-open + malformed-hash safety ──────────────
 
@@ -1343,6 +1344,13 @@ test('fip: the call and booking buttons, and a country row, answer a mouse', asy
         await el.hover();
         await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel}: a mouse over it changes nothing`).not.toBe(before);
     }
+    // …AND WHAT IT CHANGES TO CAN STILL BE READ (test audit, 22 Dec 2026). "Not what it was" passes a hover that paints
+    // the button's fill under words of the same colour: with the secondary button's hover set to navy, under its navy
+    // words, the loop above stayed green. The app pages' check (hover-faults.js) holds the guide's to the same rule: a
+    // shade deeper, never paler, never a new colour, and its words not lost.
+    await still(page);
+    const faults = await hoverFaults(page, ['#sec-apply ~ a.btn-primary', '#sec-apply ~ a.btn-secondary', '#country-de > summary']);
+    expect(faults, `under a mouse:\n  ${faults.join('\n  ')}`).toEqual([]);
 });
 
 // ── FIP: the booking-reach table (v20.31–32) ───────────────────────────────────────────────────
@@ -2110,6 +2118,11 @@ test('guides: an unchosen section chip and the ⤓ answer a mouse on every guide
         await settled();
         await expect(chosen, `${guide}: premise: still the chosen chip`).toHaveCount(1);
         expect(await look(chosen), `${guide}: the chosen chip repainted under a mouse`).toBe(before);
+        // And each hover is the control's own colour a shade deeper with its words still readable, not merely "a change"
+        // (test audit, 22 Dec 2026: the checks above compare a control with its old self, never its words with its fill).
+        await still(page);
+        const faults = await hoverFaults(page, ['.chip-bar .chip:not([aria-current])', '.sp-gdoor .btn-pdf'], ['.chip-bar .chip[aria-current]']);
+        expect(faults, `${guide}, under a mouse:\n  ${faults.join('\n  ')}`).toEqual([]);
     }
 });
 
@@ -2453,16 +2466,20 @@ test('guides: each side of the page takes its own safe-area inset', async ({ pag
     }
     // …and on a phone held on its side, where the cut-out is: the door's and the source banner's own sides, exactly.
     await page.setViewportSize({ width: 740, height: 360 });
+    let banners = 0;
     for (const { file } of GUIDE_PAGES) {
         await page.goto(`/${file}`);
         const door = await page.locator('.sp-gdoor').evaluate(el => [getComputedStyle(el).paddingLeft, getComputedStyle(el).paddingRight]);
         expect(door, `${file} on a phone on its side: the door`).toEqual(['16px', '44px']);
         const banner = page.locator('.source-banner');
         if (await banner.count()) {
+            banners++;
             expect(await banner.evaluate(el => [getComputedStyle(el).marginLeft, getComputedStyle(el).marginRight]),
                 `${file} on a phone on its side: the source banner`).toEqual(['16px', '44px']);
         }
     }
+    // Asked only of a guide that has one — so one must: with the banner renamed, every check of it above was skipped.
+    expect(banners, 'premise: at least one guide carries a source banner').toBeGreaterThan(0);
 });
 
 // …and so does the chip bar, below 800px, where the shell gave both its sides the LEFT inset (from 800px its sides

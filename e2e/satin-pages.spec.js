@@ -18,6 +18,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
+import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
@@ -1497,6 +1498,10 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
         const read = async () => {
             const { text, gaps } = await page.evaluate(typeCensus);
             /** @type {string[]} */ const f = [];
+            // The census must have READ something: no words, or no section whose description it knows by its class
+            // (`hint`), and every check below passes on nothing (test audit, 22 Dec 2026 — 51 words and 3 gaps at the least).
+            expect(text.length, `premise: ${url} has words to audit`).toBeGreaterThan(20);
+            expect(gaps.filter(x => /hint/.test(x.last)).length, `premise: ${url} has sections whose description's gap is read`).toBeGreaterThan(0);
             for (const r of text) {
                 if (r.size > 0 && r.size < 11) f.push(`${url} ${r.el} is ${r.size}px: “${r.text}”`);
                 if (![400, 600, 700].includes(r.weight)) f.push(`${url} ${r.el} is weight ${r.weight}: “${r.text}”`);
@@ -2316,7 +2321,7 @@ test('satin pages: Operations\' sign-in names the page, and its review says "dec
     const chosen = conflict.locator('.roster-choice-btn.is-chosen').first();
     await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     const skip = page.locator('.roster-choice-btn--skip.is-chosen').first();
-    if (await skip.count()) await expect(skip).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(skip, 'the review\'s fixture has a day set to Skip: asked "if there is one", this was skipped in silence without it').toHaveCSS('background-color', 'rgb(255, 255, 255)');
     // The tick that says a day will be written is the app's navy, not the success green before anything is saved.
     const navy = await page.evaluate(() => { const d = document.createElement('div'); d.style.color = 'var(--primary-blue)'; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; });
     await expect(page.locator('.roster-tick:not(.off)').first()).toHaveCSS('background-color', navy);
@@ -3476,6 +3481,11 @@ test('satin pages: on a computer the month\'s arrows and the menu answer the poi
         await expect.poll(() => el.evaluate(e => getComputedStyle(e).backgroundColor), `${sel} changes under the pointer`).not.toBe(rest);
         await page.mouse.move(0, 0);
     }
+    // …to its own colour a shade deeper, its mark still readable on it: "changed" alone passes navy under a navy arrow
+    // (test audit, 22 Dec 2026; hover-faults.js is the app's one check of it).
+    await still(page);
+    const faults = await hoverFaults(page, ['#nextMonth', '#navMenuBtn']);
+    expect(faults, `under a mouse:\n  ${faults.join('\n  ')}`).toEqual([]);
 });
 
 // ── SETTINGS' SECTIONS INSIDE (owner, 11 Dec 2026: "Turn the prototypes into reality") ───────────────────────────────
