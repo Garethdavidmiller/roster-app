@@ -74,6 +74,8 @@ describe('the rotation length is declared exactly once', () => {
     test('link-designer-design.js is the only module that assigns it a number', () => {
         const decl = /\bconst\s+(\w*(?:ROTATING|TOTAL_POS|LINES)\w*)\s*=\s*(\d+)\s*;/g;
         /** @type {string[]} */ const offenders = [];
+        // Guard the guard (test audit, 22 Dec 2026): every scan here walks this list, found by file name — renamed away, each passes on nothing.
+        for (const f of ['link-designer-design.js', 'link-designer-app.js', 'links-selector-core.js']) assert.ok(LINKS_JS.includes(f), `premise: the scan reaches ${f}`);
         for (const f of LINKS_JS) {
             for (const m of stripComments(read(f)).matchAll(decl)) {
                 if (f === 'link-designer-design.js' && m[1] === 'ROTATING_LINES') continue;

@@ -184,10 +184,12 @@ test('NOT YOUR ROSTER: each proposal\'s weeks are flagged, numbered 1 to 26, and
         assert.doesNotMatch(html, /\b\d{1,2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)|\b20\d\d\b/, 'no date anywhere');
         assert.doesNotMatch(html, /\btitle="/, 'no tooltip — invisible on a phone');
         assert.ok(html.includes(p.ref), 'the code that matches the printed sheet');
-        // every timed cell wears the kind the pack counts it as
-        for (const m of body.matchAll(/<td class="nl-d nl-d--(early|late)"><span>(\d\d:\d\d)<\/span><span class="visually-hidden"> to <\/span><span>(\d\d:\d\d)<\/span>/g)) {
-            assert.equal(dutyKind(`${m[2]}-${m[3]}`), m[1]);
-        }
+        // every timed cell wears the kind the pack counts it as — and EVERY timed cell of the rota is among them (test audit,
+        // 22 Dec 2026: the loop had no premise, so earlies drawn with no kind, and "RD to undefined", passed on the lates alone)
+        const drawn = [...body.matchAll(/<td class="nl-d nl-d--(early|late|night)"><span>(\d\d:\d\d)<\/span><span class="visually-hidden"> to <\/span><span>(\d\d:\d\d)<\/span>/g)];
+        for (const m of drawn) assert.equal(dutyKind(`${m[2]}-${m[3]}`), m[1]);
+        assert.equal(drawn.length, Object.values(p.patterns).flatMap(w => Object.values(w)).filter(v => /^\d\d:\d\d-\d\d:\d\d$/.test(v)).length, `${designName(p)}: a timed cell is not drawn as one`);
+        assert.doesNotMatch(body, /undefined/);
     }
     assert.match(renderWeeksKey(), /starts before 11:00/);
 });
@@ -356,6 +358,7 @@ test('the status line keeps its tense as the dates pass, and drops "until then" 
     assert.match(at('2026-11-07'), /Today’s link carries on until then\. The new timetable comes first, in December\./);
     assert.match(at('2026-12-12'), /comes first, in December/, 'the day before the timetable change');
     assert.match(at('2026-12-13'), /It starts in January\u00a02027\.<\/strong> Today’s link carries on until then\. The new timetable started in December\./);
+    assert.equal(at('2026-12-13').split('<strong>It ').length, 2, 'and the start is said once (test audit, 22 Dec 2026)');
     assert.match(at('2026-12-31'), /started in December/);
     // A MONTH IS REACHED ON ITS FIRST DAY: the day is not known, so from 1 January the line could already be untrue
     for (const today of ['2027-01-01', '2027-01-20', '2027-03-15']) {

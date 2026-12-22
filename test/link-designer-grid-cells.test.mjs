@@ -45,12 +45,14 @@ describe('the markup', () => {
         assert.match(editCellHtml('1', 'mon', '<b>"x"</b>', classifyShift), /aria-label="Line 1 Mon: &lt;b&gt;&quot;x&quot;&lt;\/b&gt;">&lt;b&gt;/);
     });
     test('the cover row counts each day, and shows night and spare only when present', () => {
-        const cov = calcCoverage({ 1: { ...emptyPattern(), mon: '06:20-14:20', tue: 'SPARE' }, 2: { ...emptyPattern(), mon: '14:00-22:00' } }, 2);
+        const cov = calcCoverage({ 1: { ...emptyPattern(), mon: '06:20-14:20', tue: 'SPARE' }, 2: { ...emptyPattern(), mon: '14:00-22:00', wed: '22:00-06:00' } }, 2);
         const html = coverCellsHtml(/** @type {any} */ (cov));
         assert.equal((html.match(/<td class="cov-cell">/g) ?? []).length, DAYS.length);
         assert.match(html, /<span class="cov-num">2<\/span><span class="cov-label-e"> E:1<\/span> <span class="cov-label-l">L:1<\/span><\/td>/, 'Monday');
         assert.match(html, /<span class="cov-num">1<\/span><span class="cov-label-e"> E:0<\/span> <span class="cov-label-l">L:0<\/span> <span class="cov-label-s">SP:1<\/span>/, 'Tuesday');
-        assert.doesNotMatch(html, /cov-label-n/);
+        // the night IS drawn where there is one, and nowhere else (test audit, 22 Dec 2026: no night was ever rendered here)
+        assert.deepEqual(html.match(/<span class="cov-label-n">[^<]*<\/span>/g), ['<span class="cov-label-n">N:1</span>']);
+        assert.match(html.split('</td>')[DAYS.indexOf('wed')], /cov-label-n/, 'on Wednesday, the day it is worked');
     });
 });
 

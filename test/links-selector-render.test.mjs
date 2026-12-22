@@ -78,17 +78,20 @@ test('every word put on the page is escaped: a proposal named with markup draws 
     assert.ok((table.querySelector('caption')?.textContent ?? '').startsWith(named));
 });
 
-test('With mine\'s heading names whose weeks they are; Compare\'s, the plain "Weeks"', () => {
+test('the table\'s heading names whose weeks they are (given no name, the plain "Weeks"), and a day carries its holiday mark', () => {
     const cols = /** @type {any[]} */ ([{ name: 'Your roster today', kind: 'mine', member, dayAt: (/** @type {Date} */ d) => rosterDayOn(member, d) },
         { name: 'Balanced V6', kind: 'proposal', chosen: true, dayAt: (/** @type {Date} */ d) => dayOn(v6, 2, d) }]);
     const mine = buildSelectorTable(cols, 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: proposalDisplayName(v6) });
     assert.match(/** @type {string} */ (mine.querySelector('.week-info-text')?.textContent), /^Balanced V6 weeks \d/);
-    const compare = buildSelectorTable(cols.slice(1), 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x' });
-    assert.match(/** @type {string} */ (compare.querySelector('.week-info-text')?.textContent), /^Weeks \d/);
+    const unnamed = buildSelectorTable(cols.slice(1), 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x' });
+    assert.match(/** @type {string} */ (unnamed.querySelector('.week-info-text')?.textContent), /^Weeks \d/);
     // a row per day, and the "before" row folded into one in January
     assert.equal(mine.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)').length, 28);
     const jan = buildSelectorTable(cols, 2, 2027, 0, { today: new Date(2026, 10, 27), caption: 'x' });
     assert.equal(jan.querySelectorAll('tr.cmp-before').length, 1);
+    // the month's holiday marks, which no lane read (test audit, 22 Dec 2026): Good Friday and Easter Monday, and Easter Sunday between
+    const march = buildSelectorTable(cols, 2, 2027, 2, { today: new Date(2026, 10, 27), caption: 'x' }).innerHTML;
+    assert.deepEqual([', bank holiday</span>', ', Easter Sunday</span>', ', Christmas Day</span>'].map(mark => march.split(mark).length - 1), [2, 1, 0]);
 });
 
 test('a member\'s fixed early or late is drawn, said and counted as on their Calendar', () => {

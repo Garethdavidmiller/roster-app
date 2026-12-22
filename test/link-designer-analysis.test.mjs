@@ -1216,14 +1216,21 @@ test('a fully covered design gets the short clean chip; a red 0 keeps the long o
     assert.match(els.linksSummary.innerHTML, /sum-chip--ok"><span aria-hidden="true">✓<\/span><strong>Every<\/strong> staffed hour covered/);
 });
 
-test('the fatigue chip says "present", singular and plural, never "to act on"', () => {
-    resetDom();
-    const patterns = fullPatterns();
-    const { present, standing } = assessFatigue(patterns, ROTATING_LINES);
-    initLinksAnalysis({ getDesign: () => ({ patterns }) }).renderSummary();
-    const strip = els.linksSummary.innerHTML;
-    assert.doesNotMatch(strip, /to act on/);
-    if (present) assert.match(strip, new RegExp(`${present}</strong> fatigue factors? present${standing ? ` · ${standing} standing` : ''}`));
+test('the fatigue chip says "present", singular and plural, never "to act on"', async () => {
+    // One design with ONE factor and one with several, each held to its exact words (test audit, 22 Dec 2026): the pattern
+    // was `factors?`, drawn for one design, so "1 fatigue factors present" passed a test named for the singular.
+    const { PROPOSALS } = await import('../link-designer-proposals.js');
+    const counts = [];
+    for (const patterns of [fullPatterns(), ...PROPOSALS.map(p => p.patterns)]) {
+        resetDom();
+        const { present, standing } = assessFatigue(patterns, ROTATING_LINES);
+        initLinksAnalysis({ getDesign: () => ({ patterns }) }).renderSummary();
+        const strip = els.linksSummary.innerHTML;
+        assert.doesNotMatch(strip, /to act on/);
+        assert.ok(strip.includes(`<strong>${present || 'No'}</strong> fatigue factor${present === 1 ? '' : 's'} present${standing ? ` · ${standing} standing` : ''}<`), `${present} present: ${strip}`);
+        counts.push(present);
+    }
+    assert.ok(counts.includes(1) && counts.some(n => n > 1), `premise: a design with one factor and one with several (found ${counts})`);
 });
 
 // ── FF2 NAMES THE DESIGN'S OWN OPENING (Nov 2026) ───────────────────────────────────────────────

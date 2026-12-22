@@ -410,14 +410,15 @@ describe('every hard limit carries checkable evidence, whatever it is', () => {
         // The complement of the rule above, for the phrasing that does not mention Hidden at all.
         // "an industry limit" was true in 1990 and is not true now; on a sheet with no date on it,
         // an unqualified present-tense claim reads as current.
+        // Collected and asserted ONCE (test audit, 22 Dec 2026): the assertion used to sit behind `if (!m) continue`,
+        // so on a healthy tree — where no row uses the phrase at all — the test made no assertion whatever.
+        const claims = [];
         for (const c of everyCheck()) {
             const text = [c.title, c.basis, c.detail].join(' ');
             const m = text.match(/\b(industry|national|railway)[- ](limit|standard|maximum|rule)s?\b/i);
-            if (!m) continue;
-            const before = text.slice(Math.max(0, m.index - 40), m.index);
-            assert.match(before, /legacy|historic|former|withdrawn/i,
-                `${c.id}: "${m[0]}" presents the limit as currently industry-wide: ${text}`);
+            if (m && !/legacy|historic|former|withdrawn/i.test(text.slice(Math.max(0, m.index - 40), m.index))) claims.push(`${c.id}: "${m[0]}" presents the limit as currently industry-wide: ${text}`);
         }
+        assert.deepEqual(claims, []);
     });
 });
 
