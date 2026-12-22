@@ -228,7 +228,7 @@ answered with this entry. **Reopen:** a colleague who cannot replace such a phon
 
 On an iPhone installed from the mirror an in-scope PDF opened in the app's window with no way back, so the
 pack's PDFs are drawn in a panel with a ✕ (`pdf-viewer.js`, PDF.js vendored, fetched on first open, never
-precached). Not chosen: serving the pack from Firebase too (Firebase serves nothing under `docs/` and no PDF).
+precached).
 **The viewer moved to PDF.js 6.5.438, the roster reader's version (owner, 2 Dec 2026)**, from 5.7.284, the
 newest release whose legacy build still targeted iOS 16.4. PDF.js 6's legacy build targets Safari 18, so an
 iPhone on iOS 16.4–17.3 cannot draw a file here: before the library loads, `libraryCanRun` (`pdf-viewer-core.js`)
@@ -236,7 +236,8 @@ checks for what the build calls with no stand-in, and such a phone is told its s
 "Open the PDF on its own", or to the phone's browser where that link is not offered — never a broken panel. The
 rest of the app keeps the 16.4 floor. `useWasm: false` still keeps the CSP narrow (`pdf-viewer.js` header;
 `dependency-pin-parity.test.mjs`, which holds the version on its own, not tied to the server's). **Reopen the
-viewer:** the pack moving outside every install's scope, or PDF.js proving too heavy for the oldest phones.
+viewer:** the pack moving outside every install's scope, or PDF.js proving too heavy for the oldest phones. **The first has happened** (20 Dec
+2026, `newlink-pack/` on `myb-roster.firebaseapp.com`): keeping the viewer is the owner's call.
 
 ## The Calendar's state: one home per question, in four steps — and what was left on purpose (owner, 10–11 Nov 2026)
 

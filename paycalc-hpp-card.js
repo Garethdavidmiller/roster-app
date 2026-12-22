@@ -73,7 +73,7 @@ const _hide = (id, hidden) => { const el = $(id); if (el) el.hidden = hidden; };
 const _say = (id, text) => { const el = $(id); if (el && el.textContent !== text) { el.textContent = text; el.classList.toggle('show', !!text); } };
 
 /** "for your work from April 2025 to March 2026" — the year a premium is FOR, in words (C1). @param {TaxYear} ty */
-export const hppWorkSpan = ty => `April ${ty.hppPaidJan - 2} to March ${ty.hppPaidJan - 1}`;
+const hppWorkSpan = ty => `April ${ty.hppPaidJan - 2} to March ${ty.hppPaidJan - 1}`;
 
 /** The compact year a header chip shows ("25/26"). @param {TaxYear} ty */
 const _chipYear = ty => (/^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : ty.label);
@@ -84,7 +84,7 @@ const _chipYear = ty => (/^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : t
  * Part 1: the lead year in plain words, and the payslip that carries it — in the past tense once that payday has
  * passed. @param {TaxYear} ty @param {Period|null} carrier @param {Date} now @returns {string} HTML
  */
-export function hppWhenHtml(ty, carrier, now = new Date()) {
+function hppWhenHtml(ty, carrier, now = new Date()) {
   const on = carrier ? `your <strong>${fdLong(carrier.payday)}</strong> payslip` : `your <strong>January ${ty.hppPaidJan}</strong> payslip`;
   if (carrier && carrier.payday <= now) {
     return `<strong>${ty.label}’s</strong> premium, for your work from ${hppWorkSpan(ty)}, was paid on ${on}.`;

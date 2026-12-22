@@ -29,6 +29,7 @@ import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js
 // via link-designer-proposals.js.
 import { DAYS, DAY_SHORT, DAY_LONG, isCoverWeek, startMinutes, classifyShift } from './link-designer-design.js';
 import { SUNDAY_OVERTIME_WORDS } from './shift-words.js';
+import { startIsPast } from './newlink-config.js';
 
 /**
  * THE WAY TO THE LINKS SELECTOR, and back from it (owner decision), the page that draws the new link on DATES. Its address takes the sheet code as `proposal`
@@ -98,29 +99,11 @@ export function startsWords(starts) {
 }
 
 /**
- * Whether the new link has certainly started, as the status card's "started" reads it (`startIsPast`): false for a start
- * the page cannot read, or no today. The weeks' flag and the card's hint follow it (newlink-app.js).
- * @param {string|null|undefined} starts @param {string|null|undefined} today 'YYYY-MM-DD'
- */
-export const linkStarted = (starts, today) => !!startsWords(starts) && !!today && startIsPast(/** @type {string} */ (starts), today);
-
-/**
  * The weeks card's hint, as the flags say it: the new link "not your roster yet" until it has started.
  * @param {boolean} started from `linkStarted`
  */
 export const weeksHint = (started) => started ? 'The new link and the other two proposals, week by week'
     : 'The new link and the other two proposals, week by week — not your roster yet';
-
-/**
- * Whether the link's start is certainly behind us: a day from that day; a month (day unknown) only from the next month
- * — during it "starts in January" stays true.
- * @param {string} starts 'YYYY-MM' or 'YYYY-MM-DD' @param {string} today 'YYYY-MM-DD'
- */
-function startIsPast(starts, today) {
-    const m = /^(\d{4})-(\d{2})$/.exec(starts);
-    if (!m) return today >= starts;
-    return today >= (+m[2] === 12 ? `${+m[1] + 1}-01` : `${m[1]}-${String(+m[2] + 1).padStart(2, '0')}`);
-}
 
 /**
  * The status card's body: which design was chosen, when the new link starts, and the three names (one equal tile each,

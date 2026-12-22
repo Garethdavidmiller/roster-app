@@ -64,6 +64,25 @@ export const START_DAY_CONFIRMED = false;
 export const STARTS = START_DAY_CONFIRMED ? START_DAY : START_DAY.slice(0, 7);
 
 /**
+ * Whether the link's start is certainly behind us: a day from that day; a month (day unknown) only from the next month
+ * — during it "starts in January" stays true.
+ * @param {string} starts 'YYYY-MM' or 'YYYY-MM-DD' @param {string} today 'YYYY-MM-DD'
+ */
+export function startIsPast(starts, today) {
+    const m = /^(\d{4})-(\d{2})$/.exec(starts);
+    if (!m) return today >= starts;
+    return today >= (+m[2] === 12 ? `${+m[1] + 1}-01` : `${m[1]}-${String(+m[2] + 1).padStart(2, '0')}`);
+}
+
+/**
+ * Whether the new link has started, as every page that dates it says it ("not on your roster yet" until then): this page's
+ * flags and hint, and all the Links Selector says. False for a start nobody can read, or no today.
+ * @param {string|null|undefined} starts @param {string|null|undefined} today 'YYYY-MM-DD'
+ */
+export const linkStarted = (starts, today) => /^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(starts ?? '') && !!today
+    && startIsPast(/** @type {string} */ (starts), today);
+
+/**
  * What follows a written start day while it is provisional — " (date not final)", the Selector's words ("Date not
  * final", not "provisional", the word nobody says aloud) — and nothing once it is agreed.
  * @param {boolean} [confirmed]

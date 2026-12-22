@@ -52,3 +52,21 @@ jobs:
 
       - name: Run the mutation sweep
         run: npm run test:mutation
+
+  # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
+  # its time limit is a check that did not happen.
+  report:
+    needs: sweep
+    if: failure() || contains(needs.*.result, 'cancelled')
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: mutation-sweep-failure
+      title: The weekly mutation sweep is failing
+      what: |
+        **The weekly mutation sweep failed.**
+        
+        It breaks each listed line of wiring and expects a test to notice. A survivor in its table is a line no test protects;
+        an entry that no longer applies needs re-aiming in `scripts/mutation-manifest.mjs`.

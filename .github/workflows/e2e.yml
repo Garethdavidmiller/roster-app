@@ -254,7 +254,11 @@ jobs:
           #
           # NUL-separated from git to git (10 Nov 2026 review), so no name is split at a space,
           # quoted, or read as a pattern on its way to the landed check below.
-          mapfile -d '' -t RUNTIME < <(git diff -z --name-only --no-renames origin/main...HEAD \
+          #
+          # Written to a file first: inside `< <( … )` a diff that FAILED left the list empty, which read as "nothing served
+          # changed" and passed.
+          git diff -z --name-only --no-renames origin/main...HEAD > "$RUNNER_TEMP/changed"
+          mapfile -d '' -t RUNTIME < <(cat "$RUNNER_TEMP/changed" \
             | grep -zvE "^[.]git/|^[.]claude/|^[.]github/|^docs/|[.]md$|[.]test[.]mjs$|^test/|^example-payslips/|^package[.]json$|^package-lock[.]json$|^playwright[.]config[.]mjs$|^playwright[.]csp[.]mjs$|^playwright[.]visual[.]mjs$|^playwright[.]visual-webkit[.]mjs$|^playwright[.]offline[.]mjs$|^playwright[.]live[.]mjs$|^playwright[.]webkit[.]mjs$|^e2e/|^experiments/|^design/|^test-fixtures/|^playwright-report/|^test-results/|^scripts/|^githooks/|^eslint[.]config[.]js$|^jsconfig[.]json$|^[.][^/]+$") # GENERATED: the version job's exclusion, from firebase.json (npm run generate:copies)
 
           if [ "${#RUNTIME[@]}" -eq 0 ]; then
@@ -508,8 +512,8 @@ jobs:
     # exited 0, so the libraries step passed and every WebKit test then failed at browser launch (408 of 409 in one
     # shard), while both visual lanes, whose baselines are drawn on 24.04, reported drift. Every job that starts a
     # browser is pinned — this one, webkit, csp, signed-in, visual, visual-webkit, and the deploy gate, live-health,
-    # offline and warm-browser-cache. Playwright 1.63.0 (3 Nov 2026) supports 26.04, so what holds them now is the baselines: they
-    # are CI's own render on 24.04. Move all ten together, with every baseline redrawn from CI's render on the new
+    # offline, warm-browser-cache, webkit-nightly and paused-nightly. Playwright 1.63.0 (3 Nov 2026) supports 26.04, so what holds them now is the baselines: they
+    # are CI's own render on 24.04. Move all twelve together, with every baseline redrawn from CI's render on the new
     # image, as a change of its own (KNOWN_LIMITATIONS.md).
     runs-on: ubuntu-24.04
     # ── ONE JOB PER SCREEN SIZE (3 Nov 2026) ─────────────────────────────────────────────────────
@@ -684,7 +688,7 @@ jobs:
         env:
           CI: true
           # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
-          # main's push run only warns, so a flake found after a merge never holds back a release.
+          # a branch's push run only warns, so a flake found after a merge never holds back a release.
           PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
           # Where the cut falls: the entry's `weights` (e2e.yml's smoke job says why and how they were measured).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
@@ -915,7 +919,7 @@ jobs:
         env:
           CI: true
           # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
-          # main's push run only warns, so a flake found after a merge never holds back a release.
+          # a branch's push run only warns, so a flake found after a merge never holds back a release.
           PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
           # Where the cut falls: the entry's `weights` (the smoke job above says why; the measurements are below).
           PWTEST_SHARD_WEIGHTS: ${{ matrix.weights }}
@@ -1131,7 +1135,7 @@ jobs:
         env:
           CI: true
           # A test that passed only on its retry FAILS a pull request's run (e2e/flaky-reporter.mjs, 18 Dec 2026);
-          # main's push run only warns, so a flake found after a merge never holds back a release.
+          # a branch's push run only warns, so a flake found after a merge never holds back a release.
           PW_FAIL_ON_FLAKY: ${{ github.event_name == 'pull_request' }}
 
       - name: Upload Playwright report on failure

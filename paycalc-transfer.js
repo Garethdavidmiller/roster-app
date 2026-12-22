@@ -11,7 +11,7 @@
  */
 
 import { DEVICE_KEYS, memberSlug, PAY_DATA_GENERATION, keyOwnerSlug } from './paycalc-migrations.js';
-import { inventoryOf, damagedEntries, classifyPayKey, describePayKey } from './paycalc-inventory.js';
+import { inventoryOf, keysWithFigures, damagedEntries, classifyPayKey, describePayKey } from './paycalc-inventory.js';
 import { teamMembers } from './roster-data.js';
 import { formatISO } from './date-format.js';
 import { periodByNum, payslipPeriodNum } from './paycalc-periods.js';
@@ -305,7 +305,7 @@ export function validateBackup(text, { currentSlug }) {
         // `blob.slug` again, so what was validated is what is written.
         ok: true, blob, unnamespaced, srcSlug,
         counts: summarise(keys, srcPrefix),
-        inventory: inventoryOf(keys, srcPrefix),
+        inventory: inventoryOf(keysWithFigures(keys, k => blob.data[k]), srcPrefix),
         // Each named as the member knows it — a payslip by its payday, never the internal number a member
         // reads as a printed P-number and cannot find — as a backup that could not be MADE names it.
         damaged: damagedEntries(blob.data, srcPrefix).map(d => ({ ...d, label: nameOfEntry(d.key, srcPrefix) })),

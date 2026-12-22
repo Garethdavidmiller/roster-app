@@ -347,8 +347,12 @@ function renderCalendar() {
             nowhere: !_active || _active === document.body,
             day: _onCell ? (/** @type {HTMLElement} */ (_active).dataset.detailDay ?? null) : null,
         });
+        // The month's name and a Try again are rebuilt too, and a keyboard on either goes to the new name, not to the top of the
+        // page (the arrows and 📍 are kept, and calendar-month-head.js hands those back).
+        const _onName = !!_active?.matches?.('#calendarDisplay :is(.month-year, .calendar-pending-retry, .calendar-stale-retry)');
         calendarDisplay.innerHTML = '';
         calendarDisplay.appendChild(calendarContainer);
+        if (_onName) /** @type {HTMLElement|null} */ (calendarContainer.querySelector('.month-year'))?.focus({ preventScroll: true });
         const _anchor = _wantsFocus ? rovingCellFor(calendarContainer, redraw.focusDay()) : null;
         _anchor?.focus({ preventScroll: true });
         redraw.focusSettled(_wantsFocus, !!_anchor);

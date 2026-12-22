@@ -258,8 +258,8 @@ month ahead, because "must be done by March" reliably becomes "started in March"
 
 The address campaign is over: the app has opened on no device at the mirror since 18 Dec 2026
 (`mirror-gate.js`). What is left is turning Pages off, which ends the last header-less copy and its
-residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the two things that
-break if forgotten (the New link PDFs, Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
+residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the one thing that
+breaks if forgotten (Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
 
 ### Travel links — easier to find
 **Status:** Idea · **Owner:** Gareth · **Trigger:** six weeks of tap counts (Operations → Usage) · **Review:** early February 2027

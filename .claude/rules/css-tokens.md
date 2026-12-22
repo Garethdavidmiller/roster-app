@@ -5,7 +5,7 @@ paths:
 
 # CSS token and surface rules
 
-**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX, and
+**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX, `link-designer.css` FIVE, and
 `settings.css`, `links-selector.css` and `newlink.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (app pages' links are generated). Below, "shared.css" means the sheet.
@@ -728,7 +728,7 @@ holds them. Each recipe's reasoning is beside it in `shared.css`:
   (0,2,1), which BEATS `.nav-gs-input` at (0,1,0) and would paint navy over the drawer's gold caret.
 - **Dictionary underlines** — `spellcheck="false"` on `<body>`, once per served page: no field takes
   prose (hours, minutes, rates, money, times, a tax code, names, an address), and it inherits to
-  fields built in JS. The two legacy redirect stubs have no fields and are
+  fields built in JS. The three legacy redirect stubs have no fields and are
   exempt by name.
 
 **The guides load none of the app's stylesheets**, so `guide-shell.css` restates the scrollbar (own

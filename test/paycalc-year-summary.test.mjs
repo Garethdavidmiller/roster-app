@@ -43,7 +43,7 @@ mock.module('../paycalc-periods.js', {
         currentPeriodNum: () => 60,
         todaysPeriodNum:  () => 60,
         isTaxYearVisible: () => true,
-        // the prior-year box (paycalc-hpp-prior.js) reads it; its real rule, for completeness.
+        // the premium card (paycalc-hpp-confirm.js) reads it; its real rule, for completeness.
         payslipMayBeInHand: (/** @type {any} */ p, now = new Date()) => p.cutoff <= now,
         CONFIG:           { TAX_YEARS: [], PERIOD_DAYS: 28 },
     },

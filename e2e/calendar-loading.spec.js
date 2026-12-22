@@ -342,6 +342,8 @@ test('calendar: a re-check that fails on return keeps the grid as a saved copy, 
     await expect.poll(settled, { message: 'premise: the retry was made, and it failed' }).toBeGreaterThan(before);
     await expect(note, 'the saved copy comes back').toBeVisible();
     await expect(page.locator('.calendar-grid')).toBeVisible();
+    // The redraw took the button; the keyboard is on the month's name, not at the top of the page (22 Dec 2026).
+    expect(await page.evaluate(() => document.activeElement?.className)).toContain('month-year');
     await expect(page.locator('.calendar-pending'), 'still not the failure panel').toHaveCount(0);
 
     // And once it can check, one press makes the month current again.

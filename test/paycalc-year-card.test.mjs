@@ -543,6 +543,20 @@ describe('the post-fill order', () => {
         // MUTATION: moving `updateRosterHint()` above `_afterFill` fails it too.
     });
 
+    // Written first, it sat changed under the form while the rest were read, and a figure typed in those seconds was
+    // refused as changed in another tab.
+    test('the payslip on screen is filled LAST, and the receipt still names them in order', async () => {
+        const onScreen = TY_PERIODS[2];
+        _periodSelectValue = String(onScreen.num);
+        _suggest = () => ({ otH: 3, otM: 0 });
+        render();
+        await clickFill(fillButton());
+        const loop = _events.slice(0, _events.indexOf('reset')).filter((e) => e.startsWith('fetch:'));
+        assert.equal(loop.at(-1), `fetch:${onScreen.num}`, loop.join(' '));
+        const named = _afterFillReceipts[0].filled.map((/** @type {any} */ p) => p.num);
+        assert.deepEqual(named, [...named].sort((a, b) => a - b));
+    });
+
     test('a failed restore does not stop the receipt reaching the member', async () => {
         // The re-fetch is wrapped: the hint bar showing base-only is a degradation, not a reason to
         // throw away a fill that happened.

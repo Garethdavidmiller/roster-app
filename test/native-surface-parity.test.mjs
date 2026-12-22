@@ -50,7 +50,7 @@
  * 12. Every served page sets `spellcheck="false"` on `<body>`. Nothing in this app takes prose:
  *     the fields are hours, minutes, rates, money, times, a tax code, names and an address, and a
  *     dictionary underline under any of them is the OS drawing on the app's data. On `<body>` it
- *     inherits, so the fields built in JS are covered without 42 attributes. The two legacy
+ *     inherits, so the fields built in JS are covered without 42 attributes. The three legacy
  *     redirect stubs carry no fields and are exempt by name.
  *
  *  8. A page that styles inputs BY ELEMENT excludes the two the app draws. `.field input { width:

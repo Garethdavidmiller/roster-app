@@ -40,7 +40,7 @@ export function setDisclosure(btnId, bodyId, open, opts = {}) {
  * Toggle a disclosure to the OPPOSITE of its current open state (the click path).
  * @param {string} btnId @param {string} bodyId @param {DisclosureOpts} [opts]
  */
-export function toggleDisclosure(btnId, bodyId, opts = {}) {
+function toggleDisclosure(btnId, bodyId, opts = {}) {
   const body = /** @type {HTMLElement|null} */ (document.getElementById(bodyId));
   if (!body) return;
   setDisclosure(btnId, bodyId, !body.classList.contains('open'), opts);

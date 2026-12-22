@@ -310,10 +310,13 @@ describe('the page shortcuts press the page\'s own controls', () => {
         assert.deepEqual(acted, ['this week'], 'P is not Team View\'s');
     });
 
-    test('…except inside the week table, where ← → scroll it', () => {
+    test('…except inside the week table, where ← → scroll it — and T is still this week', () => {
         page.team = true;
-        shortcut('ArrowLeft', { target: { tagName: 'DIV', closest: (/** @type {string} */ s) => (s === '#gradeTabPanel' ? {} : null) } });
+        const target = { tagName: 'DIV', closest: (/** @type {string} */ s) => (s === '#gradeTabPanel' ? {} : null) };
+        shortcut('ArrowLeft', { target }); shortcut('ArrowRight', { target });
         assert.deepEqual(clicked, []);
+        shortcut('t', { target });
+        assert.deepEqual(acted, ['this week']);
     });
 
     test('nothing moves the month behind a lock, an input, an overlay, a swipe, a chord or the first-run prompt', () => {

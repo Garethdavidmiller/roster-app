@@ -133,7 +133,8 @@ describe('the notes, which differ on purpose', () => {
     test('HPP prompts only where there is something to do', () => {
         // Opted in AND still an estimate is the one state with a next action — replace it when the
         // payslip arrives. Every other state would be a sentence with no instruction in it.
-        assert.match(HPP({ forPeriod: 480, isEstimate: true }).note, /enter the confirmed figure in the Holiday Pay Premium card/);
+        assert.match(HPP({ forPeriod: 480, isEstimate: true }).note, /^When your payslip arrives, enter the confirmed figure in the Holiday Pay Premium card/);
+        assert.match(HPP({ forPeriod: 480, isEstimate: true, inHand: true }).note, /^Once you have this payslip, enter/, 'it may be in their hand already');
         assert.equal(HPP({ forPeriod: 480, isEstimate: false }).note, '');
         assert.equal(HPP({ isEstimate: true }).note, '');
         assert.equal(HPP().note, '');
@@ -329,6 +330,8 @@ describe('the CALLER passes the added sum, not the available one', () => {
         // `!!_curP &&` in front since Nov 2026: calculate() has returned already when there is none.)
         assert.match(callSite('backPayBannerCopy'), /inHand:\s*payslipMayBeInHand\(_curP\)/,
             'the back-pay banner is not told whether its payslip has arrived');
+        assert.match(callSite('hppBannerCopy'), /inHand:\s*payslipMayBeInHand\(_curP\)/, '…nor is the premium\'s');
+        assert.match(callSite('renderActualCheck'), /premiumMissing:\s*_premiumMissing\(_hppTy, _hppForPeriod, _hppRes\)/);
     });
 
     test('2 — and the tick each banner shows is the tick that gated that sum', () => {

@@ -47,7 +47,7 @@ import { enhanceSelect } from './select-sheet.js';
 import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN } from './storage-keys.js';
 import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
-import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive } from './calendar-swipe.js';
+import { initSwipeHandler, isSwipeCooldown, isSwipeGestureActive, abandonPendingGesture } from './calendar-swipe.js';
 import { rovingCellFor } from './calendar-renderer.js';
 import { paintEndButton } from './calendar-month-nav.js';
 import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from './calendar-keyboard.js';
@@ -57,9 +57,9 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
-import { formatDayMonth, formatDayMonthYear, formatClock, printedStamp, DAY_NAMES_FULL } from './date-format.js';
+import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp, DAY_NAMES_FULL } from './date-format.js';
 import { proposalDisplayName } from './link-designer-proposals.js';
-import { chosenProposal, startQualifier } from './newlink-config.js';
+import { STARTS as LINK_STARTS, linkStarted, chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
     lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW } from './links-selector-core.js';
@@ -74,12 +74,15 @@ const WELCOME_DELAY_MS = 1500;
 /** The proposal chosen as the new link (the header, THE NEW LINK ALONE). */
 const WINNER = chosenProposal();
 
+/** Has the new link started, today? Asked each time words are written, never kept: the page can be left open across the day. */
+const startedNow = () => linkStarted(LINK_STARTS, formatISO(new Date()));
+
 /** What the page is and who it is for, on the sign-in card and on the card a colleague it is not for is shown. */
 const ABOUT = Object.freeze({
     lines: Object.freeze([
         `The new CEA link, ${proposalDisplayName(WINNER)}, shown month by month as the Calendar shows your roster.`,
-        'Choose the week you would start on.',
-        'Not on your roster yet: your own roster carries on as it is until the new link starts.',
+        ...(startedNow() ? ['Choose any week to see its months.', 'The new link has started. Your own shifts are on the Calendar.']
+            : ['Choose the week you would start on.', 'Not on your roster yet: your own roster carries on as it is until the new link starts.']),
     ]),
 });
 
@@ -271,6 +274,7 @@ function wireDayPanel(el) {
         }));
         extras.hidden = !markers.length;
         liftDayAboveSheet(cell, el('dayDetailLightbox'), el('dayDetailContent'));
+        el('selectorDayNote').textContent = startedNow() ? 'The new link.' : 'The new link, not on your roster yet.';
         openCell?.classList.remove('dd-open-day');
         openCell = cell;
         cell.classList.add('dd-open-day');
@@ -281,13 +285,21 @@ function wireDayPanel(el) {
 
 /**
  * WHAT EACH VIEW IS, the note above it: what you are looking at, then the one thing it could mislead about — the new
- * link is not on anybody's roster yet, and "your roster today" is the pattern without anything recorded. SHORT, every
+ * link is not on anybody's roster yet (until it starts), and "your roster today" is the pattern without anything recorded. SHORT, every
  * one (owner decision: a long top looks "messy"); how the weeks turn over, and why the first fortnight is your own,
  * are the ? panel's. "Date not final" while the day is provisional (`startQualifier`).
  * @param {Date} startDay the Sunday the new link starts
+ * @param {boolean} started from `startedNow`
  * @returns {Record<string, [string, string]>} the view → its bold lead and the rest
  */
-function notesFor(startDay) {
+function notesFor(startDay, started) {
+    if (started) {
+        return {
+            [MONTH_VIEW]: ['The new link.', ` Choose the week you started on, on ${DAY_NAMES_FULL[startDay.getDay()]} ${formatDayMonthYear(startDay)}, or any other to see it.`],
+            [YEAR_VIEW]: ['The new link.', ' The whole year, each day coloured by what it is. Select a month to see it day by day.'],
+            [MINE_VIEW]: ['Your roster beside the new link.', ' Left, your roster in this app, without leave or changed shifts. Right, the new link, from the week you chose.'],
+        };
+    }
     const from = `${DAY_NAMES_FULL[startDay.getDay()]} ${formatDayMonthYear(startDay)}${startQualifier()}`;
     return {
         [MONTH_VIEW]: ['The new link, not on your roster yet.', ` Choose the week you’d start on, from ${from}. Who starts on which week is decided later.`],
@@ -359,8 +371,8 @@ function runSelector(member, tips) {
 
     const startDay = startDate();
     const note = el('selectorNote');
-    const NOTES = notesFor(startDay);
     const writeNote = () => {
+        const NOTES = notesFor(startDay, startedNow());
         const [lead, rest] = NOTES[view] ?? NOTES[MONTH_VIEW] ?? ['', ''];
         note.replaceChildren(Object.assign(document.createElement('strong'), { textContent: lead }), rest);
     };
@@ -413,7 +425,7 @@ function runSelector(member, tips) {
     function stampPrint() {
         const now = new Date();
         const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
-        const not = view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
+        const not = startedNow() ? 'the new link' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
         el('selectorPrintChoice').textContent = `${what} · starting in week ${line} · ${not} · ${printedStamp(now, formatClock(now))}`;
         refreshPrintMast();   // the masthead reads these words; it is told now, not a frame later
     }
@@ -457,6 +469,9 @@ function runSelector(member, tips) {
      * new grid's entry day.
      */
     function render({ keepDay = false } = {}) {
+        // A finger still resting on the month this replaces must not slide the old panels in afterwards (calendar-swipe.js).
+        abandonPendingGesture();
+        writeNote();   // its words follow the date (`startedNow`), so a page left open says so too
         // KEEP THE KEYBOARD ON THE GRID, as the Calendar's renderCalendar does: replacing the month drops a focused day to
         // <body>, and then ← → change the month instead of moving between days.
         const active = document.activeElement;
@@ -521,12 +536,12 @@ function runSelector(member, tips) {
     const viewBtns = /** @type {Array<[HTMLElement, string]>} */ ([[el('selectorViewMonth'), MONTH_VIEW], [el('selectorViewYear'), YEAR_VIEW],
         [el('selectorViewMine'), MINE_VIEW]]);
     el('selectorViewMine').hidden = !myRow;
+    if (!myRow) document.getElementById('selectorTipMine')?.remove();   // About offers only what is here
     function paintView() {
         for (const [btn, v] of viewBtns) btn.setAttribute('aria-pressed', v === view ? 'true' : 'false');
         // The table's class (links-selector.css), named when the table was Compare all's too.
         document.body.classList.toggle('selector-compare-active', view === MINE_VIEW);
         document.body.classList.toggle('selector-year-active', view === YEAR_VIEW);
-        writeNote();
     }
     /** This device keeps the week on screen — never the view or the month (the address carries those). */
     const remember = () => lsSet(SELECTOR_CHOICE, JSON.stringify({ line }));

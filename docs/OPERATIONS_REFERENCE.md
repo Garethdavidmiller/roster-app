@@ -691,7 +691,7 @@ Scheduler → the job named after the function → Pause) stops it everywhere, b
 Functions deploy re-creates it. To end it for good, remove `sendErrorLogNotification` from the builder's
 return in `documents.js` and from `functions-surface.test.mjs`, and deploy.
 
-**What it costs.** Nothing once the timetable reminder's job is gone (retired 14 Dec 2026): it is one of three
+**What it costs.** Nothing once the timetable reminder's job is gone (retired 14 Dec 2026): it is one of two
 Cloud Scheduler jobs, and three are free per billing account — about $0.10 a month while it was the fourth. Its 96 runs a day sit far inside the
 free allowances. Rules: `functions/error-log-notice.js`; sender: `functions/error-log-notify.js`; its
 record: DATA_MODEL.md → `errorLogNotice`.

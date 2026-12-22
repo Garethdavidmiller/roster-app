@@ -49,7 +49,7 @@ let _year  = new Date().getFullYear();
 // stored (`persistViewedMonth`), so nothing stored means today.
 // AHEAD OF TODAY OR BEHIND IT, ALIKE (owner decision). The half hour already keeps a planning trip ahead
 // from opening the next shift on the wrong month — the next shift is hours away. Refusing future months only
-// made a reload and a resume disagree inside the half hour: swipe to December, go to Trains and back through
+// made a reload and a resume disagree inside the half hour: swipe to December, go to Pay and back through
 // the drawer (a fresh load) and the Calendar opened on November, while the same trip with the app kept in
 // memory stayed on December.
 (function restoreViewedMonth() {

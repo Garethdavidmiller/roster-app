@@ -214,9 +214,9 @@ jobs:
           BODY=$(printf '%s\n' \
           "**The live site failed its health check.**" \
           "" \
-          "A real browser on a GitHub runner opened the app on both origins — root, \`admin.html\`" \
-          "and \`paycalc.html\` — and at least one page was not served, kept its splash up, rendered" \
-          "nothing usable, or logged a console error. It looked again a minute later and the site" \
+          "A real browser on a GitHub runner opened the app at its address — root, \`admin.html\` and" \
+          "\`paycalc.html\` — and checked the old address still answers \"We’ve moved\". At least one was not served, kept its" \
+          "splash up, showed nothing usable, or logged a console error. It looked again a minute later and the site" \
           "was still failing, so this is not a one-off blip. The run says which:" \
           "" \
           "${RUN_URL}" \

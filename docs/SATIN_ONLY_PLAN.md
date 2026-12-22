@@ -33,7 +33,7 @@ or legacy's look. **What runs at run time is the shared machinery Part 3 removes
 | Satin's styles | none | Every page's are its own sheet's; the join and its last sources (`design/satin/index/`) went at 2.11 |
 | Modules that ask the flag | 1 | `satin-boot.js` (the Windows emoji moved to `windows-emoji.js`, Part 3's first step) |
 | Legacy marked `SATIN-MOVE` | none | The last two went with the Calendar (2.11) |
-| Screenshot baselines | 51 (`e2e/visual-baselines/`) | Satin's render; the Calendar's are refreshed from CI's render with its move |
+| Screenshot baselines | `e2e/visual-baselines/` | Satin's render; the Calendar's are refreshed from CI's render with its move |
 
 **Laid out for removal (v29.04, v29.05, v29.10).** Each page's Satin was its own files: its dress, `satin-dress-<page>.js`,
 and its rules, `design/satin/<page>/`, both gone with the page in Part 2. **What of legacy existed only because of Satin**

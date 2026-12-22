@@ -404,6 +404,6 @@ its code does is set that flag. The App Notices archive keeps its own copy, aged
 archived (Archive expiry, above), so removing the code takes nothing out of the drawer.
 
 **Retiring one EARLY** (before 180 days, because it has stopped being true rather than stopped being
-new) is the same four steps, plus two: drop any `CONFIG.*_NOTICE_DAYS` constant it owned, and check
+new) is the same six steps, plus two: drop any `CONFIG.*_NOTICE_DAYS` constant it owned, and check
 what its tests carried (Lessons, above). Say in the release what coverage moved or lapsed; a notice
 deleted quietly takes its guards with it.

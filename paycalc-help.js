@@ -31,7 +31,7 @@ const _curTy  = TAX_YEARS[TAX_YEARS.length - 1];
 const _prevTy = TAX_YEARS.length > 1 ? TAX_YEARS[TAX_YEARS.length - 2] : null;
 const HPP_WHEN_TIP = 'It is paid as a <strong>single lump sum on the first January payslip after the tax year ends</strong> — '
     + 'it doesn’t appear on any other payslip. '
-    + (_prevTy ? `So your January ${_prevTy.hppPaidJan} payslip carries the premium for ${_prevTy.label}, and the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip. `
+    + (_prevTy ? `So your January ${_prevTy.hppPaidJan} payslip carries the premium for ${_prevTy.label}, if you worked here then, and the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip. `
                : `So the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip. `)
     + 'The estimate builds up across the payslips you’ve entered for that tax year.';
 

@@ -206,7 +206,7 @@ function chosenGradeOnScreen() {
  * (the two now agree) but never raise it. An answered prompt keeps its confirmation until reload.
  * @param {boolean} [mayShow]
  */
-export function renderGradePrompt(mayShow = false) {
+function renderGradePrompt(mayShow = false) {
   const box = document.getElementById('gradePrompt');
   if (!box?.dataset || box.dataset.answered) return;
   const offer = gradeToOffer(chosenGradeOnScreen(), rosterRolesOnScreen(), lsGet(SK.gradeKept));

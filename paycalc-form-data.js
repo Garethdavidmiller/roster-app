@@ -66,7 +66,7 @@ export function syncNoSpecialTick() {
  * own `parseFloat(raw) || 0` read a pasted "£151.86" as a £0 opt-out).
  * Blank or garbage → null (the caller re-applies the default), never 0. A typed "0" is a genuine opt-out.
  * Self-heal: a value EQUAL to this period's default is stored null, so the period follows `PENSION_STEPS`; a
- * custom figure persists (mirrors `_hasCustomPension`: default × pro-rate, 2dp, ±0.005). A null
+ * custom figure persists (default × pro-rate, 2dp, ±0.005). A null
  * `periodDefaultPension` skips the self-heal.
  * @param {string} raw @param {number|null} periodDefaultPension
  * @returns {number|null}
@@ -80,7 +80,7 @@ export function pensionToStore(raw, periodDefaultPension) {
 
 /**
  * The "Any other payslip adjustment" box, signed by the ± button and ROUNDED TO THE PENNY — the one
- * reading the save (`readFormData`) and the price on screen (paycalc-app.js `calculate`) both take.
+ * reading the save (`readFormData`) and the price on screen (paycalc-calculate.js `calculate`) both take.
  * Unrounded, a typed 1.005 priced and stored as 1.005, came back from `writeFormData` as "1.00", and
  * the next edit stored 1.00: the round trip changed the figure (invariant 2).
  * @param {boolean} adjNegative the coordinator's ± state

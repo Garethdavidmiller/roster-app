@@ -2,7 +2,7 @@ name: Deploy GitHub Pages mirror
 
 # ── THE MIRROR GOES OUT ONLY AFTER THE HOSTING GATE HAS PASSED (whole-app review, Oct 2026) ──────
 #
-# Most staff open the app on the GitHub Pages mirror (ARCHITECTURE.md, EXC-006). It was published
+# Until it closed after 17 December 2026 most staff opened the app on this mirror (ARCHITECTURE.md, EXC-006). It was published
 # by GitHub's own "pages build and deployment", straight from main, with no test of any kind — so on
 # 24 Oct 2026 v24.94 failed the Firebase Hosting gate while the mirror shipped it, and for about
 # three hours most staff ran a release the gate had refused.
@@ -68,7 +68,7 @@ jobs:
       #
       # A RE-RUN PUBLISHES THE NEWEST RELEASE, as a manual run does: re-running a run replays the
       # release it was first given, which may have been overtaken since, and publishing that would
-      # put the mirror — the origin most staff open — back on an older version.
+      # put the mirror back on an older version.
       #
       # workflow-hygiene.test.mjs runs this script against each case, with `gh` stubbed.
       - name: Decide what to publish
@@ -188,7 +188,7 @@ jobs:
           mkdir _site
           git archive --format=tar HEAD | tar -x -C _site
 
-      # The mirror is where most staff are, so a file missing from it is a broken app for most staff.
+      # A file missing from the mirror breaks what is still used there: "We've moved", and the Pay Calculator's way through.
       # Every path the service worker lists must be in the artifact. The lists are read as TEXT, not by
       # running the worker: this job can mint a deploy credential, so it runs none of the repository's
       # code. A list that SPREADS another (`...APP_FILES`, the generated app files) holds no quoted

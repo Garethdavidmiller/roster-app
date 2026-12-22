@@ -15,12 +15,12 @@ import { readFileSync } from 'node:fs';
 import {
     dutyKind, designName, ifYou, renderStatus, renderList, renderCommon, renderDiffers, renderFigures,
     renderPersonas, renderPersonaChips, renderWeeks, renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, fileRow, figuresKey,
-    glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, linkStarted, weeksHint,
+    glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, weeksHint,
     SELECTOR_URL, selectorHref,
 } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
-import { FOR_WHOM, pageLine, chosenProposal } from '../newlink-config.js';
+import { FOR_WHOM, pageLine, chosenProposal, linkStarted } from '../newlink-config.js';
 import { isCoverWeek } from '../link-designer-design.js';
 import { CARD_TIPS } from '../newlink-tips.js';
 

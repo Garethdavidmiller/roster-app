@@ -65,6 +65,29 @@ describe('workflow-lint owns its own toolchain', () => {
     });
 });
 
+describe('a scheduled check that fails says so in an issue', () => {
+    // GitHub's own word for it is an email to whoever last changed the schedule; the Mutation sweep was red for a week
+    // before anybody looked (whole-app audit, 22 Dec 2026).
+    /** Scheduled, and rightly without the shared reporter: each says so its own way. */
+    const OWN_WAY = ['live-health.yml', 'backup-check.yml', 'race-detector.yml', 'production-currency.yml', 'warm-browser-cache.yml'];
+    const scheduled = readdirSync(WF_DIR).filter(f => /\.ya?ml$/.test(f) && /^ {2}schedule:/m.test(readFileSync(join(WF_DIR, f), 'utf8')));
+    test('the scheduled workflows are found', () => assert.ok(scheduled.length >= 10, scheduled.join(' ')));
+    for (const file of scheduled.filter(f => !OWN_WAY.includes(f))) {
+        test(`${file}: a failed or timed-out job reaches report-failure.yml`, () => {
+            const src = readFileSync(join(WF_DIR, file), 'utf8');
+            const job = /\n {2}report:\n([\s\S]*?)(?=\n {2}[\w-]+:\n|$)/.exec(src)?.[1] ?? '';
+            assert.match(job, /uses: \.\/\.github\/workflows\/report-failure\.yml/);
+            assert.match(job, /if: failure\(\) \|\| contains\(needs\.\*\.result, 'cancelled'\)/);
+            assert.match(job, /issues: write/);
+            const needs = /needs: ([\w-]+)/.exec(job)?.[1];
+            assert.match(src, new RegExp(`^ {2}${needs}:$`, 'm'), 'it waits for a job that exists');
+            const label = /label: ([\w-]+)/.exec(job)?.[1];
+            const sharing = scheduled.filter(f => readFileSync(join(WF_DIR, f), 'utf8').includes(`label: ${label}\n`));
+            assert.deepEqual(sharing, [file], 'two checks under one label hide each other');
+        });
+    }
+});
+
 describe('every workflow job is bounded', () => {
     // Mirrors the check inside workflow-lint.yml deliberately. That one runs only when a workflow
     // file changes and depends on Python + PyYAML being available; this one runs on every branch

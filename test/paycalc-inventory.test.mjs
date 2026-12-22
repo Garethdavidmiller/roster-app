@@ -27,7 +27,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import {
-    KEY_KINDS, classifyPayKey, inventoryOf, inventoryLines, inventorySummary, damagedEntries, describePayKey,
+    KEY_KINDS, classifyPayKey, inventoryOf, keysWithFigures, inventoryLines, inventorySummary, damagedEntries, describePayKey,
     isSavedPeriodShape,
 } from '../paycalc-inventory.js';
 
@@ -114,6 +114,12 @@ describe('under-reporting', () => {
         assert.equal(inv.unknown, 1);
         assert.equal(inv.keys, 2, 'an unrecognised key still counts toward what is being carried');
         assert.ok(inventoryLines(inv).some(l => /does not recognise/.test(l) && /carried across unchanged/.test(l)));
+    });
+
+    test('a box saved empty is not listed as a figure somebody entered', () => {
+        const held = /** @type {Record<string, string>} */ ({ [k('ytd_pay_2026_27')]: '', [k('pension_timeline')]: '[]', [k('rate')]: '20.74' });
+        const lines = inventoryLines(inventoryOf(keysWithFigures(Object.keys(held), (key) => held[key]), P));
+        assert.deepEqual(lines, ['Your settings']);
     });
 
     test('the whole namespace is described, not just payslips', () => {

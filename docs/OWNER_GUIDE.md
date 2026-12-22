@@ -91,7 +91,7 @@ These need your Google, Firebase or GitHub account, so Claude cannot do them for
 - **Secrets** (the Huddle password, the Anthropic key, the notification key) live in Firebase Secret
   Manager. Never paste one into a chat or a file.
 - **Turning off the GitHub Pages address** — the app has not opened there since 18 December 2026; Pages
-  itself, and the New link PDFs it serves, stay until you decide. `OPERATIONS_REFERENCE.md` → "The Pages mirror — closed".
+  itself stays until you decide; all that is still used there is the way to move old Pay Calculator figures. `OPERATIONS_REFERENCE.md` → "The Pages mirror — closed".
 - **Backups and the restore drill:** `RECOVERY_RUNBOOK.md` → "Before you need it — set these up now".
 - **The retired staff PIN:** its secret was destroyed on 26 November 2026; what is left is optional (`OPERATIONS_REFERENCE.md` → "The staff PIN (retired)").
 

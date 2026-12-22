@@ -24,7 +24,7 @@ import { initSelectSheets } from './select-sheet.js';
 import { formatISO } from './date-format.js';
 import { parseSmartFloat } from './number-utils.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
-import { resetOverrides } from './paycalc-roster-suggestions.js';
+import { resetOverrides, getOverridesFetchState } from './paycalc-roster-suggestions.js';
 import { lsGet, lsKeys, lsAvailable, lsGetChecked, requestPersistentStorage } from './ls.js';
 import { setUnread, unreadNow, paySetVerified, payDel, payDelVerified } from './paycalc-store.js';
 import { getSession, ensureNamedSession, reconcileExpiredIdentity, getFirebaseAuthError } from './session.js';
@@ -195,9 +195,17 @@ export function init() {
     // True once an hours field is typed in after a background override-fetch began, so the late fetch
     // does not overwrite the edit (onPeriodChange).
     let _hoursTouchedSinceFetch = false;
+    /** The latest background read of the recorded changes (`_readRecordedChanges`). */
+    let _calendarAsked = Promise.resolve();
     // The loaded period's saved blob was CORRUPT: the warning promises "anything you type will replace
     // them", so the fetch must not autosave a suggestion over it — only typing or "Fill from calendar" may.
     let _periodLoadWasCorrupt = false;
+    /** Read a payslip's recorded shift changes in the background. Display-only: it re-fills the gold fields and the £, and
+     *  saves nothing (paycalc-roster-hint.js). @param {import('./paycalc-periods.js').Period} p @param {string} name */
+    const _readRecordedChanges = (p, name) => {
+        _calendarAsked = refreshFromCalendarInBackground(p, name, {
+          calculate, touchedSinceFetch: () => _hoursTouchedSinceFetch, loadWasCorrupt: () => _periodLoadWasCorrupt });
+    };
 
     // ── INPUT WIRING ── (readers: paycalc-inputs.js; persistence: paycalc-form-data.js). It stays here
     // because it closes over calculate(), autosave() and the period state.
@@ -307,10 +315,7 @@ export function init() {
       // Fetch admin-added overrides from Firestore in the background.
       if (session2?.name) {
         _hoursTouchedSinceFetch = false; // start watching for in-flight user edits
-        // Display-only: it re-fills the gold fields and the £, and saves nothing (paycalc-roster-hint.js).
-        refreshFromCalendarInBackground(p, session2.name, {
-          calculate, touchedSinceFetch: () => _hoursTouchedSinceFetch, loadWasCorrupt: () => _periodLoadWasCorrupt,
-        });
+        _readRecordedChanges(p, session2.name);
       }
 
       // Load saved data for this period (which also applies the pension opt-out lock before pricing)
@@ -930,6 +935,13 @@ export function init() {
           .catch(() => {/* reporter still starts below */})
           .finally(afterAuth);
       else afterAuth();
+      // The first payslip asked for its recorded changes before this session was back; refused then, they are asked for
+      // again now, or the page said "Usual pattern only" for the whole visit. An hour typed meanwhile is still kept.
+      // Beside the chain above, never in it: a calendar that does not answer must not hold the drawer or the notices.
+      if (name) _paycalcAuthSettled.then(() => _calendarAsked).then(() => {
+        const p = viewedPeriod();
+        if (p && getAuthSnapshot().status === 'named' && getOverridesFetchState(p) === 'base-only') _readRecordedChanges(p, name);
+      }).catch(() => {/* the badge already says so */});
     }());
 
     // ── THE PICKER SHEETS, THE BACKUP CARD AND THE LATE WIRING ─────────────────────

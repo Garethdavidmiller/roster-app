@@ -286,7 +286,7 @@ export function calcBandedTax(taxable, bands, scale = 1) {
  * saved key speak in payslip numbers. Cross between the two only through the helpers below, so an offset is
  * never compared with a payslip number (a missed `48 +` is silent: the comparison is simply always false).
  */
-export const ANCHOR_PNUM = 48;
+const ANCHOR_PNUM = 48;
 /** A payslip number as an offset from the anchor. @param {number} pNum */
 export const offsetOf = pNum => pNum - ANCHOR_PNUM;
 /** The payslip number at an offset from the anchor. @param {number} offset */
@@ -573,11 +573,11 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
   function resolvePA(/** @type {boolean} */ cumulative) {
     let pa = (isScottish ? SCOT : TAX).pa;
     if (baseCode === '0T' || baseCode === 'S0T') return 0;
-    const km = baseCode.match(/^[SC]?K(\d+)$/);
+    const km = baseCode.match(/^S?K(\d+)$/);
     if (km) return -(parseInt(km[1]) * 10 / P_YR); // K code: negative allowance
     // L, M, N and T all encode the allowance the same way: (code number × 10). The suffix only says
     // WHY (L standard, M marriage-allowance recipient, N transferor, T other adjustments).
-    const nm = baseCode.match(/^[SC]?(\d+)[LMNT]$/);
+    const nm = baseCode.match(/^S?(\d+)[LMNT]$/);
     // HMRC's tax-free pay for a numeric code is (number × 10) + 9 (1257L = £12,579), on the CUMULATIVE path
     // only — MEASURED against the thirteen real 2025/26 payslips: cumulative without the 9 ran up
     // to £3.75 high, with it within 25p; the per-period estimate matched 9 of 13 to the penny WITHOUT it, 7
@@ -620,7 +620,7 @@ export function computeTax(sacGross, taxCode, t, { ytdPay = null, ytdTax = null,
   // HMRC "overriding limit" (PAYE Regs, reg 23): tax DEDUCTED under a K CODE may never exceed 50% of the
   // period's taxable payment (no other code's rate reaches 50%). The deferred tax is collected by next
   // period's cumulative recalc, so this caps the DISPLAY without corrupting the liability.
-  const isKCode = /^[SC]?K\d+$/.test(baseCode);
+  const isKCode = /^S?K\d+$/.test(baseCode);
   const overridingLimit = isKCode ? Math.max(0, sacGross) * 0.5 : Infinity;
   /** This payslip on its own: the estimate without Year to Date figures. */
   const standard = () => ({ tax: taxPennies(Math.min(taxOnAmount(sacGross, null), overridingLimit)), usingCumulative: false,

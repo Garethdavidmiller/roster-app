@@ -215,11 +215,11 @@ export function renderUnpricedPayslip(line) {
  * reload, another payslip — writes it, so it can never show a stale figure, and as a live region it re-announced on
  * every one of them. It is spoken from `#actualVerdictSpoken` on the check's own `change` (`wireActualCheckSpeech`).
  * @param {{ inHand: boolean, net: number, taxCode: string, recognised: boolean, deducted: number, ytdFrom: string,
- *   estimate: { gross: number, pension: number, tax: number, ni: number, net: number } }} o
+ *   estimate: { gross: number, pension: number, tax: number, ni: number, net: number }, premiumMissing?: boolean }} o
  *   deducted — the pension the estimate actually took; ytdFrom — the payslip its Year to Date figures
- *   came from, '' when the cumulative method did not run
+ *   came from, '' when the cumulative method did not run; premiumMissing — this payslip's premium is not in the estimate
  */
-export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, ytdFrom, estimate }) {
+export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, ytdFrom, estimate, premiumMissing = false }) {
   const wrap = document.getElementById('checkActualWrap');
   if (!wrap) return;
   wrap.hidden = !inHand;
@@ -233,7 +233,7 @@ export function renderActualCheck({ inHand, net, taxCode, recognised, deducted, 
   const actual = inHand ? Math.max(0, typed('actualNetInput') || 0) : 0;
   const { pensionProven } = checkEvidence({ typedPension: typed('actualPensionInput'), estimatedPension: deducted });
   const verdict = document.getElementById('actualVerdict');
-  if (verdict) verdict.innerHTML = buildActualCheck(actual, net, { taxCode, recognised, pension: deducted, ytdFrom, pensionProven });
+  if (verdict) verdict.innerHTML = buildActualCheck(actual, net, { taxCode, recognised, pension: deducted, ytdFrom, pensionProven, premiumMissing });
   const cmp = document.getElementById('actualCompare');
   if (cmp) {
     cmp.innerHTML = inHand ? buildActualComparison({

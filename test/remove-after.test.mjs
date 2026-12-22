@@ -57,6 +57,9 @@ test('every @removeAfter tag in the repository is well formed, and none is past 
     assert.ok(tags.length > 0, 'no tags found — the scan is not reading the repository');
     const malformed = tags.filter(t => t.problem).map(t => `${t.file}:${t.line} — the tag ${t.problem}`);
     assert.deepEqual(malformed, [], malformed.join('\n'));
+    // The weekly run at a later date (date-ahead.yml) asks whether the CODE is ready for it: temporary code is due by then,
+    // and there is nothing to delete yet.
+    if (process.env.TEST_NOW) return;
     const today = londonToday();
     const due = overdue(tags, today).map(t => `${t.file}:${t.line} — due after ${t.date}: ${t.reason}`);
     assert.deepEqual(due, [], `Temporary code is past its date (today is ${today} in London). Delete what each line `

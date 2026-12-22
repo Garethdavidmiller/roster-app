@@ -5,7 +5,7 @@
  * Owns: About panel, the `?` panels' wiring (the shared Tips panel; content in paycalc-help.js), the page's
  * one-time notice (the Holiday Pay Premium notice — opened by `showPayNotice`),
  * Decimal hours converter card, the data-ownership prompt and the developer-only payslip actuals import.
- * Does NOT own: pay calculation (paycalc-app.js), period arithmetic (paycalc-periods.js), settings
+ * Does NOT own: pay calculation (paycalc-calculate.js), period arithmetic (paycalc-periods.js), settings
  * persistence (paycalc-settings.js).
  * Edit here for: lightbox content, first-visit notice, the decimal converter's wiring (its reading and its
  * words are `decimalHoursText`, paycalc-inputs.js, which is pure and unit-tested).
@@ -216,7 +216,7 @@ export function initPaycalcLightboxes() {
 
   // ── OWNER-ONLY PAYSLIP ACTUALS IMPORT (device-local) ────────────────────────
   // Real payslip figures are never served. The developer account seeds them once per device here;
-  // paycalc-app.js/-hpp.js then show the actual-vs-estimate comparison from localStorage. Never visible to
+  // paycalc-calculate.js/-hpp.js then show the actual-vs-estimate comparison from localStorage. Never visible to
   // anybody else.
   (function () {
     if (!isActualsDev(getLoggedMember())) return;

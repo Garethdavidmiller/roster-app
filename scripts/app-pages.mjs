@@ -79,7 +79,7 @@ const app = (file, id, more = {}) => ({
     coordinator: `${id}-app.js`, boot: `${id}-boot.js`, cards: true, authBarrier: 'sessionReady', preloads: false, ...more,
 });
 
-/** The nine app pages. Order is the nav drawer's, for readability only. @type {ReadonlyArray<AppPage>} */
+/** The eight app pages. Order is the nav drawer's, for readability only. @type {ReadonlyArray<AppPage>} */
 export const APP_PAGES = Object.freeze([
     app('index.html', 'calendar', { url: '/', css: 'index.css', boot: null, cards: false, authBarrier: 'calendarAuthReady', preloads: true }),
     app('admin.html', 'admin'),

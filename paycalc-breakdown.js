@@ -427,10 +427,11 @@ function settingsFirst(code, pension, proven) {
  * `change` (paycalc-result-headline.js → wireActualCheckSpeech).
  * @param {number} actual    take-home printed on the payslip (0/absent → '')
  * @param {number} estimated the app's take-home for the same payslip
- * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string, pensionProven?: boolean }} [used]
+ * @param {{ taxCode?: string, recognised?: boolean, pension?: number, ytdFrom?: string, pensionProven?: boolean, premiumMissing?: boolean }} [used]
  *   what THIS estimate applied: the code `computeTax` read, whether it recognised it, the pension
  *   deducted, and — only when the cumulative method used Year to Date figures — the payday of the
- *   payslip they are counted from ("25 Sep"); and `pensionProven`, the typed lines' evidence. Absent, the lines
+ *   payslip they are counted from ("25 Sep"); and `pensionProven`, the typed lines' evidence; `premiumMissing`, this payslip's Holiday Pay Premium is not in the
+ *   estimate. Absent, the lines
  *   name no setting (the generic wording); `recognised` absent is taken as recognised.
  * @returns {string}
  */
@@ -445,7 +446,8 @@ export function buildActualCheck(actual, estimated, used = {}) {
         return `<div class="check-actual-line check-ok"><span aria-hidden="true">✓</span> Matches your payslip exactly.</div>`;
     if (ad <= 2)
         return `<div class="check-actual-line check-ok"><span aria-hidden="true">✓</span> Matches your payslip to within ${fmt(ad)} — normal payroll rounding.</div>`;
-    const gap = gapWords(diff);
+    // The one line this estimate is known to be missing, named before any setting: the premium has its own card and tick.
+    const gap = gapWords(diff) + (used.premiumMissing && diff > 25 ? ` A January payslip usually carries the Holiday Pay Premium, and this estimate has none: start with the Holiday Pay Premium card.` : '');
     const knowsCode = typeof used.taxCode === 'string';
     const plainCode = knowsCode ? plainTaxCode(used.taxCode) : null;
     // Shown as a payslip prints it, because this sentence asks the member to compare the two.

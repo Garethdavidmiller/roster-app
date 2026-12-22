@@ -32,11 +32,11 @@ import { reportWork, workAtRisk } from './unsaved-work.js';
 import { focusStillWith } from './two-tap.js';
 import { signOutAndLeave, askBeforeSignOut } from './page-session.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
-import { inventoryOf, inventorySummary } from './paycalc-inventory.js';
+import { inventoryOf, inventorySummary, keysWithFigures } from './paycalc-inventory.js';
 import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
-import { lsKeys } from './ls.js';
+import { lsGet, lsKeys } from './ls.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -302,7 +302,7 @@ export function init() {
             // EVERY kind it holds, not payslips and tax years alone: pension history, settings or back pay
             // alone would otherwise read "None saved" and hide the Install card's copy-your-figures step from
             // a member with figures to lose. `inventorySummary` words it.
-            const sum = inventorySummary(inventoryOf(selectBackupKeys(lsKeys(), pcPrefix()), pcPrefix()));
+            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), lsGet), pcPrefix()));
             if (line) line.textContent = sum.any
                 ? `${sum.line} — saved in this browser on this device`
                 : 'No pay calculator history saved in this browser yet';

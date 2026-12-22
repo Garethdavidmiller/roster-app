@@ -37,9 +37,9 @@ With a root install and the Functions install, `npm run check` is the full pre-p
 
 ### Do not substitute `npx tsc`
 
-`npm run typecheck` runs the TypeScript version this project pins against three `strict` projects:
-`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker) and `functions/jsconfig.json`
-(the Functions, on Node). If that compiler is not installed — or the Functions' own install is missing, without
+`npm run typecheck` runs the TypeScript version this project pins against four `strict` projects:
+`jsconfig.json` (the pages), `scripts/jsconfig.sw.json` (the worker), `scripts/jsconfig.helpers.json` (test
+helpers) and `functions/jsconfig.json` (the Functions, on Node). If that compiler is not installed — or the Functions' own install is missing, without
 which every `require` of the Firebase SDKs reads as a missing module — the command **refuses and
 says so** rather than reaching for `npx`: an unpinned compiler on a tree with no `node_modules` reports
 missing-module errors for devDependencies that were never installed, which look like application
@@ -83,9 +83,9 @@ Shift", "Absent", "Year to Date").
 - **`npm test`** — `test:hygiene` + `test:parse` + `test:unit`: every file in `test/` except the
   `test:rules` suites and the `test:functions` suites that need `functions/node_modules`, on a bare
   checkout with nothing installed (above). `roster-parse-helpers` is pure, so it runs in both lanes.
-- **`npm run test:nodeps`** (the same as `node scripts/test-nodeps.mjs`) — every suite that needs
+- **`npm run test:nodeps`** — every suite that needs
   nothing installed. It prints how many suites it runs and which it skips, and its exclusion list is
-  DERIVED from the `test:functions` and `test:rules` scripts, so nothing here restates either. It
+  DERIVED from the `functions` and `rules` lanes (`scripts/test-lanes.mjs`), so nothing here restates either. It
   gates every branch and pull request as the `nodeps` job in `e2e.yml`, which runs it with NO
   `npm ci` and fails if `node_modules` exists at all — the absence is the test. A list the
   no-install suites need lives in a file that imports nothing (`e2e/touch-projects.js`), never in

@@ -80,3 +80,20 @@ jobs:
           name: offline-test-results
           path: test-results/
           retention-days: 7
+
+  # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
+  # its time limit is a check that did not happen.
+  report:
+    needs: offline
+    if: failure() || contains(needs.*.result, 'cancelled')
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: offline-failure
+      title: The offline check is failing
+      what: |
+        **The weekly offline check failed.**
+        
+        It opens the installed app with no signal, as a member underground does. No other check covers that.

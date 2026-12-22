@@ -31,7 +31,7 @@
  *
  * A link travels in group chats, so colleagues it is not for open it: a bilingual contract (keeps its own links —
  * owner decision), a CES, a Dispatcher. A silent jump to the Calendar tells them nothing, so the sign-in card says
- * what the page is and who it is for (`ABOUT`, as Admin, Pay and Trains do), and a signed-in colleague outside the
+ * what the page is and who it is for (`ABOUT`, as Admin and Pay do), and a signed-in colleague outside the
  * audience gets the page's chrome round one card saying the same, with the way back (`showNotForYou`, role-card.js).
  * Those are the only words not from newlink-render.js: they belong to the gate.
  */
@@ -55,10 +55,10 @@ import { initPdfViewer } from './pdf-viewer.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
-import { STARTS, TIMETABLE_STARTS, PACK_BASE, FOR_WHOM, chosenProposal, pageLine } from './newlink-config.js';
+import { STARTS, TIMETABLE_STARTS, PACK_BASE, FOR_WHOM, chosenProposal, pageLine, linkStarted } from './newlink-config.js';
 import { renderStatus, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
     renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
-    linkStarted, weeksHint, FOR_ALL_THREE } from './newlink-render.js';
+    weeksHint, FOR_ALL_THREE } from './newlink-render.js';
 
 /**
  * The proposal chosen as the new link. IT LEADS (owner decision: "Winner leads"): the top card names it
@@ -94,7 +94,7 @@ export function init() {
     if (line) line.textContent = ABOUT.lines[0].replace(/ (\S+)$/, '\u00a0$1');
     import('./satin-dress-cards.js').then(m => m.startSatinPage('newlink')).catch(err => console.error('[satin] could not start:', err));
 
-    registerServiceWorker();   // BEFORE the sign-in gate, as Operations/Trains: a signed-out view must still take an update
+    registerServiceWorker();   // BEFORE the sign-in gate, as Operations: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
 

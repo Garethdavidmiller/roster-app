@@ -35,7 +35,7 @@ import { HM_PAIRS } from './paycalc-format.js';
 import { readSavedPeriod } from './paycalc-migrations.js';
 
 /** The class that draws the dashed edge — on a gold box only. */
-export const UNSAVED_CLASS = 'roster-unsaved';
+const UNSAVED_CLASS = 'roster-unsaved';
 
 /** A box's text as a number, or NaN for text that is not one. @param {string} s */
 const _num = (s) => Number(String(s).trim());
