@@ -209,6 +209,7 @@ describe('import: check first, then save as a NEW design', () => {
         el('linksImportText').value = GOOD;
         await fire('linksImportCheck', 'click');
         assert.equal(el('linksImportSave').hidden, false, 'Save appears only after a successful check');
+        assert.equal(el('linksImportCheck').hidden, true, 'and takes Check\'s place: one button at a time');
         assert.equal(el('linksImportName').value, 'Option A', 'the pasted name fills an empty field');
         await fire('linksImportSave', 'click');
         assert.equal(calls.create.length, 1);
@@ -224,6 +225,26 @@ describe('import: check first, then save as a NEW design', () => {
         await fire('linksImportCheck', 'click');
         await fire('linksImportText', 'input');
         assert.equal(el('linksImportSave').hidden, true);
+        // …and Check comes back: left hidden, the panel had no button at all for the edited paste (gap check, 22 Dec 2026)
+        assert.equal(el('linksImportCheck').hidden, false);
+    });
+
+    test('Save is held while the design is on its way, and given back when the save fails — so it can be pressed again', async () => {
+        // The one way to try again after a failed save. Left held for good, a designer on a dropped connection had a
+        // checked design and a dead button, and every test passed (gap check, 22 Dec 2026).
+        /** @type {(err: Error) => void} */ let fail = () => {};
+        const { lib, calls } = setup({ create: () => new Promise((_, reject) => { fail = reject; }) });
+        await lib.openImport();
+        el('linksImportText').value = GOOD;
+        await fire('linksImportCheck', 'click');
+        assert.equal(el('linksImportSave').disabled, false, 'premise: on offer once checked');
+        const pressed = fire('linksImportSave', 'click');
+        assert.equal(el('linksImportSave').disabled, true, 'held while the write is out');
+        fail(new Error('the connection dropped'));
+        await pressed;
+        assert.equal(el('linksImportSave').disabled, false, 'given back');
+        assert.match(el('linksImportStatus').className, /li-status--bad/, 'with the failure said');
+        assert.deepEqual([calls.add, calls.activate], [[], []], 'and nothing added or opened');
     });
 
     test('after the designs\' read FAILED, Import opens nothing and says to press Try again first', async () => {
@@ -560,6 +581,18 @@ describe('Keep only the shortlist keeps edits made while its moves run', () => {
         await settle();
         assert.match(s.calls.status.at(-1), /is in Recently deleted.*still here, not saved — Save keeps it as a new design/);
         assert.equal(s.calls.tone.at(-1), '');
+    });
+    test('…and kept edits are not claimed when no design moved at all', async () => {
+        // Every design was saved by a colleague after the dialog opened, so each move is skipped and the page is left as
+        // it was: no working copy was replaced, so there are no "kept" edits to speak of. Answering "kept" there passed
+        // every test (gap check, 22 Dec 2026).
+        const s = setup({ activeId: () => 'old1', kept: true, binIfStill: async () => 'skipped' });
+        s.designs.push(OLD);
+        await fire('keepShortlistBtn', 'click');
+        await settle();
+        assert.deepEqual(s.calls.removed, [], 'premise: nothing moved, so nothing was taken from the list');
+        assert.equal(s.calls.status.at(-1), 'Nothing was moved — the older designs had already changed or gone.');
+        assert.equal(s.calls.tone.at(-1), 'ok');
     });
     test('…and nothing is claimed when nothing was kept', async () => {
         const s = setup({ activeId: () => 'old1' });

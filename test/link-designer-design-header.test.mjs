@@ -49,6 +49,20 @@ describe('grouping — your own first, others alphabetical, newest first inside 
         ], ME);
         assert.deepEqual(g[0].designs.map(d => d.id), ['alpha', 'bravo']);
     });
+    test('designs saved at the same moment, or with no time recorded, are listed by name — in whatever order they arrive', () => {
+        // "A name tie-break keeps the order stable" (groupDesigns). No test tied: with the tie-break reading no name, the
+        // list came out in arrival order — a picker that reshuffles between two reads of the same designs (gap check, 22 Dec 2026).
+        const tied = [
+            { id: 'c', name: 'charlie', updatedBy: ME, updatedAt: at(4_000) },
+            { id: 'a', name: 'Alpha',   updatedBy: ME, updatedAt: at(4_000) },
+            { id: 'z', name: 'Zulu',    updatedBy: ME, updatedAt: null },
+            { id: 'b', name: 'Bravo',   updatedBy: ME, updatedAt: at(4_000) },
+            { id: 'y', name: 'Yankee',  updatedBy: ME, updatedAt: null },
+        ];
+        const order = (/** @type {any[]} */ list) => groupDesigns(list, ME)[0].designs.map(d => d.id);
+        assert.deepEqual(order(tied), ['a', 'b', 'c', 'y', 'z'], 'A to Z whatever the case, the timeless ones after');
+        assert.deepEqual(order([...tied].reverse()), ['a', 'b', 'c', 'y', 'z'], 'and the same from the other end');
+    });
     test('a design with no saver is still offered — under the not-recorded group, last', () => {
         const g = groupDesigns([...designs, { id: 'x', name: 'Legacy', updatedAt: null }], ME);
         assert.equal(g.at(-1)?.label, 'Last saver not recorded');

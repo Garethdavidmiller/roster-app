@@ -96,6 +96,28 @@ test('designed state renders the coverage heat map + the checks panel', () => {
     assert.match(els.checksContent.innerHTML, /Shift balance/);
 });
 
+test('the heat map shades each hour against the week\'s busiest, says that peak, and names the two weekday peaks of the service', () => {
+    // 16 lines of earlies and 8 of lates, Monday to Friday: 16 on through the morning, 8 through the evening. No lane read
+    // a shade, the peak or the sentence: a peak that never rose from 0 (every shade then "heat-bInfinity") and the sentence
+    // put out as the word "false" each passed every test (gap check, 22 Dec 2026).
+    resetDom();
+    const p = /** @type {Record<string, any>} */ ({});
+    for (let i = 1; i <= ROTATING_LINES; i++) {
+        const t = i <= 16 ? '06:00-14:00' : i <= 24 ? '14:00-22:00' : 'RD';
+        p[String(i)] = { sun: 'RD', mon: t, tue: t, wed: t, thu: t, fri: t, sat: 'RD' };
+    }
+    initLinksAnalysis({ getDesign: () => ({ patterns: p }) }).renderCoverageChart();
+    const html = els.coverageHeatmap.innerHTML;
+    const monday = /<tr><th class="cov-heat-day">Mon<\/th>([\s\S]*?)<\/tr>/.exec(html)?.[1] ?? '';
+    const shades = [...monday.matchAll(/<td class="cov-heat-cell heat-b(\w+)[^"]*">(\d*)<\/td>/g)].map(m => `${m[2] || '-'}:b${m[1]}`);
+    assert.deepEqual([...new Set(shades)].sort(), ['0:b0', '16:b5', '8:b3'],
+        'the busiest hours the darkest of five, half as many the third, and an open hour with nobody on none');
+    assert.deepEqual([shades.filter(x => x === '16:b5').length, shades.filter(x => x === '8:b3').length], [8, 8], 'eight hours of each');
+    assert.match(html, /Peak this week: 16\./);
+    assert.ok(html.includes('Mon–Fri is busiest at 08:00 by number of trains but 17:00 by train length — the evening carries more people over fewer movements. '),
+        'the timetable\'s two weekday peaks, which link-designer-demand.test.mjs pins as 8 and 17');
+});
+
 test('the panel says what a cover week does to its hours figures — when there is a cover week', () => {
     // `assessFatigue` has returned `hoursAreFloor` since v19.46 with a comment saying it exists "so
     // the UI can say so" — and for thirteen versions the UI did not. A spare line carries no times,
@@ -503,8 +525,11 @@ test('nothing the panel renders presents the Hidden standard as current', () => 
         const html = els.checksContent.innerHTML;
         const text = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 
-        for (const m of text.matchAll(/[^.]*\bHidden\b[^.]*\./g)) {
-            const sentence = m[0].trim();
+        // PREMISE (gap check, 22 Dec 2026): the panel names the standard at all. Without it, the day the word leaves the
+        // panel — or the sentence pattern stops matching — the loop below reads nothing and passes.
+        const sentences = [...text.matchAll(/[^.]*\bHidden\b[^.]*\./g)].map(m => m[0].trim());
+        assert.ok(sentences.length >= 1, `${label}: premise — the panel names the Hidden standard somewhere, or this guard reads nothing`);
+        for (const sentence of sentences) {
             assert.match(sentence, /historic|legacy|withdrawn|origin|former/i,
                 `${label}: "${sentence}" names the Hidden standard without marking it historic. It was ` +
                 'withdrawn in 2007; a manager who checks the citation finds a superseded document and ' +

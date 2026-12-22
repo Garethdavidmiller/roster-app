@@ -247,10 +247,15 @@ test('EVENLY, again: every proposal\'s weeks are drawn, A to Z, the chosen one m
 test('TEACH IN PLACE: a figures table is a plain one — each row headed by its measure, its two columns by today and the new link', () => {
     for (const p of PERSONAS) {
         const html = renderFigures(p, TWO);
-        assert.deepEqual([...html.matchAll(/<th scope="col"[^>]*>([^<]+)<\/th>/g)].map(m => m[1]), TWO);
+        // TODAY'S COLUMN IS THE QUIET ONE, and only today's (`nl-today`, newlink.css): no lane named the class, so marking
+        // the new link's column instead — its figures greyed, today's bold — passed every test (gap check, 22 Dec 2026).
+        assert.deepEqual([...html.matchAll(/<th scope="col"([^>]*)>([^<]+)<\/th>/g)].map(m => [m[2], m[1]]), [[TWO[0], ' class="nl-today"'], [TWO[1], '']],
+            `${p.id}: the two headings, today's the quiet one`);
         const rows = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th>([\s\S]*?)<\/tr>/g)];
         assert.deepEqual(rows.map(m => m[1]), p.rows.map(r => r.label.replace(/&/g, '&amp;')), `${p.id}: every measure heads its row`);
-        for (const [, label, cells] of rows) assert.equal(count(cells, /<td[ >]/g), 2, `${label}: today's figure and the new link's`);
+        for (const [, label, cells] of rows) {
+            assert.deepEqual([...cells.matchAll(/<td([^>]*)>/g)].map(m => m[1]), [' class="nl-today"', ''], `${label}: today's figure, quiet, then the new link's`);
+        }
     }
 });
 

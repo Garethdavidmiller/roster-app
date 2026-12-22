@@ -668,6 +668,43 @@ test('analysis: two designs staffed over different hours are called out as not l
     assert.doesNotMatch(analysisOf(pt, pt), /staffed over different hours/);
 });
 
+test('analysis: the hours with trains and nobody on are said for the design that has them, named as this one or the compared one', () => {
+    // Earlies to 14:20 and lates from 15:25 on every line: hours 14 and 15 have trains and nobody on, all seven days
+    // (the arithmetic is link-designer-compare-analysis.test.mjs's). The row gave "0 → 14" and no test read WHICH hours, or
+    // whose: dropping "This design: …" from under it passed every lane (gap check, 22 Dec 2026).
+    /** @type {Record<string, any>} */ const gap = {};
+    for (let i = 1; i <= ROTATING_LINES; i++) {
+        const t = i <= ROTATING_LINES / 2 ? '06:20-14:20' : '15:25-23:55';
+        gap[String(i)] = { sun: t, mon: t, tue: t, wed: t, thu: t, fri: t, sat: t };
+    }
+    const pt = proposal('Pinned-Turns-PT-24-P34.json');
+    const HOURS = 'Sun 14:00, Sun 15:00, Mon 14:00, Mon 15:00, +10 more';
+    const where = (/** @type {string} */ html) => [...html.matchAll(/<span class="compare-an-where">((?:This|Compared) design: [^<]*)<\/span>/g)].map(m => m[1]);
+    const theirs = analysisOf(pt, gap);
+    assert.match(theirs, /Hours with trains and nobody on<\/span><span class="compare-sum-val">0 → 14</, 'premise: the open design has none, the compared one 14');
+    assert.deepEqual(where(theirs), [`Compared design: ${HOURS}`]);
+    assert.deepEqual(where(analysisOf(gap, pt)), [`This design: ${HOURS}`]);
+    assert.deepEqual(where(analysisOf(gap, gap)), [`This design: ${HOURS}`, `Compared design: ${HOURS}`]);
+    assert.deepEqual(where(analysisOf(pt, pt)), [], 'and neither is named where neither has such an hour');
+});
+
+test('analysis: a design with a cover week says how its days were counted, and two with none say nothing of it', () => {
+    // The caveat the Design checks card carries, in brief. No lane read it here: put out as the word "false" in its place,
+    // the comparison passed every test (gap check, 22 Dec 2026).
+    const NOTE = '<p class="compare-an-note">A cover week carries no times: the runs count its days at their worst, the 55-hour figure '
+        + 'counts each as a quarter of the contracted week (8h 45m), and a count of long duties is a floor.</p>';
+    const pt = proposal('Pinned-Turns-PT-24-P34.json');
+    assert.ok(Object.values(pt).some((/** @type {any} */ row) => Object.values(row).includes('SPARE')), 'premise: Pinned Turns has a cover week');
+    const withCover = analysisOf(pt, pt);
+    assert.ok(withCover.includes(NOTE), 'the note, in full');
+    assert.ok(withCover.endsWith(`${NOTE}</div>`), 'and it closes the fatigue factors, with nothing after it');
+    /** @type {Record<string, any>} */ const timed = {};
+    for (let i = 1; i <= ROTATING_LINES; i++) timed[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: '06:20-14:20', thu: '06:20-14:20', fri: '06:20-14:20', sat: 'RD' };
+    const none = analysisOf(timed, timed);
+    assert.doesNotMatch(none, /A cover week carries no times/);
+    assert.match(none, /read the same in both\.<\/p><\/div>$/, 'the fatigue factors end at their count');
+});
+
 test('analysis: the section is NOT a live region — it is long, and the strip above already is one', () => {
     const html = readFileSync(new URL('./link-designer.html', REPO_ROOT_URL), 'utf8');
     const tag = html.match(/<section id="compareAnalysis"[^>]*>/)?.[0] ?? '';

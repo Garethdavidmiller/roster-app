@@ -81,6 +81,14 @@ describe('a line\'s three totals (totalCellsHtml)', () => {
         assert.ok(c.every(x => x.cls.includes('tot-assumed')));
         assert.match(html, new RegExp(`aria-label="${hmFromHours(CONTRACTED_HOURS_PER_WEEK)}\\. Cover week — counted as the contracted week`));
         assert.match(html, /aria-label="Not known\. A cover week does not record which days it works"/);
+        // EACH total says its own reason, and the with-Sunday one says "plus its Sunday overtime" only when it has some.
+        // One label was matched and the other two unread: the two reasons swapped passed every test (gap check, 22 Dec 2026).
+        const said = (/** @type {string} */ h) => [...h.matchAll(/aria-label="([^"]*)"/g)].map(m => m[1]);
+        const week = hmFromHours(CONTRACTED_HOURS_PER_WEEK), WHY = 'Cover week — counted as the contracted week; it carries no stored times';
+        assert.deepEqual(said(html), [`${week}. ${WHY}`, `${week}. ${WHY}`, 'Not known. A cover week does not record which days it works']);
+        const sunday = totalCellsHtml({ exSundayMinutes: contracted, allMinutes: contracted + 8 * 60, days: null, assumed: true, unreadable: 0, unfilled: false });
+        assert.deepEqual(said(sunday), [`${week}. ${WHY}`, `${hmFromHours(CONTRACTED_HOURS_PER_WEEK + 8)}. Cover week — the contracted week, plus its Sunday overtime`,
+            'Not known. A cover week does not record which days it works']);
     });
 
     test('a cover week whose Sunday time cannot be read flags its with-Sunday total alone, as the footer does', () => {
