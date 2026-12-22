@@ -549,7 +549,7 @@
     body.satinops .roster-download-pdf::after { content: '↓'; content: '↓' / ''; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
     body.satinops #usageContent, body.satinops #pageSpeedContent { --rep-gap: 10px; }
     body.satinops .speed-subhead { gap: 8px; margin: 14px 0 8px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.25; }
-    body.satinops .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 9px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinops .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinops .speed-subhead:first-child:not(.speed-subhead--rule) { margin-top: 0; }
     body.satinops .speed-subhead--rule { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
     body.satinops .speed-subhead--sub { margin: 12px 0 4px; color: var(--text-dark); font-size: var(--type-label); }

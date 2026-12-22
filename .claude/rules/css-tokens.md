@@ -66,7 +66,7 @@ is the shared micro field label ("Grade", "Tax code", …), in sentence case lik
 
 - **Header context chips** go only where a card is often COLLAPSED and has one clear datum (Admin's
   leave chip, `2026: N left`, with `.al-left-chip` low/none recolours, and the Saved Changes count; Operations' Error
-  Log and reset-request counts, `.errorlog-count-chip`, red; Settings carries its
+  Log and reset-request counts, `.errorlog-count-chip`, orange; Settings carries its
   own) — never on default-open cards.
 - **Card titles are `h2` on every page, and every card title leads with an emoji** — both enforced by
   `card-header-parity.test.mjs`. There is no `h3` in the shared title selector, so a stray `h3` looks
@@ -108,11 +108,9 @@ Use these tokens, not inline `cubic-bezier(...)` or a bare `ease`. Leaving the c
 default) is the app's common form and is allowed; `index.css` is held to the rule by
 `calendar-controls-parity.test.mjs` 7.
 
-**Two overlay corner families, both named:** compact DIALOGS use `--radius-xl` (20px) — the white
-ones (month-jump, login, Tips — Team Week View's `?` among them — confirm/prompt,
-the Calendar's Circular/Newsletter viewer); full navy GLASS SHEETS (About, notices, day detail,
-AL) use `--radius-panel` (24px). The Pay Calculator's `?` panels ARE the shared Tips panel (owner, Nov
-2026), not a see-through glass sheet.
+**One overlay corner, `--radius-panel` (24px)**, on every pop-up and sheet: Satin's block in `shared-cards.css` draws it.
+`--radius-xl` (20px) is left only in two of the Link Designer's base rules (`DIALOG_PANELS`, css-scale-parity). The Pay
+Calculator's `?` panels ARE the shared Tips panel (owner, Nov 2026).
 
 **Within the glass family, five are SOLID** *(base)*: the one-time notices, the About panel, the drawer's
 App Notices and Coming Soon panels and the Calendar's leave panel share one opaque navy sheet
@@ -125,7 +123,7 @@ Notices' section labels measured 3.0–3.4:1 over Admin's light cards).
 
 **An overlay never wears the card radius.** `--radius-lg` is `.card`'s radius, and sharing the card's
 silhouette flattens the layering an overlay depends on (the name makes it look like a panel radius).
-Pick a family — never `--radius-lg`. The Calendar's own panels are held to it by
+The Calendar's own panels are held to it by
 `calendar-controls-parity.test.mjs` 8.
 
 ## Focus indicators — four tokens, one invisible system
@@ -170,7 +168,7 @@ Nav-drawer pills/links keep their opacity-based press — do not scale them.
 **A chip never wears `--radius-xl`.** That token (20px) is for large lightbox/panel cards;
 `--radius-pill` (999px) is for chips. On a short element the two are **indistinguishable** (CSS scales
 radii that exceed the box height), which is why a wrong one goes unnoticed. `css-scale-parity.test.mjs`
-guards it, asserts the overlay family still uses `--radius-xl` so a sweep cannot overreach, and refuses
+guards it, asserts the shared pop-ups wear `--radius-panel` so a sweep cannot overreach, and refuses
 `--radius-xl` on anything but a listed dialog panel (`DIALOG_PANELS`), whatever a rule is called.
 
 **Two chip weights, and the difference between them is real — do not flatten it.** The app sets type in
@@ -178,26 +176,26 @@ three weights only (below, "Sentence case, three weights"), and a chip takes one
 
 | Weight | Tier | Examples |
 |--------|------|----------|
-| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.period-badge`, `.actual-badge`, `.lightbox-badge` |
+| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.period-badge`, `.lightbox-badge` |
 | 600 | **quiet status** — a receipt or state, not a label to scan | `.sync-chip`, `.prov-chip`, `.roster-state-badge`, `.conf-badge` |
 
 Collapsing 700 into 600 would destroy the information. Match the tier when adding a chip.
 
-**A chip's colour is its meaning** (v28.26): green good news, amber a warning, gold where you are, navy
+**A chip's colour is its meaning** *(base)* (v28.26): green good news, amber a warning, gold where you are, navy
 today, **grey a plain fact** — a 1px `--border-light` edge on its tier's fill: standard `--bg-faint` in
 `--primary-blue`, quiet `--surface-sunken` in `--text-mid` (`GREY_CHIPS`, css-scale-parity).
 
 **Padding is deliberately NOT unified** — a cell's shift badge must be tiny, a nav pill clear 44px. **Squarer chips stay squarer:** `.conf-badge` (3px),
-`.source-pill` (8px) and `.list-type-pill` (`--radius`) read as "data tag, not pill"; rounding them
+`.source-pill` (8px) and `.list-type-pill` (7px) read as "data tag, not pill"; rounding them
 would change meaning, not tidy it.
 
 ## Corners — a field and the button under it share one
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`); a SHOW-MORE is a button (Pay's `.show-more-btn`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
+| `--radius-button` | 12px | every action button; a TAB is a button (`.ty-tab`, Team View's `.grade-tab`; a Satin segment is 10px); a SHOW-MORE is a button (Pay's `.show-more-btn`); the Calendar's controls and Team View's arrows; the leave panel's two links (`.al-lb-link`); Admin's week navigation |
 | `--radius-field` | `= --radius-button` | every text field, select and picker trigger that sits on a card |
-| `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator, the Operations email table |
+| `--radius-xs` | 6px | dense inputs that sit in a ROW or a grid — the Link Designer generator |
 | `--field-border` | `2px solid var(--border-mid)` | the field's edge |
 
 Two corners a few pixels apart in one card, or a field on a fainter hairline than its neighbours, read
@@ -214,7 +212,7 @@ names (12px offers both `--radius-button` and `--radius`). Where a corner drifte
 
 | Token | Value | Use |
 |-------|-------|-----|
-| `--modal-standard` | 340px | a form or a list to read — login, one-time notices |
+| `--modal-standard` | 340px | a form or a list to read — the date picker, About, one-time notices |
 | `--modal-wide` | 380px | confirm/prompt dialogs and Tips, whose prose needs the measure |
 | `--modal-cap` | 90vw | the single viewport cap |
 
@@ -231,9 +229,8 @@ default; a navy panel sets `--lb-close-navy` on itself), so no ✕ is left to th
 a direct child of a scrolling panel is pinned** by `createLightbox` (`pinCloseButton`, overlay.js —
 shared.css → "THE ✕ STAYS"): do not restate a panel's padding in CSS for it, it is measured.
 
-**Out of scope, deliberately:** the nav drawer (`min(260px, 72vw)` — a side panel, not a centred
-modal) and the Calendar's page-local overlays in `index.css` — the glass day detail, the solid leave
-panel, and the white Circular/Newsletter viewer (`min(420px, 88vw)`) — which size themselves.
+**Out of scope, deliberately:** the nav drawer (`min(288px, 80vw)` — a side panel, not a centred
+modal), the sign-in sheet (440px), and the Calendar's day and leave panels, which size themselves.
 
 **Six overlays are BOTTOM SHEETS on a phone; every other stays centred** (owner, 29 Nov 2026; the Travel sheet, 21 Dec 2026). The Calendar's day, leave and month panels, the Travel sheet (every drawer page), the dropdown lists
 (`select-sheet.js`) and the date picker wear `.lb-sheet` — ONE recipe in `shared.css` ("BOTTOM SHEETS ON A
@@ -272,7 +269,7 @@ element**:
 - card-header `h2` → `--type-body` (14px/700, `-0.01em`, `text-wrap: balance`). **15px was measured and
   declined, twice**: it tips paycalc's "🏖️ Holiday Pay Premium (HPP)" onto two lines at 375px (and two more
   titles at 320px), and that title may not be shortened (paycalc.md invariant 16).
-- card `.hint` and form/eyebrow labels → `--type-small`
+- card `.hint` → `--type-small`; form/eyebrow labels → `--type-label`
 - inputs/selects → `--type-medium` (16px also stops iOS focus-zoom — **never go below 16px on a
   focusable field**; see "The 16px focusable-field rule" below)
 - primary action buttons (`.btn-action`/`.btn-primary`/`.btn-save`) → `--type-button` (15px) — and Pay's
@@ -309,7 +306,7 @@ a token.
 - **Three weights: 400, 600, 700** — reading, a quiet label or status, a title or label to scan.
 - **Equal-width figures are NOT set on `body`**: Inter's `tnum` widens the hyphen (7.4 → 10.4px at 16px)
   and brackets. `tabular-nums` stays per rule, by column.
-- **Titles a step larger:** the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
+- **Titles a step larger** *(base)*: the month heading 26px from 480px, 28px from 1024px (a phone keeps 24: at 25
   the week note dropped beneath the widest month at 375px); the Calendar's header 22px, 20px on a phone
   (18px under 360px, 16px on its side); every page's header title 20px (15px to 480px, 22px from 768px);
   the day panel's shift line 21px (17.5px under 360px); the leave panel's title 20px; About's name
@@ -360,10 +357,10 @@ at WCAG AA (2.15:1), so darker variants exist for those duties:
 
 | Token | L | Duty |
 |-------|---|------|
-| `--orange` (bright) | 77% | Ambient/identity colour only: **Operations page identity** (nav pill, `#opsBadge`, ops notice badge), the paycalc Saturday pay badge's border, the admin correction pills |
-| `--orange-deep` | 54% | Fill carrying **white text**: the admin `.pill-correction.active`, the overwrite badge's "⚠ Removing" state, and Pay's rostered-Saturday day chip (`.roster-day-chip--sat`, matching its orange rate badge; owner, 3 Dec 2026 — the OT chip wears `--ot`, as its badge does) |
+| `--orange` (bright) | 77% | Ambient/identity colour only: **Operations page identity** (nav pill, ops notice badge), the paycalc Saturday pay badge's border, the admin correction pills |
+| `--orange-deep` | 54% | Fill carrying **white text**: the admin `.pill-correction.active` and Pay's rostered-Saturday day chip (`.roster-day-chip--sat`, matching its orange rate badge; owner, 3 Dec 2026 — the OT chip wears `--ot`, as its badge does) |
 | `--orange-text` | 44% | Darkened orange **text on white / `--orange-light`**: `.badge-sat` text, `.pill-correction` idle text, and Pay's "From your calendar" warnings (the base-only badge, a differing row's total and arrow, the `.conf-possible` chips) — the analogue of `--rdw-text`/`--other-text`/`--absence-text` |
-| `--early-cell` / `--early-cell-border` | = `--orange-light` / `--orange` | **Early-shift CALENDAR surfaces only** (month-grid cell tint + border, legend swatch, Team-View cell + key dot, print rule) — the original bright amber, possible because the cell has no white text (dark date number). Named tokens so it stays a one-line lever. |
+| `--early-cell` / `--early-cell-border` | = `--orange-light` / `--orange` | **Early-shift CALENDAR surfaces only** *(base)* (month-grid cell tint + border, legend swatch, Team-View cell + key dot, print rule) — the original bright amber, possible because the cell has no white text (dark date number). Named tokens so it stays a one-line lever. |
 | `--early-badge` | 57% | **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner); above ~L57% white text fails (a brighter badge would need dark text). |
 
 **Rules:** never put white text on `--orange` (use `--orange-deep`/`--early-badge`); never use
@@ -381,7 +378,7 @@ from one place: `body.satinnav .nav-panel` in `shared-cards.css` sets them to th
 - `--nav-text` / `--nav-text-muted` / `--nav-text-faint` — navy, then the global greys
 
 **Pills:** every page pill wears its page's solid colour — Calendar gold, Pay green, Operations orange,
-Link Designer purple, New link teal, Settings indigo. The **Admin pill** is
+Link Designer purple, New link teal, Links Selector sky, Settings indigo. The **Admin pill** is
 navy.
 
 ### A page is one colour and one emoji wherever it is named *(base)*
@@ -440,7 +437,7 @@ unseen. The walk skips a
 `::before`/`::after`: today's dot on a chosen date is drawn ON the control, and is not its fill.
 
 **The date pickers and Operations follow it too** (owner, 3 Nov 2026):
-- **The date pickers.** The chosen day is the page's colour with its ink; a chosen WEEK a 20% tint
+- **The date pickers** *(base)*. The chosen day is the page's colour with its ink; a chosen WEEK a 20% tint
   across the row with the day a full-colour disc on it (a gradient, so `background-color` reads
   transparent); a hovered week 10%. Admin's range picker: full colour on the two ends, 20% between,
   10%/30% while being drawn. Today's dot takes the ink on a chosen day, or a gold dot vanishes on
@@ -483,7 +480,7 @@ to the ring and the focus pair rather than refusing it.
 one of these two tokens**, and if the content does not fill the band, **make the content fill it** — do
 not shrink the page back. Two ways, both in the app:
 
-- **Columnise.** Settings uses admin's wide-main + narrow-side pair; admin, operations and paycalc all
+- **Columnise.** Settings is two equal columns; admin, operations and paycalc all
   answer a wide band of small cards with columns.
 - **Let the ROW absorb the width.** Admin's Change-a-Shift week (a day, a roster badge, a run of pills)
   goes horizontal at 1024px, the badge in a fixed column so it aligns down the week.
@@ -517,10 +514,10 @@ colour is never the sole carrier of meaning (WCAG 1.4.1), the surfaces are rarel
 hues would cost more than they gain.
 
 - **paycalc pay badges deliberately borrow the roster's shift colours** — Saturday Early orange,
-  Sunday Late blue, Bank Holiday the AL teal; the labels carry the meaning.
+  Sunday RDW raspberry, Bank Holiday the AL teal; the labels carry the meaning.
 - **`--purple` = Spare shift AND the Link Designer identity** — co-visible there, where Spare keeps the app's
   purple (owner, 22 Nov 2026); the identity is only the badge and the pill, and every Spare cell says SP.
-- **`--blue-sky` = Late shift AND assorted admin accents** (source pill, overwrite-active) — labelled,
+- **`--blue-sky` = Late shift AND Admin's source pill** — labelled,
   low co-visibility.
 
 **Depth is three levels** (owner, "Do 4", v28.25). **Flat**: inside a card (day headers, shift
@@ -641,8 +638,8 @@ already do. A button capped narrower than the field above it leaves every card e
 
 ## Notes, group labels and error words — one recipe each
 
-- **A note inside a card is `.note-box`** (shared.css), with a tone: info (default, navy bar), `--gold`,
-  `--amber`, `--error`. The bar and the tint carry the tone; the ink stays dark. The page's own class says
+- **A note inside a card is `.note-box`** (shared.css), with a tone: info (default), `--gold`,
+  `--amber`, `--error`. The tint and its edge carry the tone (paper keeps a bar); the ink stays dark. The page's own class says
   what the note is and keeps only a margin, weight or size; a retone goes through `--note-tone`,
   `--note-ground`, `--note-ink`. (Pay's `.note` is a label's aside, not this.)
 - **A group label is `.group-label`** (an h2; Settings and Operations) — in Satin a quiet label on the sheet.
@@ -731,7 +728,7 @@ a row set aside, every row of a refused read — failed WCAG AA every time it wa
 Operations roster review (1.76–4.11:1 against a floor of 4.5).
 
 **It is structural, not a colour mistake:** a fade multiplies contrast, and the tightest badge, Early
-at **4.65:1**, clears AA by 0.15, so no opacity quietens it and keeps it legible (`operations-roster.css` → the
+at **4.64:1**, clears AA by 0.14, so no opacity quietens it and keeps it legible (`operations-roster.css` → the
 dims note).
 
 **The rule.** If a reader still has to READ it, do not fade it. Say "secondary", "not chosen" or "set
@@ -769,7 +766,7 @@ control and the one refused-read tick (`docs/A11Y_BASELINE.md`).
 **`.app-header` — the sub-page header in `shared.css` — is a FLEX row**, not a grid: the burger, then
 `.app-header-brand` (`flex: 1`) holding the logo and the app's name, which stays beside ☰ at every width
 (`body.satinmast`, `shared-cards.css` → THE NAME STAYS BESIDE THE MENU) and wraps between its two words
-rather than being cut. Beside the rail, from 1100px, the header is clipped out of sight but stays the page's
+rather than being cut. Beside the rail, from 1200px, the header is clipped out of sight but stays the page's
 banner and `<h1>`. Pinned by `e2e/pages.spec.js` → "every sub-page header keeps the app's name whole".
 
 The Calendar's full-bleed `.header` (`index.css`) is separate, but **from 768px up it draws the same

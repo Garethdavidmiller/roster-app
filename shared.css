@@ -357,15 +357,12 @@
     --radius-button: 12px;  /* action/save buttons (12px since v25.12, the modernisation pass — was 10px) */
     /* Every text field, select and picker trigger on a card takes the BUTTON's corner, so a field and the
        button beneath it read as one set. Dense inputs in a ROW or grid (the Link Designer generator, the
-       Operations email table, the navy member bar) keep --radius-xs. */
+       navy member bar) keep --radius-xs. */
     --radius-field:  var(--radius-button);
     --radius:       12px;   /* the app's common discrete-CARD corner (day-row, override/error/usage rows) — was hardcoded in ~8 places */
     --radius-xl:    20px;   /* large lightbox/panel cards (v17.72 — was a hardcoded 20px in ~20 places) */
-    /* The app has TWO overlay families and they carry different corners on purpose: compact DIALOGS at
-       --radius-xl — white ones (month-jump, login, Tips, confirm/prompt, the Calendar's
-       Circular/Newsletter viewer) and the Calendar's see-through team info — and full navy GLASS SHEETS
-       (About, notices, day detail, AL) at 24px. A dialog is never on --radius-lg, the CARD radius. */
-    --radius-panel: 24px;   /* navy glass overlay sheets */
+    /* Every pop-up and sheet wears --radius-panel (SATIN_DESIGN_LANGUAGE.md 4.2), never --radius-lg, the CARD radius. */
+    --radius-panel: 24px;   /* pop-ups and sheets */
     --radius-pill:  999px;  /* fully-rounded pills/chips */
 
     /* ── Spacing — a CARD rhythm, not a general scale ── In this file they name the card-body padding
@@ -416,7 +413,7 @@
        TWO sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing). The third, --modal-compact (300px: About,
        coming-soon, App Notices), went at the shared layer's move to Satin only (2.10): Satin gives those its own.
-         --modal-standard  a form or a list to read: login, one-time notices
+         --modal-standard  a form or a list to read: one-time notices
          --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */

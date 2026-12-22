@@ -319,7 +319,7 @@
    `.roster-change-row.is-skipped` and `.roster-blocked` — and all four failed WCAG AA on the shift
    badges inside: 1.76–4.11:1 against a 4.5 floor, measured by axe on the real rendered review.
 
-   The badges themselves clear AA undimmed, and Early's 4.65 is the floor: a pair that clears by
+   The badges themselves clear AA undimmed, and Early's 4.64 is the floor: a pair that clears by
    0.15 cannot survive being halved, so NO opacity both quietens a badge and keeps it legible — and
    recolouring the shared `.shift-badge` would not help, since a fade halves any colour's ratio.
 

@@ -740,7 +740,7 @@ label.field-eyebrow { display: block; }
         body.satinnav .nav-panel-guides-toggle { padding-block: 24px 5px; margin-block: -20px -1px; }
     }
     body.satinnav .nav-panel-link { color: var(--primary-blue); font-weight: 600; padding: 5px 8px 5px 8px; gap: 12px; }
-    body.satinnav .nav-panel-link > span:first-child { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; font-size: var(--type-medium); background: var(--nav-raised); }
+    body.satinnav .nav-panel-link > span:first-child { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: var(--nav-raised); }
     body.satinnav .nav-gs-input { background-color: var(--field-bg); border: var(--field-border); color: var(--text-dark); border-radius: var(--radius-field); }
     body.satinnav .nav-gs-input::placeholder { color: var(--text-light); }
     body.satinnav .nav-panel-footer { background: var(--surface); border-top: 1px solid var(--border-light); border-bottom-right-radius: var(--radius-panel); }
