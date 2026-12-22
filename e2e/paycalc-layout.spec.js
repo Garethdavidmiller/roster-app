@@ -944,11 +944,11 @@ test('paycalc: a figure the calendar suggested is marked gold, apart from one th
     expect(typed.ground, 'a typed figure is the plain field').toBe(await pcGround(page, 'var(--field-bg)'));
     expect(typed.edge).not.toBe(goldEdge);
     // Focused, the suggested box takes the white "filling in" state like any other.
+    // A PREMISE, not a branch: a box that takes typing is `:focus-visible` however it was focused (the standard's own
+    // rule), and inside an `if` a browser that answered otherwise would have skipped the assertion in silence.
     await page.locator('#satH').focus();
-    await page.keyboard.press('Shift');
-    if (await page.locator('#satH').evaluate(e => e.matches(':focus-visible'))) {
-        expect((await look('satH')).ground, 'focused, the box is white').toBe(await pcGround(page, 'white'));
-    }
+    expect(await page.locator('#satH').evaluate(e => e.matches(':focus-visible')), 'premise: the focused box shows its focus').toBe(true);
+    expect((await look('satH')).ground, 'focused, the box is white').toBe(await pcGround(page, 'white'));
 });
 
 test('paycalc: "Usual pattern only" is drawn as a warning, not in the success green', async ({ page }) => {

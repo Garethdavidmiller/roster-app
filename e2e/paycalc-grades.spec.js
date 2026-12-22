@@ -499,6 +499,8 @@ test('paycalc: a grade chosen by hand covers whole payslips from the one named; 
     await page.goto('/paycalc.html?payday=2027-01-15');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await expect(page.locator('#hourlyRate'), 'the chosen grade, whole').toHaveValue('21.49');
+    const basic = page.locator('#bdRows [data-row="bd-basic"] .b-lbl');   // the ledger calculate() writes: the PRICED payslip
+    await expect(basic, 'premise: priced at the chosen CEA rate').toContainText('× £21.49)');
     await expect(page.locator('#rateStepNote')).toBeHidden();
     // The roster gives CES for that payslip and the member chose CEA, so the page asks — once.
     await expect(page.locator('#gradePrompt')).toBeVisible();
@@ -511,6 +513,7 @@ test('paycalc: a grade chosen by hand covers whole payslips from the one named; 
     await page.locator('#gradeSelect').selectOption('roster');
     await expect(page.locator('#gradeFromField'), 'the roster needs no date of its own').toBeHidden();
     await expect(page.locator('#hourlyRate')).toHaveValue('22.60');
+    await expect(basic, 'the box showed the roster’s CES rate over a payslip still priced as a CEA').toContainText('× £22.60)');
     expect(await page.evaluate(k => localStorage.getItem(k), `${PROMOTED_PC}grade_from`)).toBeNull();
     expect(errors).toHaveLength(0);
 });
@@ -580,11 +583,14 @@ test('paycalc: choosing CES by hand repaints the Settings header\'s £/hr and th
     await expect(page.locator('#pensionCesNote'), 'premise: a CEA payslip has no CES note').toBeHidden();
     await page.locator('#settingsToggle .collapse-chevron').click();
     await page.locator('#gradeSelect').selectOption('ces');
-    await expect(page.locator('#hourlyRate'), 'premise: the payslip is re-priced').toHaveValue(ces);
+    await expect(page.locator('#hourlyRate'), 'premise: the rate box follows').toHaveValue(ces);
+    const basic = page.locator('#bdRows [data-row="bd-basic"] .b-lbl');   // the ledger calculate() writes: the PRICED payslip
+    await expect(basic, 'the header and the box said CES over a payslip still priced as a CEA').toContainText(`× £${ces})`);
     await expect(page.locator('#settingsHint'), 'the header quoted the old grade’s rate over a CES payslip').toHaveText(`✓ 2026/27 — £${ces}/hr`);
     await expect(page.locator('#pensionCesNote'), 'the CES payslip did not say its pension is the CEA figure').toBeVisible();
     await page.locator('#gradeSelect').selectOption('roster');
     await expect(page.locator('#settingsHint')).toHaveText(`✓ 2026/27 — £${cea}/hr`);
+    await expect(basic, 'and back: priced as the roster’s CEA again').toContainText(`× £${cea})`);
     await expect(page.locator('#pensionCesNote'), 'a stale CES note stayed over a CEA payslip').toBeHidden();
     expect(errors).toHaveLength(0);
 });

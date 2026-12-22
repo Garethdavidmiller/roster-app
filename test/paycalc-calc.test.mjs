@@ -1296,6 +1296,23 @@ describe('computeTax', () => {
     assert.equal(computeTax(3142.84, '1257L', T2627).payLimited, false, 'the standard method is never pay-limited');
   });
 
+  // EXACTLY what the pay leaves is not "more than the pay leaves". `payLimited` puts "Your Year to Date figures ask
+  // for more tax than this payslip pays … check Taxable Pay and Tax Paid" under the Income Tax row, so at equality
+  // it would send a member to check figures that are right — and `due > payLeft` could read `>=` with every pay
+  // suite green (gap-closing, 22 Dec 2026). By hand, on 0T (no tax-free pay, so whole pounds at 20%): £1,000 by
+  // payslip 1 is £200 Tax Paid, which fits the code; £1,000 more makes the year £2,000 and £400, so this payslip
+  // owes £200.
+  test('cumulative PAYE: tax that is exactly what the pay leaves was not limited by the pay', () => {
+    const year = { ytdPay: 1000, ytdTax: 200, periodN: 2 };
+    const exact = computeTax(1000, '0T', T25, { ...year, otherDeductions: 800 });   // £1,000 − £800 leaves £200
+    assert.deepEqual([exact.usingCumulative, exact.tax, exact.payLimited], [true, 200, false]);
+    const short = computeTax(1000, '0T', T25, { ...year, otherDeductions: 801 });   // one pound less: the pay sets it
+    assert.deepEqual([short.tax, short.payLimited], [199, true], 'the control: a pound short IS limited');
+    // The same equality at nothing: a payslip that pays £0 and is owed no more tax (the year stays at £1,000).
+    const nothing = computeTax(0, '0T', T25, year);
+    assert.deepEqual([nothing.usingCumulative, nothing.tax, nothing.payLimited], [true, 0, false]);
+  });
+
   // ── THE HALF-FILLED YEAR TO DATE PAIR ────────────────────────────────────────────────────────
   //
   // `calculate()` (paycalc-app.js) reads the two boxes INDEPENDENTLY, so "Taxable Pay typed, Tax

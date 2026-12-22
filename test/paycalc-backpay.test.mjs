@@ -47,6 +47,13 @@
  * — so `bpPNum - 1` is the smaller of the two for any date after that, and time only moves forward.
  * The cap is therefore deterministic without a clock seam, and `the window is closed by the award
  * date` asserts the assumption rather than resting on it.
+ *
+ * TWO CASES ARE THE EXCEPTION, and pin the clock to `IN_2026_27`: a first visit to a year with nothing saved
+ * opens on the amount source `_defaultBpMode` picks, and that DOES read the clock — today's award is worked
+ * out, a past one asks for the payslip's figure. With a 2027/28 row in the tax-year table and the clock at
+ * 20 May 2027 both cases found 2026/27 a past award, a card in "enter the amount" with no lump, and failed;
+ * one of them only when run alone, because the module remembers the year it last filled (gap-closing,
+ * 22 Dec 2026).
  */
 import { test, describe, beforeEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,6 +63,8 @@ const _ls = new Map();
 let _session = { name: 'Z. Member' };
 /** @type {any[]} */
 const _members = [];
+/** The bank holidays the calendar holds, for every year asked. @type {Date[]} */
+let _bankHolidays = [];
 
 mock.module('../firebase-client.js', { namedExports: {
     auth: {}, authReady: Promise.resolve(), onAuthStateChanged: () => () => {},
@@ -99,7 +108,9 @@ const _realRosterData = await import('../roster-data.js?real');
 mock.module('../roster-data.js', { namedExports: {
     ..._realRosterData,
     teamMembers: _members, APP_VERSION: '13.00',
-    getBankHolidays: () => [],   // No bank holidays (paycalc-periods.js reads them here).
+    // No bank holidays unless a case names one (paycalc-periods.js reads them here, and keeps its own filtered copy
+    // per LIST — so a case assigns a new array, and `openCard` puts an empty one back).
+    getBankHolidays: () => _bankHolidays,
     CONFIG: { ADMIN_NAMES: [], LINKS_DESIGNERS: [], MAX_YEAR: 2027, MIN_YEAR: 2025 },
 } });
 mock.module('../paycalc-roster-suggestions.js', { namedExports: {
@@ -211,6 +222,8 @@ const PAID_IN = paidInPeriodNum(PERIODS, AWARD_FROM);
  * stops doing so, the totals below move.
  */
 const WINDOW = YEAR_PERIODS.filter(/** @param {any} p */ p => p.payday < AWARD_FROM);
+/** A day on which 2026/27 is the award being earned (10 Nov 2026), for the cases whose answer depends on that. */
+const IN_2026_27 = new Date(2026, 10, 10, 10);
 
 /** Price the window with the same pure accrual `calcBackPay` calls, at the rates on record. */
 function expectedLump({ windowFactor = true, round = true, rates = null, saved = /** @type {Record<number, any>} */ ({}) } = {}) {
@@ -264,6 +277,7 @@ function openCard({ mode = 'compute', viewed = YEAR_PERIODS[6], paidIn = PAID_IN
     linkRadios(els.bpModeCompute, els.bpModeManual);
     _ls.clear();
     _ls.set(SK.grade, 'cea');
+    _bankHolidays = [];
     _members.length = 0;
     _session = { name: 'Z. Member' };
     els.periodSelect.value = String(viewed.num);
@@ -311,6 +325,35 @@ describe('the lump a member is actually shown', () => {
         assert.match(els.backPayTotalAmt.textContent, new RegExp(`^£${exp.total.toFixed(2).replace('.', '\\.')}`),
             `the hero read "${els.backPayTotalAmt.textContent}"`);
         assert.equal(els.backPayTotal.style.display, 'block', 'the total was computed and then not shown');
+    });
+
+    // BANK-HOLIDAY HOURS, THROUGH THE CARD (gap-closing, 22 Dec 2026). The two bank-holiday boxes count only on a
+    // payslip whose four weeks hold a bank holiday, and the card decides that per payslip. This file's calendar held
+    // no bank holiday at all, so the card could decode EVERY payslip's hours against the window's first payslip
+    // (`hours(window[0], d)` in accrueAwardWindow) with every pay suite green. By hand, at the settled 2026/27 rise
+    // of £0.75 an hour: 8 rostered bank-holiday hours are contracted hours paid at time and a quarter, so only the
+    // quarter is new — 8 × £0.75 × 0.25 = £1.50; 4 hours of bank-holiday overtime are on top of the contract at
+    // 1.25 — 4 × £0.75 × 1.25 = £3.75. That payslip is owed £114.94 + £1.50 + £3.75 = £120.19, and the lump is
+    // £476.18 + £5.25 = £481.43.
+    test('bank-holiday hours are in the lump on the payslip that holds the bank holiday, and on no other', () => {
+        const JUNE = WINDOW[2], JULY = WINDOW[3];
+        _bankHolidays = [new Date(2026, 4, 25)];             // the Spring bank holiday, Monday 25 May 2026
+        assert.deepEqual([fd(JUNE.payday), fd(JULY.payday)], ['5 Jun', '3 Jul'], 'premise: the two payslips, of 2026');
+        assert.ok(JUNE.start <= _bankHolidays[0] && _bankHolidays[0] <= JUNE.cutoff, 'premise: 25 May is worked for the 5 June payslip');
+        const hours = JSON.stringify({ bhH: 8, bhM: 0, bhOtH: 4, bhOtM: 0 });
+
+        _ls.set(periodKey(JUNE.num), hours);
+        const out = calcBackPay();
+        assert.equal(out.bpAmount.toFixed(2), '481.43');
+        assert.equal(els.backPayTotalAmt.textContent, '£481.43', 'and the card shows the figure it returned');
+        const row = els.backPayRows.innerHTML.split('</div>').find((/** @type {string} */ r) => r.includes(fd(JUNE.payday)));
+        assert.match(row ?? '', /£120\.19/, 'the 5 June row carries the bank holiday’s arrears');
+
+        // THE CONTROL: the same hours saved on the 3 July payslip, whose four weeks hold no bank holiday. Its two
+        // boxes are hidden, and what a hidden box holds is not pay.
+        _ls.delete(periodKey(JUNE.num));
+        _ls.set(periodKey(JULY.num), hours);
+        assert.equal(calcBackPay().bpAmount.toFixed(2), '476.18');
     });
 
     test('a settled award OVERWRITES the rate boxes rather than pricing off whatever is in them', () => {
@@ -594,7 +637,8 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
 // "does this device hold pay data?" question answered yes about data nobody entered. ORDER MATTERS
 // in this block: the module remembers a member's change for the rest of the page view, as it should.
 describe('merely viewing writes nothing; the member\'s first change does', () => {
-    test('a first visit computes the default lump and saves NOTHING', () => {
+    test('a first visit computes the default lump and saves NOTHING', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: IN_2026_27 });   // "the default" is worked out only for today's award
         openCard();
         assert.equal(restoreBpState(), false, 'precondition: nothing saved for this year');
         const out = prefillBackPay();
@@ -1023,7 +1067,8 @@ const { hppEstKey } = await import('../paycalc-migrations.js');
 const { settledRateFor } = await import('../paycalc-settings.js');
 
 describe('back pay never reaches the holiday premium (invariant 5)', () => {
-    test('a computed, ticked and saved lump leaves the premium estimate exactly where the hours put it', () => {
+    test('a computed, ticked and saved lump leaves the premium estimate exactly where the hours put it', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: IN_2026_27 });   // a first visit works the lump out only for today's award
         openCard();
         const hours = { otH: 10, otM: 0 };                    // premium hours, so the lump has a premium share
         for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify(hours));

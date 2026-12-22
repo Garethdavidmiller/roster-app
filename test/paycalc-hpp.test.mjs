@@ -420,6 +420,7 @@ describe('knownYtdLumps — non-premium lumps inside a Year to Date Taxable Pay 
     // OWNER DECISION, in the function's own comment: a positive adjustment is taxed pay that is not premium, so it
     // comes out; a NEGATIVE one stays in, because taking it out would ADD premium pay nobody earned. The second
     // half had no test: `sum += adj` for either sign left every pay suite green (test audit, 22 Dec 2026).
+    // @guards premium-negative-adjustment-stays
     test('a positive payslip adjustment comes out; a negative one stays in', () => {
         const withAdj = (/** @type {unknown} */ otherAdj) => knownYtdLumps({ ...base,
             readSaved: (/** @type {number} */ n) => (n === 51 ? { data: { otherAdj } } : { data: null }) });
@@ -997,6 +998,7 @@ describe('the rough Year to Date premium takes the back-pay lump\'s arrears out 
     // "lower"; none said a figure well under it IS. With `below` always false the card read "£0.00" in green under
     // "No premium pay in your Year to Date pay" for a Taxable Pay figure £500 short of basic pay — a mistyped figure
     // answered as though it were a year with no overtime.
+    // @guards premium-short-figure-refused
     test('a Taxable Pay figure well under the expected pay is refused, and the card says why', (t) => {
         const { carrier } = award(TY26);
         const covered = getPeriods().filter((/** @type {any} */ p) => p.num >= 48 + TY26.first && p.num < carrier.num);
@@ -1634,6 +1636,7 @@ describe('a premium figure storage would not read is never written over or delet
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread figure read as £0');
     });
 
+    // @guards premium-unread-figure-kept
     test('the confirmed figure unread: no estimate is stored beside it', (t) => {
         t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
         _viewPNum = 58;

@@ -745,6 +745,7 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
     //   the loans repaid from this payslip on: nothing deducted, and no row → take-home £2,630.42;
     //   a £500 back-pay lump on it: £3,777.15 Taxable Pay; tax £2,810 × 20% = £562.00; NI (£3,777.15 − £968) × 8% =
     //     £224.73; Plan 2 (£3,777.15 − £2,260.38) × 9% = £136 → take-home £2,854.42.
+    // @guards year-card-back-pay, year-card-loan-stop, year-card-postgrad-loan
     test('the loan settings and the back-pay lump the card is handed are the ones it totals', () => {
         const rows = (/** @type {any} */ over) => { _store.clear(); enter(JAN.num); render({ ty: TY2627, ...over }); return rowsOf(_block.innerHTML); };
         assert.deepEqual(rows({}), WITHOUT, 'premise: January as worked above');

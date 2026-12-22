@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, isTouchProject, scaleText } from './helpers.js';
-import { PAY_2026_27_DAY, openReturning, PT_QUIET, payPageReady } from './paycalc-helpers.js';
+import { PAY_2026_27_DAY, openReturning, PT_QUIET, payPageReady, poundsOf } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
 // ── THE GOLD HIGHLIGHT MEANS "FROM YOUR CALENDAR", AND NOTHING ELSE (whole-app review, Oct 2026) ──
@@ -199,6 +199,19 @@ test('paycalc: on view every calendar figure is gold and dashed, counted on the 
     await expect(page.locator('#rosterRows [data-cat="rdw"]')).toContainText('Suggested, not saved');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p' + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value)),
         'premise: viewing saved nothing').toBeNull();
+    // COUNTED IN THE £, EXACTLY AS AFTER A FILL (gap-closing, 22 Dec 2026). The save line says "counted" and nothing in
+    // this file read a £ for it: the page could leave every gold figure out of the estimate and stay green. And the
+    // Fill saves the figures already counted, so it moves no £ and its receipt says so.
+    const rdwHours = Number(await page.locator('#rdwH').inputValue()) + Number(await page.locator('#rdwM').inputValue()) / 60;
+    expect(rdwHours, 'premise: the calendar gave the rest day worked its hours').toBeGreaterThan(0);
+    const rate = Number(await page.locator('#hourlyRate').inputValue());
+    expect(poundsOf(await page.locator('#bdRows [data-row="bd-rdw"] .b-val').textContent()), 'the ledger prices it, at 1.25× the rate')
+        .toBe(Math.round(rdwHours * 1.25 * rate * 100) / 100);
+    const onView = /** @type {string} */ (await page.locator('#netDisplay').textContent());
+    await page.locator('#fillFromRosterBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText('✓ Entries saved for this payslip');
+    await expect(page.locator('#netDisplay'), 'saving the figures already counted moves no £').toHaveText(onView);
+    await expect(page.locator('#rosterHintText')).toContainText(`· Take\u2011home ${onView}, unchanged`);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 

@@ -171,6 +171,7 @@ describe('computeYearSoFar', () => {
     //   tax: 3,813.53 − 966.92 = 2,846.61, whole pounds 2,846 × 20%  = 569.20
     //   NI:  (3,813.53 − 968) × 8% = 227.6424                        = 227.64
     //   take-home 3,813.53 − 569.20 − 227.64                         = 3,016.69
+    // @guards year-bank-holiday-hours, year-bank-holiday-overtime, year-boxing-day-hours
     test('bank-holiday and Boxing Day hours reach the year: the January payslip to the penny', () => {
         _ls.set('myb_pc_p62', JSON.stringify({ bhH: 8, bhM: 0, bhOtH: 4, bhOtM: 0, boxH: 8, boxM: 0 }));
         _hasBh = (p) => p.num === 62;
