@@ -5,7 +5,7 @@
  * ── THIS FILE IS NEVER LOADED BY A TEST, AND THAT IS THE POINT ──────────────────────────────────
  *
  * The figures below are INVENTED. They are here so a reader can see what the real fixture looks
- * like, and so `paycalc.test.mjs`'s skip message points at something concrete. Nothing imports it.
+ * like, and so `paycalc-calc.test.mjs`'s skip message points at something concrete. Nothing imports it.
  *
  * Wiring it up as a fallback would be the worst of both worlds: the suite would go green, the run
  * would report the payslip regression as passing, and what it would actually have proved is that
@@ -39,7 +39,7 @@
  *
  * Copy this file to `test-fixtures/payslip-actuals.local.js` and replace every row with figures
  * read off real payslips. `*.local.js` is gitignored, so it cannot be committed by accident.
- * `paycalc.test.mjs` picks it up on the next run and the payslip block stops skipping.
+ * `paycalc-calc.test.mjs` picks it up on the next run and the payslip block stops skipping.
  *
  * Keyed by payday, ISO. `gross` is the payslip's **"Taxable Pay"** line — post-pension, not gross
  * pay; the names come from `.claude/rules/paycalc.md` → payslip line names, and matching them

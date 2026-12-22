@@ -894,7 +894,7 @@ describe('notEnteredNames / notEnteredRow', () => {
     test('the screen never draws it; paper does', () => {
         const result = readFileSync(new URL('paycalc-result.css', REPO_ROOT_URL), 'utf8');
         assert.match(result, /@media screen \{\s*\.bd-row\.bd-not-entered \{ display: none; \}/);
-        const paper = readFileSync(new URL('paycalc-fields.css', REPO_ROOT_URL), 'utf8');
+        const paper = readFileSync(new URL('paycalc-paper.css', REPO_ROOT_URL), 'utf8');
         assert.match(paper, /body\.satinpay #bdRows \.bd-row\.bd-not-entered \{ display: block !important;/);
     });
 });

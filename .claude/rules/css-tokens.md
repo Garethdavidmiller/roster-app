@@ -594,7 +594,7 @@ Centred text is fine for a line or two and works against the reader beyond that 
 a different x. **A one-time notice is left-aligned throughout** — badge, title, date and body
 (`.notice-head { align-items: flex-start }`, `shared.css`; the new-notice skill's template says the same).
 The About panel and the drawer's App Notices panel keep a CENTRED masthead over their own short rows: a
-different family. (`.lightbox-privacy`, the note in the Pay Calculator's About panel, is left-aligned with it: paycalc-fields.css.)
+different family. (`.lightbox-privacy`, the note in the Pay Calculator's About panel, is left-aligned with it: paycalc-satin.css.)
 
 **A link in prose** — an explainer or a Tips panel — is navy at 600 with a 2px underline offset
 (`#tipsLightboxContent a, .card-explainer a`, in `shared.css`), as the guides' links are — never the

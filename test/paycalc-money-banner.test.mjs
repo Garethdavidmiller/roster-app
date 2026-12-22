@@ -307,7 +307,7 @@ function fakeDom() {
 // closure inside `init()` with no seam — and this file sliced them out of the source text and ran
 // them through `new Function`.
 //
-// (c) is the HAND-OFF, and it stays static, because `calculate()` (paycalc-calculate.js since 1 Dec 2026) reads and
+// (c) is the HAND-OFF, and it stays static, because `calculate()` (paycalc-price-and-paint.js since 1 Dec 2026) reads and
 // writes a whole page, which no unit test stands up. It reads SOURCE TEXT, so it can be defeated by rewriting the call site in a shape
 // it does not recognise — a variable renamed, the amount computed inline, the whole block moved to
 // another module. Each of those fails here loudly rather than silently, which is the behaviour wanted
@@ -315,13 +315,13 @@ function fakeDom() {
 // `e2e/paycalc-backpay.spec.js` drives the tick and asserts the rendered £ beside the rendered sentence.
 
 describe('the CALLER passes the added sum, not the available one', () => {
-    const APP = readFileSync(new URL('./paycalc-calculate.js', REPO_ROOT_URL), 'utf8');
+    const APP = readFileSync(new URL('./paycalc-price-and-paint.js', REPO_ROOT_URL), 'utf8');
     const CODE = APP.replace(/\/\/[^\n]*/g, '');
 
     /** The `paintBanner({...})` / `xBannerCopy({...})` block for one banner, comments stripped. */
     const callSite = (/** @type {string} */ fn) => {
         const at = APP.indexOf(`${fn}({`);
-        assert.ok(at > 0, `${fn} is not called in paycalc-calculate.js — the guard is looking at the wrong file`);
+        assert.ok(at > 0, `${fn} is not called in paycalc-price-and-paint.js — the guard is looking at the wrong file`);
         return APP.slice(at, APP.indexOf('})', at)).replace(/\/\/[^\n]*/g, '');
     };
 
@@ -406,10 +406,10 @@ describe('the CALLER passes the added sum, not the available one', () => {
         // rules above. The module owns the surface, so the surface has to be enumerable.
         const paints = [...APP.matchAll(/paintBanner\(/g)].length;
         const copies = [...APP.matchAll(/(backPayBannerCopy|hppBannerCopy)\(/g)].length;
-        assert.equal(paints, 2, `paycalc-calculate.js paints ${paints} banners; this guard knows about 2`);
-        assert.equal(copies, 2, `paycalc-calculate.js builds ${copies} banner copies; this guard knows about 2`);
+        assert.equal(paints, 2, `paycalc-price-and-paint.js paints ${paints} banners; this guard knows about 2`);
+        assert.equal(copies, 2, `paycalc-price-and-paint.js builds ${copies} banner copies; this guard knows about 2`);
         for (const id of ['bpActiveBanner', 'hppActiveBanner']) {
-            assert.ok(APP.includes(id), `${id} is no longer painted from paycalc-calculate.js`);
+            assert.ok(APP.includes(id), `${id} is no longer painted from paycalc-price-and-paint.js`);
         }
     });
 });

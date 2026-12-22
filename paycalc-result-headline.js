@@ -129,7 +129,7 @@ function actualSummaryHtml(/** @type {any} */ actual, /** @type {number} */ esti
  * Paint the headline. **Every target is written on both paths** — that is the contract, not a coincidence of
  * the current code: a target left unwritten on one branch keeps the other branch's value from the previous
  * render. The exceptions are `#summary` and `#netDisplay`, which the estimate path leaves to the caller
- * (paycalc-calculate.js writes the figure; the ordinary summary rows are built by paycalc-breakdown.js).
+ * (paycalc-price-and-paint.js writes the figure; the ordinary summary rows are built by paycalc-breakdown.js).
  *
  * @param {object} cfg
  * @param {any} cfg.actual        the device-local payslip record, or null for the estimate path

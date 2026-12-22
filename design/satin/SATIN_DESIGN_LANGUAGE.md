@@ -141,7 +141,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | The section's open/close | fold it | `.collapse-chevron` in `.card-header-actions` | `#contactChevron` |
 | A field and its name | one value | `<label class="field-eyebrow" for="…">` over the field. In a pop-up the field is `.dialog-input`; on a page, the page's field class | `#workEmailInput` (Settings) |
 | A tick box / radio | on or off | a plain `<input type="checkbox">` — `shared-base.css` draws it. In a dialog, `.dialog-option` | `confirmWithOption` |
-| A one-line choice (tabs) | two to four answers | the **compact segment** (§6.1) — no shared class yet: copy Pay's `#tyTabs` rules (`paycalc-fields.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
+| A one-line choice (tabs) | two to four answers | the **compact segment** (§6.1) — no shared class yet: copy Pay's `#tyTabs` rules (`paycalc-satin.css`) | Pay `#tyTabs`, New CEA Link `#nlWeeksTabs` |
 | A pill | a state or datum beside a title | `.card-year-chip` | `#contactStatusChip` |
 | A folded section's status | where it stands | `.card-year-chip.ops-status-chip`, words from [`operations-status-chips.js`](../../operations-status-chips.js) | Operations |
 | A note or banner | something to know | `.note-box` (+ `--gold`, `--amber`, `--error`) (`shared-cards.css`) | [`settings.html`](../../settings.html) → `#passwordNudge` |
@@ -845,7 +845,7 @@ it keep theirs.
 
 ### 6.7 Pay is a card page
 
-Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in `paycalc-fields.css` (owner, 9, 10 and 19 Dec 2026).
+Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in `paycalc-satin.css` (owner, 9, 10 and 19 Dec 2026).
 
 **The payslip and its answer**
 
@@ -999,7 +999,7 @@ keeps to two rows".
 
 Satin decides how a printout LOOKS, never WHAT prints: each page's own print stylesheet still decides what is hidden, where it breaks and the paper
 (owner, 11 Dec 2026). Every rule is `@media print` under a body class (§0). The masthead, and the note three pages print, are in the shared Satin
-block; each page's paper closes its own sheet (the Calendar's `index-loading.css`, Pay's `paycalc-fields.css`, the guides' `guide-shell.css`).
+block; each page's paper closes its own sheet (the Calendar's `index-loading.css`, Pay's `paycalc-paper.css`, the guides' `guide-shell.css`).
 
 | On paper | Is |
 |---|---|

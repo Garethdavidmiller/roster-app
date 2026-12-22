@@ -1,8 +1,8 @@
-/* Marylebone Roster — paycalc-hours.css, part 3 of the 6 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-hours.css, part 4 of the 9 files paycalc.css is served as:
    the hours rows and their boxes, the Settings fields, the Year to Date strip and "This tax year so far", the
    payslip check, the setup banner, the browser-will-not-save state, the Holiday Pay Premium and back-pay cards'
    internals, Clear's confirming state and the About lightbox. (The refusal card is shared.css's `.role-card`.)
-   paycalc.css's header names all 6 and says why their order is the cascade. */
+   paycalc.css's header names all 9 and says why their order is the cascade. */
 
     /* ── HOURS ROWS — discrete rounded cards (match the admin "Change a Shift"
        day-cards + roster-upload review rows: flat --surface fill, hairline border,
@@ -116,7 +116,7 @@
       -webkit-user-select: none;
       user-select: none; padding: 0 2px;
     }
-    /* The count's unit, for PAPER only (paycalc-fields.css's print block shows it): on screen the row's title and its
+    /* The count's unit, for PAPER only (paycalc-paper.css shows it): on screen the row's title and its
        − / + say what is counted, and the count is spoken by its own aria-label. */
     .stepper-unit { display: none; }
 

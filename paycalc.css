@@ -1,12 +1,13 @@
 /* Marylebone Roster — paycalc.css: the Pay Calculator's stylesheet (paycalc.html). Linked after shared.css's
    seven files, so its rules can override them.
 
-   SIX FILES, ONE STYLESHEET (4 Dec 2026). This file opens it, with the page's own tokens, the shared recipes it
-   leans on and the period selector; the rest is in paycalc-result, -hours, -layouts, -panels and -fields.css,
-   cut at component borders with no rule changed, so that each part has a size cap of its own
-   (stylesheet-ratchet.test.mjs). The page links all six, in that order and one after another
-   (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which page-contract-parity.test.mjs checks the page against):
-   the link order IS the cascade, as the one file's line order was, so never reorder them, and move rules
+   NINE FILES, ONE STYLESHEET (six on 4 Dec 2026; nine since 22 Dec, when three stood at their caps). This file opens it,
+   with the page's own tokens, the shared recipes it leans on and the period selector; the rest is in paycalc-result,
+   -cards, -hours, -layouts, -panels, -fields, -satin and -paper.css, cut at component borders with no rule changed, so
+   that each part has a size cap of its own (stylesheet-ratchet.test.mjs) and a name that says what is in it. The page
+   links all nine, in that order and one after another (`STYLESHEET_PARTS`, scripts/app-pages.mjs, which
+   page-contract-parity.test.mjs checks the page against): the link order IS the cascade, as the one file's line order
+   was, so never reorder them, and move rules
    between them only as whole blocks. Not `@import`: that fetches the parts one after another. */
 
     /* ── Pay-calculator-specific design tokens (all shared tokens come from shared.css) ── */

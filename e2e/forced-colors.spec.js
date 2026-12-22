@@ -723,7 +723,7 @@ test.describe('Windows High Contrast — the Calendar', () => {
 // PAY'S STATES UNDER A FORCED-COLOURS THEME (evolution plan, Release 10). Satin draws Pay's tiles and chips as a tint in an
 // inset shadow, and the theme drops both: the take-home, each lump's tile, the check's verdict, Year to Date's well and
 // chips and the welcome's list were loose words. And the three kinds of hours box — typed, the calendar's and kept (gold),
-// the calendar's and not yet saved (gold, dashed) — were two: gold is a colour, and the theme has none. paycalc-fields.css
+// the calendar's and not yet saved (gold, dashed) — were two: gold is a colour, and the theme has none. paycalc-satin.css
 // → "EVERY TILE AND CHIP KEEPS ITS EDGE" gives each tile a 1px edge in the reader's text colour, and the kept calendar
 // figure a double edge beside the dash. Counted as the Calendar's are (`drawnBy`): the same patch with the edge's style
 // changed, and the pixels that moved.

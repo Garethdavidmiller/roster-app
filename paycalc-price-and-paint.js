@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * paycalc-calculate.js — the Pay Calculator's ONE price-and-paint pass: the payslip on screen read from the
+ * paycalc-price-and-paint.js — the Pay Calculator's ONE price-and-paint pass: the payslip on screen read from the
  * form, priced, and every figure that follows from it written to the page.
  *
  * Owns: `calculate()` — the order the pass runs in (the rate and the unread checks first, the HPP card before
@@ -17,7 +17,7 @@
  * mid-pass are handed in.
  * Edit here for: WHAT the pass paints and in which order. A new pay RULE goes in one of the modules above,
  * where a test can call it; the static guards that this pass hands those rules the right values read THIS
- * file (paycalc.test.mjs, paycalc-money-banner.test.mjs, paycalc-year-summary.test.mjs), and the rendered £
+ * file (paycalc-calc.test.mjs, paycalc-money-banner.test.mjs, paycalc-year-summary.test.mjs), and the rendered £
  * is the Pay Calculator's browser specs'.
  *
  * VIEWING NEVER SAVES (paycalc.md invariant 11): nothing here writes a payslip's entries. The only stores it

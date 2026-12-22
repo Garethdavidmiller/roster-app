@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.53';
+const APP_VERSION = '30.54';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -110,11 +110,14 @@ const APP_FILES = [
     'operations-review.css',
     'operations-roster.css',
     'operations.css',
+    'paycalc-cards.css',
     'paycalc-fields.css',
     'paycalc-hours.css',
     'paycalc-layouts.css',
     'paycalc-panels.css',
+    'paycalc-paper.css',
     'paycalc-result.css',
+    'paycalc-satin.css',
     'paycalc.css',
     'settings.css',
     'shared-base.css',
@@ -334,7 +337,6 @@ const APP_FILES = [
     'paycalc-boot.js',
     'paycalc-breakdown.js',
     'paycalc-calc.js',
-    'paycalc-calculate.js',
     'paycalc-calendar-figures.js',
     'paycalc-card-inputs.js',
     'paycalc-check-evidence.js',
@@ -346,6 +348,7 @@ const APP_FILES = [
     'paycalc-grade-setting.js',
     'paycalc-grade.js',
     'paycalc-help.js',
+    'paycalc-hours-inputs.js',
     'paycalc-hpp-card.js',
     'paycalc-hpp-confirm.js',
     'paycalc-hpp-reads.js',
@@ -361,11 +364,13 @@ const APP_FILES = [
     'paycalc-pension.js',
     'paycalc-period-merge.js',
     'paycalc-periods.js',
+    'paycalc-price-and-paint.js',
     'paycalc-result-headline.js',
     'paycalc-role-card.js',
     'paycalc-roster-hint.js',
     'paycalc-roster-suggestions.js',
     'paycalc-save-line.js',
+    'paycalc-settings-inputs.js',
     'paycalc-settings.js',
     'paycalc-sticky-total.js',
     'paycalc-store.js',

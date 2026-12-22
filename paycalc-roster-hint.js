@@ -7,7 +7,7 @@
  *   refresh), _applyRosterSuggestion, clearRosterSuggestedAll,
  *   _restoreRosterSuggested, recordCalendarFigures, snapKey, renderRosterDayList.
  * Does NOT own: period arithmetic (paycalc-periods.js), override cache / suggestion
- *   engine (paycalc-roster-suggestions.js), calculation (paycalc-calculate.js).
+ *   engine (paycalc-roster-suggestions.js), calculation (paycalc-price-and-paint.js).
  * Edit here for: roster hint bar rendering, day list, fill logic, snap persistence.
  * Do not edit here for: pay maths, period date maths, override fetch scheduling.
  */

@@ -126,7 +126,7 @@ describe('--lane', () => {
         const parse = filesInLane(fileURLToPath(new URL('../', import.meta.url)), 'parse');
         assert.deepEqual(parse, ['test/module-parse.test.mjs']);
         const unit = filesInLane(fileURLToPath(new URL('../', import.meta.url)), 'unit');
-        assert.ok(unit.includes('test/paycalc.test.mjs') && !unit.includes('test/clock-input.test.mjs'),
+        assert.ok(unit.includes('test/paycalc-calc.test.mjs') && !unit.includes('test/clock-input.test.mjs'),
             'the unit lane holds its own files and none of the hygiene lane\'s');
     });
 });

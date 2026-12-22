@@ -1593,7 +1593,7 @@ test('satin pages: the colour register — New CEA Link\'s choices wear the kind
 });
 
 // PAY IN SATIN (owner, 9 Dec 2026: "Do all your recommendations based on a highly designed cohesive version of satin.
-// Remember some colour"). A card page, Admin's recipe; the end of paycalc-fields.css is what only Pay has (the page's own
+// Remember some colour"). A card page, Admin's recipe; paycalc-satin.css is what only Pay has (the page's own
 // since 2.8). What must hold: the payslip's arrows still change the payslip, its title drops the number the chip beside it
 // already shows (the options keep their whole words), and the money that is yours is GREEN.
 test('satin pages: Pay — the card page: the payslip between its arrows, and the take-home green', async ({ page }, info) => {

@@ -274,6 +274,12 @@ test('paycalc: an edit passing through too many Saturday hours keeps the figure 
     await expect(warn).toContainText(/Capped at \d+ hrs/);
     const cap = (/Capped at (\d+) hrs/.exec(await warn.innerText()) ?? [])[1];
     await expect(hrs).toHaveValue(String(cap));
+    // The warning is about THIS payslip's typing: another payslip opens without it (it stayed up, 22 Dec 2026).
+    await page.locator('#prevBtn').click();
+    await expect(warn).not.toHaveClass(/\bshow\b/);
+    await page.locator('#nextBtn').click();
+    await expect(hrs, 'the capped figure was saved').toHaveValue(String(cap));
+    await expect(warn).not.toHaveClass(/\bshow\b/);
 
     // The minutes box holds two digits: a key pressed in a full box changes nothing, and a digit typed over
     // a selected one is the figure meant.
