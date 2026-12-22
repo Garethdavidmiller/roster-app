@@ -28,6 +28,21 @@ function rec(id, daysAgo, { resolved = false, resolvedDaysAgo } = {}) {
 describe('isResolvedErrorExpired', () => {
     test('unresolved record is never expired', () => {
         assert.equal(isResolvedErrorExpired(rec('a', 200, { resolved: false }), NOW), false);
+        // …even one that carries an old resolution time (resolved once, then back). Without the time the case
+        // above could not tell this rule from "no resolvedAt": it passed with the `resolved` check deleted
+        // (test audit, 22 Dec 2026), and what this function says yes to is DELETED.
+        assert.equal(isResolvedErrorExpired(rec('a', 200, { resolved: false, resolvedDaysAgo: 200 }), NOW), false);
+    });
+    test('resolved exactly 90 days ago is not yet past the window', () => {
+        assert.equal(isResolvedErrorExpired(rec('a', 200, { resolved: true, resolvedDaysAgo: 90 }), NOW), false);
+    });
+    test('a window handed in is the one used, by both callers', () => {
+        const week = 7 * 86_400_000;
+        const r = rec('a', 200, { resolved: true, resolvedDaysAgo: 30 });
+        assert.equal(isResolvedErrorExpired(r, NOW), false, 'premise: inside the default window');
+        assert.equal(isResolvedErrorExpired(r, NOW, week), true);
+        assert.deepEqual(expiredResolvedIds([r], NOW, week), ['a']);
+        assert.deepEqual(orderClientErrors([], [r], NOW, { retentionMs: week }), []);
     });
     test('resolved <90 days ago is not expired', () => {
         assert.equal(isResolvedErrorExpired(rec('a', 200, { resolved: true, resolvedDaysAgo: 89 }), NOW), false);
@@ -57,6 +72,7 @@ describe('orderClientErrors', () => {
         const resolved   = Array.from({ length: 50 }, (_, i) => rec(`r${i}`, i, { resolved: true, resolvedDaysAgo: 1 }));
         const out = orderClientErrors(unresolved, resolved, NOW);
         assert.equal(out[0].id, 'u-ancient', 'the unresolved record must be first, not buried');
+        assert.equal(out.length, 31, 'and the resolved backlog behind it stops at thirty unless a caller asks otherwise');
     });
     test('expired resolved records are excluded from the output', () => {
         const resolved = [
@@ -70,6 +86,11 @@ describe('orderClientErrors', () => {
         const resolved = Array.from({ length: 40 }, (_, i) => rec(`r${i}`, i, { resolved: true, resolvedDaysAgo: 1 }));
         const out = orderClientErrors([], resolved, NOW, { resolvedLimit: 10 });
         assert.equal(out.length, 10);
+    });
+    test('the resolved records kept under the limit are the NEWEST, whatever order they were read in', () => {
+        const resolved = [rec('old', 40, { resolved: true, resolvedDaysAgo: 1 }), rec('new', 2, { resolved: true, resolvedDaysAgo: 1 }),
+            rec('mid', 9, { resolved: true, resolvedDaysAgo: 1 })];
+        assert.deepEqual(orderClientErrors([], resolved, NOW, { resolvedLimit: 2 }).map(e => e.id), ['new', 'mid']);
     });
     test('records sort newest-first within each group', () => {
         const out = orderClientErrors([rec('a', 9), rec('b', 1), rec('c', 5)], [], NOW);

@@ -176,6 +176,21 @@ describe('getNotifState', () => {
         // Second check within the 24h window must NOT re-save.
         assert.equal(await getNotifState(), 'on');
         assert.equal(_saveCalls, 1, 'throttled — no second re-save within ~24h');
+        // …and past the window it is saved again: the re-save is what heals a record the server deleted.
+        _ls.set('myb_push_resave_at', String(Date.now() - 25 * 3600 * 1000));
+        assert.equal(await getNotifState(), 'on');
+        assert.equal(_saveCalls, 2, 'a day on, the keep-alive re-save never ran again');
+    });
+    // The rule the comment in notif.js argues at length, and no test held (test audit, 22 Dec 2026): a fingerprint
+    // that cannot be READ is not a changed key. Rotating on it unsubscribed and re-subscribed a working device on
+    // every load, and one failed re-subscribe in that churn lapsed it.
+    test('a live subscription with NO stored fingerprint is kept as it is — never rotated — and the fingerprint is recorded', async () => {
+        const { sub } = setupEnv({ permission: 'granted', hasSub: true });
+        assert.equal(_ls.has('myb_vapid_ver'), false, 'premise: nothing stored');
+        assert.equal(await getNotifState(), 'on');
+        assert.equal(sub._unsubscribed, false, 'a working subscription was dropped because its fingerprint could not be read');
+        assert.deepEqual(_saved, [sub.endpoint], 'the LIVE subscription is the one re-saved, not a new one');
+        assert.equal(_ls.get('myb_vapid_ver'), 'BDycpNlvciF7', 'and the device now remembers it has subscribed');
     });
     test('a subscription the push service ROTATED is re-saved at once, inside the throttle window (v24.61, iOS audit B4)', async () => {
         setupEnv({ permission: 'granted', hasSub: true, endpoint: 'https://web.push.apple.com/renewed' });
@@ -195,6 +210,9 @@ describe('getNotifState', () => {
         _ls.set('myb_push_resave_at', String(Date.now()));
         _ls.set('myb_push_saved_endpoint', sub.endpoint);
         _ls.set('myb_push_saved_owner', 'uid_previous');
+        // Nobody signed in is not a new owner: there is no account to save the record under.
+        assert.equal(await getNotifState(), 'on');
+        assert.equal(_saveCalls, 0, 'a signed-out load re-saved the last member\'s record');
         _uid = 'uid_next';
         try {
             assert.equal(await getNotifState(), 'on');
@@ -205,9 +223,16 @@ describe('getNotifState', () => {
         } finally { _uid = null; }
     });
     test('VAPID rotation: stale fingerprint unsubscribes the old sub and re-subscribes', async () => {
-        const { sub } = setupEnv({ permission: 'granted', hasSub: true });
+        const { sub, registration } = setupEnv({ permission: 'granted', hasSub: true });
         _ls.set('myb_vapid_ver', 'STALE_FINGER'); // != current → rotation path
+        // The ORDER is the rule (test audit, 22 Dec 2026: only the two outcomes were read, so the two steps could
+        // swap). A browser refuses a subscribe under a new key while the old key's subscription still exists.
+        /** @type {string[]} */ const order = [];
+        const { unsubscribe } = sub, { subscribe } = registration.pushManager;
+        sub.unsubscribe = async () => { order.push('old unsubscribed'); return unsubscribe(); };
+        registration.pushManager.subscribe = async () => { order.push('new subscribed'); return subscribe(); };
         const state = await getNotifState();
+        assert.deepEqual(order, ['old unsubscribed', 'new subscribed']);
         assert.equal(sub._unsubscribed, true, 'old subscription unsubscribed FIRST (avoids InvalidStateError)');
         assert.deepEqual(_saved, ['https://fcm.googleapis.com/push/ABC-new'], 're-subscribe persisted the NEW subscription, never the old one');
         assert.equal(state, 'on');
@@ -216,6 +241,24 @@ describe('getNotifState', () => {
     test('serviceWorker never ready → "off-lapsed" (never stuck)', async () => {
         setupEnv({ permission: 'granted', swFails: true });
         assert.equal(await getNotifState(), 'off-lapsed');
+    });
+    // The case above REJECTS at once. The one the bound exists for is a registration that never answers at all
+    // (private browsing on some Android builds): without the eight-second limit every state read waits for ever.
+    test('a service worker that never answers is given up on after eight seconds — the read does not wait for ever', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const flush = () => new Promise(r => setImmediate(r));
+        setupEnv({ permission: 'granted', hasSub: true });
+        Object.defineProperty(/** @type {any} */ (globalThis.navigator).serviceWorker, 'ready', { get: () => new Promise(() => {}) });
+        /** @type {string[]} */ const results = [];
+        void getNotifState().then(r => results.push(`state:${r}`));
+        void peekNotifState().then(r => results.push(`peek:${r}`));
+        await flush();
+        t.mock.timers.tick(7_999);
+        await flush();
+        assert.deepEqual(results, [], 'guard: still waiting inside the limit');
+        t.mock.timers.tick(1);
+        await flush();
+        assert.deepEqual(results.sort(), ['peek:off-lapsed', 'state:off-lapsed']);
     });
     test('a TRANSIENT re-save failure keeps a LIVE subscription "on" (not mislabelled off-lapsed)', async () => {
         // Whole-codebase review, nav/notif finding #1: the throttled best-effort self-heal save must
@@ -289,8 +332,18 @@ describe('peekNotifState (no side effects)', () => {
 
 describe('enableNotifications', () => {
     test('already granted → subscribes → "on"', async () => {
-        setupEnv({ permission: 'granted' });
+        const { registration } = setupEnv({ permission: 'granted' });
+        // What the browser is ASKED for (test audit, 22 Dec 2026): the fake took no arguments, so the key could
+        // be dropped or mis-decoded unseen. A visible-only subscription under the app's own key, as 65 raw bytes.
+        /** @type {any[]} */ const asked = [];
+        const { subscribe } = registration.pushManager;
+        registration.pushManager.subscribe = async (/** @type {any} */ options) => { asked.push(options); return subscribe(); };
         assert.equal(await enableNotifications(), 'on');
+        assert.equal(asked.length, 1);
+        assert.equal(asked[0].userVisibleOnly, true);
+        assert.ok(asked[0].applicationServerKey instanceof Uint8Array, 'the key goes over as bytes');
+        assert.equal(asked[0].applicationServerKey.length, 65, 'an uncompressed P-256 point');
+        assert.equal(Buffer.from(asked[0].applicationServerKey).toString('base64url').slice(0, 12), 'BDycpNlvciF7', 'the app\'s own key, whole');
         assert.deepEqual(_saved, ['https://fcm.googleapis.com/push/ABC-new'], 'the subscription just made is the one saved');
         assert.equal(_ls.get('myb_notif_prompt_done'), '1');
     });
@@ -302,6 +355,13 @@ describe('enableNotifications', () => {
     test('user blocks the prompt → "denied" and marks the prompt dismissed', async () => {
         setupEnv({ permission: 'default', requestResult: 'denied' });
         assert.equal(await enableNotifications(), 'denied');
+        assert.equal(_saveCalls, 0);
+        assert.equal(_ls.get('myb_notif_prompt_done'), '1');
+    });
+    test('a prompt closed without an answer is OFF, not blocked — and is not asked again by the strip', async () => {
+        // "denied" tells the member to go and unblock the site in the browser's settings; a prompt they only closed is not that.
+        setupEnv({ permission: 'default', requestResult: 'default' });
+        assert.equal(await enableNotifications(), 'off-default');
         assert.equal(_saveCalls, 0);
         assert.equal(_ls.get('myb_notif_prompt_done'), '1');
     });
@@ -548,6 +608,16 @@ describe('releaseDevicePush', () => {
         _deleteHangs = true;
         await releaseDevicePush(50);
         assert.equal(sub._unsubscribed, true, 'the subscription named after the time box was left reachable');
+    });
+    test('permission never granted → there is nothing to release, and no service worker is waited on', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        setupEnv({ permission: 'default', hasSub: true });
+        Object.defineProperty(/** @type {any} */ (globalThis.navigator).serviceWorker, 'ready', { get: () => new Promise(() => {}) });
+        let settled = false;
+        void releaseDevicePush(50).then(() => { settled = true; });
+        for (let i = 0; i < 6; i++) await Promise.resolve();
+        assert.equal(settled, true, 'sign-out waited out its time box on a device that never had notifications');
+        assert.equal(_deleteCalls, 0);
     });
     test('no subscription → nothing to delete, and it still resolves', async () => {
         setupEnv({ permission: 'granted', hasSub: false });

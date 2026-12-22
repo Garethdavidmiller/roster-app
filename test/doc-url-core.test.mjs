@@ -66,6 +66,12 @@ describe('who may be handed a URL — and it must MIRROR firestore.rules', () =>
             'a manager claim alone is NOT a door in the rules — a manager also carries `name`, and '
             + 'that is what admits them. Granting on `manager` here would make this endpoint more '
             + 'permissive than the read it is standing in for.');
+        // The claim as a real manager's token carries it: AT A ROSTER ADDRESS. The bare claim above is refused
+        // by any reading of a tier, so a manager door added here passed unseen (test audit, 22 Dec 2026).
+        assert.equal(C.mayReceiveDocumentUrl({ manager: true, email: 'g.miller@myb-roster.local' }), false,
+            'a manager tier at a roster address, with no bound name, was handed a URL');
+        assert.equal(C.mayReceiveDocumentUrl({ linksDesigner: true, email: 'g.miller@myb-roster.local' }), false,
+            'a Link Designer tier is no door either');
     });
 
     test('it fails CLOSED on every shape that is not exactly a claim', () => {
@@ -103,6 +109,16 @@ describe('who may be handed a URL — and it must MIRROR firestore.rules', () =>
             const read = block.match(/allow read:([\s\S]*?);/);
             assert.ok(read, `${collection} has no allow read`);
             const text = read[1];
+            // EXACTLY those two (test audit, 22 Dec 2026). Looking for the two doors and for three named
+            // strangers let a FOURTH door through — `|| true`, another tier, or a second `allow get` further
+            // down the block — while this module went on refusing it. So: the whole block's read grants, one
+            // of them, and its condition word for word.
+            const grants = [...ruleBlock(collection).replace(/\/\/[^\n]*/g, '').matchAll(/allow\s+([a-z,\s]+?)\s*:\s*if\b([^;]*);/g)]
+                .map(([, ops, cond]) => ({ ops: ops.split(',').map(o => o.trim()), cond: cond.replace(/\s+/g, ' ').trim() }));
+            assert.deepEqual(grants.map(g => g.ops.join()), ['read', 'create,update', 'delete'], `${collection}: premise — the block's grants were all read`);
+            assert.deepEqual(grants.filter(g => g.ops.some(o => ['read', 'get', 'list'].includes(o))).map(g => g.cond),
+                ['request.auth != null && ( isMember() || isAdmin() )'],
+                `${collection}: the read is no longer exactly the bound member or the admin — change mayReceiveDocumentUrl with it`);
             assert.match(text, /isMember\(\)/, `${collection}: the member door moved (v24.23: isMember(), never a bare 'name' in token)`);
             assert.doesNotMatch(text, /'name' in request\.auth\.token/, `${collection}: a bare name claim is a door again`);
             assert.match(text, /isAdmin\(\)/, `${collection}: the admin door moved`);
@@ -119,14 +135,17 @@ describe('WHICH document — the caller never names a path', () => {
 
     test('the three kinds resolve to their server-owned collections', () => {
         assert.deepEqual(C.resolveKind('huddle'), { ok: true, kind: 'huddle', collection: 'huddles', label: 'Huddle' });
-        assert.equal(C.resolveKind('circular').collection, 'circulars');
-        assert.equal(C.resolveKind('newsletter').collection, 'newsletters');
+        // The label is what a member is told has not been published yet (documents.js), so it is the name they know.
+        assert.deepEqual(C.resolveKind('circular'), { ok: true, kind: 'circular', collection: 'circulars', label: 'Weekly Retail Circular' });
+        assert.deepEqual(C.resolveKind('newsletter'), { ok: true, kind: 'newsletter', collection: 'newsletters', label: 'Marylebone Newsletter' });
+        assert.deepEqual(Object.keys(C.DOC_KINDS), ['huddle', 'circular', 'newsletter'], 'and those three are the whole list');
     });
 
     test('case and surrounding space are forgiven; anything else is refused', () => {
         assert.equal(C.resolveKind('  HUDDLE  ').ok, true);
+        // The last four are on every object: only a kind LISTED is a kind.
         for (const bad of ['huddles', 'circulars/2026-01-01', '../secrets', 'roster', '',
-            'hudd', 'huddle;', null, undefined, 7, {}, ['huddle']]) {
+            'hudd', 'huddle;', null, undefined, 7, {}, ['huddle'], 'constructor', '__proto__', 'toString', 'hasOwnProperty']) {
             assert.equal(C.resolveKind(/** @type {any} */ (bad)).ok, false,
                 `${JSON.stringify(bad)} resolved to something signable`);
         }
@@ -276,7 +295,7 @@ describe('the path is checked even though the server supplies it — and bound t
     test('an unknown kind signs nothing, whatever the path', () => {
         // Guards the call site as much as the input: passing something that is not a DOC_KINDS key
         // must never degrade to "well-formed is good enough".
-        for (const kind of [undefined, null, '', 'huddles', 'HUDDLE', 7, {}, ['huddle']]) {
+        for (const kind of [undefined, null, '', 'huddles', 'HUDDLE', 7, {}, ['huddle'], 'constructor', '__proto__']) {
             assert.equal(C.isSignablePathForKind(/** @type {any} */ (kind), 'huddles/x.pdf'), false,
                 `kind ${JSON.stringify(kind)} was honoured`);
         }

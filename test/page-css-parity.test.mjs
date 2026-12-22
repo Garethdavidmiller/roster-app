@@ -68,15 +68,19 @@ function definedClasses(css) {
 }
 
 /**
- * Every class a page's static markup APPLIES. Only `class="..."` attributes — classes a page's JS
+ * Every class a page's static markup APPLIES. Only `class` attributes — classes a page's JS
  * adds at runtime are out of scope here (they are the general problem this test declines to solve).
+ *
+ * EVERY SPELLING A BROWSER READS (test audit, 22 Dec 2026): the attribute was looked for as ` class="…"`
+ * alone, so a borrowed class written `class='…'`, unquoted, as `CLASS=` or hard against the attribute before
+ * it was applied by the browser and never seen here. `data-class` and the like are not the attribute.
  * @param {string} html
  * @returns {Set<string>}
  */
 function usedClasses(html) {
     const out = new Set();
-    for (const m of stripHtml(html).matchAll(/\sclass="([^"]*)"/g)) {
-        for (const c of m[1].split(/\s+/)) if (c) out.add(c);
+    for (const m of stripHtml(html).matchAll(/(?<![\w-])class\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
+        for (const c of (m[1] ?? m[2] ?? m[3]).split(/\s+/)) if (c) out.add(c);
     }
     return out;
 }
@@ -128,6 +132,9 @@ test('the extraction actually found selectors and classes', () => {
     for (const html of Object.keys(PAGES)) {
         assert.ok(usedClasses(read(html)).size > 20, `${html} yielded too few used classes`);
     }
+    // Each spelling of the attribute is read, and a look-alike is not.
+    assert.deepEqual([...usedClasses('<p class="a b"><p class=\'c\'><p class=d><p id="x"class="e"><p CLASS="f"><p data-class="g">')],
+        ['a', 'b', 'c', 'd', 'e', 'f']);
     // And the fixed bug, named: settings.html really does use it, and shared.css really defines it.
     assert.ok(usedClasses(read('./settings.html')).has('card-explainer'),
         'settings.html no longer uses .card-explainer — if the markup went, this sentinel should too');

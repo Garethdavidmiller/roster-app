@@ -28,12 +28,12 @@ const VARIANTS = [...MOVED.matchAll(/<(?:strong|span)\b([^>]*\bdata-(?:device|in
  * exists, so moved.html is filled only on DOMContentLoaded.
  * @param {{ host?: string, path: string, search?: string, hash?: string, coarse?: boolean, standalone?: boolean,
  *           iosStandalone?: boolean, keys?: string[], storageThrows?: boolean, noMatchMedia?: boolean, loading?: boolean,
- *           ua?: string }} o
+ *           ua?: string, touchPoints?: number }} o
  * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean,
  *             variants: string[], parsed: () => void }}
  */
 function run({ host = MIRROR, path, search = '', hash = '', coarse = false, standalone = false, iosStandalone, keys = [],
-    storageThrows = false, noMatchMedia = false, loading = false, ua }) {
+    storageThrows = false, noMatchMedia = false, loading = false, ua, touchPoints }) {
     /** @type {string | null} */ let replaced = null;
     /** @type {string | null} */ let go = null;
     const pay = { hidden: true };
@@ -45,7 +45,8 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
         ? { get length() { throw new Error('SecurityError'); }, key: () => { throw new Error('SecurityError'); } }
         : { length: keys.length, key: (/** @type {number} */ i) => keys[i] ?? null };
     const win = {
-        location, navigator: { ...(iosStandalone === undefined ? {} : { standalone: iosStandalone }), ...(ua ? { userAgent: ua } : {}) },
+        location, navigator: { ...(iosStandalone === undefined ? {} : { standalone: iosStandalone }), ...(ua ? { userAgent: ua } : {}),
+            ...(touchPoints === undefined ? {} : { maxTouchPoints: touchPoints }) },
         localStorage: storage,
         matchMedia: noMatchMedia ? undefined : (/** @type {string} */ q) => ({
             matches: (q === '(pointer: coarse)' && coarse) || (q === '(display-mode: standalone)' && standalone) }),
@@ -107,6 +108,7 @@ test('every device at the mirror is sent to moved.html, whatever its clock reads
     assert.equal(run({ path: '/roster-app/settings.html' }).replaced, './moved.html?p=settings.html', 'a computer');
     assert.equal(run({ host: 'myb-roster.web.app', path: '/settings.html', coarse: true }).replaced, null, 'the main address');
     assert.equal(run({ host: 'localhost', path: '/settings.html', coarse: true }).replaced, null);
+    assert.equal(run({ host: 'github.io.example.com', path: '/settings.html' }).replaced, null, 'the mirror is a host ENDING in github.io');
     // A device whose clock is wrong (before the closing) is sent too: the gate asks the address, never the date.
     assert.doesNotMatch(SOURCE.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /\bDate\b/, 'mirror-gate.js reads no clock');
 });
@@ -150,6 +152,9 @@ test('the one way through: the Pay page asked for with keep=pay, by a browser ho
     assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=pay' }).replaced, null);
     assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', keys: [...DEVICE_KEYS] }).replaced, null,
         'the device\'s own flags are not figures');
+    // …and nor is anything else the app keeps here: only the Pay Calculator's own keys are figures to move.
+    assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', keys: ['myb_notif_prompt_done', 'satin', ''] }).replaced, null,
+        'a browser holding no Pay key was let through to the closed address');
     assert.notEqual(run({ path: '/roster-app/settings.html', search: '?keep=pay', keys: figures }).replaced, null);
     assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=payx', keys: figures }).replaced, null);
     assert.notEqual(run({ path: '/roster-app/paycalc.html', search: '?keep=pay', storageThrows: true }).replaced, null,
@@ -177,6 +182,12 @@ test('the installed app on Android: the button opens the new address in its brow
     assert.ok(app.variants.some(t => /no address bar, open Safari or Chrome yourself/.test(t)), 'its step says what to do if the browser does not appear');
     const samsung = CHROME.replace('Chrome/131.0.0.0 Mobile', 'SamsungBrowser/27.0 Chrome/131.0.0.0 Mobile');
     assert.match(run({ path: '/roster-app/moved.html', standalone: true, coarse: true, ua: samsung }).go ?? '', /;package=com\.sec\.android\.app\.sbrowser;/);
+    // Edge and Firefox install the app too, and each must be handed back to ITSELF: Chrome's name opens nothing
+    // on a phone without Chrome but the fallback page, in the same viewer the button is there to leave.
+    const edge = CHROME.replace('Mobile Safari/537.36', 'Mobile Safari/537.36 EdgA/131.0.0.0');
+    assert.match(run({ path: '/roster-app/moved.html', standalone: true, coarse: true, ua: edge }).go ?? '', /;package=com\.microsoft\.emmx;/);
+    const firefox = 'Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0';
+    assert.match(run({ path: '/roster-app/moved.html', standalone: true, coarse: true, ua: firefox }).go ?? '', /;package=org\.mozilla\.firefox;/);
     // Only there: the same phone in a browser tab, and the installed app on an iPhone, keep the plain address.
     for (const [what, o] of /** @type {const} */ ([['Android in a browser tab', { coarse: true, ua: CHROME }],
         ['the iPhone app', { coarse: true, iosStandalone: true, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }]])) {
@@ -196,6 +207,9 @@ test('moved.html shows each phone only its own steps, and where it cannot tell, 
     assert.deepEqual(at({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15' }).slice(1, 2), ['Add it to your home screen'],
         'a Mac with no touch is not an iPad');
     assert.deepEqual(at({}).slice(1, 2), ['Add it to your home screen'], 'no user agent: both phones named');
+    // An iPad asks for the desktop site by default, so it SAYS it is a Mac; its touch screen is what tells them apart.
+    assert.deepEqual(at({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', touchPoints: 5 }).slice(1, 2),
+        ['Tap Share, then Add to Home Screen'], 'an iPad was given the both-phones wording');
     // What the page shows with no script is a whole set too: the browser's first step and the both-phones second.
     assert.deepEqual(VARIANTS.filter(v => !v.hidden).map(v => `${v.device ?? ''}${v.where ?? ''}`), ['browser', 'other', 'other']);
 });
@@ -215,9 +229,13 @@ test('moved.html sends anyone it is not for back to the page they asked for, at 
 
 test('every page the app serves loads the gate in its head, before any stylesheet or module', async () => {
     const { APP_PAGES, GUIDE_PAGES, NOTICE_PAGES } = await import('../scripts/app-pages.mjs');
+    assert.ok(APP_PAGES.length > 0 && GUIDE_PAGES.length > 0 && NOTICE_PAGES.length > 0, 'premise: each kind of page is listed');
     for (const { file } of [...APP_PAGES, ...GUIDE_PAGES, ...NOTICE_PAGES]) {
         const html = readFileSync(new URL('../' + file, import.meta.url), 'utf8');
-        const head = html.slice(0, html.indexOf('</head>'));
+        assert.ok(html.includes('</head>'), `${file}: premise — a head to read`);
+        // Read without its HTML comments (test audit, 22 Dec 2026): a gate that had been commented out of a page
+        // was still found, as text, and the page counted as gated.
+        const head = html.slice(0, html.indexOf('</head>')).replace(/<!--[\s\S]*?-->/g, '');
         const at = head.indexOf('<script src="./mirror-gate.js"></script>');
         assert.ok(at > 0, `${file}: loads mirror-gate.js in its head`);
         const firstCss = head.indexOf('rel="stylesheet"');
