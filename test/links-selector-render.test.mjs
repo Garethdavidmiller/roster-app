@@ -26,7 +26,7 @@ for (const file of ['firebase-client.js', 'session.js']) {
 const { document, window } = domFrom('');
 installDom(document, window);
 const { buildSelectorMonth, buildSelectorTable, buildSelectorYear } = await import('../links-selector-render.js');
-const { dayOn, rosterDayOn, isCoverLine } = await import('../links-selector-core.js');
+const { dayOn, rosterDayOn, isCoverLine, totalsWords } = await import('../links-selector-core.js');
 const { PROPOSALS, proposalDisplayName } = await import('../link-designer-proposals.js');
 const { teamMembers } = await import('../roster-data.js');
 
@@ -112,4 +112,24 @@ test('the Year: seven days a row, today marked, a cover week\'s spare day says s
     assert.ok(spare, 'premise: week 1 is a cover week');
     assert.match(/** @type {string} */ (spare.getAttribute('aria-label')), /: Spare, a cover week$/);
     assert.equal(year.querySelectorAll('.yr-open').length, 12, 'each month\'s name opens it');
+});
+
+test('every count the totals can show has its ink on paper as on screen — a night and Christmas leave printed plain black', () => {
+    const css = readFileSync(new URL('../links-selector.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    let paper = '', screenCss = '';   // the sheet has several `@media print` blocks: gather them, and what is left
+    for (let i = 0; i < css.length;) {
+        const at = css.indexOf('@media print', i); if (at < 0) { screenCss += css.slice(i); break; }
+        let end = css.indexOf('{', at) + 1; for (let depth = 1; depth; end++) depth += css[end] === '{' ? 1 : css[end] === '}' ? -1 : 0;
+        screenCss += css.slice(i, at); paper += css.slice(css.indexOf('{', at) + 1, end - 1); i = end;
+    }
+    /** @param {string} sheet @param {string} key the --ink a rule for this count sets, or none */
+    const ink = (sheet, key) => [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(m => new RegExp(`\\.sel-total--${key}(?![\\w-])`).test(m[1])).map(m => /--ink:\s*([^;]+);/.exec(m[2])?.[1]).filter(Boolean).at(-1);
+    const kinds = totalsWords(/** @type {any} */ (new Proxy({}, { get: () => 1 }))).map(t => t.key);
+    assert.ok(kinds.includes('night') && kinds.includes('christmasLeave') && paper && screenCss, 'premise: the counts that show only when there are some');
+    for (const key of kinds) {
+        assert.ok(ink(paper, key), `${key} has no ink on paper`);
+        const screen = ink(screenCss, key);
+        if (screen) assert.equal(ink(paper, key), screen, `${key} prints in another ink`);
+    }
 });

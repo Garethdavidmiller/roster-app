@@ -757,6 +757,8 @@ test('the z-index guard can see: a band literal is refused, a token and a small 
 // nothing to narrow by, so it restyles EVERY element, after ANY change anywhere: one such line (`.sp-door-head:not(:has(…))
 // > *`, the sign-in cards' heading) cost each tap on every page up to 29% of its response time, with nothing on screen to
 // show for it (latency check, 21 Dec 2026). Name the children, or have the script that builds the box set a class.
+// `> :last-child` and `> :not(.x)` are the same `*` with the star left out: a pseudo-class alone names nothing. `:is(…)`
+// names what it lists. Paper is exempt: a print rule is not in force while anybody is tapping.
 
 /** Each selector where a `:has()` is followed by a compound that starts with the universal `*`. @param {string} css */
 function hasThenStar(css) {
@@ -773,9 +775,38 @@ function hasThenStar(css) {
     return found;
 }
 
+/** Split at `sep`'s matches outside every bracket. @param {string} text @param {RegExp} sep */
+function splitOutside(text, sep) {
+    const parts = ['']; let depth = 0;
+    for (const ch of text) { if ('(['.includes(ch)) depth++; else if (')]'.includes(ch)) depth--; if (!depth && sep.test(ch)) parts.push(''); else parts[parts.length - 1] += ch; }
+    return parts.map(p => p.trim()).filter(Boolean);
+}
+/** Whether a compound selector names an element, class, id or attribute, in every branch of an `:is()`. @param {string} compound @returns {boolean} */
+function namesSomething(compound) {
+    const is = /^:(?:is|where)\((.*)\)$/.exec(compound);
+    if (is) return splitOutside(is[1], /,/).every(branch => namesSomething(splitOutside(branch, /[\s>+~]/).at(-1) ?? ''));
+    let bare = '', depth = 0;   // what is left with every pseudo-class's brackets emptied
+    for (const ch of compound) { if (ch === '(') depth++; if (!depth) bare += ch; if (ch === ')') depth--; }
+    return /^[a-z]|[.#[]/i.test(bare.replace(/::?[\w-]+/g, ''));
+}
+/** Each selector, off paper, whose last compound names nothing and which holds a `:has()` before it. @param {string} css */
+function hasThenNameless(css) {
+    /** @type {string[]} */ const found = []; /** @type {string[]} */ const blocks = [];
+    for (const [, prelude, brace] of stripComments(css).matchAll(/([^{}]*)([{}])/g)) {
+        if (brace === '}') { blocks.pop(); continue; }
+        const head = prelude.split(';').at(-1)?.trim() ?? ''; blocks.push(head);
+        if (head.startsWith('@') || blocks.some(b => /^@media\s+print\b/.test(b))) continue;
+        for (const sel of splitOutside(head, /,/)) {
+            const parts = splitOutside(sel, /[\s>+~]/);
+            if (parts.slice(0, -1).some(p => p.includes(':has(')) && !namesSomething(parts.at(-1) ?? '')) found.push(sel);
+        }
+    }
+    return found;
+}
+
 test('no stylesheet follows a :has() with a bare *', () => {
     assert.ok(ALL_CSS.filter(f => read(f).includes(':has(')).length > 10, 'premise: the scan reads sheets that use :has()');
-    const bad = ALL_CSS.flatMap(f => hasThenStar(read(f)).map(s => `${f}: ${s.slice(0, 160)}`));
+    const bad = ALL_CSS.flatMap(f => [...hasThenStar(read(f)), ...hasThenNameless(read(f))].map(s => `${f}: ${s.slice(0, 160)}`));
     assert.deepEqual(bad, [], `the whole page is restyled after every change on it — name the children, or set a class:\n  ${bad.join('\n  ')}`);
 });
 
@@ -784,6 +815,11 @@ test('the :has() guard can see: the shipped defect and its neighbours, and not a
         '.x, .h:has(.a) > * { color: red }', '@media print { .h:has(.a) + * { color: red } }']) assert.equal(hasThenStar(css).length, 1, css);
     for (const css of ['.h:has(.a) > .b { color: red }', '.h > *:not(:has(.a)) { color: red }', '.h:has(> *) > .b { color: red }', '.h:has(.a), .c > * { color: red }',
         '.h:has(.a) { width: calc(2px * 3) }']) assert.equal(hasThenStar(css).length, 0, css);
+    for (const css of ['.h:has(.a) > :last-child { color: red }', '.h:has(.a) > :not(.b) { color: red }', '.h:not(:has(.a)) :first-child::before { color: red }',
+        '.h:has(.a) :is(.b, :not(.c)) { color: red }', '@media screen { .x { color: red } .h:has(.a) + :empty { color: red } }']) assert.equal(hasThenNameless(css).length, 1, css);
+    for (const css of ['.h:has(.a) > .b:last-child { color: red }', '.h:has(.a) :is(button, .b > a) { color: red }', '.h:has(.a) :not(.b) > .c { color: red }',
+        '.h > :not(:has(.a)) { color: red }', '.h:has(.a), .c > :last-child { color: red }', '.h:has(.a) > [hidden] { color: red }',
+        '@media print { .h:has(.a) > :not(.b) { color: red } }']) assert.equal(hasThenNameless(css).length, 0, css);
 });
 
 // A PILL'S LINE GROWS WITH ITS WORDS (22 Dec 2026). A fixed 18px line is right at the normal size and too short at larger text: the words

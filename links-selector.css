@@ -24,7 +24,7 @@
 
 /* A SHARED LINK THAT NAMED NOTHING HERE says so under the note, told apart from it — it is about the address the colleague
    followed, not about the page — by the link's own 🔗 (its box is the Satin rule below). */
-.selector-link-note::before { content: "🔗" / ""; flex-shrink: 0; }
+.selector-link-note::before { content: "🔗"; content: "🔗" / ""; flex-shrink: 0; }
 
 /* A day before the new link starts: inert, so no hand — inside a DASHED edge, the way a day not yet in force is drawn
    (its look, and the reader's own day drawn quietly inside it, are the Satin rules below). */
@@ -346,7 +346,9 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sel-total .sp-n { font-size: 11pt; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
     body.satinsel .sel-total--early { --ink: var(--orange-text); }
     body.satinsel .sel-total--late  { --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
+    body.satinsel .sel-total--night { --ink: var(--night); }
     body.satinsel .sel-total--spare { --ink: var(--purple); }
+    body.satinsel .sel-total--christmasLeave { --ink: var(--al-text); }
     body.satinsel .sel-total--sunday { --ink: var(--rdw-text); }
     body.satinsel .sel-total--rest,
     body.satinsel .sel-total--weekendsOff { --ink: var(--pr-navy); }
