@@ -56,6 +56,7 @@
         /* A Tab stop, so a keyboard can scroll the day plan (cal-docs-7). It is the box that clips,
            so its ring is drawn inside it, as Team View's scroller's is. */
         #huddleViewerBody:focus-visible { outline-offset: -2px; }
+        #huddleViewerLoading { margin: 0; }   /* the body's own padding is its room: the paragraph's made 42px below one word */
         /* ── THE HUDDLE TABLE SCROLLS INSIDE ITSELF, NOT BY DRAGGING THE PAGE ──────────────────────
            Otherwise a wide table drags the WHOLE document sideways, the row's own columns with it.
            Every table is wrapped in `.huddle-table-wrap` by calendar-huddle-viewer.js. */

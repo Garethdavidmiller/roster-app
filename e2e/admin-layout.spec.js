@@ -192,7 +192,10 @@ for (const staged of [true, false]) {
         }
         await expect(page.locator('#stagedBar'), 'premise: the Unsaved bar is up only with an edit staged')[staged ? 'toBeVisible' : 'toBeHidden']();
         await page.locator('#alToggleHeader').click();
+        // Folded, this row's arrow is bare, as every folded row's (SATIN_DESIGN_LANGUAGE.md §3.4); open, it is a control in its circle.
+        await expect(page.locator('#alBookedChevron')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         await page.locator('#alBookedToggle').click();
+        await expect(page.locator('#alBookedChevron')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
         const del = page.locator('#alBookedBody .btn-period-delete').first();
         await del.click();
         await pastDoubleTap(page);

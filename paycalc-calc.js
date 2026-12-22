@@ -379,7 +379,7 @@ export function getPensionForPeriod(grade, payday) {
  *   - startDate must always be midnight local time: new Date(year, month-1, day).
  *   - The 0.5-day offset makes Math.round resolve X.5 to X+1 in every timezone: ONE MORE than the calendar
  *     days start → cut-off inclusive (20 April → 2 May counts 14) — what the one payslip on record paid, a
- *     MONDAY start (another weekday is not on record: paycalc-3-7).
+ *     MONDAY start (another weekday is not on record: VAL-PAY-010).
  *   - The difference is between WALL-CLOCK readings (`proRateDays`): a period holding the spring clock change
  *     is an hour short, and measured X.458 lost a joiner a day.
  *
@@ -695,9 +695,12 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
   // £213 where the payslip says floor(214.009) = £214. Locked by the PAYSLIP_ACTUALS.sl regression in
   // paycalc-calc.test.mjs.
   // Annual ÷ 13 is not yet checked against HMRC's weekly × 4 for the four-weekly threshold: VAL-PAY-008.
-  const threshold = Math.floor(slPlan.t * 100) / 100;   // penny-floored periodic threshold
-  return floorPounds(Math.max(0, sacGross - threshold) * slPlan.r);
+  return floorPounds(Math.max(0, sacGross - loanThreshold(slPlan.t)) * slPlan.r);
 }
+
+/** A loan's threshold for one payslip, floored to the PENNY — what is deducted from and what the breakdown names.
+ *  @param {number} t the plan's annual figure ÷ 13 */
+export const loanThreshold = t => Math.floor(t * 100) / 100;
 
 /**
  * Price ONE payslip from its gross: pension off the top (salary sacrifice), NI and student loans on what is

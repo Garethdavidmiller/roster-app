@@ -248,9 +248,9 @@ test('the page head\'s line in newlink.html is pageLine(), its last two words he
 // THE LINE NAMES THE CHOSEN DESIGN AND THE MONTH IT STARTS, whichever is set — from a month or a whole day.
 test('pageLine names the chosen design and the month it starts', () => {
     const lc = chosenProposal('Level Crossing');
-    assert.equal(config.pageLine(lc, '2027-01'), 'Level Crossing is the new CEA link from January 2027.');
-    assert.equal(config.pageLine(lc, '2027-01-17'), 'Level Crossing is the new CEA link from January 2027.');
-    assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new CEA link from August 2027.');
+    assert.equal(config.pageLine(lc, '2027-01'), 'Level Crossing is the new link from January 2027.');
+    assert.equal(config.pageLine(lc, '2027-01-17'), 'Level Crossing is the new link from January 2027.');
+    assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new link from August 2027.');
 });
 
 // THE OTHER STAFF REFUSAL NAMES THE PAGES THAT LOGIN CAN OPEN, by hand (newlink-app.js → showNotForYou). A tripwire, not a

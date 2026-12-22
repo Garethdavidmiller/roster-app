@@ -113,3 +113,21 @@ export function speakAfterMount(region, write) {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(later);
     else later();
 }
+
+/**
+ * WHICH BOX A REFUSAL IS ABOUT (accessibility audit, 22 Dec 2026; WCAG 3.3.1). A message is spoken once, as it arrives;
+ * a reader who moves away and comes back to the box heard only its label. So the box at fault says so itself —
+ * `aria-invalid`, and the message read with it — and every other box of the form is cleared of it, so one that has been
+ * put right never still says it is wrong. Its own help line (`aria-describedby` in the markup) is kept, after the message.
+ * @param {Array<Element|null|undefined>} boxes  every box of the form @param {string} messageId  the message's id
+ * @param {Element|null} [at]  the box at fault; none clears them all
+ */
+export function markFault(boxes, messageId, at = null) {
+    for (const box of boxes) {
+        if (!box) continue;
+        const help = (box.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(id => id && id !== messageId);
+        if (box === at) { box.setAttribute('aria-invalid', 'true'); help.unshift(messageId); }
+        else box.removeAttribute('aria-invalid');
+        if (help.length) box.setAttribute('aria-describedby', help.join(' ')); else box.removeAttribute('aria-describedby');
+    }
+}

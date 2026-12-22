@@ -159,7 +159,7 @@
             text-wrap: balance;   /* the Spare note's last line was "the day." alone */
         }
         .day-detail-leaveyear[hidden] { display: none !important; }
-        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: var(--wrap-prose); padding-left: 10px; border-left: 2px solid var(--on-navy-hairline); }   /* sentences read left (owner, 29 Nov 2026) */
+        #dayDetailChristmas, #selectorCoverLine { text-align: left; text-wrap: var(--wrap-prose); }   /* sentences read left (owner, 29 Nov 2026), in line with the rows about them */
         /* At 320px "☀️ Early shift 07:00-16:00" measured 4px over the content; one step down the scale
            keeps the commonest line on one line. */
         @media (max-width: 359px) {

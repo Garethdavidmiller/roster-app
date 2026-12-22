@@ -58,7 +58,7 @@ const tick = async (page, d) => { await page.locator(`#day-cb-2027-02-${d}`).che
 const sel = async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
     await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('.month-year').waitFor(); };
 const nl = async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/newlink.html');
-    await page.locator('.nl-name-title').first().waitFor(); };
+    await page.locator('#nlWeeksCard').first().waitFor(); };
 const pay = async page => { await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0)); await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     await switchOn(page); await page.goto('/paycalc.html'); await page.locator('#netDisplay').filter({ hasText: '£' }).waitFor(); };

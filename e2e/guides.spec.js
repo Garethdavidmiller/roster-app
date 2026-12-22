@@ -864,7 +864,7 @@ test('fip: the finder is the app\'s field, the chips under it are the bar\'s, an
             ringColour: (s.boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? [ground])[0] };
     }));
     const rest = await field(input);
-    expect(rest.edge, 'the app field\'s 2px edge').toBe('2px');
+    expect(rest.edge, 'the app field\'s edge (1.5px, drawn as one on a 1x screen)').toMatch(/^1(\.\d+)?px$/);
     expect(rest.corner, 'the app field\'s 12px corner').toBe('12px');
     expect(rest.fill, 'sunken while you are not in it').not.toBe('rgb(255, 255, 255)');
     await input.focus();

@@ -348,7 +348,7 @@ export function init() {
       _base = { raw: json };
       _line.stored();
       _applyFromDisk(data, fromDisk);
-      recordCalendarFigures(pNum);   // the snapshot describes what was just saved: gold pairs at their saved values (paycalc-3-1)
+      recordCalendarFigures(pNum);   // the snapshot describes what was just saved: gold pairs at their saved values
       updateSaveStatus(pNum);
       return true;
     }
@@ -416,7 +416,7 @@ export function init() {
       // The hint bar's "Replace with calendar values" asks what is the MEMBER'S, typed or SAVED, so it is refreshed
       // after the save — refreshed before it, emptying the last box would leave "Replace" over nothing of theirs.
       updateRosterHint();
-      runCalcBackPay();   // the lump accrues from SAVED hours, so it re-prices from what was just saved (paycalc-2-2)
+      runCalcBackPay();   // the lump accrues from SAVED hours, so it re-prices from what was just saved
       calculate();
     }
 
@@ -552,7 +552,7 @@ export function init() {
       const raw = read && (read.ok ? read.value : _base.raw);   // a refused read: the copy last read or written
       const { text, cls } = saveStatusWords({ failure: _line.text, saved: raw ? parseSavedPeriod(raw) : null,
         defaultPension: periodDefaultPension(periodByNum(pNum)),
-        unsavedShown: _unsavedShown, counted: _priced, canSave: lsAvailable() });
+        unsavedShown: _unsavedShown, counted: _priced, canSave: _unsavedShown === 0 || lsAvailable() });   // the probe WRITES, so only when the words turn on it
       setStatus(el, text);
       el.className = `save-status ${cls}`;
     }
@@ -802,7 +802,7 @@ export function init() {
     initYearCard({
       afterFill: (r) => {
         if ([...r.filled, ...r.checked].some((/** @type {any} */ p) => p.num === currentPeriodNum())) loadPeriodData(currentPeriodNum());
-        runCalcBackPay();   // filled hours inside the award window move the lump (paycalc-2-2)
+        runCalcBackPay();   // filled hours inside the award window move the lump
         calculate();
       },
     });

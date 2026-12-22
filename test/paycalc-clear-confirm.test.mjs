@@ -9,13 +9,16 @@
  * Organised by what a wrong answer costs. The control deletes a payslip's entries, so the expensive
  * direction is a delete nobody confirmed: one tap, a double tap, or a confirm left armed on the
  * payslip before. The cheap direction — a confirm that never takes — is held too, because a guard
- * that ignores every second tap would pass the first half alone. The rendered countdown and the
+ * that ignores every second tap would pass the first half alone. The rendered button and the
  * whole page around it are e2e/paycalc-entries.spec.js's ("Clear all entries" needs a second tap…).
  */
 import { test, describe, beforeEach, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { createClearConfirm } from '../paycalc-clear-confirm.js';
 import { TWO_TAP_MIN_MS } from '../two-tap.js';
+
+/** What the page's document is asked to listen for while the button is armed. */
+/** @type {Map<string, Set<Function>>} */ const heard = new Map();
 
 /** A fake button: its label, its classes and the click listener the module wires. */
 function fakeButton() {
@@ -26,6 +29,8 @@ function fakeButton() {
         classList: { add: (/** @type {string} */ c) => cls.add(c), remove: (/** @type {string} */ c) => cls.delete(c), contains: (/** @type {string} */ c) => cls.has(c) },
         addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) { if (type === 'click') clicks.push(fn); },
         click() { for (const fn of clicks) fn(); },
+        contains(/** @type {any} */ x) { return x === this; },
+        ownerDocument: { addEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => heard.set(t, (heard.get(t) ?? new Set()).add(f)), removeEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => heard.get(t)?.delete(f) },
     };
 }
 
@@ -42,8 +47,8 @@ const wait = (ms) => { now += ms; mock.timers.tick(ms); };
 beforeEach(() => {
     now = 1000;
     Object.defineProperty(globalThis, 'performance', { value: { now: () => now }, configurable: true });
-    mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: new Date(2026, 10, 25, 12) });
-    btn = fakeButton(); cleared = 0;
+    mock.timers.enable({ apis: ['setTimeout', 'Date'], now: new Date(2026, 10, 25, 12) });
+    heard.clear(); btn = fakeButton(); cleared = 0;
     control = createClearConfirm(/** @type {any} */ (btn), () => { cleared++; });
 });
 afterEach(() => {
@@ -55,7 +60,7 @@ describe('a delete nobody confirmed', () => {
     test('one tap only arms it, and says so', () => {
         btn.click();
         assert.equal(cleared, 0);
-        assert.equal(btn.textContent, 'Select again to confirm (3)');
+        assert.equal(btn.textContent, 'Select again to confirm');
         assert.equal(btn.classList.contains('confirming'), true);
     });
 
@@ -67,42 +72,25 @@ describe('a delete nobody confirmed', () => {
         assert.equal(btn.classList.contains('confirming'), true, 'still armed for a real answer');
     });
 
-    test('three seconds disarm it, counting down a second at a time', () => {
+    test('it waits as long as the reader needs (WCAG 2.2.1), and a press elsewhere disarms it', () => {
         btn.click();
-        wait(1000);
-        assert.equal(btn.textContent, 'Select again to confirm (2)');
-        wait(1000);
-        assert.equal(btn.textContent, 'Select again to confirm (1)');
-        wait(1000);
+        wait(10 * 60_000);
+        assert.equal(btn.textContent, 'Select again to confirm');
+        for (const fn of [...heard.get('click') ?? []]) fn({ target: {} });
         assert.equal(btn.textContent, 'Clear all entries');
         assert.equal(btn.classList.contains('confirming'), false);
         btn.click();
         assert.equal(cleared, 0, 'the next tap arms afresh rather than confirming');
     });
 
-    test('reset disarms it — a change of payslip, a hidden tab — and its timers go with it', () => {
+    test('reset disarms it — a change of payslip, a hidden tab — and nothing is left listening', () => {
         btn.click();
         control.reset();
         assert.equal(btn.textContent, 'Clear all entries');
         assert.equal(btn.classList.contains('confirming'), false);
-        wait(1000);
-        assert.equal(btn.textContent, 'Clear all entries', 'the stopped countdown does not write over the idle label');
+        assert.equal([...heard.values()].reduce((n, f) => n + f.size, 0), 0);
         btn.click();
         assert.equal(cleared, 0, 'one tap after a reset only arms');
-        wait(5000);
-        assert.equal(btn.textContent, 'Clear all entries', 'nothing left over re-labels it');
-    });
-
-    test('a re-arm after a reset gets its own three seconds — the old countdown cannot cut it short', () => {
-        btn.click();
-        control.reset();
-        wait(1000);
-        btn.click();                                   // armed again, 1s after the first
-        wait(2500);                                    // past the FIRST arming's three seconds
-        assert.equal(btn.classList.contains('confirming'), true, 'the first arming\'s timer disarmed the second');
-        assert.equal(btn.textContent, 'Select again to confirm (1)');
-        btn.click();
-        assert.equal(cleared, 1, 'and the answer still takes');
     });
 
     test('the gap is read on the monotonic clock, not Date — which the suites pin', () => {

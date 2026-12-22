@@ -314,8 +314,11 @@
     /* The edge every text field, select and picker trigger on a card wears. It was already
        the majority recipe, written out ~20 times; three fields had drifted to a fainter 1–1.5px
        hairline (the Settings work email among them), so
-       the one control a member types into on those pages read as a lighter kind of field. */
-    --field-border:      2px solid var(--border-mid);
+       the one control a member types into on those pages read as a lighter kind of field.
+       AN EDGE A READER CAN FIND (accessibility audit, 22 Dec 2026): it was 2px of --border-mid, 1.4:1 on a
+       card, so somebody with low vision could not see where to type. 1.5px of the control's grey is 3:1 or
+       more on every ground a field stands on, and reads lighter than the thick pale line did. */
+    --field-border:      1.5px solid var(--border-control);
 
     --today-print: oklch(99.0% 0.0288 102.7deg); /* soft gold for print today-cell */
 
@@ -369,7 +372,6 @@
     --type-body:   14px;
     --type-button: 15px;   /* primary action buttons */
     --type-medium: 16px;
-    --type-section: 15px;  /* a section's title (Satin 1.1: a card page's three title sizes — 18, 15, 13) */
     --type-large:  18px;
     --type-title:  20px;   /* the Calendar's month, the door's "Sign in" (a card page's name, a week, a payslip: --type-large) */
     --type-xl:     24px;
@@ -518,7 +520,7 @@
    the heading steps stay. A token, so it stays with the tokens since the shared layer moved to Satin only (2.10). */
 @media (min-width: 1200px) {
     body.sp-rail:has(> #navPanel) {
-        --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px; --type-section: 16px;
+        --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;
     }
 }
 

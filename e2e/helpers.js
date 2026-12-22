@@ -1113,3 +1113,11 @@ export async function paintedContrast(page, one, other) {
     const [hi, lo] = [luminance(await paintedColour(page, one)), luminance(await paintedColour(page, other))].sort((a, b) => b - a);
     return (hi + 0.05) / (lo + 0.05);
 }
+
+/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
+ *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
+ *  @param {import('@playwright/test').Page} page */
+export const atRest = async page => {
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
+};

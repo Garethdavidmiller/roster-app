@@ -38,7 +38,8 @@
 
 import { GRADES } from './paycalc-calc.js';
 import { gradeForRole } from './roster-data.js';
-import { rolesInRange } from './roster-roles.js';
+import { rolesInRange, dayNumber } from './roster-roles.js';
+import { listWords } from './paycalc-format.js';
 import { formatWeekdayDate, formatDayMonthYear } from './date-format.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
@@ -169,8 +170,6 @@ export function windowGrade(parts) {
 /** The day `days` after `d`, at local midnight. @param {Date} d @param {number} days */
 function dayAfter(d, days) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + days); }
 
-/** A calendar day as one comparable number (yyyymmdd), from the Date's LOCAL fields. @param {Date} d */
-function dayKey(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 
 /**
  * The line a payslip that spans a change of grade carries under its rate, or '' for any other:
@@ -194,14 +193,13 @@ export function gradeSplitLine({ parts, rateOf, start, today }) {
     const r = /** @type {number} */ (rateOf(/** @type {string} */ (grade)));
     return `${days}${i === 0 ? ` day${days === 1 ? '' : 's'}` : ''} at the ${String(grade).toUpperCase()} rate (£${r.toFixed(2)}/hr)`;
   });
-  const list = `${each.slice(0, -1).join(', ')} and ${each[each.length - 1]}`;
   const when = counted.length === 2
     ? (() => {
         const on = dayAfter(start, counted[0].days);
-        return `${dayKey(on) > dayKey(today) ? 'changes' : 'changed'} on ${formatWeekdayDate(on, true)}, part-way through this payslip`;
+        return `${dayNumber(on) > dayNumber(today) ? 'changes' : 'changed'} on ${formatWeekdayDate(on, true)}, part-way through this payslip`;
       })()
     : 'changed more than once during this payslip';
-  return `Your grade ${when}: ${list}, so its hours are priced at £${blended.toFixed(2)}/hr — `
+  return `Your grade ${when}: ${listWords(each)}, so its hours are priced at £${blended.toFixed(2)}/hr — `
     + `the ${counted.length === 2 ? 'two ' : ''}rates weighted by their days.`;
 }
 
@@ -242,7 +240,7 @@ export function unpricedPayslipLine({ stretches, start, cutoff, nearest = null }
   const off = stretches.find(x => !x.grade);
   if (!off) return '';
   if (!off.role) return 'No estimate for this payslip: this calculator only has rates for CEA and CES.';
-  const fromStart = dayKey(off.from) <= dayKey(start), toEnd = dayKey(off.until) >= dayKey(cutoff);
+  const fromStart = dayNumber(off.from) <= dayNumber(start), toEnd = dayNumber(off.until) >= dayNumber(cutoff);
   const from = formatWeekdayDate(off.from, true), until = formatWeekdayDate(off.until, true);
   const when = fromStart && toEnd ? 'For this payslip’s days'
     : fromStart ? `Until ${until}` : toEnd ? `From ${from}` : `From ${from} to ${until}`;
@@ -286,7 +284,7 @@ export function gradeChangeNote(stretches, today) {
     const key = `${on.getFullYear()}-${String(on.getMonth() + 1).padStart(2, '0')}-${String(on.getDate()).padStart(2, '0')}`;
     return {
       key,
-      text: `Your grade on the roster ${dayKey(on) > dayKey(today) ? 'changes' : 'changed'} from ${before.role} to ${after.role} `
+      text: `Your grade on the roster ${dayNumber(on) > dayNumber(today) ? 'changes' : 'changed'} from ${before.role} to ${after.role} `
         + `on ${formatWeekdayDate(on, true)}. Each payslip is priced at the grade you held while you worked it, `
         + 'so there is nothing for you to change.',
     };

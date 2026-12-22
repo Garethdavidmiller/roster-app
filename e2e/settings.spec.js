@@ -26,7 +26,7 @@ async function openSettings(page, { configured = false, payKeys = 0, noPush = fa
     await page.setViewportSize({ width: 390, height: 844 });
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(({ configured, payKeys, noPush, iphone, forcePush }) => {
-        for (let i = 0; i < payKeys; i++) localStorage.setItem(`myb_pc_gmiller_p${40 + i}`, '{}');
+        for (let i = 0; i < payKeys; i++) localStorage.setItem(`myb_pc_gmiller_p${40 + i}`, '{"satH":8}');
         const e = globalThis.__E2E || (globalThis.__E2E = {});
         if (configured) e.getDocData = {
             workEmail: 'g.miller@chilternrailways.co.uk',
@@ -1036,9 +1036,9 @@ test('settings: a shared device does not count a colleague’s payslips as yours
     await page.setViewportSize({ width: 390, height: 844 });
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        for (const k of ['p43', 'p44']) localStorage.setItem('myb_pc_gmiller_' + k, '{}');
+        for (const k of ['p43', 'p44']) localStorage.setItem('myb_pc_gmiller_' + k, '{"satH":8}');
         // Same slug LENGTH as gmiller, which is what makes the unfiltered slice line up.
-        for (const k of ['p60', 'p61', 'p62']) localStorage.setItem('myb_pc_smiller_' + k, '{}');
+        for (const k of ['p60', 'p61', 'p62']) localStorage.setItem('myb_pc_smiller_' + k, '{"satH":8}');
         const e = globalThis.__E2E || (globalThis.__E2E = {});
         e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk',
                          passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } };

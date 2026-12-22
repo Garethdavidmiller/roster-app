@@ -22,7 +22,7 @@ import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest, paintedColour, paintedContrast } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest, paintedColour, paintedContrast, atRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
@@ -30,13 +30,6 @@ const SELECTOR_WELCOME_KEY = SELECTOR_WELCOME_SEEN;
 
 /** @param {import('@playwright/test').TestInfo} info */
 const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested below');
-/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
- *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
- *  @param {import('@playwright/test').Page} page */
-const atRest = async page => {
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
-};
 /** THE HUE a colour is painted in on white paper, 0–360° round the wheel (red 0, orange about 30, green about 120, navy
  *  about 210): a tint keeps its kind's hue however pale it is mixed, so "the warning's orange" can be asked for by what it
  *  IS. "Not the same as the green beside it" passed a cost tile in blue and a status in purple (test audit, gaps closed 22
@@ -1978,11 +1971,11 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
 // width rather than breaking early), every section's title (14px bold), every heading INSIDE a section under it, and
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
-test('satin pages: every card page opens the same way — its name in one place, 18px; 15px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
+test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    // What sits inside a section, page by page: never above the section's 15px.
+    // What sits inside a section, page by page: never above the section's 14px.
     /** @type {Map<string, number>} where each page's name stands under the masthead */
     const offsets = new Map();
     const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
@@ -2030,11 +2023,11 @@ test('satin pages: every card page opens the same way — its name in one place,
         expect(m.lastLine, `${url}: no word alone on the line's last line`).toBeGreaterThanOrEqual(2);
         const sections = await page.locator('.card-header h2').filter({ visible: true }).evaluateAll(hs => hs.map(h => getComputedStyle(h).fontSize + '/' + getComputedStyle(h).fontWeight));
         expect(sections.length, `${url}: has sections`).toBeGreaterThan(0);
-        expect([...new Set(sections)], `${url}: every section's title`).toEqual(['15px/700']);
+        expect([...new Set(sections)], `${url}: every section's title`).toEqual(['14px/700']);
         if (INSIDE[url]) {
             const inside = await page.locator(INSIDE[url]).filter({ visible: true }).evaluateAll(es => es.map(e => parseFloat(getComputedStyle(e).fontSize)));
             expect(inside.length, `${url}: the headings inside its sections are on the page`).toBeGreaterThan(0);
-            expect(Math.max(...inside), `${url}: no heading inside a section is bigger than the section's title`).toBeLessThanOrEqual(15);
+            expect(Math.max(...inside), `${url}: no heading inside a section is bigger than the section's title`).toBeLessThanOrEqual(14);
         }
         const helpers = () => page.locator('.card-header .btn-card-tips, .card-header .collapse-chevron').filter({ visible: true }).evaluateAll(bs => [...new Set(bs.map(b => {
             const cs = getComputedStyle(b); const reach = getComputedStyle(b, b.classList.contains('collapse-chevron') ? '::after' : '::before');
@@ -2046,7 +2039,7 @@ test('satin pages: every card page opens the same way — its name in one place,
             const glyph = b.classList.contains('collapse-chevron') ? (cs.fontSize === '0px' && getComputedStyle(b, '::before').borderRightStyle === 'solid' ? ' drawn' : ' glyph') : '';
             return `${Math.round(box.width)}x${Math.round(box.height)} ${cs.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'empty' : 'filled'}${ringed ? ' ringed' : ''}${glyph} reach ${box.width - 2 * parseFloat(reach.top)}`;
         }))].sort());
-        // An open section's keys; a folded one is a row, its chevron bare and its ? away ("a folded section is one row").
+        // An open section's keys; a folded one is a row, its chevron bare and its ? away ("a folded section keeps its line").
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         // Polled: a fill settles over a transition.
         await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44', '28x28 filled reach 44']);
@@ -2594,7 +2587,7 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     await expect(mast).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('.dm-rule')).toBeHidden();
     await expect(page.locator('.dm-face-name')).toHaveCSS('font-size', '14px');
-    await expect(page.locator('.card-header h2').filter({ visible: true }).first()).toHaveCSS('font-size', '15px');
+    await expect(page.locator('.card-header h2').filter({ visible: true }).first()).toHaveCSS('font-size', '14px');
     // A cell wears its kind: an early and a late are tinted, and not alike; Rest is paper.
     const fill = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(c => getComputedStyle(c).backgroundColor);
     const early = await fill('.shift-cell-btn.type-early'), late = await fill('.shift-cell-btn.type-late');
@@ -2930,10 +2923,10 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
 
 // A FOLDED OPERATIONS SECTION SAYS WHERE IT STANDS (owner, 10 Dec 2026: "Only do A and B"): the three documents show the
 // latest date THIS load read from the server (operations-status-chips.js), the Huddle green when it is for today. Its
-// description comes when it opens (Satin 1.1, 22 Dec 2026, which replaced "Bring them all back"; every page's rows are
-// held by "a folded section is one row"). The page's head is "The admin's tools." alone, and Admin's Change a Shift no
+// description stays under its name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"; every page's
+// rows are held by "a folded section keeps its line"). The page's head is "The admin's tools." alone, and Admin's Change a Shift no
 // longer repeats the head's sentence.
-test('satin pages: a folded Operations row says where it stands, and its description comes when it opens; nothing repeats the head', async ({ page }, info) => {
+test('satin pages: a folded Operations row says where it stands and what it is for; nothing repeats the head', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
@@ -2955,15 +2948,15 @@ test('satin pages: a folded Operations row says where it stands, and its descrip
     await expect(page.locator('#circularDateChip'), 'last Friday\'s circular is this week\'s: green until the next Friday').toHaveClass(/ops-chip--ok/);
     await expect(page.locator('#newsletterDateChip')).toHaveText('Tue 1 Dec');
     await expect(page.locator('#newsletterDateChip'), 'the Newsletter\'s date is a plain fact').not.toHaveClass(/ops-chip--(ok|warn)/);
-    // The reset requests' warning is read before anybody can act on one: the queue and its buttons are inside, under it.
+    // The reset requests' warning is read before anybody can act on one: it is there while the section is folded.
     const warning = page.locator('#resetRequestsToggleHeader .hint');
-    await expect(warning, 'folded, one row').toBeHidden();
+    await expect(warning, 'folded, it still warns').toBeVisible();
     await page.locator('#resetRequestsToggleHeader').click();
-    await expect(warning, 'opened, the warning leads').toBeVisible();
+    await expect(warning, 'and opened').toBeVisible();
     await expect(warning).toContainText('confirm with them before resetting');
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('The admin’s tools.');
     await page.goto('/admin.html');
-    await expect(page.locator('main > .sp-page-head .sp-door-line')).toContainText('Record annual leave');
+    await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('Annual leave, absences and shift\u00a0changes.');
     await expect(page.locator('#change-shift > .card-header .hint'), 'Change a Shift does not say the head\'s sentence again').toBeHidden();
 });
 
@@ -3161,7 +3154,7 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
 // which, and from when.
 test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
     onPhone(info);
-    const decided = 'Balanced V6 is the new CEA link from January 2027.';
+    const decided = 'Balanced V6 is the new link from January 2027.';
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
@@ -3651,7 +3644,7 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
     // The email box is ONE field: the row wears the edge, the input and the domain none.
     const row = await page.locator('.contact-email-row').evaluate(r => ({ row: getComputedStyle(r).borderTopWidth, input: getComputedStyle(/** @type {Element} */ (r.querySelector('input'))).borderTopWidth,
         domainBg: getComputedStyle(/** @type {Element} */ (r.querySelector('.contact-email-domain'))).backgroundColor }));
-    expect(row).toEqual({ row: '2px', input: '0px', domainBg: 'rgba(0, 0, 0, 0)' });
+    expect(row).toEqual({ row: expect.stringMatching(/^1(\.\d+)?px$/), input: '0px', domainBg: 'rgba(0, 0, 0, 0)' });
     // The password's three fields and Show passwords are on one tile; Set password is under it.
     const tile = page.locator('#pwForm .pw-tile');
     await expect(tile.locator('input[type="password"]')).toHaveCount(3);
@@ -3752,11 +3745,11 @@ const seedCardPages = async page => {
 /** What each folded section draws. @param {import('@playwright/test').Page} page */
 const foldedRows = page => page.locator('main .is-folded, body .content-card.is-folded').evaluateAll(cs => [...new Set(cs)].map(c => {
     const shown = (/** @type {string} */ sel) => !!c.querySelector(`:scope > .card-header-toggle ${sel}`)?.getClientRects().length;
-    return { name: c.querySelector('h2, h3')?.textContent?.trim().slice(0, 40) ?? '', h: Math.round(c.getBoundingClientRect().height), line: shown('.hint'), ask: shown('.btn-card-tips'),
-        keeps: c.classList.contains('keeps-line') };
+    const hint = c.querySelector(':scope > .card-header-toggle .hint');
+    return { name: c.querySelector('h2, h3')?.textContent?.trim().slice(0, 40) ?? '', says: !!hint?.textContent?.trim() && !hint.closest('[hidden]'), line: shown('.hint'), ask: shown('.btn-card-tips') };
 }));
 for (const url of ['/admin.html', '/operations.html', '/settings.html', '/paycalc.html', '/newlink.html']) {
-    test(`satin pages: a folded section is one row, its line and ? come when it opens — ${url}`, async ({ page }) => {
+    test(`satin pages: a folded section keeps its line, and its ? comes when it opens — ${url}`, async ({ page }) => {
         await page.setViewportSize({ width: 375, height: 812 });
         await seedCardPages(page);
         await page.goto(url);
@@ -3766,12 +3759,11 @@ for (const url of ['/admin.html', '/operations.html', '/settings.html', '/paycal
         expect(rows.length, 'premise: folded sections were found').toBeGreaterThan(0);
         for (const r of rows) {
             expect(r.ask, `${r.name}: the ? waits`).toBe(false);
-            if (r.keeps) { expect(r.line, `${r.name}: teaches money owed, so it keeps its line`).toBe(true); continue; }
-            expect(r.line, `${r.name}: its line waits`).toBe(false);
-            expect(r.h, `${r.name}: one row (a pill may go under a long name)`).toBeLessThanOrEqual(76);
+            expect(r.line, `${r.name}: folded, it still says what it is for`).toBe(r.says);
         }
-        // Opened by its own control, it says its line and offers its ? again, and leaves the list.
-        const first = page.locator('.is-folded:not(.keeps-line):has(.hint)').first();
+        expect(rows.some(r => r.says), 'premise: a folded section has a line').toBe(true);
+        // Opened by its own control, it keeps its line, offers its ? and leaves the list.
+        const first = page.locator('.is-folded:has(.hint)').first();
         const id = await first.evaluate(c => { c.setAttribute('data-e2e', 'opened'); return c.className; });
         expect(id).toContain('is-folded');
         const card = page.locator('[data-e2e="opened"]');
@@ -3813,7 +3805,7 @@ test('satin pages: a section\'s line is two lines at most', async ({ page }, inf
         await atRest(page);
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         await atRest(page);
-        const lines = await page.locator('.card-header .hint').evaluateAll(hs => hs.filter(h => h.getClientRects().length && !h.closest('.keeps-line')).map(h => {
+        const lines = await page.locator('.card-header .hint').evaluateAll(hs => hs.filter(h => h.getClientRects().length && !h.closest('#hppCard, #backPayCard')).map(h => {
             const r = document.createRange(); r.selectNodeContents(h);
             const tops = [...new Set([...r.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.bottom / 6)))];   // one line's boxes share a bottom, a bold run's by a pixel
             return { words: h.textContent?.trim().slice(0, 60), n: tops.length };
@@ -3856,5 +3848,40 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
         if (title) titles.push(await page.locator(title).first().evaluate(e => getComputedStyle(e).fontSize));
     }
     titles.push(await page.locator('.content-card .card-header h2').first().evaluate(e => getComputedStyle(e).fontSize));
-    expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['18px', '18px', '15px']);
+    expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['18px', '18px', '14px']);
+});
+
+// THE COMPARISON OF 22 DEC 2026 (original Satin beside 1.1, every state) found these in 1.1. Each is one relation, measured.
+test('satin pages: a named pop-up opens on its tile, a pill is never stretched, and words keep the panel\'s foot', async ({ page }) => {
+    await seedCardPages(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const show = (/** @type {string} */ id) => page.evaluate(i => { for (const o of document.querySelectorAll('.lb-overlay')) o.classList.remove('open', 'visible'); document.getElementById(i)?.classList.add('visible', 'open'); }, id);
+    await show('navNoticesLightbox');
+    const tile = page.locator('#navNoticesContent .nav-cs-title > .sp-ptile');
+    await expect(tile, 'App Notices led with a bare emoji, its sister pop-ups with a tile').toBeVisible();
+    expect(Math.round((await tile.boundingBox())?.width ?? 0)).toBe(40);
+    await show('iconLightbox');
+    const badge = await page.locator('#iconLightbox .lightbox-badge').boundingBox(), panel = await page.locator('#iconLightboxContent').boundingBox();
+    expect(badge?.width ?? 0, 'About\'s page badge was drawn as a bar the width of the panel').toBeLessThan((panel?.width ?? 0) / 2);
+    // A notice with no button under it: its last line stood 6px off the panel's edge.
+    await seedCalendarMember(page);
+    await suppressCalendarNotices(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await show('trainSitesNoticeLb');
+    const foot = await page.locator('#trainSitesNoticeContent').evaluate(c => c.getBoundingClientRect().bottom - /** @type {Element} */ ([...c.querySelectorAll('.notice-body')].at(-1)).getBoundingClientRect().bottom);
+    expect(foot, 'the last words\' room below').toBeGreaterThanOrEqual(16);
+});
+
+test('satin pages: Admin\'s folded sections keep each pill beside its name wherever there is room', async ({ page }) => {
+    await seedCardPages(page);
+    for (const width of [360, 412, 1366]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/admin.html');
+        await expect(page.locator('.day-row').first()).toBeVisible();
+        await expect(page.locator('#alHeaderBalance')).toBeVisible();
+        const gap = () => page.locator('#alToggleHeader').evaluate(h => Math.abs(/** @type {Element} */ (h.querySelector('h2')).getBoundingClientRect().top - /** @type {Element} */ (h.querySelector('.card-year-chip')).getBoundingClientRect().top));
+        await expect.poll(gap, { message: `${width}px: the pill dropped to a second line beside empty paper` }).toBeLessThan(8);
+    }
 });

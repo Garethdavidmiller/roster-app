@@ -8,7 +8,7 @@
     --blue-bdr:   #d6e2f7;   /* = guide-doc.css --info-border */
     /* The finder is the app's field (css-tokens.md → "Corners — a field and the button under it share one"). */
     --field-bg:     #f0f3f7;   /* = the app's --surface-sunken */
-    --field-border: #cccccc;   /* = the app's --border-mid */
+    --field-border: #868686;   /* = the app's --border-control */
     --focus-ring:   0 0 0 4px rgba(0, 30, 60, 0.18);   /* = the app's --focus-ring */
     --warn-text:  #7a5500;
 }
@@ -477,7 +477,7 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     font-family: inherit;
     font-size: 16px;   /* >=16px keeps iOS from focus-zooming the field */
     padding: 11px 40px 11px 34px;
-    border: 2px solid var(--field-border);
+    border: 1.5px solid var(--field-border);
     border-radius: 12px;
     background: var(--field-bg);
     color: var(--text);

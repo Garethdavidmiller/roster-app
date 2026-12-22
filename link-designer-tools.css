@@ -75,7 +75,7 @@
 .gen-hours-off { font-weight: 700; color: var(--orange-text); }
 .gen-input, .gen-select {
     padding: 5px 6px;
-    border: 1px solid var(--border-light);
+    border: 1px solid var(--border-control);   /* a number is typed here: its edge is found at 3:1 */
     border-radius: var(--radius-xs);
     font-size: var(--type-label);
     font-family: inherit;
@@ -95,7 +95,6 @@
 .gen-input.is-zero {
     color: var(--text-light);
     background-color: color-mix(in srgb, var(--surface-sunken) 60%, transparent);
-    border-color: color-mix(in srgb, var(--border-light) 60%, transparent);
 }
 .gen-input.is-zero:focus-visible { color: var(--text-dark); }
 /* Where one day's block of shifts gives way to the next. */

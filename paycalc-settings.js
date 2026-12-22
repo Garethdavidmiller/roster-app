@@ -15,7 +15,7 @@
 
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
-import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, readSavedPeriod, parseSavedPeriod } from './paycalc-migrations.js';
+import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
@@ -446,7 +446,7 @@ export function updateYtdForTaxYear(ty) {
 
 /** Per-tax-year localStorage key for the "confirmed" flag. */
 /** @param {TaxYear} ty */
-export function settingsKey(ty) { return `${pcPrefix()}setup_${ty.label.replace('/', '_')}`; }
+export function settingsKey(ty) { return `${pcPrefix()}setup_${taxYearSlug(ty.label)}`; }
 
 /** The card's line while a settings write has not read back. One sentence, shared by the autosave and Save. */
 const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your settings. Try again.';
@@ -513,7 +513,7 @@ export function saveSettings() {
   put(SK.pgLoan,    /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked ? '1' : '');
   // Loan-repaid cutover: the p.num of the first payslip with no deduction, '' = still repaying. The
   // select may not exist in old cached HTML. A select with NOTHING chosen never overwrites the
-  // record ('' is "No — still deducted" only when that option is chosen) — paycalc-3-8.
+  // record ('' is "No — still deducted" only when that option is chosen).
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
   if (_slPaidOffEl && _slPaidOffEl.selectedIndex !== -1) put(SK.slPaidOff, _slPaidOffEl.value);
   // Out of the scheme. getPensionDefault() reads this timeline, so every repaint after this save sees the
@@ -532,12 +532,12 @@ export function saveSettings() {
     const _tlRead = lsGetChecked(SK.pensionTimeline);
     const _tl = parsePensionTimeline(_tlRead.value);
     // A select that names no payslip leaves a spell already ON RECORD where it began — falling back to
-    // the payslip on screen would MOVE it (paycalc-3-8). A first tick or a rejoin uses the payslip on screen.
+    // the payslip on screen would MOVE it. A first tick or a rejoin uses the payslip on screen.
     const _recorded = _optOut.checked ? optOutStartsAt(_tl) : null;
     const _from = Number.isFinite(_fromNum) ? _fromNum : (_recorded ?? currentPeriodNum());
     ok = _tlRead.ok && savePensionTimeline(_optOut.checked ? withOptOutStartAt(_tl, _from) : withRejoinAt(_tl, _from)) && ok;
   }
-  // No member-level pension is stored (paycalc-3-15): each payslip keeps its own figure through the
+  // No member-level pension is stored: each payslip keeps its own figure through the
   // form round trip, and a payslip with none takes its period default.
   // Figures this page could not read are never written back as blanks (`updateYtdForTaxYear`).
   if (_ytdUnreadYear !== curTy?.label) {
@@ -833,7 +833,7 @@ export function loadSettings({ again = false } = {}) {
   /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked = pgLoan === '1';
   // Loan-repaid cutover. A saved payslip the options no longer reach is offered first: assigning a
   // value no option carries selects NOTHING (selectedIndex −1, value '' — Chromium and WebKit), which
-  // calculate() reads as "still deducted" (paycalc-3-8).
+  // calculate() reads as "still deducted".
   const _slPaidOffEl = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
   if (_slPaidOffEl) {
     if (_slPaidOff) offerRecordedPayslip(_slPaidOffEl, parseInt(_slPaidOff, 10));

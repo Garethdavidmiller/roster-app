@@ -2,18 +2,17 @@
 /**
  * paycalc-clear-confirm.js — the Pay Calculator's two-tap "Clear all entries".
  *
- * Owns: arming the button, its three-second countdown, disarming it, and which tap CONFIRMS.
+ * Owns: arming the button, disarming it, and which tap CONFIRMS.
  * Does NOT own: what a clear deletes (paycalc-app.js → clearPeriod, handed in as `onConfirm`), or WHEN the
  * page disarms it — a change of payslip and a hidden tab, both the coordinator's (`reset`).
  *
- * Its state is the one `_clearState` object, so the arm, the countdown and the two timers reset together.
- * Admin's two-tap controls are their own code (two-tap.js); what they share with this one is the minimum
- * gap, `TWO_TAP_MIN_MS` — imported, so there is one number — and the clock it is read on.
+ * Admin's two-tap controls are their own code (two-tap.js); this one takes from it the minimum gap
+ * (`TWO_TAP_MIN_MS`), when an armed question ends (`whenLeft`) and how it is heard (`sayArmed`).
  *
  * ── THE RULES ─────────────────────────────────────────────────────────────────────────────────
  *
- * 1. The first tap ARMS: "Select again to confirm (3)", counting down a second at a time, and disarming
- *    itself after three seconds (e2e/paycalc-entries.spec.js holds the words and the timing).
+ * 1. The first tap ARMS: "Select again to confirm", with NO time limit (two-tap.js → whenLeft says why): a press
+ *    anywhere else, focus moving on, Escape or the page put away disarms it.
  * 2. A confirming tap sooner than `TWO_TAP_MIN_MS` after arming is the SAME gesture — a double-tap,
  *    which iOS teaches by swallowing a first tap with the keypad up — never a prompt read and answered. It is
  *    ignored, and the button stays armed for a real answer.
@@ -21,15 +20,12 @@
  *    correction between the taps cannot shorten or stretch it, and the end-to-end suites pin `Date`, under
  *    which a `Date` gap need not grow.
  * 4. `reset` disarms from anywhere — the coordinator calls it on a change of payslip (arming Clear on payslip
- *    A then switching to B left the confirm live, so ONE tap on B wiped B) and when the tab is hidden (iOS
- *    fires a suspended timer at once on resume — an accidental wipe). A confirm disarms BEFORE `onConfirm`
+ *    A then switching to B left the confirm live, so ONE tap on B wiped B). A confirm disarms BEFORE `onConfirm`
  *    runs, so nothing it does can find the button still armed.
  */
 
-import { TWO_TAP_MIN_MS } from './two-tap.js';
+import { TWO_TAP_MIN_MS, whenLeft, sayArmed } from './two-tap.js';
 
-/** How long the button stays armed, counted down a second at a time on its label. */
-const ARMED_SECONDS = 3;
 const IDLE_LABEL = 'Clear all entries';
 
 /**
@@ -41,27 +37,21 @@ const IDLE_LABEL = 'Clear all entries';
 export function createClearConfirm(btn, onConfirm) {
   let pending = false;
   let armedAt = 0;
-  /** @type {ReturnType<typeof setTimeout> | undefined} */ let timer;
-  /** @type {ReturnType<typeof setInterval> | undefined} */ let countdown;
+  /** @type {(() => void) | undefined} */ let stop;
 
   const reset = () => {
     if (!pending) return;
-    clearTimeout(timer);
-    clearInterval(countdown);
     pending = false;
-    timer = countdown = undefined;
+    stop?.(); stop = undefined;
     if (btn) { btn.textContent = IDLE_LABEL; btn.classList.remove('confirming'); }
   };
 
   const arm = () => {
+    if (!btn) return;
     pending = true;
-    let secs = ARMED_SECONDS;
-    if (btn) { btn.textContent = `Select again to confirm (${secs})`; btn.classList.add('confirming'); }
-    countdown = setInterval(() => {   // the countdown, a tick a second
-      secs--;
-      if (secs > 0 && btn) btn.textContent = `Select again to confirm (${secs})`;
-    }, 1000);
-    timer = setTimeout(reset, ARMED_SECONDS * 1000);
+    btn.textContent = 'Select again to confirm'; btn.classList.add('confirming');
+    stop = whenLeft(btn, reset);
+    sayArmed(btn, 'Clear all entries for this payslip? Select again to confirm.');
     armedAt = performance.now();
   };
 

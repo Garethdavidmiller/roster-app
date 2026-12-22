@@ -34,15 +34,14 @@ import { wireSheetDrag } from './sheet-drag.js';
  * Pure: the day cells of a month as a flat grid. Leading blanks (before day 1) are `null`; each real day is
  * its ISO `YYYY-MM-DD` string. No DOM, no clamping — the caller styles out-of-range days.
  *
- * `weekStart` is the first column's `getDay()` value: 1 (Monday, the default — every date field) or 0 (Sunday
- * — Admin's week jump, whose week runs Sunday–Saturday; see `openDatePicker`'s `week`).
+ * SUNDAY IS THE FIRST COLUMN, as on the Calendar, Team Week View and the leave picker: the roster's week runs
+ * Sunday–Saturday, so a "week ending" is the end of its row. The date fields read Monday-first until 22 Dec 2026.
  * @param {number} year  Full year, e.g. 2026
  * @param {number} month 0-based month (0 = January)
- * @param {number} [weekStart] 1 = Monday-first (default), 0 = Sunday-first
  * @returns {(string|null)[]}
  */
-export function monthCells(year, month, weekStart = 1) {
-    const startOff    = (new Date(year, month, 1).getDay() - weekStart + 7) % 7; // first column = 0
+export function monthCells(year, month) {
+    const startOff    = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const cells = /** @type {(string|null)[]} */ ([]);
     for (let i = 0; i < startOff; i++) cells.push(null);
@@ -98,7 +97,7 @@ let _picker = null;
  * own label.
  *
  * `week: true` makes it a WEEK picker for a Sunday–Saturday week (Admin's and Team View's "Jump to a week"):
- * Sunday is the first column, the chosen day's week is banded, and hovering or focusing a day bands ITS week,
+ * the chosen day's week is banded, and hovering or focusing a day bands ITS week,
  * so the grid answers "which week?". Picking still sets a single day; the page reads the week that contains
  * it. Off by default. The AL/Absence range picker is a different module (`admin-rangepicker.js`).
  * @param {HTMLInputElement|null} input
@@ -194,12 +193,11 @@ function _ensurePicker() {
         const lastDay  = new Date(_yr, _mo + 1, 0).getDate();
         gridEl.classList.toggle('dp-week', _week);
         let html = '';
-        const dows = _week ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-        for (const d of dows) html += `<div class="dp-dow" aria-hidden="true">${d}</div>`;
+        for (const d of ['S', 'M', 'T', 'W', 'T', 'F', 'S']) html += `<div class="dp-dow" aria-hidden="true">${d}</div>`;
         // ONE TAB STOP FOR THE WHOLE MONTH — a roving tabindex, as the Calendar's own grid (otherwise up to
         // 31 Tab presses). The stop is the day the arrows last reached, else the chosen day, else today, else
         // the first pickable day — the day `initialFocus` opens on.
-        const cells = monthCells(_yr, _mo, _week ? 0 : 1);
+        const cells = monthCells(_yr, _mo);
         const live  = (/** @type {string|null} */ iso) => !!iso && !_outOfBounds(iso);
         const stop  = [_focusIso, selISO, todayISO].find(i => live(i) && cells.includes(i)) ?? cells.find(live);
         for (const iso of cells) {
@@ -312,7 +310,7 @@ function _ensurePicker() {
         if (!from || !(e.key in STEP || ['Home', 'End', 'PageUp', 'PageDown'].includes(e.key))) return;
         e.preventDefault();
         const d = parseISODate(from);
-        const col = (d.getDay() - (_week ? 0 : 1) + 7) % 7;   // its column: week mode is Sunday-first
+        const col = d.getDay();   // its column
         if (e.key in STEP) d.setDate(d.getDate() + STEP[e.key]);
         else if (e.key === 'Home' || e.key === 'End') d.setDate(d.getDate() + (e.key === 'Home' ? -col : 6 - col));
         else {   // the same day a month away — or that month's last, when it is shorter

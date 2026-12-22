@@ -192,6 +192,8 @@
        (measured in WebKit); 20px clears the box. Only where the heading is sticky: a self-service member's is not. */
     html:has(> body.satinadmin:not(.member-locked)) { scroll-padding-top: calc(var(--week-head-h) + 20px); }
     body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: var(--shadow-stuck); }
+    /* AT 400% ZOOM THE WEEK'S HEAD LETS GO (WCAG 1.4.10): a 256px window held it, the Save bar and 96px of the page. */
+    @media (max-height: 340px) { body.satinadmin:not(.member-locked) .selectors { position: static; } html:has(> body.satinadmin:not(.member-locked)) { scroll-padding-top: 0; } }
     body.satinadmin .week-date-wrap { overflow: visible; }
     body.satinadmin .week-nav-label { z-index: 1; }
     body.satinadmin #bulkApplyHint { margin-top: 2px; }
@@ -236,6 +238,7 @@
     body.satinadmin .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
     body.satinadmin .al-booked-title { color: var(--primary-blue); }
     body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
+    body.satinadmin .al-booked-box:not(:has(> .al-booked-body.open)) .collapse-chevron:not(:hover) { background: none; }   /* folded: a bare arrow, as every folded row's */
     body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; background: none; border: 0; }
     body.satinadmin .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex-basis: 100%; }
     body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
@@ -279,7 +282,6 @@
     body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
     body.satinadmin .oc-actions { gap: 8px; }
     body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
-    body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 16px; }
     body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
     body.satinadmin .type-pill-btn { min-width: 52px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }

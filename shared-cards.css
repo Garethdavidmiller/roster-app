@@ -465,7 +465,7 @@ label.field-eyebrow { display: block; }
     body.satinpage #monthJumpCard { padding: 18px 16px max(16px, env(safe-area-inset-bottom)); }
     body.satinpage #monthJumpCard > h2 { margin: 2px 0 14px; }
     body.satinpage .month-jump-selects { gap: 8px; }
-    body.satinpage .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
+    body.satinpage .month-jump-selects select { min-height: 48px; border: 0; border-radius: 10px; background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; text-align: left; padding-left: 14px; }
     body.satinpage .month-jump-actions { gap: 8px; margin-top: 14px; }
     body.satinpage .month-jump-actions > button { flex: 1; }
     body.satinpage #tipsLightboxContent, body.satinadmin #tipsLightboxContent { padding: 20px 18px 18px; }
@@ -484,6 +484,7 @@ label.field-eyebrow { display: block; }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { margin: 0; }
     body.satinpage .notice-date[data-section]::before, body.satinadmin .notice-date[data-section]::before { content: attr(data-section) ' · '; }
     body.satinpage .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { padding: 4px 18px 6px; background: none; }
+    body[class*="satin"] .notice-main:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *):not(:has(~ .notice-actions:not([hidden]))) { padding-bottom: 18px; }   /* no act below it: the words keep the panel's own foot */
     body.satinpage .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-align: left; }
     body.satinpage .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong, body.satinadmin .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) strong { color: var(--primary-blue); }
     body.satinpage .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a, body.satinadmin .notice-body:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); font-weight: 600; }
@@ -507,6 +508,7 @@ label.field-eyebrow { display: block; }
     body.satinpage .lightbox-tip { color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; justify-content: space-between; text-align: left; padding: 2px 0; }
     body.satinpage .lightbox-tip strong { color: var(--primary-blue); }
     body.satinpage .lightbox-tip-key { border: 0; border-radius: 7px; padding: 1px 7px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-size: var(--type-badge); font-weight: 700; }
+    body.satinpage #iconLightboxContent > .lightbox-badge, body.satinadmin #iconLightboxContent > .lightbox-badge { align-self: flex-start; }   /* the column stretches its rows: a pill stretched reads as a bar */
     body.satinpage #iconLightboxContent > .lightbox-print-wrap, body.satinadmin #iconLightboxContent > .lightbox-print-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border-light); display: grid; gap: 2px; }
     body.satinpage .lightbox-print-btn, body.satinpage #iconLightboxContent > .lightbox-bug-link, body.satinadmin .lightbox-print-btn, body.satinadmin #iconLightboxContent > .lightbox-bug-link { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px 4px 4px; margin: 0; border: 0; border-radius: 10px; width: 100%; box-sizing: border-box; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; text-decoration: none; }
     body.satinpage .lightbox-print-btn > span[aria-hidden="true"], body.satinpage #iconLightboxContent > .lightbox-bug-link > span[aria-hidden="true"], body.satinadmin .lightbox-print-btn > span[aria-hidden="true"], body.satinadmin #iconLightboxContent > .lightbox-bug-link > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
@@ -514,7 +516,7 @@ label.field-eyebrow { display: block; }
     body.satinpage #iconLightboxContent > .lightbox-bug-link, body.satinadmin #iconLightboxContent > .lightbox-bug-link { margin-top: 2px; }
     body.satinpage #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, body.satinadmin #iconLightboxContent > .lightbox-print-wrap ~ .lightbox-bug-link:first-of-type, body.satinpage #iconLightboxContent > .lightbox-badge + .lightbox-bug-link, body.satinadmin #iconLightboxContent > .lightbox-badge + .lightbox-bug-link { margin-top: 10px; }
     body.satinpage #navNoticesContent, body.satinadmin #navNoticesContent { padding: 20px 18px 18px; }
-    body.satinpage #navNoticesContent > .nav-cs-title, body.satinadmin #navNoticesContent > .nav-cs-title { padding-inline: 0 48px; margin-bottom: 2px; }
+    body.satinpage #navNoticesContent > .nav-cs-title, body.satinadmin #navNoticesContent > .nav-cs-title { display: flex; align-items: center; gap: 12px; padding-inline: 0 48px; margin-bottom: 10px; }
     body.satinpage #navNoticesContent, body.satinpage #navComingSoonContent, body.satinadmin #navNoticesContent, body.satinadmin #navComingSoonContent { width: min(var(--modal-standard), var(--modal-cap)); }
     body.satinpage .nav-notices-intro, body.satinadmin .nav-notices-intro { margin: 0 0 12px; }
     body.satinpage .nav-notices-empty, body.satinadmin .nav-notices-empty { color: var(--text-mid); font-size: var(--type-label); text-align: left; padding: 4px 0 0; }
@@ -541,7 +543,7 @@ label.field-eyebrow { display: block; }
     body.satinpage .dialog-message, body.satinadmin .dialog-message { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
     body.satinpage .dialog-actions, body.satinadmin .dialog-actions { gap: 8px; margin-top: 16px; }
     body.satinpage .dialog-actions .dialog-btn, body.satinadmin .dialog-actions .dialog-btn { flex: 1; }
-    body.satinpage .dialog-input, body.satinadmin .dialog-input { border: 0; border-radius: var(--radius-field); background-color: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); }
+    body.satinpage .dialog-input, body.satinadmin .dialog-input { border: 0; border-radius: var(--radius-field); background-color: white; box-shadow: inset 0 0 0 1px var(--border-control); color: var(--primary-blue); }
     body.satinpage .dialog-input:focus-visible, body.satinadmin .dialog-input:focus-visible { outline: var(--focus-outline); outline-offset: 1px; box-shadow: var(--focus-ring); }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 10px; padding: 18px 18px 10px; }
     body.satinpage .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile, body.satinadmin .notice-head:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) > .sp-ptile { grid-row: 1; grid-column: 1; }
@@ -569,6 +571,11 @@ label.field-eyebrow { display: block; }
     body.satinadmin:not(.auth-ready):has(:is(#loginOverlay, #pwForceOverlay).visible) #navMenuBtn { display: none; }
     body.satinadmin:has(:is(#loginOverlay, #pwForceOverlay).visible) .app-header { position: relative; z-index: calc(var(--z-login) + 1); }
     body.satinadmin:has(#loginOverlay.visible) #bootPlaceholder { display: none; }
+    /* THE PAGE BEHIND A FULL-PAGE DOOR IS HIDDEN, not only covered (audit, 22 Dec 2026). Admin, Operations and the Link Designer
+       show nothing until `auth-ready`; Pay, New CEA Link and the Links Selector were drawn already, and a screen reader could walk
+       out of the sign-in into Pay's hours boxes. `visibility`, so what was typed and where the page stood both keep. The Calendar's
+       card is in the page, not over it. Held by e2e/auth.spec.js → "nothing behind the sign-in card can be reached". */
+    body[class*="satin"]:has(:is(#loginOverlay:not(.login-overlay--inline), #pwForceOverlay).visible) :is(main, nav:not(#navPanel), #stickyTotal, .sp-page-head, #calendarLegend) { visibility: hidden; }
     body.satinpage #loginCard, body.satinpage #pwForceContent, body.satinpage .cal-lock-card, body.satinpage .role-card, body.satinadmin #loginCard, body.satinadmin #pwForceContent, body.satinadmin .cal-lock-card, body.satinadmin .role-card { width: 100%; max-width: none; margin: 0; box-sizing: border-box; display: block; background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); padding: 16px 16px 18px; text-align: left; color: var(--text-dark); }
     body.satinpage #loginCard > img, body.satinpage #pwForceContent > img, body.satinpage .cal-lock-card > img, body.satinpage .role-card > img, body.satinadmin #loginCard > img, body.satinadmin #pwForceContent > img, body.satinadmin .cal-lock-card > img, body.satinadmin .role-card > img, body.satinpage #loginCard > .login-app-name, body.satinpage .cal-lock-card > .login-app-name, body.satinadmin #loginCard > .login-app-name, body.satinadmin .cal-lock-card > .login-app-name, body.satinpage #loginCard > .login-subtitle, body.satinadmin #loginCard > .login-subtitle, body.satinpage .role-card-icon, body.satinadmin .role-card-icon { display: none; }
     body.satinpage .sp-door-head, body.satinadmin .sp-door-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
@@ -777,7 +784,7 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
     body.satinadmin .card-header, body.satinadmin .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
     body.satinadmin .card-header-toggle { padding-bottom: 16px; }
-    body.satinadmin .card-header h2 { font-size: var(--type-section); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
+    body.satinadmin .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
     body.satinadmin .card-header .hint { color: var(--text-mid); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
     body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700; }
@@ -846,19 +853,16 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
     body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
     body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
-    /* A FOLDED SECTION IS ONE ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow. What it is for,
-       and its ?, come when it opens. `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
+    /* A FOLDED SECTION IS A ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow, and its line under
+       the name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"). Only its ? waits for it to open.
+       `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
     body.satinadmin :is(.card, .content-card).is-folded { margin: 0 var(--space-4); background: white; border-top: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); }
     body.satinadmin :is(.card, .content-card).is-folded-first { margin-top: 8px; border-radius: 14px 14px 0 0; }
     body.satinadmin :is(.card, .content-card).is-folded-last { margin-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinadmin :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
-    body.satinadmin .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px; row-gap: 0; align-content: center; border-radius: inherit; }
-    body.satinadmin .is-folded:not(.keeps-line) > .card-header.card-header-toggle .hint, body.satinadmin .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
-    /* A section that teaches a colleague what they are owed keeps its line folded (paycalc.md invariant 16): the premium, back pay. */
-    body.satinadmin .is-folded.keeps-line > .card-header-toggle { padding-block: 8px 10px; row-gap: 3px; }
-    body.satinadmin .is-folded.keeps-line > .card-header-toggle .collapse-chevron { margin-block: 0; }
-    body.satinadmin .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; background: none; }
-    body.satinadmin .is-folded > .card-header-toggle:not(.sp-chip-up) .card-year-chip:not(:empty):not([hidden]) { display: inline-block; margin: 5px 0 0; }
+    body.satinadmin .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px 10px; row-gap: 2px; align-content: center; border-radius: inherit; }
+    body.satinadmin .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
+    body.satinadmin .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; margin-block: 0; background: none; }
     body.satinadmin .group-label + .is-folded-first { margin-top: 6px; }
     /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
     @media (forced-colors: active) { body.satinadmin :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } body.satinadmin :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }
@@ -935,6 +939,11 @@ label.field-eyebrow { display: block; }
         body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button { flex-direction: row; justify-content: center; align-self: center; gap: 8px; height: 44px; min-height: 44px; padding: 0 6px; margin: 0; }
         body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { width: 28px; height: 24px; border-radius: var(--radius-sm); font-size: var(--type-body); }
         html body.satinnav.satinpage.spbar { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+    }
+    /* …AND AT 400% ZOOM (a 1280px window is then 320 × 256; WCAG 1.4.10) there is no room for both: the fifth button, Pay,
+       ran off the screen's edge. The words alone. */
+    @media (orientation: landscape) and (max-height: 560px) and (max-width: 479px) {
+        body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) button > span[aria-hidden="true"] { display: none; }
     }
     @media (orientation: landscape) and (max-height: 560px) and (min-width: 600px) and (min-height: 500px) {
         body.satinnav.spbar nav.sp-bar:not(.sp-selbar--inpage) { padding-inline: 6px; bottom: 12px; }
@@ -1050,7 +1059,8 @@ label.field-eyebrow { display: block; }
     }
     @media (min-width: 1024px) {
         body.satinnav.satinteam .team-table th.tv-name-col { max-width: none; }
-        body.satinnav.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-body); }
+        /* Room for every name in full, so none wraps (index-team.css wraps one that does not fit). */
+        body.satinnav.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
     }
     @media (min-width: 1024px) and (max-height: 799px) {
         body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { aspect-ratio: 2 / 1; min-height: 64px; }
@@ -1093,6 +1103,17 @@ label.field-eyebrow { display: block; }
         body[class*="satin"] .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         body.satinpage #monthJumpCard select:hover { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
     }
+    /* ── A PRESS ANSWERS, EVERYWHERE (SATIN_DESIGN_LANGUAGE.md §7.1). The browser's grey tap flash is off (shared-base.css), and
+       only the controls that had been given a press of their own said anything in its place: on a phone two in three did
+       nothing under a finger — the arrows, a day, a menu row, a section's ▾. One rule, by what a thing IS, so a new control
+       has it already; an act that also moves in (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint
+       alike and moves nothing. Safari draws `:active` only on a page that listens for a touch: satin-common.js.
+       Held by e2e/press.spec.js. ── */
+    body[class*="satin"] :where(button, a[href], summary, [role="button"], [role="option"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
+    /* …AND THE WORDS THAT ACT TINT AS WELL. On an iPhone's engine a button set in a line of words (`inline-block`) takes the
+       rule above and does not draw the fade: `:active` true, the rule matched, the opacity still 1 (e2e/press.spec.js on
+       WebKit, 22 Dec 2026: "Add them" on Pay). A tint of its own ink it does draw. */
+    body[class*="satin"] :is(.net-ytd-btn, .banner-link, .bp-ytd-link, .actuals-import-link, .top-prompt-dismiss, .top-prompt-later):active:not(:disabled) { background-color: color-mix(in oklab, currentColor 14%, transparent); border-radius: 7px; }
     /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the ☰'s three bars are a background and its shadows, so the
        theme left Admin, Settings, Pay, Operations, New CEA Link and the Link Designer a blank circle; a Save was a loose word.
        After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */

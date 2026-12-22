@@ -256,7 +256,7 @@ async function typeZeros(page) {
     await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
 }
 
-// ── HOURS INSIDE THE AWARD WINDOW MOVE THE LUMP AT ONCE (paycalc-2-2, whole-app check, 10 Nov 2026) ──
+// ── HOURS INSIDE THE AWARD WINDOW MOVE THE LUMP AT ONCE (whole-app check, 10 Nov 2026) ──
 // The lump accrues from SAVED hours, and saving hours re-priced everything but it: 20 hours of overtime
 // on the 5 Jun payslip left the card on £476.18 until the member moved away and back (£494.93). The
 // figure must move on the edit, to exactly what a fresh look gives — and to the figure worked by hand.

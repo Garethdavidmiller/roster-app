@@ -301,7 +301,7 @@ export function updateRosterHint() {
       } else if (enteredMins === suggestMins) {
         rowClass  = 'roster-row roster-row--matched';
         totalText = fmtH(r.h, r.m);
-        // A figure that holds a DEFAULT says so here too (paycalc-3-2): matching the calendar does not
+        // A figure that holds a DEFAULT says so here too: matching the calendar does not
         // make it a record, and this is the state the page reaches by itself on view. The other chips
         // only describe a figure still to be checked against the calendar, so the calm ✓ drops them.
         metaText  = `<span>${dayStr}</span>${estimateH ? confHtml : ''}`;
@@ -328,7 +328,7 @@ export function updateRosterHint() {
     const body = html || (s.none ? '<p class="roster-none-note">Your calendar has no Saturday, Sunday or bank holiday shifts on this payslip.</p>' : '');
     if (body !== _lastRosterRowsHtml) {
       // Rewriting the rows destroys the button that had focus — a row filled from the keyboard — and
-      // drops the keyboard on the page body; it goes back to that category's new row (paycalc-3-14).
+      // drops the keyboard on the page body; it goes back to that category's new row.
       const active = /** @type {Element|null} */ (document.activeElement ?? null);
       const focusedCat = active && rows.contains?.(active) ? active.closest('[data-cat]')?.getAttribute('data-cat') : null;
       rows.innerHTML = body;
@@ -373,7 +373,7 @@ export function updateRosterHint() {
     // the background refresh only shows (`_hasMembersOwn`). `clearable` above keeps reading the boxes.
     const hasEntries = _hasMembersOwn(p.num, ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box']);
     const nothing = _loaded && !fillable && !clearable;
-    // …and BUSY while a tap's own fetch is in flight (paycalc-3-13): a refresh meanwhile — every
+    // …and BUSY while a tap's own fetch is in flight: a refresh meanwhile — every
     // keystroke in an hours box asks for one — re-enabled the button, and the in-flight guard then
     // swallowed the next tap without a word: the enabled control that no-ops, back again.
     fillBtn.disabled = nothing || _fillInFlight;
@@ -406,7 +406,7 @@ export function updateJoinerNotice(p) {
   // The same count the pay factor uses (clock-change-safe) — never a second copy of it.
   const { daysEmployed, totalDays } = proRateDays(member.startDate, p.start, p.cutoff);
   // Nothing was scaled — a start the count treats as the whole period (the Monday after the period's
-  // opening Sunday) — so there is nothing to explain; it read "140 of 140 … 28 of 28 days" (paycalc-3-12).
+  // opening Sunday) — so there is nothing to explain; it read "140 of 140 … 28 of 28 days".
   if (daysEmployed >= totalDays) { el.style.display = 'none'; return; }
   const proRated     = getEffectiveContr(p);
   const base         = getContr(p);
@@ -737,15 +737,15 @@ export async function fillFromRoster(autosave) {
     // The feedback states what HAPPENED, not what was attempted, and NAMES what was filled: the fill covers
     // special-rate hours only (contracted hours are already in basic pay), and a member expecting the whole
     // timesheet reads an unnamed "✓ Filled" as the button not working. No undo is offered, because there is
-    // none: "Clear all entries" empties the WHOLE payslip, and what a Replace overwrote does not come back
-    // (paycalc-3-11). The take-home before and after it, as the result card shows them:
+    // none: "Clear all entries" empties the WHOLE payslip, and what a Replace overwrote does not come back.
+    // The take-home before and after it, as the result card shows them:
     // a fill of figures already counted leaves the £ where it was, and the receipt says so rather than nothing.
     const said = fillReceiptWords({
       written: written.map(c => HOURS_LABELS[c] ?? c), cleared: cleared.map(c => HOURS_LABELS[c] ?? c),
       kept: kept.map(c => HOURS_LABELS[c] ?? c), loaded: complete, before, after: takeHome(),
     });
     setStatus(hint, said);
-    // …and to a screen reader, through a status region of its own (paycalc-3-14): the paragraph above
+    // …and to a screen reader, through a status region of its own: the paragraph above
     // is no live region, so a fill would be silent, and "Nothing to fill" would meet a press with nothing at all.
     // Cleared with the receipt, so the next fill is a change, and is announced.
     const live = document.getElementById('rosterFillStatus');

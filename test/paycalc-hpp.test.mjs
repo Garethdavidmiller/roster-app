@@ -459,7 +459,7 @@ describe('_varPayForPeriod — no joiner pro-rate (invariant 7)', () => {
 // the figure that lands on the January payslip and can be ticked into its take-home, so what the card says
 // about it — where it came from, and whether the box beneath it is open — is what a member acts on in January.
 
-const { hppPayslipForTaxYear, hppLeadTaxYear, HPP_LEAD_HOLD_PAYSLIPS } = await import('../paycalc-hpp-schedule.js');
+const { hppPayslipForTaxYear, hppLeadTaxYear } = await import('../paycalc-hpp-schedule.js');
 /** The January payslip that carries 2025/26's premium — asked of the schedule, never written down. */
 const JAN = /** @type {any} */ (hppPayslipForTaxYear(TY25, getPeriods()));
 const HOUR = 3600e3;
@@ -572,7 +572,6 @@ describe('which year the card leads with', () => {
     });
 
     test('it HOLDS through the payslips after January, confirmed or not, within that January\'s own tax year', () => {
-        assert.equal(HPP_LEAD_HOLD_PAYSLIPS, 6);
         for (let n = JAN.num + 1; n <= 48 + TY26.last; n++) assert.equal(lead(n), '2025/26', `p${n}`);
     });
 

@@ -416,11 +416,18 @@
             position: sticky;
             z-index: 4;
         }
+        /* A NAME THAT DOES NOT FIT TAKES A SECOND LINE, never an ellipsis (accessibility audit, 22 Dec 2026): the longest were
+           cut on every phone, and with a reader's own wider letter spacing (WCAG 1.4.12) one in three was. `width` holds the
+           column, or a name that may wrap lets the table squeeze it and every name does. */
         .team-table tbody th.tv-name-col {
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            width: 88px;
+            min-width: 88px;
+            white-space: normal;
+            hyphens: manual;   /* where `breakable` (calendar-team-view.js) says */
+            overflow-wrap: anywhere;
+            line-height: 1.2;
         }
+        @media (min-width: 768px) { .team-table tbody th.tv-name-col { width: 108px; min-width: 108px; } }
         .team-table tbody tr:nth-child(even) th.tv-name-col {
             background: var(--bg-faint);
         }

@@ -26,7 +26,7 @@
 // as the new grade on every day they have worked.
 
 /** A calendar day as one comparable number (yyyymmdd), read from the Date's LOCAL fields. @param {Date} d */
-function dayNumber(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+export function dayNumber(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
 
 /**
  * The member's grade (`role`) on a date: the `roleHistory` entry with the earliest `until` on or after
@@ -62,11 +62,23 @@ export function rolesInRange(member, start, end) {
     /** @type {{ role: string|undefined, days: number }[]} */
     const out = [];
     const last = dayNumber(end);
-    for (const d = new Date(start.getFullYear(), start.getMonth(), start.getDate()); dayNumber(d) <= last; d.setDate(d.getDate() + 1)) {
-        const role = roleOn(member, d);
+    let d = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    // STRETCH BY STRETCH, not day by day: a grade can only change the day after an `until`, so each step goes to the
+    // next one. The Pay Calculator asks this of some seventy payslips on every keystroke, and walking their days was
+    // the largest single cost of one (22 Dec 2026).
+    while (dayNumber(d) <= last) {
+        const day = dayNumber(d), role = roleOn(member, d);
+        let to = end;
+        for (const held of member?.roleHistory || []) {
+            const until = dayNumber(held.until);
+            if (day <= until && until < dayNumber(to)) to = held.until;
+        }
+        const days = Math.round((Date.UTC(to.getFullYear(), to.getMonth(), to.getDate())
+            - Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86_400_000) + 1;
         const tail = out[out.length - 1];
-        if (tail && tail.role === role) tail.days++;
-        else out.push({ role, days: 1 });
+        if (tail && tail.role === role) tail.days += days;
+        else out.push({ role, days });
+        d = new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1);
     }
     return out;
 }

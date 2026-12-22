@@ -1442,9 +1442,9 @@ test('admin: tapping the week label opens the app calendar, and picking a day mo
 
 // THE WEEK JUMP IS A WEEK PICKER (polish round 2). Admin's week runs Sunday–Saturday, and its picker
 // laid the month out Monday-first and highlighted one day — so the week a tap would open was never
-// what the grid showed. `week: true` makes it Sunday-first and bands the week. Other date fields keep
-// the Monday-first single-day grid: Operations' is checked here too, from the same shared overlay.
-test('admin: "Jump to a week" is Sunday-first and bands the week; other date pickers are unchanged',
+// what the grid showed. `week: true` bands the week; every picker is Sunday-first (22 Dec 2026). A date field bands
+// nothing: Operations' is checked here too, from the same shared overlay.
+test('admin: "Jump to a week" is Sunday-first and bands the week; a date field is Sunday-first and bands nothing',
     async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-09-16T09:00:00Z'));   // Wed 16 Sep 2026
     await seedSession(page, 'G. Miller');
@@ -1468,7 +1468,7 @@ test('admin: "Jump to a week" is Sunday-first and bands the week; other date pic
     expect(hovered).toEqual(['2026-09-20', '2026-09-21', '2026-09-22', '2026-09-23', '2026-09-24', '2026-09-25', '2026-09-26']);
     await page.keyboard.press('Escape');
 
-    // The shared overlay without the option: Operations' date fields keep Monday-first, single-day.
+    // The shared overlay without the option: Operations' date fields are Sunday-first too, and single-day.
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
     await page.goto('/operations.html');
     await page.evaluate(() => document.getElementById('circularUploadBody')?.classList.add('open'));
@@ -1476,7 +1476,7 @@ test('admin: "Jump to a week" is Sunday-first and bands the week; other date pic
     await expect(trigger).toBeVisible({ timeout: 10000 });
     await trigger.click();
     await expect(page.locator('.dp-content')).toBeVisible();
-    expect((await page.locator('.dp-dow').allInnerTexts()).join('')).toBe('MTWTFSS');
+    expect((await page.locator('.dp-dow').allInnerTexts()).join('')).toBe('SMTWTFS');
     await expect(page.locator('.dp-day.dp-inweek')).toHaveCount(0);
 });
 

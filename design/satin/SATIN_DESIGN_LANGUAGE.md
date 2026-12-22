@@ -66,7 +66,7 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 |---|---|---|
 | A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy |
 | A card page's name | the page's own markup (`.sp-page-head`) | `--type-large` 18px / 700 |
-| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-section` 15px / 700, navy |
+| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy |
 | A heading inside a section | a box's own title | 13px / 700 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 |
 | The quiet line under a sheet's title ("G. Miller · CEA Week 6") | the sheet's own sub-line. **A dialog has none**: what it asks is its message | 13px / 600, `--text-mid` |
@@ -103,7 +103,7 @@ how space is spent**; these are the values you type most:
 |---|---|
 | Ground / a card / a sunken track or field | `--surface` / `white` / `--surface-sunken` (`--field-bg`) |
 | Text: main, label, quiet | `--text-dark` / `--text-mid` / `--text-light` — never lighter than `--text-light` for words |
-| Hairlines / a field's edge | `--border-light` / `--border-mid` (`--field-border`, 2px, for a page's text field; a pop-up's field and every other edge is an inset 1px shadow) |
+| Hairlines / a field's edge | `--border-light` / **`--border-control`, 3:1 on every ground** (`--field-border`, 1.5px, for a page's text field; a pop-up's is an inset 1px shadow of it); every other edge is an inset 1px shadow of the hairline |
 | An action | `--primary-blue` (navy) |
 | Now, where you are | `--accent-gold` — **only** now |
 | Chosen | a breath of navy: `color-mix(in oklab, var(--primary-blue) 4–8%, white)` (§3.3) |
@@ -476,7 +476,7 @@ Mix in **OKLAB**, never OKLCH: OKLCH swings the tints' hues.
 | **Solid** | `var(--k)` | none | a chosen meaning (an AL pill when picked) — ink white |
 
 **Edges are `box-shadow: inset 0 0 0 1px …`, not `border`**, so an edge never changes a box's size. Exceptions: a page's
-text field (Pay's hours, Admin's times, the menu's and a picker's search) keeps `--field-border`'s 2px edge; every dashed edge;
+text field (Pay's hours, Admin's times, the menu's and a picker's search) keeps `--field-border`'s 1.5px edge; every dashed edge;
 the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes the inset edge.
 
 **The quiet navy has one strength per job** — `color-mix(in oklab, var(--primary-blue) N%, white)`:
@@ -611,8 +611,8 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **20px** / 700 (`--type-title`) | the Calendar's month (and the Selector's), the door's "Sign in" |
 | **18px** / 700 (`--type-large`) | **what a card page is about**: its name, Admin's week, Pay's payslip, a guide's name. Also a sheet's title and the masthead name, so a page's name is never louder than the app's |
 | **16px** / 700 | the menu's own name (at 18 it takes two lines in the 288px menu); the masthead name on a phone under 360px wide |
-| **15px** / 700 (`--type-section`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **15px** / 600 | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
+| **14px** / 700 (`--type-body`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **14px** / 700 | a long name on a row (a saved change's date); a card's own title inside a section ("This tax year so far") |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked); a pop-up's act |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message |
@@ -626,9 +626,9 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 - **Nothing under 11px**, on a phone too (the Link Designer lifts `--type-micro` to 11px for itself).
 - **Nothing inside a section is bigger than the section's title.** Held by `e2e/satin-pages.spec.js` → "every card page opens the
   same way".
-- **A card page has three title sizes, and no others: 18, 15, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
+- **A card page has three title sizes, and no others: 18, 14, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
   inside one. The first was 20 for a day, and the owner called the page headers too big: at 20 a page's name out-sized the app's own in
-  the masthead. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
+  the masthead. The second was 15 on a phone for the same day; the owner put it back to 14. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
 - **Titles** carry `letter-spacing: -0.02em` (a section's title, -0.01em). Sentence case everywhere; **shift badge codes keep
   their capitals** (owner).
 - **One reading rhythm: words that run to a second line run at 1.4** (owner, 10 Dec 2026) — a section's opening line, a hint, a
@@ -743,6 +743,7 @@ joins the same way — its own modifier class, added to each `:not(…)` and to 
 - **A one-line choice is the compact segment**: a 30–34px segment in its sunken track, a 44px reach by an invisible pseudo-element,
   growing only if larger text wraps it (Team's grades, Pay's tax years, New CEA Link's proposals). An icon-over-word choice (the
   Selector's bar) keeps its height: it holds two lines by design, except on a short screen (§8).
+- **Every calendar starts on Sunday**, the date picker's included, because the roster's week does (`date-picker.js` → `monthCells`).
 - **The date picker's quick choices**: "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field, the one
   that is now with its gold dot (`date-picker.js` → `_renderQuick`). A field whose own rule picks its date opts out with
   `data-dp-quick="none"`: the roster's week ending, whose default follows the Thursday release.
@@ -760,8 +761,8 @@ measures them all together:
 | **The head** | the sheet opens on its name, because the masthead carries none: the page's tile at 40px, the name at 18px, one quiet line, a hairline under it. The head is the sheet's first thing, with nothing above it; tile and name share a top, so every page's name stands **14px** under the masthead |
 | **An act in the head** | beside the name, 36px with a 44px reach, centred on the name's line: it never moves the name |
 | **Signed out** | the head waits: the sign-in door has a head of its own that names the page (§6.1) |
-| **An open section** | its title **15px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
-| **A folded section** | **one row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron. 52px; the pill drops under every name on the page where one would not fit. Folded sections together share 14px corners and a hairline between, under their group's quiet label. What it is for, and its **?**, come when it opens — and a caution shows then, before the button it is about. **The exception: `keeps-line`**, a section that teaches a colleague what they are owed (Holiday Pay Premium, Pay Rise Back Pay), which keeps its line folded, because nothing else tells them it exists |
+| **An open section** | its title **14px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
+| **A folded section** | **a row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron, and **its line under the name** (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"; a first version did, and the list no longer said what anything was for). The pill leads the line, on every section of the page, where one would not fit beside its name. Folded sections together share 14px corners and a hairline between, under their group's quiet label. Only its **?** waits for it to open |
 | **Inside a section** | headings **13px**; the ? and open/close **28px helper keys**, which overhang the title row rather than set its height |
 
 **Settings' own parts.** The answer at the top is a tile in its meaning's tint (orange to finish, green all set) with each thing to
@@ -1033,6 +1034,10 @@ Held by `e2e/print.spec.js` → "satin paper".
 - **Words that act reach 44 without standing 44.** A link or a word-button in a line of text ("Clear all entries") keeps a box no
   taller than its words need (30px) and gets its reach from an invisible area. A 44px box around 13px words stands a band of white
   above and below them.
+- **A press answers, on everything** (22 Dec 2026): while it is held, a control steps back to 72% — a row, an arrow, a day, a word that is a link —
+  and an act also moves in (`--press-scale`). One rule by what a thing is (`shared-cards.css`, `guide-shell.css` → A PRESS ANSWERS), so a new
+  control has it already: never write one a press of its own. The browser's own tap flash is off, so without this a finger is told nothing.
+  Held by `e2e/press.spec.js`.
 - **A mouse gets hover**: the thing's own colour a shade deeper (a quiet act 7 → 12%, §3.3), never a new one.
 - A control against a sheet's edge reaches **away** from the edge (a sheet's ✕ reaches down).
 - An element already positioned (a pinned ✕) needs **no** `position: relative` — adding one unpins it.
@@ -1048,7 +1053,7 @@ Held by `e2e/print.spec.js` → "satin paper".
 | List and picker rows | **48** |
 | Admin's day rows | **52** |
 | Month cells | **70** at least, growing with their text |
-| A folded section, a card page | **52** (its pill under its name: up to 58; `keeps-line`: as its words need) |
+| A folded section, a card page | **about 78** on a phone with a two-line description, 62 with one line; at least 52 |
 
 **Never taller without a reason written beside the rule.** Measure each box you touch before and after, on the reference phone (§0.4
 step 5), and put both numbers in the PR. The month, its key and its bar fit an upright 667px phone; whatever a page is FOR is on its
@@ -1159,7 +1164,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 - **Every label in a bar stays on one line, and what is spoken starts with what is shown** (WCAG 2.5.3): "With mine", spoken "With mine: my roster beside
   the proposal". Every place that names the control uses the word on it.
 - **Say it once, in two lines at most.** A section's line is one sentence that fits two lines at 375px; what is longer goes behind the
-  **?**, and a line that repeats the title goes. A caution, and Pay's `keeps-line` sections, are never cut to fit. Held by
+  **?**, and a line that repeats the title goes. A caution, and Pay's Holiday Pay Premium and Pay Rise Back Pay lines, are never cut to fit. Held by
   `e2e/satin-pages.spec.js` → "a section's line is two lines at most".
 - **A label says the least that is clear beside its answer**: "You start on", beside "Week 7".
 - **Don't name a control by words it does not carry**: arrows drawn ‹ › are "the ‹ › arrows beside the month", not "Prev and Next".

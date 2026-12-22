@@ -18,6 +18,7 @@
 
 import { applyHppMode, saveHppState, hppBlockYear } from './paycalc-hpp.js';
 import { HPP_BLOCKS, setHppFillReceipt, toggleHppNext } from './paycalc-hpp-card.js';
+import { readHppState } from './paycalc-hpp-reads.js';
 import { commitHppActual } from './paycalc-hpp-confirm.js';
 import { paintMoneyWarning } from './paycalc-inputs.js';
 import { runFillForYear } from './paycalc-year-card.js';
@@ -65,8 +66,15 @@ export function wireHppInputs({ calculate }) {
     for (const block of /** @type {const} */ (['lead', 'next'])) {
         const ids = HPP_BLOCKS[block];
         const save = () => saveHppState(hppBlockYear(block), block);
-        document.getElementsByName(ids.radioName).forEach(/** @param {HTMLElement} r */ r =>
-            r.addEventListener('change', () => { applyHppMode('', block); save(); calculate(); }));
+        document.getElementsByName(ids.radioName).forEach(/** @param {HTMLElement} r */ r => {
+            r.addEventListener('change', () => { applyHppMode('', block); save(); calculate(); });
+            // "Choose an option below", when the saved choice can't be read: the option wanted may be the one already
+            // ticked as the stand-in, and a press on it fires no `change`. So a press counts as the choice, only then.
+            r.addEventListener('click', () => {
+                const ty = hppBlockYear(block);
+                if (ty && readHppState(ty).damaged) { save(); calculate(); }
+            });
+        });
         // 'ytd' reads the year's own Year to Date pair, whose edits already re-run calculate(). Only 'exact' types.
         document.getElementById(ids.exactInput)?.addEventListener('input', () => { save(); calculate(); });
         const fill = /** @type {HTMLButtonElement|null} */ (document.getElementById(ids.fillBtn));

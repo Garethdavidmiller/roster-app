@@ -54,10 +54,10 @@ function renderPaused() {
     const main = document.querySelector('main');
     if (main) {
         main.innerHTML = `
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="links">📐</span><h2 class="sp-door-title">Link Designer</h2><div class="sp-door-line">The design tool for new roster&nbsp;links.</div></div>
     <div class="card" id="linksPausedCard">
-        <div class="card-header"><h2><span aria-hidden="true">⏸️</span> The Link Designer is paused</h2></div>
         <div class="card-body">
-            <p>The Link Designer, where the proposals for the new CEA link were drawn up, isn’t in use at the moment. Every saved design is kept, and nothing has been deleted.</p>
+            <p><strong>The Link Designer is paused.</strong> The proposals for the new CEA link were drawn up here. Every saved design is kept, and nothing has been deleted.</p>
             <a href="./" class="role-card-back">← Back to calendar</a>
         </div>
     </div>`;

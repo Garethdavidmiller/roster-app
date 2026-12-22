@@ -2,15 +2,14 @@
 /**
  * two-tap.js — the two-tap destructive control: tap once to arm ("Delete?"), tap again to confirm.
  *
- * Owns: `twoTap` (the one way to arm a control, and whether a tap confirms), `disarmConfirm`,
- * `focusStillWith` and `TWO_TAP_MIN_MS`.
+ * Owns: `twoTap` (the one way to arm a control, and whether a tap confirms), `disarmConfirm`, when an armed
+ * question ends (`whenLeft`) and that it is heard (`sayArmed`), `focusStillWith` and `TWO_TAP_MIN_MS`.
  * Does NOT own: what the action does, or the feedback line it reports on (feedback-line.js).
  * Used by: the Recorded-dates lists (admin-booked-periods.js), Saved Changes (admin-saved-changes.js) and
  * Operations' email Remove (operations-accounts.js). Tested by two-tap.test.mjs, and through each list.
  *
  * ONE COPY CANNOT DRIFT: Saved Changes deletes the same records the Recorded-dates lists do, and a second
- * copy of this control kept a five-second disarm timer running that could disarm a re-armed ✕ early or put
- * "✕" back over a slow delete's "…".
+ * copy of this control once put "✕" back over a slow delete's "…".
  *
  * ── A DOUBLE TAP IS ONE GESTURE, NOT A QUESTION ANSWERED ─────────────
  *
@@ -22,14 +21,55 @@
  */
 
 /**
+ * AN ARMED QUESTION HAS NO TIME LIMIT (accessibility audit, 22 Dec 2026; WCAG 2.2.1). It used to lapse after five
+ * seconds here and three on the Pay Calculator, which is less than a screen reader takes to say it, or a switch user to
+ * come back to it: for them the control could never be confirmed. It now stays until it is ANSWERED or LEFT: a press
+ * anywhere else, focus on another control, Escape, or the page put away (a phone picked up later must not find it
+ * armed). Scrolling is not leaving, so it is `click` that is heard, not `pointerdown`.
+ * @param {HTMLElement} btn the armed control
+ * @param {() => void} left  put it back to idle
+ * @returns {() => void} stop listening — called by whatever disarms it
+ */
+export function whenLeft(btn, left) {
+    const doc = btn.ownerDocument;
+    if (!doc?.addEventListener) return () => {};
+    const elsewhere = (/** @type {Event} */ e) => { if (!btn.contains(/** @type {Node} */ (e.target))) left(); };
+    const escaped = (/** @type {Event} */ e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Escape') left(); };
+    const hidden = () => { if (doc.hidden) left(); };
+    /** @type {Array<[string, (e: Event) => void]>} */
+    const heard = [['click', elsewhere], ['focusin', elsewhere], ['keydown', escaped], ['visibilitychange', hidden]];
+    for (const [type, fn] of heard) doc.addEventListener(type, fn, true);
+    return () => { for (const [type, fn] of heard) doc.removeEventListener(type, fn, true); };
+}
+
+/**
+ * Say an armed question aloud. A control's own words changing under the finger is not announced by VoiceOver or
+ * TalkBack, so a screen-reader user pressed ✕ and heard nothing. One polite region per page, made on first need;
+ * emptied, then written a moment later, because writing the same words twice announces nothing.
+ * @param {HTMLElement} btn @param {string} words
+ */
+export function sayArmed(btn, words) {
+    const doc = btn.ownerDocument;
+    if (!doc?.body?.append) return;
+    let region = doc.getElementById('twoTapSay');
+    if (!region) {
+        region = doc.createElement('p');
+        region.id = 'twoTapSay';
+        region.className = 'visually-hidden';
+        region.setAttribute('role', 'status');
+        doc.body.append(region);
+    }
+    const said = region;
+    said.textContent = '';
+    setTimeout(() => { said.textContent = words; }, 60);
+}
+
+/**
  * Arm a two-tap destructive control: its label, class and accessible name change together. A DESTRUCTIVE
  * TWO-STEP CONTROL MUST SAY ITS MEANING CHANGED, so the name becomes "Confirm …"; the idle name is kept on
  * the element, so any exit — the timer, a failure, success — can restore it, and a re-arm while armed never
- * reads "Confirm confirm …". It disarms itself after five seconds — but never while it is `disabled`, which
- * is how both delete paths mark a delete in flight.
- *
- * The countdown is ONE per control, so a re-arm gets its own five seconds, and it lives ON the control as
- * `armTimer`: e2e/axe.spec.js clears it to hold a confirm open for its scan.
+ * reads "Confirm confirm …". It stands until it is answered or left (`whenLeft`) — and is never put back while it is
+ * `disabled`, which is how both delete paths mark a delete in flight.
  * @param {HTMLElement} btn
  * @param {string} armedText what the armed control SHOWS
  * @param {string} idleText what it shows again once disarmed
@@ -47,10 +87,10 @@ function armConfirm(btn, armedText, idleText, armedName) {
         btn.setAttribute('aria-label', armedName ?? `Confirm ${idle.charAt(0).toLowerCase()}${idle.slice(1)}`);
     }
     const b = /** @type {any} */ (btn);
-    clearTimeout(b.armTimer);
-    b.armTimer = setTimeout(() => {
-        if (btn.classList.contains('confirming') && !b.disabled) disarmConfirm(btn, idleText);
-    }, 5000);
+    b.stopArm?.();
+    b.stopArm = whenLeft(btn, () => { if (btn.classList.contains('confirming') && !b.disabled) disarmConfirm(btn, idleText); });
+    const name = btn.getAttribute('aria-label') || armedText;
+    sayArmed(btn, /\bagain\b/.test(name) ? name : `${name}${/[?.!]$/.test(name) ? '' : '.'} Select again to confirm.`);
 }
 
 /**
@@ -90,13 +130,13 @@ export function twoTap(btn, armedText, idleText, armedName, armedFor = '') {
 
 /**
  * The armed control back to idle — label, class and accessible name together, so no exit can
- * restore two of the three — and its countdown stopped.
+ * restore two of the three — and nothing left listening.
  * @param {HTMLElement} btn @param {string} idleText
  */
 export function disarmConfirm(btn, idleText) {
     const b = /** @type {any} */ (btn);
-    clearTimeout(b.armTimer);
-    b.armTimer = undefined;
+    b.stopArm?.();
+    b.stopArm = undefined;
     btn.classList.remove('confirming');
     btn.textContent = idleText;
     if (btn.dataset.idleLabel) btn.setAttribute('aria-label', btn.dataset.idleLabel);

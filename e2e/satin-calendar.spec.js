@@ -431,15 +431,11 @@ test('satin: Team Week View fits as many days beside the names as the previous d
             const wrap = /** @type {HTMLElement} */ (document.querySelector('.team-table-wrap'));
             const cells = [...document.querySelectorAll('.team-table tbody tr:first-child > *')].map(c => c.getBoundingClientRect().width);
             const spacing = parseFloat(getComputedStyle(/** @type {Element} */ (document.querySelector('.team-table'))).borderSpacing) || 0;
-            const names = [...document.querySelectorAll('.team-table tbody th.tv-name-col')];
-            return { room: wrap.clientWidth, need: cells[0] + Math.max(...cells.slice(1)) * 3 + spacing * 4,
-                oneLine: names.every(th => th.getBoundingClientRect().height < 40), ellipsis: getComputedStyle(names[0]).textOverflow };
+            return { room: wrap.clientWidth, need: cells[0] + Math.max(...cells.slice(1)) * 3 + spacing * 4 };   // names whole: accessibility.spec.js
         });
     };
     const satin = await measure();
     expect(satin.need - satin.room, `three days cut no more than the previous design's (${PREVIOUS_DESIGN_SHORT_PX}px short)`).toBeLessThanOrEqual(PREVIOUS_DESIGN_SHORT_PX + 4);
-    expect(satin.oneLine, 'every name on one line').toBe(true);
-    expect(satin.ellipsis, 'a long name ends in "…", as it did').toBe('ellipsis');
 });
 
 // THE LAUNCH IN SATIN (owner, 9 Dec 2026: "the splash and loading screens need giving the highly designed cohesive satin

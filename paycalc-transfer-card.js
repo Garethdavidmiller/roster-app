@@ -49,6 +49,7 @@ import {
     applyRestore as applyStorageRestore, collectBackupEntries, unreadableBackupLine,
 } from './paycalc-transfer.js';
 import { inventoryOf, inventoryLines, keysWithFigures } from './paycalc-inventory.js';
+import { plural } from './paycalc-format.js';
 
 /** Wire the card. Safe no-op when the page has no transfer card. */
 export function initTransferCard() {
@@ -81,10 +82,6 @@ export function initTransferCard() {
     const status = (msg, tone = '') => write(statusEl, msg, tone);
     /** Feedback for the SAVE half, beside its own buttons. @param {string} msg @param {'ok'|'warn'|''} [tone] */
     const saveStatus = (msg, tone = '') => write(saveEl, msg, tone);
-
-    /** "1 payslip" / "2 payslips" — the restore messages state a count the member reads back to us.
-     *  @param {number} n @param {string} word */
-    const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
     /** Current member's keys, or [] when signed out (the namespace would be wrong). */
     function ownKeys() {
@@ -159,7 +156,7 @@ export function initTransferCard() {
         // are about to carry. "On this device", not "Saved on this device" — under a SAVE A COPY heading the
         // past tense reads as "already backed up".
         summaryEl.textContent = 'On this device:';
-        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, lsGet), pcPrefix())));
+        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, pcPrefix(), lsGet), pcPrefix())));
     }
 
     /**
@@ -294,7 +291,7 @@ export function initTransferCard() {
         if (shown === null) { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
         const arriving = inventoryLines(res.inventory).map(l => `• ${l}`).join('\n');
         if (existing.length) {
-            const here = inventoryLines(inventoryOf(keysWithFigures(existing, lsGet), pcPrefix())).map(l => `• ${l}`).join('\n');
+            const here = inventoryLines(inventoryOf(keysWithFigures(existing, pcPrefix(), lsGet), pcPrefix())).map(l => `• ${l}`).join('\n');
             const ok = await confirmDialog({
                 title: 'Replace your pay data?',
                 // THE DECISION LEADS, THE DETAIL FOLLOWS. The dialog is capped at 86vh and scrolls
@@ -345,7 +342,8 @@ export function initTransferCard() {
                 // The new data landed but the old data would not go. That is a MERGE, not the
                 // replace the member agreed to, so it must not be reported as success.
                 status('Your backup was written, but some of the old pay data on this device could not be '
-                     + 'removed, so both are now present. Free up some space and restore again.', 'warn');
+                     + 'removed, so both are now present. Reload this page and restore the same backup again; if it still '
+                     + 'fails, contact the admin.', 'warn');
                 return;
             }
             // 'part-restored' — and anything else a read-back did not prove restored.
@@ -361,7 +359,7 @@ export function initTransferCard() {
             return;
         }
 
-        status(restoredLine(res.counts), 'ok');
+        status(restoredLine(res.inventory), 'ok');
         setTimeout(() => window.location.reload(), 800);
     }
 

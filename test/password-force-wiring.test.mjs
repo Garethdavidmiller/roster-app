@@ -79,6 +79,7 @@ function el(/** @type {string} */ id) {
         focus() { doc.activeElement = e; },
         /** @type {Record<string, string>} */ attrs: {},
         setAttribute(/** @type {string} */ k, /** @type {any} */ v) { e.attrs[k] = String(v); },
+        getAttribute(/** @type {string} */ k) { return e.attrs[k] ?? null; },
         removeAttribute(/** @type {string} */ k) { delete e.attrs[k]; },
         hasAttribute: (/** @type {string} */ k) => k in e.attrs, closest: () => null,
         contains: (/** @type {any} */ x) => !!x && Object.values(ids).includes(x),

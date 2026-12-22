@@ -57,7 +57,7 @@ test('paycalc: editing a calendar-filled box takes "Hours from calendar" away at
     await expect(page.locator('#provChips')).not.toContainText('Hours from calendar');
 });
 
-// ── A REFRESHED CALENDAR FIGURE THE MEMBER SAVES IS STILL THE CALENDAR'S (paycalc-3-1, 10 Nov 2026) ──
+// ── A REFRESHED CALENDAR FIGURE THE MEMBER SAVES IS STILL THE CALENDAR'S (10 Nov 2026) ──
 // The background refresh SHOWS a changed calendar figure gold without saving it (invariant 11), and
 // the member's next edit anywhere on the payslip saves it with the rest (implicit acceptance). The
 // snapshot saying which saved figures came from the calendar must then describe what was saved —
@@ -369,7 +369,7 @@ test('paycalc: Fill-the-year fills the empty paid periods, receipts by date, and
     await expect(block.locator('.yearso-receipt')).toContainText(/Filled \d+ payslips? from your calendar/);
     await expect(block.locator('.yearso-receipt')).toContainText('Review the suggested hours');
 
-    // The back-pay lump accrues from those hours too (paycalc-2-2, whole-app check, 10 Nov 2026): it
+    // The back-pay lump accrues from those hours too (whole-app check, 10 Nov 2026): it
     // moves with the fill, to exactly what a fresh look at the payslip gives.
     const lumpAfter = await page.locator('#backPayTotalAmt').textContent();
     expect(lumpAfter, 'the fill moves the lump at once — the filled hours sit inside the award window').not.toBe(lumpBefore);

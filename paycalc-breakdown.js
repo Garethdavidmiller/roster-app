@@ -13,8 +13,8 @@
  * new row gets a new key, and that spec's header says how its record is re-made.
  */
 
-import { fmt, fmtRate, decimalToHM, estimated, HOURS_LABELS } from './paycalc-format.js';
-import { readTaxCode } from './paycalc-calc.js';
+import { fmt, fmtRate, decimalToHM, lumpsIncluded, listWords, HOURS_LABELS } from './paycalc-format.js';
+import { readTaxCode, loanThreshold } from './paycalc-calc.js';
 
 /** A tax code fit to quote on the page — letters and digits, which every real PAYE code is, and the slash,
  *  dash and brackets a payslip prints round a week 1 / month 1 marker ("1257L/M1", which `readTaxCode` reads
@@ -142,7 +142,7 @@ export function buildLoanLines({ sacGross, plan, planLabel, pgLoan, slUnder, slP
         `<div class="sum-row sum-sl-zero" data-row="${key}"><span class="lbl">${lbl}</span><span class="val">£0.00</span></div>`;
     if (slPaidOff && anyLoan) return zero(`Student Loan — not deducted from your ${paidOffDay ? paidOffDay + ' payslip' : 'chosen payslip'} onwards`);
     if (slSkip && anyLoan) return zero('Student Loan — marked as not deducted on this payslip');
-    const floor = (/** @type {number|undefined} */ t) => t == null ? t : Math.floor(t * 100) / 100;
+    const floor = (/** @type {number|undefined} */ t) => t == null ? t : loanThreshold(t);
     /** @param {string} row @param {number} amount @param {boolean} active @param {string} label
      *  @param {number|undefined} threshold @param {string|null} notAvailable @param {string} key the row's role */
     const line = (row, amount, active, label, threshold, notAvailable, key) => {
@@ -205,10 +205,7 @@ export function ytdMisfitNote(misfit, code, from = '') {
  * @returns {string} '' when the figure is just the period's own pay
  */
 function _netNote({ _bpThisPeriod, _hppForPeriod, _bpIsEstimate, _hppIsEstimate }) {
-    const parts = [];
-    if (_bpThisPeriod > 0) parts.push(estimated('back pay', _bpIsEstimate));
-    if (_hppForPeriod > 0) parts.push(estimated('Holiday Pay Premium', _hppIsEstimate));
-    return parts.length ? `includes ${parts.join(' and ')}` : '';
+    return lumpsIncluded({ backPay: _bpThisPeriod, backPayIsEstimate: _bpIsEstimate, hpp: _hppForPeriod, hppIsEstimate: _hppIsEstimate });
 }
 
 /**
@@ -274,7 +271,7 @@ export function buildBreakdownRows(d) {
         bd += `<div class="bd-row" data-row="bd-boxing"><span class="b-lbl">Boxing Day Working (${fh(bHrs)} × ${fp(r300)})</span><span class="b-val">${fmt(gBoxing)}</span></div>`;
         shown.push(gBoxing);
     }
-    // "Peer Training", the Hours row's own name (paycalc-3-18): "Training Days" is also what the
+    // "Peer Training", the Hours row's own name: "Training Days" is also what the
     // Calendar calls a day a member ATTENDS training, which needs nothing here.
     if (peer > 0) {
         bd += `<div class="bd-row" data-row="bd-peer"><span class="b-lbl">Peer Training (${peer} day${peer>1?'s':''} × 2h × ${fmtRate(rate)})</span><span class="b-val">${fmt(gPeer)}</span></div>`;
@@ -345,8 +342,7 @@ export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs
  */
 export function notEnteredRow(names) {
     if (!names.length) return '';
-    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
-    return `<div class="bd-row bd-not-entered" data-row="bd-note-not-entered"><span class="b-lbl bd-note-lbl">Left empty: ${list}.</span><span class="b-val"></span></div>`;
+    return `<div class="bd-row bd-not-entered" data-row="bd-note-not-entered"><span class="b-lbl bd-note-lbl">Left empty: ${listWords(names)}.</span><span class="b-val"></span></div>`;
 }
 
 /**

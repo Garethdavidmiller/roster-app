@@ -121,8 +121,8 @@ reads the stored figure through `readPayslipHpp`, and the opt-in tick still gate
 that differs from what that year's own payslips and choice give moves once; a typed or confirmed figure never does.
 
 **The card leads with the premium paid next** (`hppLeadYear`, its rule `hppLeadTaxYear` in the schedule module): the
-year whose premium the first January payslip on or after the payslip on screen carries, held for six payslips after
-that January (never past the end of its tax year), and passed on for a year the member cannot see or had no payslip
+year whose premium the first January payslip on or after the payslip on screen carries, held to the end of
+the tax year that January is in, and passed on for a year the member cannot see or had no payslip
 in. Its block is in four parts (`paycalc-hpp-card.js`; part 4, `paycalc-hpp-confirm.js`), and the year after sits
 behind a disclosure with its own radios and typed box — ONE YEAR PER BLOCK: each control writes its block's year
 (`hppBlockYear`). The payslips source's act is the one fill entry, `runFillForYear` (`paycalc-year-card.js`), for
@@ -551,9 +551,8 @@ tap wait only while "⚠ Not saved" or a merge question is up (`_payBusy`; owner
 
 **An hours box that cannot be read ("7h30") prices nothing**, and says so (`hoursTextReads`).
 
-**The two-tap "Clear all entries"** — `createClearConfirm` in `paycalc-clear-confirm.js` (25 Nov 2026;
-it was the coordinator's `_clearState`) holds the arm, the live countdown and both timers so they reset
-together; a confirming tap within 500 ms of arming (`TWO_TAP_MIN_MS`, two-tap.js's, read on `performance.now()`)
+**The two-tap "Clear all entries"** — `createClearConfirm` in `paycalc-clear-confirm.js` (25 Nov 2026)
+holds the arm, which has no time limit and ends when it is answered or left (`whenLeft`, two-tap.js); a confirming tap within 500 ms of arming (`TWO_TAP_MIN_MS`, two-tap.js's, read on `performance.now()`)
 is the same gesture and is ignored. The coordinator calls its `reset` on a change of payslip and when
 the tab is hidden; the module's header numbers the rules, `paycalc-clear-confirm.test.mjs` holds them.
 

@@ -120,6 +120,9 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     await optOut(false);
 
     // Try again reads them: the member's own figures, the estimate, and "saved" — and still nothing written.
+    // The opt-out above folded ~150px of the locked Settings card, and Safari corrects the scroll for that at its next layout —
+    // the press itself, which then ended off the button (CI, 22 Dec 2026). Scrolled first, the page is still when it is pressed.
+    await retry.evaluate(el => el.scrollIntoView({ block: 'center' }));
     await retry.click();
     await expect(page.locator('#satH')).toHaveValue('3');
     await expect(page.locator('#actualNetInput')).toHaveValue('1750');
