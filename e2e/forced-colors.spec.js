@@ -879,7 +879,7 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectEdges(page, ['.sp-choice > .control-group--stacked', '#selectorOnward', '#selectorStartBtn']);
     });
 
-    test('New CEA Link: a name, an unchosen tile and tab, and the way back', async ({ page }) => {
+    test('New CEA Link: an unchosen tile and tab, and the way back', async ({ page }) => {
         await seedSession(page);
         await page.goto('/newlink.html');
         await expect(page.locator('.nl-tile').first()).toBeVisible();

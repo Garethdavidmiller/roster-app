@@ -149,7 +149,7 @@ test.describe('the Calendar', () => {
     });
 });
 
-test('New CEA Link: the three names, the files, the tiles and the tabs answer the pointer; a pressed one keeps its look', async ({ page }) => {
+test('New CEA Link: the files, the tiles and the tabs answer the pointer; a pressed one keeps its look', async ({ page }) => {
     await seedSession(page);
     await page.goto('/newlink.html');
     await expect(page.locator('.nl-tile').first()).toBeVisible();
@@ -157,8 +157,9 @@ test('New CEA Link: the three names, the files, the tiles and the tabs answer th
     await page.locator('.nl-tile').first().click();
     await expect(page.locator('.nl-tile[aria-pressed="true"]')).toHaveCount(1);
     await expect(page.locator('.nl-back:visible').first()).toBeVisible();
-    await expectHovers(page, ['.nl-file', '.nl-tile[aria-pressed="false"]', '.nl-tab[aria-pressed="false"]', '.nl-back:visible'],
-        ['.nl-tile[aria-pressed="true"]', '.nl-tab[aria-pressed="true"]']);
+    await expectHovers(page, ['.nl-file', '.nl-tile[aria-pressed="false"]', '.nl-back:visible'], ['.nl-tile[aria-pressed="true"]']);
+    await page.setViewportSize({ width: 700, height: 1000 });   // the other two one at a time, so their tabs
+    await expectHovers(page, ['.nl-tab[aria-pressed="false"]'], ['.nl-tab[aria-pressed="true"]']);
 });
 
 test('Pay: the payslip picker, the words that act and a card\'s arrow answer the pointer; the chosen year keeps its look', async ({ page }) => {
