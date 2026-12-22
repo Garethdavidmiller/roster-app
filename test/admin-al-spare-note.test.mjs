@@ -200,6 +200,38 @@ test('spareWeekDaysOf counts the base week, not the record, and leaves a Dispatc
     assert.deepEqual(spareWeekDaysOf(null, SPARE_WEEK, ov), { dates: [], weeks: 0 });
 });
 
+// Test audit, third pass (22 Dec 2026). Two lines of `spareWeekDaysOf` could change with every test green: the
+// count of WEEKS (a constant 1 passed), which picks "a Spare week" or "Spare weeks" in the line a manager reads,
+// and the test that a day COSTS on its own (dropped, it passed), which keeps a Sunday and a day set as a rest
+// day out of the week's count.
+test('spareWeekDaysOf counts the WEEKS the days fall in, and only the days that would cost', () => {
+    // The invented member's line is Spare for Sun 7 – Sat 13 March 2027 and again for Sun 4 – Sat 10 April.
+    const NEXT_WEEK = ['2027-04-05', '2027-04-06', '2027-04-07', '2027-04-08', '2027-04-09', '2027-04-10'];
+    for (const d of ['2027-03-07', ...SPARE_WEEK, ...NEXT_WEEK]) {
+        assert.equal(getBaseShift(SPARE_M, new Date(`${d}T12:00:00`)), 'SPARE', `premise: ${d} is Spare on the line`);
+    }
+    assert.deepEqual(spareWeekDaysOf(SPARE_M, [...SPARE_WEEK, ...NEXT_WEEK], new Map()),
+        { dates: [...SPARE_WEEK, ...NEXT_WEEK], weeks: 2 }, 'twelve days, in two weeks');
+    assert.equal(spareWeekDaysOf(SPARE_M, [SPARE_WEEK[5], NEXT_WEEK[0]], new Map()).weeks, 2, 'a Saturday and a Monday four weeks on: two weeks');
+    // The Sunday the line calls Spare never costs a day of leave, so it is not one of the week's days — counted, it
+    // would be a seventh day and (a Sunday belongs to the Monday before it) a second week.
+    assert.deepEqual(spareWeekDaysOf(SPARE_M, ['2027-03-07', ...SPARE_WEEK], new Map()), { dates: SPARE_WEEK, weeks: 1 });
+    // Nor is a day of the week the record has set as a rest day: leave there costs nothing on its own.
+    const restOnWed = new Map([[SPARE_WEEK[2], { memberName: SPARE_M.name, date: SPARE_WEEK[2], type: 'correction', value: 'RD' }]]);
+    assert.deepEqual(spareWeekDaysOf(SPARE_M, SPARE_WEEK, restOnWed).dates, SPARE_WEEK.filter(d => d !== SPARE_WEEK[2]));
+});
+
+// …and the words the count of weeks picks. Both "in those weeks" branches were unread: every test of a booking
+// across two weeks had more than four days and none already booked, which says neither.
+test('across two Spare weeks the line says "weeks", in the reason and in the count it names', () => {
+    // Two days in each of two weeks, three of the four free because those weeks' fours were booked earlier.
+    assert.equal(spareShiftNote(4, 4, 1, { days: 4, weeks: 2 }),
+        '📋 4 of these days are Spare days — on standby, with the shift not yet assigned. A Spare week uses at most 4 days of annual leave, counting the days already booked in those weeks, so they use 1 day.');
+    // Twelve days across two weeks, five still Spare: 4 + 4 charged, and the count named is the twelve.
+    assert.equal(spareShiftNote(5, 12, 8, { days: 12, weeks: 2 }),
+        '📋 5 of these days are Spare days — on standby, with the shift not yet assigned. A Spare week uses at most 4 days of annual leave, so the 12 days booked in those weeks use 8 days.');
+});
+
 // ── DAYS ALREADY BOOKED ARE NOT CHARGED AGAIN (external review of v26.58) ──────────────────────────
 // The headline counts them apart, so the line's figure is the new days'. The real card is
 // admin-range-booking.test.mjs block P; this is the sentence on its own.

@@ -5,8 +5,6 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { THIN_SAMPLE, bucketDuration, perfSampleKey, parsePerfSampleKey, summarisePerf, summarisePerfBy, PERF_DIMENSIONS, perfVerdict, loginDurationBucket, LOGIN_MAX_MS, EARLY_ROSTER, summariseEarlyRoster, EARLY_ROSTER_FROM, earlyRosterShareLabel, shareLabel, compactPct, UPDATE_OPENS, UPDATE_OPENS_FROM, summariseUpdateOpens, CLEAN_TIMINGS_FROM, perfRecordFullness, createPerfBatcher, deviceClass, summariseLeftBeforeReady, summariseDocOpens } from '../perf-stats.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-
 /** Build a samples map from [page, metric, bucket, count] rows (version/mode/conn fixed). */
 function samplesFrom(rows) {
     /** @type {Record<string, number>} */ const s = {};
@@ -96,9 +94,14 @@ describe('summarisePerf', () => {
         const s = samplesFrom([['calendar', 'domReady', 'lt500ms', 5], ['guide-staff', 'domReady', 'lt500ms', 1]]);
         s[`24_28|${evil}|domReady|lt500ms|pwa|4g`] = 99999;
         s['24_28|Calendar|domReady|lt500ms|pwa|4g'] = 7;
+        // …and a token has an END: 40 characters is the longest id, so a written wall of letters is nobody's page
+        // either (third pass, 22 Dec 2026 — the cap could go with this test green).
+        s[`24_28|${'a'.repeat(41)}|domReady|lt500ms|pwa|4g`] = 500;
         const r = summarisePerf(s, { metric: 'domReady' });
         assert.deepEqual(r.byPage.map(p => p.page), ['calendar', 'guide-staff']);
         assert.equal(r.total, 6);
+        // CONTROL: the longest id the pattern allows is still a page.
+        assert.deepEqual(summarisePerf({ [`24_28|${'a'.repeat(40)}|domReady|lt500ms|pwa|4g`]: 2 }).byPage.map(p => p.total), [2]);
     });
 
     test('a page id named after an inherited property is nobody\'s page — no write to Object, no orphan count', () => {
@@ -199,6 +202,17 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         assert.equal(r.rows[0].pctSlow, 0);
         assert.equal(r.rows[1].total, 10);
         assert.equal(r.rows[1].pctSlow, 40);   // 4 of 10
+        // …AND ONE METRIC (third pass, 22 Dec 2026). Every open writes several metrics for the same page — first
+        // paint, the code loading, usable — and the breakdown's own test of the metric could go with every test
+        // green: each fixture in this block held one metric only. Mixed in, 70 quick first paints turn the browser
+        // row's 40% slow into 5%.
+        const mixed = { ...s,
+            [perfSampleKey({ version: '20.19', page: 'calendar', metric: 'fcp', bucket: 'lt500ms', mode: 'browser', device: '3g' })]: 70 };
+        const one = summarisePerfBy(mixed, { page: 'calendar', dimension: 'mode' });
+        assert.equal(one.total, 20, 'another metric\'s samples were counted as page opens');
+        assert.equal(one.rows[1].pctSlow, 40);
+        const fcp = summarisePerfBy(mixed, { page: 'calendar', metric: 'fcp', dimension: 'mode' });
+        assert.deepEqual(fcp.rows.map(x => [x.value, x.total, x.pctQuick]), [['browser', 70, 100]], 'and asked for, it is the only one read');
     });
 
     test('an UNRECOGNISED value still appears rather than vanishing', () => {
@@ -273,6 +287,13 @@ describe('summarisePerfBy — WHY a page is slow, not just that it is', () => {
         ]), { page: 'calendar', dimension: 'version', minSamples: 20 });
         assert.equal(r.rows[0].label, 'v20.20');
         assert.equal(r.rows[1].label, 'v20.10–v20.12', 'the range reads low–high');
+        // EXACTLY enough is enough (third pass, 22 Dec 2026: "more than" passed): two releases of 20 opens each, at
+        // a bar of 20, are two rows — merged, the newer release's figure is averaged with the older one's.
+        const edge = summarisePerfBy(dimSamples([
+            ['calendar', 'over8s',  'browser', '4g', 20, '20.20'],
+            ['calendar', 'lt500ms', 'browser', '4g', 20, '20.19'],
+        ]), { page: 'calendar', dimension: 'version', minSamples: 20 });
+        assert.deepEqual(edge.rows.map(x => [x.label, x.total, x.pctSlow]), [['v20.20', 20, 100], ['v20.19', 20, 0]]);
     });
 
     test('the oldest remainder is MERGED, never left as a thin trailing row', () => {
@@ -480,6 +501,13 @@ describe('earlyRosterShareLabel', () => {
             at('v24.85', 'ready', 600),
             at('v24.85', 'rosterSnapshot', 360),
         ]), '60%');
+        // BOTH sides (third pass, 22 Dec 2026): a copy counted from every version, over opens counted from one,
+        // is the same mistake the other way up — 460 of 600 here, "77%", and past 600 no share at all.
+        assert.equal(label([
+            at('v24.84', 'rosterSnapshot', 100),
+            at('v24.85', 'ready', 600),
+            at('v24.85', 'rosterSnapshot', 360),
+        ]), '60%');
     });
 
     test('a version counts by its number, written with or without a v, and a later major counts', () => {
@@ -555,6 +583,10 @@ describe('summariseUpdateOpens', () => {
         // itself — asserted on an empty collection.
         const samples = Object.fromEntries([mkAt(AT, 'calendar', 'ready', 'lt500ms', 500)]);
         assert.equal(summariseUpdateOpens(samples, { page: 'calendar' }).rows.length, 0);
+        // …nor a zero from update opens written in a bucket that is no bucket (third pass, 22 Dec 2026): the metric
+        // is there, its total is nothing, and a row of "0 opens" would state the same untrue thing.
+        const bogus = Object.fromEntries([mkAt(AT, 'calendar', 'readyUpdate', 'nonsense', 9)]);
+        assert.deepEqual(summariseUpdateOpens(bogus, { page: 'calendar' }).rows, []);
     });
 
     test('another page’s update opens are not mixed in', () => {
@@ -695,6 +727,12 @@ describe('shareLabel', () => {
         assert.equal(shareLabel(399, 400), 'over 99%');
         assert.equal(shareLabel(400, 400), '100%');
         assert.equal(shareLabel(3, 5), '60%');
+        // The edges are 1% and 99% of the TRUE share, not of the rounded one (third pass, 22 Dec 2026): 3 in 400 is
+        // 0.75%, which rounds to "1%"; 397 in 400 is 99.25%, which rounds to "99%". Both passed as those.
+        assert.equal(shareLabel(3, 400), 'under 1%');
+        assert.equal(shareLabel(4, 400), '1%');
+        assert.equal(shareLabel(397, 400), 'over 99%');
+        assert.equal(shareLabel(396, 400), '99%');
     });
     test('nothing to state ⇒ null — and a part larger than its whole is judged on the raw counts', () => {
         assert.equal(shareLabel(0, 400), null);
@@ -711,6 +749,9 @@ describe('deviceClass — the kind of device, and nothing narrower (19 Dec 2026)
         assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15', maxTouchPoints: 0 }), 'computer');
         assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/131 Mobile' }), 'android');
         assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131' }), 'computer');
+        // An iPad that says it is one — the mobile site, or an older iPadOS (third pass, 22 Dec 2026: with only
+        // "iPhone" looked for it read as a computer, and every test passed).
+        assert.equal(deviceClass({ userAgent: 'Mozilla/5.0 (iPad; CPU OS 16_4 like Mac OS X) AppleWebKit/605.1.15', maxTouchPoints: 5 }), 'ios');
     });
 
     test('a browser that says nothing is unknown, never a guess', () => {
@@ -811,6 +852,10 @@ describe('perfVerdict — green needs the slow tail small too', () => {
     test('under 10% slow with 80% quick still is', () => {
         assert.equal(perfVerdict(of(85, 6, 9)).tone, 'good');
         assert.equal(perfVerdict(of(85, 5, 10)).tone, 'ok', 'at 10% slow it is not');
+        // The QUICK edge itself (third pass, 22 Dec 2026): nothing stood between 79% and 85%, so "at least 80" could
+        // become "over 80" or "at least 85" with every test green.
+        assert.equal(perfVerdict(of(80, 11, 9)).tone, 'good', 'exactly 80% quick is green');
+        assert.equal(perfVerdict(of(79, 12, 9)).tone, 'ok', 'and 79% is not');
     });
 });
 
@@ -888,6 +933,10 @@ describe('summariseLeftBeforeReady', () => {
         const l = summariseLeftBeforeReady({ [key('30.12', 'calendar', 'ready', '1-3s')]: 5, [key('30.12', 'calendar', 'leftBeforeReady', '1-3s')]: 1 });
         assert.equal(l.left, 1);
         assert.equal(l.share, null);
+        // …and exactly THIN_SAMPLE opens is enough, as it is for every other claim on the card (third pass, 22 Dec
+        // 2026): 18 that got there and 2 that were left are 20 opens, 2 in 20.
+        const edge = summariseLeftBeforeReady({ [key('30.12', 'calendar', 'ready', '1-3s')]: THIN_SAMPLE - 2, [key('30.12', 'calendar', 'leftBeforeReady', '1-3s')]: 2 });
+        assert.deepEqual([edge.opens, edge.share], [THIN_SAMPLE, '10%']);
     });
 });
 
@@ -912,7 +961,11 @@ describe('summariseDocOpens', () => {
     });
 
     test('a page id in the document slot is not a document', () => {
-        const d = summariseDocOpens({ [key('calendar', 'docOpen', 'lt500ms')]: 9 });
+        const d = summariseDocOpens({ [key('calendar', 'docOpen', 'lt500ms')]: 9, [key('paycalc', 'docFailed', '1-3s')]: 4,
+            [key('admin', 'docLeft', '1-3s')]: 2 });
         assert.deepEqual(d.rows, []);
+        // …nor in the totals the card prints beside the rows (third pass, 22 Dec 2026: summed over every page id
+        // written, they passed — "9 opened" over no rows at all).
+        assert.deepEqual([d.shown, d.failed, d.left], [0, 0, 0]);
     });
 });

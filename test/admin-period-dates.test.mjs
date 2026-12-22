@@ -26,7 +26,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { addDays, isRestGap, fmtPeriodDate, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml } from '../admin-period-dates.js';
+import { addDays, isRestGap, fmtPeriodRange, namedDays, keepWholeParts, keepWholeHtml } from '../admin-period-dates.js';
 import { teamMembers, getBaseShift } from '../roster-data.js';
 import { isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
@@ -143,6 +143,8 @@ describe('the days a refused save names', () => {
     test('past three, the first two and a count — a long absence cannot fill the line', () => {
         assert.equal(namedDays(['2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-22']),
             'Tue 16 Jun, Wed 17 Jun and 3 other days');
+        // The edge itself: FOUR is past three (third pass, 22 Dec 2026 — "> 4" kept the five-day case green).
+        assert.equal(namedDays(['2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19']), 'Tue 16 Jun, Wed 17 Jun and 2 other days');
     });
 
     test('with none to name it still makes a sentence', () => {
@@ -175,5 +177,8 @@ describe('keepWholeParts / keepWholeHtml', () => {
     test('the HTML says the same words, escaped, each run in its span', () => {
         assert.equal(keepWholeHtml('<b> 10:00–18:00'), '&lt;b&gt; <span class="keep-whole">10:00–18:00</span>');
         assert.equal(keepWholeHtml('x'), 'x');
+        // A run kept whole is escaped INSIDE its span too — a name is data (third pass, 22 Dec 2026: the span's
+        // own escape could go with this file green, because only the words between the runs carried markup).
+        assert.equal(keepWholeHtml('for A<b>&Co today', ['A<b>&Co']), 'for <span class="keep-whole">A&lt;b&gt;&amp;Co</span> today');
     });
 });

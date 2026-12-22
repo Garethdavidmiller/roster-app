@@ -170,6 +170,16 @@ describe('UNANSWERED: the question the planner used to compute and throw away', 
         assert.deepEqual(plan.toSave.map(e => e.date), [MON],
             'it must not write leave it cannot charge, and one open question is not a dead save');
     });
+
+    // Test audit, third pass (22 Dec 2026): "only the LEAVE goes" was pinned for a day answered "free" and for
+    // neither of the other two withholdings — each could drop every row on the date with this file green.
+    test('only the LEAVE on an unanswered day is withheld — another row for the same day is still written', () => {
+        const correction = { memberName: 'F. Fixture', date: SAT, type: 'correction', value: 'RD' };
+        const plan = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(SAT), correction],
+            ovByDate: NO_OV, swapAnswers: new Map(), overrides: [] });
+        assert.deepEqual(plan.unanswered, [SAT], 'premise: the Saturday is not answered');
+        assert.deepEqual(plan.toSave, [correction]);
+    });
     // ANSWERED is untouched by all of this — the control is "rest day — free", above, in both directions.
 });
 
@@ -205,6 +215,11 @@ describe('CHANGED UNDER AN ANSWER: the mirror of the unanswered day (review, Nov
         const mixed = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(MON), al(SAT, { existingId: null })],
             ovByDate: new Map([[SAT, imported]]), swapAnswers: new Map([[SAT, false]]), overrides: [imported] });
         assert.deepEqual(mixed.toSave.map(e => e.date), [MON], 'a changed day does not take the working day with it');
+        // …nor another row of its own day: only the leave was answered about (third pass, 22 Dec 2026).
+        const correction = { memberName: 'F. Fixture', date: SAT, type: 'correction', value: 'RD' };
+        const twoRows = planAlWeekSave({ member: fixedCea, memberName: 'F. Fixture', toSave: [al(SAT, { existingId: null }), correction],
+            ovByDate: new Map([[SAT, imported]]), swapAnswers: new Map([[SAT, false]]), overrides: [imported] });
+        assert.deepEqual([twoRows.changedUnder, twoRows.toSave], [[SAT], [correction]]);
     });
 
     test('A WITHHELD DAY IS NOT COSTED: the over-allowance check counts only what the save writes (ordering 1)', () => {
