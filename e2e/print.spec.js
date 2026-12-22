@@ -1242,6 +1242,10 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     // A real print lays the page out with no frame for the watcher to run in, so the class is held on here:
     // the stylesheet alone must keep it off the paper (emulated, the watcher would take it off by itself).
     await page.emulateMedia({ media: 'print' });
+    // Two days of one shift are two boxes on paper: the FIRST shadow of a list paints on top, so the white has to be it.
+    const edges = await page.evaluate(() => [...new Set([...document.querySelectorAll('.team-table tbody td')].map(td => getComputedStyle(td).boxShadow).filter(s => s.includes('3px')))]);
+    expect(edges.length, 'premise: the tiles have an edge on paper').toBeGreaterThan(0);
+    for (const e of edges) expect(e, 'a white gap outside each tile\'s own line').toMatch(/^rgb\(255, 255, 255\) 0px 0px 0px 2px inset, /);
     expect(await page.locator('.team-table-wrap').evaluate(w => { w.classList.add('has-more'); return getComputedStyle(w).maskImage; }),
         'no fade on paper').toBe('none');
     await page.emulateMedia({ media: null });

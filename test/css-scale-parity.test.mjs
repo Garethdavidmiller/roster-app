@@ -785,3 +785,18 @@ test('the :has() guard can see: the shipped defect and its neighbours, and not a
     for (const css of ['.h:has(.a) > .b { color: red }', '.h > *:not(:has(.a)) { color: red }', '.h:has(> *) > .b { color: red }', '.h:has(.a), .c > * { color: red }',
         '.h:has(.a) { width: calc(2px * 3) }']) assert.equal(hasThenStar(css).length, 0, css);
 });
+
+// A PILL'S LINE GROWS WITH ITS WORDS (22 Dec 2026). A fixed 18px line is right at the normal size and too short at larger text: the words
+// stand taller than their tint, and a pill that wraps runs into the next line of itself. `max(18px, 1.25em)`, written on the element —
+// an `em` in a `:root` token resolves at the root. e2e/calendar-day-detail.spec.js measures one of them at 2×.
+test('no rule sets a fixed 18px line: a pill\'s line is max(18px, 1.25em)', () => {
+    const ONE_LINE = ['.lightbox-bug-link'];   // a padded one-line row, never a tint round its words
+    const wrong = [];
+    for (const file of readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.css'))) {
+        const css = readFileSync(new URL(file, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            if (/line-height:\s*18px/.test(m[2]) && !ONE_LINE.some(s => m[1].includes(s))) wrong.push(`${file}: ${m[1].trim()}`);
+        }
+    }
+    assert.deepEqual(wrong, []);
+});

@@ -133,7 +133,7 @@
 }
 .al-sheet-more > summary::before { font-size: var(--type-badge); }
 .al-sheet-more[open] > summary { margin-bottom: 8px; }
-@media (pointer: coarse) { .al-sheet-more > summary { min-height: 36px; align-items: center; } }
+@media (pointer: coarse) { .al-sheet-more > summary { min-height: 44px; align-items: center; } }
 .al-sheet-note { font-size: var(--type-small); color: var(--text-mid); }
 /* The Save (Phase 2b, operations-al-save.js): a rest day's two answers under the day, a person's box at
    the foot of their fold with the figures it would leave, and the Save itself under the list. The radios

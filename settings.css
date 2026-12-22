@@ -264,26 +264,16 @@ body {
      · "Show passwords"      18x18 — the ONE reveal for all three password fields, which is the
        control you reach for at the moment you have mistyped one.
 
-   AFTER THE BASE RULE, AND HERE THAT IS NECESSARY RATHER THAN CONVENTIONAL. `.btn-contact-remove`
-   declares `padding` above, so the touch block below IS a same-property conflict at
-   equal specificity, and placed above that rule it would read as though it worked and change
-   nothing. That is this repo's twice-recorded trap (link-designer.css records both instances); it is live
-   here, not hypothetical.
-
-   The remove button takes `.btn-text-link`'s recipe from link-designer.css rather than a second one — the
-   same shape (a small standalone underlined button), so the same answer. The "Show passwords" box
+   The remove button is a full-width 44px act 8px under Save (the Satin rules below), so it takes no wider reach: 6px
+   more of it put a press meant for Save on Remove. The "Show passwords" box
    is the app-drawn checkbox (shared.css — 20px, 22px under a coarse pointer, and no page sizes it),
    and the ROW is its target, because clicking a label toggles the box it wraps — the bargain the
    `.gen-obj` rows made. What Settings was missing is the other half of that bargain — `.pw-show-row`
    had no height of its own, so unlike `.gen-obj` the row did NOT clear 44px and the label rescued
    nothing. */
 .btn-contact-remove { position: relative; touch-action: manipulation; }
-/* Expand the REGION, not the glyph — the `.collapse-chevron` / `.btn-card-tips` idiom,
-   which is what gives this a real target on a fine pointer too. */
-.btn-contact-remove::after { content: ''; position: absolute; inset: -6px -4px; }
 
 @media (pointer: coarse) {
-    .btn-contact-remove { padding: 12px 2px; }
     /* The row IS the control: a 44px floor here is what makes the 20px box below acceptable. */
     .pw-show-row { min-height: 44px; }
 }
@@ -552,10 +542,11 @@ body {
       body.satinsettings .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
       body.satinsettings .settings-summary-items li + li { border: 0; }
       body.satinsettings .settings-summary-items a {
-        min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
+        position: relative; min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
         background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
       }
       body.satinsettings .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
+      body.satinsettings .settings-summary-items a::before { content: ''; position: absolute; inset: -4px 0; }   /* 44px to a thumb: a tablet on its side is this wide */
     }
     @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
       body.satinsettings .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); text-decoration: none; }

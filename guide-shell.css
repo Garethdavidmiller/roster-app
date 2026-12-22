@@ -578,7 +578,7 @@ input, textarea, select { caret-color: var(--navy); }
     body.satinguide .box-yellow strong:first-child { color: var(--sg-orange-text); }
     body.satinguide .tag, body.satinguide .tl-tag { border-radius: 7px; font-weight: 700; }
     body.satinguide .tl-tag { font-size: 11px; }
-    body.satinguide .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: 18px; padding: 0 7px; }
+    body.satinguide .rc-cost { font-size: var(--type-small); font-weight: 700; line-height: max(18px, 1.25em); padding: 0 7px; }
     /* A 1em corner, not 999px, and a line height that grows with the words, not 16px (found at the move, 2.7): one line is the
        same 18px pill, a badge wrapped under large text a rounded rectangle and not a bubble, as rangers-guide.css argues. */
     body.satinguide .pill { border-radius: 1em; font-size: var(--type-small); font-weight: 700; line-height: 1.3334; padding: 0 7px; }

@@ -13,7 +13,7 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
+import { test, expect, appTab, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
@@ -3554,3 +3554,57 @@ for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/p
         await expect.poll(changes, { timeout: 20_000, intervals: [0] }).toEqual({});
     });
 }
+
+// THE FIXED BARS LINE UP WITH THE PAGE BESIDE THE RAIL (the stylesheet audit, 22 Dec 2026). Admin's bars were moved clear of the rail
+// and then padded for the whole window, so their words stood 137px too far in at 1366 and 290px at 1920; the over-allowance bar
+// followed neither. Pay's take-home bar: paycalc-layout.spec.js.
+for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+    test(`satin pages: beside the rail, Admin's three bars start and end where the page does (${width}px)`, async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'a computer\'s rail');
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto('/admin.html');
+        const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+        await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
+        await day.locator('.pill-annual_leave').click();
+        await expect(page.locator('#stagedBar')).toBeVisible();
+        await page.locator('#prevWeekBtn').click();
+        await expect(page.locator('#unsavedBanner')).toBeVisible();
+        const edges = await page.evaluate(() => {
+            /** @param {string} s */
+            const inner = s => {
+                const el = /** @type {HTMLElement} */ (document.querySelector(s)), r = el.getBoundingClientRect(), c = getComputedStyle(el);
+                return [r.left + parseFloat(c.paddingLeft), r.right - parseFloat(c.paddingRight)].map(Math.round);
+            };
+            const main = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect();
+            return { page: [Math.round(main.left) + 16, Math.round(main.right) - 16], bars: ['#stagedBar', '#unsavedBanner', '#alConfirmBar'].map(s => [s, inner(s)]) };
+        });
+        expect(edges.page[0], 'premise: a card\'s words start here').toBe(Math.round((await page.locator('#change-shift .card-body').evaluate(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft)))));
+        for (const [bar, [left, right]] of /** @type {[string, number[]][]} */ (edges.bars)) {
+            expect(Math.abs(left - edges.page[0]), `${bar} starts at ${left}, the page's words at ${edges.page[0]}`).toBeLessThanOrEqual(2);
+            expect(Math.abs(right - edges.page[1]), `${bar} ends at ${right}, the page's words at ${edges.page[1]}`).toBeLessThanOrEqual(2);
+        }
+    });
+}
+
+// THE DENSE RAIL IS A MOUSE'S (22 Dec 2026): a short window took the rail's rows to 32px and then 30px on its height alone, so a touch
+// tablet on its side (1280 × 800, less the browser's bars) got them too.
+test('satin pages: a short window makes the rail\'s rows denser for a mouse, and not for a thumb', async ({ browser }, info) => {
+    test.skip(info.project.name !== 'chromium', 'one engine, two pointers of its own');
+    const heights = [];
+    for (const hasTouch of [false, true]) {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, hasTouch, isMobile: hasTouch, serviceWorkers: 'block' });
+        const p = await appTab(ctx);
+        await p.goto(new URL('/admin.html', info.project.use.baseURL).href);
+        expect(await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'premise: the pointer').toBe(hasTouch);
+        heights.push(await p.evaluate(() => {
+            const nav = document.createElement('div'); nav.innerHTML = '<a class="nav-panel-pill" href="#">Example</a>';
+            document.body.classList.add('satinnav', 'sp-rail'); document.body.append(nav);
+            return Math.round(/** @type {Element} */ (nav.firstElementChild).getBoundingClientRect().height);
+        }));
+        await ctx.close();
+    }
+    expect(heights[0], 'a mouse\'s dense row').toBeLessThan(36);
+    expect(heights[1], 'a thumb\'s row keeps its size').toBeGreaterThanOrEqual(40);
+});

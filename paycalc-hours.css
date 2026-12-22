@@ -77,7 +77,7 @@
     /* Live decimal-conversion preview, e.g. "= 7h 30m", shown beneath an hours
        field while a decimal is typed so the on-blur split is never silent. */
     .hhmm-dec-hint {
-      font-size: var(--type-micro); font-weight: 700; color: var(--primary-blue);
+      font-size: var(--type-badge); font-weight: 700; color: var(--primary-blue);
       font-variant-numeric: tabular-nums; text-align: right; margin-top: 4px;
     }
     .hhmm-dec-hint[hidden] { display: none; }

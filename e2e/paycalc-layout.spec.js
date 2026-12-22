@@ -1167,3 +1167,17 @@ test('paycalc: on paper the hours carry their units, and the adjustment its £ b
     expect(p.peerUnit, 'the peer-training count prints with its unit').toBe('days');
     expect(p.peerAtRight, 'and at the figure column\'s right edge').toBeLessThanOrEqual(2);
 });
+
+// PAY'S TAKE-HOME BAR IS THE PAGE'S WIDTH (the stylesheet audit, 22 Dec 2026): from 1600px the page grows to 1320px beside the rail, and
+// the bar under it stopped at 1100px. Admin's bars: satin-pages.spec.js.
+test('paycalc: on a wide screen the take-home bar starts and ends where the page does', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s rail');
+    for (const width of [1366, 1920]) {
+        await openReturning(page, { width, height: 900 });
+        const [app, bar] = await page.evaluate(() => {
+            /** @type {HTMLElement} */ (document.getElementById('stickyTotal')).classList.add('visible');
+            return ['.app', '#stickyTotal'].map(s => { const r = /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+        });
+        for (const k of [0, 1]) expect(Math.abs(bar[k] - app[k]), `at ${width}px the bar is ${bar}, the page ${app}`).toBeLessThanOrEqual(2);
+    }
+});

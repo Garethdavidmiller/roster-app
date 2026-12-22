@@ -10,7 +10,7 @@
 import { test, expect, withInventedMember, withManagers } from './fixtures.js';
 import { teamMembers, getPatternShift, getBaseShift, isWorkedShift } from '../roster-data.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
-import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject } from './helpers.js';
+import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 
 // ── Calendar access ─────────────────────────────────────────────────────────────────────────────
 // The Calendar opens only for a signed-in member (since the staff PIN was retired, 23 Nov 2026; from
@@ -1332,4 +1332,21 @@ test('day detail: the ring follows the day when the grid is redrawn behind the o
     await expect(page.locator(`#calendarDisplay .calendar-day[data-detail-day="${iso}"]`)).toHaveClass(/\bdd-open-day\b/);
     await page.locator('#dayDetailClose').click();
     await expect(page.locator('#calendarDisplay .dd-open-day')).toHaveCount(0);
+});
+
+// A PILL'S LINE GROWS WITH ITS WORDS (Operations' B9, for the pills that missed it; 22 Dec 2026): on a fixed 18px line, at 2× text the
+// words stood taller than their tint. 18px stays the floor, so at the normal size nothing moves.
+test('day detail: at 2× text a marker\'s chip is as tall as its words', async ({ page }) => {
+    await seedMember(page);
+    await page.clock.setFixedTime(new Date('2027-01-20T10:00:00Z'));
+    await page.goto('/?date=2026-12-25');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await page.locator('.calendar-day:not(.other-month)').nth(24).click();
+    const chip = page.locator('#dayDetailExtras .ddm-chip').first();
+    await expect(chip).toBeVisible();
+    const m = () => chip.evaluate(el => { const c = getComputedStyle(el); return { line: parseFloat(c.lineHeight), size: parseFloat(c.fontSize) }; });
+    expect((await m()).line, 'premise: 18px at the normal size').toBe(18);
+    await scaleText(page, 2);
+    const big = await m();
+    expect(big.line, `${big.size}px words on a ${big.line}px line`).toBeGreaterThanOrEqual(big.size * 1.2);
 });

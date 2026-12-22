@@ -25,6 +25,10 @@
        keeps its place: after the shared rules, before every rule of Admin's own; nothing between styles these three. */
     @media (min-width: 1200px) {
         body.satinadmin.sp-rail:has(> #navPanel) #stagedBar, body.satinadmin.sp-rail:has(> #navPanel) #alConfirmBar, body.satinadmin.sp-rail:has(> #navPanel) #unsavedBanner { left: calc(var(--rail-w) + 40px); right: 24px; }
+        /* …and what they hold starts and ends where a card's own words do: 16px inside the page, which stops growing at --sub-page-max-width
+           while the bar goes on. The bar is already clear of the rail, so the whole window is the wrong width to halve (admin-staged.css's
+           sum did, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
+        body.satinadmin.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
     }
     body.satinadmin #adminBadge { --k: var(--border-mid); padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; color: white; font-weight: 600; flex-direction: row-reverse; }
     body.satinadmin #adminBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); }
@@ -308,7 +312,7 @@
     body.satinadmin .grid-preview-days { color: var(--primary-blue); }
     body.satinadmin .feedback.success:not(:empty), body.satinadmin .list-feedback.success:not(:empty) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); border: 0; border-radius: 10px; color: var(--success-text); }
     body.satinadmin #saveToast { border-radius: 22px; font-size: var(--type-label); font-weight: 600; padding: 11px 18px; }
-    body.satinadmin .al-confirm-bar { background: var(--surface); border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; box-shadow: var(--shadow-3); color: var(--text-dark); padding: 18px 16px max(16px, env(safe-area-inset-bottom)); gap: 12px; align-items: flex-start; }
+    body.satinadmin .al-confirm-bar { background: var(--surface); border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; box-shadow: var(--shadow-3); color: var(--text-dark); padding: 18px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap: 12px; align-items: flex-start; }
     body.satinadmin .al-confirm-bar .al-confirm-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none; background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white); }
     body.satinadmin .al-confirm-bar .al-confirm-msg { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.4; margin-bottom: 3px; }
     body.satinadmin .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; }

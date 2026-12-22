@@ -423,6 +423,42 @@ test('desktop: a right-click on the month gets the browser\'s menu; a long press
     expect(refused, 'a long press opened a menu in the middle of the swipe gesture').toBe(true);
 });
 
+// "YOU ARE HERE" IS SEEN (the stylesheet audit, 22 Dec 2026). The pulse ran for months and showed nothing: Satin's resting Today out-ranked
+// the one shadow its animation drives. Read with the animation held at its strongest, and at rest.
+test('desktop: coming back to this month pulses today\'s glow, and reduced motion holds it still', async ({ page }) => {
+    await seedMemberSession(page, 'G. Miller');
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const glows = async (/** @type {boolean} */ still) => {
+        await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
+        await page.goto('/');
+        await expect(page.locator('.calendar-day.today')).toBeVisible();
+        const read = () => page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today').evaluate(el => {
+            const shadow = getComputedStyle(el).boxShadow, alphas = [...shadow.matchAll(/\/ ([\d.]+)\)|rgba\([^)]*, ([\d.]+)\)/g)].map(m => Number(m[1] ?? m[2]));
+            const layers = shadow.split(/,(?![^(]*\))/), spread = (/** @type {string} */ l) => parseFloat(l.match(/(-?[\d.]+)px(?: inset)?$/)?.[1] ?? '0');
+            return { glow: Math.max(0, ...alphas.filter(a => a < 1)), rings: layers.length, past: spread(layers[2] ?? '') - spread(layers[1] ?? '') };
+        });
+        const rest = await read();
+        // Held at 40%, where the glow is strongest, on the frame it starts: half a second is not a thing to race.
+        await page.evaluate(() => document.addEventListener('animationstart', e => {
+            if (e.animationName === 'todayPulse') for (const a of /** @type {Element} */ (e.target).getAnimations()) { a.pause(); a.currentTime = 200; }
+        }));
+        await page.locator('#nextMonth').click();
+        await expect(page.locator('#backToNow')).toBeVisible();
+        await page.locator('#backToNow').click();
+        const today = page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today');
+        await expect(today).toHaveClass(/\btoday-pulse\b/);
+        if (!still) await expect.poll(() => today.evaluate(el => el.getAnimations().some(a => a.playState === 'paused'))).toBe(true);
+        return { rest, mid: await read() };
+    };
+    const moving = await glows(false);
+    expect(moving.rest.rings, 'premise: Today at rest is two rings and a glow').toBe(3);
+    expect(moving.mid.glow, `mid-pulse the glow is ${moving.mid.glow}, at rest ${moving.rest.glow}: nothing shows`).toBeGreaterThan(moving.rest.glow + 0.2);
+    expect(moving.mid.past, 'and it stands out past the gold ring, which covers a glow that only brightens').toBeGreaterThan(0);
+    expect(moving.mid.rings, 'and Today keeps its rings').toBe(3);
+    const stilled = await glows(true);
+    expect(stilled.mid.glow, 'reduced motion: the resting glow').toBeCloseTo(stilled.rest.glow, 2);
+});
+
 // CAL12 — the way back to now says what it does in words, on a desktop as on a phone: "📍 Back to this month"
 // in the heading (owner, 21 Dec 2026). The Team view's help names no gesture a mouse cannot make,
 // bar the line that is touch-only.

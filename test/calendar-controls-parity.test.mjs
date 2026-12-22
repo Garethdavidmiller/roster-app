@@ -121,7 +121,7 @@ test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a
 test('6. the today pulse\'s gold is --accent-gold\'s own value, restated exactly', () => {
     const shared = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
     const token = /--accent-gold:\s*oklch\(([^)]+)\)/.exec(shared)?.[1].trim();
-    const pulse = RULES.find(r => r.selector === '.calendar-day.today.today-pulse');
+    const pulse = RULES.find(r => r.selector === 'body.satinpage .calendar-day.today.today-pulse');
     assert.ok(token && pulse, 'the token and the pulse rule are both found');
     const copy = /oklch\(([^/)]+)\/\s*var\(--today-glow-alpha\)\)/.exec(pulse.body)?.[1].trim();
     assert.equal(copy, token, 'the pulse restates a gold that is no longer --accent-gold');

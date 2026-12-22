@@ -225,7 +225,8 @@
        The verdict boxes, the full-width bars under them and the legend ran to the card's edge while
        every row below stopped at 540px, so the card had two right edges ~80px apart and the rows
        read as unfinished. One measure, one edge. */
-    .speed-verdict, .speed-bar--overall, .speed-legend { max-width: 540px; }
+    .speed-verdict, .speed-legend { max-width: 540px; }
+    .speed-bar--overall { max-width: 512px; }   /* inside its panel, 14px in from each side (operations-reports.css) */
     /* The Usage card's figure boxes too: they ran to the card's edge, 64px past the bars
        beneath them — the two-right-edges fault the App Speed pass fixed on its own card. */
     .usage-stats { max-width: 540px; }

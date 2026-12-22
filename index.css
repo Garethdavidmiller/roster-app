@@ -137,16 +137,21 @@
            which read as jitter on mobile. The glow alone conveys "this is today". */
         @keyframes todayPulse {
             0%   { --today-glow-alpha: 0; }
-            40%  { --today-glow-alpha: 0.5; }
+            40%  { --today-glow-alpha: 0.7; }
             100% { --today-glow-alpha: 0.25; }
         }
 
         .calendar-day.today.today-pulse {
             animation: todayPulse 0.5s ease-out forwards;
-            /* --accent-gold's own oklch with a VARIABLE alpha (@property-driven), restated: forwarding the
-               token takes `color-mix()` with a calc() percentage, unverified on the oldest Safari supported.
-               calendar-controls-parity.test.mjs fails if the two differ. No fallback line before it. */
-            box-shadow: 0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha)), 0 0 0 1px var(--primary-blue);
+        }
+        /* TODAY'S OWN RINGS, WITH ITS GLOW'S STRENGTH ANIMATED, at a weight over Satin's resting Today (index-loading.css), which
+           out-ranked this shadow, so the pulse ran and showed nothing (audit, 22 Dec 2026). The glow SPREADS as it strengthens:
+           Satin's 3.5px ring covers a glow that only brightens. At 0.25 the spread is 0, so it ends as the resting shadow exactly.
+           --accent-gold's own oklch with a VARIABLE alpha (@property-driven), restated: forwarding the
+           token takes `color-mix()` with a calc() percentage, unverified on the oldest Safari supported.
+           calendar-controls-parity.test.mjs fails if the two differ. No fallback line before it. */
+        body.satinpage .calendar-day.today.today-pulse {
+            box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px calc((var(--today-glow-alpha) - 0.25) * 12px) oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha));
         }
 
         @media (prefers-reduced-motion: reduce) {

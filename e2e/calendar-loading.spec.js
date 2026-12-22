@@ -49,6 +49,11 @@ test('calendar: a month whose overrides have not arrived shows NO shifts', async
     // base roster, so leaving it up would announce this month's shift types while the panel beside it
     // says we do not know them.
     await expect(page.locator('.legend')).toBeHidden();
+    // Reduced motion: the bar stands still PART WAY ALONG, where it reads as waiting; at its start it reads as an empty track.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await page.locator('.cp-card').first().evaluate(el => {
+        const c = getComputedStyle(el, '::after'); return [c.animationName, c.backgroundPosition.split(',')[0]];
+    })).toEqual(['none', '40px 0px']);
     expect(errors, 'Uncaught JS exceptions on index.html').toHaveLength(0);
 });
 

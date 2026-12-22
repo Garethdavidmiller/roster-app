@@ -1655,3 +1655,28 @@ test('settings: the About panel\'s "Calendar" link — one Back returns to Setti
     await page.goBack();
     await expect(page, 'one more Back leaves Settings').toHaveURL(/\/railcard-guide\.html$/);
 });
+
+// A PRESS ON SAVE IS SAVE'S (the stylesheet audit, 22 Dec 2026). Remove is a full-width act 8px under what stands above it, and kept a
+// 6px reach from when it was a small word, so the one destructive act on the page answered in the gap. And from 1024px the
+// things to finish were 36px pills on a touch tablet too.
+test('settings: Remove answers inside its own edge only, and a tablet\'s things to finish are a thumb tall', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await page.locator('#contactChevron').click();
+    const remove = page.locator('#workEmailRemoveBtn');
+    await expect(remove).toBeVisible();
+    await remove.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    expect(await remove.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+        return { over: el.contains(document.elementFromPoint(x, r.top - 3)), itself: el.contains(document.elementFromPoint(x, r.top + 3)), tall: r.height >= 44 };
+    }), 'a press 3px above Remove is not Remove').toEqual({ over: false, itself: true, tall: true });
+});
+test('settings: at a tablet\'s width a thing to finish is 36px drawn and 44px reached', async ({ page }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const pill = page.locator('.settings-summary-items a').first();
+    await expect(pill).toBeVisible();
+    expect(await pill.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, at = (/** @type {number} */ y) => el.contains(document.elementFromPoint(x, y));
+        return { drawn: Math.round(r.height), above: at(r.top - 3), below: at(r.bottom + 3) };
+    })).toEqual({ drawn: 36, above: true, below: true });
+});

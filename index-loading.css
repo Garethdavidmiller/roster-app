@@ -643,7 +643,7 @@
     }
     body.satinpage .calendar-pending:not(.calendar-pending--failed) .cp-card::after { content: ''; width: 120px; height: 4px; margin-top: 14px; border-radius: 2px; background: linear-gradient(90deg, var(--primary-blue) 0 35%, transparent 35% 100%) no-repeat, color-mix(in oklab, var(--primary-blue) 10%, white); animation: cp-travel 1.4s var(--ease-standard) infinite; }
     @media (prefers-reduced-motion: reduce) {
-        body.satinpage .cp-card::after { animation: none; background-position: 40px 0, 0 0; }
+        body.satinpage .calendar-pending:not(.calendar-pending--failed) .cp-card::after { animation: none; background-position: 40px 0, 0 0; }
     }
     body.satinpage .calendar-pending-retry { width: 100%; min-height: 44px; margin-top: 14px; border-radius: var(--radius-button); background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; box-shadow: none; }
     /* ── was design/satin/index/team.css ── */
@@ -703,8 +703,8 @@
         body.satinteam .team-table-wrap { border-bottom-left-radius: calc(var(--radius-panel) - var(--team-foot)); border-bottom-right-radius: calc(var(--radius-panel) - var(--team-foot)); }
     }
     /* A COMPUTER WITHOUT THE RAIL (1024px up to the rail's width): the masthead stands over the page and the dock under
-       the card, so what stands round the box is 320px, measured, where beside the rail it is index-team.css's 272px —
-       which let the page scroll 39px past the window here (found on the Calendar's move to Satin only, 2.11).
+       the card, so what stands round the box is 320px, measured (less let the page scroll 39px past the window here).
+       The box's height is these two rules alone.
        e2e/calendar-team-view.spec.js → "the Team View card ends where the month does". */
     @media (min-width: 1024px) {
         body.satinteam:not(.sp-rail) .team-table-wrap { max-height: max(calc(100vh - 320px), 50vh); max-height: max(calc(100dvh - 320px), 50dvh); }
@@ -758,7 +758,7 @@
     body.satinday .day-detail-leaveyear { color: var(--text-mid); }
     body.satinday .day-detail-asrostered { color: var(--text-mid); font-weight: 600; }
     body.satinday .ddr-tick { color: var(--success-text); }
-    body.satinday .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: 18px; padding-block: 0; }
+    body.satinday .ddm-chip { background: var(--surface-sunken); outline: 0; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--primary-blue); font-weight: 700; line-height: max(18px, 1.25em); padding-block: 0; }
     body.satinday .ddm-chip.sp-now { background: color-mix(in oklab, var(--accent-gold) 10%, white); box-shadow: inset 0 0 0 1.5px var(--accent-gold); color: var(--gold-text); }
     body.satinday .day-detail-actions { gap: 8px; }
     body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { --ddb: var(--primary-blue); --ddb-hover: var(--primary-blue-dark); --t: var(--blue-sky); justify-content: flex-start; gap: 10px; padding: 0 12px 0 6px; color: white; font-size: var(--type-body); font-weight: 600; border-radius: var(--radius-button); }
@@ -1138,7 +1138,7 @@
     /* The tile sits inside its cell, 2px clear of the next, so a week reads as tiles and not as a striped band. */
     body.satinpage .team-table td.tv-cell:is(.tv-early, .tv-late, .tv-night, .tv-spare, .tv-rdw, .tv-al, .tv-sick, .tv-other) {
         background: color-mix(in oklab, var(--k) 14%, white) !important;
-        box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 58%, white), inset 0 0 0 2px white !important;
+        box-shadow: inset 0 0 0 2px white, inset 0 0 0 3px color-mix(in oklab, var(--k) 58%, white) !important;   /* the first of a list paints on top, so the white is outside */
         color: var(--ink) !important;
     }
     body.satinpage .team-table td.tv-early { --k: var(--orange);   --ink: var(--orange-text); }
