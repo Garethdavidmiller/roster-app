@@ -21,10 +21,9 @@ accessibility tree, and screen readers differ on whether it speaks when it is sw
 tell: it checks that a live region exists, not that anybody heard it.
 
 - **The sign-in and set-password error boxes.** `.login-error` stays hidden until it gains
-  `.visible`, and both pages write the message before the class goes on (`showError` in
-  `login-overlay.js`, `setError` in `password-force.js`). On an iPhone and on an Android phone, type
-  a wrong password and confirm that "Password not recognised…" is read out. If it is not, keep the box
-  rendered and change only its text: box first, words second.
+  `.visible`, so the live region is its always-rendered parent, and the box is shown before its words
+  are written (`showError` in `login-overlay.js`, `setError` in `password-force.js`). On an iPhone and
+  on an Android phone, type a wrong password and confirm that "Password not recognised…" is read out.
 - **Admin's and Operations' status lines.** `.feedback`, `.list-feedback`, `.huddle-filename` and
   `#authSetupResult` are live regions held at `display: none` until a class shows them. Listen for
   one of each: a Change a Shift save, a deletion from Saved Changes, a chosen upload file and the
@@ -63,7 +62,7 @@ border keep the badge's identity; **never `opacity`** to mute text — it cannot
   decorative context (darkening them defeats the "not this month" cue for zero SR benefit), so they
   are `.exclude('.other-month')`d in the calendar scan — a targeted exclusion, not a rule waiver. The
   **Links Selector** draws the same grid with the same filler days (it builds the Calendar's cells), so
-  its two scans take the same exclusion and nothing more (27 Nov 2026).
+  its scans of that grid take the same exclusion and nothing more (27 Nov 2026).
 
 ## Functional-emoji screen-reader treatment (H1)
 
@@ -213,5 +212,5 @@ open, and the About lightbox open**; the Calendar's day, leave and Team View hel
 Operations with every card open — each a full interactive surface the settled scans can't reach.
 
 **CI gate — ✅ in place.** The axe `@a11y` spec runs as part of `npm run test:e2e`, and the `smoke`
-job in `.github/workflows/e2e.yml` runs it on every branch/PR, one job per Playwright project — so a
+job in `.github/workflows/e2e.yml` runs it on every branch/PR, sharded by Playwright project — so a
 new WCAG A/AA violation fails CI, not just the local run.

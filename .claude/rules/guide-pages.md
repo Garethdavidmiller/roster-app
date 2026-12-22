@@ -48,7 +48,7 @@ paths:
 - **Draw an app control as the app draws it.** A reader matches the page to the screen by sight, so
   a depicted control wears the real one's colours AND shape: the Staff Guide's five Calendar buttons
   are pieces of the Calendar's Satin bar (2.11): the navy ground, the emoji on a tile tinted in the
-  button's colour (16% fill, 46% inset ring) and the word, Today's gold and the rest the bar's muted
+  button's colour (16% fill, 46% inset ring) and the word in the bar's muted
   white — beside the tile rather than under it, and smaller, at the real tile's corner share (a third of
   its height); on paper a small inline tag — and the Pay Calculator Guide's rates are the Pay page's own rate badges, each in its row's
   colours. `e2e/guides.spec.js` reads both off the real pages and compares them.
@@ -292,7 +292,7 @@ estimated honestly; each row was checked against the code. The last column says 
 
 | # | File | What | |
 |---|---|---|---|
-| 0 | `scripts/app-pages.mjs` | a `GUIDE_PAGES` entry — `page-contract-parity.test.mjs` fails on an undeclared page — with its `documentStyle` and `column`, each checked against the page; then `npm run generate:guide-index` (`guide-index-parity.test.mjs` checks it). The browser suites (`e2e/guides.spec.js`, `print.spec.js`, `pages.spec.js`) and `guide-sources.test.mjs` loop over this list, so the new guide joins them with no edit there | enforced |
+| 0 | `scripts/app-pages.mjs` | a `GUIDE_LAYOUT` entry — `page-contract-parity.test.mjs` fails on an undeclared page — with its `documentStyle` and `column`, each checked against the page; then `npm run generate:guide-index` (`guide-index-parity.test.mjs` checks it). The browser suites (`e2e/guides.spec.js`, `print.spec.js`, `pages.spec.js`) and `guide-sources.test.mjs` loop over this list, so the new guide joins them with no edit there | enforced |
 | 1 | `nav-destinations.js` | `NAV_GUIDES` entry — icon, label, url, **`openId`** | enforced (#3) |
 | 2 | `firestore.rules` | analytics counter id, in **two** places (the `pvCountIds()` list and the per-id int check) | enforced (#3) |
 | 3 | `firestore-contract-parity.test.mjs` | asserts `NAV_GUIDES` openIds match the rules list, both ways | — |
@@ -326,14 +326,14 @@ this mid-transaction and get the right answer fast?"
 
 **Design principles — do not change without discussion:**
 - **"For dummies" clarity over completeness.** Plain language; no jargon. If adding a fact makes the page harder to scan, leave it out.
-- **Glanceable card layout.** One card per railcard. Rows: Save / When / Who (only where genuinely needed).
+- **Glanceable card layout.** One card per railcard. Rows: Save / When / Class, and Card or Who only where genuinely needed.
 - **A card's colour = its Mon–Fri time rule only.** Green = any time. Amber = morning restriction. Red = Network (strictest). Navy = no Railcard time of its own (GroupSave, and Jobcentre Plus, whose source publishes none — green would assert "any time", which nobody has sourced; audit, 16 Dec 2026). Do not repurpose these colours. On screen Satin draws the colour as a tint over the whole card; on paper it is the 4px stripe (`railcard-guide.css` → the card).
 - **The quick check's colours mark the KIND of rule, a card's colour its own rule** (owner's call O4, 16 Dec 2026). So Two Together and the Gold Card sit in the red "Fixed Railcard cutoff" group while their cards are amber: the group says what kind of rule to apply, the ⊘ token and the words carry it, and the card says how strict. Do not recolour either to match the other. `guide-sources.test.mjs` → "the quick check lists each card under the kind its own When row shows" holds the group to each card's When token.
 - **£ / ⊘ tokens in the When row.** £ = the discount still applies, subject to a minimum fare. ⊘ = the discount is not available yet. Both symbols are defined in the key strip (with ↳, follows the ticket's own Off-Peak rule) — keep both.
 - **Weekend banner is deliberately simple.** Morning/min-fare limits usually don't apply at weekends — it does NOT say all restrictions lift. Do not broaden it back.
 - **Chiltern-specific callouts** (`rc-chiltern`) are amber banners inside the card — keep them.
 - **Photo-check is a table, not prose.** The `.photo-table`, in its own block after the six check steps, gives colour-coded rows by card type. Distinguish physical vs digital explicitly.
-- **Selling essentials live in gotchas.** Minimum-fare mechanic, First Class eligibility per card, season-ticket exceptions. Do not move these to card rows.
+- **Selling essentials live in gotchas.** Minimum-fare mechanic, season-ticket exceptions. Do not move these to card rows; First Class is each card's own Class row.
 - **Three-layer breakdown for "varies by route" time rules** — the durable fix for a local shortcut masquerading as a universal rule. Where a card's Mon–Fri cutoff is really a *local shortcut* for a national "morning-peak, off-peak-varies-by-route" rule, the card carries a `.rc-layers` block of three labelled rows instead of a `.rc-chiltern` prose note: `.rc-layer-lbl official` (navy: the national rule) / `local` (amber: Chiltern's directional Off-Peak rule, set out in the "Marylebone mornings" panel — never a clock time) / `check` (red: what the retail system confirms). A Chiltern-only rule wears the one `.tl-tag local` chip ("Marylebone"), explained in the source banner and worn by the Marylebone mornings panel. **Applied ONLY to the genuinely-varies cards — Family & Friends and Senior.** Cards whose time IS fixed (Network 10:00, Gold Card 04:30–09:29) keep the simple note; three layers everywhere would wreck the glanceable one-card scan.
 
 **What to care about:**
@@ -380,7 +380,7 @@ the last kind with a clock time is what invents the shortcuts; `guide-sources.te
 **The Marylebone morning panel states the real rule instead of a time.** Chiltern's own Off-Peak
 restriction is **directional** — inbound must arrive after 10:00; outbound south of Banbury cannot
 depart 04:29–08:30; outbound to **Banbury and north has no morning restriction**. It is styled as a
-ticket rule, not a railcard card, and says twice that the retail system is the authority.
+ticket rule, not a railcard card, and says that the retail system is the authority.
 
 ### The Network boundary is Banbury
 
@@ -415,7 +415,7 @@ owner's operational knowledge. Two rules came out of it:
   and states no deadline.
 - **Network easements do not apply here.** The railcard's list of origin stations that may use the
   discount before 10:00 on a named service has **no Chiltern service and no Marylebone-route station**
-  on it (its one "Oxford" row is a *Great Western* service to Paddington). So the guide says 10:00 has
+  on it (its two "Oxford" rows are *Great Western* services to Paddington). So the guide says 10:00 has
   no exception here, which is more useful than "easements may apply".
 
 ### Never ask staff to judge how somebody looks

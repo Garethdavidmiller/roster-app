@@ -35,8 +35,8 @@ overwhelmed. "For dummies" is the standard, not an insult. The rules:
   the abbreviation is understood because it is on the payslip.
 - **Educate in place, at the point of use.** The guides are for depth; the row, card header or `?`
   panel is where the learning happens. The pattern that works is already in the app: *name → one
-  sentence on what it is → where you see it in the real world* — "Paid once a year on a January
-  payslip — look for the green note on that payslip"; "Shows as 'RDW Sun 1.5' on your payslip".
+  sentence on what it is → where you see it in the real world* — "Extra pay each January …
+  look for the green note on that payslip"; "Shows as 'RDW Sun 1.5' on your payslip".
 - **A collapsed header is a teaching surface, not unused space.** The title + hint of a collapsed
   card is persistent micro-documentation; ask what its collapsed state is communicating before
   hiding, grouping or shortening it. This nearly went wrong once: DECISIONS.md → "More pay tools …
@@ -47,7 +47,7 @@ overwhelmed. "For dummies" is the standard, not an insult. The rules:
 - **Not overwhelming means fewer DECISIONS at once, not fewer words or pixels.** Simplify by
   reducing what the reader must decide, and by sequencing; never by removing the explanation. Page
   height is not a UX metric. The question is where staff spend effort for little value.
-- **Educational is not chatty.** The calm tone above still applies; one idea per line.
+- **Educational is not chatty.** The calm tone below still applies; one idea per line.
 - **Test it on the reader, not the owner.** The check for a new surface is a colleague who does not
   know the term using it from the app alone. And score two things separately, because they are not
   the same: **usability** (can somebody who understands the subject work the screen?) and
@@ -60,7 +60,7 @@ app's own best pattern, named. Every Hours row already does all four:
 rest day as extra work — a Saturday off included"*) → **Act** (*"Shows as 'RDW 1.25' on your
 payslip"*) → **Deep dive** on demand (the card body, the `?` panel, the guide).
 **Progressive disclosure may hide the fourth. It may never hide the first.** That single line is what
-separates good hiding (*"Holiday Pay Premium — paid once a year on a January payslip"* with the
+separates good hiding (*"Holiday Pay Premium — extra pay each January"* with the
 calculation fields collapsed beneath it) from bad (*"More pay tools ▾"*, where the member cannot know
 a premium is in there).
 
@@ -95,7 +95,7 @@ Applies to **all user-visible copy** (cards, hints, tips, lightboxes, error bann
 - **"Absent" / "record an absence"** — never "sick"/"sickness" in UI copy (the reason is never stored — GDPR). The internal data value `SICK` and ids are fine.
 - **"Year to Date"** — always spelled out, never bare "YTD". The two payslip figures are exactly **"Taxable Pay"** and **"Tax Paid"** (never "Gross Pay" for the YTD figure). See `.claude/rules/paycalc.md` → payslip line names.
 - **"Fill from calendar" / "From your calendar" / "Replace with calendar values"** — the paycalc pre-fill reads the *calendar* function, not the base roster; do not reword to "roster".
-- **"account recovery"** is the term for what a saved work email is FOR (owner decision; "self-service password reset (in a future update)" read like a product roadmap). It separates the two questions a member actually has. **Why you are giving us this:** "Save your Chiltern work email for account recovery." **What works today:** "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon". The future email route is SECURITY_RELEASE_PLAN.md track C2. A password *reset* exists **today** via the admin (Operations → Account status → Reset), and staff can set their own password (Settings → Password), so do NOT say a password reset is flatly "not available" — only the *email self-service* route is future. Present-day recovery copy is "To reset a password today, contact the admin."
+- **"account recovery"** is the term for what a saved work email is FOR (owner decision; "self-service password reset (in a future update)" read like a product roadmap). It separates the two questions a member actually has. **Why you are giving us this:** "Save your Chiltern work email for account recovery." **What works today:** "Self-service recovery isn't available yet. For now, ask the admin if you forget your password." Never "coming soon". The future email route is SECURITY_RELEASE_PLAN.md track C2. A password *reset* exists **today** via the admin (Operations → Account status → Reset), and staff can set their own password (Settings → Password), so do NOT say a password reset is flatly "not available" — only the *email self-service* route is future. The sign-in card's words are "Ask the admin to reset your password".
 - **App name "Marylebone Roster"** — the on-screen name everywhere (incl. bug-report `appLabel` as "Marylebone Roster — <Page>"). **Never "MYB" for the APP or one of its tools** — not "MYB Roster", not "MYB Pay Calculator", not "MYB member". As the app name it survives only in the iOS home-screen `apple-mobile-web-app-title` meta, the manifest's `short_name` (exempt by key in `app-name-parity.test.mjs`) and comments.
   **But MYB as the STATION CODE is correct and stays** — it is Marylebone's three-letter code, staff use it daily, and the guides carry "Chiltern Railways · MYB Station" and "MYB mornings" correctly. The test is what the letters NAME: the station, fine; the software, never. Enforced by `app-name-parity.test.mjs`.
 - **Documents:** "Daily Huddle" (proper noun), "Weekly Retail Circular", "Marylebone Newsletter".
