@@ -1459,8 +1459,9 @@ for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today b
         expect(all, 'the month\'s totals').toContain('February in total');
         // PDF.js gives a sheet's words in the order they were drawn, not read, so a sheet is asked to CARRY the heads.
         const heads = ['Day', 'Your roster today', 'Balanced V6'];
+        expect(sheets.length, 'premise: the month runs to a second sheet, so there is a sheet for the heads to repeat on').toBeGreaterThan(1);
         sheets.slice(1).forEach((s, i) => { for (const h of heads) expect(s, `sheet ${i + 2} carries the column heads: ${h}`).toContain(h); });
-        if (sheets.length > 1) expect(sheets[sheets.length - 1], 'the key never stands alone: the totals come with it').toContain('in total');
+        expect(sheets[sheets.length - 1], 'the key never stands alone: the totals come with it').toContain('in total');
     });
 }
 

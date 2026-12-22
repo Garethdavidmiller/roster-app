@@ -855,7 +855,11 @@ test.describe('links selector', () => {
     // THE WHOLE-PAGE REVIEW (owner, 28 Nov 2026: "bug and regression check the entire Links Selector page"). Each test is a
     // defect a reader would have met; the one-line cause is beside its fix in links-selector-app.js / -render.js.
     test('A manager is never offered "With my roster": a manager\'s row is a login, not a roster', async ({ page }) => {
-        const manager = /** @type {string} */ (teamMembers.find(m => m.managerOnly && CONFIG.MANAGER_NAMES.includes(m.name))?.name);
+        // Every manager's row is also `hidden` today, and either mark alone keeps the button away. A manager's row that
+        // is NOT hidden is the one that needs its own mark, so it is the one chosen the day there is one.
+        const managers = teamMembers.filter(m => m.managerOnly && CONFIG.MANAGER_NAMES.includes(m.name));
+        const manager = /** @type {string} */ ((managers.find(m => !m.hidden) ?? managers[0])?.name);
+        expect(manager, 'premise: a manager is on the list').toBeTruthy();
         await seedSession(page, manager);
         await page.goto(`/links-selector.html?proposal=${CODE}&line=1&view=mine`);
         await expect(page.locator('.calendar-grid')).toBeVisible();
