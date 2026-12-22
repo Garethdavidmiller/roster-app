@@ -685,8 +685,8 @@ button.lightbox-bug-link {
     -webkit-tap-highlight-color: transparent;
 }
 @media (hover: hover) and (pointer: fine) { .dp-nav-btn:hover { background: var(--bg-light); } }
-/* The light-surface ring: the arrows sit on the white panel, where gold is ~1.5:1. */
-.dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+/* Navy circles on the white panel (shared-cards.css), so the navy ring sits OUTSIDE them: inside it was navy on navy. */
+.dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .dp-month { font-weight: 700; }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
 .dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; }

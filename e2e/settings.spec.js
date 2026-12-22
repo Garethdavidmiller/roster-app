@@ -713,6 +713,13 @@ for (const [label, ok, says] of [
         await openSettings(page, { configured: false, noPush: true });
         await startPasswordSave(page);
         await expect(page.locator('#pwSaveBtn')).toHaveText('Still saving…', { timeout: 15_000 });
+        // …and it LOOKS held: it kept its full navy and a hand cursor, a button to press again (22 Dec 2026).
+        const face = await page.locator('#pwSaveBtn').evaluate(el => {
+            const probe = document.createElement('i'); probe.style.background = 'var(--primary-blue)'; document.body.append(probe);
+            const navy = getComputedStyle(probe).backgroundColor; probe.remove();
+            return { navy: getComputedStyle(el).backgroundColor === navy, cursor: getComputedStyle(el).cursor };
+        });
+        expect(face, 'disabled, it is no navy act').toEqual({ navy: false, cursor: 'default' });
         await expect(page.locator('#pwFeedback')).toContainText('couldn’t confirm');
         await page.evaluate((v) => /** @type {any} */ (window).__E2E_releasePasswordWrite(v), ok);
         await expect(page.locator('#pwFeedback')).toHaveText(says);

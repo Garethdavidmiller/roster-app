@@ -504,7 +504,10 @@ label.field-eyebrow { display: block; }
     body.satinpage #iconLightboxContent > .lightbox-app-name, body.satinadmin #iconLightboxContent > .lightbox-app-name { margin: max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 0 0 56px; line-height: 1.2; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; text-align: left; }
     body.satinpage #iconLightboxContent > .lightbox-app-name .sp-w2, body.satinadmin #iconLightboxContent > .lightbox-app-name .sp-w2 { color: var(--text-mid); font-weight: 600; }
     body.satinpage #iconLightboxContent > .lightbox-version, body.satinadmin #iconLightboxContent > .lightbox-version { margin: 0 0 max(0px, calc((42px - 1.2 * var(--type-large) - 1.2 * var(--type-label)) / 2)) 56px; line-height: 1.2; }
-    body.satinpage #iconLightboxContent > .lightbox-status, body.satinadmin #iconLightboxContent > .lightbox-status { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: var(--type-label); font-weight: 600; text-align: left; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    body.satinpage #iconLightboxContent > .lightbox-status, body.satinadmin #iconLightboxContent > .lightbox-status { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: var(--type-label); font-weight: 600; text-align: left; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); }
+    /* The three states of `UPDATE_STATUS` (about-lightbox.js), each its own colour: a check that failed must not look like a pass. */
+    body[class*="satin"] #iconLightboxContent > .lightbox-status.up-to-date { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
+    body[class*="satin"] #iconLightboxContent > .lightbox-status.needs-update { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 18%, white); color: var(--primary-blue); }
     body.satinpage #iconLightboxContent > .lightbox-status:empty, body.satinadmin #iconLightboxContent > .lightbox-status:empty { display: none; }
     body.satinpage #iconLightboxContent > .lightbox-app-name .sp-w1, body.satinadmin #iconLightboxContent > .lightbox-app-name .sp-w1 { color: var(--primary-blue); }
     body.satinpage #iconLightboxContent > .lightbox-tips:not([hidden]), body.satinadmin #iconLightboxContent > .lightbox-tips:not([hidden]) { margin-top: 14px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-light); background: none; text-align: left; }
@@ -896,6 +899,8 @@ label.field-eyebrow { display: block; }
     body.satinpage .note-box.note-box--amber, body.satinadmin .note-box.note-box--amber { --note-tone: var(--orange); --note-wash: 10%; --note-edge: 40%; }
     body.satinpage .note-box.note-box--error, body.satinadmin .note-box.note-box--error { --note-tone: var(--error-red); --note-wash: 10%; --note-edge: 40%; background: var(--error-bg); }
     body.satinadmin .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+    /* One disabled face for every card page's act: Settings had none, so "Still saving…" stood there in full navy. */
+    body.satinadmin .btn-action:is(.btn-primary, .btn-secondary):disabled { opacity: 1; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); cursor: default; }
     body.satinadmin .shift-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinadmin .shift-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
     body.satinadmin .shift-badge.badge-night { --k: var(--night); --ink: var(--night); }

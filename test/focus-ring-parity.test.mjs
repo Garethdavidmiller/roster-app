@@ -304,3 +304,14 @@ test('an outline set in a base rule has a focus rule beside it, or is a decorati
     assert.equal(caught('.x, .y { outline: 1px solid red; } .x:focus-visible { outline: var(--focus-outline); }'), 1,
         'a focus rule for one selector of a list does not excuse the rest of it');
 });
+
+// ── 5. What the fallback does not reach names a ring of its own (22 Dec 2026) ───────────────────────────────────────────────
+// shared-base.css's fallback covers `a`, `button`, `[role="button"]` and `[tabindex="0"]`. A `<summary>` and a `<textarea>` are none of
+// those, and these two showed only the browser's own thin ring.
+test('a summary and a textarea outside the fallback carry the app\'s focus outline', () => {
+    for (const [file, sel] of [['link-designer-panels.css', '.compare-an-more summary'], ['paycalc-fields.css', '.actuals-textarea']]) {
+        const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
+        const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(m => selectorList(m[1].trim()).includes(`${sel}:focus-visible`));
+        assert.match(rule?.[2] ?? '', /outline:\s*var\(--focus-outline\)/, `${file}: ${sel} has no focus outline of its own`);
+    }
+});

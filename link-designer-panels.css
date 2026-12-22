@@ -557,7 +557,8 @@
     color: var(--text-light);
 }
 .compare-an-note { margin: 4px 0 0; }
-.compare-an-more summary { cursor: pointer; font-size: var(--type-small); color: var(--text-mid); }
+.compare-an-more summary { cursor: pointer; min-height: 24px; font-size: var(--type-small); color: var(--text-mid); }
+.compare-an-more summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
 .compare-an-more[open] summary { margin-bottom: 4px; }
 
 /* ═══ THE ROW-OF-BUTTONS FAMILIES GET A THUMB-SIZED TARGET TOO ═══ (the setup buttons were 25px, Delete

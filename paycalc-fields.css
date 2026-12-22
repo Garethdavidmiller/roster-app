@@ -81,7 +81,7 @@
     touch-action: manipulation;
     transition: border-color var(--dur-base), box-shadow var(--dur-base), background-color var(--dur-base);
   }
-  #otherAdj:focus-visible {
+  #otherAdj:focus-visible, .actuals-textarea:focus-visible {
     border-color: var(--primary-blue); box-shadow: var(--focus-ring);
     outline: var(--focus-outline); outline-offset: 2px; background-color: white;
   }

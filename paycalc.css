@@ -60,8 +60,8 @@
        Nov 2026 a hint 2px lower than every other page's. Nothing failed either time. */
 
     /* ── PRIMARY BUTTON ── Every primary here wears shared.css's `.btn-action` recipe, Save settings
-       included (its page-only copy went in Nov 2026), and takes its hover and press from there too.
-       shared.css draws no disabled state for it. */
+       included (its page-only copy went in Nov 2026), and takes its hover, press and disabled face from
+       shared-cards.css; what follows is out-ranked by it. */
     .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
 
     /* ── PRIVACY NOTE in the About panel — below the main content, separated by a faint rule. This page
