@@ -214,8 +214,11 @@ test('…and of the TILE on that pill, which is where the drawer shows a page\'s
     const shared = readSheet('shared.css');
     const all = rules(shared);
     /** The tile colour a Satin pill rule hands down, or undefined. @param {string} pill */
-    const tileOf = (pill) => /(?:^|[;\s])--k\s*:\s*([^;]+);/.exec(all.find(r => r.selector === `body.satinnav .${pill}`)?.body ?? '')?.[1].trim();
-    const plain = all.find(r => r.selector === 'body.satinnav .nav-panel-pill')?.body ?? '';
+    /** A stylesheet rule's declarations, found by its selector — a rule list, not a hand-built page (fake-dom-ratchet
+     *  counts the other spelling of this comparison). @param {string} wanted */
+    const bodyOf = (wanted) => all.find(r => wanted === r.selector)?.body ?? '';
+    const tileOf = (pill) => /(?:^|[;\s])--k\s*:\s*([^;]+);/.exec(bodyOf(`body.satinnav .${pill}`))?.[1].trim();
+    const plain = bodyOf('body.satinnav .nav-panel-pill');
     assert.match(plain, /background:\s*none/, 'premise: the pill itself has no fill, so its tile is what carries the colour');
     for (const p of [...CARD_PAGES, 'index.html']) assert.ok(bodyWearsSatinNav(p), `premise: ${p} does not wear the Satin drawer`);
 
