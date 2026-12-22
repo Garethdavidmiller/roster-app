@@ -68,7 +68,16 @@ describe('emailMayBeAnyDomain / contactEmailProblem', () => {
         assert.equal(contactEmailProblem('test@example.co.uk,', OTHER), 'invalid');
         const long = 'a'.repeat(CONTACT_EMAIL_MAX) + '@example.co.uk';
         assert.equal(contactEmailProblem(long, OTHER), 'too-long');
-        assert.equal(contactEmailProblem('a'.repeat(CONTACT_EMAIL_MAX - 15) + '@example.co.uk', OTHER), null, 'at the cap is fine');
+        assert.equal(contactEmailProblem('a'.repeat(CONTACT_EMAIL_MAX - 15) + '@example.co.uk', OTHER), null, 'under the cap is fine');
+        // THE CAP ITSELF, AND ONE OVER (test audit, 22 Dec 2026). "At the cap" above is one character under it and the
+        // refused address fourteen over, so `>` could become `>=`, or the cap ten characters looser, with this file
+        // passing. The rule takes `size() <= 200`: an address of exactly the cap is saved, and one of cap + 1 would be
+        // let through here only to be refused by the rule as a permission error.
+        const sized = (/** @type {number} */ n) => 'a'.repeat(n - '@example.co.uk'.length) + '@example.co.uk';
+        assert.equal(sized(CONTACT_EMAIL_MAX).length, CONTACT_EMAIL_MAX, 'premise: an address of exactly the cap');
+        assert.equal(contactEmailProblem(sized(CONTACT_EMAIL_MAX), OTHER), null, 'exactly the cap is what the rule accepts');
+        assert.equal(contactEmailProblem(sized(CONTACT_EMAIL_MAX + 1), OTHER), 'too-long', 'one over is what the rule refuses');
+        assert.equal(contactEmailProblem(`  ${sized(CONTACT_EMAIL_MAX)}  `, OTHER), null, 'the spaces round it are not saved, so they are not counted');
         for (const bad of ['.a@x.com', 'a.@x.com', 'a..b@x.com', 'someone@mail..example.com', 'a@-x.com', 'a@x-.com', 'a@x.c', 'a@x.c0m', 'a(b)@x.com', 'a,b@x.com', 'a;b@x.com', '<a@x.com>']) {
             assert.equal(contactEmailProblem(bad, OTHER), 'invalid', bad);
         }

@@ -421,9 +421,11 @@ describe('the Team Week View resolves each day as every other surface does', () 
     /**
      * Draw the week with `changes` in the shared cache and return each named member's seven cells, as markup.
      * @param {string} grade @param {Record<string, any>} changes  "name|iso" → the saved change
+     * @param {string} [iso] a day in the week to draw — the Christmas week unless another is asked for
      */
-    async function drawChristmasWeek(grade, changes) {
-        noteKnowledge(['2026-12'], 'authoritative');
+    async function drawChristmasWeek(grade, changes, iso = '2026-12-23') {
+        const [y, mo] = iso.split('-').map(Number);
+        noteKnowledge([-1, 0, 1].map(d => { const at = new Date(y, mo - 1 + d, 1); return monthKey(at.getFullYear(), at.getMonth()); }), 'authoritative');
         _display.innerHTML = '';
         const idx = teamMembers.findIndex(m => !m.hidden && m.role === grade);
         const tv = initTeamView({
@@ -432,7 +434,7 @@ describe('the Team Week View resolves each day as every other surface does', () 
             getSelectedMemberIndex: () => idx, isFirstRun: () => false, renderCalendar() {},
             _pushOverlayState() {}, _clearOverlayHistory() {},
         });
-        tv.showWhoIsOn({ name: teamMembers[idx].name, iso: '2026-12-23' });
+        tv.showWhoIsOn({ name: teamMembers[idx].name, iso });
         assert.ok(tv.isGridShown(), 'the Christmas week was withheld — the harness, not the rule, is wrong');
         return (/** @type {string} */ name) => {
             const row = _display.innerHTML.match(new RegExp(`<th scope="row" class="tv-name-col">${name.replace('.', '\\.')}</th>(.*?)</tr>`))?.[1];
@@ -445,6 +447,26 @@ describe('the Team Week View resolves each day as every other surface does', () 
         const m = /** @type {any} */ (teamMembers.find(t => !t.hidden && t.role === 'CEA'));
         const cells = await drawChristmasWeek('CEA', { [`${m.name}|2026-12-22`]: { type: 'sick', value: 'SICK', memberName: m.name, date: '2026-12-22' } });
         assert.match(cells(m.name)[WEEK.indexOf('2026-12-22')], /🪑/, 'the absence saved for Tuesday is not drawn');
+    });
+
+    // THE FIFTH INPUT (test audit, 22 Dec 2026): a change is read from the cache only from the member's FIRST DAY on
+    // (`isBeforeMemberStart` — "always use this helper", CLAUDE.md). The four tests here each drop one argument of the
+    // resolver; the guard on what is handed to it could be replaced by `true` with every lane green, and a turn saved
+    // against a new starter before they joined would be drawn in the week their colleagues read. Drawn twice, so the
+    // refusal is not the cache failing: the same change on the first day itself IS drawn.
+    test('a change saved for a day BEFORE a member started is not drawn — the same change on their first day is', async () => {
+        const m = /** @type {any} */ (teamMembers.find(t => !t.hidden && TEAM_GRADES.includes(t.role) && t.startDate && /^[A-Za-z. -]+$/.test(t.name)
+            && !(t.startDate.getMonth() === 11 && [25, 26, 27].includes(t.startDate.getDate()))));
+        assert.ok(m, 'premise: a current member on a Team View grade has a start date');
+        const first = new Date(m.startDate.getFullYear(), m.startDate.getMonth(), m.startDate.getDate(), 12);
+        const before = new Date(first); before.setDate(before.getDate() - 1);
+        const isoOf = (/** @type {Date} */ d) => `${monthKey(d.getFullYear(), d.getMonth())}-${String(d.getDate()).padStart(2, '0')}`;
+        for (const [day, drawn] of /** @type {[Date, boolean][]} */ ([[first, true], [before, false]])) {
+            const iso = isoOf(day);
+            const cells = await drawChristmasWeek(m.role, { [`${m.name}|${iso}`]: { type: 'rdw', value: '07:00-15:00', memberName: m.name, date: iso } }, iso);
+            assert.equal(/💼/.test(cells(m.name)[day.getDay()]), drawn,
+                drawn ? `premise: a rest day worked on ${iso}, the first day, is drawn` : `a turn saved for ${iso}, the day before they started, was drawn`);
+        }
     });
 
     test('leave saved on a SUNDAY is not drawn — Sundays are uncontracted, as on the Calendar', async () => {

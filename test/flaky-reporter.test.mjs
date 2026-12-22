@@ -101,7 +101,41 @@ describe('flaky-reporter', () => {
         process.env.PW_FAIL_ON_FLAKY = 'true';
         const both = fakeTest('loads the roster', 'flaky', [SOCKET]);
         const race = fakeTest('the month heads the grid', 'flaky', [RACE]);
-        assert.deepEqual((await run([both, race])).result, { status: 'failed' });
+        const { result, written } = await run([both, race]);
+        assert.deepEqual(result, { status: 'failed' });
+        // EACH IS NAMED FOR WHAT IT WAS (test audit, 22 Dec 2026): only the run's result was asked, so the forgiven
+        // socket reset could be marked an ERROR beside the race — sending the reader to a test with nothing to fix.
+        assert.deepEqual(written.map(l => [l.split(' ')[0], /roster|month/.exec(l)?.[0]]), [['::warning', 'roster'], ['::error', 'month']]);
+        // …and ONE test whose first attempt was the socket and whose second was its own failure is a race too.
+        const mixed = await run([fakeTest('fails twice, differently', 'flaky', [SOCKET, RACE])]);
+        assert.deepEqual(mixed.result, { status: 'failed' });
+        assert.ok(mixed.written[0].startsWith('::error '), mixed.written[0]);
+    });
+
+    // Test audit, 22 Dec 2026 — three things the header promises and nothing asked.
+    test('with PW_FAIL_ON_FLAKY not set at all — the deploy gate — a flake only warns', async () => {
+        // e2e.yml sets it from the event name; a job that does not set it is not a pull request's. Read as
+        // "anything but false", a flake found after a merge would hold back the release.
+        assert.equal(process.env.PW_FAIL_ON_FLAKY, undefined, 'premise: beforeEach leaves it unset');
+        const { result, written } = await run([fakeTest('the month heads the grid', 'flaky', [RACE])]);
+        assert.equal(result, undefined);
+        assert.ok(written.length === 1 && written[0].startsWith('::warning '), written.join(''));
+    });
+
+    test('a test title cannot write a second workflow command: line ends and % are taken out of the name', async () => {
+        process.env.PW_FAIL_ON_FLAKY = 'true';
+        const { written } = await run([fakeTest('reads 100%\r\n::error ::not from the reporter', 'flaky', [RACE])]);
+        assert.equal(written.length, 1);
+        assert.match(written[0], /^::error file=[^\n]*::\[chromium\] reads 100 {3}::error ::not from the reporter\n$/, 'one line, ending where the reporter ends it');
+        assert.equal(written[0].includes('%'), false);
+    });
+
+    test('a summary page that cannot be written changes no verdict', async () => {
+        process.env.PW_FAIL_ON_FLAKY = 'true';
+        process.env.GITHUB_STEP_SUMMARY = dir;   // a folder: appending to it throws
+        assert.deepEqual((await run([fakeTest('the month heads the grid', 'flaky', [RACE])])).result, { status: 'failed' });
+        process.env.PW_FAIL_ON_FLAKY = 'false';
+        assert.equal((await run([fakeTest('the month heads the grid', 'flaky', [RACE])])).result, undefined);
     });
 
     test('nothing flaky, nothing changed — and outside GitHub Actions it never acts', async () => {
@@ -119,6 +153,18 @@ describe('failedOnInfrastructure', () => {
         assert.equal(failedOnInfrastructure(/** @type {any} */ (fakeTest('a', 'flaky', [RACE]))), false);
         assert.equal(failedOnInfrastructure(/** @type {any} */ (fakeTest('a', 'flaky', [SOCKET, RACE]))), false);
         assert.equal(failedOnInfrastructure(/** @type {any} */ (fakeTest('a', 'expected'))), false, 'no failure, nothing to forgive');
+        // An attempt that TIMED OUT is a failed attempt (test audit, 22 Dec 2026): counted only when its status read
+        // "failed", a timeout beside a socket reset was forgiven as the server's doing.
+        const socket = { status: 'failed', errors: [{ message: SOCKET }] };
+        const timedOut = { status: 'timedOut', errors: [{ message: 'Test timeout of 30000ms exceeded.' }] };
+        assert.equal(failedOnInfrastructure(/** @type {any} */ ({ results: [socket, timedOut, { status: 'passed', errors: [] }] })), false);
+        assert.equal(failedOnInfrastructure(/** @type {any} */ ({ results: [socket, { status: 'skipped', errors: [] }, { status: 'passed', errors: [] }] })), true,
+            'a skipped attempt is not a failure to explain');
+    });
+
+    test('an attempt that carries its one error as `error`, with no `errors` list, is read too', () => {
+        const t = { results: [{ status: 'failed', error: { message: SOCKET } }, { status: 'passed' }] };
+        assert.equal(failedOnInfrastructure(/** @type {any} */ (t)), true);
     });
 
     test('the reset can be in the stack rather than the message', () => {

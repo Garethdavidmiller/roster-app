@@ -30,9 +30,12 @@
  * So the allowlist below is the thing with teeth: a field nobody has classified fails here, and the
  * only way past is to decide, in the open, that the new field may be public too.
  *
- * **It cannot check VALUES**, only field names — `name` is allowed, and nothing here stops somebody
- * putting a home address in it. That is not a hole this test can close, and pretending otherwise
- * would be worse than saying so.
+ * **A classified field's VALUE is held to its vocabulary** (test audit, 22 Dec 2026). Until then only
+ * field names were read: an invented date of birth put into `role`, a phone number after a `name` and
+ * a text in place of `startDate` each passed. Every field now has a rule for what it may hold — a
+ * grade, a pattern name, a small number, a flag, a date — so the one free text left is a surname,
+ * and that is letters, hyphens and apostrophes only. **What is still not checked**: which letters a
+ * surname spells, and which day a date names.
  */
 
 import { test, describe } from 'node:test';
@@ -108,6 +111,47 @@ const PUBLIC_NESTED_SHAPES = /** @type {const} */ ({
     },
 });
 
+const GRADES = new Set(['CEA', 'CES', 'Dispatcher', 'Management', 'Other Staff']);
+const PATTERNS = new Set(['main', 'bilingual', 'fixed', 'ces', 'dispatcher']);
+/** "A. Surname": an initial, a full stop, a space, then letters, hyphens and apostrophes — no digit, no space, no bracket. */
+const PUBLIC_NAME = /^[A-Z]\. [A-Z][A-Za-z’'-]*[a-z]$/;
+const isFlag = (/** @type {unknown} */ v) => typeof v === 'boolean';
+const isWeek = (/** @type {unknown} */ v) => Number.isInteger(v) && /** @type {number} */ (v) >= 1 && /** @type {number} */ (v) <= 99;
+const isDay = (/** @type {unknown} */ v) => v instanceof Date && !Number.isNaN(v.getTime())
+    && v.getHours() === 0 && v.getMinutes() === 0 && v.getSeconds() === 0 && v.getMilliseconds() === 0;
+/** `{ [year]: days }` — a year the Calendar can open, and a count of days no larger than a year's leave could be. */
+const isDaysByYear = (/** @type {any} */ v) => !!v && typeof v === 'object' && !Array.isArray(v)
+    && Object.entries(v).every(([year, days]) => Number(year) >= CONFIG.MIN_YEAR && Number(year) <= CONFIG.MAX_YEAR
+        && typeof days === 'number' && days >= 0 && days <= 60);
+/** A list of records, each field of each held to its own rule (a field the record lacks is not asked for). */
+const isEntries = (/** @type {Record<string, (v: unknown) => boolean>} */ rules) => (/** @type {any} */ v) =>
+    Array.isArray(v) && v.every(entry => !!entry && typeof entry === 'object'
+        && Object.entries(entry).every(([f, x]) => !rules[f] || rules[f](x)));
+
+/**
+ * What each classified field's VALUE may be. The classification above is of a field's PURPOSE, and a
+ * purpose is only as public as what is actually written in it: `role: 'CEA'` is a grade, and `role`
+ * with a note after the grade is the note, published. Every rule is a closed vocabulary or a bounded
+ * number, so the only free text in the table is the surname in `name`.
+ */
+const PUBLIC_MEMBER_VALUES = /** @type {const} */ ({
+    name:              (/** @type {unknown} */ v) => typeof v === 'string' && PUBLIC_NAME.test(v),
+    role:              (/** @type {unknown} */ v) => GRADES.has(/** @type {string} */ (v)),
+    rosterType:        (/** @type {unknown} */ v) => PATTERNS.has(/** @type {string} */ (v)),
+    currentWeek:       isWeek,
+    hidden:            isFlag,
+    managerOnly:       isFlag,
+    otherStaff:        isFlag,
+    noProRate:         isFlag,
+    bilingualContract: isFlag,
+    startDate:         isDay,
+    proRatedAL:        isDaysByYear,
+    lieuDays:          isDaysByYear,
+    permanentShift:    (/** @type {unknown} */ v) => v === 'early' || v === 'late',
+    rosterChanges:     isEntries({ from: isDay, rosterType: v => PATTERNS.has(/** @type {string} */ (v)), currentWeek: isWeek }),
+    roleHistory:       isEntries({ role: v => GRADES.has(/** @type {string} */ (v)), until: isDay }),
+});
+
 describe('roster-data.js is world-readable, so what it carries is a decision', () => {
     test('every field shipped in teamMembers has been classified as public', () => {
         const seen = new Set();
@@ -157,6 +201,24 @@ describe('roster-data.js is world-readable, so what it carries is a decision', (
             'roster-data.js ships to anyone who asks, and these NESTED fields are not classified. '
             + 'Decide whether a stranger may read each; if yes, describe it in PUBLIC_NESTED_SHAPES '
             + 'with a reason, and if no, it belongs in Firestore behind a claim.');
+    });
+
+    test('and every VALUE is in its field’s vocabulary — a name, a grade, a pattern, a number, a flag or a date', () => {
+        assert.deepEqual(Object.keys(PUBLIC_MEMBER_VALUES).sort(), Object.keys(PUBLIC_MEMBER_FIELDS).sort(),
+            'every classified field needs a rule for what its value may be, and no rule may outlive its field');
+        /** @type {string[]} */ const offenders = [];
+        teamMembers.forEach((m, i) => {
+            for (const [k, v] of Object.entries(m)) {
+                const allowed = /** @type {Record<string, (v: any) => boolean>} */ (PUBLIC_MEMBER_VALUES)[k];
+                if (allowed && !allowed(v)) offenders.push(`teamMembers[${i}].${k}`);
+            }
+        });
+        // Named by position and field only: the value may be the very thing that must not be repeated.
+        assert.deepEqual(offenders, [],
+            'the member table ships to anyone who asks, and these values are outside what their field may '
+            + 'hold (a grade, a pattern name, a week, a flag, a midnight date, a count of days — see '
+            + 'PUBLIC_MEMBER_VALUES). A field is classified by what it is FOR; a note, a number or a date put '
+            + 'into it is published unclassified. If a new grade or pattern is the cause, add it to the rule.');
     });
 
     test('the fields deliberately kept OUT stay out', () => {
@@ -339,6 +401,11 @@ const PERSONAL_COMMENT = [
     // of this check beside a named row (10 Nov 2026). The reason for an absence is never stored (CLAUDE.md, 🪑).
     /\babsen(ce|ces|t)\b|\bsick|\billness|\binjur|\bmedical|\bhealth|maternity|paternity|bereave|compassionate|pregnan|disabilit|\bGDPR\b|🪑|🤒/i,
     /\b(her|his|their) return\b|\breturn(s|ed|ing)? to work\b|\bback (at|to) work\b|\boff work\b|\bwhile (she|he|they) (is|are|was|were) away\b/i,
+    // How to reach somebody, and where they are from (test audit, 22 Dec 2026): a telephone number, an
+    // address and a home town each passed every pattern above.
+    /\S@\S/,                                             // an address — `// @ts-check` has nothing before its @
+    /\d(?:[ -]?\d){5,}/,                                 // six digits or more, spaced or not: a telephone, payroll or NI number
+    /\b(lives|living) (in|at|near|with)\b|\b(home|born|birthday|address|phone|telephone|mobile|e-?mail|postcode|family|child|children)\b/i,
 ];
 
 /**
@@ -372,6 +439,8 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
             '// not a pattern of his own', '// i.e. her line', '// a trainee on pattern 3',
             '// recorded as Absent days', '// on maternity leave', '// dated from their return', '// back at work on Monday',
             '// while they are away',
+            '// ring 07700 900123', '// payroll 123456', '// q.test@example.invalid', '// lives in Testville',
+            '// the home station is Testbury', '// born in the spring', '// on a personal mobile',
         ];
         for (const c of caught) assert.ok(isPersonal(c), `the detector missed an invented case: ${c}`);
         const allowed = [
@@ -379,6 +448,7 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
             '// Never delete the entry; end the move by adding one.',
             '// fixed pattern 4 is SHARED with two other rows', '// Mon–Fri 09:00–16:00',
             '// may hold a value', '// Leave follows the contract, not the line.',
+            '// @ts-check', '// the reasons live outside this file', '// 2 is Mon–Fri 09:00–16:00; 3 is training with no times', '// the main link on wk10',
         ];
         for (const c of allowed) assert.ok(!isPersonal(c), `the detector refuses a technical rule: ${c}`);
         assert.deepEqual(commentsOf('a\n/* x\ny */ b // z').map(c => c.at).sort(), [2, 3],
@@ -394,6 +464,20 @@ describe('roster-member-data.js is world-readable, and so are its comments', () 
             'a comment in the WORLD-READABLE member table says something about a person (a date, history, a '
             + 'quote, a leave figure or where one came from). State only the technical rule the row needs: a '
             + 'reference-anchored currentWeek, an entry never to delete, a shared fixed pattern.');
+    });
+
+    test('and the file holds the one table and nothing beside it', () => {
+        // Every check above reads `teamMembers` or a comment. A second declaration in the file — exported
+        // or not — is neither, and ships all the same: an unexported `const` of invented telephone numbers
+        // above the table passed this whole file (test audit, 22 Dec 2026).
+        const text = readFileSync(new URL('../roster-member-data.js', import.meta.url), 'utf8');
+        const code = text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '').trim();
+        const statements = code.match(/^[ \t]*(export|import|const|let|var|function|class)\b[^\n]*/gm) ?? [];
+        assert.deepEqual(statements, ['export const teamMembers = ['],
+            'roster-member-data.js declares something besides `teamMembers`. Everything in this file is '
+            + 'published; data that is not a member row belongs in a file that is classified for it.');
+        assert.ok(code.startsWith('export const teamMembers = [') && code.endsWith('];'),
+            'the member table must be the whole of the file’s code, from its first character to its last');
     });
 });
 

@@ -88,18 +88,53 @@ describe('the words', () => {
 });
 
 describe('mentionsGlossaryTerm — which panels end with the link', () => {
-    test('each word, short form and long', () => {
-        for (const text of ['Shows as RDW 1.25 on your payslip', 'Use Rest Day Working', 'Record AL here', 'Annual Leave you have booked',
-            'A Spare week', 'the pay cut-off', 'Pay cut-off dates', 'a day in lieu', 'Your Year to Date figures', 'year to date',
-            'Early, Late and RD, a rest day', 'a rest day in the range', 'Record Absent', 'BH 1.25', 'a bank holiday', 'HPP is paid',
-            'your Holiday Pay Premium', 'For a CEA or CES', 'A Dispatcher’s Spare days', 'a cover week falls', 'Until the new link starts',
-            'today’s link beside the proposals', 'the link it would replace', 'a swapped working day', 'Changed from Christmas leave',
-            'in place of the usual turn', 'Pay Rise Back Pay', 'London Allowance is not included', 'your tax code', 'National Insurance',
-            'a student loan plan', 'Book your FIP trip', 'NI comes off', 'not the bilingual contract',
-            // Pension and Sunday were in the list but never looked for: the detector is the entries' own `match` now.
-            'your pension comes off first', 'Sundays are not contracted', 'leave on a Sunday', 'a Sunday worked']) {
-            assert.equal(mentionsGlossaryTerm(text), true, text);
+    // EACH WORD BY ITS OWN PATTERN (test audit, 22 Dec 2026). The texts were one flat list, and several named two
+    // words at once ("For a CEA or CES", "A Dispatcher’s Spare days", "RD, a rest day"), so the pattern for CEA, CES,
+    // Dispatcher or the short form RD could each be broken with this test passing: the other word in the text still
+    // answered. Every text now names the word it is for and is put to THAT entry's patterns, and every pattern of
+    // every entry must be met by a text of its own.
+    const USES = /** @type {Array<[string, string[]]>} */ ([
+        ['Turn', ['in place of the usual turn', 'the late turn']],
+        ['RD', ['Early, Late and RD', 'a rest day in the range']],
+        ['RDW', ['Shows as RDW 1.25 on your payslip', 'Use Rest Day Working']],
+        ['Sunday', ['Sundays are not contracted', 'leave on a Sunday', 'a Sunday worked']],
+        ['AL', ['Record AL here', 'Annual Leave you have booked']],
+        ['Absent', ['Record Absent']],
+        ['Spare', ['A Spare week']],
+        ['Swap', ['a swapped working day']],
+        ['BH', ['BH 1.25', 'a bank holiday']],
+        ['Christmas leave', ['Changed from Christmas leave']],
+        ['Lieu day', ['a day in lieu']],
+        ['Pay cut-off', ['the pay cut-off', 'Pay cut-off dates']],
+        ['Year to Date', ['Your Year to Date figures', 'year to date']],
+        ['HPP', ['HPP is paid', 'your Holiday Pay Premium']],
+        ['Back pay', ['Pay Rise Back Pay']],
+        ['London Allowance', ['London Allowance is not included']],
+        ['Tax code', ['your tax code']],
+        ['NI', ['NI comes off', 'National Insurance']],
+        ['Pension', ['your pension comes off first']],
+        ['Student loan', ['a student loan plan']],
+        ['CEA', ['For a CEA']],
+        ['CES', ['or a CES']],
+        ['Dispatcher', ['A Dispatcher’s days', 'the dispatchers']],
+        ['Bilingual contract', ['not the bilingual contract']],
+        ['Link', ['Until the new link starts', 'today’s link beside the proposals', 'the link it would replace']],
+        ['Cover week', ['a cover week falls']],
+        ['FIP', ['Book your FIP trip']],
+    ]);
+
+    test('each word, short form and long, is found by its own entry’s patterns', () => {
+        for (const [term, texts] of USES) {
+            const entry = GLOSSARY.find(g => g.term === term);
+            assert.ok(entry?.match?.length, `premise: ${term} is in the list, and looked for`);
+            for (const text of texts) {
+                assert.ok(entry.match.some(re => re.test(text)), `${term}: its own patterns do not find it in “${text}”`);
+                assert.equal(mentionsGlossaryTerm(text), true, text);
+            }
+            for (const re of entry.match) assert.ok(texts.some(t => re.test(t)), `${term}: no text here meets ${re} — add one, so the pattern is held`);
         }
+        assert.deepEqual(USES.map(([term]) => term), GLOSSARY.filter(g => g.match?.length).map(g => g.term),
+            'every word that is looked for has its texts here, in the list’s order');
     });
 
     test('not the ordinary word, a word inside another, or markup', () => {

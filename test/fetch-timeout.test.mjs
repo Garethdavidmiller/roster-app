@@ -107,8 +107,10 @@ describe('fetchWithTimeout', () => {
 
     test('the default budget clears the slowest endpoint ceiling it is used for', () => {
         // 65s against a 60s server ceiling. A default BELOW a server timeout is the failure mode the
-        // module header warns about: the client reports a failure the server has not had.
-        assert.ok(DEFAULT_FETCH_TIMEOUT_MS >= 60_000);
+        // module header warns about: the client reports a failure the server has not had. ABOVE it, not level
+        // with it (test audit, 22 Dec 2026): at exactly 60s the two give up together, and which one the admin
+        // hears from is a race.
+        assert.ok(DEFAULT_FETCH_TIMEOUT_MS > 60_000, 'the default must leave headroom over the 60-second server ceiling');
     });
 
     test('isFetchTimeout is safe on null/undefined/plain errors', () => {
@@ -264,6 +266,21 @@ describe('the deadline covers reading the body', () => {
         assert.equal(seen?.aborted, false, 'a finished read must not be aborted by a stale timer');
     });
 
+    // EVERY WAY OF READING A BODY, not only `json` (test audit, 22 Dec 2026): the admin callers read a refusal with
+    // `text()`, and with the bound wrapped round `json` alone this file passed while a stalled `text()` waited for ever.
+    for (const how of ['json', 'text', 'arrayBuffer', 'blob', 'formData']) {
+        test(`a stalled ${how}() is ended at the deadline too, with the timeout code`, async () => {
+            globalThis.fetch = /** @type {any} */ ((/** @type {any} */ _url, /** @type {any} */ opts) => Promise.resolve({
+                ok: false, status: 500,
+                [how]: () => new Promise((_resolve, reject) => {
+                    opts?.signal?.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; reject(e); });
+                }),
+            }));
+            const r = /** @type {any} */ (await fetchWithTimeout('https://example.test', {}, 30));
+            await assert.rejects(() => r[how](), (/** @type {any} */ err) => err?.code === FETCH_TIMEOUT_CODE);
+        });
+    }
+
     test('a body that fails for its own reasons is passed through, not called a timeout', async () => {
         globalThis.fetch = /** @type {any} */ (() => Promise.resolve({ ok: true, status: 200, json: () => Promise.reject(new SyntaxError('bad json')) }));
         const r = await fetchWithTimeout('https://example.test', {}, 500);
@@ -329,6 +346,14 @@ describe('serverRefusal', () => {
     test('a body that is not JSON is the reason itself', () => {
         assert.deepEqual(serverRefusal(new Error('Server responded 403: Forbidden')), { status: 403, reason: 'Forbidden' });
     });
+    // Test audit, 22 Dec 2026: a refusal with nothing after its status drew an EMPTY line where the reason goes, and a
+    // JSON body with no `error` sentence drew the word "undefined" — each with this file passing.
+    test('a refusal with no body still says something, and JSON without an `error` sentence is its own reason', () => {
+        assert.deepEqual(serverRefusal(new Error('Server responded 400: ')), { status: 400, reason: 'The server refused the request (400).' });
+        assert.deepEqual(serverRefusal(new Error('Server responded 409:    \n ')), { status: 409, reason: 'The server refused the request (409).' });
+        assert.deepEqual(serverRefusal(new Error('Server responded 422: {"detail":"no"}')), { status: 422, reason: '{"detail":"no"}' });
+        assert.deepEqual(serverRefusal(new Error('Server responded 400: {"error":42}')), { status: 400, reason: '{"error":42}' });
+    });
     test('a 5xx, a network failure and a timeout are not refusals — they keep their Retry', () => {
         assert.equal(serverRefusal(new Error('Server responded 500: {"error":"Reset failed"}')), null);
         assert.equal(serverRefusal(new TypeError('Failed to fetch')), null);
@@ -381,7 +406,36 @@ describe('fetchBytesWhileArriving — a file bounded by silence, not by its leng
     });
 
     test('a refused file says its status, without reading it', async () => {
-        globalThis.fetch = tricklingFetch([], 5, { status: 404 });
+        // "Without reading it" is asserted (test audit, 22 Dec 2026): the body is let go, and no reader is taken.
+        let cancelled = 0, readers = 0;
+        globalThis.fetch = /** @type {any} */ (() => Promise.resolve({ ok: false, status: 404,
+            body: { cancel() { cancelled++; }, getReader() { readers++; return { read: async () => ({ done: true }) }; } } }));
         assert.deepEqual(await fetchBytesWhileArriving('https://example.test/f.pdf', {}, 100), { ok: false, status: 404 });
+        assert.deepEqual([cancelled, readers], [1, 0], 'the refused body was read, or left open');
+    });
+
+    test('a signal already cancelled never opens the connection', async () => {
+        // Its listener is added after the cancel, so it would never fire: without the check at the top the whole file
+        // was downloaded and handed back as a success for a request the caller had already given up.
+        const ctrl = new AbortController();
+        ctrl.abort();
+        let called = false;
+        globalThis.fetch = /** @type {any} */ ((/** @type {any} */ url, /** @type {any} */ opts) => { called = true; return tricklingFetch([new Uint8Array([1])], 1)(url, opts); });
+        await assert.rejects(() => fetchBytesWhileArriving('https://example.test/f.pdf', { signal: ctrl.signal }, 100),
+            (/** @type {any} */ err) => err?.code === FETCH_ABORTED_CODE);
+        assert.equal(called, false);
+    });
+
+    test('a platform with no streaming body reads the file whole, under the same limit', async () => {
+        const whole = new Uint8Array([7, 8, 9]);
+        globalThis.fetch = /** @type {any} */ (() => Promise.resolve({ ok: true, status: 200, body: null, arrayBuffer: async () => whole.buffer }));
+        const r = await fetchBytesWhileArriving('https://example.test/f.pdf', {}, 100);
+        assert.deepEqual([r.ok, r.status, [.../** @type {any} */ (r).bytes]], [true, 200, [7, 8, 9]]);
+        // …and one that stalls there is still given up, as a timeout.
+        globalThis.fetch = /** @type {any} */ ((/** @type {any} */ _url, /** @type {any} */ opts) => Promise.resolve({ ok: true, status: 200, body: null,
+            arrayBuffer: () => new Promise((_resolve, reject) => {
+                opts?.signal?.addEventListener('abort', () => { const e = new Error('aborted'); e.name = 'AbortError'; reject(e); });
+            }) }));
+        await assert.rejects(() => fetchBytesWhileArriving('https://example.test/f.pdf', {}, 30), (err) => isFetchTimeout(err));
     });
 });

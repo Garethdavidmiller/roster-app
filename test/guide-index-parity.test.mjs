@@ -147,6 +147,17 @@ test('contract 11 — a card ends at the next element with an id: "Anything else
     // The note's words are still found — on its own section.
     const top = searchGuideIndex(GUIDE_INDEX, 'check don\'t refuse')[0];
     assert.notEqual(top?.id, 'rr-severn-solent', '"check, don\'t refuse" still leads to the Severn & Solent card');
+    // FOUND, not merely "not on that card" (test audit, 22 Dec 2026): with the note's words taken out of the index
+    // altogether, the line above passed — the top hit for three common words was a Railcard — and the page's most
+    // important safety rule could not be searched for at all. The note has an id and no heading of the indexed
+    // kind, so its words belong to the section it closes; its own heading, typed whole, must lead there.
+    const section = GUIDE_INDEX.find(u => u.id === 'rr-no');
+    assert.ok(section, 'premise: the "Not valid on Chiltern at all" section is a unit');
+    for (const w of ['anything', 'check', 'refuse']) {
+        assert.ok(section.k.split(' ').includes(w), `the note's "${w}" is indexed nowhere a reader could find it`);
+    }
+    assert.equal(searchGuideIndex(GUIDE_INDEX, 'Anything else — check, don\'t refuse')[0]?.id, 'rr-no',
+        'the note\'s own heading no longer leads to the section that holds it');
 });
 
 test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler', () => {

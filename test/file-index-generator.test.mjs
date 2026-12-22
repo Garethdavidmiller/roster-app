@@ -143,6 +143,24 @@ test('removing the row that closed a branch passes the └── to the row abov
     assert.ok(text.includes('    └── index.js       ← the composition root'), 'the folder no longer ends in └──');
 });
 
+// Test audit, 22 Dec 2026 — two cases of the `└──` hand-over that nothing asked, each a line that could be deleted.
+test('the └── passes over a row that is going too, to the nearest row that stays', () => {
+    const index = ['# File index', '', '```', 'roster-app/', '└── functions/',
+        '    ├── index.js       ← the composition root', '    ├── middle.js      ← going', '    └── last.js        ← going, and it closed the folder', '```', ''].join('\n');
+    const { text, removed } = planIndex(index, folderedDisk([], ['index.js'], new Set(['functions/index.js'])));
+    assert.deepEqual(removed, ['functions/middle.js', 'functions/last.js']);
+    assert.deepEqual(text.split('\n').slice(4, 7), ['└── functions/', '    └── index.js       ← the composition root', '```'],
+        'the folder no longer ends in └── — it was handed to a row that was itself removed');
+});
+
+test('…but not to a row that has a new row going in beneath it: a └── is never followed by a sibling', () => {
+    const onDisk = new Set(['deploy.js', 'tide.js', 'one-a.js', 'one-b.js', 'functions/index.js', 'functions/later.js']);
+    const { text, added, removed } = planIndex(FOLDERED, folderedDisk(['deploy.js', 'tide.js', 'one-a.js', 'one-b.js'], ['index.js', 'later.js'], onDisk));
+    assert.deepEqual([added, removed], [['functions/later.js'], ['functions/last.js']], 'premise: one row in and the closing row out, in one run');
+    const fn = text.split('\n').filter(l => /^ {4}[├└]── /.test(l));
+    assert.deepEqual(fn, ['    ├── index.js       ← the composition root', '    ├── later.js ← runs later.']);
+});
+
 test('the summary does not stop at "e.g." and skips a directive comment', () => {
     assert.equal(headerSummary('/** x.js — reads a list, e.g. the roster, and sorts it. More. */\n', 'x.js'),
         'reads a list, e.g. the roster, and sorts it.');
@@ -196,6 +214,28 @@ test('the export region is rewritten from the code, and nothing outside it is to
     assert.equal(renderExports(out, paths, p => SRC[/** @type {keyof typeof SRC} */ (p)]), out, 'a second run changes nothing');
 });
 
+// THE ENTRY POINT (test audit, 22 Dec 2026). `planFileIndex` is what `npm run generate:copies` calls, and it was imported
+// here and never run: every test above asks one half. So the export region could be rendered from the index AS IT WAS
+// — throwing away the row just planned for a new module — with this file and generated-copies.test.mjs both passing,
+// since on a tree that is already current the two texts are the same. A module added is the one time they differ.
+test('planFileIndex does both jobs in one pass: the new module\'s row AND its export line', () => {
+    const SRC = { 'paycalc-app.js': '/** paycalc-app.js — the coordinator. */\nexport const a = 1;\n',
+        'paycalc-new.js': `${HEADERS['paycalc-new.js']}export function fresh() {}\n`, 'functions/index.js': 'exports.one = 1;\n' };
+    const tree = ['# File index', '', '```', 'roster-app/', '├── paycalc-app.js         ← the Pay page coordinator', '└── functions/',
+        '    └── index.js       ← the composition root', '```', ''];
+    const region = (/** @type {string[]} */ lines) => [EXPORTS_START, ...lines, EXPORTS_END, ''];
+    const index = [...tree, ...region(['- `paycalc-app.js` — `a`', '- `functions/index.js` — `one`'])].join('\n');
+    const scratch = { rootModules: ['paycalc-app.js', 'paycalc-new.js'], functionsModules: ['index.js'],
+        read: (/** @type {string} */ p) => SRC[/** @type {keyof typeof SRC} */ (p)], exists: (/** @type {string} */ p) => p in SRC };
+    const out = planFileIndex(index, scratch);
+    assert.deepEqual([out.added, out.removed, out.exportsChanged], [['paycalc-new.js'], [], true]);
+    assert.equal(out.text, [...tree.slice(0, 5), '├── paycalc-new.js ← the new pay helper.', ...tree.slice(5),
+        ...region(['- `paycalc-app.js` — `a`', '- `paycalc-new.js` — `fresh`', '- `functions/index.js` — `one`'])].join('\n'));
+    // …and on the result there is nothing left to do, which it says.
+    const again = planFileIndex(out.text, scratch);
+    assert.deepEqual([again.text === out.text, again.added, again.removed, again.exportsChanged], [true, [], [], false]);
+});
+
 test('a module that forwards another whole (`export * from`) lists the forward, in source order', () => {
     // claim-retry.js forwards write-gate.js and own-writes.js whole; read as exporting none of either,
     // its line under-reported the surface every page imports from it, and dropping a forward was no drift.
@@ -220,10 +260,32 @@ test('a folder that is not a checkout is listed as it stands, never through git'
     execFileSync('git', ['init', '-q', outer]);
     const dir = join(outer, 'tree');
     mkdirSync(join(dir, 'functions'), { recursive: true });
-    for (const f of ['ls.js', 'eslint.config.js', 'a.test.mjs', 'playwright.config.mjs', 'functions/index.js', 'functions/x.test.js']) {
+    for (const f of ['ls.js', 'eslint.config.js', 'purify.es.mjs', 'a.test.mjs', 'playwright.config.mjs', 'functions/index.js', 'functions/x.test.js']) {
         writeFileSync(join(dir, f), '');
     }
     const disk = diskOf(dir);
     assert.deepEqual(disk.rootModules, ['ls.js']);
+    assert.deepEqual(disk.functionsModules, ['index.js']);
+});
+
+// …AND A CHECKOUT IS LISTED THROUGH GIT (test audit, 22 Dec 2026): "a scratch module nobody committed must not be given
+// a row". Only the other half was asked, so the checkout could be read as it stands — every stray file a module.
+test('a checkout lists the files git tracks: a scratch module nobody added is not a module yet', (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'file-index-git-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    // Under a commit hook GIT_* name THIS checkout, and `diskOf` runs git with the environment it is given: take them
+    // out for this test, so the scratch repository is asked about itself, and put them back.
+    const held = Object.entries(process.env).filter(([k]) => k.startsWith('GIT_'));
+    for (const [k] of held) delete process.env[k];
+    t.after(() => { for (const [k, v] of held) process.env[k] = v; });
+    const env = process.env;
+    mkdirSync(join(dir, 'functions'));
+    mkdirSync(join(dir, 'tools'));
+    for (const f of ['ls.js', 'functions/index.js', 'tools/deep.js']) writeFileSync(join(dir, f), '');
+    execFileSync('git', ['init', '-q'], { cwd: dir, env });
+    execFileSync('git', ['add', '-A'], { cwd: dir, env });
+    for (const f of ['scratch.js', 'functions/scratch.js']) writeFileSync(join(dir, f), '');
+    const disk = diskOf(dir);
+    assert.deepEqual(disk.rootModules, ['ls.js'], 'tracked, at the root: not the untracked one, nor one in a folder');
     assert.deepEqual(disk.functionsModules, ['index.js']);
 });
