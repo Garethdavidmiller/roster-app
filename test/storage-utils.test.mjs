@@ -325,7 +325,7 @@ describe('resolveDocumentOpenUrl — the same FILE, not merely the latest of the
         const r = resolveDocumentOpenUrl({ signed: signedFor('huddles/b.pdf'), stored: STORED, fileType: 'pdf' }, NOW);
         assert.equal(r?.signed, false);
         // …and two that BOTH name no file are not thereby the same file: `undefined === undefined` is not a match.
-        for (const none of [undefined, null]) {
+        for (const none of [undefined, null, '']) {
             const both = resolveDocumentOpenUrl({ signed: signedFor(none), stored: STORED, fileType: 'pdf', storagePath: none }, NOW);
             assert.equal(both?.signed, false, `a signed answer and a held document both naming ${String(none)} were matched`);
             assert.equal(both?.url, STORED);
