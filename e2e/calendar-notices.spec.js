@@ -22,6 +22,15 @@ import { openMenu } from './admin-helpers.js';
 // the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
+/**
+ * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
+ * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
+ * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
+ * every timer the page had already set for sooner — a notice's 1,500ms defer among them — however slow the machine is.
+ * @param {import('@playwright/test').Page} page @param {number} ms
+ */
+const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
+
 // ── The install strip, and the one thing about it a unit test cannot see (v22.28) ────────────────
 //
 // The rules in `install-prompt.js` are small enough to look obviously right; the WIRING is where
@@ -72,12 +81,14 @@ test('install strip: pressing Install fires the browser prompt and does not come
     // …and a "Cancel" in Chrome's dialog does not bring it back (whole-app review, 10 Nov 2026):
     // Chromium fires `beforeinstallprompt` again once the member's choice resolves, and the strip
     // used to show itself for any offer that arrived.
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
         const again = new Event('beforeinstallprompt', { cancelable: true });
         /** @type {any} */ (again).prompt = () => Promise.resolve();
         window.dispatchEvent(again);
+        // The handler shows the strip one promise hop later (the access answer, long since settled): a fresh task
+        // runs after every hop already queued, so the strip has had its say by the time this returns.
+        await new Promise(resolve => setTimeout(resolve, 0));
     });
-    await page.waitForTimeout(100);   // the handler's accessReady hop
     await expect(page.locator('#installPrompt')).toBeHidden();
 });
 
@@ -305,7 +316,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
     await memberDueTheInstallNotice(page);
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
-    await page.waitForTimeout(2500);                          // past the 1,500ms defer
+    await pageTimePasses(page, 2500);                          // past the 1,500ms defer
     await expect(page.locator('#installNoticeLb')).not.toHaveClass(/\bopen\b/);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_install_app_2026_done'))).toBeNull();
     expect(errors).toHaveLength(0);
@@ -402,7 +413,7 @@ test('New link notice: never for a colleague the page turns away — and not fla
     await clearNoticeFlags(page, ['myb_notice_newlink_week_2026_done']);
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
-    await page.waitForTimeout(2500);                          // past the 1,500ms defer
+    await pageTimePasses(page, 2500);                          // past the 1,500ms defer
     await expect(page.locator('#newlinkNoticeLb')).not.toHaveClass(/\bopen\b/);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_newlink_week_2026_done')), 'refused, so left unflagged').toBeNull();
     expect(errors).toHaveLength(0);
@@ -436,12 +447,12 @@ test('on a phone, the New link notice comes the load after the install notice �
         await expect(page.locator(lb)).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await page.locator(answer).click();
         await expect(page.locator(lb)).not.toHaveClass(/\bopen\b/);
-        await page.waitForTimeout(2500);                      // past the defer: nothing follows on this load
+        await pageTimePasses(page, 2500);                      // past the defer: nothing follows on this load
         await expect(page.locator('.notice-lb-content:visible'), `nothing after ${lb} on its own load`).toHaveCount(0);
         await page.reload();
     }
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
-    await page.waitForTimeout(2500);
+    await pageTimePasses(page, 2500);
     await expect(page.locator('.notice-lb-content:visible'), 'both answered: nothing more').toHaveCount(0);
     expect(errors).toHaveLength(0);
 });
@@ -482,12 +493,12 @@ async function answerInOrder(page, order) {
         await expect(page.locator(lb)).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await page.locator(answer).click();
         await expect(page.locator(lb)).not.toHaveClass(/\bopen\b/);
-        await page.waitForTimeout(2500);                      // past the defer: nothing follows on this load
+        await pageTimePasses(page, 2500);                      // past the defer: nothing follows on this load
         await expect(page.locator('.notice-lb-content:visible'), `nothing after ${lb} on its own load`).toHaveCount(0);
         await page.reload();
     }
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
-    await page.waitForTimeout(2500);
+    await pageTimePasses(page, 2500);
     await expect(page.locator('.notice-lb-content:visible'), 'every one answered: nothing more').toHaveCount(0);
 }
 
@@ -587,7 +598,7 @@ test('Links Selector notice: never for a colleague the page turns away — and n
     await clearNoticeFlags(page, ['myb_notice_links_selector_2026_done']);
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
-    await page.waitForTimeout(2500);                          // past the 1,500ms defer
+    await pageTimePasses(page, 2500);                          // past the 1,500ms defer
     await expect(page.locator('#selectorNoticeLb')).not.toHaveClass(/\bopen\b/);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_links_selector_2026_done')), 'refused, so left unflagged').toBeNull();
     expect(errors).toHaveLength(0);
@@ -816,7 +827,7 @@ test('Read in full: on the Calendar, the history notices offer it and the instal
     await seedArchive(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    await page.waitForTimeout(2000);                          // past the queue's defer: every notice already answered
+    // (No wait for the queue's defer: every notice is already answered here, and a notice nobody is owed sets no timer.)
     await openAppNotices(page);
     const cards = page.locator('#navNoticesList .notices-item');
     await expect(cards).toHaveCount(3);
