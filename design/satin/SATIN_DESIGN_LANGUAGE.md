@@ -65,7 +65,7 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 | Role | Token / rule | Size, weight |
 |---|---|---|
 | A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy |
-| A card page's name | the page's own markup (`.sp-page-head`) | `--type-title` 20px / 700 |
+| A card page's name | the page's own markup (`.sp-page-head`) | `--type-large` 18px / 700 |
 | A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-section` 15px / 700, navy |
 | A heading inside a section | a box's own title | 13px / 700 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 |
@@ -608,8 +608,8 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | Size | Role |
 |---|---|
 | **24–30px** / 700 | a figure that is the point (the day sheet's times, the year's leave), and nothing else |
-| **20px** / 700 (`--type-title`) | **what the screen is about**: a card page's name, the month, a week, a payslip; the door's "Sign in" |
-| **18px** / 700 | a sheet's title, the masthead name |
+| **20px** / 700 (`--type-title`) | the Calendar's month (and the Selector's), the door's "Sign in" |
+| **18px** / 700 (`--type-large`) | **what a card page is about**: its name, Admin's week, Pay's payslip, a guide's name. Also a sheet's title and the masthead name, so a page's name is never louder than the app's |
 | **16px** / 700 | the menu's own name (at 18 it takes two lines in the 288px menu); the masthead name on a phone under 360px wide |
 | **15px** / 700 (`--type-section`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **15px** / 600 | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
@@ -626,8 +626,9 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 - **Nothing under 11px**, on a phone too (the Link Designer lifts `--type-micro` to 11px for itself).
 - **Nothing inside a section is bigger than the section's title.** Held by `e2e/satin-pages.spec.js` → "every card page opens the
   same way".
-- **Three title sizes, and no others: 20, 15, 13** (owner, 22 Dec 2026). What the screen is about, a section, a heading inside one. A
-  guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
+- **A card page has three title sizes, and no others: 18, 15, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
+  inside one. The first was 20 for a day, and the owner called the page headers too big: at 20 a page's name out-sized the app's own in
+  the masthead. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
 - **Titles** carry `letter-spacing: -0.02em` (a section's title, -0.01em). Sentence case everywhere; **shift badge codes keep
   their capitals** (owner).
 - **One reading rhythm: words that run to a second line run at 1.4** (owner, 10 Dec 2026) — a section's opening line, a hint, a
@@ -756,7 +757,7 @@ measures them all together:
 
 | Part | The rule |
 |---|---|
-| **The head** | the sheet opens on its name, because the masthead carries none: the page's tile at 40px, the name at 20px, one quiet line, a hairline under it. The head is the sheet's first thing, with nothing above it; tile and name share a top, so every page's name stands **14px** under the masthead |
+| **The head** | the sheet opens on its name, because the masthead carries none: the page's tile at 40px, the name at 18px, one quiet line, a hairline under it. The head is the sheet's first thing, with nothing above it; tile and name share a top, so every page's name stands **14px** under the masthead |
 | **An act in the head** | beside the name, 36px with a 44px reach, centred on the name's line: it never moves the name |
 | **Signed out** | the head waits: the sign-in door has a head of its own that names the page (§6.1) |
 | **An open section** | its title **15px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
@@ -1214,7 +1215,7 @@ For a whole new screen. A new control on an existing screen needs only §0.
 1. **Say what the screen is FOR**, in one sentence. That thing is on the first screen of the reference phone and of a short laptop.
 2. **Photograph its nearest neighbour** first — the page yours should look like a sibling of — the same way you will photograph yours.
 3. **Frame and sheet**: navy masthead (56px), one paper sheet (24px corners), nothing floating on navy. Its `<body>` classes are §0's.
-4. **Heading**: a card page opens on its head (§6.2). A heading that pages through time is 20px between two quiet 36px arrow circles, on every page.
+4. **Heading**: a card page opens on its head (§6.2). A heading that pages through time sits between two quiet 36px arrow circles, on every page: the Calendar's month at 20px, a card page's week or payslip at 18.
 5. **Colour by meaning** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper. Ask of each repeated thing: *has it a
    meaning it isn't showing?*
 6. **Shape by role** (§4). Ask of each round thing: *is it a button?*
