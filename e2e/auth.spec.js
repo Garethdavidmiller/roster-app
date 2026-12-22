@@ -1752,7 +1752,7 @@ test('signed out: nothing behind the sign-in card can be reached, on any page', 
         await expect(page.locator('#loginOverlay.visible'), `${url}: premise`).toBeVisible();
         const behind = () => page.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]
             .filter(e => /** @type {HTMLElement} */ (e).tabIndex >= 0 && !e.matches(':disabled') && e.checkVisibility({ visibilityProperty: true })
-                && !e.closest('[inert], [aria-hidden="true"], #loginOverlay, .app-header, .header, #navPanel'))
+                && !e.closest('[inert], [aria-hidden="true"], #loginOverlay, .app-header, .header, #navPanel, .skip-link'))   // the menu, and the link to it, stay
             .map(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`.slice(0, 60)));
         await expect.poll(behind, { message: `${url}: reachable behind the card` }).toEqual([]);
         expect(await page.evaluate(() => [...document.querySelectorAll('main, [role="main"]')].filter(m => m.checkVisibility({ visibilityProperty: true })).length), `${url}: at most one main landmark`).toBeLessThanOrEqual(1);

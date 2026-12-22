@@ -15,6 +15,9 @@ import { openReturning } from './paycalc-helpers.js';
 /** Hold each distinct control on the screen and read whether anything about it changed. A control is one LOOK: tag, first
  *  class and height. @param {import('@playwright/test').Page} page @returns {Promise<{ held: number, silent: string[] }>} */
 async function pressEach(page) {
+    // Let go where it was held, and the press swallowed so nothing opens. Letting go elsewhere drags: in Safari a held link
+    // starts the browser's own drag, and every mouse call after it hangs (CI, 22 Dec 2026).
+    await page.evaluate(() => addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true));
     const count = await page.evaluate(() => {
         const seen = new Set(); let n = 0;
         for (const e of document.querySelectorAll('button, a[href], summary, [role="button"], [role="gridcell"][tabindex]')) {
@@ -49,7 +52,6 @@ async function pressEach(page) {
         const answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
         if (!answered) silent.push(await c.evaluate(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`.slice(0, 80)));
         held++;
-        await page.mouse.move(1, 1);   // let go elsewhere, so nothing is pressed for real
         await page.mouse.up();
     }
     return { held, silent };
