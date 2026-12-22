@@ -63,7 +63,7 @@ paths:
   `#country` and `?from=`. Their stubs are deleted (they served only the mirror, which has no redirects), and
   `RETIRED_REDIRECTS` in `scripts/app-pages.mjs` names both, held by `page-contract-parity.test.mjs`
   (no file by that name, the 301 kept, and the service worker's offline fallback to the guide). **A guide rename now
-  needs only the Firebase redirect.** The stubs that remain (`links.html`, `overtime.html`) are `REDIRECT_PAGES`.
+  needs only the Firebase redirect.** The stubs that remain (`links.html`, `overtime.html`, `trains.html`) are `REDIRECT_PAGES`.
 - Guide pages use **no inline `<script>` or `onclick` handlers** — Firebase Hosting CSP
   (`script-src 'self'`) blocks them. All guide JS is in external files, and every guide loads the same
   three of its own: `guide-back.js`, `guide-print.js` (which also gives a Windows PC the app's emoji) and the chip bar's

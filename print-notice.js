@@ -50,7 +50,7 @@ export function noticeWords(doc) {
     };
 }
 
-/** @typedef {{ title: string, message: string, confirmLabel?: string, cancelLabel?: string|null, onConfirm?: () => void }} DialogAsk */
+/** @typedef {{ title: string, message: string, confirmLabel?: string, cancelLabel?: string|null }} DialogAsk */
 /** @typedef {Pick<Window, 'addEventListener'> & { location: Pick<Location, 'assign'> }} KeyWindow */
 
 /**
@@ -68,9 +68,11 @@ export function refusePrintKey({ confirmDialog, doc = document, win = window }) 
         if (open) return;   // held down, or pressed again while it is up
         open = true;
         const done = () => { open = false; };
+        // LEAVE ONCE THE DIALOG HAS GONE, never from inside its press: closing it takes a step back through the history, and
+        // a Back issued over a page change on its way cancels it, so the button could do nothing at all.
         (said.toCalendar
-            ? confirmDialog({ title: said.title, message: said.message, confirmLabel: 'Open the Calendar', cancelLabel: 'Close',
-                onConfirm: () => win.location.assign('./') })
+            ? confirmDialog({ title: said.title, message: said.message, confirmLabel: 'Open the Calendar', cancelLabel: 'Close' })
+                .then(yes => { if (yes) win.location.assign('./'); })
             : confirmDialog({ title: said.title, message: said.message, confirmLabel: 'OK', cancelLabel: null })
         ).then(done, done);
     }, true);

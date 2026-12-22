@@ -1341,6 +1341,11 @@ test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead 
     await expect(dialog).toContainText('To print your shifts, open the Calendar and print from there.');
     await expect(dialog.getByRole('button', { name: 'Open the Calendar' })).toBeVisible();
     expect(await page.evaluate(() => window.__prints), 'nothing was printed').toBe(0);
+    // …and it opens it. The dialog's own step back once ran over the page change and could cancel it (22 Dec 2026).
+    await dialog.getByRole('button', { name: 'Open the Calendar' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goBack();
+    await expect(page, 'one Back is Admin again: no dead step between').toHaveURL(/admin\.html$/);
 });
 
 test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and With mine its own title @print', async ({ page }) => {

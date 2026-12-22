@@ -21,7 +21,7 @@
  * THE COUNT IS THE WHOLE COUNT. The rows stop at RESULT_LIMIT, but the live region reads the line as the whole
  * answer: "8 of 23 matches" when capped, "3 matches" when not.
  *
- * SEARCH MODE: while a query is active the drawer's pills and Latest section step aside, so the results sit
+ * SEARCH MODE: while a query is active the drawer's pills and Latest and Travel sections step aside, so the results sit
  * just under the box rather than ~500px down — under the iPhone keyboard, which does not resize the page. The
  * rules are beside `syncSearchMode`; the hiding is one CSS rule, `.nav-panel--searching` in shared-nav.css.
  */

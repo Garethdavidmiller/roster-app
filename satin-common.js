@@ -9,6 +9,7 @@
  * label is never lost, and what it adds is `aria-hidden` — but for the sign-in door's heading and its lines, which are
  * the card's own words and are read.
  */
+import { printedStamp, formatClock } from './date-format.js';
 import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './windows-emoji.js';
 
@@ -120,8 +121,9 @@ let chipsOnResize = false;
 /**
  * Re-decide where each pill goes when the width changes (a phone turned, larger text set) — and when a section or a
  * pill is SHOWN or HIDDEN, which a page does with the `hidden` attribute: the pages' observer watches words and
- * elements, not attributes (e.g. Settings' Install card, shown after load). Watching `hidden` alone cannot wake
- * itself: this only ever changes a class. Once per page.
+ * elements, not attributes (e.g. Settings' Install card, shown after load). This only ever changes a class, so it cannot
+ * wake itself; but `startPrintMast` below watches classes, so nothing it writes may be a `hidden` this hears (its
+ * `buildPrintMast` says what that cost). Once per page.
  */
 export function chipsBesideTitlesOnResize() {
     if (chipsOnResize) return;
@@ -285,13 +287,8 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
 /** @param {Element|null|undefined} e */
 const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
-/** "Printed Fri 11 December 2026 · 09:00", the app's own wording for the stamp. @param {Date} [d] */
-function printedStamp(d = new Date()) {
-    const day = d.toLocaleDateString('en-GB', { weekday: 'short' });
-    const date = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-    const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
-    return `Printed ${day} ${date} · ${time}`;
-}
+/** "Printed Fri 11 December 2026 · 09:00", the app's own wording for the stamp. */
+const stampNow = () => { const now = new Date(); return printedStamp(now, formatClock(now)); };
 
 /** "…· Printed Wed 15 July 2026 · 09:00" → what comes before, and the stamp. @param {string} s */
 function splitPrinted(s) {
@@ -317,7 +314,7 @@ function printDocument(doc = document) {
     }
     if (b.classList.contains('satinpage')) {
         const header = doc.querySelector('.header');
-        const printed = header?.getAttribute('data-print-date') || printedStamp();
+        const printed = header?.getAttribute('data-print-date') || stampNow();
         if (b.classList.contains('team-view-active')) {
             const parts = words(doc.querySelector('.tv-print-header')).split('·').map(s => s.trim()).filter(Boolean);
             return { tool: 'Team week', title: parts[2] || 'Team week', sub: parts[1] || '', printed };
@@ -328,16 +325,15 @@ function printDocument(doc = document) {
     // names the page, and the note says the rest.
     const notice = doc.querySelector('body > .print-notice');
     if (notice && b.classList.contains('satinadmin')) {
-        return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: printedStamp() };
+        return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: stampNow() };
     }
     if (b.classList.contains('satinpay')) {
         const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
-        return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || printedStamp() };
+        return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || stampNow() };
     }
-    for (const [cls, tool] of /** @type {const} */ ([['satinnewlink', 'New CEA Link']])) {
-        if (!b.classList.contains(cls)) continue;
-        const head = doc.querySelector('.sp-page-head');
-        return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: printedStamp() };
+    if (b.classList.contains('satinnewlink')) {
+        const head = doc.querySelector('.sp-page-head'), tool = 'New CEA Link';
+        return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: stampNow() };
     }
     return null;
 }
@@ -361,7 +357,10 @@ function buildPrintMast() {
     for (const [cls, v] of /** @type {[string, string][]} */ ([['pr-tool', doc.tool], ['pr-printed', doc.printed], ['pr-title', doc.title], ['pr-sub', doc.sub]])) {
         const part = /** @type {HTMLElement} */ (mast.querySelector('.' + cls));
         if (part.textContent !== v) part.textContent = v;
-        part.hidden = !v;
+        // Only a CHANGE is written: setting `hidden` to what it already is still counts as one, and woke the pill check
+        // (`chipsBesideTitlesOnResize`), whose class changes woke this. Admin, Settings and Operations, whose masthead has
+        // empty parts, ran that circle every frame for as long as they stood open (whole-app audit, 22 Dec 2026).
+        if (part.hidden !== !v) part.hidden = !v;
     }
     // First in the sheet's flow: a page's printed note, else the Calendar's and the Selector's print container, else the body.
     const host = document.querySelector('body > .print-notice') ?? document.querySelector('body > .container') ?? document.body;

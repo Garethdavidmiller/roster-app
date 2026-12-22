@@ -3533,3 +3533,24 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
         expect(c.h, `${c.text}: a chip`).toBe(28);
     }
 });
+
+// A PAGE NOBODY IS TOUCHING DOES NOTHING (whole-app audit, 22 Dec 2026). Admin, Settings and Operations ran a circle for as
+// long as they stood open: the printed masthead wrote `hidden` over `hidden`, which woke the title pills' check, whose class
+// changes woke the masthead — 180 to 420 changes a second, a forced layout every frame, on a phone's battery. Nothing on
+// screen shows it, so it is counted here: once a page has settled, two quiet seconds hold no change at all.
+for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
+    test(`satin pages: ${url} is still once it has settled — nothing redraws itself for ever`, async ({ page }, info) => {
+        onPhone(info);
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto(url);
+        await expect(page.locator('#navMenuBtn')).toBeVisible();
+        const changes = () => page.evaluate(() => new Promise(done => {
+            /** @type {Record<string, number>} */ const by = {};
+            const seen = new MutationObserver(list => { for (const m of list) { const t = /** @type {Element} */ (m.target); const k = `${t.id || t.className || t.nodeName} ${m.attributeName ?? m.type}`; by[k] = (by[k] ?? 0) + 1; } });
+            seen.observe(document.body, { attributes: true, childList: true, characterData: true, subtree: true });
+            setTimeout(() => { seen.disconnect(); done(by); }, 2000);
+        }));
+        // Start-up may still be finishing in the first window; a page that never settles fails every one.
+        await expect.poll(changes, { timeout: 20_000, intervals: [0] }).toEqual({});
+    });
+}
