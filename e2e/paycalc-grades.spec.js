@@ -14,7 +14,7 @@ import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './
 // be "corrected" to whatever the page happened to show.
 import { GRADES, AWARD_RATES } from '../paycalc-calc.js';
 import { memberSlug } from '../paycalc-migrations.js';
-import { PROMOTED, LONG_SERVING, LONG_SERVING_PC, DISPATCHER, MANAGER, STEADY_CES } from './paycalc-helpers.js';
+import { PROMOTED, LONG_SERVING, LONG_SERVING_PC, DISPATCHER, MANAGER, STEADY_CES, poundsOf } from './paycalc-helpers.js';
 import { nameToEmail } from '../auth-identity.js';
 
 const PROMOTED_PC = `myb_pc_${memberSlug(PROMOTED)}_`;
@@ -309,12 +309,15 @@ test('paycalc: a member the roster moved to CES is asked, and "Use CES rates" re
     await expect(prompt).toContainText('The roster lists you as CES (Customer Experience Supervisor), but this calculator is using CEA rates.');
     await expect(page.locator('#gradeSelect'), 'premise: the saved grade outranked the roster').toHaveValue('cea');
     expect(rateSetFor('cea').has(await page.locator('#hourlyRate').inputValue()), 'premise: priced as a CEA').toBe(true);
+    const takeHomeAsCea = poundsOf(await page.locator('#netDisplay').textContent());
 
     await prompt.getByRole('button', { name: 'Use CES rates' }).click();
     await expect(page.locator('#gradeSelect'), '"Use" hands pricing back to the roster').toHaveValue('roster');
     // The page's own grade-change path ran: the rate the take-home is built from is a CES rate now.
     await expect.poll(async () => rateSetFor('ces').has(await page.locator('#hourlyRate').inputValue()),
         'the grade box changed but the page was not re-priced').toBe(true);
+    // …and the £ with it: the box and the take-home are two calls of `_onGradeChange`, and this passed with the second gone (audit, 22 Dec 2026).
+    await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()), 'a CES rate over a CEA take-home').toBeGreaterThan(takeHomeAsCea);
     const done = page.locator('#gradePromptDone');
     await expect(done).toHaveText('✓ Now using CES rates.');
     await expect(done, 'the button pressed is gone, so focus goes to what happened').toBeFocused();
@@ -527,13 +530,15 @@ test('paycalc: a grade chosen by hand starts from the payslip on screen', async 
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     const onScreen = await page.locator('#periodSelect').inputValue();
-    await expect(page.locator('#hourlyRate'), 'premise: priced as the roster’s CEA').toHaveValue(GRADES.cea.rate.toFixed(2));
+    // 2026/27's own rates, never `GRADES`: its rate is the newest settled one, and this failed with the next award on record (audit, 22 Dec 2026).
+    await expect(page.locator('#hourlyRate'), 'premise: priced as the roster’s CEA').toHaveValue(AWARD_RATES.cea['2026/27'].rate.toFixed(2));
     await page.locator('#settingsToggle .collapse-chevron').click();
     await page.locator('#gradeSelect').selectOption('ces');
     await expect(page.locator('#gradeFromField')).toBeVisible();
     await expect(page.locator('#gradeFrom'), 'the box names the payslip on screen').toHaveValue(onScreen);
     expect(await page.evaluate(k => localStorage.getItem(k), `${LONG_SERVING_PC}grade_from`)).toBe(onScreen);
-    await expect(page.locator('#hourlyRate'), 'and the payslip on screen is priced at it').toHaveValue(GRADES.ces.rate.toFixed(2));
+    await expect(page.locator('#hourlyRate'), 'and the payslip on screen is priced at it').toHaveValue(AWARD_RATES.ces['2026/27'].rate.toFixed(2));
+    await expect(page.locator('#bdRows [data-row="bd-basic"] .b-lbl'), 'in the ledger calculate() writes, not only the box').toContainText(`× £${AWARD_RATES.ces['2026/27'].rate.toFixed(2)})`);
     expect(errors).toHaveLength(0);
 });
 

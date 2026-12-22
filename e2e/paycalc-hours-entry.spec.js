@@ -9,7 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject, waitForPageSettled, waitForReadsToLand } from './helpers.js';
-import { PT_QUIET, openReturning } from './paycalc-helpers.js';
+import { PT_QUIET, PAY_2026_27_DAY, openReturning, poundsOf } from './paycalc-helpers.js';
 
 // ── THE IPHONE AUDIT (7 Nov 2026) ─────────────────────────────────────────────────────────────────
 // Each block below is one finding, proved where a member meets it: the page, not the helper.
@@ -51,6 +51,10 @@ test('paycalc: "7:30" in an hours box is seven and a half hours — priced, save
     await page.locator('#otH').fill('7:30');
     await expect(page.locator('#otH').locator('xpath=ancestor::div[contains(@class,"hhmm-wrap")]/..').locator('.hhmm-dec-hint'))
         .toHaveText('= 7h 30m');
+    // PRICED, which nothing here read: this passed with calculate()'s read of the boxes (`hhmmDec`) put back to two integers (audit, 22 Dec 2026).
+    const rate = Number(await page.locator('#hourlyRate').inputValue());
+    await expect.poll(async () => poundsOf(await page.locator('#bdRows [data-row="bd-ot"] .b-val').textContent()),
+        'the Overtime row is 7h 30m at 1.25× the rate, never parseInt\'s seven').toBe(Math.round(7.5 * 1.25 * rate * 100) / 100);
     // A phone's sizes (a computer's smallest is 12px).
     const window0 = page.viewportSize();
     await page.setViewportSize({ width: 375, height: 812 });
@@ -127,12 +131,13 @@ test('paycalc: with the keypad up, ONE tap works the controls iOS needed two for
     expect(errors).toHaveLength(0);
 });
 
-// The same tap must let go of the field FIRST, as a native tap would have: the guard that stops a
-// duplicate click also cancels the tap's move of focus. The prior-year Holiday Pay Premium commits
-// only on `change`, so a figure typed there and followed by "← Earlier" committed AFTER the page
-// had moved — here, into 2025/26, which has no prior year on record, so the figure was lost.
+// The same tap must let go of the field FIRST, as a native tap would have: the guard that stops a duplicate click also
+// cancels the tap's move of focus. The premium's box commits only on `change`, so a figure typed there and followed by
+// "← Earlier" committed AFTER the page had moved. The key cannot show which came first — the card leads with 2025/26 on
+// both payslips, and this passed with the tap moving the page first (audit, 22 Dec 2026) — so the commit's moment is read.
 test('paycalc: a tap on ← Earlier lets go of the field first, so its figure lands on the year it was typed for', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(PAY_2026_27_DAY);   // as the next test: before the January 2027 payslip, with 2025/26 the year the card leads with
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
     // A figure already on record keeps the box open before the January 2027 payslip exists.
@@ -148,17 +153,21 @@ test('paycalc: a tap on ← Earlier lets go of the field first, so its figure la
     const box = page.locator('#priorHppActualInput');
     await expect(box).toHaveValue('100.00');
     await box.fill('1843.01');
+    await box.evaluate(el => el.addEventListener('change', () => { /** @type {any} */ (window).__committedOn = /** @type {any} */ (document.getElementById('periodSelect')).value; }));
     await tapWithoutClick(page.locator('#prevBtn'));
     await expect.poll(() => page.locator('#periodSelect').evaluate(s => /** @type {HTMLSelectElement} */ (s).value)).toBe('49');
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_hpp_actual_2025_26')),
         'the 2025/26 premium typed on a 2026/27 payslip is kept for 2025/26').toBe('1843.01');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__committedOn), 'committed while the payslip it was typed on was still on screen').toBe('50');
     expect(errors).toHaveLength(0);
 });
 
 // Typed, then swiped away from: the figure commits only on `change`, which fires when the field is
 // left — and a page that is hidden and never comes back is never left. Hiding now lets go of it.
+// PINNED: on today's payslip it failed at 20 April 2027 with 2027/28 on record, the card leading with 2026/27 (audit, 22 Dec 2026).
 test('paycalc: hiding the page commits the prior-year Holiday Pay Premium being typed', async ({ page }) => {
     const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(PAY_2026_27_DAY);
     await seedSession(page);
     await page.addInitScript(PT_QUIET);
     await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_hpp_actual_2025_26', '100.00'));

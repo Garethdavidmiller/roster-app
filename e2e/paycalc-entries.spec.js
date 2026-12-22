@@ -9,9 +9,8 @@
  */
 import { test, expect, withRosterRows } from './fixtures.js';
 import { collectFatalErrors, seedSession, clickInView } from './helpers.js';
-// The REAL pay tables, imported rather than restated: the unsupported-role block below asserts that
-// a CES is priced as a CES, and a literal rate there would go stale on the next award — or, worse,
-// be "corrected" to whatever the page happened to show.
+// The REAL pay tables, imported rather than restated: the Settings-summary test below quotes 2026/27's rate before
+// and after its award, and a literal there would be "corrected" to whatever the page happened to show.
 import { AWARD_RATES } from '../paycalc-calc.js';
 import { memberSlug } from '../paycalc-migrations.js';
 import { LONG_SERVING, PAY_2026_27_DAY, PT_QUIET, AUDIT_DAY, payPageReady } from './paycalc-helpers.js';
