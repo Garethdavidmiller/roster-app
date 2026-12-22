@@ -73,13 +73,20 @@
  * (`withStoredAllowance`), the Save button names it, and the receipt, the log and the Undo each say what was
  * set and put back. A person whose only difference is the allowance has a box for it alone.
  *
+ * ── WHICH YEAR PAYS FOR A JANUARY DAY (owner, 22 Dec 2026) ───────────────────────────────────────
+ *
+ * The January days a person's Save would add sit in one fold above their box, a tick each for "last year pays
+ * for this" (al-leave-plan.js → `januaryDays`). It is open where the sheet itself points at last year — days
+ * carried forward, or a day named on a closed slot — and closed otherwise, because most January leave is this
+ * year's. A choice is kept across checks as an answer is, and is unsaved while it differs from the sheet's.
+ *
  * ── NOTHING IS KEPT ─────────────────────────────────────────────────────────────────────────────
  *
  * The answers name colleagues against their leave, so they live in this module's memory alone, and the page
  * asks before it is left while any are unsaved (operations-app.js asks `alSheetUnsaved`, operations-al-sheet.js).
  */
 import { planPerson, saveTotals, recordsAfter, saveRefusal, parseDayKey, isAbsenceQuestion, isShiftQuestion,
-    isReplacedQuestion, questionKinds, carryAnswers, ANSWERS_BY_KIND } from './al-leave-plan.js';
+    isReplacedQuestion, questionKinds, carryAnswers, januaryDays, ANSWERS_BY_KIND } from './al-leave-plan.js';
 import { judgeUploads, logLists, logFields, landedWrites, changedDays, logCounts, landedAllowances, oldestKeptLogYear } from './al-leave-log.js';
 import { readAllowanceRows } from './al-allowance-read.js';
 import { withStoredAllowance } from './al-allowance-figures.js';
@@ -88,7 +95,7 @@ import { saveLeavePlans, readMemberRecords, newUploadLogId, writeUploadLog, prun
 import { comparePerson } from './al-leave-compare.js';
 import { chipsFor, CARD_WORDS, SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords,
     saveButtonWords, savingWords, refusalWords, saveReceipt, lastSaveWords, undoConfirmWords, undoneWords,
-    absenceQuestionWords, replacedQuestionWords, shiftQuestionWords, answeredNoWords } from './al-leave-words.js';
+    absenceQuestionWords, replacedQuestionWords, shiftQuestionWords, answeredNoWords, januaryWords, dayLabel } from './al-leave-words.js';
 import { teamMembers, APP_VERSION } from './roster-data.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
 import { tsToMillis } from './override-utils.js';
@@ -119,8 +126,9 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 let _working = false;
 /** Saves not yet recorded, oldest first (header). @type {PendingLog[]} */
 let _pending = [];
-/** @returns {{ answers: Map<string, Map<string, string>>, kinds: Map<string, Map<string, string>>, ticks: Map<string, string> }} */
-const emptyMemory = () => ({ answers: new Map(), kinds: new Map(), ticks: new Map() });
+/** `years`: each January day whose year the admin changed from the sheet's, with the year chosen (header).
+ *  @returns {{ answers: Map<string, Map<string, string>>, kinds: Map<string, Map<string, string>>, ticks: Map<string, string>, years: Map<string, Map<string, number>> }} */
+const emptyMemory = () => ({ answers: new Map(), kinds: new Map(), ticks: new Map(), years: new Map() });
 /** The admin's answers, the kind of question each was given for (`questionKinds`), and each tick with what its
  *  box said, for the visit (header). */
 let _memory = emptyMemory();
@@ -128,13 +136,15 @@ let _seq = 0;
 
 /** True while a Save or an Undo runs. */
 export const alSaveWorking = () => _working;
+/** Sheet states with nothing left to add, so no January day of theirs is ever chosen here (`januaryFold`). */
+const JANUARY_SETTLED = Object.freeze(['match', 'carried', 'other-year', 'sunday']);
 /** The answers that make a Save write: "Use a leave day", "Yes, leave" and "Yes, remove it" (header). */
 const WRITING_ANSWERS = new Set(['swapped', 'leave', 'remove']);
 /** An answer still valid for the question it was given for (`carryAnswers`), and one that writes. @param {string} name @param {string} date @param {string} v */
 const writesStill = (name, date, v) => WRITING_ANSWERS.has(v)
     && ((/** @type {Record<string, readonly string[]>} */ (ANSWERS_BY_KIND))[(_memory.kinds.get(name)?.get(date) ?? '').split('|')[0]] ?? []).includes(v);
 /** True while a Save or an Undo runs, or a tick or a still-valid answer that writes is unsaved (header). */
-export const alSaveUnsaved = () => _working || _memory.ticks.size > 0
+export const alSaveUnsaved = () => _working || _memory.ticks.size > 0 || [..._memory.years.values()].some(m => m.size > 0)
     || [..._memory.answers].some(([name, m]) => [...m].some(([date, v]) => writesStill(name, date, v)));
 /** Clear, answered: everything the admin gave the review goes. Taking an answer off the screen alone
  *  forgets nothing — the next check takes what it still asks about (header). */
@@ -206,6 +216,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
     const daysOf = name => file.days.filter((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => d.name === name);
     /** @type {Map<string, Map<string, string>>} */ const answers = new Map();
     /** The kind of question each answer was given for (`questionKinds`). @type {Map<string, Map<string, string>>} */ const kinds = new Map();
+    /** @type {Map<string, Map<string, number>>} */ const years = new Map();
     /** @type {Set<string>} */ const confirmed = new Set();
     /** Each person's panel, redrawn in place so focus and the open folds stay where they are. @type {Map<string, () => void>} */
     const redraw = new Map();
@@ -225,17 +236,30 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             answers: answers.get(name) ?? new Map(), confirmed: asConfirmed, protectedKeys,
             // The sheet charges every day it lists to its own year; the planner keeps that only for a
             // next-January day, the one place it differs from the date's (leave-year.js).
-            leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, d.leaveYear ?? file.year])), changedBy: me ?? '',
+            // The admin's choice on a January day comes first (header).
+            leaveYears: new Map(daysOf(name).map((/** @type {import('./al-leave-file.js').LeaveDay} */ d) => [d.date, years.get(name)?.get(d.date) ?? d.leaveYear ?? file.year])), changedBy: me ?? '',
             fileDigest: file.digest });
         planned.set(key, plan);
         return plan;
+    };
+    /** Forget a person's plans, so an answer or a choice is planned again. @param {string} name */
+    const replan = name => { planned.delete(`true|${name}`); planned.delete(`false|${name}`); };
+    /** The person's January days as the plan stands (al-leave-plan.js → `januaryDays`). @param {string} name */
+    const januaryOf = name => januaryDays({ plan: planOf(name, true), member: teamMembers.find(m => m.name === name),
+        records: records.get(name) ?? [], year: file.year, todayStr });
+    /** Keep the year chosen for a January day — or forget it, where it is the sheet's own again. @param {string} name @param {string} date @param {number} year */
+    const chooseYear = (name, date, year) => {
+        const mine = new Map(years.get(name) ?? []);
+        if (year === (daysOf(name).find(d => d.date === date)?.leaveYear ?? file.year)) mine.delete(date); else mine.set(date, year);
+        years.set(name, mine);
+        replan(name);
     };
     /** Keep an answer, with the question it answers, and let the person be planned again (above).
      *  @param {string} name @param {string} date @param {string} value @param {string} kind */
     const answer = (name, date, value, kind) => {
         answers.set(name, new Map([...(answers.get(name) ?? []), [date, value]]));
         kinds.set(name, new Map([...(kinds.get(name) ?? []), [date, kind]]));
-        planned.delete(`true|${name}`); planned.delete(`false|${name}`);
+        replan(name);
     };
     /**
      * What a person's box says, as it stands: its words, the figures after, what would still differ —
@@ -252,14 +276,15 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         const overSwap = would.removingReplaced.length;
         // The figures after it, with the allowance as the Save would set it (header).
         const after = () => compareOver({ file, todayStr }, name, recordsAfter(records.get(name) ?? [], would));
+        const january = would.writes.filter(w => w.fields?.leaveYear === file.year - 1).length;
         const a = would.allowance ? withStoredAllowance(name, would.allowance.year, would.allowance.next, after) : after();
         const left = a.needsALook ? chipsFor(a.counts, a.allowanceDiffers) : [];
         return { would, words: confirmWords({ name, add: would.writes.length - swap - remove, swap, remove, overAbsence, overShift, overSwap,
-            allowance: would.allowance }), after: afterWords(a), still: left.length ? stillDiffersWords(left) : '' };
+            allowance: would.allowance, fromLast: january ? { days: january, year: file.year - 1 } : null }), after: afterWords(a), still: left.length ? stillDiffersWords(left) : '' };
     };
     /** @param {ReturnType<typeof boxOf>} box */
     const boxSays = box => (box ? JSON.stringify([box.words, box.after, box.still,
-        box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id)]), box.would.allowance]) : null);
+        box.would.writes.map(w => [w.kind, w.date, w.fixedId, w.replaces.map(r => r.id), w.fields?.leaveYear ?? null]), box.would.allowance]) : null);
 
     // What this check takes from the memory (header): the answers to the days it still asks the same question
     // of, and each tick whose box says exactly what it said. What it does not ask, it does not keep.
@@ -267,6 +292,12 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
         if (!people.has(name)) continue;
         const kept = carryAnswers({ kinds: questionKinds(people.get(name), protectedKeys), was, wasKinds: _memory.kinds.get(name) });
         if (kept.answers.size) { answers.set(name, kept.answers); kinds.set(name, kept.kinds); }
+    }
+    // And the year chosen for each January day this check would still add (header).
+    for (const [name, was] of _memory.years) {
+        if (!people.has(name)) continue;
+        const still = new Set(januaryOf(name)?.dates ?? []);
+        for (const [date, y] of was) if (still.has(date)) chooseYear(name, date, y);
     }
     // A check that cannot be saved shows no box, so it keeps the ticks as they were for the next one:
     // a record of earlier Saves that could not be read is a moment's lost signal, not a decision.
@@ -277,7 +308,7 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             if (now !== null && now === said) { confirmed.add(name); ticks.set(name, said); }
         }
     }
-    _memory = { answers, kinds, ticks };
+    _memory = { answers, kinds, ticks, years };
     const plans = () => [...confirmed].map(n => planOf(n, true)).filter(p => p.writes.length || p.allowance);
     /** @type {ReviewCtx} */
     const ctx = { file, people, todayStr, me, hooks, judged, refusal, plans };
@@ -307,6 +338,51 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             group.append(label);
         }
         li.append(group);
+    };
+
+    /**
+     * A person's January days (header): a fold with a tick for each, redrawn in place — a box is made once
+     * per date, so a tick keeps its focus while the words and the other boxes change around it.
+     * @param {import('./al-leave-compare.js').PersonComparison} p
+     */
+    const januaryFold = p => {
+        if (!p.days.some(d => d.kind === 'leave' && d.date.startsWith(`${file.year}-01-`) && !JANUARY_SETTLED.includes(d.state))) return null;
+        const fold = /** @type {HTMLDetailsElement} */ (el('details', 'al-sheet-more al-sheet-january'));
+        const head = el('summary'), how = el('p', 'al-sheet-note'), group = el('div', 'al-sheet-answer al-sheet-january-days'), left = el('p', 'al-sheet-note');
+        group.setAttribute('role', 'group');
+        fold.append(head, how, group, left);
+        fold.open = (p.sheet?.carriedForward ?? 0) > 0 || p.days.some(d => d.kind === 'leave' && d.sheetYear === file.year - 1) || !!years.get(p.name)?.size;
+        /** @type {Map<string, { label: HTMLElement, box: HTMLInputElement }>} */ const boxes = new Map();
+        const draw = () => {
+            const j = januaryOf(p.name);
+            fold.hidden = !j;
+            if (!j) return;
+            const words = januaryWords(j);
+            head.textContent = words.head; how.textContent = words.how; left.textContent = words.left;
+            group.setAttribute('aria-label', words.how);
+            for (const date of j.dates) {
+                if (boxes.has(date)) continue;
+                const label = el('label');
+                const box = /** @type {HTMLInputElement} */ (el('input'));
+                box.type = 'checkbox';
+                box.addEventListener('change', () => {
+                    chooseYear(p.name, date, box.checked ? file.year - 1 : file.year);
+                    redraw.get(p.name)?.(); redrawBar?.();
+                });
+                // "Mon 4": the fold's own title says January. The month and year are still read out.
+                const said = dayLabel(date), at = said.indexOf(' January');
+                label.append(box, said.slice(0, at), el('span', 'visually-hidden', said.slice(at)));
+                boxes.set(date, { label, box });
+            }
+            for (const [date, { label, box }] of boxes) {
+                label.hidden = !j.dates.includes(date);
+                box.checked = j.moved.includes(date);
+                box.disabled = !box.checked && !j.open;
+            }
+            const inOrder = [...boxes].sort(([a], [b]) => a.localeCompare(b)).map(([, b]) => b.label);
+            if (inOrder.some((n, i) => group.children[i] !== n)) group.replaceChildren(...inOrder);
+        };
+        return { fold, draw };
     };
 
     const review = {
@@ -396,12 +472,14 @@ export function createReview({ file, comparison, records, logs, todayStr, me, ho
             label.append(box, words);
             const after = el('p', 'al-sheet-figures al-sheet-after');
             const still = el('p', 'al-sheet-explain');
-            panel.append(unanswered, answeredNo, nothing, label, after, still);
+            const january = januaryFold(p);
+            panel.append(unanswered, answeredNo, nothing, ...(january ? [january.fold] : []), label, after, still);
             box.addEventListener('change', () => {
                 if (box.checked) confirmed.add(p.name); else confirmed.delete(p.name);
                 draw(); redrawBar?.();
             });
             const draw = () => {
+                january?.draw();
                 const said = boxOf(p.name);
                 const would = said?.would ?? planOf(p.name, true);
                 const overAbsence = new Set(p.days.filter(isAbsenceQuestion).map((/** @type {import('./al-leave-compare.js').DayComparison} */ d) => d.date));

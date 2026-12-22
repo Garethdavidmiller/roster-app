@@ -21,8 +21,7 @@ import {
     answeredNoWords, removalNote, ROSTER_WEEK_ASKED,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
-    saveReceipt, allowanceSetWords, savedCounts,
-} from '../al-leave-words.js';
+    saveReceipt, allowanceSetWords, savedCounts, januaryWords } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
 import { entitlementNote, entitlementFor } from '../al-entitlement.js';
@@ -41,7 +40,7 @@ function person(over = {}) {
 const PATTERN = { shift: 'RD', rdwTime: '', fromPattern: true, type: null };
 /** A day as the comparison returns it, with only what the words read. */
 function day(over = {}) {
-    return { state: 'match', pattern: 'RD', drawn: PATTERN, appYear: null, swapQuestion: false, ...over };
+    return { state: 'match', date: '2026-03-03', pattern: 'RD', drawn: PATTERN, appYear: null, swapQuestion: false, ...over };
 }
 /** The count keys that need a look — every key but agreement, Sundays and the explained carry-over. */
 // 'spare-week' is explained, like 'carried': past a Spare week's four, by rule (21 Nov 2026).
@@ -225,7 +224,8 @@ test('the allowance is explained from each side’s own parts, never a cause gue
     assert.deepEqual(personNotes(person(), 2026), []);
     // The sheet's carried-forward days and joiner's reduction; the app's own note (entitlementNote).
     const differs = person({ allowanceDiffers: true, sheet: { ...person().sheet, carriedForward: 2, joinerReduction: 1 } });
-    assert.deepEqual(personNotes(differs, 2026), ['The sheet allows 33 (32, plus 2 carried forward, less 1 for starting part way through the year), and the app 32.']);
+    assert.deepEqual(personNotes(differs, 2026), ['The sheet carries 2 days forward from 2025, but not which days they pay for.',
+        'The sheet allows 33 (32, plus 2 carried forward, less 1 for starting part way through the year), and the app 32.']);
     // The 2027 allowance holds the day earned on Boxing Day 2026 (15 Nov 2026), and its note names that Boxing Day.
     assert.deepEqual(personNotes(person({ allowanceDiffers: true, app: { ...person().app, entitlement: 33, note: 'Includes 1 day in lieu for working Boxing Day 2026' } }), 2027),
         ['The sheet allows 32, and the app 33 (includes 1 day in lieu for working Boxing Day 2026).']);
@@ -236,7 +236,7 @@ test('the allowance is explained from each side’s own parts, never a cause gue
     const note = entitlementNote({ member: dispatcher, year: 2026, overrides: [] });
     assert.equal(note, '22 + 5 days in lieu for bank holidays worked', 'premise: the caption the app writes today');
     const disp = personNotes(person({ allowanceDiffers: true, sheet: { ...person().sheet, allowance: 27, carriedForward: 3 },
-        app: { ...person().app, entitlement: entitlementFor(dispatcher, 2026, []), note } }), 2026)[0];
+        app: { ...person().app, entitlement: entitlementFor(dispatcher, 2026, []), note } }), 2026)[1];
     assert.equal(disp, 'The sheet allows 30 (27, plus 3 carried forward), and the app 27 (22 + 5 days in lieu for bank holidays worked).');
     assert.doesNotMatch(disp, /adds/);
 });
@@ -247,7 +247,28 @@ test('the carry-over is explained, and only what it does not explain is an allow
         ['The sheet carries 3 days forward from 2026; the app takes 3 January days from 2026’s allowance instead, marked as carried below.']);
     const part = personNotes(person({ carried: 2, allowanceDiffers: true, sheet: { ...person().sheet, carriedForward: 3 } }), 2027);
     assert.match(part[0], /carries 3 days forward from 2026; the app takes 2 January days/);
-    assert.equal(part[1], 'The sheet allows 33 (32, plus 1 carried forward), and the app 32.');
+    assert.equal(part[1], 'The sheet carries 1 day forward from 2026, but not which day it pays for.');
+    assert.equal(part[2], 'The sheet allows 33 (32, plus 1 carried forward), and the app 32.');
+    // Where the choice is, for the January days themselves (owner, 22 Dec 2026): here before they are saved, in
+    // Admin once the app holds them.
+    const placing = (/** @type {string} */ state) => personNotes(person({ sheet: { ...person().sheet, carriedForward: 3 },
+        days: [day({ kind: 'leave', state, date: '2027-01-04' })] }), 2027)[0];
+    assert.match(placing('not-in-app'), /tick them under “January leave” below\.$/);
+    assert.match(placing('match'), /move them on the Admin page, under “Which year’s allowance”\.$/);
+});
+
+test('a January day last year pays for: the fold says how many, what is left, and why no more can move', () => {
+    const j = { prev: 2026, dates: ['2027-01-04', '2027-01-05', '2027-01-06'], moved: ['2027-01-04'], left: 2, open: true };
+    assert.deepEqual(januaryWords(j), { head: 'January leave — 1 of 3 from 2026’s allowance',
+        how: 'Each day comes out of 2027’s allowance. Tick a day that 2026 is paying for.', left: 'After this Save, 2026 has 2 left in the app.' });
+    assert.equal(januaryWords({ ...j, left: 0, open: false }).left, 'After this Save, 2026 has 0 left in the app, so no more days can come out of it.');
+    assert.equal(januaryWords({ ...j, moved: [], left: 5 }).left, '2026 has 5 left in the app.');
+    assert.equal(januaryWords({ ...j, moved: j.dates, left: 0, open: false }).left, 'After this Save, 2026 has 0 left in the app.', 'none left to move: nothing to explain');
+    assert.equal(januaryWords({ ...j, left: null, open: false }).left, 'The app has no allowance on record for 2026.');
+    const box = { name: 'A. Example', add: 3, swap: 0 };
+    assert.equal(confirmWords({ ...box, fromLast: { days: 3, year: 2026 } }), 'Add 3 days of leave (from 2026’s allowance) for A. Example');
+    assert.equal(confirmWords({ ...box, fromLast: { days: 2, year: 2026 } }), 'Add 3 days of leave (2 from 2026’s allowance) for A. Example');
+    assert.equal(appWords(day({ state: 'match', appYear: 2026 }), 2027), 'In the app as annual leave, from 2026’s allowance');
 });
 
 test('the other notes: undated days, a gap nothing explains, a second row', () => {

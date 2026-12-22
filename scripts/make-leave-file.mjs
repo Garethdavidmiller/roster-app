@@ -104,6 +104,10 @@
  *                                    beside a blank count are leave; [] for none
  *   unnamed-row                    → `unnamedRows`: { <key>: null } — the comment on a row that counts
  *                                    no name was read by hand, and the row is left out
+ *   slot-comment                   → `slots`: { "<grade>|<YYYY-MM-DD>|<the comment>": "<app name>" | null } —
+ *                                    a comment on an `N/A` slot naming somebody due at work, whose leave no
+ *                                    figure counts; null when it is not leave. Carried in the next file's map.
+ *                                    One marked RD or CL, or on their rest day, is not asked about: a note says so
  *   typed-used                     → `typedUsed`: { "<grade>|<spelling>": "count-the-grid" } — THE RULINGS
  *   double-slot                    → `doubleSlots`: { "<grade>|<spelling>|<YYYY-MM-DD>": "one-day" } — THE RULINGS
  *
@@ -151,8 +155,10 @@ import { dirname, resolve, relative, isAbsolute, join, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readXlsx, serialToIso, splitRef, colNumber } from './xlsx-read.mjs';
 import { LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION, validateLeaveFile, sealLeaveFile, readLeaveFile, describeRefusal,
-    isSundayIso, isChristmasIso, isRealIsoDate } from '../al-leave-file.js';
+    isSundayIso, isChristmasIso, isRealIsoDate, paidByYearBefore } from '../al-leave-file.js';
 import { leaveRecordability } from '../al-leave-compare.js';
+import { getBaseShift } from '../roster-data.js';
+import { parseISODate } from '../date-format.js';
 import { allowanceRole } from '../al-contract.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -391,7 +397,7 @@ function legacyNoteEntries(note) {
 
 /**
  * @typedef {{ kind: string, key?: string, [k: string]: unknown }} Question
- * @typedef {{ rows?: Record<string, string|null>, cells?: Record<string, string|null>, tags?: Record<string, string|null>,
+ * @typedef {{ rows?: Record<string, string|null>, cells?: Record<string, string|null>, tags?: Record<string, string|null>, slots?: Record<string, string|null>,
  *             duplicates?: Record<string, number>, commentDates?: Record<string, string>,
  *             entryDates?: Record<string, string[]>, uncounted?: Record<string, string[]>,
  *             unnamedRows?: Record<string, null>, typedUsed?: Record<string, string>,
@@ -558,13 +564,26 @@ export function readLeaveWorkbook(wb, year, unexpected, note = () => {}) {
         /** @type {Map<number, string>} */ (grid.get(row)).set(n, c.v);
     }
 
+    // A comment on an `N/A` slot: leave the clerks closed the slot for and no figure counts (§5).
+    /** @type {Array<{ row: number, col: number, grade: string, text: string }>} */ const slotComments = [];
+    for (const [ref, c] of cal.cells) {
+        if (typeof c.v !== 'string' || !/^\s*(n\s*\/\s*a|na)\s*$/i.test(c.v)) continue;
+        const { col, row } = splitRef(ref);
+        const block = blockList.find(b => colNumber(col) >= b.c1 && colNumber(col) <= b.c2);
+        if (!dateOfRow.has(row) || !block) continue;
+        const note = cal.notes.get(ref);
+        const entries = cal.threaded.get(ref)?.map(t => t.text) ?? (note === undefined ? [] : legacyNoteEntries(note) ?? [note]);
+        const text = entries.join(' ').replace(/\s+/g, ' ').trim();
+        if (text) slotComments.push({ row, col: colNumber(col), grade: block.grade, text });
+    }
+
     // Who wrote the threaded comments on the totals sheet — the clerks (§1). The last saver is
     // compared with them, so the file can say whether a clerk saved it last without naming anybody.
     const authors = new Set([...tot.threaded.values()].flat().map(t => wb.persons.get(t.personId ?? '')).filter(Boolean));
     const lastBy = wb.props.lastModifiedBy;
     const modified = savedInstant(wb.props.modified);
     return {
-        calendarName: cal.name, totalsName: tot.name, dateOfRow, rows, lastDate, totals, blocks: blockList, grid,
+        calendarName: cal.name, totalsName: tot.name, dateOfRow, rows, lastDate, totals, blocks: blockList, grid, slotComments,
         source: { firstDate: first, lastDate, clerksLastSaved: modified,
                   lastSavedByClerk: lastBy && authors.size ? authors.has(lastBy) : null },
     };
@@ -587,6 +606,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
     const known = new Set(members.map(m => m.name));
     /** @type {{ rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null> }} */
     const nameMap = { rows: {}, cells: {}, tags: {} };
+    /** The comments on closed slots, as answered (`slots`, leave-file version 4). @type {Record<string, string|null>} */ const slotMap = {};
     const prev = previousMap && typeof previousMap === 'object' ? previousMap : { rows: {}, cells: {}, tags: {} };
     const carriedRulings = Array.isArray(previousRulings) ? previousRulings.filter(r => r && typeof r === 'object') : [];
     /** @type {Map<string, any[]>} app name → the rulings applied to their rows, for the file */ const rulingsOf = new Map();
@@ -1125,6 +1145,40 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
                               ...(countedTwice ? { countedTwice } : {}) });
     }
 
+    // ── Leave named only in a comment on a closed slot (§5) ──
+    // Read last, so a day the grid or column E already holds is never taken twice. A comment is a name and at
+    // most a word: that it means leave is somebody's answer, never read from the pattern.
+    let notLeave = 0;
+    for (const s of wbr.slotComments) {
+        const date = /** @type {string} */ (wbr.dateOfRow.get(s.row));
+        if (isSundayIso(date) || isChristmasIso(date)) continue;
+        const said = /^(.*?)[\s-]+(AL|RD|CL|NA|L\/L|TOIL)'?$/i.exec(s.text);
+        if (said && said[2].toUpperCase() !== 'AL') { notLeave++; continue; }
+        const who = said ? said[1] : s.text;
+        const key = `${s.grade}|${date}|${normaliseKey(s.text)}`;
+        const hits = mechanicalHits(tagParts(normaliseKey(who)), members, s.grade, year);
+        const pattern = hits.length === 1 ? getBaseShift(members.find(m => m.name === hits[0]), parseISODate(date)) : null;
+        if (hits.length === 1 && daysOf.get(hits[0])?.has(date)) continue;   // the sheet has the day already
+        const usable = (/** @type {unknown} */ v) => v === null || (typeof v === 'string' && known.has(v));
+        const carried = /** @type {any} */ (prev).slots;
+        const answer = answers.slots && Object.hasOwn(answers.slots, key) && usable(answers.slots[key]) ? answers.slots[key]
+            : carried && Object.hasOwn(carried, key) && usable(carried[key]) ? carried[key] : undefined;
+        if (answer === undefined) {
+            if (pattern === 'RD' || pattern === 'OFF') { notes.push(`${date}: a comment on a closed ${s.grade} slot names somebody on their rest day (not leave, left out)`); continue; }
+            ask({ kind: 'slot-comment', key, date, grade: s.grade, text: s.text, pattern, suggestions: hits });
+            continue;
+        }
+        slotMap[key] = answer;
+        if (answer === null) continue;
+        if (daysOf.get(answer)?.has(date)) { notes.push(`${date}: a comment on a closed slot names somebody the sheet already has that day (kept once)`); continue; }
+        const used = usedOf.get(answer);
+        if (!used && rowsOf.has(answer)) continue;   // their row is still being asked about
+        if (!used && !gradeOf.has(answer)) gradeOf.set(answer, s.grade);
+        addDay(answer, { name: answer, date, kind: 'leave', foundIn: 'slot-comment', countedBySheet: false,
+                         ...(date.startsWith(`${year}-01-`) ? { leaveYear: year - 1 } : {}) });
+    }
+    if (notLeave) notes.push(`${notLeave} ${notLeave === 1 ? 'comment' : 'comments'} on closed slots marked as something other than leave (left out)`);
+
     if (questions.length) return { file: null, questions, notes };
 
     // ── Assemble ──
@@ -1143,6 +1197,7 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         const misspelt = days.filter(d => d.foundIn === 'grid-misspelt').length;
         const blankE = days.filter(d => d.foundIn === 'column-e-uncounted').length;
         const sundays = days.filter(d => d.kind === 'sunday-counted').length;
+        const slots = days.filter(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d)).length;
         const grade = used ? used.grade : gradeOf.get(name);
         if (!grade) { ask({ kind: 'unexpected', what: 'a person with neither a row nor a block' }); continue; }
         // The rulings applied to their rows, in one order, and what those on the used row say its Used
@@ -1157,8 +1212,8 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
             sheetRows: rows.map(r => ({ row: r.row, spelt: r.criterion.trim(), grade: r.grade, used: r === used,
                                         ...(r === used ? {} : { why: r.why ?? 'duplicate-chosen' }), printed: r.printed })),
             columnE: used ? columnEOf.get(name) : null,
-            corrected: used ? { remaining: used.printed.remaining - misspelt - blankE + sundays + typedOver + doubles + twice,
-                                because: [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted',
+            corrected: used ? { remaining: used.printed.remaining - misspelt - slots - blankE + sundays + typedOver + doubles + twice,
+                                because: [misspelt && 'grid-misspelt', slots && 'slot-comment', blankE && 'column-e-blank', sundays && 'sunday-counted',
                                           typedOver && 'used-typed', doubles && 'double-slot', twice && 'column-e-twice'].filter(Boolean) } : null,
             ...(rulings.length ? { rulings } : {}),
         });
@@ -1174,18 +1229,18 @@ export function buildLeaveFile({ workbook, sha256, year, members, previousMap = 
         .map(d => (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`) ? { ...d, leaveYear: year } : d)))
         .sort((a, b) => byCodeUnit(a.name, b.name) || byCodeUnit(a.date, b.date));
     /** The leave-file version that first carried each feature (al-leave-file.js reads up to LEAVE_FILE_VERSION). */
-    const VERSION_FOR = { rulings: 2, countedTwice: 3 };
+    const VERSION_FOR = { rulings: 2, countedTwice: 3, slots: 4 };
     if (Math.max(...Object.values(VERSION_FOR)) > LEAVE_FILE_VERSION) throw new Error('a feature needs a newer leave file than al-leave-file.js reads');
     const file = {
         // The LOWEST version that can read this file: version 1 where nobody carries a ruling, so an app copy not yet
         // reloaded reads it, and refuses only a file that needs the newer reading (4 Dec 2026). Each feature's
         // version is named here, never `LEAVE_FILE_VERSION`: the next bump of that constant would otherwise stamp a
         // file needing only version 3 as 4, and an older app copy would refuse a file it can read (5 Dec 2026).
-        format: LEAVE_FILE_FORMAT, version: people.some(p => p.columnE?.countedTwice) ? VERSION_FOR.countedTwice
+        format: LEAVE_FILE_FORMAT, version: Object.keys(slotMap).length ? VERSION_FOR.slots : people.some(p => p.columnE?.countedTwice) ? VERSION_FOR.countedTwice
             : people.some(p => p.rulings?.length) ? VERSION_FOR.rulings : 1, year,
         source: { sha256, ...wbr.source },
         made: { on: today, script, appVersion },
-        nameMap,
+        nameMap: Object.keys(slotMap).length ? { ...nameMap, slots: slotMap } : nameMap,
         people,
         days,
         absentFromWorkbook: members.filter(m => !listed.has(m.name) && leaveRecordability(m, year) === null).map(m => m.name).sort(),

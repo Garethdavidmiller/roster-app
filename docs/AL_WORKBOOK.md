@@ -401,12 +401,11 @@ them as exceptions, and none of them is one.
 name a person and nothing else, or say `AL`, on a day the pattern has them AT WORK, and the sheet's Used does not
 count those days (three people, nine days, all 1–9 January). **They look like leave charged to the OLD year**
 [inferred]: beside the 2026 file saved the day before, two of the three have exactly as many undated column-E days
-there (3 and 4), and the 2027 row carrying 3 forward has 3 there too. §10 question 18. **The leave script does
-not read calendar comments**, so list these by hand on every new copy. A comment can also give another reason for
-being away: that is not leave, and the reason is never repeated.
+there (3 and 4), and January 2026's `N/A` slots say `AL` the same way. §10 question 18. **The script asks about
+each** (`slot-comment`, §6) and charges a January one to the year before; the card lets the admin choose again. A
+comment can give another reason for being away: that is not leave, and the reason is never repeated.
 
-**Nothing in the grid marks an over-quota day.** It is only in column E and its comment. Do not go
-hunting for a fifth name on a date — there isn't one.
+**Nothing in the grid marks an over-quota day.** It is only in column E and its comment.
 
 ---
 
@@ -476,8 +475,7 @@ header). Its rules, in short:
 **An early-January date is settled by WHEN its comment was written** [3 Dec 2026]. Each threaded
 entry's `dT` is read (§5): the one reading within the twelve months after that entry (a reply by its
 own) was written, or the 31 days before it, is the date. Written in early January, both readings fit,
-so the time settles nothing (the real sheet has `02/01` written on 7 January). A date beside it still
-settles it too; where they disagree, or neither does, it asks.
+so the time settles nothing. A date beside it still settles it too; where they disagree, or neither does, it asks.
 
 **The owner's rulings on §8 defects 10 and 13 are ANSWERS, and the leave file carries them**
 [3 Dec 2026]. Each is a question of its own kind, keyed by the grade block and the row's spelling (and
@@ -487,6 +485,7 @@ a double slot's date), never by row:
 |---|---|---|
 | `typed-used` | `typedUsed: { "<grade>\|<spelling>": "count-the-grid" }` | counts the row's days from the grid under its column-B spelling, in its own block, as if the COUNTIF were there |
 | `double-slot` | `doubleSlots: { "<grade>\|<spelling>\|<YYYY-MM-DD>": "one-day" }` | one day of leave; the second slot read as Available |
+| `slot-comment` | `slots: { "<grade>\|<YYYY-MM-DD>\|<comment, lower case>": "<app name>" }`, or `null` | leave no figure counts (§5); `null` is not leave. File version 4 |
 
 Other answers are asked again. Still refused: a typed Used with no grade or `Surname . I`, or no
 counted row of its grade; three slots on one date. Leavers and managers are not asked. Each ruling applied is recorded on the person in the leave file (`rulings`, file version 2;
@@ -959,6 +958,7 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 5. ~~**Carry-forward**~~ **Answered [owner, 3 and 15 Nov 2026]:** the app models it per day (§9, the
    carry-forward row); a January 2026 day can come out of 2025's allowance until 31 December 2026. On the
    2026 sheet such a day reads `carried` while column C covers it, `other-year` beyond (`al-leave-compare.js`).
+   A January day a Save adds has the choice on the card, one the app holds in Admin [owner, 22 Dec 2026].
 6. **`Marylebone Block`** — what is the Week 1–4 grid for?
 7. **Column E** — is "granted when the quota was full" the right description, and is the
    pre-June lump a separate, deliberate use of the same column?
@@ -1075,6 +1075,6 @@ belongs above instead, where every reader gets it, and it goes in without a name
 | 30 Nov 2026 | A Sunday tag can put the state last (`<I> <Surname> N/A`) as well as first (§7). |
 | 3 Dec 2026 | Column E can count a dated day the grid also holds, so the sheet's Remaining is a day low (§5). On the 3 Dec copy, five of six rows with undated column-E days stand at exactly 0 remaining, and three of them carry no comment at all. Why is a question for the clerks (§10). |
 | 3 Dec 2026 | A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
-| 3 Dec 2026 | The script answers both rulings as questions and carries them in the leave file (version 2); it settles an early-January date by its comment's `dT` (§6). A lost leave file means asking the rulings again too. |
+| 3 Dec 2026 | The script answers both rulings as questions and carries them in the leave file (version 2); it settles an early-January date by its comment's `dT` (§6). |
 | 12 Dec 2026 | A `--previous` file older than version 2 carries no rulings: answer the re-asked two from the rulings. Column E can rise between copies with no dated days behind it (11 Dec copy: two rows, one with no comment); ask the clerks, never place them (§0, §10). |
-| 22 Dec 2026 | The first 2027 file. A new year's workbook is a copy of the old one and carries stale figures (§8 defect 14); `N/A` slots can name people in comments (§5); a typed Total and a blank allowance each stop the script (§8 defects 15 and 16). |
+| 22 Dec 2026 | The first 2027 file. A new year's workbook is a copy of the old one and carries stale figures (§8 defect 14); `N/A` slots can name people in comments, now asked about (§5); a typed Total and a blank allowance each stop the script (§8 defects 15 and 16). |

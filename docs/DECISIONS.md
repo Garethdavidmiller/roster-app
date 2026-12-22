@@ -282,7 +282,8 @@ history lines may go is open in ROADMAP.md.
 
 A January leave day may come out of the previous year's allowance from January 2026 on (`LEAVE_YEAR_FROM`,
 `leave-year.js`). The cap reads the app's own 2025 figures, so it is only as good as the 2025 leave recorded.
-Held by `leave-year.test.mjs`, `al-entitlement.test.mjs`, `e2e/admin-leave-booking.spec.js`.
+Held by `leave-year.test.mjs`, `al-entitlement.test.mjs`, `e2e/admin-leave-booking.spec.js`. The Annual Leave sheet
+card asks it of each January day it adds.
 
 ## The Calendar keeps a month somebody moved to for half an hour, then opens on today (owner, 15 Nov 2026)
 

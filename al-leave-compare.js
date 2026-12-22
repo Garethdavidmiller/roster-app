@@ -129,9 +129,10 @@ export function leaveRecordability(member, year) {
  *   (no record, or one no surface shows), and the type of the record it shows
  * @typedef {{ date: string, kind: string, foundIn: string, countedBySheet: boolean, state: string,
  *             app: { type: string, value: string, source: string|null }|null, pattern: string,
- *             drawn: DrawnDay, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean,
+ *             drawn: DrawnDay, sheetYear: number, appYear: number|null, swapQuestion: boolean, absenceQuestion: boolean,
  *             shiftQuestion: boolean, newerRecord: boolean }} DayComparison
- *   `appYear` is the year whose allowance the app takes the day from (null when it costs nothing);
+ *   `sheetYear` is the year whose allowance the sheet takes the day from: its own, but for a January day named
+ *   only on a closed slot (al-leave-file.js → `paidByYearBefore`); `appYear` is the app's (null when it costs nothing);
  *   `swapQuestion` is true where the swap rule asks "was it a swapped working day?" (`swapDecisionDates`, header);
  *   `absenceQuestion` where a `differs` day's record is an absence the Calendar draws, and
  *   `shiftQuestion` where it is a timed shift the Calendar draws, outside a roster week not yet worked (header);
@@ -229,6 +230,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     const sheetLeave = new Set();
     for (const d of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
         const ov = winners.get(d.date) ?? null;
+        const sheetYear = d.leaveYear ?? year;
         const app = ov ? { type: String(ov.type ?? ''), value: String(ov.value ?? ''), source: ov.source ?? null } : null;
         const day = parseISODate(d.date);
         const pattern = getBaseShift(member, day);
@@ -238,7 +240,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
             s = { state: 'sunday', appYear: null, swapQuestion: false };
         } else {
             sheetLeave.add(d.date);
-            s = leaveDayState({ member, date: d.date, ov, winners, chargedTo: d.leaveYear ?? year });
+            s = leaveDayState({ member, date: d.date, ov, winners, chargedTo: sheetYear });
         }
         // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
         // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
@@ -253,7 +255,7 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
         // known (header). Otherwise it is `newerRecord`, unasked — the mirror of `removalVerdict`'s `newer`.
         const atMs = tsToMillis(ov?.createdAt);
         const older = clerksMs > 0 && atMs > 0 && atMs < clerksMs;
-        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, ...s,
+        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, sheetYear, ...s,
             absenceQuestion: overAbsence && older, shiftQuestion: overShift && older, newerRecord: (overAbsence || overShift) && !older,
             app, pattern, drawn });
     }

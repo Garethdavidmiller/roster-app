@@ -60,12 +60,15 @@ export const LEAVE_FILE_FORMAT = 'myb-annual-leave';
  * than version 2 refuses a new file as "made by a newer method", never as a malformed one.
  * Version 3 adds column E's `countedTwice`: a comment date the grid already counts, so the sheet takes that
  * day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5), rather than an undated day. The
- * script writes the LOWEST version that holds what a file carries, so a copy of the app not yet reloaded still
+ * Version 4 adds leave named only in a COMMENT on a slot the clerks closed (`slot-comment`, and the name map's
+ * `slots`). No figure on the sheet counts it. In the sheet's own January it is leave the YEAR BEFORE pays for,
+ * and its `leaveYear` says so (AL_WORKBOOK.md §5); the card lets the admin choose again (al-leave-plan.js).
+ * The script writes the LOWEST version that holds what a file carries, so a copy of the app not yet reloaded still
  * reads a file that needs nothing newer.
  */
-export const LEAVE_FILE_VERSION = 3;
+export const LEAVE_FILE_VERSION = 4;
 /** Every version this copy reads. */
-const VERSIONS_READ = Object.freeze([1, 2, 3]);
+const VERSIONS_READ = Object.freeze([1, 2, 3, 4]);
 /** How old the clerks' copy may be before the card warns that it needs a fresh one (owner decision). */
 export const LEAVE_FILE_MAX_AGE_DAYS = 14;
 /**
@@ -91,6 +94,7 @@ export const FOUND_IN = Object.freeze({
     'column-e':           { kinds: ['leave'], counted: true },    // over quota, dated in column E's comment (§5)
     'column-e-uncounted': { kinds: ['leave'], counted: false },   // dated in the comment, the count left blank (defect 7)
     'no-totals-row':      { kinds: ['leave'], counted: false },   // in the grid, and no totals row counts it (defect 10)
+    'slot-comment':       { kinds: ['leave'], counted: false },   // named in the comment on an `N/A` slot, from version 4 (above)
     'grid-tag':           { kinds: ['sunday-tag'], counted: false },   // `N/A <name>` on a Sunday — never leave (§4)
 });
 
@@ -99,7 +103,7 @@ const ROW_WHY = Object.freeze(['duplicate-identical', 'duplicate-stale', 'duplic
 /** Why somebody on the sheet is not in the file's people. Codes, so there is no free text to render. */
 export const NOT_IMPORTED_REASONS = Object.freeze(['leaver', 'manager', 'no-allowance', 'not-in-app']);
 /** Why a person's corrected remaining differs from the sheet's printed one. */
-const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'column-e-blank', 'sunday-counted', 'used-typed', 'double-slot', 'column-e-twice']);
+const CORRECTED_BECAUSE = Object.freeze(['grid-misspelt', 'slot-comment', 'column-e-blank', 'sunday-counted', 'used-typed', 'double-slot', 'column-e-twice']);
 /**
  * The rulings a person may carry, and each one's fields (header). `key` is what the next run matches
  * on: the grade block and the row's spelling (`<grade>|<spelling>`, the spelling in NFC lower case with
@@ -138,7 +142,7 @@ const SEAL = /^sha256:[0-9a-f]{64}$/;
  * @typedef {{ format: string, version: number, digest: string, year: number,
  *             source: { sha256: string, firstDate: string, lastDate: string, clerksLastSaved: string|null, lastSavedByClerk: boolean|null },
  *             made: { on: string, script: string, appVersion: string },
- *             nameMap: { rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null> },
+ *             nameMap: { rows: Record<string, string|null>, cells: Record<string, string|null>, tags: Record<string, string|null>, slots?: Record<string, string|null> },
  *             unplacedSundayTags: number, people: LeavePerson[], days: LeaveDay[],
  *             notImported: Array<{ name: string, reason: string }>, absentFromWorkbook: string[] }} LeaveFile
  *   a file `readLeaveFile` has VERIFIED — sealed, and every field as `validateLeaveFile` requires it
@@ -266,6 +270,40 @@ export function londonDayOf(iso) {
 
 // ── The sums the sheet's own figures must agree with ────────────────────────────────────────────
 
+/**
+ * Is this a day of the sheet's own January that the YEAR BEFORE pays for (version 4)? A next-January day's
+ * `leaveYear` is the sheet's own year, so only a comment on a closed slot can be one.
+ * @param {{ foundIn: string, date: string, leaveYear?: number }} d @returns {boolean}
+ */
+export const paidByYearBefore = d => d.foundIn === 'slot-comment' && d.leaveYear === Number(d.date.slice(0, 4)) - 1
+    && d.date.slice(5, 7) === '01';
+
+/** The name map's parts a file may hold: `slots` from version 4, and only when it is there. @param {{ version: number, nameMap?: { slots?: unknown } }} file @returns {string[]} */
+const nameMapKeys = file => ['rows', 'cells', 'tags', ...(file.version >= 4 && file.nameMap?.slots !== undefined ? ['slots'] : [])];
+
+/**
+ * Is a day's kind one its place can hold, counted as that place is, in a version that has the place?
+ * An own entry only: `FOUND_IN.constructor` is Object, and its missing `kinds` threw.
+ * @param {{ kind?: unknown, foundIn?: unknown, countedBySheet?: unknown }} d @param {number} version @returns {boolean}
+ */
+function placeOk(d, version) {
+    const rule = typeof d.foundIn === 'string' && Object.hasOwn(FOUND_IN, d.foundIn) ? FOUND_IN[d.foundIn] : undefined;
+    const kind = String(d.kind);
+    return DAY_KINDS.includes(kind) && !!rule && rule.kinds.includes(kind) && d.countedBySheet === rule.counted
+        && (d.foundIn !== 'slot-comment' || version >= 4);
+}
+
+/**
+ * The `leaveYear` a day must carry. A day in NEXT January on this year's sheet comes out of this year's
+ * allowance, and says so; one named only on a closed slot of the sheet's own January comes out of the year
+ * before's (version 4); any other day carries none.
+ * @param {LeaveDay} d @param {number} year the sheet's @returns {number|undefined}
+ */
+function leaveYearDue(d, year) {
+    if (d.kind === 'leave' && d.date.startsWith(`${year + 1}-`)) return year;
+    return d.foundIn === 'slot-comment' && d.date.startsWith(`${year}-01-`) ? year - 1 : undefined;
+}
+
 /** @param {LeavePerson} person @returns {SheetRow|null} the row the person's figures come from */
 export function usedRow(person) {
     return Array.isArray(person?.sheetRows) ? (person.sheetRows.find(r => r && r.used === true) ?? null) : null;
@@ -284,7 +322,8 @@ export function usedRow(person) {
  * A ruling on the used row (header) moves the `used` sum by exactly its size: a typed Used must be the
  * printed one, and the days the grid gives must be the `counted` the ruling says; a double slot lets the
  * printed Used be one more than the days. A ruling on another of the person's rows moves nothing.
- * A person with no totals row has no figures: every leave day must then be `no-totals-row`.
+ * A person with no totals row has no figures: every leave day must then be `no-totals-row` or `slot-comment`.
+ * A `slot-comment` day the year before pays for moves nothing here; one of this year's own is leave the total misses.
  * @param {LeavePerson} person
  * @param {LeaveDay[]} days that person's days
  * @returns {string[]}
@@ -296,7 +335,7 @@ export function personSums(person, days) {
     const count = (/** @type {(d: LeaveDay) => boolean} */ f) => days.filter(f).length;
     if (!row) {
         if (rows.length || person.columnE !== null || person.corrected !== null
-            || count(d => d.kind !== 'sunday-tag' && d.foundIn !== 'no-totals-row')) out.push('no-row');
+            || count(d => d.kind !== 'sunday-tag' && d.foundIn !== 'no-totals-row' && d.foundIn !== 'slot-comment')) out.push('no-row');
         return out;
     }
     if (count(d => d.foundIn === 'no-totals-row')) out.push('no-row');
@@ -321,10 +360,11 @@ export function personSums(person, days) {
     const misspelt = count(d => d.foundIn === 'grid-misspelt');
     const blankE = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
-    const because = [misspelt && 'grid-misspelt', blankE && 'column-e-blank', sundays && 'sunday-counted',
+    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore(d));
+    const because = [misspelt && 'grid-misspelt', slots && 'slot-comment', blankE && 'column-e-blank', sundays && 'sunday-counted',
         typedOver && 'used-typed', doubles && 'double-slot', twice && 'column-e-twice'].filter(Boolean).sort();
     const c = person.corrected;
-    if (!c || c.remaining !== row.printed.remaining - misspelt - blankE + sundays + typedOver + doubles + twice
+    if (!c || c.remaining !== row.printed.remaining - misspelt - slots - blankE + sundays + typedOver + doubles + twice
         || canonicalJson([...c.because].sort()) !== canonicalJson(because)) out.push('corrected');
     return out;
 }
@@ -425,8 +465,9 @@ export function validateLeaveFile(file) {
 
     // nameMap — carried for the NEXT run (scripts/make-leave-file.mjs → IT ASKS, NEVER GUESSES); the app never renders it.
     const nm = file.nameMap;
-    if (!isObj(nm) || !only(nm, ['rows', 'cells', 'tags'])
-        || !['rows', 'cells', 'tags'].every(k => isObj(nm[k]) && Object.entries(nm[k]).every(
+    const maps = nameMapKeys(file);
+    if (!isObj(nm) || !only(nm, maps)
+        || !maps.every(k => isObj(nm[k]) && Object.entries(nm[k]).every(
             ([key, v]) => key.length > 0 && key.length <= 120 && (v === null || isName(v))))) bad('nameMap');
 
     if (!isCount(file.unplacedSundayTags)) bad('unplacedSundayTags');
@@ -474,9 +515,7 @@ export function validateLeaveFile(file) {
         if (malformed.has(d.name)) continue;
         if (!isRealIsoDate(d.date)) { refuse({ code: 'bad-date', ...where }); continue; }
         if (!people.has(d.name)) { refuse({ code: 'unknown-person', name: d.name }); continue; }
-        // An own entry only: `FOUND_IN.constructor` is Object, and its missing `kinds` threw.
-        const rule = typeof d.foundIn === 'string' && Object.hasOwn(FOUND_IN, d.foundIn) ? FOUND_IN[d.foundIn] : undefined;
-        if (!DAY_KINDS.includes(d.kind) || !rule || !rule.kinds.includes(d.kind) || d.countedBySheet !== rule.counted) {
+        if (!placeOk(d, file.version)) {
             refuse({ code: 'bad-day', ...where }); continue;
         }
         const key = `${d.name}|${d.date}`;
@@ -487,10 +526,7 @@ export function validateLeaveFile(file) {
         if (d.kind === 'leave' && sunday) { refuse({ code: 'sunday-leave', ...where }); continue; }
         if (d.kind !== 'leave' && !sunday) { refuse({ code: 'bad-day', ...where }); continue; }
         if (d.kind === 'leave' && isChristmasIso(d.date)) { refuse({ code: 'christmas-leave', ...where }); continue; }
-        // A day in NEXT January on this year's sheet comes out of this year's allowance, and says so.
-        const nextYear = d.date.startsWith(`${year + 1}-`);
-        const yearOk = d.kind === 'leave' && nextYear ? d.leaveYear === year : d.leaveYear === undefined;
-        if (!yearOk) { refuse({ code: 'bad-leave-year', ...where }); continue; }
+        if (d.leaveYear !== leaveYearDue(d, year)) { refuse({ code: 'bad-leave-year', ...where }); continue; }
         const list = byName.get(d.name) ?? [];
         list.push(d);
         byName.set(d.name, list);

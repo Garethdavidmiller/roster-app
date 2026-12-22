@@ -143,6 +143,8 @@
     display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
     font-size: var(--type-label); color: var(--text-dark);
 }
+.al-sheet-answer label[hidden] { display: none; }
+.al-sheet-answer label:has(> input:disabled) { color: var(--text-mid); cursor: default; }
 .al-sheet-confirm { font-weight: 600; }
 .al-sheet-confirm[hidden] { display: none; }
 .al-sheet-removed { margin-top: 4px; font-size: var(--type-small); color: var(--text-mid); }
