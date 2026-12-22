@@ -1018,9 +1018,8 @@ service cloud.firestore {
     // ── alUploads — the annual leave uploader's log (v26.11; DATA_MODEL.md → alUploads) ──────────
     //
     // One document per Save on Operations → Annual leave sheet: which copy of the clerks' workbook
-    // the Save used, and which member-days it brought into line with the sheet. BACKEND-FIRST:
-    // nothing writes it in the release that adds this block, and the Save (Phase 2b) ships only once
-    // these rules are live. The Save will read it for three things, and each is why a field is here:
+    // the Save used, and which member-days it brought into line with the sheet. The Save reads it for
+    // three things, and each is why a field is here:
     //   · leave cancelled in the app must not come back. A sheet day that a log says was brought
     //     into line, and that the app no longer holds, was removed in the app since; it is shown,
     //     never ticked (`inLine`, less whatever an undo took back);
@@ -1028,7 +1027,7 @@ service cloud.firestore {
     //     on 14 Nov" (`clerksLastSaved`, `savedAt`);
     //   · an undo removes only the leave this Save created, and only where nobody has written the
     //     day since (`added`, `savedBy`, and the id on each record, `writesMarked`; a log from
-    //     before v26.15 has no marked records, and is judged by `savedAt`).
+    //     before v26.15 has no marked records, and is offered no undo).
     //
     // ADMIN ONLY, both ways. A log names colleagues against their leave days, and only the admin's
     // own page writes one. A manager and a member get nothing.
@@ -1064,8 +1063,8 @@ service cloud.firestore {
         // `writesMarked` (v26.14): this Save's leave records carry the log's id (`uploadId`, the
         // overrides block above says why), so its Undo asks for the id rather than judging by who
         // and when. OPTIONAL, and only ever `true`: a log written before the Save marked its writes
-        // has none, and its Undo keeps the old judgement, because its records carry no id to ask
-        // for. Backend-first, like `uploadId`: accepted in v26.14, written from v26.15.
+        // has none, and no Undo is offered for it, because its records carry no id to ask for
+        // (al-leave-log.js). Written from v26.15.
         (!('writesMarked' in request.resource.data) || request.resource.data.writesMarked == true) &&
         // The leave file's own year, with the same bounds its format holds (al-leave-file.js).
         request.resource.data.year is int &&

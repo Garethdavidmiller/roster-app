@@ -131,7 +131,7 @@ export function sameTargetTable(a, b) {
  * to the current default says nothing. Anything else is somebody's work and is kept — whole tables are compared rather
  * than guessing from timestamps, so an edited table is never discarded.
  *
- * The seed is passed IN (`buildRosterTargets()` at the call site), so this module imports nothing and stays a leaf.
+ * The seed is passed IN (`buildRosterTargets()` at the call site), so this module never loads the roster: its one import is the rotation length.
  * @param {{ slots: Array<{time: string, weekday: number, sat: number, sun: number}>, spareLines: number }} remembered
  * @param {{ slots: Array<{time: string, weekday: number, sat: number, sun: number}>, spareLines: number }} rosterSeed
  */

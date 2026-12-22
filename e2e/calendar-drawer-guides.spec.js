@@ -484,3 +484,30 @@ test('about: the Calendar\'s bug report names the member signed in, and whose ca
     expect(lines, 'the report named the calendar on screen as its sender').toContain('User: A. Person');
     expect(lines).toContain(`Calendar shown: ${shown}`);
 });
+
+// ABOUT'S UPDATE LINE SAYS ITS STATE IN ITS COLOUR (the stylesheet audit, 22 Dec 2026): the drawer-white restyle painted all three
+// green, so "Couldn’t check for an update" looked like the ✓ beside it. The states come from about-lightbox.js itself.
+test('calendar: only "Up to date" is green on About; a failed check is grey and an update ready is navy', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await openAbout(page);
+    await expect(page.locator('#lightboxUpdateStatus')).not.toBeEmpty();
+    const look = await page.evaluate(async () => {
+        const { UPDATE_STATUS, showUpdateStatus } = await import('./about-lightbox.js');
+        const el = /** @type {HTMLElement} */ (document.getElementById('lightboxUpdateStatus'));
+        const ink = (/** @type {string} */ token) => {
+            const i = document.createElement('i'); i.style.color = `var(${token})`; document.body.append(i);
+            const c = getComputedStyle(i).color; i.remove(); return c;
+        };
+        const names = new Map([['--success-text', 'green'], ['--text-mid', 'grey'], ['--primary-blue', 'navy']].map(([t, n]) => [ink(t), n]));
+        /** @type {Record<string, string|undefined>} */ const words = {}; /** @type {string[]} */ const fills = [];
+        for (const state of Object.keys(UPDATE_STATUS)) {
+            showUpdateStatus(el, /** @type {any} */ (state));
+            words[state] = names.get(getComputedStyle(el).color);
+            fills.push(getComputedStyle(el).backgroundColor);
+        }
+        return { words, fills: new Set(fills).size };
+    });
+    expect(look.words).toEqual({ failed: 'grey', current: 'green', ready: 'navy' });
+    expect(look.fills, 'and each stands on its own tint').toBe(3);
+});

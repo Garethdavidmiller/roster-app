@@ -8,8 +8,8 @@
    full-bleed header and does not use these rules.
    ============================================================ */
 .app-header {
-    /* The page's column, at every width (--sub-page-max-width): the burger and the badge sit over the
-       cards' edges, and in one place on every page. A page adds only its margin below. `width`, because
+    /* The page's column, at every width (--sub-page-max-width): the burger sits over the cards'
+       edge, and in one place on every page. A page adds only its margin below. `width`, because
        auto margins shrink a flex item to its content (the Links Selector's header is one). */
     width: 100%;
     box-sizing: border-box;
@@ -18,14 +18,10 @@
     padding: 14px 18px;
     display: flex;
     align-items: center;
-    /* A gap each side of the name: an ellipsised "Mary…" met the badge with 0px between
-       them at 320px. Both sides, so the name stays centred; from 1024px the name is placed absolutely. */
     gap: 8px;
 }
 
-/* Logo + title group — flex:1 fills the space between burger and badge so
-   overlap is impossible regardless of badge width. Brand content is centred
-   within that remaining space. */
+/* Logo + title group — flex:1 fills the space beside the burger. */
 .app-header-brand {
     flex: 1;
     min-width: 0;
@@ -87,48 +83,14 @@
     min-width: 0;
 }
 
-/* Page badge — the pill at the right of the header naming the current page, in the page's own
-   colour (--page-accent / --page-accent-ink, v25.14 — see :root). Admin alone styles its badge
-   differently, navy with a gold ring (#adminBadge in admin.css). */
-.badge-page {
-    background: var(--page-accent);
-    color: var(--page-accent-ink);
-    font-size: var(--type-badge);
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: var(--radius-pill);
-    flex-shrink: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-
-/* Small inline glyph before badge text — the SAME emoji the page wears on its drawer pill, so the badge you
-   arrive at and the pill you tapped carry one mark. font-style: normal against an inherited italic; a system
+/* Small inline glyph before badge text (About's badge, a notice's) — the SAME emoji the page wears on its drawer
+   pill, so the badge and the pill you tapped carry one mark. font-style: normal against an inherited italic; a system
    stack so a glyph with a text form still gets the platform's colour emoji. */
 .badge-glyph {
     font-style: normal;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     font-size: 0.9em;
     line-height: 1;
-}
-
-/* A LONG BADGE NAME NEEDS A SHORT FORM ON A PHONE.
-   The badge sits at the right edge of a header whose middle is the app name, and on a phone those
-   two compete: "Operations" renders at ~104px against a 126px "Marylebone Roster", so the section
-   label reads as loud as the app itself. Nothing overflows and nothing collides — which is why
-   measuring only for overflow passed it — but the balance is wrong, and balance is what a reader
-   sees. Below the 768px desktop-header line the badge says "Ops"; at or above it, where the header
-   has room to spare, it says "Operations" in full.
-
-   Both forms are real text, and exactly one is ever rendered, so the accessible name always matches
-   what is on screen — do NOT "improve" this with an aria-label carrying the long form, which would
-   make a screen reader announce a word no sighted reader can see. */
-.badge-name-full { display: none; }
-
-@media (min-width: 768px) {
-    .badge-name-short { display: none; }
-    .badge-name-full  { display: inline; }
 }
 
 @media (max-width: 480px) {
@@ -139,15 +101,9 @@
     .app-header h1 {
         font-size: var(--type-button);
     }
-    .badge-page {
-        padding: 4px 7px;
-        font-size: var(--type-micro);
-    }
 }
 
-/* The name would be cut: the badge keeps its emoji alone (`fitHeaderBadge`, about-lightbox.js, owner, 27 Nov 2026). */
-.app-header--tight .badge-page { font-size: 0; gap: 0; padding-inline: 7px; } .app-header--tight .badge-glyph { font-size: var(--type-body); }
-@media (max-width: 340px) { .app-header { padding-inline: 10px; gap: 0; } .app-header-brand { gap: 4px; margin-inline-end: 6px; } }   /* gap 0: the brand's own 6px is the clearance here, and the 8px gap beside it squeezed Trains' name to an ellipsis */   /* 320px: the name ran into the badge (0–2px); 6px clear, whole beside Trains' (Trains review, 22 Nov 2026) */
+@media (max-width: 340px) { .app-header { padding-inline: 10px; gap: 0; } .app-header-brand { gap: 4px; margin-inline-end: 6px; } }
 /* ── Shared header: desktop (≥ 768px) ── */
 @media (min-width: 768px) {
     .app-header {
@@ -158,17 +114,9 @@
     .app-header h1 { font-size: 22px; overflow: visible; text-overflow: clip; }
     .app-icon,
     .app-header img { width: 40px; height: 40px; }
-    .badge-page {
-        font-size: var(--type-badge);
-        padding: 5px 12px;
-    }
 }
-/* From 1024px the badge (or Link Designer's .header-end) keeps to the right. The app's name used to be centred on the
-   header here, as the old Calendar's was; Satin keeps it beside ☰ at every width (shared-cards.css → THE NAME STAYS
-   BESIDE THE MENU), so that rule went with the device audit (20 Dec 2026). */
 @media (min-width: 1024px) {
     .app-header { position: relative; min-height: 72px; }
-    .app-header > :last-child { margin-left: auto; }   /* the badge, or Link Designer's .header-end */
 }
 
 /* ---- Utility ---- */

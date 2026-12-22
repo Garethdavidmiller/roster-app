@@ -60,7 +60,7 @@ after it (§6.12).
 **Never write a literal where a token exists** (`css-hex-parity.test.mjs` refuses hex; `.claude/rules/css-tokens.md`
 owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css).
 
-**Type** — on a computer the whole scale steps up by itself (§8), so a size written as a token is right on both.
+**Type** — on a computer the reading sizes step up by themselves (§8), so a size written as a token is right on both.
 
 | Role | Token / rule | Size, weight |
 |---|---|---|
@@ -91,7 +91,7 @@ how space is spent**; these are the values you type most:
 | The parts of a dialog, and one field and the next | 12px — wrap each label and field in one `<div>` | `.dialog-lb-content { gap: 12px }` (`shared-overlays.css`) |
 | **A label and its field** | **4px** | `label.field-eyebrow` (`shared-cards.css`). Operations' own labels are 6px, a known drift: copy §0.3 A, not that page |
 | The last field (or the message) and the acts | 28px: the gap's 12 and the acts' 16 | `.dialog-actions` |
-| A card's inside | 4px top, 16px sides, 18px foot | `.card-body` (the shared Satin block) |
+| A section's inside | 3px top, 16px sides, 12px foot | `.card-collapsible-body`; one that never folds is 4/16/18, on its `.card-body` |
 | Circles in a row / pills in rows | 8px / 12px | §7.1 |
 
 **Dense rows may be tighter, and only these**: a month cell (70px at least), an Admin day row (52px), a list or picker row
@@ -113,7 +113,7 @@ how space is spent**; these are the values you type most:
 
 **Corners and elevation** — the corners are §4.2's list, and a value not in it is a bug. Shadows: `--shadow-1` a chosen
 segment or chip, `--shadow-2` a card or sticky bar, `--shadow-3` a pop-up, `--shadow-up` a bar fixed to the foot,
-`--shadow-stuck` a bar stuck at the top (§6.10). Edges are `box-shadow: inset 0 0 0 1px …`, never `border` (§3.3).
+`--shadow-stuck` a bar stuck at the top (§6.10). Edges are `box-shadow: inset 0 0 0 1px …`, not `border` (§3.3).
 
 **Focus** — `--focus-outline` (navy) on paper and every white pop-up, `--focus-outline-light` on navy, `--focus-ring`
 round a field. A surface you recolour takes its ring with it (§6).
@@ -157,9 +157,9 @@ round a field. A surface you recolour takes its ring with it (§6).
 |---|---|---|
 | `.month-jump-actions button` (`index-viewers.css`) | the month jump's own buttons, older than the dialog parts | `.dialog-actions` + `.dialog-btn` |
 | `.panel-btn-cancel` / `.panel-btn-confirm` | older names for the dialog's buttons (the Link Designer's import) | `.dialog-btn-cancel` / `.dialog-btn-confirm` |
-| `.contact-label`, `.tr-label`, `.li-paste-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
+| `.contact-label`, `.li-paste-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
 | `.time-error-msg` + `.input-error` (Admin), `.val-warn` (Pay) | each page's own field error | the pattern in §0.3 A until a shared one exists |
-| Pay's `.field` wrapper and the three `style="…"` spacings in `paycalc.html` | Pay's own layout | a `<div>` per field in the dialog's gap |
+| Pay's `.field` wrapper | Pay's own layout | a `<div>` per field in the dialog's gap |
 | A hand-written lightbox lifecycle | three deliberate exceptions only (`createLightbox`'s JSDoc) | `createLightbox()` |
 | A native `<select>` popup, a `title` tooltip, `alert` / `confirm` / `prompt` | CLAUDE.md forbids each | `enhanceSelect`, words on the page, `confirmDialog` / `promptDialog` |
 | The Christmas and New Year notices' look | an owner exception (§6.1) | the ordinary notice |
@@ -475,9 +475,9 @@ Mix in **OKLAB**, never OKLCH: OKLCH swings the tints' hues.
 | **Quiet tint** | `--k` 10% | `--k` 34–46% | a pill at rest, the year's leave card, a receipt, a **status pill** (its edge: green 38%, orange 40%) |
 | **Solid** | `var(--k)` | none | a chosen meaning (an AL pill when picked) — ink white |
 
-**Edges are `box-shadow: inset 0 0 0 1px …`, never `border`**, so an edge never changes a box's size. The one exception is a
-page's text field (Pay's hours, Admin's times, the menu's and a picker's search): it keeps `--field-border`'s 2px edge. A
-pop-up's `.dialog-input` takes the inset edge.
+**Edges are `box-shadow: inset 0 0 0 1px …`, not `border`**, so an edge never changes a box's size. Exceptions: a page's
+text field (Pay's hours, Admin's times, the menu's and a picker's search) keeps `--field-border`'s 2px edge; every dashed edge;
+the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes the inset edge.
 
 **The quiet navy has one strength per job** — `color-mix(in oklab, var(--primary-blue) N%, white)`:
 
@@ -585,10 +585,10 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | Size | For |
 |---|---|
 | **48px** | the door's head (sign in) — the whole screen is about that page |
-| **40px** | a card page's head (§6.2), a guide's head, a pop-up's head (§6.1) |
-| **36px** | a menu row's tile; a navy action's tile (the leave sheet's Record leave, Leave dates) |
+| **40px** | a card page's head (§6.2), a guide's head, a pop-up's head (§6.1; About's is 44) |
+| **36px** | a menu row's tile, an Error Log row's |
 | **34px** | the app's icon on the navy masthead |
-| **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, the rows that join the Links Selector and New CEA Link |
+| **32px** | a row's icon in a list — the menu's Latest rows, Tips' lessons, About's links, a pack file, a navy action's tile (the leave sheet's Record leave, Leave dates), New CEA Link's row to the Links Selector |
 | **28px** | a section's tile, on a page whose sections show a status (§3.4 rule 7) |
 
 **Today's date** is a navy disc behind the gold figure, sized to the figure it holds: 11px in a month's cell (3px a side, so a
@@ -692,7 +692,7 @@ Every box Admin shows while you change something (the rules open `admin.css`):
 is the signal to stop and ask, not to add a colour.
 
 **The year's leave** (Record Annual Leave) is the leave panel's card: four EQUAL figures in the panel's order — Taken · Booked ·
-Remaining · Allowance — Remaining in leave's ink, at 22px, each word on one line, hairline dividers short of the edges, 63px tall.
+Remaining · Allowance — Remaining in leave's ink, at 24px, each word on one line, hairline dividers short of the edges, 63px tall.
 No headline figure and no bar (§12).
 
 ### 6.1 Every pop-up is one recipe
@@ -718,7 +718,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 |---|---|
 | **Sign in, and its family** — the form, the Calendar's "sign in again", "Set your own password", a page's "not for your login" | **a page, not a box**: the masthead stays (its ☰ only where the page underneath can be used signed out: the Calendar), and ONE sheet from its foot, where the page's own sheet will start, 3px from the edges with the 24px corner. **The door's head** is the page's tile in its colour (📅 gold, 📝 Admin; 🔒 for setting a password), "Sign in" at 20px, the page's name as the quiet line. Then the page's own words as prose, the app's fields (one not yet usable is "cannot be chosen"), the navy act full width; under a hairline, "Can't get in?" as a second section with its quiet act; the way back a navy word, full width. "Show" a 7px chip; a refusal the error's tile with ⚠ |
 | **The Calendar's front door** | the same, and one quiet sentence under its head saying what signing in gives you (`.sp-door-lead`; owner, 10 Dec 2026). No other page's door has it |
-| **The Daily Huddle** | a SHEET from the foot over the dimmed page, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line ("Wednesday 10 February 2027"), the ✕ circle, a hairline. Section titles navy with a hairline above; the table a rounded thing with a sunken heading row, read at 15px; it scrolls inside itself, never squeezes, and its job column stays put |
+| **The Daily Huddle** | a SHEET from the foot over the dimmed page, a little of the page left showing; a line and a button is a short sheet. Its head: the document's tile, "Daily Huddle", the day it is for as the quiet line ("Wednesday 10 February 2027"), the ✕ circle, a hairline. Section titles navy with a hairline above; the table a rounded thing with a sunken heading row, read at 14px; it scrolls inside itself, never squeezes, and its job column stays put |
 | **The Huddle's other states** | left, as every pop-up: a line, then the navy act full width; couldn't be read, the error's tile and "Try again" |
 | **The Circular, the Newsletter** | a notice's head: tile, name, the issue's date ("8 February 2027"); the one navy act full width; none yet, a quiet line |
 | **A photo, whole** | on paper: the photo inset 10px with a 14px corner (24 − 10), its credit the quiet line, the ✕ a paper disc over the photo's corner. **Exempt, by reason:** the credit's links are inline text links (WCAG's inline exception), and the ⤢ on a photograph is the rows' 32px tile, not a circle — the whole photo is the control |
@@ -739,7 +739,7 @@ joins the same way — its own modifier class, added to each `:not(…)` and to 
   page's own upload, never the device's older copy, and a section with nothing to read shows none.
 - **All set is one slim line**: 7px above and below, 13px words, a 10px corner, 32px in all (Settings' "You're all set",
   Operations' "Nothing needs your attention"). The to-do box keeps its room, because it holds rows to tap.
-- **A one-line choice is the compact segment**: a 32px segment in its sunken track, a 44px reach by an invisible pseudo-element,
+- **A one-line choice is the compact segment**: a 30–34px segment in its sunken track, a 44px reach by an invisible pseudo-element,
   growing only if larger text wraps it (Team's grades, Pay's tax years, New CEA Link's proposals). An icon-over-word choice (the
   Selector's bar) keeps its height: it holds two lines by design, except on a short screen (§8).
 - **The date picker's quick choices**: "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field, the one
@@ -765,11 +765,11 @@ measures them all together:
 
 **Settings' own parts.** The answer at the top is a tile in its meaning's tint (orange to finish, green all set) with each thing to
 finish a 44px row and its ›; on a computer those are 36px pills after their count, paper ringed in the summary's orange. Three groups
-are quiet labels on the sheet; the install steps are numbered in 7px chips. **Notifications names each kind as a chip** — 📋 Huddle,
-📰 Circular, 💷 Pay day and the rest, 28px pills drawn from the kind's `data-kind` and `data-e`, so the words `notif-card.js` writes
+are quiet labels on the sheet; the install steps are numbered in 7px chips. **Notifications names each kind as a chip** — 📋 Daily
+Huddle, 💷 Pay reminder and the rest, 28px pills drawn from the kind's `data-kind` and `data-e`, so the words `notif-card.js` writes
 stay as they are for a screen reader. **Password holds its three boxes, their notes and Show passwords in one sunken tile**, the Save
 and Cancel outside it, as every form's acts are; a help line stands **6px under its own field and 16px over the next one's name**.
-The work email's address and its `@chilternrailways.co.uk` are **one field** from 381px up, set in one size and weight, and the line
+The work email's address and its `@chilternrailways.co.uk` are **one field** wherever both fit (a 390px phone, not 384), in one weight, and the line
 that explains it is a note tile.
 
 **Admin's many-days panel opens folded, on every screen** (owner, 20 Dec 2026): one 48px row, its title a button with a ▾, one press
@@ -878,7 +878,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 - **Shared roles are the other pages'**: every quiet act the 7% navy tint, the navy act 600, the tax years the compact segment (§6.1), notes
   tiles in their meaning with no side rule. What stays Pay's own is what only Pay has: the take-home, the breakdown, the share bar, the stepper.
 - **Where a figure comes from** is one white list: a row each, hairlines between, the chosen row a breath of navy with its words navy 600.
-- **States**: the save line is quiet when nothing is saved, green only when saved; Clear armed is the error-tint "Delete?" pill; the payslip
+- **States**: the save line is quiet when nothing is saved, green only when saved; Clear armed is the error-tint pill; the payslip
   check's verdict is a tile in its meaning (green matches, orange differs); an open section drops its datum, as Admin's; Add is a quiet
   circle, and set to deduct it takes the error's tint (it decides whether money is added or taken off).
 - **Words that act on a line of facts** ("Clear all entries", the calendar link) are 30px boxes with a 44px reach (§7.1).
@@ -938,7 +938,7 @@ close `operations-reports.css`.
 |---|---|
 | the groups — Publish, Roster & accounts, Monitoring | Settings' quiet labels under a hairline |
 | Needs attention; Password Reset Requests | Settings' summary: the orange tile, its things to do 44px rows under hairlines with the count's pill and a ›; all clear the slim green line |
-| each section's emoji | **Settings' status tile** (§3.4 rule 7): Password Reset Requests, Staff Login Accounts and the Error Log green when they have looked and found nothing, orange when something waits, red when they could not look; the rest a breath of navy |
+| each section's emoji | **Settings' status tile** (§3.4 rule 7): Password Reset Requests, Staff Login Accounts and the Error Log green when they have looked and found nothing, orange when something waits, sunken grey when they could not look; the rest a breath of navy |
 | the folded rows | a chip each: an upload's latest date, Usage this month's member-devices, App Speed this month's Usable quick share in its verdict's tone — none when the month has no Usable timings |
 | an upload (Huddle, Circular, Newsletter, Weekly Roster) | **one small form**: the day (and grade) and the file side by side on the sunken well, Choose file a paper row with its 📎 tile, the chosen file's row under them, the navy act across the foot |
 | Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
@@ -955,7 +955,7 @@ close `operations-reports.css`.
 | Page popularity's bars | each page's **menu colour** (§3.4, "A page"); a document or guide keeps the navy |
 | the Error Log | **one row a fault**, read like an inbox: the page's tile in its menu colour, the message as the title in the body's ink — never red, every row is an error — then where and when, who, and chips for what changes the diagnosis; everything else folded under Details. Waiting the warning's tint, resolved the sunken paper, a slow-save diagnostic a breath of navy. One left edge for the words, the chips, the fold and the acts; the row's grid column is `minmax(0, 1fr)`, so an open stack scrolls in its own box |
 
-A stack of answers stands 40px each with 4 between, so one reach ends where the next begins. Held by `e2e/satin-pages.spec.js` → "Operations wears
+Answers stand 32px in rows 12 apart, so one reach ends where the next begins. Held by `e2e/satin-pages.spec.js` → "Operations wears
 it" and the tests beside it.
 
 ### 6.10 A bar that stays put — one recipe, photographed stuck
@@ -975,7 +975,7 @@ any other, so each is photographed doing its job (`states.spec.mjs` with `-g "st
 
 ### 6.11 The Link Designer is a card page
 
-(The page is paused — `CONFIG.LINK_DESIGNER_ENABLED`.) Admin's recipe (§6.2); its own rules, and its printout's, close `link-designer.css`.
+(The page is paused — `CONFIG.LINK_DESIGNER_ENABLED`.) Admin's recipe (§6.2); its own rules, and its printout's, are `link-designer-satin.css`.
 
 | The Link Designer's part | Is |
 |---|---|
@@ -1074,9 +1074,9 @@ first screen.
 | Between | Space |
 |---|---|
 | a section's description and the first thing under it | **12–14px**, on every card page (owner, 10 Dec 2026). Written once, in the shared Satin block (`.card-header-toggle + .card-explainer`); a box or a control counts from its edge, words from their top |
-| one section and the next | a hairline, the title 14px under it |
+| one section and the next | a hairline, the title 12px under it |
 | lines that belong together (a heading and its facts, a fact and its act) | 2–12px |
-| a note box and the words around it | its own 10px padding inside the 26 — so it reads 36px from the hint above it, which is the box, not a gap |
+| a note box and the words around it | its own 10px padding on top of the gap above — which is the box, not a gap |
 
 What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-pages.spec.js` → "no paper with nothing on it".
 
@@ -1104,7 +1104,7 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-pag
 
 ### Larger screens
 
-Every rule is inside a `min-width` query in the shared Satin block, so **a phone is untouched** (owner, 9 Dec 2026).
+Every rule is inside a `min-width` query, so **a phone is untouched** (owner, 9 Dec 2026).
 
 | From | What changes |
 |---|---|
@@ -1237,7 +1237,7 @@ For a whole new screen. A new control on an existing screen needs only §0.
 | The Matt finish | "isn't any better… change for changes sake" — merged and reverted, 6 Dec 2026 |
 | Words that jump around a cell | the owner reads a week's kinds straight across: one line for every kind's word |
 | The member's name in the masthead | "the name in the masthead is bad" |
-| A Today button in the bar, or a pill floating over it | the least-used button was the most prominent; a gold pill, shown only while away, covered the key and lasted a day. The way back is the heading's 📍 line, as on Admin (§1; owner, 21 Dec 2026) |
+| A Today button in the bar, or a pill floating over it | the least-used button was the most prominent; a gold pill, shown only while away, covered the key and lasted a day. The way back is the heading's 📍 line, as on Admin (§0.2; owner, 21 Dec 2026) |
 | A date line under the app's name | today's ring on the month already says it |
 | Stretching the sheet down to the bar on a short month | "not a good idea" |
 | A hero figure, or a bar, for Remaining leave | "lacks clarity": four equal figures |

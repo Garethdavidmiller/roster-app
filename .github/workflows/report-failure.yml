@@ -1,0 +1,63 @@
+name: Report a failed check
+
+# ── A SCHEDULED CHECK THAT FAILS SAYS SO WHERE SOMEBODY LOOKS ──────────────────────────────────
+#
+# GitHub's own notice of a failed scheduled run is an email to whoever last changed its schedule, and nothing on the
+# repository says it is red: the Mutation sweep failed on a Monday and was found by the whole-app audit (22 Dec 2026).
+# So each nightly, weekly or monthly check calls this when a job of its fails, and it opens ONE issue, or adds to the
+# one already open under that check's label: a run of red nights is one situation, and N issues teach the reader to
+# ignore them.
+#
+# ITS OWN WORKFLOW, CALLED: one copy of the steps, on a fresh runner with no checkout, so nothing a test job installed
+# can reach the token that may write issues. The caller's job grants `issues: write` and runs nothing itself.
+# `workflow-hygiene.test.mjs` holds every scheduled workflow to having a reporter.
+
+on:
+  workflow_call:
+    inputs:
+      label:
+        description: 'The check''s own label: one open issue per label'
+        required: true
+        type: string
+      title:
+        description: 'The issue''s title'
+        required: true
+        type: string
+      what:
+        description: 'What the check is, what a failure means, and what to do'
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Say so, once, in an issue
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          LABEL: ${{ inputs.label }}
+          TITLE: ${{ inputs.title }}
+          WHAT: ${{ inputs.what }}
+        run: |
+          set -uo pipefail
+          gh label create "$LABEL" --color D93F0B --description "A scheduled check failed" 2>/dev/null || true
+          EXISTING=$(gh issue list --label "$LABEL" --state open --limit 1 --json number \
+            --jq '.[0].number' 2>/dev/null || true)
+          BODY=$(printf '%s\n' "$WHAT" "" "${RUN_URL}" "" \
+          "Fix the cause, run this workflow again from the Actions tab, and close this issue when it is green.")
+          # Never fails the job: a failed notification must not bury the real error under a second one.
+          if [ -n "${EXISTING:-}" ]; then
+            gh issue comment "$EXISTING" --body "$BODY" || echo "::warning::could not comment on issue #${EXISTING}"
+          else
+            gh issue create --title "⚠️ $TITLE" --label "$LABEL" --body "$BODY" \
+              || echo "::warning::could not open the issue"
+          fi

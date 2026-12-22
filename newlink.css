@@ -5,7 +5,7 @@
    below. The page is drawn in the new design (Satin) only, since 13 Dec 2026: its look on screen is the Satin block at the
    end of this file. The rules before it are what still matters underneath — layout, the states, and what PAPER prints,
    which is still these rules (Satin's paper, at the very end, changes the cards and the header and nothing else).
-   THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026, of the Trains page's tabs: "they lack pop — don't
+   THE CONTROLS ARE BUTTONS THAT LOOK LIKE BUTTONS (owner, 2 Nov 2026, of another page's tabs: "they lack pop — don't
    make this mistake with the new page"): the choices sit in a segmented track, the chosen one lifted out of it, and every
    row a reader can press ends in a ›.
    ========================================================================= */
@@ -39,8 +39,8 @@ body {
 }
 
 /* The page's identity: the leave teal, which no other pill or page wears (an accepted overload, as Link Designer wears the
-   Spare purple — the AL badge and this page are never on screen together). The header badge and the About badge read it
-   (shared.css :root → "Page identity", v25.14). Declared once, here. As text on a pale tint it reads in --al-deep. */
+   Spare purple — the AL badge and this page are never on screen together). The About badge and every chosen control
+   read it (shared.css :root → "Page identity", v25.14). Declared once, here. As text on a pale tint it reads in --al-deep. */
 :root {
     --page-accent:      var(--al);
     --page-accent-ink:  white;
@@ -293,7 +293,7 @@ body {
     color: var(--primary-blue);
     font-weight: 700;
     text-decoration: none;
-    transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 .nl-file:active { transform: scale(var(--press-scale)); }
 .nl-file-icon { flex: 0 0 auto; font-size: var(--type-medium); }
@@ -321,7 +321,6 @@ body {
 /* THE WAY TO THE LINKS SELECTOR (newlink-render.js → selectorRow): a file row's recipe, so it reads as the page's own
    pressable row, under the new link's weeks — led by that page's own tile
    (Satin, below). It never prints: paper cannot follow it. */
-
 
 /* ── Desktop ──────────────────────────────────────────────────────────────────────────────────── */
 /* Every card the full band, and the band FILLED (css-tokens.md → "make the content fill it"): the two lists of sentences
@@ -595,7 +594,7 @@ body.satinnewlink .nl-sub { margin: 0; color: var(--primary-blue); font-size: va
 }
 /* Both: the key's squares and the flag. */
 body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
-body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
+body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 0 7px; line-height: max(18px, 1.25em); border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
 body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
 @media screen {
     body.satinnewlink .nl-weeks-one { margin-top: 14px; }
@@ -616,7 +615,7 @@ body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
 }
 /* Both: a week looks the same on the sheet as on the screen. */
 body.satinnewlink .nl-weeks caption { padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
-body.satinnewlink .nl-ref { display: inline-block; margin-left: 6px; padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+body.satinnewlink .nl-ref { display: inline-block; margin-left: 6px; padding: 0 7px; line-height: max(18px, 1.25em); border-radius: var(--radius-pill); vertical-align: 1px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
 body.satinnewlink .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
 body.satinnewlink .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; font-variant-numeric: tabular-nums; }
 body.satinnewlink .nl-d, body.satinnewlink .nl-swatch { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
@@ -656,6 +655,14 @@ body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--bord
     body.satinnewlink .nl-gists li:last-child { padding-bottom: 0; }
     body.satinnewlink .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }
     body.satinnewlink .nl-weeks { min-width: calc(24.4em + 25px); }
+    /* A MOUSE GETS HOVER (audit, 22 Dec 2026): the page had none on its own controls. The control's own colour a shade deeper
+       (SATIN_DESIGN_LANGUAGE.md §7.1): an unchosen tile or tab deepens its track, a row takes a breath of navy. A pressed tile or tab is never repainted. Held by e2e/hover.spec.js. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinnewlink :is(.nl-tile, .nl-tab):not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+        body.satinnewlink .nl-file:hover { background: color-mix(in oklab, var(--primary-blue) 4%, transparent); }   /* see-through: the card's hairline is under it */
+        body.satinnewlink .nl-weeks-one > .nl-onward:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        body.satinnewlink .nl-back:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    }
 }
 
 /* THE GUIDE (22 Dec 2026): the new link's three counts, what changes, and its weeks in two halves. */
@@ -698,7 +705,7 @@ body.satinnewlink .nl-part { margin: 20px 0 8px; color: var(--primary-blue); fon
 body.satinnewlink .nl-part:first-child { margin-top: 2px; }
 body.satinnewlink #nlOtherPack > .nl-sub { margin: 14px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
 /* The second half's caption: said to a screen reader, and as tall as the first's, whose code wears a chip. */
-body.satinnewlink .nl-half-two span { visibility: hidden; display: inline-block; line-height: 18px; vertical-align: 1px; font-size: var(--type-small); }
+body.satinnewlink .nl-half-two span { visibility: hidden; display: inline-block; line-height: max(18px, 1.25em); vertical-align: 1px; font-size: var(--type-small); }
 body.satinnewlink .nl-daysbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; height: 0; }
 body.satinnewlink .nl-daysbar .nl-tabs-days { display: none; position: absolute; top: 0; left: calc(-1 * var(--space-4)); right: calc(-1 * var(--space-4)); height: 28px; margin: 0; background: var(--surface); box-shadow: var(--shadow-stuck); }
 body.satinnewlink .nl-daysbar.is-stuck .nl-tabs-days { display: block; }
@@ -722,13 +729,13 @@ body.satinnewlink .nl-daysbar .nl-tabs-days span { line-height: 28px; }
      same as the panel around it, and each read as a glyph or two bold words with no button about them (v25.71, measured). */
 @media (forced-colors: active) {
     body.satinnewlink :is(.nl-count, .nl-time) { border: 1px solid CanvasText; }
-    body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
+    body.satinnewlink :is(.nl-tile, .nl-tab, .nl-back, .pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
 }
 
 /* New CEA Link on Satin's paper (ordinary Print).
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack).
- * OUTSIDE the sheet's `@media screen`, as the Link Designer's paper is (the end of link-designer.css). It changes HOW a
+ * OUTSIDE the sheet's `@media screen`, as the Link Designer's paper is (the end of link-designer-satin.css). It changes HOW a
  * printout looks, never WHAT prints: the print rules above still decide what is hidden, the breaks and the paper. The
  * conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */

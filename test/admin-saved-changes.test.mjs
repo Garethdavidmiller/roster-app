@@ -804,6 +804,7 @@ describe('8. a bulk delete larger than one batch', () => {
         await bulkDelete(many(450));
         assert.deepEqual(_removed, [many(200)], 'the first batch is gone from the server, so from the list too');
         assert.match(el('listFeedback').textContent, /Deleted 200 of 450/, 'a part-way stop says how far it got');
+        assert.deepEqual(_order, ['week', 'afterSave'], 'and what counts leave draws again, as after a whole delete');
     });
 
     // v25.89: each chunk is its own transaction, so a colleague's edit racing a LATER chunk refuses it

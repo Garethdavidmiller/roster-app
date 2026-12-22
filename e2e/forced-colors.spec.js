@@ -39,7 +39,8 @@
  * the pair whose fill is identical by design.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CONFIG } from '../roster-data.js';
 import { openInvented, savedPayslips } from './paycalc-helpers.js';
 import zlib from 'node:zlib';
@@ -449,6 +450,24 @@ test.describe('Windows High Contrast — the Link Designer keeps its edges', () 
 // card, box and pill lost its edge, the cards running into each other. guide-shell.css now gives each a thin border in the
 // theme's own colours. Counted as the filled buttons above are: the control's outer band against the colour just outside.
 test.describe('Windows High Contrast — a guide keeps its edges', () => {
+    test('the Rangers guide\'s key, its steps and its notes are boxes: a hairline on screen, an edge under a theme', async ({ page }) => {
+        // Their shadow was their only edge, and Satin sets it to none: white on a 98% white page, on screen as well as here.
+        await seedSession(page);
+        await page.goto('/rangers-guide.html');
+        for (const sel of ['.key', '.check-steps', '.rr-notes']) {
+            const box = page.locator(sel).first();
+            expect(await box.evaluate(el => getComputedStyle(el).boxShadow), `${sel}: no hairline`).toContain('inset');
+        }
+        await page.emulateMedia({ forcedColors: 'active' });
+        await expectForced(page);
+        for (const sel of ['.key', '.check-steps', '.rr-notes']) {
+            const box = page.locator(sel).first();
+            await stillPage(page);
+            const n = await edgePixels(page, box);
+            expect(n, `${sel} has ${n} px of edge under forced colours`).toBeGreaterThan(200);
+        }
+    });
+
     test('an unchosen section chip, the ⤓ and a card', async ({ page }) => {
         await page.emulateMedia({ forcedColors: 'active' });
         await page.setViewportSize({ width: 390, height: 900 });
@@ -757,6 +776,142 @@ test.describe('Windows High Contrast — Pay\'s states keep their edges', () => 
             const edge = await drawnBy(page, loc, `${sel} { border-style: none !important; }`);
             expect(edge, `${what} has ${edge} px of edge under forced colours — loose words on the page`).toBeGreaterThan(40);
         }
+    });
+});
+
+// THE CARD PAGES AND THE CALENDAR'S OWN BUTTONS (the stylesheet audit, 22 Dec 2026). Satin gives a button a fill on `border: 0`, and
+// the theme drops the fill: Admin's Save, type pills, day rows, ✎ and ✕, both buttons on the Unsaved bar, every act on
+// Settings, New CEA Link's names, tiles and "Back to…", and the Calendar's arrows, leave links and Try again were loose
+// words. And the ☰ was a blank circle on every page but the Calendar, whose repair named `satinpage` alone. Each edge is
+// taken off by a style rule and the pixels that moved are counted (`drawnBy`), so a border another rule removes fails here.
+test.describe('Windows High Contrast — the card pages keep their buttons', () => {
+    /**
+     * Each selector's first visible element has an edge of its own.
+     * @param {import('@playwright/test').Page} page @param {string[]} sels
+     */
+    async function expectEdges(page, sels) {
+        /** @type {string[]} */ const faults = [];
+        for (const sel of sels) {
+            const loc = page.locator(sel).first();
+            await expect(loc, `premise: "${sel}" is on screen`).toBeVisible();
+            await loc.scrollIntoViewIfNeeded();
+            await stillPage(page);
+            // By a mark of its own, at a weight no page rule has: the selector is the page's, and a list of them would not be.
+            await loc.evaluate(el => el.setAttribute('data-fc-probe', ''));
+            const n = await drawnBy(page, loc, '[data-fc-probe]:not(#_):not(#_) { border-style: none !important; }');
+            await loc.evaluate(el => el.removeAttribute('data-fc-probe'));
+            if (n < 40) faults.push(`${sel}: ${n} px of edge`);
+        }
+        expect(faults, 'under forced colours these read as loose words').toEqual([]);
+    }
+    /** The ☰ draws its bars. @param {import('@playwright/test').Page} page */
+    async function expectBurger(page) {
+        await stillPage(page);
+        expect((await ink(page.locator('#navMenuBtn'))).mid, 'the ☰ draws nothing across its middle — a blank circle').toBe(true);
+    }
+    const openCards = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => {
+        for (const c of document.querySelectorAll('.card')) {
+            const body = c.querySelector('.card-collapsible-body');
+            if (body && !body.classList.contains('open')) /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'))?.click();
+        }
+    });
+    test.beforeEach(async ({ page }) => {
+        await page.emulateMedia({ forcedColors: 'active' });
+        await page.setViewportSize({ width: 1100, height: 1000 });   // under 1200px, where the ☰ is
+    });
+
+    test('Admin: the ☰, both Saves, the pills, the day rows, ✎ and ✕, and the picker', async ({ page }) => {
+        test.slow();   // a screenshot pair for each of twenty controls
+        await page.clock.setFixedTime(new Date('2026-12-10T09:00:00Z'));
+        await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { docs: [
+            { id: 'a', memberName: 'G. Miller', date: '2026-12-08', type: 'shift', value: '06:20-14:50', note: '' },
+            { id: 'b', memberName: 'G. Miller', date: '2026-12-21', type: 'annual_leave', value: 'AL', note: '' }] }); });
+        await seedMemberSession(page);
+        await page.goto('/admin.html');
+        await page.waitForSelector('.day-row');
+        await expectForced(page);
+        await expectBurger(page);
+        await openCards(page);
+        await page.locator('#bulkBarToggle').click();
+        await page.locator('#day-cb-2026-12-10').check({ force: true });
+        await page.locator('.day-row[data-date="2026-12-10"] .pill-other').click();
+        await page.locator('#alBookedToggle').click();
+        await expectEdges(page, ['#prevWeekBtn', '.btn-bulk-select', '#bulkApplyBtn', '#saveBtn', '#stagedSaveBtn', '#stagedDiscardBtn',
+            '.day-row:not(.active):not(.has-override)', '.day-row[data-date="2026-12-08"]', '.day-row.active', '.day-row[data-date="2026-12-10"] .type-pill-btn:not(.active)', '.day-row[data-date="2026-12-10"] .other-flavour-btn',
+            '#alRpFrom', '#alRpPrev', '#alBookedBody .btn-period-delete', '.override-card', '.btn-edit', '.btn-delete', '#showAllOverridesBtn']);
+        await page.locator('.override-selectall input').check({ force: true });
+        await expectEdges(page, ['.btn-bulk-delete', '#fieldMemberTrigger']);
+        // TODAY in the picker is a navy disc, which this mode does not draw: it is ringed instead.
+        await expectEdges(page, ['#alRpGrid .rp-day.rp-today']);
+        // A CHOSEN RANGE: its fill is dropped, and every day of it is outlined in the theme's own choice colour (shared-base.css).
+        const day = (/** @type {number} */ n) => page.locator('#alRpGrid .rp-day:not(.rp-filler)').nth(n - 1);
+        await day(15).click();
+        await day(18).click();
+        await stillPage(page);
+        for (const [n, chosen] of /** @type {[number, boolean][]} */ ([[14, false], [15, true], [16, true], [18, true], [19, false]])) {
+            await day(n).evaluate(el => el.setAttribute('data-fc-probe', ''));
+            const px = await drawnBy(page, day(n), '[data-fc-probe]:not(#_):not(#_) { outline-style: none !important; }');
+            await day(n).evaluate(el => el.removeAttribute('data-fc-probe'));
+            expect(px > 40, `day ${n} ${chosen ? 'is chosen and has no ring' : 'is not chosen and has one'} (${px} px)`).toBe(chosen);
+        }
+    });
+
+    test('Settings: the ☰, and a navy act and a quiet one', async ({ page }) => {
+        await seedMemberSession(page);
+        await page.goto('/settings.html');
+        await expect(page.locator('#workEmailSaveBtn')).toBeAttached();
+        await expectForced(page);
+        await expectBurger(page);
+        await openCards(page);
+        await expectEdges(page, ['#workEmailSaveBtn', 'a.btn-action.btn-secondary']);
+    });
+
+    test('the Calendar\'s name picker, and the Links Selector\'s line picker, start and way to New CEA Link', async ({ page }) => {
+        await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_SEEN);
+        await seedCalendarMember(page);
+        await page.goto('/index.html');
+        await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
+        await expectForced(page);
+        await expectEdges(page, ['#teamMemberSelectTrigger']);
+        await seedSession(page);
+        await page.goto('/links-selector.html');
+        await expect(page.locator('#selectorViewYear')).toBeVisible();
+        await expectEdges(page, ['.sp-choice > .control-group--stacked', '#selectorOnward', '#selectorStartBtn']);
+    });
+
+    test('New CEA Link: an unchosen tile and tab, and the way back', async ({ page }) => {
+        await seedSession(page);
+        await page.goto('/newlink.html');
+        await expect(page.locator('.nl-tile').first()).toBeVisible();
+        await expectForced(page);
+        await expectBurger(page);
+        await openCards(page);
+        await page.locator('.nl-tile').first().click();
+        await expectEdges(page, ['.nl-tile[aria-pressed="false"]', '.nl-back']);
+        await page.setViewportSize({ width: 700, height: 1000 });   // one proposal's weeks at a time, so its tabs
+        await expectEdges(page, ['.nl-tab[aria-pressed="false"]']);
+    });
+
+    test('the Calendar: the month\'s arrows, the leave panel\'s, and Team View\'s', async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
+        await seedCalendarMember(page);
+        await page.goto('/');
+        await expect(page.locator('.calendar-day.today')).toBeVisible();
+        await expectForced(page);
+        await expectEdges(page, ['#prevMonth', '#nextMonth']);
+        await page.locator('#alBtn').click();
+        await expect(page.locator('#alLightbox.open')).toBeVisible();
+        await expectEdges(page, ['#alLbPrevYear', '#alLbViewLink']);
+        await page.keyboard.press('Escape');
+        await page.locator('#teamViewBtn').click();
+        await expectEdges(page, ['#tvPrevWeek']);
+    });
+
+    test('the Calendar: Try again on a month that could not be read', async ({ page }) => {
+        await seedCalendarMember(page);
+        await page.addInitScript(() => { const w = /** @type {any} */ (window); (w.__E2E = w.__E2E || {}).failGetDocs = true; });
+        await page.goto('/');
+        await expectEdges(page, ['.calendar-pending-retry']);
     });
 });
 

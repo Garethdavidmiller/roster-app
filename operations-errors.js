@@ -9,7 +9,7 @@
 import { sessionReady } from './session.js';
 import { formatDayMonth, formatDayMonthYear, formatClock } from './date-format.js';
 import { withClaimRetry, getClientErrors, resolveClientError } from './firebase-client.js';
-import { cardLoadError, relativeTime, PAGE_META, metaFor } from './operations-reports.js';
+import { cardLoadError, relativeTime, PAGE_META, metaFor, keepPlace } from './operations-reports.js';
 
 import { setStatus } from './status-text.js';
 import { isDiagnosticEntry, DIAGNOSTIC_PREFIX, groupClientErrors, groupSeenLine, errorPageId, deviceLabel, parseErrorContext } from './client-errors.js';
@@ -90,6 +90,8 @@ async function initErrorLog(opts = {}) {
         // loosely: a reader without the flag has not cut the list.
         const resolvedTruncated = /** @type {any} */ (got).resolvedTruncated === true;
 
+        // Read again on every return to this tab, and the admin leaves it with a row's Details open to paste into Claude.
+        const putBack = keepPlace(content);
         content.innerHTML = '';
 
         // Visually-hidden live region so resolving an error is announced to AT
@@ -141,6 +143,7 @@ async function initErrorLog(opts = {}) {
         if (unresolvedShown.length > 0) {
             const bar = document.createElement('div');
             bar.className = 'error-log-toolbar';
+            bar.setAttribute('data-row', 'toolbar');
             const allBtn = document.createElement('button');
             allBtn.type = 'button';
             allBtn.className = 'btn-action btn-secondary error-resolve-all-btn';
@@ -247,6 +250,7 @@ async function initErrorLog(opts = {}) {
             const row = document.createElement('div');
             row.className = 'error-row' + (err.resolved ? ' error-row--resolved' : '') + (diagnostic ? ' error-row--diagnostic' : '');
             row.setAttribute('data-page', pageId ?? 'other');
+            row.setAttribute('data-row', err.id);
 
             // The head: the page's tile, the message as the row's title, and one quiet line of where and when.
             const summary = document.createElement('div');
@@ -429,6 +433,7 @@ async function initErrorLog(opts = {}) {
             content.appendChild(row);
         });
         if (!resolvedCapSaid) sayResolvedCap();
+        putBack();
 
     } catch (e) {
         console.error('[ErrorLog]', e);

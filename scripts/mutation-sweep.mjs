@@ -50,6 +50,12 @@ const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const MUTATE = fileURLToPath(new URL('./mutate.mjs', import.meta.url));
 
 const argv = process.argv.slice(2);
+// A word it does not know is refused, never ignored: `--help` ran the whole sweep, which edits files as it goes.
+const unknown = argv.filter((a, i) => !['--check-only', '--verbose', '--only', '--manifest'].includes(a) && !['--only', '--manifest'].includes(argv[i - 1]));
+if (unknown.length) {
+    console.error(`mutation-sweep: unknown argument ${unknown.join(' ')} — use --check-only, --only id,id, --verbose or --manifest file`);
+    process.exit(2);
+}
 const flag = (/** @type {string} */ name) => argv.includes(`--${name}`);
 const value = (/** @type {string} */ name) => {
     const i = argv.indexOf(`--${name}`);

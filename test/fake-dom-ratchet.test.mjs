@@ -19,7 +19,7 @@ const TEST_DIR = new URL('./', import.meta.url);
 /** A selector compared by hand: `sel === '#x'`, `s === '.y'`, `q === 'input[…]'`. */
 const HAND_FAKE = /\b(?:sel|selector|s|q|query)\s*===\s*['"`][#.[a-zA-Z]/g;
 /** The count on 12 Dec 2026, after page-session.test.mjs moved to the real card (10 → 3). Lower it as fakes go. */
-const CAP = 103;   // 104 → 103 (21 Dec 2026): print-notice.test.mjs draws each page's note in a real DOM. 105 → 104 (19 Dec 2026): paycalc-hpp.test.mjs reads the card's real id map (HPP_BLOCKS). 107 → 105 (18 Dec 2026): 107 → 105 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card; doc-upload.test.mjs's `[data-uploading]` fake went with the attribute (`docUploadInFlight`)
+const CAP = 99;   // 100 → 99 (22 Dec 2026): the pulse's test looks for a rule by name no longer. 103 → 100 (22 Dec 2026): the header badge's test went with the badge. 104 → 103 (21 Dec 2026): print-notice.test.mjs draws each page's note in a real DOM. 105 → 104 (19 Dec 2026): paycalc-hpp.test.mjs reads the card's real id map (HPP_BLOCKS). 107 → 105 (18 Dec 2026): 107 → 105 (18 Dec 2026): login-overlay.test.mjs mounts the real sign-in card; doc-upload.test.mjs's `[data-uploading]` fake went with the attribute (`docUploadInFlight`)
 
 const counts = readdirSync(TEST_DIR).filter(f => f.endsWith('.test.mjs') && f !== 'fake-dom-ratchet.test.mjs')
     .map(f => [f, (readFileSync(new URL(f, TEST_DIR), 'utf8').match(HAND_FAKE) ?? []).length])

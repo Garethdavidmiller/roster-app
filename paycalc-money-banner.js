@@ -86,9 +86,10 @@ export function backPayBannerCopy({ thisPeriod, amount, isEstimate, aprilYear, f
  * @param {number} s.forPeriod    the premium actually added to this estimate (0 = opted out)
  * @param {number} s.amount       the premium available on this payslip
  * @param {boolean} s.isEstimate  the premium is computed, not taken from a payslip
+ * @param {boolean} [s.inHand]    this payslip may already be in the member's hand (from its cut-off)
  * @returns {{ text: string, note: string }}
  */
-export function hppBannerCopy({ forPeriod, amount, isEstimate }) {
+export function hppBannerCopy({ forPeriod, amount, isEstimate, inHand = false }) {
     return {
         text: forPeriod > 0
             ? `✓ Includes ${isEstimate ? 'estimated ' : ''}Holiday Pay Premium of ${fmt(amount)}`
@@ -96,7 +97,7 @@ export function hppBannerCopy({ forPeriod, amount, isEstimate }) {
                 ? `ℹ️ Estimated Holiday Pay Premium of ${fmt(amount)} could land on this payslip — not added to this estimate`
                 : `ℹ️ Your Holiday Pay Premium of ${fmt(amount)} is on this payslip — not added to this estimate`,
         note: (forPeriod > 0 && isEstimate)
-            ? 'When your payslip arrives, enter the confirmed figure in the Holiday Pay Premium card to replace this estimate.'
+            ? `${inHand ? 'Once you have this payslip' : 'When your payslip arrives'}, enter the confirmed figure in the Holiday Pay Premium card to replace this estimate.`
             : '',
     };
 }

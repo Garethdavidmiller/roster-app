@@ -41,7 +41,7 @@ from twelve payslips, 19 Dec 2025 to 23 Oct 2026, on 10 Nov 2026, and each match
 **2026/27 is the 3.6% RMT award, payslip-confirmed on the 28 Aug 2026 payslip** (VAL-PAY-002).
 **A pay award moves the PENSION too** — the contribution is a proportion of pensionable pay — **and
 the step can begin INSIDE the payslip before the award payslip.** The 2026/27 rise reached the
-pension three weeks into the 31 Jul 2026 period: that payslip prints £113.90 (21 days at the new
+pension one week into the 31 Jul 2026 period: that payslip prints £113.90 (21 days at the new
 £151.86) and £36.84 (7 days at the old £147.36), and the calculator holds one figure per payslip,
 so it carries their total. When the next award lands, read the `Smart RPS CR Scheme` lines off the
 award payslip AND the one before it, and add the `PENSION_STEPS` steps (MAINTENANCE_CALENDAR.md
@@ -147,8 +147,8 @@ beside it with the difference in words.
   that year. The Pay page's premium notice (`hpp_2526`, 16 Nov 2026 – 15 Jan 2027, owner 20 Dec 2026)
   sends a member whose premium is still to estimate (`premiumStillToEstimate`, whose doc comment says
   what counts as done) to the 'ytd' route: the Taxable Pay on the LAST 2025/26 payslip (13 Mar 2026),
-  whose Year to Date box holds the whole year. It ends the day before that January payslip can be in
-  hand. The notice, the order and the tests: the new-notice skill's table.
+  whose Year to Date box holds the whole year. The notice, the order and the tests: the new-notice
+  skill's table.
 - **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows
   plain, a source with nothing shows nothing). Every source is worked out in every mode by `hppFigureFor`; only the
   chosen one is stored.
@@ -163,9 +163,9 @@ beside it with the difference in words.
   date"; back-pay's wording notes those payslips accrued basic-rate arrears only.
 - **The HPP basis splits paid vs upcoming:** "N paid and M upcoming payslips entered" (`paidCount`
   in `_hoursEstimate`), matching the Year to Date card's "N of N paid" frame.
-- **The prior-year confirm input is GATED:** `#priorHppActualInput` is disabled until the January
-  payslip carrying the premium can be in hand (`payslipMayBeInHand`), with an "Unlocks when your
-  January ⟨year⟩ payslip arrives" hint — EXCEPT when anything is stored, which always keeps it enabled
+- **The prior-year confirm input is GATED:** `#priorHppActualInput` is hidden and disabled until the January
+  payslip carrying the premium can be in hand (`payslipMayBeInHand`), one line saying when in its place
+  (`#hppArrivesWhen`) — EXCEPT when anything is stored, which always keeps it enabled
   (a wrong figure must never be locked in). Its placeholder is an example figure ("e.g. 1,500.00"),
   never the zero-like "0.00".
 
@@ -222,7 +222,7 @@ hours are an estimate on the same weighting, and the setting's shape: the header
   they KEPT over the roster's, or one the roster never gives them, stays theirs from the first payslip
   they can see. Until then it reads as covering every payslip — exactly what it did.
 - **Settings says what the roster says** (`#gradeRosterLine`: "The roster lists you as CEA until
-  21 Nov 2026, then CES from 22 Nov 2026."), and **a change of grade on the roster is said once**
+  21 November 2026, then CES from 22 November 2026."), and **a change of grade on the roster is said once**
   (`#gradeNote`, `SK.gradeNote` keyed by the change's first day): each payslip is priced at the grade
   held while it was worked, so there is nothing for the member to change.
 - **Back pay is priced at the grade of the months the award covers** (`awardGrade`), never the
@@ -434,7 +434,7 @@ the Calendar's own rule (`isOverrideDisplaySuppressed`), so a rostered Sunday un
 worked Sunday it is drawn as. Tests assert all of this in `paycalc-roster-suggestions.test.mjs`.
 
 **Training / Induction / Assessment / Team Day pays as the day underneath (OTHER_DAYS.md, confirmed
-by Gareth Jul 2026).** A `training` override is the ONLY override that falls back to the base instead
+by Gareth Jul 2026).** An `other` override is the ONLY override that falls back to the base instead
 of replacing it — resolved solely via `resolveOtherPay` in `other-day.js` (never inline the
 mapping): weekday → contracted basic (nothing suggested); rostered Sat/BH/Boxing → that day's premium
 bucket at base hours; actual times on a rostered day → base-cap + excess→Overtime (BH over-run →
@@ -633,11 +633,10 @@ cut-off the picker offers it too, because payslips are issued before payday).
   (`takeHomeInputs`, `paycalc-calc.js` — rule 5, `p.num === ytdSrc + 1`); any other payslip nulls the Year to Date inputs and falls back to the
   standard non-cumulative method. **That guard is one line and its regression is quiet on screen**:
   the chip and the note follow `computeTax`'s `usingCumulative`, so without it they call the figures
-  "in use" on every payslip, beside a £ priced on stale totals. `e2e/paycalc-ytd.spec.js` → "Year to Date
-  figures sharpen ONLY the payslip after their source" asserts the two together, probing the figures by
-  their EFFECT (clear the boxes; the £ must move on source + 1 and must not move anywhere else).
+  "in use" on every payslip, beside a £ priced on stale totals. `paycalc.test.mjs` pins it at `takeHomeInputs`;
+  `e2e/paycalc-ytd.spec.js` stays green without it (its figures fail the fit check there too).
 - **`#ytdUptoNote` and `#ytdStatusChip`** (the header chip, readable while the card is collapsed:
-  green "✓ in use", neutral "not in use", hidden with nothing to report) are written together by
+  green "✓ in use" or "✓ for the premium", orange "not in use", plain "→ your 15 Jan payslip" on the source payslip, hidden with nothing to report) are written together by
   `updateYtdNote` (`paycalc-ytd-card.js`) from `ytdAnchorStatus`, whose doc comment says when each is empty and why — "in
   use" is what `computeTax` DID, never what the boxes hold. The source select's placeholder is the
   short "— choose a payslip —"; the two £ inputs carry example-figure placeholders ("e.g.

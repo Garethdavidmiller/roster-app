@@ -65,6 +65,10 @@ jobs:
         with:
           browser: chromium
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run the paused pages' specs
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --workers=4
         env:
@@ -78,3 +82,20 @@ jobs:
           name: playwright-report-${{ matrix.project }}-shard${{ matrix.shard }}
           path: playwright-report/
           retention-days: 7
+
+  # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
+  # its time limit is a check that did not happen.
+  report:
+    needs: smoke
+    if: failure() || contains(needs.*.result, 'cancelled')
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: paused-pages-failure
+      title: The paused pages’ nightly is failing
+      what: |
+        **The paused pages’ nightly failed.**
+        
+        These pages are tested only here while they are paused, so a change made elsewhere has broken one of them.

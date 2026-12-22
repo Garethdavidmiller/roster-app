@@ -21,6 +21,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, stubPerfReads, stubUsageReads, openRosterReview, scaleText, isTouchProject } from './helpers.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
+import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG } from '../roster-data.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -60,38 +61,6 @@ async function openOperations(page) {
     });
     await expect(page.locator('#accountStatusContent .btn-acct-reset').first()).toBeVisible();
     await expect(page.locator('#pageSpeedContent .speed-toggle-btn').first()).toBeVisible();
-}
-
-/** What a hover may change on a control, as painted. @param {import('@playwright/test').Locator} loc */
-const look = loc => loc.evaluate(el => {
-    const cs = getComputedStyle(el);
-    return `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow}`;
-});
-
-/** Transitions off, so a read straight after the pointer moves is what it settles on. @param {import('@playwright/test').Page} page */
-const still = page => page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-
-/**
- * Hover each control and say which did not change, and which CHOSEN one did.
- * @param {import('@playwright/test').Page} page
- * @param {string[]} answers selectors that must change under the pointer
- * @param {string[]} chosen selectors that must NOT
- */
-async function hoverFaults(page, answers, chosen = []) {
-    const faults = [];
-    for (const [sel, must] of /** @type {[string, boolean][]} */ ([...answers.map(s => [s, true]), ...chosen.map(s => [s, false])])) {
-        const loc = page.locator(sel).first();
-        await expect(loc, `premise: "${sel}" is on screen`).toBeVisible();
-        await loc.scrollIntoViewIfNeeded();
-        await page.mouse.move(0, 0);
-        const before = await look(loc);
-        await loc.hover();
-        const after = await look(loc);
-        if (must && after === before) faults.push(`${sel}: no hover (${before})`);
-        if (!must && after !== before) faults.push(`${sel}: a chosen control was repainted under the pointer (${before} → ${after})`);
-    }
-    await page.mouse.move(0, 0);
-    return faults;
 }
 
 test.describe('Operations drawing — a mouse gets hover (B3)', () => {
@@ -317,5 +286,43 @@ test.describe('Operations drawing — larger text stays on the card', () => {
             return { right: Math.round(r.right), card: Math.round(card.right), text: el.textContent };
         });
         expect(m.right, `"${m.text}" runs past its card at 2× text`).toBeLessThanOrEqual(m.card);
+    });
+});
+
+test.describe('Operations drawing — the overall bar and a thumb\'s reach (22 Dec 2026)', () => {
+    test('App Speed: the overall bar ends inside the panel it belongs to on a computer', async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'a computer\'s width');
+        await page.setViewportSize({ width: 1440, height: 900 });
+        await openOperations(page);
+        const over = await page.evaluate(() => [...document.querySelectorAll('.speed-verdict + .speed-bar--overall')].map(bar => {
+            const b = bar.getBoundingClientRect(), p = /** @type {Element} */ (bar.previousElementSibling).getBoundingClientRect();
+            return { left: Math.round(b.left - p.left), right: Math.round(p.right - b.right) };
+        }));
+        expect(over.length, 'premise: an overall bar is on screen').toBeGreaterThan(0);
+        for (const o of over) expect(o, 'the bar stands 14px in from each side of its panel').toEqual({ left: 14, right: 14 });
+    });
+
+    test.describe('a touch screen', () => {
+        test.use({ hasTouch: true });
+        test('the review\'s entry pills reach 44px without meeting, and the leave sheet\'s "more" is as tall', async ({ page }) => {
+            await page.setViewportSize({ width: 375, height: 812 });
+            await seedSession(page, ADMIN);
+            await openRosterReview(page);
+            await page.locator('.roster-choice-btn--enter').first().click();
+            await page.locator('.roster-entry-pill[data-entry-type="other"]').first().click();
+            for (const sel of ['.roster-entry-pill', '.roster-entry-flavour']) {
+                const pill = page.locator(sel).first();
+                await pill.evaluate(el => el.scrollIntoView({ block: 'center' }));
+                expect(await pill.evaluate(el => {
+                    const r = el.getBoundingClientRect(), x = r.left + r.width / 2, at = (/** @type {number} */ y) => el.contains(document.elementFromPoint(x, y));
+                    return { above: at(r.top - 1.5), below: at(r.bottom + 1.5), reach: r.height + 4 >= 44 };
+                }), `${sel}: 44px to a thumb`).toEqual({ above: true, below: true, reach: true });
+            }
+            expect(await page.evaluate(() => {
+                const d = document.createElement('details'); d.className = 'al-sheet-more'; d.innerHTML = '<summary>3 more</summary>';
+                document.body.append(d);
+                return /** @type {Element} */ (d.firstElementChild).getBoundingClientRect().height;
+            }), 'the leave sheet\'s fold').toBeGreaterThanOrEqual(44);
+        });
     });
 });

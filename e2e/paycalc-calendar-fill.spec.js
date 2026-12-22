@@ -543,6 +543,23 @@ test('paycalc: Fill from calendar is a main button at every width, and its longe
     }
 });
 
+// The first payslip asks for its recorded changes as the page opens. On a phone whose sign-in takes a moment to come back it
+// was refused, and nothing asked again: the page said "Usual pattern only" for the whole visit (whole-app audit, 22 Dec 2026).
+test('paycalc: recorded changes refused before the sign-in is back are asked for again once it is', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-07-15T09:00:00Z') });
+    await seedSession(page);
+    await seedMember(page);
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), authUser: true, authRestoreDelayMs: 5000, failGetDocs: 'permission-denied',
+            docs: [{ id: 'o1', memberName: 'G. Miller', date: '2026-07-09', type: 'rdw', value: '08:00-16:00', source: 'manual' }] };
+    });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#rosterStateBadge'), 'premise: the first read was refused').toContainText('Usual pattern only');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
+    await expect(page.locator('#rosterStateBadge')).toContainText('Includes recorded changes', { timeout: 10000 });
+    await expect(page.locator('#rdwH'), 'and the recorded hours are in the estimate').toHaveValue('8');
+});
+
 test('paycalc: Replace never clears on incomplete calendar data (base-only)', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));

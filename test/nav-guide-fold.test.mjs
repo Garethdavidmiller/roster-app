@@ -11,6 +11,7 @@
  */
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -79,4 +80,11 @@ test('fold Reference with a query, close and reopen the drawer', () => {
     // CONTROL: unfolding shows it again — the fix follows the fold, it does not pin the list shut.
     toggle.on.click();
     assert.equal(list.hidden, false, 'unfolded: the list is back');
+});
+
+// Its first try failed on a page with no signal, and the box then stayed dead until the page was reloaded (whole-app audit, 22 Dec 2026).
+test('the search module, when it could not load, is asked for again on the next visit to the box', () => {
+    const src = readFileSync(new URL('./nav-guide-fold.js', REPO_ROOT_URL), 'utf8');
+    const failed = /\.catch\(\(\) => \{([\s\S]*?)\n {12}\}\)/.exec(src)?.[1] ?? '';
+    assert.match(failed, /_gsRequested = false;/);
 });

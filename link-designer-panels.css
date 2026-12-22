@@ -154,7 +154,7 @@
     .link-designer-grid-wrapper { overflow: visible; margin: 0; padding: 0; }
     .link-designer-grid { min-width: 0; }
     .link-designer-grid tr { break-inside: avoid; }
-    /* The row height that fits the whole rotation on ONE sheet is Satin's (its print block, the end of this file). */
+    /* The row height that fits the whole rotation on ONE sheet is Satin's (its print block, link-designer-satin.css). */
     .shift-cell-btn { font-size: 8px; line-height: 1.15; padding: 0 2px; }
     /* Sticky positioning confuses print pagination — flatten it */
     .link-designer-grid thead th,
@@ -201,21 +201,14 @@
 @media (prefers-reduced-motion: reduce) { .check-quiet-summary::before { transition: none; } }
 .check-quiet-summary:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: var(--radius); }
 .check-quiet-label { font-weight: 700; color: var(--text-dark); }
-/* The family headings appear twice in this card BY DESIGN (grouped by family, then split by status),
-   so the body hangs off a left rule and a second "Recovery time" reads as a continuation. */
-.check-quiet-body {
-    padding: 0 8px 8px 10px;
-    margin-left: 10px;
-    border-left: 2px solid var(--border-light);
-}
+/* The family headings appear twice in this card BY DESIGN (grouped by family, then split by status). */
 /* The rows keep the panel's own 8px rhythm (`.check-rows`); as a plain block they nearly touched. Screen only:
    print sets the body back to a block. */
 @media screen { .check-quiet-body { display: flex; flex-direction: column; gap: 8px; } }
 /* On paper every factor prints: a collapsed disclosure would drop checks from the assessed sheet. */
 @media print {
     .check-quiet { border: none; background: none; margin: 0; display: block; }
-    /* Print flattens the disclosure, so the screen's nesting rule and indent are reset. */
-    .check-quiet-body { padding: 0; margin-left: 0; border-left: none; display: block !important; }
+    .check-quiet-body { display: block !important; }
     /* The LABEL stays: it introduces the second run of family headings. Only the chevron and hint go. */
     .check-quiet-summary {
         display: block;
@@ -264,7 +257,7 @@
 .gen-obj > .gen-obj-num { grid-column: 2; }
 /* The ring goes on the ROW, the thing chosen, and the box's own is suppressed, so a keyboard user
    sees ONE (focus-ring-parity's NO_INDICATOR_EXEMPT). */
-.gen-obj:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+.gen-obj:has(input:focus-visible) { outline: var(--focus-outline); }
 .gen-obj input[type="checkbox"] { margin-top: 1px; }
 .gen-obj input[type="checkbox"]:focus-visible { outline: none; box-shadow: none; }
 .gen-obj-hint {
@@ -484,7 +477,6 @@
     color: var(--text-dark);
 }
 .check-triage--fix .check-triage-head { color: var(--error-text); }
-.check-triage--discuss .check-triage-head { color: var(--warning-amber); }
 /* The no-findings line is a statement, not a status: normal weight, ordinary text colour. */
 .check-triage--none .check-triage-head { font-weight: 600; color: var(--text-mid); }
 .check-triage-list {
@@ -557,11 +549,12 @@
     color: var(--text-light);
 }
 .compare-an-note { margin: 4px 0 0; }
-.compare-an-more summary { cursor: pointer; font-size: var(--type-small); color: var(--text-mid); }
+.compare-an-more summary { cursor: pointer; min-height: 24px; font-size: var(--type-small); color: var(--text-mid); }
+.compare-an-more summary:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
 .compare-an-more[open] summary { margin-bottom: 4px; }
 
 /* ═══ THE ROW-OF-BUTTONS FAMILIES GET A THUMB-SIZED TARGET TOO ═══ (the setup buttons were 25px, Delete
-   among them). Satin draws them 36px with a `::before` that reaches 44 (the end of this file); here only the
+   among them). Satin draws them 36px with a `::before` that reaches 44 (link-designer-satin.css); here only the
    centring of their words. */
 @media (pointer: coarse) {
     .btn-set {

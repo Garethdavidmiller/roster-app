@@ -219,9 +219,9 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
   of that day and stops at the next midnight. A count from posting drifts by an hour across a clock
   change.
 
-- **After a notice only some members get:** `const FOLLOWS_PAY = '<its DONE_KEY>'`, read at wiring
+- **After a notice only some members get:** `const FOLLOWS_TEAM = '<its DONE_KEY>'`, read at wiring
   time beside `FOLLOWS` (through `followedDone`, with its end in `FOLLOWED_ENDS`), and `alsoWhen` accepts it OR the member not being that notice's reader
-  (`payCalcIsTheirs`). Waiting on a flag a member can never set would hold the
+  (`teamNoticeIsTheirs`). Waiting on a flag a member can never set holds the
   notice back until that one expires.
 - **Copy that depends on the device:** put every variant in the markup, `hidden`, and choose in
   `onOpen` — not at the gate, if what decides it can change in the 1500ms between them. A test
@@ -404,6 +404,6 @@ its code does is set that flag. The App Notices archive keeps its own copy, aged
 archived (Archive expiry, above), so removing the code takes nothing out of the drawer.
 
 **Retiring one EARLY** (before 180 days, because it has stopped being true rather than stopped being
-new) is the same four steps, plus two: drop any `CONFIG.*_NOTICE_DAYS` constant it owned, and check
+new) is the same six steps, plus two: drop any `CONFIG.*_NOTICE_DAYS` constant it owned, and check
 what its tests carried (Lessons, above). Say in the release what coverage moved or lapsed; a notice
 deleted quietly takes its guards with it.

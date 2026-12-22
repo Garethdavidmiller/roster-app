@@ -37,6 +37,14 @@ export const DOCUMENT_URL_TIMEOUT_MS = 8_000;
  * @typedef {{ url: string, expiresAt: number, fileType: string|null, storagePath: string|null }} SignedDocumentUrl
  */
 
+/** A lapsed token is renewed over the network, on Firebase's own clock of up to a minute, and the limit above is on the whole
+ *  wait. @template T @param {Promise<T>} job @returns {Promise<T>} */
+function withinLimit(job) {
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let timer;
+    const late = new Promise((_, no) => { timer = setTimeout(() => no(new Error('no sign-in token in time')), DOCUMENT_URL_TIMEOUT_MS); });
+    return Promise.race([job, /** @type {Promise<never>} */ (late)]).finally(() => clearTimeout(timer));
+}
+
 /**
  * Ask for a short-lived url for the latest document of `kind`.
  *
@@ -48,7 +56,7 @@ export const DOCUMENT_URL_TIMEOUT_MS = 8_000;
  */
 export async function requestSignedDocumentUrl(kind, getToken, doFetch = fetchWithTimeout) {
     try {
-        const token = await getToken();
+        const token = await withinLimit(getToken());
         const r = await doFetch(DOCUMENT_URL_ENDPOINT, {
             method:  'POST',
             headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },

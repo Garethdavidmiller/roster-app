@@ -615,8 +615,6 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       timeEl.textContent = d.detailShiftTime || '';
       timeEl.hidden = !d.detailShiftTime;
     }
-    // THE DAY'S OWN KIND GLYPH — the same emoji as the cell tapped, from the one badge authority, so the
-    // colour and glyph read as properties of the shift, not only of a change.
     // A January leave day moved back to last year's allowance says so (leave-year.js); the renderer writes
     // the year only for such a day, and anything else here is ignored.
     // What a Spare, Rest Day Working or Other day means — the renderer's sentence (`shiftExplanation`).

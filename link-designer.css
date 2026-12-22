@@ -67,20 +67,8 @@ body {
 .container > * { min-width: 0; }
 body.auth-ready .container { display: grid; }
 /* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes the
-   band, 4px above the first card, and the hide until sign-in here (e2e/pages.spec.js). */
-.app-header { margin-bottom: 4px; }
+   hide until sign-in here (e2e/pages.spec.js). */
 body:not(.auth-ready) .app-header { display: none; }
-
-/* ---- Header end ---- the flex wrapper the page badge sits in. */
-.header-end {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    flex-shrink: 0;
-}
-@media (max-width: 768px) {
-    .header-end { gap: 5px; }
-}
 
 /* ---- Card ---- */
 .card {
@@ -108,7 +96,7 @@ body:not(.auth-ready) .app-header { display: none; }
 /* "N-line" is one word, and the browser breaks after any hyphen (measured at 320 and 390px). A span,
    not U+2011, because the number is stamped at runtime and stays nobody's literal. */
 .link-designer-nowrap { white-space: nowrap; }
-/* The analysis placeholders state the dependency and stop: Satin's quiet note (the end of this file) draws them. */
+/* The analysis placeholders state the dependency and stop: Satin's quiet note (link-designer-satin.css) draws them. */
 .link-designer-empty-panel .link-designer-empty-icon { line-height: 1; }
 .link-designer-desc {
     font-size: var(--type-label);
@@ -123,11 +111,9 @@ body:not(.auth-ready) .app-header { display: none; }
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 10px;
-    padding: 26px 16px 30px;
     text-align: center;
 }
-.link-designer-empty-state .link-designer-empty-icon { line-height: 1; }   /* its tile is Satin's, at the end of this file */
+.link-designer-empty-state .link-designer-empty-icon { line-height: 1; }   /* its tile is Satin's, in link-designer-satin.css */
 .link-designer-empty-state .link-designer-empty-msg { max-width: 46ch; }
 /* The empty state's own status line. Empty, it leaves the column rather than hiding: `display: none` would drop the
    live region from the accessibility tree, where a later line may go unannounced. */
@@ -165,10 +151,8 @@ body:not(.auth-ready) .app-header { display: none; }
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 12px;
     padding: 10px 0 max(2px, env(safe-area-inset-bottom));
     background: var(--surface);
-    box-shadow: 0 -8px 12px -8px rgb(0 0 0 / 0.12);
 }
 /* Below 768px the grid bleeds into the card's 16px gutters, so the bar does too: inside them, it
    left two strips down its sides through which the scrolling cells showed. */

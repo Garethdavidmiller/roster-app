@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * admin-week-head.js — what Admin's week heading does as the page lives: the hairline under it while it is stuck, the
- * name and "This week" kept on one line, and "Apply to multiple days at once" folding on a computer.
+ * name and "This week" kept on one line, and "Apply to multiple days at once" folded until it is wanted.
  *
  * Owns three run-time decisions the markup cannot make, each from what the screen is NOW (Satin is the page's only
  * design: docs/SATIN_ONLY_PLAN.md 2.9). admin.html carries every element they act on; admin.css draws each state. It

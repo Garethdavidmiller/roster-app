@@ -305,7 +305,7 @@ code { background: var(--card-fill); padding: 1px 5px; border-radius: 4px; font-
     .page:first-of-type { padding-top: var(--guide-top); }
     .page:first-of-type .cols > div > h2:first-child { margin-top: 0; }
     /* …but only a COLUMN's top heading is flush, and only the first column's on a phone, where the second stacks under
-       it: a heading first in a screen-only wrapper (the Staff Guide's Trains), or the second column's first on a phone,
+       it: a heading first in a screen-only wrapper (the Staff Guide's Travel), or the second column's first on a phone,
        sat 8px under the text above it, where every other sits about 22px (polish review, 26 Nov 2026). */
     .cols > div > .no-print > h2:first-child { margin-top: 22px; }
 }

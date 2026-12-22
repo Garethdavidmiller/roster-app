@@ -62,7 +62,6 @@ import { initInstallPrompt } from './install-prompt.js';
 import { initNotifPrompt } from './calendar-notif-prompt.js';
 import { hasDocumentAccess, documentAccess } from './calendar-doc-access.js';
 import { onCalendarAccess } from './calendar-access-state.js';
-import { applyTextScale } from './text-scale.js';
 import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from './calendar-keyboard.js';
 
 import { setStatus } from './status-text.js';
@@ -191,10 +190,6 @@ function changeMonth(delta) {
     changeDisplay(delta);
     dismissSwipeHint();
 }
-
-// The phone's text scale, stamped on <html> before anything is laid out, so the action row can go
-// compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
-applyTextScale(document);
 
 // THE NEW DESIGN IS THE CALENDAR'S OWN (docs/SATIN_ONLY_PLAN.md 2.11): index.html carries the body classes,
 // the masthead and the bar; index-loading.css the rules; the render code the month's heading and each day's face. What
@@ -347,8 +342,12 @@ function renderCalendar() {
             nowhere: !_active || _active === document.body,
             day: _onCell ? (/** @type {HTMLElement} */ (_active).dataset.detailDay ?? null) : null,
         });
+        // The month's name and a Try again are rebuilt too, and a keyboard on either goes to the new name, not to the top of the
+        // page (the arrows and 📍 are kept, and calendar-month-head.js hands those back).
+        const _onName = !!_active?.matches?.('#calendarDisplay :is(.month-year, .calendar-pending-retry, .calendar-stale-retry)');
         calendarDisplay.innerHTML = '';
         calendarDisplay.appendChild(calendarContainer);
+        if (_onName) /** @type {HTMLElement|null} */ (calendarContainer.querySelector('.month-year'))?.focus({ preventScroll: true });
         const _anchor = _wantsFocus ? rovingCellFor(calendarContainer, redraw.focusDay()) : null;
         _anchor?.focus({ preventScroll: true });
         redraw.focusSettled(_wantsFocus, !!_anchor);
@@ -645,8 +644,8 @@ function stampPrintDate() {
     header.setAttribute('data-print-date', printedStamp(now, formatClock(now)));
     // First run: don't stamp a default member onto the print header — this also runs on `beforeprint`, and
     // would re-add the name showFirstRunPrompt() cleared. (H1)
-    // A LOCKED page keeps the attribute and prints no line: `body:not(.calendar-unlocked) .header::after` (index-loading.css)
-    // takes it down, pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
+    // A LOCKED page keeps the attribute and prints no name: the masthead reads it only on an unlocked page
+    // (satin-common.js, printDocument), pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
     if (isFirstRun()) { header.removeAttribute('data-member-name'); return; }
     header.setAttribute('data-member-name', (/** @type {any} */ (getCurrentMember())).name);
 }

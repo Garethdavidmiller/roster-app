@@ -72,3 +72,20 @@ jobs:
         env:
           TEST_NOW: ${{ steps.date.outputs.now }}
           NODE_OPTIONS: --import ${{ github.workspace }}/scripts/shift-clock.mjs
+
+  # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
+  # its time limit is a check that did not happen.
+  report:
+    needs: ahead
+    if: failure() || contains(needs.*.result, 'cancelled')
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: date-ahead-failure
+      title: The tests fail at a later date
+      what: |
+        **The tests fail when run at a later date.**
+        
+        Nothing is wrong today. The code, or a test, is not ready for a date that is coming: the failed job's name says which.

@@ -131,7 +131,7 @@ function _rebuildSK() {
     SK.grade   = `${p}grade`;
     SK.gradeFrom = `${p}grade_from`;   // p.num of the first payslip a CHOSEN grade covers ('' / absent with 'roster')
     // The roster grade the member chose NOT to switch to when the grade prompt asked ('cea'|'ces',
-    // absent = never declined) — paycalc-settings.js → gradeToOffer. Member-level, like the grade.
+    // absent = never declined) — paycalc-grade-setting.js → gradeToOffer. Member-level, like the grade.
     SK.gradeKept = `${p}grade_kept`;
     // The roster change of grade this device has shown its one-time note for — the change's first day,
     // YYYY-MM-DD (paycalc-grade.js → gradeChangeNote). A later change is a different day, so it shows.

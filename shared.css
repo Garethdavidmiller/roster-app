@@ -81,7 +81,7 @@
 
     /* ── Page identity ─────────────────────────────────────────
        ONE colour per page, declared ONCE in that page's own stylesheet `:root`, and read by
-       everything that wears it: the header badge (.badge-page), the About badge (.lightbox-badge),
+       everything that wears it: the About badge (.lightbox-badge),
        the current row of a picker sheet (.picker-opt.is-current) and every CHOSEN control (below).
          --page-accent       the colour itself: the badge fill, and what every tint is mixed from
          --page-accent-ink   text ON the full colour — white, or navy on a bright accent
@@ -128,10 +128,9 @@
        clears WCAG AA 4.5:1 on white where the base fills (--ot / --al) sit right at the margin. */
     --ot-text:      oklch(42.0% 0.1323 273.8deg);
     --al-text:      oklch(43.0% 0.1010 182.5deg);
-    /* Today-cell gold glow shadow (--accent-gold rgb(245,200,0) @ 25%). Kept as a literal rgba
-       INSIDE this token (rule-compliant) because it also serves the no-@property fallback path,
-       where color-mix support can't be assumed. */
+    /* Today's gold glow, --accent-gold at 25% (rgb(245, 200, 0)): at rest, and at the height of its pulse (index.css). */
     --gold-glow: rgba(245, 200, 0, 0.25);
+    --gold-glow-peak: rgba(245, 200, 0, 0.7);
     --orange-light: color-mix(in oklch, var(--orange) 19%, white);
     /* Early-shift CALENDAR cell tint + border (month grid, legend, Team-View cell + key dot): the
        original bright amber (owner: "closest to original"; a softer one was tried and reverted). The
@@ -237,14 +236,6 @@
     /* Success */
     --success-text: oklch(42.5% 0.1159 144.3deg);
 
-    /* SW update status */
-    /* The "✓ Up to date" pill in the About panel, and the only consumer of either token. OPAQUE, as its
-       sibling `.lightbox-status.needs-update` is, so it answers for its own contrast: translucent, on the
-       panel's old dark glass, it measured 2.88:1, set by whatever was behind the modal. The green is the
-       same hue at a lightness a light pill can carry (5.2:1). The panel is an opaque navy sheet now too. */
-    --status-ok:    oklch(50% 0.13 144.2deg);
-    --status-ok-bg: color-mix(in oklch, var(--status-ok) 10%, white);
-
     /* AL balance warnings */
     --al-lb-ok:      oklch(71.2% 0.0977 186.7deg);
     --al-lb-low:     oklch(82.9% 0.1452 73.5deg);
@@ -254,8 +245,7 @@
     --al-warning-bg: color-mix(in oklch, var(--al-warning) 11%, white);
 
     /* AL over-limit confirm bar */
-    --al-confirm-bg:     oklch(97.9% 0.0310 92.9deg);
-    --al-confirm-accent: oklch(79.2% 0.1603 72.4deg);
+    --al-confirm-bg: oklch(97.9% 0.0310 92.9deg);
 
     /* Success (online/ok states) */
     --success-green:        var(--green);   /* merged v17.58 — was oklch(49.5% .132 144.2), 1% L from --green; one source */
@@ -265,10 +255,6 @@
 
     /* Override grid — rest-day hint strip */
     --rd-hint-bg:   color-mix(in oklch, var(--accent-gold) 15%, white);
-    --rd-hint-text: oklch(48.5% 0.0999 81.7deg);
-
-    /* Delete / destructive */
-    --delete-red-dark: oklch(50.2% 0.1887 27.5deg);
 
     /* Unsaved-changes banner */
     --warning-amber: oklch(42.5% 0.1075 53.2deg);
@@ -327,12 +313,11 @@
     --field-bg-disabled: oklch(92.8% 0 0);
     /* The edge every text field, select and picker trigger on a card wears. It was already
        the majority recipe, written out ~20 times; three fields had drifted to a fainter 1–1.5px
-       hairline (the Settings work email, the Trains station box and the archived Overtime page's own-times boxes), so
+       hairline (the Settings work email among them), so
        the one control a member types into on those pages read as a lighter kind of field. */
     --field-border:      2px solid var(--border-mid);
 
     --today-print: oklch(99.0% 0.0288 102.7deg); /* soft gold for print today-cell */
-    --print-muted: oklch(37% 0 0); /* ≈#444 — secondary text on printed pages (timestamps, sub-lines) */
 
     /* ── Page shell ──────────────────────────────────────────────── */
     /* Two desktop content widths, single-sourced. Only the CALENDAR earns the wide cap — its
@@ -359,15 +344,12 @@
     --radius-button: 12px;  /* action/save buttons (12px since v25.12, the modernisation pass — was 10px) */
     /* Every text field, select and picker trigger on a card takes the BUTTON's corner, so a field and the
        button beneath it read as one set. Dense inputs in a ROW or grid (the Link Designer generator, the
-       Operations email table, the navy member bar) keep --radius-xs. */
+       navy member bar) keep --radius-xs. */
     --radius-field:  var(--radius-button);
     --radius:       12px;   /* the app's common discrete-CARD corner (day-row, override/error/usage rows) — was hardcoded in ~8 places */
     --radius-xl:    20px;   /* large lightbox/panel cards (v17.72 — was a hardcoded 20px in ~20 places) */
-    /* The app has TWO overlay families and they carry different corners on purpose: compact DIALOGS at
-       --radius-xl — white ones (month-jump, login, Tips, confirm/prompt, the Calendar's
-       Circular/Newsletter viewer) and the Calendar's see-through team info — and full navy GLASS SHEETS
-       (About, notices, day detail, AL) at 24px. A dialog is never on --radius-lg, the CARD radius. */
-    --radius-panel: 24px;   /* navy glass overlay sheets */
+    /* Every pop-up and sheet wears --radius-panel (SATIN_DESIGN_LANGUAGE.md 4.2), never --radius-lg, the CARD radius. */
+    --radius-panel: 24px;   /* pop-ups and sheets */
     --radius-pill:  999px;  /* fully-rounded pills/chips */
 
     /* ── Spacing — a CARD rhythm, not a general scale ── In this file they name the card-body padding
@@ -411,8 +393,8 @@
        carried three different hand-rolled shadows before this (v28.25). */
     --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
     /* A bar that holds its place while the page scrolls under it, STUCK (Satin §6.10): a hairline and
-       a soft navy shadow below it, or above it for a bar pinned to the foot. One recipe, four bars
-       (Admin's week, Trains' grid heads, New CEA Link's tabs; the Link Designer's save row upward). */
+       a soft navy shadow below it, or above it for a bar pinned to the foot. One recipe, three bars
+       (Admin's week, New CEA Link's tabs; the Link Designer's save row upward). */
     --shadow-stuck:    0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
     --shadow-stuck-up: 0 -1px 0 var(--border-light), 0 -6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
     --shadow-stuck-side: 1px 0 0 var(--border-light), 6px 0 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);   /* a column stuck at the left while the rest swipes under it */
@@ -420,7 +402,7 @@
        TWO sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a
        new width (five widths and three caps once meant nothing). The third, --modal-compact (300px: About,
        coming-soon, App Notices), went at the shared layer's move to Satin only (2.10): Satin gives those its own.
-         --modal-standard  a form or a list to read: login, one-time notices
+         --modal-standard  a form or a list to read: one-time notices
          --modal-wide      confirm/prompt dialogs and Tips, whose prose needs the measure
        --modal-cap is the single viewport cap: 90vw, so the WIDEST overlay (the dialog), where a
        clipped message matters most, keeps its room. */

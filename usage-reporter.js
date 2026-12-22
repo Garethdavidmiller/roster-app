@@ -43,7 +43,7 @@ import { loadFollowedRelease } from './perf-reporter.js';
 /**
  * Record a page view, and — when a member is signed in — count them toward the active-account metric
  * (deduped client-side per month and per rolling window).
- * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | 'operations' | 'settings' | 'links' | 'newlink'
+ * @param {string} page - stable page id: 'calendar' | 'admin' | 'paycalc' | 'operations' | 'settings' | 'links' | 'newlink' | 'selector'
  * @param {string|null} [signedIn] - the member SIGNED IN on this device, or null. A signed-in admin records
  *        NOTHING, so the figures reflect real staff rather than the developer's test loads.
  */

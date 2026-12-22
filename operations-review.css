@@ -56,7 +56,7 @@
 /* The swapped-day question's answer in a guarded row — leave's colour, as in the hand-entry box and on Admin
    (v25.21). A blocked row's rule in operations-reports.css still wins: it names this selector too. */
 .roster-choice-btn[data-swap] { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
-.roster-choice-btn[data-swap].is-chosen { background: var(--al-deep); color: var(--surface); border-color: var(--al-deep); }
+.roster-choice-btn[data-swap].is-chosen { border-color: var(--al-deep); }
 /* A chosen answer — Skip included — is Satin's raised paper in its track (the end of operations-reports.css):
    on a flagged row Skip is the DEFAULT, and a green default once read as "this will be saved" when it means
    exactly the opposite (caught by rendering it, v19.32), so no chosen answer claims an outcome by its colour. */
@@ -127,7 +127,7 @@
     display: grid; align-items: center;
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     grid-template-areas: "tick day from act" "tick day to to" "tick day note note";
-    column-gap: 10px; row-gap: 2px;
+    row-gap: 2px;
 }
 .roster-change-diff > .roster-tick { grid-area: tick; }
 .roster-change-diff > .roster-chg-day { grid-area: day; }
@@ -195,14 +195,6 @@
 .ops-left-column,
 .ops-right-column { display: contents; }
 
-/* Group labels (shared.css `.group-label`, as Settings'): with every card collapsed, the page was
-   near-identical bars with no hierarchy. Here the grid's 12px gap spaces it, so the margin below is
-   pulled in to leave the label the same 8px from its card as Settings'. */
-.container .group-label { margin-bottom: -4px; }
-/* The first label in each column shouldn't add space above the column's first card. */
-.ops-left-column > .group-label:first-child,
-.ops-right-column > .group-label:first-child { margin-top: 0; }
-
 @media (min-width: 1024px) {
     body.auth-ready .container {
         /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
@@ -225,7 +217,8 @@
        The verdict boxes, the full-width bars under them and the legend ran to the card's edge while
        every row below stopped at 540px, so the card had two right edges ~80px apart and the rows
        read as unfinished. One measure, one edge. */
-    .speed-verdict, .speed-bar--overall, .speed-legend { max-width: 540px; }
+    .speed-verdict, .speed-legend { max-width: 540px; }
+    .speed-bar--overall { max-width: 512px; }   /* inside its panel, 14px in from each side (operations-reports.css) */
     /* The Usage card's figure boxes too: they ran to the card's edge, 64px past the bars
        beneath them — the two-right-edges fault the App Speed pass fixed on its own card. */
     .usage-stats { max-width: 540px; }
@@ -239,9 +232,6 @@
     }
     .ops-left-column  { grid-column: 1; }
     .ops-right-column { grid-column: 2; }
-    /* The flex `gap: 16px` already spaces the label off the card above it; cancel the extra
-       margin so the label sits tight to the card it introduces, not midway between the two. */
-    .container .group-label { margin: 0 0 -8px 2px; }
 
     /* NO width cap on `.huddle-upload-btn`: a button short of the row it submits leaves a gutter on
        ONE side, which reads as unfinished (css-tokens.md); every action spans its card. */

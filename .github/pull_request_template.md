@@ -20,7 +20,7 @@
 
 ### Service worker
 - [ ] New JS modules: `npm run generate:copies` run — it writes the worker's `APP_FILES` and every page's modulepreloads (`generated-copies.test.mjs` fails if not)
-- [ ] Runtime version updated with `npm run bump <version>` (2 runtime locations); `sw-asset-check.test.mjs` parity passes
+- [ ] Runtime version updated with `npm run bump next` (2 runtime locations); `sw-asset-check.test.mjs` parity passes
 
 ### Error handling
 - [ ] No new silent `catch(() => {})` — use `catch(e => console.warn(...))` for fire-and-forget paths

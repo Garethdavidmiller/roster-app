@@ -56,18 +56,14 @@
 
 /* The drawer itself */
 .nav-panel {
-    /* ── Dark drawer palette ── One continuous navy surface, the header's and the login overlay's
-       navy, so the three read as one family. These scoped tokens are the on-navy equivalents of the
-       global neutrals (--text-*, --border-light, --bg-faint), declared here rather than as silent
-       overrides of the globals so the dark context is explicit; their values forward the global
-       on-navy tokens. Alphas clear WCAG AA on navy: 0.70 ≈ 7:1 body text, 0.55 ≈ 5:1 small headings. */
+    /* The drawer's scoped tokens. On screen the menu block in shared-cards.css sets every one to the white
+       sheet's (`body.satinnav .nav-panel`); these, the on-navy set, are what is left for a printout. */
     --nav-surface:       var(--primary-blue);
-    --nav-raised:        var(--on-navy-raised);        /* chips, hover fills */
-    --nav-raised-strong: var(--on-navy-raised-strong); /* active / pressed */
+    --nav-raised:        var(--on-navy-raised);
+    --nav-raised-strong: var(--on-navy-raised-strong);
     --nav-text:          #ffffff;
-    --nav-text-muted:    var(--on-navy-muted);         /* secondary text */
-    --nav-text-faint:    var(--on-navy-faint);         /* small headings */
-    --nav-border:        var(--on-navy-hairline);      /* hairline dividers */
+    --nav-text-muted:    var(--on-navy-muted);
+    --nav-text-faint:    var(--on-navy-faint);
 
     position: fixed;
     top: 0;
@@ -164,9 +160,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     margin-top: 1px;
 }
 
-/* The same ✕ as the navy sheets' `.lb-close` — a 22px glyph that brightens to white under a mouse —
-   so the drawer and the panels it opens close with one mark. It keeps its own resting colour: the
-   sheets' 50% white is a literal, and the drawer's ✕ has always rested brighter, at its muted text. */
+/* The drawer's ✕, one mark with the pop-ups' `.lb-close`: Satin draws both as a quiet navy circle (shared-cards.css). */
 .nav-panel-close {
     cursor: pointer;
     line-height: 1;
@@ -177,9 +171,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     justify-content: center;
 }
 .nav-panel-close:active { opacity: 0.4; }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-close:hover { color: var(--nav-text); }
-}
 
 /* Scrollable body */
 .nav-panel-body {
@@ -201,8 +192,7 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     flex-direction: column;
 }
 
-/* Base pill — on the navy drawer a plain navy fill would be invisible, so the
-   default is a raised (white-overlay) chip. The coloured variants below override
+/* Base pill — the default is a raised chip. The coloured variants below override
    it; this base only shows for a variant-less pill (a safety fallback). */
 .nav-panel-pill {
     /* `flex`: each pill is its own full-width row. Left-aligned, not centred — a centred label floats
@@ -222,8 +212,8 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 }
 
 /* Pill colour variants — each page's own colour, the one its badges wear (css-tokens.md → "A page is one
-   colour and one emoji wherever it is named"), so the drawer works as a map. Admin is a raised chip with gold
-   text, as navy would vanish on the drawer; New link the leave teal. "Work pages first" holds by POSITION. */
+   colour and one emoji wherever it is named"), so the drawer works as a map: solid here, and
+   on the white menu Satin's tint of the same colour (shared-cards.css). New link the leave teal. "Work pages first" holds by POSITION. */
 .nav-panel-pill--calendar   { background: var(--accent-gold); color: var(--primary-blue); }
 .nav-panel-pill--admin      { background: var(--nav-raised);  color: var(--accent-gold); }
 .nav-panel-pill--pay        { background: var(--green);       color: white; }
@@ -407,7 +397,7 @@ button.nav-panel-link--notices {
     touch-action: manipulation;
 }
 
-/* Coming-soon placeholder lightbox — layout only; its surface is the opaque navy sheet (above). */
+/* Coming-soon placeholder lightbox — layout only; its surface is Satin's white dialog (shared-cards.css). */
 #navComingSoonContent {
     display: flex;
     flex-direction: column;
@@ -423,7 +413,7 @@ button.nav-panel-link--notices {
 .nav-cs-title { color: white; font-size: var(--type-large); font-weight: 700; letter-spacing: -0.3px; }
 .nav-cs-body  { font-size: var(--type-body); text-wrap: balance; }   /* centred: "…Weekly Retail / Circular." left one word alone */
 
-/* App Notices archive lightbox — layout only; its surface is the opaque navy sheet (above). */
+/* App Notices archive lightbox — layout only; its surface is Satin's white dialog (shared-cards.css). */
 #navNoticesContent {
     display: flex;
     flex-direction: column;

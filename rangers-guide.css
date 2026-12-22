@@ -406,6 +406,13 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
 .rr-notes h3 { margin-bottom: 8px; }   /* its size and colour on screen: guide-shell.css → "ONE sub-heading" */
 .rr-notes p { font-size: 13px; margin-bottom: 8px; }
 .rr-notes p:last-child { margin-bottom: 0; }
+/* The page's three white boxes that are not cards: `--shadow-card` was their only edge and Satin sets it to none (guide-shell.css),
+   which left them white on a 98% white page. The card's own hairline and corner; paper keeps its own look. The key is boxed
+   here alone — the Railcard guide's `.key` is a line of words — so its High Contrast edge is here too (audit, 22 Dec 2026). */
+@media screen {
+    body.satinguide :is(.key, .check-steps, .rr-notes) { border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
+}
+@media (forced-colors: active) { body.satinguide .key { border: 1px solid CanvasText; } }
 
 .foot {
     margin-top: 22px;

@@ -29,7 +29,7 @@
       --conf-possible-bg:   oklch(97% 0.022 72deg);
       --conf-possible-text: var(--orange-text);
 
-      /* The page's colour, green: the header badge, the About badge and every chosen control all
+      /* The page's colour, green: the About badge and every chosen control all
          read it (shared.css :root → "Page identity"). Declared once, here. */
       --page-accent:      var(--green);
       --page-accent-ink:  white;
@@ -51,7 +51,7 @@
     /* The sub-pages' one column (shared.css, --sub-page-max-width): the tablet column, then the band. */
     .app { max-width: var(--sub-page-max-width); margin: 0 auto; }
 
-    /* The header (.app-header, h1, .badge-page, .app-icon) is shared.css's; this page adds only a
+    /* The header (.app-header, h1, .app-icon) is shared.css's; this page adds only a
        bottom margin (admin uses a grid gap). */
     .app-header { margin-bottom: 4px; }
 
@@ -60,9 +60,8 @@
        Nov 2026 a hint 2px lower than every other page's. Nothing failed either time. */
 
     /* ── PRIMARY BUTTON ── Every primary here wears shared.css's `.btn-action` recipe, Save settings
-       included (its page-only copy went in Nov 2026), and takes its hover and press from there too.
-       shared.css draws no disabled state for it. */
-    .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+       included (its page-only copy went in Nov 2026), and takes its hover, press and disabled face from
+       shared-cards.css. */
 
     /* ── PRIVACY NOTE in the About panel — below the main content, separated by a faint rule. This page
        is its only user, so it left shared.css for here on 25 Nov 2026 (the stylesheet ratchet's MOVE). */
@@ -74,19 +73,12 @@
       font-size: var(--type-badge);
       line-height: 1.5;
       color: var(--on-navy-muted);
-      /* Centred here for the old navy About panel, where the 2-line note sat among centred siblings. Satin's
-         About is left-aligned, and Satin's own rule (paycalc-fields.css, `.lightbox-privacy`) aligns this note
-         left with it — so on screen this line no longer decides, and the dead-CSS release can take it. */
-      text-align: center;
       text-wrap: var(--wrap-prose);
     }
 
     /* ── PERIOD SELECTOR (controls card) ── */
     .period-controls {
-      background: var(--surface); padding: 10px 16px;
-      border-radius: var(--radius-lg); box-shadow: var(--shadow-2);
-      margin-bottom: 16px;
-      display: flex; flex-direction: column; gap: 8px; align-items: center;
+      flex-direction: column; gap: 8px;
     }
 
     /* Period selector: full-width select on top, Prev/Next pair below.
@@ -130,18 +122,12 @@
     }
     .nav-pill-today {
       flex: 0 0 auto;
-      width: 38px; height: 38px; padding: 0;
-      background: var(--accent-gold); color: var(--primary-blue);
-      border: none; border-radius: var(--radius-button);
-      font-family: inherit; font-size: var(--type-micro); font-weight: 700;
+      font-family: inherit;
       cursor: pointer; touch-action: manipulation;
       transition: background var(--dur-fast) var(--ease-standard), opacity var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-      display: flex; align-items: center; justify-content: center;
+      justify-content: center;
     }
     .nav-pill-today:active { transform: scale(var(--press-scale)); }
-    @media (hover: hover) and (pointer: fine) {
-      .nav-pill-today:hover { background: var(--accent-gold-dark); }
-    }
     /* A deep link to a payslip the calculator does not carry — a STATUS line in the navy info voice
        of .rate-step-note, never an error colour: nothing is wrong. */
     .period-link-note { width: 100%; }   /* drawn by shared.css's .note-box */
@@ -158,7 +144,7 @@
        Retry against Clear (0px apart at 320 and 375px), and each touch region reaches 6px sideways, so a thumb
        could land on the destructive control. 12px is the two overhangs, and only when the row is full. */
     .save-row {
-      display: flex; justify-content: space-between; align-items: center; column-gap: var(--space-3);
+      justify-content: space-between;
       width: 100%; min-height: 20px;
     }
     .save-status {
@@ -170,10 +156,10 @@
     .save-status.saved   { color: var(--success-text); }
     /* corrupt: saved entries that cannot be read; failed: what is on screen did not reach storage */
     .save-status.corrupt, .save-status.failed { color: var(--warning-amber); font-weight: 600; }
-    /* Retry beside a "not saved" line: the clear button's link look, in the warning's colour, pushed
+    /* Retry beside a "not saved" line: the clear button's link look, pushed
        against the status so the two read as one message, with Clear all entries still at the far end. */
     .save-retry {
-      font-size: var(--type-small); font-weight: 600; color: var(--warning-amber);
+      font-size: var(--type-small); font-weight: 600;
       background: none; border: none; cursor: pointer; margin-right: auto;   /* the row's gap sets it off the status */
       padding: 2px 0; touch-action: manipulation;
       text-decoration: underline; text-underline-offset: 2px;
@@ -181,7 +167,6 @@
     .save-retry[hidden] { display: none; }
     .save-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .clear-btn {
-      font-size: var(--type-small); font-weight: 600; color: var(--text-light);
       background: none; border: none; cursor: pointer;
       white-space: nowrap;   /* the status wraps instead: "Clear all / entries" read as two controls */
       padding: 2px 0; touch-action: manipulation;

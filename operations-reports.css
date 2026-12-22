@@ -24,10 +24,6 @@
     /* Three boxes share a phone row, so a label can wrap: "never / signed in", never "never signed / in". */
     text-wrap: balance;
 }
-/* Last month's full figure, beside this month's. A box like its neighbours, so the row keeps
-   one rhythm, but its number is quiet: it is the yardstick for the figure next to it, not a third
-   measure to read across. Colour, never opacity (css-tokens.md → "opacity on a group"). */
-.usage-stat--context .usage-stat-num { color: var(--text-mid); }
 /* The App Speed card's block eyebrow ("By app version") wears `usage-section-label speed-dim-label`;
    Satin's `.speed-dim-label` draws it whole. The Usage card's own sections are `h3.speed-subhead`
    since v25.00 (`reportHeading`), so the two reporting cards share one heading rank and one look, and
@@ -132,7 +128,7 @@
 .speed-verdict-text { text-wrap: var(--wrap-prose); }
 .speed-verdict-sub  { display: block; }
 /* Last month's figure under this month's: the comparison the colour alone cannot make (App Speed audit, 19 Dec 2026). */
-.speed-verdict-prior { display: block; margin-top: 2px; }
+.speed-verdict-prior { display: block; }
 /* Each figure in the panel's line wraps WHOLE, and below 480px the count takes its own line (see
    `verdictBanner`): a phone used to start a line with "· 1,859 page opens", or split "this / month". */
 .speed-nowrap { white-space: nowrap; }
@@ -300,7 +296,7 @@
 }
 
 /* ══ THE NEW DESIGN (Satin) — Operations' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.5, 13 Dec 2026) ══
- * What was operations-satin.css, joined from operations-reports.css, now this page's own rules. They are
+ * What was operations-satin.css, joined from design/satin/operations/, now this page's own rules. They are
  * here, at the end of the page's LAST part, in the same order and so the same cascade: that sheet loaded straight after
  * this one. The `body.satinops` and `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's
  * markup carries the classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it
@@ -315,7 +311,7 @@
     body.satinops #attentionStrip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinops .huddle-upload-btn, body.satinops .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
-    body.satinops .huddle-upload-btn:disabled, body.satinops .btn-action.btn-primary:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
+    body.satinops .huddle-upload-btn:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinops .huddle-file-label, body.satinops .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinops .huddle-row .huddle-file-label { font-size: var(--type-body); }
     @media (min-width: 1024px) {
@@ -397,7 +393,7 @@
     body.satinops .error-stack-details { margin: 0; padding-left: 48px; }
     body.satinops .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinops .error-stack-details > summary::-webkit-details-marker { display: none; }
-    body.satinops .error-stack-details > summary::before { content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: var(--type-large); line-height: 1; transition: transform 160ms ease; }
+    body.satinops .error-stack-details > summary::before { content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: var(--type-large); line-height: 1; transition: transform var(--dur-med) var(--ease-standard); }
     body.satinops .error-stack-details[open] > summary::before { transform: rotate(90deg); }
     body.satinops .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
     @media (prefers-reduced-motion: reduce) {
@@ -491,6 +487,9 @@
     body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
     body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: var(--orange-deep); }
     body.satinops .roster-entry-swap-btn { min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    /* 40px drawn, 44px reached, as Admin's own pair (admin.css → `.al-swap-btn`); the rows stand 6px apart, so two reaches never meet. */
+    body.satinops :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour) { position: relative; }
+    body.satinops :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour)::before { content: ''; position: absolute; inset: -2px; }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-early) { --k: var(--orange); }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-late) { --k: var(--blue-sky); }
     body.satinops .roster-change-row.roster-change-diff:has(.roster-to-val .badge-night) { --k: var(--night); }
@@ -550,7 +549,7 @@
     body.satinops .roster-download-pdf::after { content: '↓'; content: '↓' / ''; grid-column: 3; grid-row: 1 / span 2; color: var(--primary-blue); font-size: var(--type-large); font-weight: 700; }
     body.satinops #usageContent, body.satinops #pageSpeedContent { --rep-gap: 10px; }
     body.satinops .speed-subhead { gap: 8px; margin: 14px 0 8px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.25; }
-    body.satinops .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 9px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
+    body.satinops .speed-subhead > span[aria-hidden="true"]:first-child { display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 10px; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinops .speed-subhead:first-child:not(.speed-subhead--rule) { margin-top: 0; }
     body.satinops .speed-subhead--rule { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); }
     body.satinops .speed-subhead--sub { margin: 12px 0 4px; color: var(--text-dark); font-size: var(--type-label); }
@@ -706,7 +705,7 @@
        Satin's weight: an act in the theme's ButtonText, a field in its CanvasText, as the shared recipe draws them.
        The page's first version of this rule sat BEFORE the `border: 0` it answered and never applied (v28.82–v29.44).
        THE BARS: every Usage and App Speed fill is a background or a gradient, so the theme left blank tracks. They
-       opt out of the theme and are drawn in its own CanvasText on Canvas, as the Trains grid's dots are: a page's
+       opt out of the theme and are drawn in its own CanvasText on Canvas: a page's
        count and "quick" solid, "a moment" a hatch, "slow" a cross-hatch, an address's browser share a light hatch
        round its solid installed share — each a SHAPE, since the theme has taken the colour; the track gets an edge
        (an inset shadow, which a theme keeps only on what has opted out, so the track opts out too, on the theme's Canvas).

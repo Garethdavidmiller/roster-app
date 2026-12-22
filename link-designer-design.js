@@ -104,12 +104,8 @@ export function worstCaseWorkedRun(seq) {
 }
 
 /**
- * The worst-case run from EVERY starting day — for the ORDER OPTIMISER only (`link-designer-adjacency.js`): a
- * maximum is a plateau to a local search, and the summed excess is a gradient (as `blockExcess`).
- * **Do not report this, or any total derived from it**: a long run is counted once per starting day — a good
- * gradient, a meaningless statistic.
- * @param {Array<{shift: any}>} seq - one person's journey, in day order, SEVEN PER LINE
- * @returns {number[]} one worst-case run length per starting day
+ * The worst-case run from EVERY starting day, of whatever `counts` asks about. A caller that REPORTS takes the maximum,
+ * never a total: a long run is counted once per starting day.
  *
  * ── WHY IT TAKES A PREDICATE ────────────────────────────────────────────────────────────────────
  * The spare-week budget is written once and the QUESTION is the parameter: a plain run scan for the
@@ -124,8 +120,10 @@ export function worstCaseWorkedRun(seq) {
  * cry-wolf rule). `workedRunLengths` leaves it off, correctly: a cover week with nothing either side
  * genuinely IS a run of worked days.
  *
+ * @param {Array<{shift: any}>} seq - one person's journey, in day order, SEVEN PER LINE
  * @param {(shift: any) => boolean} counts - does a NON-spare day count towards the run?
  * @param {{requireMatch?: boolean}} [opts] - when set, a run of only spare days scores 0
+ * @returns {number[]} one worst-case run length per starting day
  */
 export function runLengthsWhere(seq, counts, { requireMatch = false } = {}) {
     const N = seq.length;
@@ -186,8 +184,10 @@ export function highestStoredLine(patterns) {
 }
 
 /**
- * The worst-case WORKED run from every starting day (the spare-week budget written once). @param
- * {Array<{shift:any}>} seq
+ * The worst-case WORKED run from every starting day. Its maximum is `worstCaseWorkedRun`; the whole list is for the
+ * ORDER OPTIMISER only (`link-designer-adjacency.js`): a maximum is a plateau to a local search, and the summed excess
+ * is a gradient (as `blockExcess`). **Do not report the list, or any total derived from it** — a good gradient, a
+ * meaningless statistic. @param {Array<{shift:any}>} seq
  */
 export function workedRunLengths(seq) { return runLengthsWhere(seq, s => !isRest(s)); }
 
@@ -353,8 +353,8 @@ export function hoursFigure(wh, which = 'exSunday') {
  * cycle measures **35.00** exactly. Every total is a FLOOR: an unreadable duty contributes nothing.
  * @param {Record<string, any>} patterns
  * @param {number} [rotatingLines]
- * @returns {{exSunday: number|null, all: number|null, sundayHours: number, totalHours: number,
- *            exSundayHours: number, workingLines: number, coverLines: number, lines: number,
+ * @returns {{exSunday: number|null, all: number|null, sundayHours: number, exSundayHours: number,
+ *            workingLines: number, coverLines: number, lines: number,
  *            duties: number, sundayDuties: number, unreadable: number, unreadableSundays: number, unreadableLines: number,
  *            loneSpareDays: number, complete: boolean, completeAll: boolean, target: number}}
  */
@@ -400,7 +400,7 @@ export function weeklyHours(patterns, rotatingLines = ROTATING_LINES) {
         // is a sentence that reads as a finding, and it is not one.
         exSunday: measured ? hrs((exSundayMin + coverMin) / measured) : null,
         all:      measured ? hrs((totalMin + coverMin) / measured) : null,
-        totalHours: hrs(totalMin), exSundayHours: hrs(exSundayMin), sundayHours: hrs(sundayMin),
+        exSundayHours: hrs(exSundayMin), sundayHours: hrs(sundayMin),
         workingLines, coverLines, lines: rotatingLines,
         duties, sundayDuties, unreadable, unreadableSundays, unreadableLines, loneSpareDays,
         // The figure covers only the lines and days it could measure. `false` is what lets the

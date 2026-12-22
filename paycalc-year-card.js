@@ -3,7 +3,7 @@
  * paycalc-year-card.js — the "This tax year so far" sidebar card, and the fill-the-year control beside its
  * "Not entered yet" line.
  *
- * The RENDER half is `_renderYearSoFar` (the per-payslip sum and the rough projection). Around it:
+ * The RENDER half is `renderYearCard` (the per-payslip sum and the rough projection). Around it:
  *
  *  - ONE QUIET LINE says how much of the year is in: "2 of 10 paid payslips
  *    entered. Not entered yet: 10 Apr, 3 Jul … and 4 more. Fill these from your calendar" — the count,
@@ -66,7 +66,7 @@ export function initYearCard({ afterFill, fetchTimeoutMs }) {
 }
 
 /**
- * Render the block — `_renderYearSoFar`, plus the fill control and the from-zero state.
+ * Render the block — the sums, plus the fill control and the from-zero state.
  * @param {{ ty: any, plan: string, pgLoan: boolean, slPaidOffFromP: number,
  *   bpLump: {pNum: number, amount: number}|null }} args
  */
@@ -221,6 +221,10 @@ function _runFill(btn) {
     });
 }
 
+/** The payslip on screen is filled LAST: written first, it sat changed under the form while the others were read, and a
+ *  figure typed in those seconds was refused as "changed in another tab". @param {Period[]} ps */
+const _onScreenLast = (ps) => { const on = viewedPeriod()?.num; return [...ps.filter(p => p.num !== on), ...ps.filter(p => p.num === on)]; };
+
 /**
  * ONE FILL ENTRY: "fill this tax year's empty payslips from your calendar", for any card that
  * offers it — the year so far beside its "Not entered yet" line, and the Holiday Pay Premium card under its
@@ -247,7 +251,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
     const held = new Set();
     try {
         const receipt = await fillYearFromCalendar({
-            periods: periodsInTaxYear(ty, getPeriods()), member, now: new Date(),
+            periods: _onScreenLast(periodsInTaxYear(ty, getPeriods())), member, now: new Date(),
             deps: {
                 timeoutMs: _fetchTimeoutMs,
                 proRateFactor: getProRateFactor,
@@ -282,6 +286,7 @@ export async function runFillForYear({ ty, button = null, onReceipt, onError, af
             if (answer === 'timeout') resetOverrides('base-only');
         }
         const isHeld = (/** @type {Period} */ p) => held.has(p.num);
+        for (const list of [receipt.filled, receipt.unreached, receipt.checked, receipt.corrupt, receipt.unsaved]) list.sort((a, b) => a.num - b.num);   // named in order
         const lines = fillYearReceipt({ ...receipt,
             unsaved: receipt.unsaved.filter(p => !isHeld(p)), held: receipt.unsaved.filter(isHeld) }, fdShort);
         _filling = false;        // before the coordinator's re-render, so the button it draws is live

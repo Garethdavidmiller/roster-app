@@ -90,6 +90,10 @@ export function createTargetPanel(deps) {
     /** The refusal a Custom… time last wrote on the card's error line, so an accepted one clears only that. */
     let _customRefusal = '';
 
+    /** What a row's count boxes and its ✕ are CALLED — the row's own time, so a changed time renames them. */
+    const _countName = (/** @type {string} */ cls, /** @type {string} */ time) => `${DAY_CLASS_NAME[cls]} target for ${time}`;
+    const _removeName = (/** @type {string} */ time) => `Remove ${time} row`;
+
     function renderGenTable() {
         const tbody = document.getElementById('genSlotRows');
         if (!tbody) return;
@@ -126,10 +130,10 @@ export function createTargetPanel(deps) {
                 `<td><input type="number" inputmode="numeric" class="gen-input gen-slot-count${
                     (/** @type {Record<string, any>} */ (slot))[cls] > 0 ? '' : ' is-zero'}" min="0" max="${TOTAL_POS}" ` +
                 `value="${(/** @type {Record<string, any>} */ (slot))[cls]}" data-slot="${i}" data-class="${cls}" ` +
-                `aria-label="${DAY_CLASS_NAME[cls]} target for ${escapeHtml(slot.time)}"></td>`
+                `aria-label="${escapeHtml(_countName(cls, slot.time))}"></td>`
             ).join('') +
             `<td class="gen-td-remove"><button class="gen-remove-btn" data-slot="${i}" type="button" ` +
-            `aria-label="Remove ${escapeHtml(slot.time)} row">✕</button></td>` +
+            `aria-label="${escapeHtml(_removeName(slot.time))}">✕</button></td>` +
             `</tr>`;
         }).join('');
         updateGenTotals();
@@ -315,7 +319,7 @@ export function createTargetPanel(deps) {
         } catch { return null; }
     }
 
-    /** Put a target table on screen (state + the three spare inputs + the rows). */
+    /** Put a target table on screen (state + the cover-weeks box + the rows). */
     function applyGenTargets(/** @type {any} */ t) {
         genSlots = t.slots;
         genFromSetName = typeof t.setName === 'string' ? t.setName : '';
@@ -401,10 +405,18 @@ export function createTargetPanel(deps) {
                     _customRefusal = customShiftRefusal(raw);
                     errEl.textContent = _customRefusal;
                 }
+                // The redraw replaces the select the prompt handed focus back to: its replacement takes it.
+                const hadFocus = document.activeElement === select;
                 renderGenTable();
+                if (hadFocus) /** @type {HTMLElement|null} */ (tbody.querySelector(`.gen-slot-time[data-slot="${select.dataset.slot}"]`))?.focus();
                 return;
             }
             slot.time = select.value;
+            // The rest of the row is NAMED by its time and is not redrawn here (that would take focus out of the select).
+            for (const box of tbody.querySelectorAll(`.gen-slot-count[data-slot="${select.dataset.slot}"]`)) {
+                box.setAttribute('aria-label', _countName(/** @type {HTMLElement} */ (box).dataset.class ?? '', slot.time));
+            }
+            tbody.querySelector(`.gen-remove-btn[data-slot="${select.dataset.slot}"]`)?.setAttribute('aria-label', _removeName(slot.time));
             // The hours row is derived from the TIMES, so it is recomputed here too, not only when a count changes —
             // else changing a duty from 8h to 9h left the contracted-hours figure (the one number this card exists to
             // show) silently stale, and green while the generator would refuse.
@@ -415,8 +427,11 @@ export function createTargetPanel(deps) {
         tbody.addEventListener('click', e => {
             const btn = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.gen-remove-btn'));
             if (!btn) return;
-            genSlots.splice(+(btn.dataset.slot ?? ''), 1);
+            const at = +(btn.dataset.slot ?? ''), hadFocus = document.activeElement === btn;
+            genSlots.splice(at, 1);
             renderGenTable();
+            // The pressed ✕ went with its row: focus goes to the next row's, or past the last one to Add.
+            if (hadFocus) /** @type {HTMLElement|null} */ (tbody.querySelector(`.gen-remove-btn[data-slot="${at}"]`) ?? document.getElementById('genAddSlotBtn'))?.focus();
             saveGenTargets();
         });
 

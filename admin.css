@@ -25,9 +25,11 @@
        keeps its place: after the shared rules, before every rule of Admin's own; nothing between styles these three. */
     @media (min-width: 1200px) {
         body.satinadmin.sp-rail:has(> #navPanel) #stagedBar, body.satinadmin.sp-rail:has(> #navPanel) #alConfirmBar, body.satinadmin.sp-rail:has(> #navPanel) #unsavedBanner { left: calc(var(--rail-w) + 40px); right: 24px; }
+        /* …and what they hold starts and ends where a card's own words do: 16px inside the page, which stops growing at --sub-page-max-width
+           while the bar goes on. The bar is already clear of the rail, so the whole window is the wrong width to halve (admin-staged.css's
+           sum did, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
+        body.satinadmin.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
     }
-    body.satinadmin #adminBadge { --k: var(--border-mid); padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; color: white; font-weight: 600; flex-direction: row-reverse; }
-    body.satinadmin #adminBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); }
     body.satinadmin #change-shift { border-top: 0; }
     body.satinadmin .selectors { margin: 4px 0 12px; }
     body.satinadmin .week-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; }
@@ -76,7 +78,7 @@
     body.satinadmin .pill-other { --k: var(--other); --ink: var(--other-text); }
     body.satinadmin .week-panel, body.satinadmin .week-carousel-panel { gap: 6px; }
     body.satinadmin .week-grid-header { padding: 0 12px 4px; }
-    body.satinadmin .day-row { --k: var(--primary-blue); --row-bar: transparent; padding: 9px 12px; min-height: 52px; border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinadmin .day-row { --k: var(--primary-blue); padding: 9px 12px; min-height: 52px; border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinadmin .col-day { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; }
     body.satinadmin .col-day .day-name { font-size: var(--type-button); color: var(--primary-blue); }
     body.satinadmin .col-day .day-date { font-size: var(--type-label); color: var(--text-mid); }
@@ -122,7 +124,6 @@
     body.satinadmin .staged-bar { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
     body.satinadmin .staged-save-btn { background: white; color: var(--primary-blue); border: 0; border-radius: var(--radius-button); }
     body.satinadmin .staged-discard-btn { background: var(--on-navy-raised); color: white; border: 0; border-radius: var(--radius-button); }
-    body.satinadmin #adminBadge { font-size: 0; gap: 0; }
     body.satinadmin .bulk-step { margin-top: 6px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { min-width: 0; }
     body.satinadmin .week-nav .sp-sub { grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -153,7 +154,6 @@
        some room, from the badge's own size token. The header and the rows read the same variable: one template. */
     body.satinadmin .week-grid-header, body.satinadmin .day-row, body.satinadmin .day-row .col-base .shift-badge { --wg-base-col: calc(var(--type-small) * 8.5 + 16px); }
     body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right: 14px; }
-    body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     @media (max-width: 359px) {
         body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
     }
@@ -308,7 +308,7 @@
     body.satinadmin .grid-preview-days { color: var(--primary-blue); }
     body.satinadmin .feedback.success:not(:empty), body.satinadmin .list-feedback.success:not(:empty) { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); border: 0; border-radius: 10px; color: var(--success-text); }
     body.satinadmin #saveToast { border-radius: 22px; font-size: var(--type-label); font-weight: 600; padding: 11px 18px; }
-    body.satinadmin .al-confirm-bar { background: var(--surface); border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; box-shadow: var(--shadow-3); color: var(--text-dark); padding: 18px 16px max(16px, env(safe-area-inset-bottom)); gap: 12px; align-items: flex-start; }
+    body.satinadmin .al-confirm-bar { background: var(--surface); border: 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; box-shadow: var(--shadow-3); color: var(--text-dark); padding: 18px max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); gap: 12px; align-items: flex-start; }
     body.satinadmin .al-confirm-bar .al-confirm-icon { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 19px; flex: none; background: color-mix(in oklab, var(--orange) 14%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white); }
     body.satinadmin .al-confirm-bar .al-confirm-msg { color: var(--primary-blue); font-size: var(--type-button); line-height: 1.4; margin-bottom: 3px; }
     body.satinadmin .al-confirm-bar .al-confirm-sub { color: var(--text-mid); font-size: var(--type-label); margin-bottom: 12px; }
@@ -451,7 +451,6 @@
         /* The header is <main>'s sibling (inside it, it was not the banner landmark), so it takes here what
            the grid gave it: the page's band, 4px above the first card at every width as on Settings, and
            the hide until sign-in. e2e/pages.spec.js holds all three. */
-        .app-header { margin-bottom: 4px; }
         body:not(.auth-ready) .app-header { display: none; }
         body.auth-ready .container { display: grid; }
         /* AN OTHER STAFF LOGIN: the refusal card alone (admin.html → #adminRoleCard; its look is
@@ -460,7 +459,7 @@
         body.role-unsupported .container > :not(#adminRoleCard) { display: none; }
         #adminRoleCard { grid-column: 1 / -1; }
         /* Column wrappers — flex-column stacks at mobile, grid items at desktop; the container's gap. */
-        .col-main, .col-side { display: flex; flex-direction: column; gap: 12px; }
+        .col-main, .col-side { display: flex; flex-direction: column; }
 
 
         /* Small ? button inside each card heading */
@@ -470,9 +469,6 @@
 
         /* ---- Cards ---- */
         .card {
-            background: var(--surface);
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-2);
             overflow: hidden;
         }
 
@@ -485,7 +481,6 @@
             grid-template-columns: minmax(0, 1fr);
             gap: 10px;
             align-items: end;
-            margin-bottom: 12px;
         }
         /* …and the item too, for the track's min:0 to take effect. */
         .selectors .field-group { min-width: 0; }
@@ -502,11 +497,6 @@
             align-items: baseline;
             flex-wrap: wrap;
             gap: 3px 8px;
-            background: var(--rd-hint-bg);
-            border-left: 3px solid var(--accent-gold);
-            border-radius: var(--radius-sm);
-            padding: 7px 11px;
-            margin-bottom: 12px;
         }
         /* Load-bearing: `display: flex` above out-specifies the `hidden` ATTRIBUTE, so without this the
            row draws empty and nothing throws — the `page-visibility-parity.test.mjs` trap. */
@@ -516,34 +506,27 @@
             flex-shrink: 0;
         }
         .card-member-for .cmf-name {
-            font-size: var(--type-label); font-weight: 700; color: var(--primary-blue);
+            font-size: var(--type-label);
             min-width: 0; overflow-wrap: anywhere;
         }
 
         /* ---- Annual Leave balance banner ---- */
         .al-banner {
-            display: flex;
             align-items: center;
             /* THE OVER-LIMIT MESSAGE NEEDS A LINE, NOT A GAP: beside four stats that will not shrink
                it collapsed to a sliver on a phone. It wraps to its own line under the figures. */
             flex-wrap: wrap;
             gap: 10px;
-            background: var(--al-light);
-            border: 1.5px solid var(--al);
-            border-radius: var(--radius-sm);
-            padding: 9px 14px;
-            margin-bottom: 12px;
             font-size: var(--type-label);
             color: var(--primary-blue);
         }
         /* `display: flex` out-specifies the `hidden` attribute: without this the banner draws empty
            (page-visibility-parity.test.mjs). */
         .al-banner[hidden] { display: none !important; }
-        .al-banner .al-banner-icon { font-size: var(--type-medium); flex-shrink: 0; }
         /* Four stats on one row — flex with dividers, matching the index lightbox layout */
-        .al-banner-numbers { display: flex; align-items: stretch; flex: 1; }
-        .al-banner-divider { width: 1px; background: var(--al); opacity: 0.3; flex-shrink: 0; }
-        .al-banner-stat { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0 4px; }
+        .al-banner-numbers { flex: 1; }
+        .al-banner-divider { flex-shrink: 0; }
+        .al-banner-stat { flex: 1; }
         .al-banner-stat .stat-val {
             font-size: var(--type-large);   /* on the scale (whole-app review, 24 Nov 2026): 20px had no token */
             font-weight: 700;
@@ -652,11 +635,8 @@
         }
 
         /* ---- Week navigation ---- */
-        /* Spacing is ONE gap. The colours are deliberate: navy steppers, gold jump-to-today (as the
-           Calendar's Today button), a white field between. */
+        /* Spacing is ONE gap. */
         .week-nav {
-            display: flex;
-            align-items: center;
             /* 4px: three gaps come out of the date label, the first thing to lose width at 375px.
                Measure this row at 375px before raising it. */
             gap: 4px;
@@ -681,28 +661,15 @@
             transition: background var(--dur-fast);
         }
 
-        @media (hover: hover) and (pointer: fine) { .week-nav-btn:hover:not(:disabled) { background: var(--primary-blue-dark); } }
         /* Navy: the ring sits 2px out on the white card, where gold is ~1.5:1 (desktop audit, Nov 2026). */
         .week-nav-btn:focus-visible {
             outline: var(--focus-outline);
             outline-offset: 2px;
         }
 
-        .week-nav-today {
-            background: var(--accent-gold);
-            color: var(--primary-blue);
-            font-size: var(--type-micro);
-            gap: 4px;
-        }
-        /* AN ICON THAT NEEDS THE GUIDE IS A WEAKER CONTROL THAN A WORD: "Today" wherever there is
-           room — the wide layout only, since on a phone it would be paid for by the week's label. */
-        .week-today-word { display: none; }
         @media (min-width: 1024px) {
-            .week-today-word { display: inline; }
-            /* A word, not the phone's 10px icon size: "Today" was the page's smallest text (desktop audit). */
-            .week-nav-today  { min-width: 84px; font-size: var(--type-label); }
+            .week-nav-today { min-width: 84px; }
         }
-        @media (hover: hover) and (pointer: fine) { .week-nav-today:hover { background: var(--accent-gold-dark); } }
 
         .week-date-wrap {
             flex: 1;
@@ -718,25 +685,15 @@
             appearance: none;
             text-align: center;
             font-family: inherit;
-            font-size: var(--type-body);
-            font-weight: 600;
-            color: var(--text-dark);
-            /* The arrows' 44px and the field recipe's edge: it was 33px on a 1px hairline beside them.
-               7px sides, not 8px: the 2px edge must not take a pixel from the label's measured fit. */
-            min-height: 44px;
-            padding: 7px;
             background: white;
-            border: var(--field-border);
             border-radius: var(--radius-field);
             /* A SECOND LINE, NEVER AN ELLIPSIS (owner, 23 Nov 2026). On one line at 320px the label's
                120px box cut off 246 weeks of 261 ("30 Aug–5 Se…"), hiding which week was being edited on
                the page that records changes. It now wraps — balanced, so the dash's two sides share the
                lines — and only where it must: from 375px every week still fits on one line, so the row
-               keeps its 44px there (e2e/responsive.spec.js measures both). `overflow: hidden` stays only
-               as the last resort for a word wider than the box, which no week label has. */
+               keeps its 44px there (e2e/responsive.spec.js measures both). */
             white-space: normal;
             text-wrap: balance;
-            overflow: hidden;
             cursor: pointer;
             -webkit-user-select: none;
             user-select: none;
@@ -746,21 +703,14 @@
         .week-nav-label::after {
             content: '';
             display: inline-block;
-            vertical-align: -0.1em;
-            width: 0.7em;
-            height: 0.7em;
-            margin-left: 5px;
             background-image: var(--caret-chevron);
             background-repeat: no-repeat;
             background-position: center;
             background-size: contain;
-            opacity: 0.55;
         }
         /* The current week is marked in TODAY's colour, as the Calendar marks today (gold, navy text):
            a gold edge on a gold tint (`--week-current-bg`, mixed with white). It was a light blue,
            the one blue state on a gold page. */
         .week-nav-label.is-current-week {
-            border-color: var(--accent-gold);
             background: var(--week-current-bg);
-            color: var(--primary-blue);
         }

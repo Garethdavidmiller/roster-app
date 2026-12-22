@@ -731,8 +731,8 @@ test('every kind of printed day cell has the edge its swatch in the printed key 
     }
 });
 
-// The printed header names ONE member ("Team Member: <selected>"), which is right for a personal
-// calendar and wrong for Team View, where the sheet is a whole grade.
+// The masthead names ONE member, which is right for a personal calendar and wrong for Team View, where the
+// sheet is a whole grade. Read from the masthead because it is what prints: the screen's header does not.
 test('a printed Team View is not headed with one member\'s name @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
@@ -741,26 +741,28 @@ test('a printed Team View is not headed with one member\'s name @print', async (
     });
     await page.goto('/index.html');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    const headerAfter = () => getComputedStyle(/** @type {Element} */ (document.querySelector('.header')), '::after').content;
-    expect(await inPrint(page, headerAfter), 'the personal calendar keeps its member line').toContain('Team Member');
+    await expect.poll(async () => readMast(page), 'the personal calendar names its member').toMatchObject({ shown: true, title: 'G. Miller' });
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('.team-week-text').first()).toBeVisible();
-    expect(await inPrint(page, headerAfter), 'a grade printed under one colleague\'s name').toBe('none');
+    await expect.poll(async () => (await readMast(page)).tool).toBe('Team week');
+    const { title, sub } = await readMast(page);
+    expect(`${title} ${sub}`, 'a grade printed under one colleague\'s name').not.toContain('Miller');
 });
 
 // …and a LOCKED Calendar is headed with nobody (18 Nov 2026): the header was stamped with the name last
 // chosen on this device, over a sheet with no calendar on it. Read as the sheet would be, with the
-// unlocked page's line kept as the premise, so the rule cannot pass by removing the line everywhere.
+// unlocked page's name kept as the premise, so the rule cannot pass by removing the name everywhere.
 test('a locked Calendar is not headed with a member\'s name @print', async ({ page }) => {
     await seedMember(page);   // a calendar was chosen on this device; nothing here unlocks it
     await page.goto('/index.html');
     await expect(page.locator('#loginPassword'), 'premise: the front door, locked').toBeVisible();
-    expect(await page.locator('.header').getAttribute('data-member-name'), 'premise: the header is stamped with a name').toBeTruthy();
-    const headerAfter = () => getComputedStyle(/** @type {Element} */ (document.querySelector('.header')), '::after').content;
-    expect(await inPrint(page, headerAfter), 'a locked page was headed with a member\'s name').toBe('none');
-    // The same page, granted: the line is back (the class is the grant's, calendar-access.js).
+    const chosen = await page.locator('.header').getAttribute('data-member-name');
+    expect(chosen, 'premise: the header is stamped with a name').toBeTruthy();
+    await expect(page.locator('.pr-mast')).toBeAttached();
+    expect((await readMast(page)).title, 'a locked page was headed with a member\'s name').toBe('Calendar');
+    // The same page, granted: the name is back (the class is the grant's, calendar-access.js).
     await page.evaluate(() => document.body.classList.add('calendar-unlocked'));
-    expect(await inPrint(page, headerAfter)).toContain('Team Member');
+    await expect.poll(async () => (await readMast(page)).title).toBe(chosen);
 });
 
 // ── A SAVED COPY IS LABELLED ON PAPER TOO (whole-app review, 10 Nov 2026) ───────────────────────
@@ -1275,6 +1277,10 @@ test('satin paper: Team week is one landscape sheet headed by its week and grade
     // A real print lays the page out with no frame for the watcher to run in, so the class is held on here:
     // the stylesheet alone must keep it off the paper (emulated, the watcher would take it off by itself).
     await page.emulateMedia({ media: 'print' });
+    // Two days of one shift are two boxes on paper: the FIRST shadow of a list paints on top, so the white has to be it.
+    const edges = await page.evaluate(() => [...new Set([...document.querySelectorAll('.team-table tbody td')].map(td => getComputedStyle(td).boxShadow).filter(s => s.includes('3px')))]);
+    expect(edges.length, 'premise: the tiles have an edge on paper').toBeGreaterThan(0);
+    for (const e of edges) expect(e, 'a white gap outside each tile\'s own line').toMatch(/^rgb\(255, 255, 255\) 0px 0px 0px 2px inset, /);
     expect(await page.locator('.team-table-wrap').evaluate(w => { w.classList.add('has-more'); return getComputedStyle(w).maskImage; }),
         'no fade on paper').toBe('none');
     await page.emulateMedia({ media: null });
@@ -1374,6 +1380,11 @@ test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead 
     await expect(dialog).toContainText('To print your shifts, open the Calendar and print from there.');
     await expect(dialog.getByRole('button', { name: 'Open the Calendar' })).toBeVisible();
     expect(await page.evaluate(() => window.__prints), 'nothing was printed').toBe(0);
+    // …and it opens it. The dialog's own step back once ran over the page change and could cancel it (22 Dec 2026).
+    await dialog.getByRole('button', { name: 'Open the Calendar' }).click();
+    await expect(page).toHaveURL(/\/$/);
+    await page.goBack();
+    await expect(page, 'one Back is Admin again: no dead step between').toHaveURL(/admin\.html$/);
 });
 
 test('satin paper: the Links Selector\'s masthead — the Year view\'s line has no stray comma, and With mine its own title @print', async ({ page }) => {

@@ -4,7 +4,7 @@
 
 /* ══ THE NEW DESIGN (Satin) — the Link Designer's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.6, 14 Dec 2026) ══
  * What was link-designer-satin.css, joined from design/satin/link-designer/ (screen.css and print.css), now this page's own
- * rules, in the same order and so the same cascade: it loaded straight after this file. The `body.satinlinks` and
+ * rules, in the same order and so the same cascade: it loaded straight after the parts before it. The `body.satinlinks` and
  * `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's markup carries the classes, and the
  * card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it stayed when the shared layer moved (step 10).
  * Screen first; then the Link Designer on Satin's paper, which changes how a sheet looks, never what prints.
@@ -23,7 +23,7 @@
     body.satinlinks .dm-chev, body.satinlinks .dm-icon-btn { width: 28px; height: 28px; border: 0; border-radius: 50%; box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     body.satinlinks .dm-who-name { color: var(--text-dark); font-weight: 700; }
     body.satinlinks .dm-who-role { color: var(--text-mid); }
-    body.satinlinks .dm-status { padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
+    body.satinlinks .dm-status { padding: 0 7px; line-height: max(18px, 1.25em); border-radius: var(--radius-pill); font-size: var(--type-small); font-weight: 700; }
     body.satinlinks .dm-status--saved { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
     body.satinlinks .dm-status--dirty, body.satinlinks .dm-status--new { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinlinks .dm-status--proposal { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--primary-blue); }
@@ -90,7 +90,7 @@
     body.satinlinks .link-designer-grid tfoot td { background: var(--surface); border-top: 0; box-shadow: 0 -1px 0 var(--border-light); }
     body.satinlinks .link-designer-save-row { box-shadow: var(--shadow-stuck-up); }
     body.satinlinks .btn-print-design { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
-    body.satinlinks .sum-chip { padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); box-shadow: none; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
+    body.satinlinks .sum-chip { padding: 0 7px; line-height: max(18px, 1.25em); border: 0; border-radius: var(--radius-pill); box-shadow: none; background: var(--surface-sunken); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
     body.satinlinks .sum-chip--ok { background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); }
     body.satinlinks .sum-chip--warn { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinlinks .sum-chip--bad { background: var(--error-bg); color: var(--error-text); }
@@ -204,6 +204,10 @@
     @media (hover: hover) and (pointer: fine) {
         body.satinlinks .dm-more:hover:not(:disabled), body.satinlinks .btn-print-design:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body.satinlinks #genApplyBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        /* The setup buttons, never a chosen or disabled one. */
+        body.satinlinks .btn-set:hover:not(:disabled):not([aria-pressed="true"]) { background: color-mix(in oklab, var(--primary-blue) 12%, white); color: var(--primary-blue); }
+        body.satinlinks .btn-set--primary:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--primary-blue-dark); color: white; }
+        body.satinlinks .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { background: color-mix(in oklab, var(--error-red) 12%, white); color: var(--error-text); }
         body.satinlinks .design-chips--compare .design-chip:not(.design-chip--active):hover { background: color-mix(in srgb, var(--primary-blue) 12%, white); }
         body.satinlinks .check-quiet-summary:hover { background: color-mix(in oklab, var(--primary-blue) 5%, var(--surface-sunken)); border-radius: 14px; }
         body.satinlinks .check-quiet[open] > .check-quiet-summary:hover { border-radius: 14px 14px 0 0; }

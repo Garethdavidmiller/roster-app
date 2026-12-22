@@ -4,10 +4,10 @@
  * agrees (v25.14). No browser: it reads the served stylesheets and the drawer's page list.
  *
  * WHY THIS FILE EXISTS. Until v25.14 every page restated its colour in two hand-written rules — the
- * header badge and the About badge — and the copies had already drifted: Link Designer's About badge had a
- * full-strength border where every other page's was a 35% tint. v25.14 made the colour three tokens
- * each page declares in its own `:root` (shared.css → "Page identity"), read by the header badge,
- * the About badge, a picker sheet's current row and — since v25.16 — every chosen control. Four
+ * header badge (gone since 22 Dec 2026: the page's head carries its tile) and the About badge — and the copies
+ * had already drifted: Link Designer's About badge had a full-strength border where every other page's was a
+ * 35% tint. v25.14 made the colour three tokens each page declares in its own `:root` (shared.css → "Page
+ * identity"), read by the About badge and — since v25.16 — every chosen control. Four
  * things keep that true, one test each:
  *
  *   1. Every card page declares the whole trio, once, at the top level of its own stylesheet. A
@@ -26,9 +26,8 @@
  *      drift, so that is what the test does. A choice with a MEANING (a shift type, yes or no) keeps
  *      its meaning's colour, and is named below with the reason.
  *
- * Admin is the one exception to 2 and 3, by decision: its header badge and its drawer pill are navy
- * with gold text rather than a gold fill (admin.css → #adminBadge says why). It still declares the
- * trio, because its About badge and its chosen controls are gold like everything else gold.
+ * Admin is the one exception to 3, by decision: its drawer pill is navy with gold text rather than a gold
+ * fill. It still declares the trio, because its About badge and its chosen controls are gold like everything else gold.
  *
  * Part of `npm run test:hygiene`.
  */
@@ -54,7 +53,7 @@ const TRIO = ['--page-accent', '--page-accent-ink', '--page-accent-text'];
 const SHEETS = pageStylesheets();
 const CARD_PAGES = cardPageFiles();
 
-/** The one page whose badge and pill are worn differently, and why: see the header above. */
+/** The one page whose pill is worn differently, and why: see the header above. */
 const WORN_DIFFERENTLY = 'admin.html';
 
 /**
@@ -126,12 +125,10 @@ test('shared.css declares the page-identity defaults, and they are the Calendar\
         'shared.css :root must declare all three defaults — every rule that wears a page colour reads them');
 });
 
-test('shared.css\'s badge rules read the page\'s tokens, and the picker\'s current row is Satin\'s raised paper', () => {
+test('shared.css\'s About badge reads the page\'s tokens, and the picker\'s current row is Satin\'s raised paper', () => {
     // The other half of the wiring. The page declares; these rules must READ — a badge rule that
     // went back to a literal gold would make every page gold while every declaration stayed right.
     const shared = readSheet('shared.css');
-    assert.equal(declared(shared, '.badge-page', 'background'), 'var(--page-accent)');
-    assert.equal(declared(shared, '.badge-page', 'color'), 'var(--page-accent-ink)');
     assert.equal(declared(shared, '.lightbox-badge', 'color'), 'var(--page-accent-text)');
     assert.match(declared(shared, '.lightbox-badge', 'background') ?? '', /var\(--page-accent\)/);
     // A picker sheet's current row. Today's design drew it a pale tint of the page's colour, its tick that colour as text
@@ -166,25 +163,19 @@ test('every card page declares its colour — all three tokens, once — at the 
     }
 });
 
-test('no page stylesheet restates a badge colour — the shared rules read the page\'s tokens', () => {
-    // The header badge ids are read from the pages themselves, not listed here, so a page added
-    // later is covered the day it ships.
-    const ids = CARD_PAGES.flatMap(p => [...read(p).matchAll(/class="badge-page"[^>]*\bid="([\w-]+)"/g)].map(m => m[1]));
-    assert.ok(ids.length >= CARD_PAGES.length, `expected a header badge on every card page, found ${ids.join(', ')}`);
-    const BADGE = new RegExp(`\\.lightbox-badge|\\.badge-page|${ids.map(id => `#${id}\\b`).join('|')}`);
+test('no page stylesheet restates the About badge\'s colour — the shared rule reads the page\'s tokens', () => {
+    for (const p of CARD_PAGES) assert.match(read(p), /class="lightbox-badge"/, `premise: ${p} has an About badge`);
+    const BADGE = /\.lightbox-badge/;
     const COLOUR = /(?:^|[;\s])(?:background(?:-color)?|color|border(?:-color)?)\s*:/;
     const offenders = [];
     for (const sheet of new Set(Object.values(SHEETS))) {
         for (const r of rules(readSheet(sheet))) {
             if (r.selector.startsWith('@') || !BADGE.test(r.selector) || !COLOUR.test(r.body)) continue;
-            // Admin's badge is worn differently (above); in Satin (its own rules since 2.9) it is the page's tile, as the
-            // bar and the menu draw it — the same exemption, said Satin's way.
-            if (sheet === SHEETS[WORN_DIFFERENTLY] && /^(?:body\.satinadmin )?#adminBadge(?: \.badge-glyph)?$/.test(r.selector)) continue;
             offenders.push(`${sheet}: ${r.selector}`);
         }
     }
     assert.deepEqual(offenders, [],
-        'a page sets its colour in its :root trio, and shared.css\'s badge rules read it. A page rule ' +
+        'a page sets its colour in its :root trio, and shared.css\'s badge rule reads it. A page rule ' +
         'colouring a badge is the hand-written copy the trio replaced, and copies drift.');
 });
 
@@ -209,8 +200,7 @@ test('the colour a page declares is the colour of the drawer pill that takes you
 
 // A page's badges carry its drawer pill's emoji, and its About badge the pill's whole label (css-tokens.md → "A page
 // is one colour and one emoji wherever it is named"; desktop audit, Nov 2026). Compared here until 3 Dec 2026; now
-// `npm run generate:copies` (scripts/generate-copies.mjs → page-badges) WRITES the About badge and the header badge's
-// glyph from NAV_PAGES, and generated-copies.test.mjs fails a page that is not what it would write.
+// `npm run generate:copies` (scripts/generate-copies.mjs → page-badges) WRITES the About badge from NAV_PAGES, and generated-copies.test.mjs fails a page that is not what it would write.
 
 // ── 4. A chosen control wears its page's colour ──────────────────────────────────────────────────
 
@@ -234,16 +224,13 @@ const MEANING = {
     'admin.css': {
         'a shift TYPE: the colour is the type, the same one the Calendar shows for that day': [
             '.pill-shift.active', '.pill-rdw.active', '.pill-annual_leave.active', '.pill-sick.active',
-            '.pill-correction.active', '.pill-other.active',
+            '.pill-other.active',
         ],
         'an Other flavour: a kind of day, coloured as that kind of day (Spare is purple everywhere)': [
-            '.other-flavour-btn.active', '.other-flavour-spare.active',
+            '.other-flavour-spare.active',
         ],
         'an answer about ANNUAL LEAVE (use a leave day on this rest day? which year\'s allowance?), in leave\'s own colour': [
-            '.al-swap-btn[aria-pressed="true"]', '.leaveyear-opt[aria-pressed="true"]',
-        ],
-        'the week grid\'s ROW being edited: a row state, not a chosen control': [
-            '.day-row.active', '.day-row.has-override.active', '.day-row.active .overwrite-badge',
+            '.leaveyear-opt[aria-pressed="true"]',
         ],
         // Satin's own since 2.9 (SATIN_ONLY_PLAN.md), opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
@@ -266,10 +253,10 @@ const MEANING = {
         'a shift TYPE: the colour is the type — Admin\'s pills, held to the same tokens by the test below': [
             '.roster-entry-pill.is-on[data-entry-type="annual_leave"]', '.roster-entry-pill.is-on[data-entry-type="shift"]',
             '.roster-entry-pill.is-on[data-entry-type="rdw"]', '.roster-entry-pill.is-on[data-entry-type="sick"]',
-            '.roster-entry-pill.is-on[data-entry-type="correction"]', '.roster-entry-pill.is-on[data-entry-type="other"]',
+            '.roster-entry-pill.is-on[data-entry-type="other"]',
         ],
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
-            '.roster-entry-swap-btn.is-on', '.roster-choice-btn[data-swap].is-chosen',
+            '.roster-entry-swap-btn.is-on',
         ],
         // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
         // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.

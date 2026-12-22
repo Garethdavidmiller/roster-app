@@ -121,6 +121,7 @@
     <link rel="modulepreload" href="./storage-keys.js">
     <link rel="modulepreload" href="./storage-utils.js">
     <link rel="modulepreload" href="./sw-register.js">
+    <link rel="modulepreload" href="./two-tap.js">
     <link rel="modulepreload" href="./unsaved-work.js">
     <link rel="modulepreload" href="./upload-commit.js">
     <link rel="modulepreload" href="./usage-reporter.js">
@@ -158,8 +159,8 @@
         <!-- THE PERMANENT WAY BACK TO THE ORIENTATION PANEL (v22.83). It lives here, in the About
              panel, because this is where this app already keeps a PAGE's own links — the two either
              side of it are the precedent, and it borrows their class rather than inventing a look.
-             It spent three releases as a control of its own on the page (in `.header-end`, above the
-             header, then below it) and was wrong in all three, for the same reason each time: no
+             It spent three releases as a control of its own on the page (above the header,
+             then below it) and was wrong in all three, for the same reason each time: no
              other page in this app has a standalone help control, so wherever it went it read as
              something that did not belong rather than as something badly styled.
              First-time discovery is NOT this element's job — the panel opens by itself on a
@@ -233,7 +234,7 @@
     </div>
 </div>
 
-<!-- Recently deleted designs (v19.41). Populated by link-designer-app.js; empty until the bin has content. -->
+<!-- Recently deleted designs (v19.41). Populated by link-designer-design-library.js; empty until the bin has content. -->
 <div id="designBinLightbox" class="lb-overlay" role="dialog" aria-label="Recently deleted designs" aria-modal="true">
     <div id="designBinContent" class="lb-content">
         <button id="designBinClose" class="lb-close" type="button" aria-label="Close">✕</button>
@@ -314,9 +315,6 @@
     <div class="app-header-brand">
         <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
         <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
-    </div>
-    <div class="header-end">
-        <span class="badge-page" id="linksBadge"><span class="badge-glyph" aria-hidden="true">📐</span> Link Designer</span>
     </div>
 </header>
 
@@ -475,7 +473,7 @@
                     <div class="compare-col">
                         <div class="compare-col-head compare-col-head--a" id="compareHeadA"></div>
                         <div class="link-designer-grid-wrapper compare-grid-scroll" tabindex="0" role="group" aria-labelledby="compareHeadA">
-                            <table class="link-designer-grid link-designer-grid--compare" id="compareGridTableA">
+                            <table class="link-designer-grid link-designer-grid--compare">
                                 <thead>
                                     <tr>
                                         <th class="col-pos">Line</th>
@@ -491,7 +489,7 @@
                     <div class="compare-col">
                         <div class="compare-col-head compare-col-head--b" id="compareHeadB"></div>
                         <div class="link-designer-grid-wrapper compare-grid-scroll" tabindex="0" role="group" aria-labelledby="compareHeadB">
-                            <table class="link-designer-grid link-designer-grid--compare" id="compareGridTableB">
+                            <table class="link-designer-grid link-designer-grid--compare">
                                 <thead>
                                     <tr>
                                         <th class="col-pos">Line</th>
@@ -519,8 +517,8 @@
                         <span id="linksSaveStatus" class="link-designer-save-status" aria-live="polite"></span>
                         <span id="linksLastSaved" class="link-designer-last-saved"></span>
                     </div>
-                    <!-- Live summary of the analysis that sits ~1,600px below this point (v19.57).
-                         The three figures update on every edit, so the effect of a change is visible
+                    <!-- Live summary of the analysis that sits well below this point (v19.57; `renderSummary`,
+                         link-designer-analysis.js). Its figures update on every edit, so the effect of a change is visible
                          without leaving the grid; the link goes to the full detail. -->
                     <div id="linksSummary" class="link-designer-summary" hidden></div>
                 </div>
@@ -742,7 +740,7 @@
             </div>
         </div>
         <div class="card-collapsible-body open" id="coverageBody">
-            <div class="card-body" id="coverageSummaryWrap">
+            <div class="card-body">
                 <div class="link-designer-empty-panel" id="coverageEmptyMsg">
                     <span class="link-designer-empty-icon" aria-hidden="true">📊</span>
                     <p class="link-designer-empty-msg">Cover against the December 2026 service appears here once a design is loaded or created.</p>
@@ -796,7 +794,7 @@
         </div>
         <div class="card-collapsible-body open" id="checksBody">
             <div class="card-body" id="checksContent">
-                <div class="link-designer-empty-panel" id="checksEmptyMsg">
+                <div class="link-designer-empty-panel">
                     <!-- NOT the card's own ✅ (v19.66). A green tick sitting in the middle of an
                          EMPTY checks card reads as "checks passed" — the precise false-assurance
                          failure this panel is built to prevent, and it would be showing it before

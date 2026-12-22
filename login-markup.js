@@ -22,7 +22,7 @@ export const RESET_BTN_LABEL = '<span class="login-reset-clause">Can’t get in?
  * replaces the back link with a button the caller wires; `about` reserves the page's own explanation under
  * the subtitle and a footnote at the foot — both filled with textContent by `fillAbout`, never interpolated.
  * EVERY card carries the notice line (WHY the card is up, when not obvious — "access has expired"), empty
- * unless there is one; an empty one takes no room (shared.css).
+ * unless there is one; an empty one takes no room (shared-login.css).
  *  @param {string} pageLabel
  *  @param {{ label: string, hint?: string }|null} alternative
  *  @param {import('./login-overlay.js').LoginAbout|null} about

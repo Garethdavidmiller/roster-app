@@ -19,6 +19,7 @@ import { sessionReady, getFirebaseAuthError, restoreFirstAuthUser } from './sess
 import { fetchWithTimeout, isFetchTimeout, serverRefusal } from './fetch-timeout.js';
 import { endpointSentence, isMarkup } from './operations-reset.js';
 import { functionUrl } from './function-url.js';
+import { reportWork } from './unsaved-work.js';
 
 const SETUP_AUTH_URL = functionUrl('setupRosterAuth');
 
@@ -76,6 +77,15 @@ function leaverPushLines({ disabledLeaverPushRemoved: n = 0, leaverPushFailed = 
     return lines;
 }
 
+/** Runs of Set up accounts waiting for their answer. Its report is on this card and nowhere else (who was reset, who was
+ *  demoted, what failed), so an update's reload waits for it, as Document links' does (operations-doc-links.js). */
+let _running = 0;
+/** @template T @param {() => Promise<T>} job @returns {Promise<T>} */
+async function whileRunning(job) {
+    _running++;
+    try { return await job(); } finally { _running--; }
+}
+
 /** What Set up accounts says when no answer it can read came back: the run may have happened (owner decision). */
 const RUN_UNKNOWN = Object.freeze({
     timeout: 'Timed out waiting for the server — account setup may still be running.',
@@ -105,6 +115,7 @@ const RUN_UNKNOWN = Object.freeze({
  *        A no-op where the card is not wired.
  */
 export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
+    reportWork('account setup', () => (_running ? 'saving' : null));
     const unwired = { refresh: async () => {} };
 
     const card      = document.getElementById('authSetupCard');
@@ -330,7 +341,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
             // token minted just above with forceRefresh — a second forced refresh in series buys nothing.
             /** @type {string|null} */
             let justMinted = tokenResult.token;
-            const doSetup = async (/** @type {Record<string, any>} */ extraBody) => {
+            const doSetup = (/** @type {Record<string, any>} */ extraBody) => whileRunning(async () => {
                 const fresh = justMinted
                     ? { token: justMinted }
                     : await renew();
@@ -361,7 +372,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         : err instanceof SyntaxError ? RUN_UNKNOWN.unread : RUN_UNKNOWN.dropped;
                     throw Object.assign(new Error(`${lead} ${RUN_UNKNOWN.next}`, { cause: err }), { unknown: true });
                 }
-            };
+            });
 
             /** The last preview's labels by uid — what a confirm's `confirmSkipped` uids are named by. @type {Map<string, string>} */
             const previewLabels = new Map();

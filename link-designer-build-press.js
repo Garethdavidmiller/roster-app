@@ -19,7 +19,8 @@
  * 5. **Pressing again EXPLORES, and the numbering means the same design on every device.** Same inputs: the next
  *    attempt (the reorder is seeded on it, never the clock). Any change: attempt 0. An order already seen is said to be
  *    that design again — never renumbered — and the best so far on the ticked objectives is tracked, with how to get it
- *    back.
+ *    back (the same boxes ticked, or the presses make other designs). **With no objective ticked the order is never
+ *    moved, so every press is the first build again**: it is not numbered, and no other order is promised.
  * 6. **Lines past the rotation are kept** (`withSurplusLines`): a design saved at an older, longer length keeps them in
  *    Firestore, and the over-length notice promises they are kept and saved.
  */
@@ -109,12 +110,17 @@ export function withSurplusLines(built, previous, lines) {
 export function createBuildCounter() {
     let fingerprint = '';
     let attempt = 0;
+    let arranging = true;
     /** @type {{c: number, n: number}|null} */ let best = null;
     /** order → the first design that wore it. @type {Map<string, number>} */ const seen = new Map();
     return {
-        /** The attempt for these inputs: the next one if they are unchanged, else 0. @param {string} fp */
-        next(fp) {
-            if (fp === fingerprint) attempt += 1;
+        /**
+         * The attempt for these inputs: the next one if they are unchanged, else 0 — and always 0 with no objective
+         * ticked, when there is no order to explore. @param {string} fp @param {boolean} [anyTicked]
+         */
+        next(fp, anyTicked = true) {
+            arranging = anyTicked;
+            if (anyTicked && fp === fingerprint) attempt += 1;
             else { attempt = 0; best = null; seen.clear(); }
             fingerprint = fp;
             return attempt;
@@ -124,13 +130,14 @@ export function createBuildCounter() {
          * @param {string} orderKey @param {number} c
          */
         explore(orderKey, c) {
+            if (!arranging) return ' The lines stay in the order they were built — tick a box under “How should the weeks be arranged?” to try others.';
             const sameAs = seen.get(orderKey);
             if (sameAs === undefined) seen.set(orderKey, attempt + 1);
             if (attempt === 0) { best = { c, n: 1 }; return ' Press Build again for a different line order — same cover, different arrangement.'; }
             if (sameAs !== undefined) return ` Same arrangement as design ${sameAs} — press Build again to keep exploring.`;
             if (!best || c < best.c) { best = { c, n: attempt + 1 }; return ' The best arrangement so far on the ticked objectives.'; }
             return ` Design ${best.n} scored better on the ticked objectives — close and reopen the Link Designer, then press Build the link `
-                + `${best.n} time${best.n === 1 ? '' : 's'} to get it back.`;
+                + `${best.n} time${best.n === 1 ? '' : 's'} with the same boxes ticked to get it back.`;
         },
     };
 }

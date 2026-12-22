@@ -83,7 +83,7 @@
 }
 
 /* Shift cell — holds its button (link-designer-grid.js rule 3: never a select). Its height is Satin's, on screen
-   and on paper (the end of this file). */
+   and on paper (link-designer-satin.css). */
 .link-designer-grid .shift-cell {
     min-width: 62px;
     padding: 0;
@@ -110,10 +110,10 @@
 /* Inside the cell: an outside ring on line 1 was cut off by the sticky day header above it. */
 .shift-cell-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 
-/* Each kind's tile (fill, edge and ink, on screen and on paper) is Satin's: the end of this file. */
+/* Each kind's tile (fill, edge and ink, on screen and on paper) is Satin's: link-designer-satin.css. */
 
 /* Unfilled row — a line that is still all rest days needs designing, not muting. Its number takes the
-   amber tile (Satin's, at the end of this file) and a dot, so the flag is not colour alone. */
+   amber tile (Satin's, in link-designer-satin.css) and a dot, so the flag is not colour alone. */
 .link-designer-grid tr.row-unfilled .pos-num::after {
     content: " •";
     font-weight: 700;
@@ -249,11 +249,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
     margin-bottom: 10px;
     padding: 8px 10px;
-    background: var(--surface-sunken);
-    border-radius: var(--radius-xs);
 }
 .brush-bar-label {
     font-size: var(--type-small);
@@ -277,7 +274,7 @@
     transition: filter var(--dur-fast) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard);
     touch-action: manipulation; /* arm/disarm taps must never trigger double-tap zoom */
 }
-/* Each kind's tile, Custom…'s dashed edge and the ARMED chip (solid, ringed) are Satin's: the end of this file. */
+/* Each kind's tile, Custom…'s dashed edge and the ARMED chip (solid, ringed) are Satin's: link-designer-satin.css. */
 .brush-chip:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* Hover never repaints the ARMED chip, so it still matches the cells it paints. */
 @media (hover: hover) and (pointer: fine) {
@@ -374,12 +371,11 @@
     font-size: var(--type-label);
     line-height: 1.4;
 }
-/* THE STATUS IS ITS TILE (Satin's status tiles, on screen and on paper, at the end of this file): the tint and its
+/* THE STATUS IS ITS TILE (Satin's status tiles, on screen and on paper, in link-designer-satin.css): the tint and its
    inset edge, and the glyph, so a row never reads by colour alone. A PRESENT fatigue factor wears amber, never
    `.check-bad` red: the ORR's factors are not prescriptive limits. */
 .check-icon { font-size: var(--type-body); flex-shrink: 0; margin-top: 1px; inline-size: 1.1em; text-align: center; }  /* one width for ✓ ⚠ ✗ ℹ, so every row's code tag starts on one edge */
 .check-tick      { color: var(--success-green); }
-.check-warn      { color: var(--warning-amber); }
 .check-cross     { color: var(--error-text); }
 .check-info-icon { color: var(--text-mid); }
 .check-body { flex: 1; min-width: 0; }

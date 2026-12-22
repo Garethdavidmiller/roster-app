@@ -23,18 +23,20 @@ import { initCardCollapse, confirmDialog } from './overlay.js';
 import { refusePrintKey } from './print-notice.js';
 import { summarise, shouldOpen } from './settings-status.js';
 import { CARD_TIPS, cardTipsFor } from './settings-tips.js';
-import { initPasswordCard, passwordSaving } from './settings-password-card.js';
+import { initPasswordCard, passwordSaving, passwordTyped } from './settings-password-card.js';
 import { captureInstallOffer, initDeviceCard } from './settings-install-card.js';
 import { setStatus } from './status-text.js';
 import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
 import { watchTyping } from './typed-since.js';
+import { reportWork, workAtRisk } from './unsaved-work.js';
+import { focusStillWith } from './two-tap.js';
 import { signOutAndLeave, askBeforeSignOut } from './page-session.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
-import { inventoryOf, inventorySummary } from './paycalc-inventory.js';
+import { inventoryOf, inventorySummary, keysWithFigures } from './paycalc-inventory.js';
 import { selectBackupKeys } from './paycalc-transfer.js';
 import { pcPrefix, setPaycalcNamespace } from './paycalc-migrations.js';
 import { payslipsShownTo } from './paycalc-periods.js';
-import { lsKeys } from './ls.js';
+import { lsGet, lsKeys } from './ls.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { registerServiceWorker, reloadWhenNotBusy } from './sw-register.js';
@@ -176,8 +178,9 @@ export function init() {
     // ── Wired BEFORE the sign-in decision, as Operations does, so nothing a card does can stop them ──────
     // Hold a release's reload, and a notification tap, while a save is on its way: the email's writes and the password's
     // change are counted by `writesInFlight` (slow-save, claim-retry.js), the re-authentication before them by
-    // `passwordSaving()` (settings-password-card.js). Behaviour-tested in e2e/settings.spec.js.
-    const _busy = () => writesInFlight() > 0 || passwordSaving();
+    // `passwordSaving()` (settings-password-card.js). And while something typed is not saved: a release arriving then
+    // reloaded the page under a half-typed password. Behaviour-tested in e2e/settings.spec.js.
+    const _busy = () => writesInFlight() > 0 || passwordSaving() || passwordTyped() || workAtRisk();
     registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(_busy), isBusy: _busy });
     // The ? buttons are static markup, signed in or not. The Notifications panel's admin-only kinds are asked
     // at each open, by the same gate that lists them on the card (below).
@@ -299,7 +302,7 @@ export function init() {
             // EVERY kind it holds, not payslips and tax years alone: pension history, settings or back pay
             // alone would otherwise read "None saved" and hide the Install card's copy-your-figures step from
             // a member with figures to lose. `inventorySummary` words it.
-            const sum = inventorySummary(inventoryOf(selectBackupKeys(lsKeys(), pcPrefix()), pcPrefix()));
+            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), lsGet), pcPrefix()));
             if (line) line.textContent = sum.any
                 ? `${sum.line} — saved in this browser on this device`
                 : 'No pay calculator history saved in this browser yet';
@@ -364,6 +367,8 @@ export function init() {
         let savedEmail = '';   // the full address the card last saw saved; '' when none is
         /** Whether the box now holds what is saved — an empty box when nothing is. */
         const boxIsSaved = () => (emailInput.value.trim() ? full(emailInput.value) : '').toLowerCase() === savedEmail.toLowerCase();
+        // Only what the MEMBER typed: the box is also filled from what is saved, and emptied by a removal.
+        reportWork('your work email', () => (userHasTyped && !boxIsSaved() ? 'editing' : null));
         emailInput.addEventListener('input', () => {
             if (feedback.classList.contains('ok') && !boxIsSaved()) setFeedback('', '');
             // …and "not saved yet" is untrue once the box is typed back to the saved address.
@@ -454,6 +459,7 @@ export function init() {
 
         saveBtn.addEventListener('click', async () => {
             let saveUnknown = false;   // the save's outcome is not known: the button stays off (below)
+            const pressedFromKeys = document.activeElement === saveBtn;
             const email = full(emailInput.value);
             setFeedback('', '');
 
@@ -492,12 +498,15 @@ export function init() {
                 // (AUTH_AND_SESSIONS 22): pressed again, it could only be refused.
                 saveBtn.disabled    = saveUnknown;
                 saveBtn.textContent = 'Save email';
+                // Disabled while it worked, it let go of the keyboard; back to it, unless the member has moved on.
+                if (pressedFromKeys && focusStillWith(saveBtn)) saveBtn.focus();
             }
         });
 
         if (removeBtn) {
             removeBtn.addEventListener('click', async () => {
                 let removeUnknown = false;
+                const pressedFromKeys = document.activeElement === removeBtn;
                 if (!await confirmDialog({ title: 'Remove your work email?', message: 'Only you and the admin can see it. You can save it again at any time.',
                     confirmLabel: 'Remove', danger: true })) return;
                 removeBtn.disabled = true;
@@ -515,6 +524,7 @@ export function init() {
                     setFeedback(writeFailureLine(err, { failed: 'Couldn’t remove', what: 'the removal', whereToCheck: 'it is gone' }), 'err');
                 } finally {
                     removeBtn.disabled = removeUnknown;
+                    if (pressedFromKeys && focusStillWith(removeBtn)) (removeBtn.offsetParent ? removeBtn : emailInput).focus();   // a removal hides its own button
                 }
             });
         }

@@ -1,6 +1,6 @@
 /* Marylebone Roster — shared-overlays.css, part 3 of the 7 files shared.css is served as:
    the lightbox base, the phone's bottom sheet, the confirm/prompt dialog, the About panel, the forced
-   password overlay, the picker sheet, the date picker, the page badge and the one-time notices.
+   password overlay, the picker sheet, the date picker, the About badge and the one-time notices.
    shared.css's header names all seven and says why their order is the cascade. */
 
 /* ============================================================
@@ -306,13 +306,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     background: var(--primary-blue);
     color: white;
 }
-@media (hover: hover) and (pointer: fine) {
-    .dialog-btn-cancel:hover,
-    .panel-btn-cancel:hover  { background: var(--bg-light); }
-    .dialog-btn-confirm:hover,
-    .panel-btn-confirm:hover { background: var(--primary-blue-dark); }
-    .dialog-btn-confirm.danger:hover { background: var(--error-banner); }
-}
+@media (hover: hover) and (pointer: fine) { .panel-btn-confirm:hover { background: var(--primary-blue-dark); } }
 
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
@@ -684,9 +678,8 @@ button.lightbox-bug-link {
     border: none; line-height: 1; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) { .dp-nav-btn:hover { background: var(--bg-light); } }
-/* The light-surface ring: the arrows sit on the white panel, where gold is ~1.5:1. */
-.dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
+/* Navy circles on the white panel (shared-cards.css), so the navy ring sits OUTSIDE them: inside it was navy on navy. */
+.dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .dp-month { font-weight: 700; }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
 .dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; }
@@ -951,9 +944,6 @@ button.lightbox-bug-link {
     transition: background-color var(--dur-fast) var(--ease-standard),
                 transform      var(--dur-fast) var(--ease-standard);
 }
-@media (hover: hover) and (pointer: fine) {
-    .notice-cta:hover { background-color: var(--accent-gold-dark); }
-}
 .notice-cta:active { transform: scale(var(--press-scale)); }
 /* A primary button on the sheet wears its CTA's gold: navy, it vanished into the navy (Pay's "Yes, it's mine"). */
 .notice-lb-content .btn-primary { background-color: var(--accent-gold); color: var(--primary-blue); }
@@ -1005,14 +995,6 @@ button.lightbox-bug-link {
     border-radius: var(--radius-pill);
     min-height: 24px;
 }
-.lightbox-status.up-to-date {
-    color: var(--status-ok);
-    background: var(--status-ok-bg);
-}
-.lightbox-status.needs-update {
-    color: var(--primary-blue);
-    background: color-mix(in oklch, var(--primary-blue) 10%, white);
-}
 /* touch-only: hidden by default, revealed on coarse-pointer devices.
    Using pointer:coarse rather than (hover:hover and pointer:fine) inverted,
    because some Android devices misreport hover:hover and would hide touch hints. */
@@ -1021,7 +1003,7 @@ button.lightbox-bug-link {
     .touch-only { display: revert; }
 }
 /* `revert` rolls back past the `hidden` attribute (a presentational hint), so a touch-only line the code had
-   hidden showed anyway; the Calendar's and Trains' swipe hints each carried a page rule for it. */
+   hidden showed anyway. */
 .touch-only[hidden] { display: none; }
 
 /* The About panel's Print group: a bordered button and its caption, set apart by space, not a rule. */
@@ -1039,13 +1021,9 @@ button.lightbox-bug-link {
     touch-action: manipulation;
     transition: background var(--dur-med);
 }
-.lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
 /* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
 @media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } }
 @media (pointer: coarse) and (max-height: 700px) { #iconLightboxContent img { width: 88px; height: 88px; border-radius: 19px; } }
-@media (hover: hover) and (pointer: fine) {
-    .lightbox-print-btn:hover { background: rgba(255,255,255,0.18); }
-}
 .lightbox-print-hint {
     text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
 }

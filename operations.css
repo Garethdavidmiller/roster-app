@@ -50,7 +50,7 @@ body.auth-ready .container { display: grid; }
    summary's (owner, 29 Nov 2026) — holding, when something is wrong, one 44px row a thing to do, each
    with the same count chip as the card it opens. Satin draws the rows (the end of operations-reports.css);
    here only the press and the ring. No author `display:` here: the module toggles `hidden`. */
-.attn-item { transition: transform 0.1s; }
+.attn-item { transition: transform var(--dur-fast) var(--ease-standard); }
 .attn-item:active { transform: scale(var(--press-scale)); }
 /* The navy ring: the pills sit on the strip's light band, where gold would be ~1.5:1. */
 .attn-item:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
@@ -95,19 +95,8 @@ body.auth-ready .container { display: grid; }
     touch-action: manipulation;
     white-space: nowrap;
 }
-/* File inputs are visually hidden but MUST stay focusable (display:none
-   drops them from the tab order, so a keyboard admin couldn't reach
-   "Choose file" at all). Hide via the clip technique; Satin rings the
-   styled label when the input behind it takes keyboard focus. */
-.visually-hidden-file {
-    position: absolute;
-    width: 1px; height: 1px;
-    padding: 0; margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
+/* File inputs are visually hidden (`.visually-hidden`, shared-base.css) but stay focusable: `display: none` drops them from
+   the tab order. `.visually-hidden-file` is only the name operations-reports.css rings the styled label by. */
 .huddle-filename {
     display: none;
     font-size: var(--type-label);

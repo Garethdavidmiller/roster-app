@@ -59,15 +59,21 @@ const _estimateName = choice => (choice === 'ytd' ? 'Rough estimate' : choice ==
 /**
  * The difference between the payslip's premium and the estimate, in words: "£154.26 less", "£12.00 more" or "the
  * same" under a penny — never a bare minus sign. Null with no estimate to compare.
- * @param {number} estimate @param {number} payslip @returns {{ short: string, sentence: string }|null}
+ * WHY is said only where it can be true: missing payslips make the estimate from hours too LOW, never too high, and
+ * neither the rough estimate nor the member's own figure is worked out from them.
+ * @param {number} estimate @param {number} payslip @param {'hours'|'ytd'|'exact'} [choice] where the estimate came from
+ * @returns {{ short: string, sentence: string }|null}
  */
-export function hppDifference(estimate, payslip) {
+export function hppDifference(estimate, payslip, choice = 'hours') {
   if (!(estimate > 0)) return null;
   const gap = Math.round((payslip - estimate) * 100) / 100;
   if (Math.abs(gap) < 0.01) return { short: 'the same', sentence: 'Your payslip’s premium matches the estimate.' };
   const word = gap < 0 ? 'less' : 'more';
+  const why = choice === 'ytd' ? ' The rough estimate is only approximate.'
+    : choice === 'hours' && gap > 0 ? ' Payroll works it out from all your pay; a gap usually means payslips, or overtime, that aren’t entered here.'
+    : ' Payroll works it out from all your pay.';
   return { short: `${fmt(Math.abs(gap))} ${word}`,
-    sentence: `Your payslip’s premium is ${fmt(Math.abs(gap))} ${word} than the estimate. Payroll works it out from all your pay; a gap usually means payslips, or overtime, that aren’t entered here.` };
+    sentence: `Your payslip’s premium is ${fmt(Math.abs(gap))} ${word} than the estimate.${why}` };
 }
 
 /** @param {string} id */
@@ -84,7 +90,7 @@ function _paintLedger(r) {
   if (!r.hasActual) return;
   const y = r.ty.label;
   const est = r.estimate > 0 ? r.estimate : 0;
-  const diff = hppDifference(est, r.actual);
+  const diff = hppDifference(est, r.actual, r.choice);
   const lbl = $('hppLedgerEstLbl');
   if (lbl) lbl.textContent = _estimateName(r.choice);
   const rows = /** @type {const} */ ([['hppLedgerEstRow', 'hppLedgerEst', 'est', est > 0 ? fmt(est) : '—'],

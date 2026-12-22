@@ -323,7 +323,8 @@ export function initLinksCompare(deps) {
     /**
      * The "only the lines that differ" control. OFFERED ONLY WHEN IT WOULD CHANGE SOMETHING — two refusals: nothing
      * differs (it would empty the grid), everything differs (it would visibly do nothing, teaching distrust). Rebuilt
-     * on every render, because the count in its label moves with the pair.
+     * on every render, because the count in its label moves with the pair — so a press of it, which redraws it, gives
+     * focus back to its replacement.
      */
     function renderCompareFilter() {
         const box = document.getElementById('compareFilter');
@@ -333,6 +334,7 @@ export function initLinksCompare(deps) {
         box.hidden = !offer;
         if (!offer) { box.innerHTML = ''; return; }
         const on = _filterActive();
+        const hadFocus = document.activeElement?.id === 'compareDiffOnlyBtn';
         box.innerHTML =
             `<button type="button" id="compareDiffOnlyBtn" class="btn-set compare-filter-btn" ` +
             `aria-pressed="${on}">${on
@@ -342,10 +344,12 @@ export function initLinksCompare(deps) {
             `<span class="compare-filter-note">${on
                 ? `${hiddenCount} identical line${hiddenCount === 1 ? '' : 's'} hidden`
                 : ''}</span>`;
-        document.getElementById('compareDiffOnlyBtn')?.addEventListener('click', () => {
+        const btn = document.getElementById('compareDiffOnlyBtn');
+        btn?.addEventListener('click', () => {
             diffOnly = !diffOnly;
             renderCompare();
         });
+        if (hadFocus) btn?.focus();
     }
 
     /**

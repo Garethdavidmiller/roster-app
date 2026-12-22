@@ -405,8 +405,8 @@ export function repairShortRest(patterns, lines = ROTATING_LINES, minRest = MIN_
  * @param {Array<{time:string, weekday:number, sat:number, sun:number}>} opts.slots
  * @param {number} [opts.spareLines=0]
  * @param {number} [opts.lines=ROTATING_LINES]
- * @param {boolean} [opts.settled=true]
- * @param {boolean} [opts.requireContract=true] refuse targets that do not pay the contracted week EXACTLY - false forces the rotating fallback (for comparison)
+ * @param {boolean} [opts.settled=true] false forces the rotating fallback (for comparison)
+ * @param {boolean} [opts.requireContract=true] refuse targets that do not pay the contracted week EXACTLY. `false` is for construction fixtures only
  * @param {boolean} [opts.requireRest=true] refuse a design that cannot give everyone the minimum rest between turns. The SAME kind of opt-out as `requireContract` and for the same callers: construction fixtures describe a rotation SHAPE, and several deliberately staff every line every day, which no arrangement can rest. Never passed by the app - `link-designer-contract.test.mjs` fails if it ever is.
  * @returns {{patterns: Object|null, mode: 'settled'|'rotating'|null, waves: number,
  *            reason: string|null, askedMinutes?: number, needMinutes?: number, working?: number,

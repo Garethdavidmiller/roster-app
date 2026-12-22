@@ -1504,3 +1504,12 @@ describe('buildCalendarContainer — every day is drawn with its face', () => {
         assert.deepEqual(cellFace({ shift: 'RDW', isWorkedDay: true, rdwTime: 'RDW', markers: [], rest: false }).words, [['sf-word', 'RDW']]);
     });
 });
+
+// "Back to this month" is offered by this answer: the same month of ANOTHER year is away, and so is the next day in January.
+test('isAwayFromNow: only this month of this year is where today is', async () => {
+    const { isAwayFromNow } = await import('../calendar-renderer.js');
+    const rows = /** @type {Array<[number, number, Date, boolean]>} */ ([
+        [11, 2026, new Date(2026, 11, 31, 23, 59), false], [11, 2026, new Date(2027, 0, 1), true],
+        [0, 2027, new Date(2027, 0, 1), false], [0, 2027, new Date(2026, 0, 1), true], [11, 2025, new Date(2026, 11, 1), true]]);
+    for (const [m, y, now, away] of rows) assert.equal(isAwayFromNow(m, y, now), away, `${m + 1}/${y} on ${now.toDateString()}`);
+});

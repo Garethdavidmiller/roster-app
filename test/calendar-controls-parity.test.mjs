@@ -9,7 +9,7 @@
 //
 // So the rules that make the trap impossible are pinned STATICALLY, on the stylesheet's text:
 //   1. a control-group modifier is always written `.controls .control-group--…` (specificity 0,2,0,
-//      with any further prefix such as `html[data-text-scale]` welcome in FRONT of it), so no bare
+//      with any further prefix such as `body.satinpage` welcome in FRONT of it), so no bare
 //      `.control-group` rule can outrank it;
 //   2. no rule declares `gap` on a control group at all — the base rule reads `--cg-gap` and every
 //      breakpoint and modifier SETS the variable, which cascades per property and so cannot be
@@ -40,7 +40,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -98,12 +98,13 @@ test('4. the month heading row wraps — the net for the longest month name and 
 // The app-wide fallback ring is NAVY, so a control on the Calendar's navy glass with no rule of its own
 // is a Tab stop with no visible indicator: the leave panel's two links were, measured at 1.0–1.8:1
 // (whole-app review, Nov 2026). shared.css's navy controls are focus-ring-parity.test.mjs's; these are
-// the page's. This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
+// the page's. (The day panel's ✕ and the prompt strips left the list with their navy: both are white now, and their
+// rings are navy, index-loading.css.) This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
 test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a dark one', () => {
-    const ON_NAVY = ['.title-icon:focus-visible', '.top-prompt-action:focus-visible', '.top-prompt-dismiss:focus-visible',
-        '#dayDetailClose:focus-visible', '#alLightboxClose:focus-visible',
+    const ON_NAVY = ['.title-icon:focus-visible',
+        '#alLightboxClose:focus-visible',
         '#huddleViewerClose:focus-visible', '.day-detail-pay-btn:focus-visible', '.day-detail-leave-btn:focus-visible', '.day-detail-absence-btn:focus-visible', '.day-detail-team-btn:focus-visible',
-        '.al-lb-yearbtn:focus-visible', '.al-lb-link:focus-visible'];
+        '.al-lb-link:focus-visible'];
     /** @type {Record<string, string>} */ const ring = {};
     for (const m of css.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)) {
         const outline = /(?:^|[\s;])outline:\s*([^;]+)/.exec(m[2])?.[1].trim();
@@ -115,16 +116,20 @@ test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a
     assert.deepEqual(wrong, [], 'a control on navy needs --focus-outline-gold or --focus-outline-light');
 });
 
-// The today pulse animates the gold's ALPHA, so it carries the token's channels as a literal (index.css
-// says why it is not forwarded). A restated copy drifts from the token it mirrors (css-tokens.md); this
-// is the line that notices.
-test('6. the today pulse\'s gold is --accent-gold\'s own value, restated exactly', () => {
-    const shared = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
-    const token = /--accent-gold:\s*oklch\(([^)]+)\)/.exec(shared)?.[1].trim();
-    const pulse = RULES.find(r => r.selector === '.calendar-day.today.today-pulse');
-    assert.ok(token && pulse, 'the token and the pulse rule are both found');
-    const copy = /oklch\(([^/)]+)\/\s*var\(--today-glow-alpha\)\)/.exec(pulse.body)?.[1].trim();
-    assert.equal(copy, token, 'the pulse restates a gold that is no longer --accent-gold');
+// SAFARI DOES NOT PASS AN ANIMATED CUSTOM PROPERTY ON to a shadow that reads it: Today's pulse ran, and an iPhone showed
+// nothing (22 Dec 2026; e2e/calendar-desktop.spec.js reads the drawn one). So a keyframe animates the property that is drawn.
+test('6. no keyframe animates a custom property, in any stylesheet', () => {
+    let frames = 0;
+    /** @type {string[]} */ const found = [];
+    for (const file of readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.css'))) {
+        const css = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const [, name, body] of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)/g)) {
+            frames++;
+            if (/[{;]\s*--[\w-]+\s*:/.test(body)) found.push(`${file}: ${name}`);
+        }
+    }
+    assert.ok(frames > 10, 'premise: the keyframes are found');
+    assert.deepEqual(found, []);
 });
 
 // ── THE SCALES (whole-app review, 10 Nov 2026) ───────────────────────────────────────────────────────
@@ -186,8 +191,9 @@ test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never
         .filter(s => panels.includes(s))
         .map(s => ({ s, radius: declared(r.body, 'border-radius') }))
         .filter(x => x.radius));
-    // Four since 25 Nov 2026: Team Week View's ? opens the shared Tips panel, whose corner is shared.css's.
-    assert.ok(worn.length >= 4, `the page's own panels and their corners are found (${worn.map(x => x.s).join(' ')})`);
+    // Two of the page's own; the month jump's and the document viewer's corner is the shared block's, held by
+    // css-scale-parity.test.mjs → "the shared pop-ups wear Satin's panel corner".
+    assert.ok(worn.length >= 2, `the page's own panels and their corners are found (${worn.map(x => x.s).join(' ')})`);
     const wrong = worn.filter(x => !/^var\(--radius-(?:xl|panel)\)$/.test(x.radius ?? '')).map(x => `${x.s} → ${x.radius}`);
     assert.deepEqual(wrong, [], 'an overlay panel takes --radius-xl (a dialog) or --radius-panel (a glass sheet)');
     const borrowed = NESTED.filter(r => /var\(--radius-xl\)/.test(r.body))
@@ -195,13 +201,17 @@ test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never
     assert.deepEqual(borrowed, [], 'a dialog\'s corner on something that is not a panel: a pill is --radius-pill');
 });
 
-// "A TAB is a button … the Calendar's controls" (css-tokens.md → Corners): Team View's Prev/Next kept the
-// 10px the month view's arrows gave up at v25.12, so one pair of arrows had two corners.
-test('9. Team View\'s arrows wear the month view\'s button corner', () => {
-    const corner = (/** @type {string} */ sel) => NESTED.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
-        .map(r => declared(r.body, 'border-radius')).filter(Boolean).pop();
-    assert.equal(corner('.controls button'), 'var(--radius-button)', 'premise: the month view\'s arrows');
-    assert.equal(corner('.tv-week-nav'), corner('.controls button'));
+// One pair of arrows, one shape: Team View's Prev/Next kept a corner the month view's arrows had given up (v25.12).
+// Read where both are drawn, their Satin rules: a navy disc.
+test('9. Team View\'s arrows are the month view\'s arrows', () => {
+    const drawn = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
+        .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel) && !r.at.some(a => /print|forced-colors/.test(a)))
+        .map(r => declared(r.body, prop)).filter(Boolean).pop();
+    const month = 'body.satinpage .calendar-header button#prevMonth', team = 'body.satinteam .tv-week-nav';
+    for (const prop of ['border-radius', 'background', 'color', 'font-weight']) {
+        assert.ok(drawn(month, prop), `premise: the month view's arrows state their ${prop}`);
+        assert.equal(drawn(team, prop), drawn(month, prop), prop);
+    }
 });
 
 // "A TAB is a button" (css-tokens.md → Corners), and the owner's decision (10 Nov 2026) for the two the
@@ -221,13 +231,14 @@ test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
     const decl = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
         .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, prop)).filter(Boolean).pop();
-    // The day panel's button takes its fill through --ddb; the leave button sets it to leave's teal.
-    assert.equal(decl('.day-detail-leave-btn', '--ddb'), 'var(--al)', 'premise: the day panel\'s leave button is teal');
-    assert.equal(decl('.al-lb-link', 'background'), 'var(--al)', 'the same teal fill');
-    for (const prop of ['color', 'font-weight', 'font-size', 'min-height', 'padding', 'border-radius', 'border']) {
-        assert.equal(decl('.al-lb-link', prop), decl('.day-detail-leave-btn', prop), prop);
+    // Read where both are drawn, their Satin rules (index-loading.css). The day panel's button takes its fill through --ddb.
+    const day = 'body.satinday .day-detail-leave-btn', leave = 'body.satinal .al-lb-actions > .al-lb-link';
+    assert.equal(decl(day, '--ddb'), 'var(--primary-blue)', 'premise: the day panel\'s leave button is navy');
+    assert.equal(decl(leave, 'background'), decl(day, '--ddb'), 'the same fill');
+    for (const prop of ['--t', 'color', 'font-weight', 'font-size', 'min-height', 'padding', 'gap', 'justify-content']) {
+        assert.ok(decl(day, prop), `premise: the day panel's button states its ${prop}`);
+        assert.equal(decl(leave, prop), decl(day, prop), prop);
     }
-    assert.equal(decl('.al-lb-link:active', 'background'), 'var(--al-hover)', 'the same pressed rung');
 });
 
 // The overlay bands are `--z-*` tokens in shared.css. A literal there is a guess about everybody else's
@@ -262,10 +273,12 @@ test('11. every screen breakpoint that restates the body\'s padding keeps the sa
 // The pinned first column must be opaque (the scrolled cells pass under it) and the same white as the
 // viewer: the card off-white it wore is the tint-on-white this file's own Huddle notes call a defect.
 test('12. the Huddle\'s pinned column is the viewer\'s own white', () => {
-    const fill = (/** @type {string} */ sel) => NESTED.filter(r => r.selector === sel)
+    // The viewer is drawn by the shared Satin block (shared-cards.css), so its ground and its column are read there.
+    const satin = nestedRules(readFileSync(new URL('./shared-cards.css', REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+    const fill = (/** @type {string} */ sel) => satin.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'background')).filter(Boolean).pop();
-    assert.equal(fill('#huddleViewer'), 'white', 'premise: the viewer is white');
-    assert.equal(fill('#huddleViewerBody .huddle-shift-col'), fill('#huddleViewer'));
+    assert.equal(fill('body.satinpage #huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
+    assert.equal(fill('body.satinpage #huddleViewerBody td.huddle-shift-col'), fill('body.satinpage #huddleViewerBody'));
 });
 
 // "The picker chevrons are tokens" (css-tokens.md): the month heading opens the month jump, and its mark

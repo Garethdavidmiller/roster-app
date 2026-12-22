@@ -76,6 +76,10 @@ function _comingFacts(p, card, greenNote) {
   }));
 }
 
+/** This payslip carries a premium the estimate has none of — unless the member has recorded that it paid nothing.
+ *  @param {import('./paycalc-calc.js').TaxYear|null|undefined} ty the year whose premium it carries @param {number} counted @param {{ hasActual: boolean, amount: number }} held */
+const _premiumMissing = (ty, counted, held) => !!ty && isTaxYearVisible(ty) && counted === 0 && !(held.hasActual && held.amount === 0);
+
 /**
  * The pass, closed over what only the coordinator holds.
  * @param {{ adjNegative: () => boolean, ytdRead: () => boolean,
@@ -169,7 +173,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const { amount: _bpAmount, pNum: _bpPNum, isEstimate: _bpIsEstimate, included: _bpIncluded,
             fromPayslip: _bpFromPayslip, missing: _bpMissing } = bpState();
 
-    // The HPP card FIRST: it stores the premiums read below (via updatePriorHpp), or the January banner
+    // The HPP card FIRST: it stores the premiums read below (`keepYearFigure`, paycalc-hpp.js), or the January banner
     // paints from nothing. calcHPP takes no back-pay input (invariant 5), nor anything calculate() works out.
     // The premium on THIS payslip (a January payslip's is the prior year's) is read CHECKED, before calcHPP
     // too, which would store over a figure it could not read: refused either time, the page is unread.
@@ -267,6 +271,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     const _srcP = _ytdSrc ? periodByNum(_ytdSrc) : null;
     renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
       deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative && _srcP ? fdShort(_srcP.payday) : '',
+      premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes),
       estimate: { gross: _shownAfterPension, pension, tax, ni, net } });
 
     // Provenance chips under the take-home £ — what fed THIS number; none on a normal payslip.
@@ -346,7 +351,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     paintBanner({
       rootId: 'hppActiveBanner', textId: 'hppBannerText', tickId: 'hppBannerTick', noteId: 'hppBannerNote',
       available: _hppAvailableHere, included: _hppIncluded,
-      copy: hppBannerCopy({ forPeriod: _hppForPeriod, amount: _hppAmount, isEstimate: _hppIsEstimate }),
+      copy: hppBannerCopy({ forPeriod: _hppForPeriod, amount: _hppAmount, isEstimate: _hppIsEstimate, inHand: payslipMayBeInHand(_curP) }),
       tickYear: _hppTy ? _hppTy.label : undefined,
     });
     // "Coming up" (owner decision): in the green-note slot, a row for each lump whose green note is hidden (paycalc-lumps-coming.js).

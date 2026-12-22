@@ -64,7 +64,7 @@ export const FETCH_ABORTED_CODE = 'myb/fetch-aborted';
 /** Fallback budget for a caller that does not name one. Deliberately generous — see the header. */
 export const DEFAULT_FETCH_TIMEOUT_MS = 65_000;
 
-/** @returns {Error} the caller-cancelled error, tagged so `isFetchAborted` can spot it. */
+/** @returns {Error} the caller-cancelled error, tagged by `FETCH_ABORTED_CODE`. */
 function abortedError() {
     const e = new Error('Request cancelled');
     /** @type {{ code?: string }} */ (e).code = FETCH_ABORTED_CODE;
@@ -139,7 +139,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = DEFAULT_FE
  * wrong for a 1.4 MB proposal sheet: below about 260 kbit/s it could never arrive inside 45 seconds, and "Try
  * again" started from nothing. Here the clock restarts whenever data arrives, so a slow line still delivering
  * is never cut off, while one that has stopped is, after `stallMs` of silence — with the same codes, so
- * `isFetchTimeout` and `isFetchAborted` read it as they read the rest. A response that is not ok is returned
+ * `isFetchTimeout` reads it as it reads the rest. A response that is not ok is returned
  * as `{ ok: false, status }` without its body. A platform with no streaming body reads it whole, under the
  * same clock started once.
  * @param {string} url @param {{ signal?: AbortSignal|null }} [options]
@@ -192,11 +192,6 @@ function timeoutError(timeoutMs) {
 /** True when `err` is the bound firing rather than a network or HTTP failure. */
 export function isFetchTimeout(/** @type {unknown} */ err) {
     return !!err && /** @type {import('./claim-retry.js').Caught} */ (err).code === FETCH_TIMEOUT_CODE;
-}
-
-/** True when `err` is the CALLER's own cancellation — never our bound. */
-export function isFetchAborted(/** @type {unknown} */ err) {
-    return !!err && /** @type {import('./claim-retry.js').Caught} */ (err).code === FETCH_ABORTED_CODE;
 }
 
 /**

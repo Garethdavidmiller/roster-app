@@ -13,12 +13,12 @@
  *     shown, announced as the page's navigation and never hidden from a screen reader — and the burger gives way to it.
  *     The tests that measure the PHONE's layout still run on the phone project only.
  */
-import { test, expect, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
+import { test, expect, appTab, freshBrowser, withOtherStaff, withInventedMember } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { deadSpace } from './satin-space.js';
 import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
-import { CONFIG } from '../roster-data.js';
+import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest } from './helpers.js';
@@ -1057,7 +1057,7 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     // One tile per page (owner, 10 Dec 2026): the page's head carries it, the masthead does not.
-    await expect(page.locator('#newlinkBadge')).toBeHidden();
+    await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)')).toHaveCount(0);
     await expect(page.locator('main > .sp-page-head .sp-ptile[data-page="newlink"]')).toBeVisible();
     // The costs: a warning's orange quiet tint (the green beside it good news).
     const tint = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
@@ -1106,6 +1106,30 @@ test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens
     const close = await page.locator('#pdfViewerClose').boundingBox();
     const zoomIn = await page.locator('#pdfViewerZoomIn').boundingBox();
     expect(close && zoomIn && close.y + close.height <= zoomIn.y, 'the ✕ stands above the zoom\'s +, not on it').toBe(true);
+});
+
+// A DOOR WITH NO LINE UNDER ITS TITLE — a page's refusal card, the set-a-password step — stands its title level with the
+// tile; with a line, the two share the tile's height. The class that says which is set in `dressDoorHeads`.
+test('satin pages: a door head with no line under it centres its title on the tile, and one with a line does not', async ({ page }, info) => {
+    onPhone(info);
+    const off = (/** @type {import('@playwright/test').Locator} */ head) => head.evaluate(h => {
+        const mid = (/** @type {string} */ q) => { const r = /** @type {Element} */ (h.querySelector(q)).getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+        return Math.abs(mid('.sp-ptile') - mid('.sp-door-title, .role-card-title'));
+    });
+    await page.goto('/paycalc.html');
+    const signIn = page.locator('#loginCard .sp-door-head');
+    await expect(signIn.locator('.sp-door-line')).toBeVisible();
+    expect(await off(signIn), 'the title over its line, above the middle').toBeGreaterThan(4);
+
+    const dispatcher = /** @type {string} */ (teamMembers.find(m => !m.hidden && m.role === 'Dispatcher')?.name);
+    await seedMemberSession(page, dispatcher);
+    await page.goto('/paycalc.html');
+    const refusal = page.locator('.role-card .sp-door-head');
+    await expect(refusal).toBeVisible();
+    await expect(refusal.locator('.sp-door-line, .login-subtitle'), 'premise: no line').toHaveCount(0);
+    // One line of title: at two it fills the tile's height and stands level however it is aligned.
+    await refusal.locator('.role-card-title').evaluate(t => { t.textContent = 'One line'; });
+    expect(await off(refusal), 'level with the tile').toBeLessThanOrEqual(1);
 });
 
 // NEW CEA LINK FOR THE KEYBOARD AND THE SCREEN READER (owner, 8 Dec 2026: "Do all"): no screenshot shows a focus ring,
@@ -2242,7 +2266,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'ops');
     // The masthead: no tile of its own — the head above carries the page's (owner, 10 Dec 2026: "We have the page icon
     // twice here").
-    await expect(page.locator('#opsBadge')).toBeHidden();
+    await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)')).toHaveCount(0);
     // The groups' labels read on the paper: Settings' quiet label, never today's white.
     const label = page.locator('.group-label').first();
     await expect(label).toHaveCSS('font-size', '13px');
@@ -2751,8 +2775,7 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head .sp-ptile').first(), `${url}: the head's tile`).toBeVisible();
-        const tiles = await page.locator('.app-header .badge-page').evaluateAll(es => es.filter(e => e.getClientRects().length > 0).length);
-        expect(tiles, `${url}: no second tile in the masthead`).toBe(0);
+        await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)'), `${url}: no second tile in the masthead`).toHaveCount(0);
     }
 });
 
@@ -3475,6 +3498,81 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
         expect(c.drawn, `${c.text}: the chip draws its emoji and name`).toContain(c.text.replace(/\s*·$/, ''));
         expect(c.h, `${c.text}: a chip`).toBe(28);
     }
+});
+
+// A PAGE NOBODY IS TOUCHING DOES NOTHING (whole-app audit, 22 Dec 2026). Admin, Settings and Operations ran a circle for as
+// long as they stood open: the printed masthead wrote `hidden` over `hidden`, which woke the title pills' check, whose class
+// changes woke the masthead — 180 to 420 changes a second, a forced layout every frame, on a phone's battery. Nothing on
+// screen shows it, so it is counted here: once a page has settled, two quiet seconds hold no change at all.
+for (const url of ['/', '/admin.html', '/settings.html', '/operations.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
+    test(`satin pages: ${url} is still once it has settled — nothing redraws itself for ever`, async ({ page }, info) => {
+        onPhone(info);
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto(url);
+        await expect(page.locator('#navMenuBtn')).toBeVisible();
+        const changes = () => page.evaluate(() => new Promise(done => {
+            /** @type {Record<string, number>} */ const by = {};
+            const seen = new MutationObserver(list => { for (const m of list) { const t = /** @type {Element} */ (m.target); const k = `${t.id || t.className || t.nodeName} ${m.attributeName ?? m.type}`; by[k] = (by[k] ?? 0) + 1; } });
+            seen.observe(document.body, { attributes: true, childList: true, characterData: true, subtree: true });
+            setTimeout(() => { seen.disconnect(); done(by); }, 2000);
+        }));
+        // Start-up may still be finishing in the first window; a page that never settles fails every one.
+        await expect.poll(changes, { timeout: 20_000, intervals: [0] }).toEqual({});
+    });
+}
+
+// THE FIXED BARS LINE UP WITH THE PAGE BESIDE THE RAIL (the stylesheet audit, 22 Dec 2026). Admin's bars were moved clear of the rail
+// and then padded for the whole window, so their words stood 137px too far in at 1366 and 290px at 1920; the over-allowance bar
+// followed neither. Pay's take-home bar: paycalc-layout.spec.js.
+for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+    test(`satin pages: beside the rail, Admin's three bars start and end where the page does (${width}px)`, async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'a computer\'s rail');
+        await page.setViewportSize({ width, height });
+        await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto('/admin.html');
+        const day = page.locator('.day-row:not(.is-sunday)').nth(2);
+        await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
+        await day.locator('.pill-annual_leave').click();
+        await expect(page.locator('#stagedBar')).toBeVisible();
+        await page.locator('#prevWeekBtn').click();
+        await expect(page.locator('#unsavedBanner')).toBeVisible();
+        const edges = await page.evaluate(() => {
+            /** @param {string} s */
+            const inner = s => {
+                const el = /** @type {HTMLElement} */ (document.querySelector(s)), r = el.getBoundingClientRect(), c = getComputedStyle(el);
+                return [r.left + parseFloat(c.paddingLeft), r.right - parseFloat(c.paddingRight)].map(Math.round);
+            };
+            const main = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect();
+            return { page: [Math.round(main.left) + 16, Math.round(main.right) - 16], bars: ['#stagedBar', '#unsavedBanner', '#alConfirmBar'].map(s => [s, inner(s)]) };
+        });
+        expect(edges.page[0], 'premise: a card\'s words start here').toBe(Math.round((await page.locator('#change-shift .card-body').evaluate(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft)))));
+        for (const [bar, [left, right]] of /** @type {[string, number[]][]} */ (edges.bars)) {
+            expect(Math.abs(left - edges.page[0]), `${bar} starts at ${left}, the page's words at ${edges.page[0]}`).toBeLessThanOrEqual(2);
+            expect(Math.abs(right - edges.page[1]), `${bar} ends at ${right}, the page's words at ${edges.page[1]}`).toBeLessThanOrEqual(2);
+        }
+    });
+}
+
+// THE DENSE RAIL IS A MOUSE'S (22 Dec 2026): a short window took the rail's rows to 32px and then 30px on its height alone, so a touch
+// tablet on its side (1280 × 800, less the browser's bars) got them too.
+test('satin pages: a short window makes the rail\'s rows denser for a mouse, and not for a thumb', async ({ browser }, info) => {
+    test.skip(info.project.name !== 'chromium', 'one engine, two pointers of its own');
+    const heights = [];
+    for (const hasTouch of [false, true]) {
+        const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, hasTouch, isMobile: hasTouch, serviceWorkers: 'block' });
+        const p = await appTab(ctx);
+        await p.goto(new URL('/admin.html', info.project.use.baseURL).href);
+        expect(await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'premise: the pointer').toBe(hasTouch);
+        heights.push(await p.evaluate(() => {
+            const nav = document.createElement('div'); nav.innerHTML = '<a class="nav-panel-pill" href="#">Example</a>';
+            document.body.classList.add('satinnav', 'sp-rail'); document.body.append(nav);
+            return Math.round(/** @type {Element} */ (nav.firstElementChild).getBoundingClientRect().height);
+        }));
+        await ctx.close();
+    }
+    expect(heights[0], 'a mouse\'s dense row').toBeLessThan(36);
+    expect(heights[1], 'a thumb\'s row keeps its size').toBeGreaterThanOrEqual(40);
 });
 
 // ── SATIN 1.1 (owner, 22 Dec 2026): folded sections as one list, two-line help, quiet arrows, three title sizes ──────

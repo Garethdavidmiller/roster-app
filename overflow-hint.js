@@ -6,7 +6,7 @@
  * Owns: the one rule for when such a line shows (its scroll box wider inside than out, by more than
  *   a rounding pixel) and the watch that applies it again whenever the box or its table changes size.
  * Does NOT own: the line's words, where it sits, or retiring it for good once the reader has swiped
- *   (calendar-team-view.js keeps that; the Trains grid has none). Nor whether it is a TOUCH line:
+ *   (calendar-team-view.js, its one caller, keeps that). Nor whether it is a TOUCH line:
  *   `touch-only` decides that, and this only ever hides what that would show.
  *
  * `touch-only` shows a line on any coarse pointer, so a tablet, a phone on its side or a touch
@@ -17,7 +17,7 @@
  * its table changes size (a rotation, a resized window, the typeface arriving), which one
  * measurement could not see. The line's `hidden` needs a companion `[hidden] { display: none }`
  * rule in the page's stylesheet, because `.touch-only` sets `display` and wins over the attribute.
- * Tested by overflow-hint.test.mjs; each page's wiring by its own e2e spec.
+ * Tested by overflow-hint.test.mjs; the wiring by e2e/calendar-team-view.spec.js.
  */
 
 /**

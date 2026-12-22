@@ -862,6 +862,48 @@ test.describe('links selector', () => {
         await expect(page.locator('#selectorViewMine')).toBeHidden();
         await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('.cmp-mine')).toHaveCount(0);
+        await expect(page.locator('#selectorTipMine'), 'About offers no view that is not here').toHaveCount(0);
+    });
+
+    // The Calendar's render lets go of a finger still resting on the month it replaces, and this page's did not: the finger
+    // then slid the OLD panels, so the grid stayed on one month under the next one's name (whole-app audit, 22 Dec 2026).
+    test('A month pressed while a finger rests on the grid cannot be slid away from its own title', async ({ page }) => {
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=5&month=2027-02`);
+        const box = /** @type {{ x: number, y: number, width: number, height: number }} */ (await page.locator('.calendar-grid').boundingBox());
+        const x = box.x + box.width * 0.8, y = box.y + box.height / 2;
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.keyboard.press('PageDown');
+        await expect(page).toHaveTitle(/^March 2027/);
+        await page.mouse.move(x - 60, y, { steps: 4 });
+        await page.mouse.move(x - 260, y, { steps: 6 });
+        await page.mouse.up();
+        await page.waitForTimeout(700);   // longer than a swipe takes to settle
+        const month = (await page.title()).split(' — ')[0];
+        await expect(page.locator('#calendarDisplay .month-year')).toHaveText(month);
+        await expect(page.locator('#calendarDisplay .calendar-container')).toHaveCount(1);
+    });
+
+    // New CEA Link followed the date and this page did not: from the day the link started it would still have said "not on
+    // your roster yet" in five places (whole-app audit, 22 Dec 2026). A month on, so it holds whether or not the day is agreed.
+    test('Once the new link has started, no word on the page says it has not', async ({ page }) => {
+        await seedSession(page, ADMIN);
+        await page.clock.setFixedTime(new Date('2027-02-10T09:00:00Z'));
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=5&month=2027-02`);
+        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027.`);
+        await page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]').click();
+        await expect(page.locator('#selectorDayNote')).toHaveText('The new link.');
+        await page.locator('#dayDetailClose').click();
+        await expect(page.locator('#selectorPrintChoice')).toContainText('starting in week 5 · the new link ·');
+        for (const view of ['Year', 'Mine']) {
+            await page.locator(`#selectorView${view}`).click();
+            await expect(page.locator('#selectorNote')).not.toContainText(/yet|decided later/);
+            await expect(page.locator('#selectorPrintChoice')).not.toContainText('yet');
+        }
+        await page.locator('#selectorNoteBox .btn-card-tips').click();
+        await expect(page.locator('#tipsLightbox')).toContainText('The new link has started.');
+        await expect(page.locator('#tipsLightbox')).not.toContainText(/roster yet|decided later|until the new link starts/);
     });
 
     test('Beside your roster, the key names only what the table draws — never a spare day from before the link starts', async ({ page }) => {

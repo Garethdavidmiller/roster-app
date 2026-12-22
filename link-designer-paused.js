@@ -3,10 +3,9 @@
  * link-designer-paused.js — the Link Designer while it is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`,
  * owner decision): the start-up's answer, and the one card the page shows instead of the workspace.
  *
- * Owns `PAUSED`, the refusal told apart from a non-designer's by IDENTITY, and `renderPaused`. Does NOT own WHETHER the
- * page is paused (auth-policy.js → `linkDesignerEnabled`), or the decision that asks it first, before the designer
- * policy (link-designer-app.js → `startPage`'s `decide`). docs/LINK_DESIGNER_REFERENCE.md → Paused says how to bring it
- * back.
+ * Owns `PAUSED`, the answer everyone gets, and `renderPaused`. Does NOT own WHETHER the page is paused (auth-policy.js →
+ * `linkDesignerEnabled`), or the one place that asks: link-designer-boot.js, before the workspace is imported, so
+ * link-designer-app.js never has to. docs/LINK_DESIGNER_REFERENCE.md → Paused says how to bring it back.
  */
 
 import { initNavPanel } from './nav-panel.js';
@@ -19,8 +18,8 @@ import { LINKS_APP_LABEL } from './link-designer-orientation.js';
 import { startPage } from './page-start.js';
 import { registerServiceWorker } from './sw-register.js';
 
-/** The start-up's answer while the Link Designer is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`). A
- *  refusal, signed in or not, told apart from a non-designer's by identity. @type {import('./auth-policy.js').AuthDecision} */
+/** The start-up's answer while the Link Designer is switched off for everyone (`CONFIG.LINK_DESIGNER_ENABLED`): a
+ *  refusal, signed in or not. @type {import('./auth-policy.js').AuthDecision} */
 export const PAUSED = Object.freeze({ decision: 'forbidden', reason: 'The Link Designer is paused for everyone' });
 
 /**
@@ -40,7 +39,7 @@ export function startPaused() {
  * The paused page: the drawer, so a visitor can leave, and one card saying the workspace is paused. Nothing is read:
  * every saved design stays as it was, for when the switch is turned back on.
  */
-export function renderPaused() {
+function renderPaused() {
     const member = getSession()?.name ?? null;
     // The drawer's logo opens About here too, as on every page: without it the paused page's logo did nothing.
     const about = initAboutLightbox({ appLabel: LINKS_APP_LABEL, getUserName: () => member });

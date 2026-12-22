@@ -141,7 +141,7 @@ const _fmtOt = (/** @type {number} */ m) => { const h = Math.floor(m / 60), mm =
  *                 exactly like 'base-only' (state 'base-only', cache empty) but named apart
  *   'cancelled' — a newer period change superseded this fetch; caller must ignore
  *
- * The caller (paycalc-app.js) updates the UI after the Promise resolves; this function has no DOM access.
+ * The caller (paycalc-roster-hint.js) updates the UI after the Promise resolves; this function has no DOM access.
  *
  * @param {{ start: Date, cutoff: Date }} p
  * @param {string} memberName

@@ -6,7 +6,7 @@
  *
  * 600px and narrower each rises from the bottom edge, full width, under the shared pointer-only handle whose drag
  * closes it through the lightbox's own close (sheet-drag.js); wider it is the centred dialog it was. The shape is
- * shared.css's `.lb-sheet`, one recipe for all five sheets, and the decisions the drag makes are sheet-drag.test.mjs's.
+ * shared.css's `.lb-sheet`, one recipe for every sheet, and the decisions the drag makes are sheet-drag.test.mjs's.
  * What only a browser shows is here: where each sheet sits and that it matches the day sheet field by field, that a
  * drag away is a DISMISSAL (focus back on the control that opened it, no Back entry left, nothing picked), that a
  * short drag snaps back, that the handle is never a Tab stop nor in the accessibility tree, that the keyboard still

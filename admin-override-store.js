@@ -53,7 +53,6 @@ const ADMIN_SCOPE = Object.freeze({ years: [...ADMIN_YEARS] });
 
 /** What this page knows of the clerks' allowances — al-allowance-state.js's four states. Only 'loaded' may be
  *  trusted by a save. @returns {import('./al-allowance-state.js').AllowanceState} */
-
 export const allowanceFiguresState = () => allowanceState(ADMIN_SCOPE);
 
 /** @returns {boolean} Does the page hold figures a read landed this visit — the clerks' as last checked, whatever came since? */

@@ -168,7 +168,7 @@ export function trackPaintBarHeight(bar, table) {
     measure();
     // Measured AS IT HAPPENS (shown, hidden or rebuilt): WebKit delivered a ResizeObserver notice up to a second after
     // the bar appeared, and a header measured before then stuck under the bar.
-    if (typeof MutationObserver === 'function') new MutationObserver(measure).observe(bar, { attributes: true, attributeFilter: ['style'], childList: true });
+    if (typeof MutationObserver === 'function') new MutationObserver(measure).observe(bar, { attributes: true, attributeFilter: ['hidden'], childList: true });
     // A wrap from a resize, from the font arriving or from a chip changing width: the ResizeObserver's.
     if (typeof ResizeObserver === 'function') new ResizeObserver(measure).observe(bar);
 }

@@ -40,6 +40,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { HPP_PERCENT } from '../paycalc-calc.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -68,6 +69,12 @@ function subtitleFor(title) {
 // The roster-assist's rows, its day chips and its "✓ Filled …" line named the rows "Rostered Sat",
 // "Bank holiday" and "RDW" — words the Hours card does not use, so a member looked for a row that is
 // not there. Every one of them now reads HOURS_LABELS, which must be the page's own titles.
+test('the premium card gives the percentage the sums use', () => {
+    // Markup cannot read HPP_PERCENT, "the ONE source for every sentence", so it is held to it here.
+    const said = [.../class="card-explainer hpp-explainer">[^<]*/.exec(html)?.[0].matchAll(/\d+\.\d+%/g) ?? []].map(m => m[0]);
+    assert.deepEqual(said, [HPP_PERCENT]);
+});
+
 describe('the hours rows go by their own titles everywhere', () => {
     test('HOURS_LABELS is exactly the .h-title of each hours row, in order', async () => {
         const { HOURS_LABELS, HM_PAIRS } = await import('../paycalc-format.js');

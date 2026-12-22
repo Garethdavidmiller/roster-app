@@ -105,6 +105,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     /** The date watcher moved the week (`followDate`) and nothing has drawn it yet. */
     let _weekMoved = false;
 
+    /** A week is drawn and its scroll to today has not run yet (it waits a frame). */
+    let _toToday = false;
+
     /** The "On with" card: whose shift, on which date (ISO) — set by `showWhoIsOn`, dropped by Hide, by a
      *  week that no longer holds the date, and by leaving Team View. Null: the plain week grid.
      *  @type {{ name: string, iso: string }|null} */
@@ -206,6 +209,19 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
     // ── RENDER ────────────────────────────────────────────────────────────────
 
     /**
+     * Where the reader has the week, for a redraw to put back: across the days, and down the names too when nobody pressed
+     * for the redraw (`keepPlace`). Null is "no place": 0 is one (Sunday in view), and a week drawn but not yet scrolled to
+     * today (`_toToday`) has none, or a read landing in that frame would hold the new week at its first day.
+     * @param {Element|null} wrap the week's box, before the redraw @param {{ skipFetch?: boolean, keepPlace?: boolean }} opts
+     */
+    function placeHeld(wrap, { skipFetch = false, keepPlace = false }) {
+        const waiting = _toToday;
+        _toToday = false;
+        if (!wrap || waiting || !(skipFetch || keepPlace)) return null;
+        return { left: wrap.scrollLeft, top: keepPlace ? wrap.scrollTop : 0 };
+    }
+
+    /**
      * Renders the team week grid for the given grade into #calendarDisplay.
      * Safe to call multiple times (re-render on week/grade change or after Firestore loads).
      *
@@ -214,6 +230,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      * @param {boolean} [opts.skipFetch=false]  Pass true when re-rendering without a new
      *   Firestore fetch (grade tab change, or callback re-render after fetch completes).
      *   Prevents the fetch loop: fetch → re-render → fetch → re-render…
+     * @param {boolean} [opts.keepPlace=false]  Pass true for a redraw nobody pressed for (`redrawInPlace`): the week stays
+     *   where the reader has it, down the names as well as across the days.
      */
     function renderTeamView(grade, opts = {}) {
         currentTeamGrade = grade;
@@ -233,11 +251,9 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // `buildOnWithCard`), asked once: a card that drew nothing is dropped here.
         if (!onWithCard.html) _onWith = null;
 
-        // Save the scroll position before the innerHTML wipe, restored when skipFetch (a grade switch or a
-        // Firestore re-render). Week navigation deliberately resets scroll to today, so prevScrollLeft stays 0 there.
-        const prevScrollLeft = skipFetch
-            ? (calendarDisplay.querySelector('.team-table-wrap')?.scrollLeft ?? 0)
-            : 0;
+        // Save the scroll position before the innerHTML wipe, restored for a grade switch or a
+        // background redraw. Week navigation deliberately resets scroll to today, so none is kept there.
+        const place = placeHeld(calendarDisplay.querySelector('.team-table-wrap'), opts);
 
         // Who has a line on a team grade (`hasTeamGradeLine`, shared with "Who's on with me"), then this tab's grade.
         const gradeMembers = teamMembers
@@ -358,6 +374,8 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         const retry = () => {
             new Set([..._weekMonths, ...onWithCard.months]).forEach(k => { clearFetchedMonth(k); forgetOverrideKnowledge(k); });
             renderTeamView(currentTeamGrade);
+            // The redraw takes the button with it: the keyboard goes to the week's label, not to the top of the page.
+            /** @type {HTMLElement|null} */ (calendarDisplay.querySelector('#tvWeekJump'))?.focus({ preventScroll: true });
         };
         for (const id of ['#tvRetry', '#tvOnWithRetry']) calendarDisplay.querySelector(id)?.addEventListener('click', retry);
 
@@ -456,11 +474,15 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         watchHintFit(tableWrap, scrollHint);
 
         // Restore scroll: keep position on grade-tab/fetch re-render; scroll today into view on open/week-nav.
-        if (prevScrollLeft > 0 && tableWrap) {
-            tableWrap.scrollLeft = prevScrollLeft;
+        if (place && tableWrap) {
+            tableWrap.scrollTop = place.top;
+            tableWrap.scrollLeft = place.left;
             appLeft = tableWrap.scrollLeft;          // read back: the box clamps and rounds what it is given
         } else if (todayIndex >= 0 && tableWrap) {
+            _toToday = true;
             requestAnimationFrame(() => {
+                if (!tableWrap.isConnected) return;   // redrawn since: that draw's own frame does this
+                _toToday = false;
                 const todayTh = tableWrap.querySelector('th.tv-today-col');
                 const nameTh  = tableWrap.querySelector('th.tv-name-col');
                 if (todayTh && nameTh) {
@@ -542,12 +564,21 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      */
     function refreshFromCache() {
         if (!teamViewMode) return;
-        const _activeId = focusedControlId();
         // A week the date moved the grid to may need a month nobody has read yet: render it WITH the
         // fetch, once (deduped by month, so a held month costs nothing), rather than wait for a press.
-        renderTeamView(currentTeamGrade, { skipFetch: !_weekMoved });
+        const moved = _weekMoved;
         _weekMoved = false;
-        if (_activeId) document.getElementById(_activeId)?.focus({ preventScroll: true });
+        redrawInPlace({ skipFetch: !moved, keepPlace: !moved });
+    }
+
+    /**
+     * A redraw nobody pressed for (a read landing, the re-check, the return to the app): the week keeps its place and the
+     * control in use keeps the keyboard. The 📍 line can go with the date, and then › has it. @param {{ skipFetch?: boolean, keepPlace?: boolean }} opts
+     */
+    function redrawInPlace(opts) {
+        const id = focusedControlId();
+        renderTeamView(currentTeamGrade, opts);
+        if (id) (document.getElementById(id) ?? document.getElementById('tvNextWeek'))?.focus({ preventScroll: true });
     }
 
     /** The id of the Team View control holding focus — a render rebuilds every one of them, so the
@@ -565,7 +596,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
      */
     function refetchShownWeek() {
         if (!teamViewMode) return;
-        renderTeamView(currentTeamGrade);
+        redrawInPlace({ keepPlace: true });
     }
 
     // ── TOGGLE / CHROME ───────────────────────────────────────────────────────

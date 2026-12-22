@@ -21,7 +21,7 @@ import { getAllStaffContacts, saveStaffContact, deleteStaffContact, getAllPasswo
          getResetRequests, clearResetRequest, withClaimRetry } from './firebase-client.js';
 import { isPasswordMigrated } from './auth-identity.js';
 import { isUnknownOutcome, writeFailureLine } from './claim-retry.js';
-import { cardLoadError, relativeTime } from './operations-reports.js';
+import { cardLoadError, relativeTime, keepPlace } from './operations-reports.js';
 import { enhanceSelect } from './select-sheet.js';
 import { resetQuestion, resetFailure, resetOutcome } from './operations-reset.js';
 import { twoTap, disarmConfirm } from './two-tap.js';
@@ -181,6 +181,9 @@ export async function initAccountStatus() {
         });
         return WORST_FIRST.find(w => held.includes(w)) ?? null;
     });
+    // A Reset's answer is on this card and nowhere else ("no reset notice reached their devices"), so while one is out it is
+    // work an update's reload would lose.
+    reportWork('a password reset', () => (ledger.anyBusy() ? 'saving' : null));
     function sayParked() {
         if (!parkedEl) return;
         const names = [...parked.keys()];
@@ -536,7 +539,9 @@ export async function initAccountStatus() {
                 // LEDGER, not a disabled button: a Remove whose outcome is unknown stays off for good, and a page that
                 // read "anything disabled" as "anything out" never redrew again until a reload.
                 if (listEl.querySelector('.email-set-form') || ledger.anyBusy()) return;
+                const putBack = keepPlace(listEl);
                 renderForGrade(filterSelect.value);
+                putBack();
             } catch (e) {
                 console.warn('[Operations] account status refresh failed:', e);   // best-effort: the rows stay as read
             }

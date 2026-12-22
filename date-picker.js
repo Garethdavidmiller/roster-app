@@ -238,18 +238,13 @@ function _ensurePicker() {
     /**
      * THE QUICK CHOICES (owner decision): the day or week most
      * people want, one tap away — "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field.
-     * SATIN'S: drawn wherever the page wears Satin's class — every card page's markup carries `satinadmin` (Admin and
-     * Operations), and the Calendar's dress adds `satinpage` for Team View's week jump — so it is read at every open, the
-     * Calendar's class landing after load. The switch is not asked since the shared layer moved to Satin only
-     * (docs/SATIN_ONLY_PLAN.md 2.10): no device can turn Satin off. The class goes with the Calendar's move (step 11),
-     * and the suite's legacy Calendar alone draws none (e2e/fixtures.js). A field whose own rule decides its date opts out with
+     * A field whose own rule decides its date opts out with
      * `data-dp-quick="none"` — the roster's week ending, whose default follows the Thursday release (roster-alignment.js),
      * so a "This week" there would contradict it. A choice the field cannot take (past its `max`) is disabled, never
      * hidden, so the pair keeps its shape. Each goes through `_select`, exactly as a tap on its day would.
      */
     function _renderQuick() {
-        const satin = document.body.matches('.satinpage, .satinadmin');
-        const kind = !satin || !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
+        const kind = !_input || _input.dataset.dpQuick === 'none' ? '' : (_week ? 'week' : 'day');
         quickEl.hidden = !kind;
         if (!kind) { quickEl.replaceChildren(); return; }
         const from = (/** @type {number} */ days) => { const d = new Date(); d.setDate(d.getDate() + days); return formatISO(d); };

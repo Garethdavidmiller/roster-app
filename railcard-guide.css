@@ -433,9 +433,8 @@ div.check {
 .qc-cards { font-size: calc(13px * var(--qc-scale, 1)); color: var(--text); margin: calc(4px * var(--qc-scale, 1)) 0 calc(3px * var(--qc-scale, 1)); }
 .qc-note { font-size: calc(12.5px * var(--qc-scale, 1)); color: var(--mid); line-height: 1.45; }
 /* LARGER TEXT ON A DESKTOP, NOT A NARROWER CARD (owner, Nov 2026). From the guides' desktop line the
-   column gives each card ~700px, and the note's 64ch measure at 12.5px stopped about 200px short of
-   the card's edge (measured at 1366 and 1920: 505px of 699, the card ~30% empty on its right). A
-   narrower card was the other option and was declined. 1.28 puts the note at 16px, where its 64ch —
+   column gives each card ~700px, and the note's 64ch measure stopped well short of the card's edge. A
+   narrower card was the other option and was declined. 1.28 enlarges the note, and its 64ch —
    which grows with the type — spans the card; the measure itself is unchanged, so a line holds as
    many characters as before. Screen only: a phone and paper keep the sizes above. */
 @media screen and (min-width: 1024px) {
@@ -548,7 +547,7 @@ div.check {
 
 /* ── Print: the operational layer must survive monochrome ────────────────────────────────────
    A printed copy is the one most likely to be read at a barrier, and every status on this page is
-   carried by a word as well as a colour — so print keeps the words and drops the fills. */
+   carried by a word as well as a colour — so print keeps the words and drops the status fills (the rest print, `exact` above). */
 @media print {
     .source-banner { background: transparent; border-bottom: 1.5pt solid #333; }
     .pill { background: transparent !important; border: 0.5pt solid #333; color: #000 !important; }

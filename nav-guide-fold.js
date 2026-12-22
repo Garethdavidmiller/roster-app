@@ -43,6 +43,7 @@ export function wireGuideFold() {
         import('./nav-guide-search.js')
             .then(m => m.initGuideSearch({ guides: NAV_GUIDES }))
             .catch(() => {
+                _gsRequested = false;   // no signal: the next visit to the box asks again
                 const st = document.getElementById('navGuideSearchStatus');
                 if (st) { st.textContent = 'Search is unavailable — the guides below still open.'; st.dataset.state = 'error'; }
             });

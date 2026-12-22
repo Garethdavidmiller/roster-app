@@ -238,7 +238,7 @@ export function navGatesFor(member) {
  * paused, to everyone. Paused, never deleted: every saved design and target set stays in Firestore, and the
  * rules still admit a designer, so switching it back on loses nothing.
  *
- * `__E2E.linkDesignerEnabled` is a TEST SEAM (as text-scale.js's): the browser suites keep driving the real page
+ * `__E2E.linkDesignerEnabled` is a TEST SEAM (as slow-save.js's): the browser suites keep driving the real page
  * while it is paused, which keeps the feature ready to return. Nothing in production sets __E2E.
  * @returns {boolean}
  */

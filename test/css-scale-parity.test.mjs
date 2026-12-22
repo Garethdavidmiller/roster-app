@@ -17,12 +17,13 @@
  *                comes down; new depth uses `--shadow-*`.
  *   5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read.
  *   6. OVERLAY BANDS — no literal z-index at or above the lowest overlay band; those are `--z-*`.
+ *   7. `:has()` — never followed by a bare `*`: that restyles the whole page after every change on it.
  *
  * What is shared: the stylesheet list (shared.css and every app page's own sheet, from
  * scripts/app-pages.mjs — v25.21: a hand-written seven missed overtime, trains and newlink), the
  * comment stripper, and the one helper behind every "defined once in shared.css" check. The guide
  * stylesheets are out of scope for blocks 1–4: they load none of shared.css, so there is no token to
- * read. Block 5 reads every root stylesheet, the guides' included. Block 6 reads the app's, as 1–4 do.
+ * read. Blocks 5 and 7 read every root stylesheet, the guides' included. Block 6 reads the app's, as 1–4 do.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -415,9 +416,9 @@ test('the chip scan reads the chip rules, and sees a chip on the panel corner �
 /** Each dialog panel rule, written as its selector reads in the stylesheet. */
 // The shared pop-ups (the dialog, the picker and date-picker sheets, the sign-in family, Tips) left this list at the
 // shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10): their corner is Satin's `--radius-panel`, drawn by the
-// block that closes shared-cards.css, and the test below holds it there.
+// block that closes shared-cards.css, and the test below holds it there. The Calendar's document viewer and month jump
+// followed (22 Dec 2026).
 const DIALOG_PANELS = new Set([
-    '#docViewerContent', '#monthJumpCard',
     '#designMoreContent, #designPickerContent', '#designBinContent',
 ]);
 
@@ -454,6 +455,7 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
     const panels = ['.dialog-lb-content', '.picker-sheet', '.dp-content', '#tipsLightboxContent', '#loginCard', '#pwForceContent',
         '.cal-lock-card', '.role-card'];
     const wrong = panels.flatMap(p => ['body.satinpage', 'body.satinadmin'].map(b => `${b} ${p}`))
+        .concat('body.satinpage #docViewerContent', 'body.satinpage #monthJumpCard')   // the Calendar's own two
         .filter(sel => !corner(sel).includes('var(--radius-panel)'));
     assert.deepEqual(wrong, [], 'a shared pop-up no longer wears Satin\'s panel corner, --radius-panel');
 });
@@ -646,8 +648,7 @@ test('the shadow ratchet can see: a hand-rolled recipe by any spelling counts, t
     }
     for (const v of ['none', 'var(--shadow-2)', 'var(--shadow-1), inset 0 0 0 1px var(--border-light)', 'var(--focus-ring)',
         '0 6px 18px var(--gold-glow)', '0 6px 18px var(--gold-glow, transparent)', 'inset 0 0 0 1px var(--lift)',
-        '0 0 0 2px var(--lift)', 'inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white)',
-        '0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha))']) {
+        '0 0 0 2px var(--lift)', 'inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white)']) {
         assert.equal(isHandRolled(v), false, `the ratchet wrongly counts ${JSON.stringify(v)}`);
     }
     assert.ok(SHADOW_PRESETS.has('--shadow-stuck-up') && SHADOW_PRESETS.has('--focus-ring') && !SHADOW_PRESETS.has('--gold-glow'),
@@ -748,4 +749,90 @@ test('the z-index guard can see: a band literal is refused, a token and a small 
     assert.deepEqual(zLiterals('.a { z-index: 9000; }\n.b { z-index:9999 !important }').map(x => x.z), [9000, 9999]);
     assert.deepEqual(zLiterals('.a { z-index: var(--z-login); } /* z-index: 9000 */ .b { --my-z-index: 9 }'), []);
     assert.equal(zLiterals('.a {\n  z-index: 8500;\n}')[0].line, 2);
+});
+
+// ═══ 7. `:has()` NEVER STYLES A BARE `*` ═══════════════════════════════════════════════════════════════
+//
+// A browser answers `X:has(Y) > .z` by restyling the `.z`s when a Y may have come or gone. Give it `> *` and there is
+// nothing to narrow by, so it restyles EVERY element, after ANY change anywhere: one such line (`.sp-door-head:not(:has(…))
+// > *`, the sign-in cards' heading) cost each tap on every page up to 29% of its response time, with nothing on screen to
+// show for it (latency check, 21 Dec 2026). Name the children, or have the script that builds the box set a class.
+// `> :last-child` and `> :not(.x)` are the same `*` with the star left out: a pseudo-class alone names nothing. `:is(…)`
+// names what it lists. Paper is exempt: a print rule is not in force while anybody is tapping.
+
+/** Each selector where a `:has()` is followed by a compound that starts with the universal `*`. @param {string} css */
+function hasThenStar(css) {
+    /** @type {string[]} */ const found = [];
+    for (const [, prelude] of stripComments(css).matchAll(/([^{}]+)\{/g)) {
+        if (prelude.trim().startsWith('@') || !prelude.includes(':has(')) continue;
+        let depth = 0, end = -1;   // walk to the close of each `:has(…)`, and of whatever holds it (`:not(:has(…))`)
+        for (let i = prelude.indexOf(':has('); i < prelude.length; i++) {
+            if (prelude[i] === '(') depth++;
+            else if (prelude[i] === ')') { depth--; if (depth <= 0) { end = i; if (/^\)*[^\s>+~,()]*\s*[>+~\s]\s*\*/.test(prelude.slice(i + 1))) { found.push(prelude.trim()); break; } } }
+            else if (prelude[i] === ',' && depth <= 0 && end >= 0) { const next = prelude.indexOf(':has(', i); if (next < 0) break; i = next; depth = 0; end = -1; }
+        }
+    }
+    return found;
+}
+
+/** Split at `sep`'s matches outside every bracket. @param {string} text @param {RegExp} sep */
+function splitOutside(text, sep) {
+    const parts = ['']; let depth = 0;
+    for (const ch of text) { if ('(['.includes(ch)) depth++; else if (')]'.includes(ch)) depth--; if (!depth && sep.test(ch)) parts.push(''); else parts[parts.length - 1] += ch; }
+    return parts.map(p => p.trim()).filter(Boolean);
+}
+/** Whether a compound selector names an element, class, id or attribute, in every branch of an `:is()`. @param {string} compound @returns {boolean} */
+function namesSomething(compound) {
+    const is = /^:(?:is|where)\((.*)\)$/.exec(compound);
+    if (is) return splitOutside(is[1], /,/).every(branch => namesSomething(splitOutside(branch, /[\s>+~]/).at(-1) ?? ''));
+    let bare = '', depth = 0;   // what is left with every pseudo-class's brackets emptied
+    for (const ch of compound) { if (ch === '(') depth++; if (!depth) bare += ch; if (ch === ')') depth--; }
+    return /^[a-z]|[.#[]/i.test(bare.replace(/::?[\w-]+/g, ''));
+}
+/** Each selector, off paper, whose last compound names nothing and which holds a `:has()` before it. @param {string} css */
+function hasThenNameless(css) {
+    /** @type {string[]} */ const found = []; /** @type {string[]} */ const blocks = [];
+    for (const [, prelude, brace] of stripComments(css).matchAll(/([^{}]*)([{}])/g)) {
+        if (brace === '}') { blocks.pop(); continue; }
+        const head = prelude.split(';').at(-1)?.trim() ?? ''; blocks.push(head);
+        if (head.startsWith('@') || blocks.some(b => /^@media\s+print\b/.test(b))) continue;
+        for (const sel of splitOutside(head, /,/)) {
+            const parts = splitOutside(sel, /[\s>+~]/);
+            if (parts.slice(0, -1).some(p => p.includes(':has(')) && !namesSomething(parts.at(-1) ?? '')) found.push(sel);
+        }
+    }
+    return found;
+}
+
+test('no stylesheet follows a :has() with a bare *', () => {
+    assert.ok(ALL_CSS.filter(f => read(f).includes(':has(')).length > 10, 'premise: the scan reads sheets that use :has()');
+    const bad = ALL_CSS.flatMap(f => [...hasThenStar(read(f)), ...hasThenNameless(read(f))].map(s => `${f}: ${s.slice(0, 160)}`));
+    assert.deepEqual(bad, [], `the whole page is restyled after every change on it — name the children, or set a class:\n  ${bad.join('\n  ')}`);
+});
+
+test('the :has() guard can see: the shipped defect and its neighbours, and not a named child', () => {
+    for (const css of ['.h:not(:has(> :is(.a, .b))) > * { color: red }', '.h:has(.a) * { color: red }', '.h:has(.a).b > *:hover { color: red }',
+        '.x, .h:has(.a) > * { color: red }', '@media print { .h:has(.a) + * { color: red } }']) assert.equal(hasThenStar(css).length, 1, css);
+    for (const css of ['.h:has(.a) > .b { color: red }', '.h > *:not(:has(.a)) { color: red }', '.h:has(> *) > .b { color: red }', '.h:has(.a), .c > * { color: red }',
+        '.h:has(.a) { width: calc(2px * 3) }']) assert.equal(hasThenStar(css).length, 0, css);
+    for (const css of ['.h:has(.a) > :last-child { color: red }', '.h:has(.a) > :not(.b) { color: red }', '.h:not(:has(.a)) :first-child::before { color: red }',
+        '.h:has(.a) :is(.b, :not(.c)) { color: red }', '@media screen { .x { color: red } .h:has(.a) + :empty { color: red } }']) assert.equal(hasThenNameless(css).length, 1, css);
+    for (const css of ['.h:has(.a) > .b:last-child { color: red }', '.h:has(.a) :is(button, .b > a) { color: red }', '.h:has(.a) :not(.b) > .c { color: red }',
+        '.h > :not(:has(.a)) { color: red }', '.h:has(.a), .c > :last-child { color: red }', '.h:has(.a) > [hidden] { color: red }',
+        '@media print { .h:has(.a) > :not(.b) { color: red } }']) assert.equal(hasThenNameless(css).length, 0, css);
+});
+
+// A PILL'S LINE GROWS WITH ITS WORDS (22 Dec 2026). A fixed 18px line is right at the normal size and too short at larger text: the words
+// stand taller than their tint, and a pill that wraps runs into the next line of itself. `max(18px, 1.25em)`, written on the element —
+// an `em` in a `:root` token resolves at the root. e2e/calendar-day-detail.spec.js measures one of them at 2×.
+test('no rule sets a fixed 18px line: a pill\'s line is max(18px, 1.25em)', () => {
+    const ONE_LINE = ['.lightbox-bug-link'];   // a padded one-line row, never a tint round its words
+    const wrong = [];
+    for (const file of readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.css'))) {
+        const css = readFileSync(new URL(file, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+            if (/line-height:\s*18px/.test(m[2]) && !ONE_LINE.some(s => m[1].includes(s))) wrong.push(`${file}: ${m[1].trim()}`);
+        }
+    }
+    assert.deepEqual(wrong, []);
 });

@@ -523,6 +523,13 @@ describe('the confirm box opens once the January payslip can be in hand (paycalc
         assert.deepEqual(hppDifference(400, 400.004)?.short, 'the same');
         assert.equal(hppDifference(0, 388.20), null, 'no estimate, nothing to compare');
     });
+
+    // Missing payslips make the estimate from hours too LOW: said of any other gap, it was wrong (22 Dec 2026).
+    test('missing payslips are named only for a payslip that pays MORE than the estimate from hours', () => {
+        const why = (/** @type {number} */ e, /** @type {number} */ p, /** @type {any} */ c) => /aren’t entered here/.test(hppDifference(e, p, c)?.sentence ?? '');
+        assert.deepEqual([why(400, 412, 'hours'), why(412, 400, 'hours'), why(400, 412, 'ytd'), why(400, 412, 'exact')], [true, false, false, false]);
+        assert.match(hppDifference(400, 412, 'ytd')?.sentence ?? '', /only approximate/);
+    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────

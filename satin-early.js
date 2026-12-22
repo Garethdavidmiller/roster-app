@@ -49,7 +49,7 @@
             // up front, and the browser queued Satin's few behind every one of them: fetched at high priority, they
             // come first. The list is the starter's graph (its dress included), less what the page preloads already
             // (test/satin-early.test.mjs walks the imports and holds them equal).
-            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'satin-common.js', 'windows-emoji.js', 'nav-rail.js', 'overlay-panel-scroll.js', 'satin-dress-cards.js', 'card-collapse.js'];
+            var SATIN_BOOT_GRAPH = ['satin-flag.js', 'satin-common.js', 'date-format.js', 'windows-emoji.js', 'nav-rail.js', 'overlay-panel-scroll.js', 'satin-dress-cards.js', 'card-collapse.js'];
             for (var i = 0; i < SATIN_BOOT_GRAPH.length; i++) {
                 var pre = document.createElement('link');
                 pre.rel = 'modulepreload';

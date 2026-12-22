@@ -32,7 +32,7 @@ function el(/** @type {string} */ id) {
             id, value: '', max: '', hidden: false, disabled: false, textContent: '', innerHTML: '', className: '',
             dataset: {}, listeners, classList: { toggle() {}, add() {}, remove() {} },
             addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) { (listeners[type] ||= []).push(fn); },
-            setAttribute() {}, closest() { return null; },
+            setAttribute() {}, closest() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; },
         });
     }
     return els.get(id);

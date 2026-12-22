@@ -252,7 +252,7 @@ function _noticeEl() {
     return el;
 }
 
-/** The usual visually-hidden recipe (`.sr-only` in shared.css), inline because the notice's own id
+/** The usual visually-hidden recipe (`.sr-only` in shared-base.css), inline because the notice's own id
  *  rule out-specifies a class: present for assistive tech, invisible on screen. */
 const _UNSEEN = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0';
 
@@ -355,7 +355,7 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
         return w && span.overlapped ? { ...w, overlapped: true } : w;
     };
     promise.then(settle, settle);   // observe only — the caller still sees the result or error
-    // `window.__E2E?.slowSaveMs` is a TEST SEAM, the same shape as text-scale.js's: the e2e holds a
+    // `window.__E2E?.slowSaveMs` is a TEST SEAM: the e2e holds a
     // commit open and would otherwise sit through eight real seconds to see the notice. Nothing in
     // production sets __E2E, so production always waits SLOW_SAVE_MS.
     const seam = /** @type {any} */ (globalThis).__E2E?.slowSaveMs;

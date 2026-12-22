@@ -31,6 +31,8 @@ mock.module('../firebase-client.js', { namedExports: {
 /** Ids whose resolve the fake server refuses. @type {Set<string>} */
 const refuse = new Set();
 const PAGE_META = { admin: { emoji: '🛠️', label: 'Admin' } };
+/** Each redraw: the rows the card held when it asked, and when it put the reader back. @type {number[][]} */
+const _place = [];
 mock.module('../operations-reports.js', { namedExports: {
     cardLoadError: (/** @type {any} */ content, /** @type {string} */ message) => {
         content.innerHTML = '';
@@ -38,6 +40,8 @@ mock.module('../operations-reports.js', { namedExports: {
     },
     relativeTime: () => 'just now',
     PAGE_META,
+    // The real one is operations-reports.test.mjs's; what this card must do is ask before it empties and put back after.
+    keepPlace: (/** @type {any} */ list) => { const rows = list.children.length; return () => { _place.push([rows, list.children.length]); }; },
     metaFor: (/** @type {any} */ t, /** @type {any} */ id) => (typeof id === 'string' && Object.hasOwn(t, id) ? t[id] : null),
 } });
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {any} */ p) => p } });
@@ -104,6 +108,18 @@ const { initErrorLog, errorChipText, resolvedLine } = await import('../operation
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const entry = (/** @type {string} */ id, /** @type {string} */ message) => ({ id, message, resolved: false, memberName: 'A. Member', page: 'admin.html' });
+
+// Read again on every return to the tab, and the admin goes to paste a row's details into Claude and comes back.
+test('a second read keeps the reader\'s place: asked before the card is emptied, put back once it is drawn', async () => {
+    const first = initErrorLog({}); await flush();
+    reads.at(-1)?.resolve({ errors: [entry('p', 'one'), entry('q', 'two')] }); await first;
+    _place.length = 0;
+    const again = initErrorLog({}); await flush();
+    reads.at(-1)?.resolve({ errors: [entry('p', 'one'), entry('q', 'two')] }); await again;
+    assert.equal(_place.length, 1, 'put back once');
+    assert.ok(_place[0][0] > 2 && _place[0][0] === _place[0][1], `the rows as they stood, and as drawn again: ${_place[0]}`);
+    reads.length = 0;
+});
 
 test('an older read that lands LAST does not repaint over the newer one', async () => {
     /** @type {number[]} */ const strip = [];

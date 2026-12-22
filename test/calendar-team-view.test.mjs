@@ -116,6 +116,47 @@ const cellOf = (name, dayIndex) => {
 
 beforeEach(() => { cache = new Map(); store.clear(); focused = null; });
 
+describe('A redraw nobody pressed for keeps the reader\'s place (whole-app audit, 22 Dec 2026)', () => {
+    /** The place, the redraw, and the place and focus afterwards. @param {(tv: any) => void} redraw @param {string} [held] */
+    function after(redraw, held) {
+        const realFrame = globalThis.requestAnimationFrame, realGet = document.getElementById;
+        const realElement = globalThis.HTMLElement, realContains = display.contains;
+        // The frame runs at once, as the browser's would before anybody could scroll.
+        globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ fn) => { fn(); return 0; });
+        globalThis.HTMLElement = /** @type {any} */ (Object);
+        display.contains = () => true;
+        /** @type {string[]} */ const given = [];
+        try {
+            const tv = openOn(2027, 0);
+            document.getElementById = /** @type {any} */ ((/** @type {string} */ id) => (id === 'calendarDisplay' ? display
+                : id === 'tvGone' ? null : { focus: () => given.push(id) }));
+            const box = () => display.querySelector('.team-table-wrap');
+            Object.assign(box(), { scrollLeft: 180, scrollTop: 420 });
+            focused = held ?? null;
+            redraw(tv);
+            return { left: box().scrollLeft, top: box().scrollTop, given };
+        } finally {
+            globalThis.requestAnimationFrame = realFrame; globalThis.HTMLElement = realElement;
+            display.contains = realContains; document.getElementById = realGet;
+        }
+    }
+    for (const [what, redraw] of /** @type {Array<[string, (tv: any) => void]>} */ ([
+        ['a read landing', tv => tv.refreshFromCache()], ['the re-check, or the return to the app', tv => tv.refetchShownWeek()]])) {
+        test(`${what}: across the days, down the names, and the keyboard`, () => {
+            assert.deepEqual(after(redraw, 'tvPrevWeek'), { left: 180, top: 420, given: ['tvPrevWeek'] });
+            assert.deepEqual(after(redraw, 'tvGone').given, ['tvNextWeek'], 'the 📍 line gone with the date: › has the keyboard');
+        });
+    }
+    test('a week the reader chose starts at the top of the names', () => {
+        assert.equal(after(() => press('#tvNextWeek')).top, 0);
+    });
+    test('Try again hands the keyboard to the week\'s label, its own button having gone', () => {
+        openOn(2027, 0); focused = null;
+        press('#tvRetry');
+        assert.equal(focused, '#tvWeekJump');
+    });
+});
+
 describe('G9 — an override before a member’s start date is not drawn', () => {
     test('a record on the day before they joined draws their base roster, and on their first day it is drawn', () => {
         const joiner = teamMembers.find(m => !m.hidden && TEAM_GRADES.includes(m.role) && m.startDate instanceof Date && m.startDate.getDay() >= 2);

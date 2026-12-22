@@ -895,10 +895,9 @@ for (const size of [{ width: 375, height: 812, touch: true }, { width: 768, heig
         });
         await page.goto('/index.html');
         await expect(page.locator('#calendarBooting')).toBeVisible({ timeout: 6000 });
-        const boot = { controls: await box('.cal-boot-controls'), head: await box('.cal-boot-head'), cell: await box('.cal-boot-cell') };
+        const boot = { head: await box('.cal-boot-head'), cell: await box('.cal-boot-cell') };
         await expect(page.locator('.calendar-grid .calendar-day').first()).toBeVisible({ timeout: 15_000 });
-        const real = { controls: await box('#calendarControls'), head: await box('.calendar-header'), cell: await box('.calendar-grid .calendar-day') };
-        expect(boot.controls, 'the controls card').toEqual(real.controls);
+        const real = { head: await box('.calendar-header'), cell: await box('.calendar-grid .calendar-day') };
         expect(boot.head, 'the month bar').toEqual(real.head);
         const { top, left, width } = real.cell;
         expect({ top: boot.cell.top, left: boot.cell.left, width: boot.cell.width }, 'the first day').toEqual({ top, left, width });

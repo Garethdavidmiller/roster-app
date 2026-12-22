@@ -11,13 +11,12 @@
  *   priorHppToStore), and whether a
  *   year's premium is still the member's to estimate (premiumStillToEstimate — the January notice's reader).
  * Does NOT own: the card — what it shows, and when a figure is stored or deleted (paycalc-hpp.js →
- *   calcHPP; last year's block, paycalc-hpp-prior.js), or which payslip carries a year's premium
+ *   calcHPP and keepYearFigure; paycalc-hpp-confirm.js), or which payslip carries a year's premium
  *   (paycalc-hpp-schedule.js, invariant 4).
  *
- * WHY IT IS A MODULE OF ITS OWN. This year's card and last year's block both price saved payslips through
- * these, and the back-pay card, the year so far and the January notice read them without either. Holding
- * them apart from the card keeps the import graph a tree — the prior-year block needs the estimate, and
- * the card calls the block — and keeps every WRITE in the two card modules, where the unread holds are.
+ * WHY IT IS A MODULE OF ITS OWN. The card prices saved payslips through these, and the back-pay card, the year so far
+ * and the January notice read them without it. Holding them apart keeps the import graph a tree, and keeps every
+ * WRITE in the card's own modules, where the unread holds are.
  */
 
 import { HPP_FRACTION, RATE_125, RATE_150, RATE_300, capHours } from './paycalc-calc.js';
@@ -42,7 +41,7 @@ import { isDataEmpty } from './paycalc-format.js';
  * clamp to 0 (a payslip HPP can't be negative). Stored text that is not a figure confirms nothing —
  * read as a confirmed £0 it would take the estimate out of the January payslip. PURE — the single source of the
  * "actual beats estimate" rule, shared by the January take-home add (`readPayslipHpp`, read by paycalc-calculate.js) and
- * the prior-year display (updatePriorHpp).
+ * the card (paycalc-hpp.js).
  * @param {string|null|undefined} actualRaw - raw stored actual ('' / null = not confirmed)
  * @param {string|null|undefined} estRaw    - raw stored estimate
  * @returns {{ amount: number, isEstimate: boolean, hasActual: boolean }}
@@ -105,7 +104,7 @@ export function savedPeriodPension(p, d, factor) {
 // and the BH premium must not contribute to HPP (it wasn't in that period's gross).
 /**
  * Compute variable (extra) pay for one period from saved data — the pay that ACCRUES HPP.
- * Used by calcHPP (through _hoursEstimate) and updatePriorHpp. Back pay prices its own
+ * Used by calcHPP (through _hoursEstimate) and keepYearFigure. Back pay prices its own
  * `varPay` in `_accrueBackPayPeriod` (paycalc-backpay-accrual.js), which mirrors this one.
  * Includes: OT, RDW, Sunday, Boxing Day, Saturday uplift, bank-holiday premium.
  * Does NOT include: London Allowance, peer training, basic pay, expenses, bonuses.
@@ -223,8 +222,8 @@ export function _hoursEstimate(ty, allPeriods) {
 
 /**
  * What an ESTIMATE of a year's premium (`hppEstKey`) is stored as: its 2dp figure, or null when it rounds to
- * nothing — and a null means "store nothing" (this year's card deletes the key; last year's block keeps what
- * it has). ONE test for "is there a premium", for every writer — two tests (`> 0` and `Math.round(× 100) > 0`)
+ * nothing — and a null means "store nothing" (what then becomes of an older figure is `keepYearFigure`'s,
+ * paycalc-hpp.js). ONE test for "is there a premium", for every writer — two tests (`> 0` and `Math.round(× 100) > 0`)
  * would store an estimate of £0.004 as "0.00" by one route and not the other. @param {number} hpp @returns {string|null}
  */
 export function estimateToStore(hpp) {
@@ -267,7 +266,7 @@ export function premiumStillToEstimate(ty) {
 
 /** Is there a figure in a year's "Enter the figure yourself" box, as its saved state holds it?
  *  @param {{ exact: string }} s  `readHppState`'s answer @returns {boolean} */
-export function _typedByMember(s) {
+function _typedByMember(s) {
   return (parseSmartFloatOrNull(s.exact) ?? 0) > 0;
 }
 

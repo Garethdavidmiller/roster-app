@@ -15,8 +15,8 @@ import { isSwipeCooldown } from './calendar-swipe.js';
 import { paydayForCutoff } from './roster-data.js';
 
 /** The month's arrows, found once and KEPT. The Satin Calendar moves the real buttons into the
- *  month panel, and a redraw detaches them until the next frame puts them back (satin-common.js), so a PageDown or ←/→ in
- *  that frame would look them up, find nothing and be lost. They are written once in index.html and never rebuilt, and a
+ *  month panel, and a redraw detaches them until calendar-month-head.js puts them back, so a PageDown or ←/→ in
+ *  between would look them up, find nothing and be lost. They are written once in index.html and never rebuilt, and a
  *  click on a button out of the page still reaches its handler. @type {Record<string, HTMLElement|null>} */
 const _monthArrows = {};
 /** @param {'prevMonth'|'nextMonth'} id */
@@ -200,9 +200,8 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
       // The week table is a tab stop on a narrow screen so that a keyboard can SCROLL it
       // (axe scrollable-region-focusable) — and ← → are how it scrolls. Turned into week
       // changes, they would re-render the grid and leave the off-screen days out of reach.
-      if (/** @type {Element} */ (e.target).closest?.('#gradeTabPanel')) return;
-      if (e.key === 'ArrowLeft')  document.getElementById('tvPrevWeek')?.click();
-      if (e.key === 'ArrowRight') document.getElementById('tvNextWeek')?.click();
+      const arrow = { ArrowLeft: 'tvPrevWeek', ArrowRight: 'tvNextWeek' }[e.key];
+      if (arrow && !(/** @type {Element} */ (e.target).closest?.('#gradeTabPanel'))) document.getElementById(arrow)?.click();
       if (e.key === 't' || e.key === 'T') jumpToCurrentWeek();
       return;
     }

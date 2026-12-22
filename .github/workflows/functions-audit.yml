@@ -5,6 +5,9 @@ on:
     - cron: '0 7 * * 1'
   workflow_dispatch:
 
+# Nothing at the top: each job asks for what it uses.
+permissions: {}
+
 jobs:
   audit:
     runs-on: ubuntu-latest
@@ -86,3 +89,20 @@ jobs:
           if [ "$(jq -r '.metadata.vulnerabilities.critical + .metadata.vulnerabilities.high' "$REPORT")" != "0" ]; then
             echo "::warning title=Root tooling has high/critical advisories::$COUNTS — see the run summary. Report-only: the fix is usually a firebase-tools upgrade, which needs an observed deploy."
           fi
+
+  # One issue, on a fresh runner that runs nothing of ours (report-failure.yml says why). `cancelled` too: a job stopped at
+  # its time limit is a check that did not happen.
+  report:
+    needs: audit
+    if: failure() || contains(needs.*.result, 'cancelled')
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      label: functions-audit-failure
+      title: A server package has a known fault, or could not be checked
+      what: |
+        **The weekly check of the server’s packages failed.**
+        
+        Either a package the Cloud Functions use has a published security fault, or the check could not run: the log says which.

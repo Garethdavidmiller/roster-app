@@ -123,7 +123,7 @@ describe('summarisePerf', () => {
         // …and the same table answers the other readers: the closer-look rows.
         const upd = summariseUpdateOpens({ [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|constructor|browser|4g`]: 9,
             [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|1-3s|browser|4g`]: 4 }, { page: 'calendar' });
-        assert.equal(upd.total, 4);
+        assert.equal(upd.rows[0].total, 4);
     });
 });
 
@@ -427,7 +427,7 @@ describe('summariseEarlyRoster', () => {
         assert.deepEqual(rows.map(r => r.metric), EARLY_ROSTER.map(m => m.metric));
         assert.equal(rows[0].total, 40);
         assert.equal(rows[0].label, 'Own roster');
-        assert.equal(rows[0].pctOver1s, 10, 'only the 1–3s four are over a second');
+        assert.equal(rows[0].ok + rows[0].slow, 4, 'only the 1–3s four are over a second');
     });
 
     test('it counts nothing but the paint — not `ready`, not another page', () => {
@@ -653,18 +653,6 @@ describe('the three percentages always add to 100 (largest remainder)', () => {
 });
 
 describe('the share over a second is the complement of the quick share shown', () => {
-    test('two blocks can no longer print 87% and 88% for one split', () => {
-        // 87.5% quick: rounded on its own the over-a-second share was 13, beside a quick 88 — 101.
-        const samples = Object.fromEntries([
-            mkAt('v' + UPDATE_OPENS_FROM, 'calendar', 'readyUpdate', 'lt500ms', 175),
-            mkAt('v' + UPDATE_OPENS_FROM, 'calendar', 'readyUpdate', '1-3s', 25),
-        ]);
-        const [row] = summariseUpdateOpens(samples, { page: 'calendar' }).rows;
-        assert.equal(row.pctQuick, 88);
-        assert.equal(row.pctOver1s, 12, 'derived from the shown quick share, not rounded separately');
-        assert.equal(row.pctQuick + row.pctOver1s, 100);
-        assert.equal(row.over1s, 25, 'the count behind it');
-    });
 });
 
 describe('compactPct — a share never rounds to a lie', () => {

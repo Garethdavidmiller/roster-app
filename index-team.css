@@ -42,10 +42,6 @@
             display: grid;
             grid-template-columns: 1fr auto 1fr;
             align-items: center;
-            /* 4px sides, the same as `.team-week-row` beneath: the ↩ and the ? sit in this
-               row's outer columns and the arrows in that one's, and a 10px/4px mismatch put each
-               6px off the control under it — found by the cluster guard, not by eye. */
-            padding: 6px 4px 5px;
         }
         .grade-tabs {
             display: flex;
@@ -68,7 +64,6 @@
         }
         .tv-scroll-hint {
             font-size: var(--type-badge);
-            color: var(--text-light);
             text-align: center;
             padding: 3px 0 6px;
         }
@@ -138,9 +133,6 @@
         }
         /* A small text button: the same invisible vertical expander "Back to this week" uses. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -12px 0; }
-        @media (hover: hover) and (pointer: fine) {
-            .tv-onwith-hide:hover { text-decoration-color: var(--primary-blue); background: var(--bg-faint); }
-        }
         .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-hide:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         /* The date, then the member's own shift as the grid draws it. */
@@ -247,15 +239,7 @@
             box-shadow: var(--focus-ring);
         }
         .team-week-row {
-            display: flex;
-            /* The arrows align to the DATE line, not to the two-line centre's middle: the label's line
-               box is given the arrows' own height below, so the three sit on one band and the second
-               line hangs beneath it. */
-            align-items: flex-start;
             padding: 2px 4px 4px;
-            /* CLEARANCE THE LABEL CANNOT EAT: a wrapped label ran flush against both arrows. 4px, NOT 8:
-               it is charged twice against the centre column, and 8px tipped the longest label onto two lines. */
-            gap: 4px;
         }
         /* THE BAR IS A CLUSTER, NOT A FULL-WIDTH ROW. At 1280px the arrows sat 400px from the label
            they move, while the month view keeps Prev · name · Next as one centred group. Both rows
@@ -310,15 +294,7 @@
             opacity: 0.6;
         }
         .tv-week-nav {
-            background: var(--primary-blue);
-            color: white;
-            border: 2px solid var(--primary-blue);
-            border-radius: var(--radius-button);   /* the month view's Prev/Next corner; a literal 10px since v25.12 */
-            font-size: var(--type-label);
-            font-weight: 600;
             cursor: pointer;
-            padding: 6px 10px;
-            display: flex;
             align-items: center;
             justify-content: center;
             touch-action: manipulation;
@@ -326,18 +302,12 @@
             flex-shrink: 0;
             font-family: inherit;
             white-space: nowrap;
-            box-shadow: var(--shadow-1);
             transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-standard);
         }
         @media (hover: hover) and (pointer: fine) {
             /* The label's hover cue, and no more: it must keep reading as the week, not as a control. */
             .team-week-text:hover { text-decoration: underline; }
-            .tv-week-nav:hover {
-                background: var(--primary-blue-dark);
-                border-color: var(--primary-blue-dark);
-                transform: translateY(-1px);
-                box-shadow: var(--shadow-2);
-            }
+            .tv-week-nav:hover { transform: translateY(-1px); }
         }
         .tv-week-nav:active {
             transform: scale(var(--press-scale));
@@ -400,12 +370,8 @@
             body.satinteam .team-table tbody tr th.tv-name-col, body.satinteam .team-table tbody tr.tv-my-row th.tv-name-col { box-shadow: var(--shadow-stuck-side), 0 0 0 2px var(--surface); }
             body.satinteam .team-table thead th.tv-name-col { box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light), var(--shadow-stuck-side); }
         }
-        /* 272px is what stands round the box, measured: its top at 255px in both engines, the body's 16px
-           foot, and 1px so a fraction never scrolls the page (e2e "the Team View card ends where the month does"). */
         @media (min-width: 1024px) {
             .team-table-wrap {
-                max-height: max(calc(100vh - 272px), 50vh);
-                max-height: max(calc(100dvh - 272px), 50dvh);
                 /* The card's foot, and it clips its rows: the card's corners, or theirs stand out. */
                 border-bottom-left-radius: var(--radius-lg);
                 border-bottom-right-radius: var(--radius-lg);
@@ -444,8 +410,8 @@
             padding-left: 10px;
             touch-action: manipulation;
         }
-        /* The corner cell sticks both ways, above both bands (its `top`, `left` and navy come from
-           the two rules above). */
+        /* The corner cell sticks both ways, above both bands (its `top` and `left` come from
+           the two rules above, its white from Satin). */
         .team-table thead th.tv-name-col {
             position: sticky;
             z-index: 4;

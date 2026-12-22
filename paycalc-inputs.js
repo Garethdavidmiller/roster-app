@@ -264,7 +264,7 @@ export const MONEY_LEFT_ATTR = 'data-money-left';
  * DELETE a confirmed premium). PURE but for the box it is given.
  * @param {HTMLInputElement} input @returns {boolean}
  */
-export function moneyBoxUnread(input) {
+function moneyBoxUnread(input) {
   // A box nobody is typing in has been left too, though no `change` said so: a figure restored on load ("." saved
   // mid-typing) was otherwise never warned about.
   const left = input.getAttribute(MONEY_LEFT_ATTR) === '1' || input.ownerDocument?.activeElement !== input;

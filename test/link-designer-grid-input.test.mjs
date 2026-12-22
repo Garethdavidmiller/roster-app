@@ -11,7 +11,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { cellAfterKey, createGridInput } from '../link-designer-grid-input.js';
+import { cellAfterKey, createGridInput, trackPaintBarHeight } from '../link-designer-grid-input.js';
 
 const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const SIZE = { lines: 5, days: DAYS.length };
@@ -236,5 +236,27 @@ describe('one Tab stop, which the arrow keys move', () => {
         fire('click', { target: cell(3, 'wed'), detail: 1 });
         assert.equal(cell(3, 'wed').attrs.tabindex, '0');
         assert.equal(cell(1, 'sun').attrs.tabindex, '-1');
+    });
+});
+
+// The bar is shown and hidden by its `hidden` ATTRIBUTE. The observer watched `style`, which nothing sets, so a bar hidden
+// (compare mode, no design) kept its height until the ResizeObserver's later notice — late, on WebKit.
+describe('trackPaintBarHeight — the day header sticks under the bar as it is now', () => {
+    test('hiding the bar is measured as it happens', () => {
+        const had = /** @type {any} */ (globalThis).MutationObserver;
+        /** @type {{ run: () => void, options: any }[]} */ const watching = [];
+        /** @type {any} */ (globalThis).MutationObserver = class {
+            constructor(/** @type {() => void} */ run) { this.run = run; }
+            observe(/** @type {any} */ _t, /** @type {any} */ options) { watching.push({ run: this.run, options }); }
+        };
+        try {
+            /** @type {Record<string, string>} */ const set = {};
+            const bar = { height: 41.5, getBoundingClientRect() { return { height: this.height }; } };
+            trackPaintBarHeight(/** @type {any} */ (bar), /** @type {any} */ ({ style: { setProperty: (/** @type {string} */ k, /** @type {string} */ v) => { set[k] = v; } } }));
+            assert.equal(set['--brush-bar-h'], '41.5px');
+            bar.height = 0;
+            for (const w of watching.filter(x => x.options.attributes && x.options.attributeFilter.includes('hidden'))) w.run();
+            assert.equal(set['--brush-bar-h'], '0px', 'the attribute that hides the bar is not watched');
+        } finally { /** @type {any} */ (globalThis).MutationObserver = had; }
     });
 });

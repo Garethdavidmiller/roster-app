@@ -1,7 +1,7 @@
 // @lane hygiene
 // @ts-check
 /**
- * ios-floor-parity.test.mjs — NOTHING THE APP SERVES CALLS A BROWSER API THE OLDEST SUPPORTED iPHONE LACKS.
+ * ios-floor-parity.test.mjs — NOTHING THE APP SERVES CALLS A BROWSER API, OR DRAWS A MARK, THE OLDEST SUPPORTED iPHONE LACKS.
  *
  * The oldest iOS the app supports is 16.4 (owner, 7 Nov 2026; CLAUDE.md → Key rules), and the app's tests run
  * Chromium everywhere and WebKit only as the CI's current iPhone — so a call that is new in Safari passes every
@@ -10,12 +10,16 @@
  * 2026). This reads every served root module for the calls Safari gained after 16.4. A use that is genuinely guarded
  * (feature-detected) is named in ALLOWED with its reason.
  *
+ * The stylesheets have one such trap of their own: `content: "🔗" / ""` (the words a screen reader is given, Safari 17.4)
+ * is a declaration an older iPhone drops WHOLE, so the mark is not drawn at all. The plain form goes first, on its own.
+ *
  * The list is the calls a page script is likely to reach for, each with the Safari that brought it. It is not every
  * API: a new one belongs here the day it is found, with its version.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { read, servedModules, refusedUses } from './lib/source-scan.mjs';
+import { readdirSync } from 'node:fs';
+import { ROOT, read, servedModules, refusedUses } from './lib/source-scan.mjs';
 
 /** @type {import('./lib/source-scan.mjs').Refusal[]} the call, and the Safari it arrived in */
 const AFTER_16_4 = [
@@ -47,4 +51,27 @@ test('no served module calls a browser API newer than the oldest supported iPhon
     });
     assert.deepEqual(found.map(u => `${u.file}: ${u.label}`), [], 'a call an iPhone on iOS 16.4 cannot make — feature-detect it or use an older equivalent');
     assert.deepEqual(stale, [], 'an ALLOWED entry excuses nothing any more — delete it, or it will excuse the next call');
+});
+
+/** Each `content: … / "alt"` that is not straight after the same `content` without the alt. @param {string} css */
+function altTextAlone(css) {
+    /** @type {string[]} */ const bad = [];
+    for (const [, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/\{([^{}]*)\}/g)) {
+        const set = [...body.matchAll(/(?:^|[;\s])content\s*:\s*((?:"[^"]*"|'[^']*'|[^;"'])*)/g)].map(m => m[1].replace(/\s+/g, ' ').trim());
+        set.forEach((value, i) => { const alt = /^(.*?)\s*\/\s*(?:""|''|"[^"]*"|'[^']*'|attr\([^)]*\))$/.exec(value); if (alt && set[i - 1] !== alt[1]) bad.push(value); });
+    }
+    return bad;
+}
+
+test('a mark given a screen-reader alternative is drawn on iOS 16.4 too: the plain `content` stands before it', () => {
+    const sheets = readdirSync(ROOT).filter(f => f.endsWith('.css'));
+    assert.ok(sheets.filter(f => /content:[^;]*["')]\s*\/\s*["']/.test(read(f))).length > 8, 'premise: the scan reads sheets that use the alternative');
+    assert.deepEqual(sheets.flatMap(f => altTextAlone(read(f)).map(v => `${f}: content: ${v}`)), [],
+        'an iPhone before Safari 17.4 drops the whole declaration and draws nothing — write `content: "x"; content: "x" / "";`');
+});
+
+test('the alternative-text guard can see: alone, after a different mark, and not the pair', () => {
+    for (const css of ['.a::before { content: "🔗" / ""; }', ".a::before { content: '›'; content: '⚠' / ''; }", '.a::after { color: red; content: attr(data-n) / "" }']) assert.equal(altTextAlone(css).length, 1, css);
+    for (const css of ['.a::before { content: "🔗"; content: "🔗" / ""; }', ".a::before { content: ''; }", '.a::before { content: "a/b"; }',
+        '.a::after { content: attr(data-e) "x"; content: attr(data-e) "x" / ""; }', '.a { grid-area: 1 / 2; }']) assert.equal(altTextAlone(css).length, 0, css);
 });

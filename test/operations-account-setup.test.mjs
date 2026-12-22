@@ -145,6 +145,7 @@ globalThis.fetch = /** @type {any} */ (async (/** @type {string} */ _url, /** @t
     return { ok: true, status: 200, json: async () => reply, text: async () => '' };
 });
 
+const { workHeld } = await import('../unsaved-work.js');
 const { initAuthSetup } = await import('../operations-account-setup.js');
 
 /** Let the audit's promise chain settle: sessionReady → loadGaps, then the awaited read inside it. */
@@ -596,12 +597,14 @@ describe('a run tells the page, and a failed one says why in words', () => {
         const pressed = els.authSetupBtn.fire('click');
         await drain();
         assert.equal(_setupSent.length, 1, 'premise: the request went');
+        assert.ok(workHeld().some(w => w.name === 'account setup' && w.state === 'saving'), 'its report is on this card alone: an update\'s reload waits for it');
         t.mock.timers.tick(130_000);   // the card's own bound (fetchWithTimeout's real timer)
         await pressed;
         await drain();
         const text = els.authSetupResult.textContent;
         assert.match(text, /account setup may still be running\. Reload the page and read the check at the top of this card before you run it again\./);
         assert.doesNotMatch(text, /check Account status/);
+        assert.ok(!workHeld().some(w => w.name === 'account setup'), 'and once it is over nothing is held');
     });
 
     test('no sign-in on this device says what to do, without Firebase words', async () => {

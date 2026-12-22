@@ -34,6 +34,12 @@ const SWEEP = fileURLToPath(new URL('./scripts/mutation-sweep.mjs', REPO_ROOT_UR
 const sweep = (/** @type {string[]} */ ...args) =>
     spawnSync(process.execPath, [SWEEP, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 120_000 });
 
+test('an argument it does not know is refused before anything runs', () => {
+    const r = sweep('--help');
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /unknown argument --help/);
+});
+
 describe('the real manifest', async () => {
     const { MUTATIONS } = await import('../scripts/mutation-manifest.mjs');
     const { LANES: LANE_SCRIPTS, filesInLane } = await import('../scripts/test-lanes.mjs');

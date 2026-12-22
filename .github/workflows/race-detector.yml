@@ -66,12 +66,14 @@ jobs:
           export GH_REPO="$REPO"
           LABEL="ci-race"
 
-          # One page of recent `Tests` runs. 100 covers well over a day at this repo's rate.
-          if ! gh api "repos/$REPO/actions/runs?per_page=100" > runs.json 2>err.txt; then
+          # The last 100 runs of `Tests` itself: asked of every workflow, this detector's own hourly runs and the deploys took
+          # most of the page (whole-app audit, 22 Dec 2026).
+          runs() { gh api "repos/$REPO/actions/workflows/e2e.yml/runs?per_page=100" > runs.json 2>err.txt; }
+          if ! runs && ! { sleep 20; runs; }; then
             # FAIL LOUD, NOT SILENT. A detector that dies quietly reports "no races" forever, which
             # is indistinguishable from a healthy repo — precisely the defect it was built to end.
-            echo "::warning::could not read workflow runs: $(head -c 300 err.txt)"
-            exit 0
+            echo "::error::could not read workflow runs: $(head -c 300 err.txt)"
+            exit 1
           fi
 
           # WHAT THE OPEN ISSUE ALREADY RECORDS, so an instance is reported once — not again every

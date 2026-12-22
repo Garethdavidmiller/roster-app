@@ -49,6 +49,11 @@ test('calendar: a month whose overrides have not arrived shows NO shifts', async
     // base roster, so leaving it up would announce this month's shift types while the panel beside it
     // says we do not know them.
     await expect(page.locator('.legend')).toBeHidden();
+    // Reduced motion: the bar stands still PART WAY ALONG, where it reads as waiting; at its start it reads as an empty track.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await page.locator('.cp-card').first().evaluate(el => {
+        const c = getComputedStyle(el, '::after'); return [c.animationName, c.backgroundPosition.split(',')[0]];
+    })).toEqual(['none', '40px 0px']);
     expect(errors, 'Uncaught JS exceptions on index.html').toHaveLength(0);
 });
 
@@ -342,6 +347,8 @@ test('calendar: a re-check that fails on return keeps the grid as a saved copy, 
     await expect.poll(settled, { message: 'premise: the retry was made, and it failed' }).toBeGreaterThan(before);
     await expect(note, 'the saved copy comes back').toBeVisible();
     await expect(page.locator('.calendar-grid')).toBeVisible();
+    // The redraw took the button; the keyboard is on the month's name, not at the top of the page (22 Dec 2026).
+    expect(await page.evaluate(() => document.activeElement?.className)).toContain('month-year');
     await expect(page.locator('.calendar-pending'), 'still not the failure panel').toHaveCount(0);
 
     // And once it can check, one press makes the month current again.

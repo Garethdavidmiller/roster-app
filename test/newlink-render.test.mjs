@@ -15,13 +15,13 @@ import { readFileSync } from 'node:fs';
 import {
     dutyKind, designName, ifYou, renderStatus, renderList, renderChanges, renderDiffers, renderFigures,
     renderPersonas, renderPersonaChips, renderWeeks, renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, fileRow, figuresKey,
-    glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, linkStarted, renderSheetNote,
+    glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, renderSheetNote,
     SELECTOR_URL, selectorHref,
 } from '../newlink-render.js';
 import { PROPOSALS } from '../link-designer-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from '../newlink-guide.js';
-import { FOR_WHOM, pageLine, chosenProposal } from '../newlink-config.js';
+import { FOR_WHOM, pageLine, chosenProposal, linkStarted } from '../newlink-config.js';
 import { isCoverWeek } from '../link-designer-design.js';
 import { CARD_TIPS } from '../newlink-tips.js';
 

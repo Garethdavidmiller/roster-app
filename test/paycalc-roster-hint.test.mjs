@@ -501,10 +501,13 @@ describe('the joiner notice', () => {
     });
 
     // A payslip WHOLLY before the start (periods audit G5): a joiner sees their join year's earlier payslips, and
-    // without its guard the notice read "scaled to 0 of 28 days" (or a negative count) on one that was never theirs.
-    test('a payslip wholly before the start date says nothing', () => {
+    // without its guard the notice read "scaled to 0 of 28 days" (or a negative count) on one that was never theirs. Hidden,
+    // the £0.00 above looked like a fault, so the date is given (whole-app audit, 22 Dec 2026).
+    test('a payslip wholly before the start date gives the date, and no scaling', () => {
         const r = noticeFor(new Date(2026, 6, 6), P52);
-        assert.equal(r.shown, false, `a pre-start payslip explained a pro-rate: "${r.text}"`);
+        assert.equal(r.shown, true);
+        assert.match(r.text, /^📅 You start(ed)? on 6 July 2026, after the dates this payslip covers/);
+        assert.doesNotMatch(r.text, /of 28 days/, `a pre-start payslip explained a pro-rate: "${r.text}"`);
     });
 
     test('CONTROL: a part-period start still explains the scaling', () => {

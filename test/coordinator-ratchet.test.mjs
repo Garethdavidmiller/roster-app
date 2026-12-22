@@ -100,7 +100,7 @@ const CAPS = {
     'admin-overrides.js':      550,
     'login-overlay.js':        850,
     'admin-week-editor.js':    610,
-    'admin-saved-changes.js':  440,
+    'admin-saved-changes.js':  444,   // the whole-app audit: a delete that stops part way names what is left
     'admin-app.js':            972,
     'link-designer-design.js':          650,   // a DOMAIN module: large is less alarming here, but still capped
     'link-designer-generate.js':        600,
@@ -113,9 +113,9 @@ const CAPS = {
     'operations-roster-upload.js':  1040,
     'nav-panel.js':             550,   // ← 20 Dec 2026, raised: the Travel links' tap counter, a listener of its own (wiring — when to count is recordOpen's and the rules')
     'overlay.js':               650,
-    'settings-app.js':          569,
+    'settings-app.js':          575,   // the whole-app audit: typed work holds back an update; the keyboard is handed back
     'operations-app.js':        320,
-    'operations-reports.js':    200,
+    'operations-reports.js':    221,   // the whole-app audit: a run's report survives an update
     'service-worker.js':       750,
     'calendar-access.js':      450,
     'paycalc-backpay.js':      950,

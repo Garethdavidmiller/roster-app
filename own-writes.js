@@ -39,7 +39,7 @@ export function ownWritesSent(waitForPendingWrites, ms = OWN_WRITES_WAIT_MS, { o
 }
 
 // ── WHEN THE WAIT RUNS OUT, ASK THE RECORDS ── `waitForPendingWrites` looks past the signed-in account
-// (`getHighestUnacknowledgedBatchId`, `@firebase/firestore` 4.19–4.20: an IDBKeyRange with no lower bound),
+// (`getHighestUnacknowledgedBatchId`, `@firebase/firestore` 4.19–4.20: an IDBKeyRange with no lower bound; 4.21.0 has one),
 // so a phone holding the retired staff PIN's unsent writes ran out its eight seconds on EVERY checked save —
 // and nobody can sign that account in to send them.
 // The check needs less than an empty queue: that no record THIS save touches has this account's write on its
@@ -76,8 +76,8 @@ export async function recordsClearOfOwnWrites(readFromCache, refs) {
 /** What the diagnostic says after "ran out", per answer. @type {Record<RecordsState, string>} */
 const RECORDS_WORDS = { clear: 'its records clear', queued: 'a record still queued', unknown: 'records unreadable' };
 
-// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner decision) ── The leftover never leaves (4.20.0
-// still looks past the account), and a per-phone note still cost eight seconds and a "Slow save (diagnostic)"
+// ── ONLINE, THE RECORDS FIRST — ON EVERY PHONE (owner decision) ── The leftover never leaves (until 4.21.0
+// the SDK looked past the account), and a per-phone note still cost eight seconds and a "Slow save (diagnostic)"
 // each week. So online, EVERY checked save asks its own records first; clear goes straight to the server, and
 // the SDK wait is only for a record still queued or unanswerable. OFFLINE, the wait still comes first (held
 // saves queue behind, and a run-out there is this account's own queue).

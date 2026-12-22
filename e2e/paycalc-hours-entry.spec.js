@@ -51,6 +51,11 @@ test('paycalc: "7:30" in an hours box is seven and a half hours — priced, save
     await page.locator('#otH').fill('7:30');
     await expect(page.locator('#otH').locator('xpath=ancestor::div[contains(@class,"hhmm-wrap")]/..').locator('.hhmm-dec-hint'))
         .toHaveText('= 7h 30m');
+    // A phone's sizes (a computer's smallest is 12px).
+    const window0 = page.viewportSize();
+    await page.setViewportSize({ width: 375, height: 812 });
+    expect(await page.locator('.hhmm-dec-hint').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize)), 'no words under 11px').toBeGreaterThanOrEqual(11);
+    if (window0) await page.setViewportSize(window0);
     const saved = await page.evaluate((n) => JSON.parse(localStorage.getItem(`myb_pc_gmiller_p${n}`) ?? 'null'), pNum);
     expect([saved?.otH, saved?.otM], 'saved as typed means, before the box is left').toEqual([7, 30]);
     await page.locator('#otH').blur();

@@ -5,7 +5,7 @@
  * ── WHAT IT IS (owner decision) ───────────────────────────────────────────────────────────────
  *
  * A faint pattern of Christmas emoji over the navy behind every app page, "on a temporary basis until
- * December 31st". The picture is one CSS rule in shared.css (`html.festive body`); this module only says
+ * December 31st". The picture is the `html.festive` rules in shared-base.css; this module only says
  * WHEN, by putting `festive` on <html> while the date in London is in the window. Asked once, as the page
  * loads: a page left open over New Year keeps it until it is next opened, which is harmless.
  *
@@ -17,7 +17,7 @@
  * the pattern is there behind a sign-in card too (the drawer's module loads only after one, on some pages).
  * The guide pages do not load it.
  */
-// @removeAfter 2027-01-04 festive.js, its rule in shared.css (html.festive body), its modulepreloads and test/festive.test.mjs — Christmas 2026 only
+// @removeAfter 2027-01-04 festive.js, every html.festive rule in shared-base.css, its modulepreloads and test/festive.test.mjs — Christmas 2026 only
 
 /** The first and last day the pattern shows, London's calendar date. */
 export const FESTIVE_FROM = '2026-12-01';

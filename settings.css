@@ -21,7 +21,7 @@ body {
 /* ── CARD ── the card's look is the shared card recipe's (the end of shared-cards.css); the page keeps only the clip. */
 .card { overflow: hidden; }
 
-/* The page's colour, indigo: the header badge, the About badge and any chosen control all
+/* The page's colour, indigo: the About badge and any chosen control all
    read it (shared.css :root → "Page identity"). Declared once, here. */
 :root {
     --page-accent:      var(--indigo);
@@ -149,8 +149,8 @@ body {
    left edge: the strip spans the page, and three short lines stacked at its left left ~1,000px of
    amber with nothing in it. One row says the same thing at a third of the height. */
 @media (min-width: 1024px) {
-    .settings-summary { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 24px; }
-    .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; padding-left: 0; list-style: none; }
+    .settings-summary { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
+    .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
 }
 
 /* Section labels (shared.css `.group-label`) — three words that group four cards into the questions
@@ -264,26 +264,16 @@ body {
      · "Show passwords"      18x18 — the ONE reveal for all three password fields, which is the
        control you reach for at the moment you have mistyped one.
 
-   AFTER THE BASE RULE, AND HERE THAT IS NECESSARY RATHER THAN CONVENTIONAL. `.btn-contact-remove`
-   declares `padding` above, so the touch block below IS a same-property conflict at
-   equal specificity, and placed above that rule it would read as though it worked and change
-   nothing. That is this repo's twice-recorded trap (link-designer.css records both instances); it is live
-   here, not hypothetical.
-
-   The remove button takes `.btn-text-link`'s recipe from link-designer.css rather than a second one — the
-   same shape (a small standalone underlined button), so the same answer. The "Show passwords" box
+   The remove button is a full-width 44px act 8px under Save (the Satin rules below), so it takes no wider reach: 6px
+   more of it put a press meant for Save on Remove. The "Show passwords" box
    is the app-drawn checkbox (shared.css — 20px, 22px under a coarse pointer, and no page sizes it),
    and the ROW is its target, because clicking a label toggles the box it wraps — the bargain the
    `.gen-obj` rows made. What Settings was missing is the other half of that bargain — `.pw-show-row`
    had no height of its own, so unlike `.gen-obj` the row did NOT clear 44px and the label rescued
    nothing. */
 .btn-contact-remove { position: relative; touch-action: manipulation; }
-/* Expand the REGION, not the glyph — the `.collapse-chevron` / `.btn-card-tips` idiom,
-   which is what gives this a real target on a fine pointer too. */
-.btn-contact-remove::after { content: ''; position: absolute; inset: -6px -4px; }
 
 @media (pointer: coarse) {
-    .btn-contact-remove { padding: 12px 2px; }
     /* The row IS the control: a 44px floor here is what makes the 20px box below acceptable. */
     .pw-show-row { min-height: 44px; }
 }
@@ -298,7 +288,7 @@ body {
     /* ── SETTINGS IN SATIN (owner, 6 Dec 2026: "do a highly polished coherent satin prototype of settings") ─────────
        Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it wears the card recipe
        (Satin's shared block, the end of shared-cards.css — the masthead, the one sheet, sections divided by hairlines, the folded headers with the
-       title at 18px, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
+       title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
        shared pop-ups (the same block), under body.satinadmin. A build makes those rules every card page's.
        This file is only what Settings has and Admin does not:
          · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
@@ -383,7 +373,7 @@ body {
 
     /* ── THE CHIPS: a state in Satin's colours ──────────────────────────────────────────────────────────────── */
     /* The neutral pill is the sunken grey every other page's is (the aesthetic audit, 9 Dec 2026): this one was a plain
-       grey with no navy in it, beside Pay's and Trains'. */
+       grey with no navy in it, beside Pay's. */
     body.satinsettings .card-year-chip {
       background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
     }
@@ -427,15 +417,13 @@ body {
       color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
     }
     body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
-    /* What a save says: the green tile; a refusal the error's. */
+    /* What a save says: the green tile; a refusal the error's. The box is shared-cards.css's receipt. */
     body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
-    body.satinsettings .contact-feedback:is(.ok, .err):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+    body.satinsettings .contact-feedback:is(.ok, .err):not(:empty) { padding: 10px 12px; }
     body.satinsettings .contact-feedback.ok:not(:empty) {
-      background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text);
+      background: color-mix(in oklab, var(--green) 9%, white); color: var(--success-text);
     }
-    body.satinsettings .contact-feedback.err:not(:empty) {
-      background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text);
-    }
+    body.satinsettings .contact-feedback.err:not(:empty) { color: var(--error-text); }
     /* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
     body.satinsettings .btn-contact-remove:not([hidden]) {
       display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;
@@ -552,10 +540,11 @@ body {
       body.satinsettings .settings-summary[data-tone="todo"] .settings-summary-items { margin: 0; gap: 8px; }
       body.satinsettings .settings-summary-items li + li { border: 0; }
       body.satinsettings .settings-summary-items a {
-        min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
+        position: relative; min-height: 36px; padding: 0 10px 0 14px; border-radius: var(--radius-pill); font-size: var(--type-label);
         background: var(--surface); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white);
       }
       body.satinsettings .settings-summary-items a::after { margin-left: 6px; font-size: var(--type-large); }
+      body.satinsettings .settings-summary-items a::before { content: ''; position: absolute; inset: -4px 0; }   /* 44px to a thumb: a tablet on its side is this wide */
     }
     @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
       body.satinsettings .settings-summary-items a:hover { box-shadow: inset 0 0 0 1.5px var(--orange-text); text-decoration: none; }
@@ -564,8 +553,8 @@ body {
        as the next field's. Now 6px under its own, and each field's name 16px under the line before it. */
     body.satinsettings #pwForm .pw-tile .contact-email-input { margin: 0; }
     body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
-    /* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — the field's
-       size, regular weight, in the quiet ink — not a 600-weight label at 12px beside a 16px address. */
+    /* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — regular weight,
+       in the quiet ink, the field's own size on a computer and a step under it on a phone — not a 600-weight label at 12px. */
     @container email-row (width >= 24.75em) {
       body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
     }

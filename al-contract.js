@@ -116,8 +116,8 @@ export function gradeAllowance(member, year) {
  * replaces it) plus the days in lieu the roster clerks credit for the year (`dispatcherLieuDays`). A CEA
  * or a CES year is a fixed figure, or the joining year's `proRatedAL`.
  *
- * NOT THE WHOLE ALLOWANCE — read it through `entitlementFor` (al-entitlement.js), which from 2027 adds
- * the day in lieu earned by working the Boxing Day before, when due at work (christmas-leave.js).
+ * NOT THE WHOLE ALLOWANCE — read it through `entitlementFor` (al-entitlement.js), which adds
+ * the day in lieu for a Boxing Day worked when due at work, in that year or the next, where it is spent (`boxingDayLieuYear`).
  * `christmas-leave.test.mjs` fails if any other module calls this directly.
  *
  * @param {TeamMember|null|undefined}    member    - teamMembers entry

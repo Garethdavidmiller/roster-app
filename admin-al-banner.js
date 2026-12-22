@@ -124,7 +124,9 @@ export function createAlBanner({ doc, getMemberName, memberFor, getShiftDate, ge
         banner.classList.toggle('al-banner-low',     face.tone === 'low');
 
         warnEl.hidden      = remaining > 0;
-        warnEl.textContent = remaining === 0 ? 'Allowance used up' : `${Math.abs(remaining)} over allowance`;
+        // An allowance of NOUGHT (a joiner whose figure the clerks have not set yet) is not one that was used up.
+        warnEl.textContent = remaining < 0 ? `${Math.abs(remaining)} over allowance`
+            : entitlement === 0 ? `No allowance in ${yearStr}` : 'Allowance used up';
 
         // Show remaining balance on the collapsed card header so staff see it at a glance
         const headerBalEl = doc.getElementById('alHeaderBalance');

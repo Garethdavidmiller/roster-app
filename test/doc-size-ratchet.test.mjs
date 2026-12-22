@@ -95,12 +95,12 @@ const CAPS = {
     'docs/BRASS_PLAN.md':                    14_000,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    39_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
+    'docs/DECISIONS.md':                    39_900,   // 22 Dec 2026: comments stripped at publish, and why that is not the build step. 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
     'docs/FILE_INDEX.md':                   232_400,   // the ONE catalogue: one row per file, so it grows with every new module or suite (history in git log). RAISED 232,200 -> 232,400 for comment-size-ratchet.test.mjs's row (20 Dec 2026)
     'docs/GUIDE_SOURCES.md':                144_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
     'docs/KNOWN_LIMITATIONS.md':             84_000,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/LATENCY.md':                       3_000,   // 1 Dec 2026: lowered, the settled history moved to docs/archive/
+    'docs/LATENCY.md':                       3_800,   // 22 Dec 2026: the tap and download findings, both still binding
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/HISTORY.md':               685_000,
     'docs/links-26/README.md':                 30_000,

@@ -126,6 +126,7 @@ export function buildAccountRow(m, { ownPassword, email, ledger, onReset, onEmai
     const row = document.createElement('div');
     row.className = 'acct-row';
     row.dataset.member = m.name;
+    row.dataset.row = m.name;   // `keepPlace`, over a redraw
 
     // Head line: name · password posture · Reset, ALWAYS. The migration flag is not a security
     // control: its stamp can be lost after a real password change, and a row reading "Default"

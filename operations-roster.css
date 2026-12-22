@@ -171,12 +171,9 @@
 .roster-entry-pill.is-on[data-entry-type="shift"]        { background: var(--ot);          border-color: var(--ot); }
 .roster-entry-pill.is-on[data-entry-type="rdw"]          { background: var(--rdw);         border-color: var(--rdw); }
 .roster-entry-pill.is-on[data-entry-type="sick"]         { background: var(--absence);     border-color: var(--absence); }
-.roster-entry-pill.is-on[data-entry-type="correction"]   { background: var(--orange-deep); border-color: var(--orange-deep); }
+.roster-entry-pill.is-on[data-entry-type="correction"]   { border-color: var(--orange-deep); }
 .roster-entry-pill.is-on[data-entry-type="other"]        { background: var(--other);       border-color: var(--other); }
-/* The swapped-day question ("Was it a swapped working day?") wears leave's colour — Admin's `.al-swap-btn`
-   exactly, here and in the review's guarded rows (v25.21; it was orange here and the review's green there:
-   three colours for one question across two pages). */
-.roster-entry-swap-btn { color: var(--al-deep); border-color: color-mix(in oklch, var(--al-deep) 38%, transparent); }
+/* The swapped-day question ("Was it a swapped working day?") wears leave's colour, as Admin's `.al-swap-btn`. */
 .roster-entry-swap-btn.is-on {
     background: var(--al-deep);
     border-color: var(--al-deep);
@@ -198,10 +195,10 @@
     min-width: 0;
 }
 .roster-entry-time:focus-visible {
-    outline: none;
+    outline: var(--focus-outline);   /* an outline, not a shadow: Windows High Contrast draws no shadow */
+    outline-offset: 2px;
     background-color: white;
     border-color: var(--primary-blue);
-    box-shadow: var(--focus-ring);
 }
 .roster-entry-dash { color: var(--text-mid); }
 /* The times are text, so an incomplete pair is a real state the control must speak for — it writes
@@ -322,7 +319,7 @@
    `.roster-change-row.is-skipped` and `.roster-blocked` — and all four failed WCAG AA on the shift
    badges inside: 1.76–4.11:1 against a 4.5 floor, measured by axe on the real rendered review.
 
-   The badges themselves clear AA undimmed, and Early's 4.65 is the floor: a pair that clears by
+   The badges themselves clear AA undimmed, and Early's 4.64 is the floor: a pair that clears by
    0.15 cannot survive being halved, so NO opacity both quietens a badge and keeps it legible — and
    recolouring the shared `.shift-badge` would not help, since a fade halves any colour's ratio.
 

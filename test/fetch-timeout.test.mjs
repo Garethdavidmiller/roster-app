@@ -12,7 +12,7 @@
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { fetchWithTimeout, fetchBytesWhileArriving, isFetchTimeout, isFetchAborted, serverRefusal, FETCH_TIMEOUT_CODE, FETCH_ABORTED_CODE, DEFAULT_FETCH_TIMEOUT_MS } from '../fetch-timeout.js';
+import { fetchWithTimeout, fetchBytesWhileArriving, isFetchTimeout, serverRefusal, FETCH_TIMEOUT_CODE, FETCH_ABORTED_CODE, DEFAULT_FETCH_TIMEOUT_MS } from '../fetch-timeout.js';
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -130,7 +130,7 @@ describe('caller-supplied signal (v20.56)', () => {
         const p = fetchWithTimeout('https://example.test', { signal: caller.signal }, 5000);
         caller.abort();
         await assert.rejects(p, (err) => {
-            assert.ok(isFetchAborted(err), 'a caller cancellation must classify as aborted');
+            assert.ok(err?.code === FETCH_ABORTED_CODE, 'a caller cancellation must classify as aborted');
             assert.ok(!isFetchTimeout(err), 'and must NOT classify as our timeout');
             assert.equal(err.code, FETCH_ABORTED_CODE);
             return true;
@@ -144,7 +144,7 @@ describe('caller-supplied signal (v20.56)', () => {
         globalThis.fetch = () => { called = true; return Promise.resolve({ ok: true }); };
         await assert.rejects(
             () => fetchWithTimeout('https://example.test', { signal: caller.signal }, 5000),
-            (err) => isFetchAborted(err));
+            (err) => err?.code === FETCH_ABORTED_CODE);
         assert.equal(called, false, 'fetch must not run for an already-cancelled request');
     });
 
@@ -157,7 +157,7 @@ describe('caller-supplied signal (v20.56)', () => {
             () => fetchWithTimeout('https://example.test', { signal: caller.signal }, 20),
             (err) => {
                 assert.ok(isFetchTimeout(err), 'our bound must still win when it is the one that fired');
-                assert.ok(!isFetchAborted(err));
+                assert.ok(err?.code !== FETCH_ABORTED_CODE);
                 return true;
             });
     });
@@ -182,7 +182,7 @@ describe('caller-supplied signal (v20.56)', () => {
             () => fetchWithTimeout('https://example.test', { signal: caller.signal }, 15),
             (err) => {
                 assert.ok(isFetchTimeout(err), 'the timeout classification must take precedence');
-                assert.ok(!isFetchAborted(err));
+                assert.ok(err?.code !== FETCH_ABORTED_CODE);
                 return true;
             });
     });
@@ -194,7 +194,7 @@ describe('caller-supplied signal (v20.56)', () => {
             () => fetchWithTimeout('https://example.test', { signal: caller.signal }, 1000),
             (err) => {
                 assert.ok(!isFetchTimeout(err));
-                assert.ok(!isFetchAborted(err), 'an untouched signal must not make a network error look cancelled');
+                assert.ok(err?.code !== FETCH_ABORTED_CODE, 'an untouched signal must not make a network error look cancelled');
                 return true;
             });
     });
@@ -210,13 +210,6 @@ describe('caller-supplied signal (v20.56)', () => {
         const r = await fetchWithTimeout('https://example.test', { signal: caller.signal }, 500);
         assert.equal(r.status, 200);
         assert.ok(removed, 'the caller-abort listener must be detached once the call settles');
-    });
-
-    test('isFetchAborted is safe on null/undefined/plain errors', () => {
-        assert.equal(isFetchAborted(null), false);
-        assert.equal(isFetchAborted(undefined), false);
-        assert.equal(isFetchAborted(new Error('nope')), false);
-        assert.equal(isFetchAborted({ code: FETCH_TIMEOUT_CODE }), false);
     });
 });
 
@@ -305,7 +298,7 @@ describe('a caller cancel during the body read', () => {
         const read = r.json();
         caller.abort();   // the headers are in; the body is still arriving
         await assert.rejects(read, (/** @type {any} */ err) => {
-            assert.ok(isFetchAborted(err), 'a cancelled request must not be reported as a success');
+            assert.ok(err?.code === FETCH_ABORTED_CODE, 'a cancelled request must not be reported as a success');
             assert.ok(!isFetchTimeout(err), 'and it is the caller\'s cancel, not our bound');
             return true;
         });
@@ -384,7 +377,7 @@ describe('fetchBytesWhileArriving — a file bounded by silence, not by its leng
         globalThis.fetch = tricklingFetch([new Uint8Array([1]), new Uint8Array([2])], 30);
         const ctrl = new AbortController();
         setTimeout(() => ctrl.abort(), 10);
-        await assert.rejects(() => fetchBytesWhileArriving('https://example.test/f.pdf', { signal: ctrl.signal }, 1000), (err) => isFetchAborted(err) && !isFetchTimeout(err));
+        await assert.rejects(() => fetchBytesWhileArriving('https://example.test/f.pdf', { signal: ctrl.signal }, 1000), (err) => err?.code === FETCH_ABORTED_CODE && !isFetchTimeout(err));
     });
 
     test('a refused file says its status, without reading it', async () => {

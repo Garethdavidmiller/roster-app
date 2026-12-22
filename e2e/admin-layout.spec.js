@@ -673,6 +673,8 @@ test('admin: every focus ring stands out from what is behind it — navy on the 
     await expect(page.locator('.dp-overlay')).toHaveClass(/\bopen\b/);
     for (const sel of ['#dpPrev', '#dpNext']) {
         expect(await ring(sel), `${sel} sits on the picker's white panel: its ring is navy`).toEqual({ visible: true, style: 'solid', colour: navy });
+        // OUTSIDE the arrow, which is a navy circle itself: drawn inside it, the navy ring was invisible (22 Dec 2026).
+        expect(await page.locator(sel).evaluate(el => parseFloat(getComputedStyle(el).outlineOffset)), `${sel}: its navy ring is drawn on its own navy`).toBeGreaterThanOrEqual(0);
     }
 });
 

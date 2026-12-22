@@ -29,18 +29,18 @@ or legacy's look. **What runs at run time is the shared machinery Part 3 removes
 
 | Piece | Size | What it is |
 |---|---|---|
-| Satin's runtime, 5 modules (`satin-*.js`) | ~750 lines | The flag, the early start (card pages only), the card pages' starter, and what every page shares at run time (`satin-common.js`, started by `satin-dress-cards.js`: its `MOVED` table lists every page, the Calendar too; its `PAGES` table is empty) |
+| Satin's runtime, 5 modules (`satin-*.js`) | ~650 lines | The flag, the early start (card pages only), the card pages' starter, and what every page shares at run time (`satin-common.js`, started by `satin-dress-cards.js`: its `MOVED` table lists every page, the Calendar too; its `PAGES` table is empty) |
 | Satin's styles | none | Every page's are its own sheet's; the join and its last sources (`design/satin/index/`) went at 2.11 |
 | Modules that ask the flag | 1 | `satin-boot.js` (the Windows emoji moved to `windows-emoji.js`, Part 3's first step) |
 | Legacy marked `SATIN-MOVE` | none | The last two went with the Calendar (2.11) |
-| Screenshot baselines | 51 (`e2e/visual-baselines/`) | Satin's render; the Calendar's are refreshed from CI's render with its move |
+| Screenshot baselines | `e2e/visual-baselines/` | Satin's render; the Calendar's are refreshed from CI's render with its move |
 
 **Laid out for removal (v29.04, v29.05, v29.10).** Each page's Satin was its own files: its dress, `satin-dress-<page>.js`,
 and its rules, `design/satin/<page>/`, both gone with the page in Part 2. **What of legacy existed only because of Satin**
 was marked `SATIN-MOVE` and listed by page in `test/satin-move-marks.test.mjs`; each page's PR deleted its own. The
 machinery (`satin-flag`, `-early`, `-boot`, `-common`, `-dress-cards`) goes in Part 3. **The `body.satin*` classes keep their misleading names**
 (`satinadmin` is every card page's but the Selector's, `satinpage` the Calendar's and the Selector's): renaming them
-touches ~4,300 selectors to tidy names that go with each page anyway. Each page's `<body>` lists its own.
+touches ~4,100 selectors to tidy names that go with each page anyway. Each page's `<body>` lists its own.
 
 **What of legacy stays:** the season's two cards (Christmas and the New Year keep their own look; owner,
 9 December 2026); and every page's print rules for WHAT prints and where pages break. Satin's paper (owner decision 8)

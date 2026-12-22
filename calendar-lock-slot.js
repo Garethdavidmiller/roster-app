@@ -121,7 +121,7 @@ export function showBootSkeleton() {
     // The member's own stored roster is a better answer to "working" than an empty shape, and it is
     // already up when it exists — the skeleton never replaces it.
     if (snapshotInSlot()) return;
-    // The controls card, then the calendar card: month bar, day-name row and 42 cells — six weeks, the calendar's
+    // The calendar card: month bar, day-name row and 42 cells — six weeks, the calendar's
     // own worst case. The CSS measurements are the REAL page's, taken from a rendered calendar at four sizes
     // (index.css → "The boot skeleton"), so the swap is a fill-in, not a re-layout. `aria-hidden` because it is scenery: the
     // live region above is what a screen reader should hear, not 42 blanks.
@@ -130,7 +130,6 @@ export function showBootSkeleton() {
         className: 'cal-boot',
         html:
             '<p class="sr-only" role="status"></p>' +
-            '<div class="cal-boot-controls" aria-hidden="true"></div>' +
             '<div class="cal-boot-card" aria-hidden="true">' +
             '<div class="cal-boot-head"></div>' +
             '<div class="cal-boot-days">' + '<span></span>'.repeat(7) + '</div>' +

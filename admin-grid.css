@@ -27,7 +27,6 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
-            gap: 8px;
         }
         .week-carousel-panel {
             position: absolute;
@@ -37,14 +36,12 @@
             box-sizing: border-box;
             display: flex;
             flex-direction: column;
-            gap: 8px;
         }
 
         /* Light column-label row — the old navy bar read as a dated table header
            sitting above the new rounded day-cards. Now a quiet label strip, in sentence case (29 Nov 2026). */
-        /* The base-roster column's width, in ONE place. It is used by the badge's `min-width` and
-           by the grid template of BOTH the header and the rows — see the two notes below. */
-        .week-grid-header, .day-row, .day-row .col-base .shift-badge { --wg-base-col: 110px; }
+        /* The base-roster column's width is `--wg-base-col`, set in ONE place (admin.css) and used by the badge's
+           `min-width` and by the grid template of BOTH the header and the rows — see the two notes below. */
 
         /* ── THE BASE-ROSTER COLUMN IS A COLUMN ────────────────────────────────────────
            The badges are right-aligned, so their LEFT edge is set by their content — measured at
@@ -83,30 +80,20 @@
             display: grid;
             grid-template-columns: 32px 1fr var(--wg-base-col);
             gap: 8px;
-            padding: 2px 13px 5px;
             background: transparent;
-            color: var(--text-light);
-            font-size: var(--type-small);
             font-weight: 600;
         }
 
         /* Each row is a discrete rounded card — gaps come from the flex .week-panel.
-           A row's STATE is a 4px bar down its left edge: the 1px border recoloured plus a 3px inset
-           shadow (`--row-bar`), never a wider border, which moved the row 3px right when a day was
-           ticked (desktop audit, Nov 2026). NO `grid-template-rows` (polish pass, Sep 2026): an
+           A row's STATE is its fill and inset edge (admin.css), never a wider border, which moved the row
+           3px right when a day was ticked (desktop audit, Nov 2026). NO `grid-template-rows` (polish pass, Sep 2026): an
            explicit track keeps its GAP while empty, so an untouched row paid 2 × 8px of blank under
            its content. The pills and the time name their rows, which exist only while occupied. */
         .day-row {
-            --row-bar: transparent;
             display: grid;
             grid-template-columns: 32px 1fr var(--wg-base-col);
             gap: 8px;
             align-items: center;
-            padding: 10px 12px;
-            background: var(--surface);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius);
-            box-shadow: inset 3px 0 0 var(--row-bar);
             transition: background var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard),
                         box-shadow var(--dur-fast) var(--ease-standard);
@@ -123,38 +110,14 @@
         .day-row:not(.active):not(.selected) .col-pills { display: none; }
         .day-row:not(.active) .col-time  { display: none; }
 
-        /* Ticked, no type yet: the gold bar on a faint wash. READY TO SAVE: the bar on a clear gold wash —
-           not Today's ivory, which it wore with no bar until the desktop audit (Nov 2026). Gold, not
-           `--page-accent`: a row state, not a chosen control (page-identity-parity → MEANING). */
-        .day-row.selected   { --row-bar: var(--accent-gold); border-left-color: var(--accent-gold); background: color-mix(in srgb, var(--accent-gold) 8%, transparent); }
-        .day-row.active     { --row-bar: var(--accent-gold); border-left-color: var(--accent-gold); background: color-mix(in srgb, var(--accent-gold) 20%, var(--surface)); }
-        /* Has an existing Firestore override — will overwrite. Uses the SAME warm tone as the
-           roster-upload conflict card (v15.68): --al-confirm-bg cream + a muted --conflict-strong
-           left accent, instead of the old bright-orange accent + amber fill. */
-        .day-row.has-override { background: var(--al-confirm-bg); --row-bar: var(--conflict-strong); border-left-color: var(--conflict-strong); }
-        /* A SAVED DAY BEING EDITED speaks the grid's "ready to save" gold: the gold bar on a gold wash
-           over the cream, so a staged change on a saved day no longer looks like the untouched saved
-           day beside it, where only the small chip differed. Untouched (`prefilled-existing`, also
-           `.active`): a touch deeper warm cream and the brown bar — after this rule, which it beats on order. */
-        .day-row.has-override.active { --row-bar: var(--accent-gold); border-left-color: var(--accent-gold); background: color-mix(in srgb, var(--accent-gold) 20%, var(--al-confirm-bg)); }
-        .day-row.has-override.prefilled-existing { --row-bar: var(--conflict-strong); border-left-color: var(--conflict-strong); background: color-mix(in srgb, var(--al-confirm-accent) 12%, white); }
-
-        /* An expanded row is already made tall by its pills and times, so it keeps 10px top and bottom
-           rather than a resting row's 18px (a phone, below) or 15px (a mouse, near the file's end). */
+        /* An expanded row is already made tall by its pills and times. */
         .day-row.active, .day-row.selected { padding-top: 10px; padding-bottom: 10px; }
 
-        /* Narrow: a resting row keeps the 69px it has always measured, its content centred in it. */
         @media (max-width: 680px) {
-            .day-row { padding-top: 18px; padding-bottom: 18px; }
-
-            /* Inline column labels on mobile so users know what they're looking at */
             /* Shared label style for inline col labels injected via ::before */
             .day-row.active .col-pills::before,
             .day-row.selected .col-pills::before,
             .day-row.active .col-time::before {
-                font-size: var(--type-micro);
-                font-weight: 700;
-                color: var(--text-light);
                 align-self: center;
                 margin-right: 6px;
                 flex-shrink: 0;
@@ -163,12 +126,6 @@
             .day-row.selected .col-pills::before { content: 'Type'; }
             .day-row.active .col-time::before    { content: 'Time'; }
 
-            /* Hairline separator between day-header row and the type/time controls */
-            .day-row.active .col-pills,
-            .day-row.selected .col-pills {
-                padding-top: 6px;
-                border-top: 1px solid rgba(0,0,0,0.08);
-            }
         }
 
         .col-check {
@@ -182,9 +139,7 @@
            through its 22px checkbox, and now the whole day column is a target for it too. */
         .day-row .col-day { cursor: pointer; }
         .col-day .day-name {
-            font-size: var(--type-label);
             font-weight: 700;
-            color: var(--text-dark);
         }
 
         /* A WRAPPING FLEX LINE, not inline text (polish pass, owner report from a Galaxy). The date
@@ -196,8 +151,6 @@
            own baselines. The ≥1024px pointer rule below turns it back to `inline`, where it is one
            line beside the day name. */
         .col-day .day-date {
-            font-size: var(--type-badge);
-            color: var(--text-light);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -267,15 +220,10 @@
 
         /* Time input inline validation */
         .time-input.input-error {
-            border-color: var(--error-red) !important;
             background-color: var(--error-bg) !important;
         }
         .time-error-msg {
             display: none;
-            /* A sentence to read on the row's gold tint: --type-small and the error TEXT colour (10px
-               --error-red measured 4.29:1 there). */
-            font-size: var(--type-small);
-            color: var(--error-text);
             padding-top: 2px;
             flex-basis: 100%;
         }
@@ -294,12 +242,6 @@
         /* RD disambiguation hint — shown when Shift is chosen on a base rest day */
         .col-rd-hint {
             grid-column: 1 / -1;
-            font-size: var(--type-badge);
-            padding: 4px 8px;
-            border-radius: 4px;
-            background: var(--rd-hint-bg);
-            color: var(--rd-hint-text);
-            line-height: 1.5;
         }
         .col-rd-hint[hidden] { display: none; }
 
@@ -328,10 +270,6 @@
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            gap: 6px 10px;
-            padding: 6px 8px;
-            border-radius: 4px;
-            background: var(--al-light);
             color: var(--al-deep);
             font-size: var(--type-badge);
             line-height: 1.5;
@@ -342,57 +280,31 @@
         .al-swap-opts { display: flex; gap: 6px; flex-wrap: wrap; }
         .al-swap-opts > * { flex: 1 1 15em; }
         .al-swap-btn {
-            min-height: 44px;         /* the app's touch target, same as every other control here */
             padding: 6px 12px;
-            border: 1px solid color-mix(in oklch, var(--al-deep) 38%, transparent);
-            border-radius: var(--radius-button);
-            background: var(--surface);
-            color: var(--al-deep);
             font: inherit;
-            font-weight: 600;
             cursor: pointer;
             transition: background var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
         }
         .al-swap-btn[aria-pressed="true"] {
-            background: var(--al-deep);
-            color: var(--surface);
             border-color: var(--al-deep);
         }
         .al-swap-btn:active { scale: var(--press-scale); }
 
 
 
-        /* "Has override" badge — shown when a day already has a saved override. Its own colours are
-           the "⚠ Removing" state (a saved day unticked): `--orange-deep`, because white text on the
-           bright `--orange` was 2.16:1 (css-tokens.md → "The orange family"). Blue while the row is
-           active (about to replace that override), green while untouched (below). */
+        /* "Has override" badge — shown when a day already has a saved override: "✓ Saved" while untouched,
+           "Updating" once changed, "⚠ Removing" once unticked. Its colours are Satin's (admin.css). */
         .overwrite-badge {
-            font-size: var(--type-micro);
-            font-weight: 700;
-            background: var(--orange-deep);
-            color: white;
             border: none;
-            padding: 2px 7px;
-            border-radius: var(--radius-pill);
             margin-left: 4px;
             vertical-align: middle;
             white-space: nowrap;
             transition: background var(--dur-fast) var(--ease-standard);
         }
-        .day-row.active .overwrite-badge {
-            background: var(--blue-sky);
-        }
-        /* A loaded-but-untouched override is already recorded — calm green "✓ Saved", not the
-           attention-blue of an active change. Must follow .day-row.active (same specificity). */
-        .day-row.prefilled-existing .overwrite-badge {
-            background: var(--green);
-        }
 
-        /* Today's row — gold day-name + a subtle background tint (no left border; the base
-           card border is enough to frame it). */
+        /* Today's row — the day's name in navy, and a background tint. */
         .day-row.today .col-day .day-name { color: var(--primary-blue); font-weight: 700; }
-        .day-row.today .col-day .day-date { color: var(--primary-blue); }
         .day-row.today:not(.active):not(.has-override):not(.selected) { background: var(--today-print); }
 
         /* TODAY IS NOT SAID IN COLOUR ALONE. The row was blue text on a pale band and
@@ -400,19 +312,12 @@
            a colour-blind reader, a printed page or a stranger to the page could not receive. */
         .day-today-tag {
             display: inline-block;
-            margin-left: 6px;
-            padding: 1px 6px;
             border-radius: var(--radius-pill);
-            background: var(--primary-blue);
-            color: var(--surface);
-            font-size: var(--type-micro);
-            font-weight: 700;
-            letter-spacing: 0.02em;
             vertical-align: 1px;
         }
 
-        /* Row with a validation error (e.g. time not filled) — highlighted red, its bar red */
-        .day-row.row-error { background: var(--error-bg) !important; --row-bar: var(--error-red) !important; border-left-color: var(--error-red) !important; }
+        /* Row with a validation error (e.g. time not filled) — highlighted red */
+        .day-row.row-error { border-left-color: var(--error-red) !important; }
 
         /* The day column is the tick's label, so a mouse is told the row is a target (desktop audit) —
            rows in no state only, and Today keeps its ivory and takes just the edge. */
@@ -443,22 +348,16 @@
             align-items: center;
             gap: 8px;
             margin-bottom: 12px;
-            padding: 9px 13px;
-            background: var(--surface-sunken);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius);
-            font-size: var(--type-label);
             line-height: 1.4;
-            color: var(--text-mid);
         }
         .grid-preview[hidden] { display: none; }
         /* nowrap (polish pass): the two figures are "N days" and a member's name, and a name broke
            across lines at its initial — "for L." / "Springer." — at 390px. */
-        .grid-preview strong { color: var(--text-dark); font-weight: 700; white-space: nowrap; }
+        .grid-preview strong { font-weight: 700; white-space: nowrap; }
         /* What each staged day becomes (owner, 27 Nov 2026): under the sentence, one day a line, the time
            pair kept whole. The emoji stays at the top of a preview that grows to more than one line. */
         .grid-preview:has(.grid-preview-days) { align-items: flex-start; }
-        .grid-preview-days { list-style: none; margin: 4px 0 0; padding: 0; color: var(--text-dark); font-variant-numeric: tabular-nums; }
+        .grid-preview-days { list-style: none; margin: 4px 0 0; padding: 0; font-variant-numeric: tabular-nums; }
         .grid-preview-days li { overflow-wrap: anywhere; text-wrap: var(--wrap-prose); }   /* pretty: no "Rest" / "day" orphan */
         /* A date, a pair of times or a member's name is never split across two lines (polish, 29 Nov 2026):
            "RDW 13:30–" / "21:00" and "for D." / "Minto" at 320px. The page's lines wrap them in this span
@@ -487,17 +386,7 @@
             z-index: 7600; /* above saveToast (7500), below lightboxes (8000) */
             box-sizing: border-box;
             display: flex;
-            align-items: flex-start;
-            gap: 12px;
-            background: var(--al-confirm-bg);
-            border-top: 2px solid var(--al-confirm-accent);
-            border-radius: var(--radius-md) var(--radius-md) 0 0;
-            /* all four insets: iOS ignores the manifest's portrait lock, and in landscape the Dynamic
-               Island takes the left or right edge (v24.61) */
-            padding: 16px max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
             font-size: var(--type-label);
-            color: var(--primary-blue);
-            box-shadow: var(--shadow-up);
             visibility: hidden;
             transform: translateY(100%);
             transition: transform var(--dur-slow) var(--ease-standard),
@@ -508,21 +397,16 @@
             transform: translateY(0);
             transition: transform var(--dur-slow) var(--ease-standard);
         }
-        .al-confirm-bar .al-confirm-icon { font-size: var(--type-large); flex-shrink: 0; }
+        .al-confirm-bar .al-confirm-icon { flex-shrink: 0; }
         .al-confirm-bar .al-confirm-body { flex: 1; }
-        .al-confirm-bar .al-confirm-msg  { font-weight: 700; margin-bottom: 4px; }
-        .al-confirm-bar .al-confirm-sub  { font-size: var(--type-small); color: var(--text-mid); margin-bottom: 10px; }
-        .al-confirm-bar .al-confirm-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+        .al-confirm-bar .al-confirm-msg  { font-weight: 700; }
+        .al-confirm-bar .al-confirm-btns { display: flex; flex-wrap: wrap; }
         .al-confirm-bar .btn-confirm-save {
-            background: var(--al-confirm-accent); color: var(--primary-blue);
-            border: none; border-radius: var(--radius-button);
-            padding: 7px 14px; font-family: inherit; font-size: var(--type-label); font-weight: 700;
+            font-family: inherit;
             cursor: pointer; touch-action: manipulation;
         }
         .al-confirm-bar .btn-confirm-cancel {
-            background: white; color: var(--text-mid);
-            border: 1.5px solid var(--border-light); border-radius: var(--radius-button);
-            padding: 7px 14px; font-family: inherit; font-size: var(--type-label); font-weight: 600;
+            font-family: inherit;
             cursor: pointer; touch-action: manipulation;
         }
         .al-confirm-bar .btn-confirm-save:focus-visible,
@@ -539,9 +423,6 @@
             transform: translateX(-50%) translateY(20px);
             background: var(--primary-blue);
             color: white;
-            font-size: var(--type-small);
-            font-weight: 700;
-            padding: 10px 20px;
             /* IT WRAPS (whole-app review, 24 Nov 2026). It carries the range card's whole receipt — "Recorded 5 days of
                Annual Leave for <name> (+ 1 day recorded at no cost)" — and a period delete's, and on one line, centred,
                a phone cut both ends off: the ✓ and the name. So it may take two lines, inside the screen's gutters, as
@@ -552,7 +433,6 @@
             box-sizing: border-box;
             text-align: center;
             text-wrap: balance;
-            border-radius: var(--radius-md);
             box-shadow: var(--shadow-3);
             z-index: var(--z-toast);
             opacity: 0;

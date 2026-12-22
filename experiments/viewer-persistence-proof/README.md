@@ -12,7 +12,7 @@ real Chromium, which is not a signal this repo's build should fail on.
 
 ## The claim under test
 
-`calendar-access.js` signs the shared staff viewer in under `browserSessionPersistence`, "so it dies
+`calendar-access.js` signed the shared staff viewer (retired with the PIN, 23 Nov 2026) in under `browserSessionPersistence`, "so it dies
 with the browser session — which is the entire reason a shared office PC is safe to unlock". The
 assumption everywhere downstream is that the ONLY way that changes is a member sign-in, which runs
 through `shedCalendarViewer` (sign the viewer out first, then restore the member chain).
@@ -80,7 +80,7 @@ results describe a boot the app no longer has.
 
 ## The fix, and its self-healing property
 
-`authReady` now resolves the restored user FIRST — free, because `setPersistence` already queues
+`authReady` then resolved the restored user FIRST — free, because `setPersistence` already queues
 behind the SDK's initialisation and that initialisation IS the restore — and only then chooses:
 the shared viewer (`isViewerUser`, the same predicate `session.js` imports) re-asserts session-only
 persistence; everyone else gets the member chain exactly as before.
@@ -90,8 +90,7 @@ IndexedDB** when it is not. That second case is the office PCs the old behaviour
 into: on their next page load the viewer moves back to sessionStorage, and dies at the next browser
 close. No manual cleanup, no token revocation sweep.
 
-`shedCalendarViewer` (the member-sign-in transition) is untouched and still the only path that swaps
-a viewer for a member.
+`shedCalendarViewer` was untouched; it and `isViewerUser` went with the PIN.
 
 ## What this does not settle
 

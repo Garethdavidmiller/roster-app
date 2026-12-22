@@ -217,7 +217,6 @@
       <img src="icon-v2-192.png" class="app-icon" id="appIcon" alt="Back to calendar" loading="eager">
       <h1><span class="sp-w1">Marylebone</span> <span class="sp-w2">Roster</span></h1>
     </div>
-    <span class="badge-page" id="paycalcBadge"><span class="badge-glyph" aria-hidden="true">💷</span> Pay</span>
   </header>
 
   <main>
@@ -454,7 +453,7 @@
       <div class="field hidden" id="slPaidOffField">
         <!-- SAID WHEN IT APPLIES (review, 15 Nov 2026). It sat under the plan, where every first visit
              read it and most have no loan; this block shows only once a loan is chosen — the same
-             condition that puts the tick it names under Hours (paycalc-app.js, `_anyLoan`). -->
+             condition that puts the tick it names under Hours (paycalc-calculate.js, `_anyLoan`). -->
         <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn’t deduct it, say so under <strong>Hours → Unusual deductions or corrections</strong>.</div>
         <label for="slPaidOffFrom">Student loan stopped being deducted?</label>
         <select id="slPaidOffFrom">
@@ -1096,7 +1095,7 @@
         <div class="hpp-amount" id="hppNextAmount">£–</div>
         <div class="hpp-basis" id="hppNextBasis"></div>
       </div>
-      <div class="field" id="hppNextModeRow">
+      <div class="field">
         <label id="hppNextModeName">Where should the estimate come from?</label>
         <div class="hpp-mode-toggle" role="radiogroup" aria-labelledby="hppNextModeName">
           <label class="hpp-mode-opt"><input type="radio" name="hppNextMode" id="hppNextModeHours" value="hours" checked> <span class="hpp-mode-text">From your payslips in the calculator — most accurate</span> <span class="hpp-mode-amt" id="hppNextModeHoursAmt"></span></label>
@@ -1174,7 +1173,7 @@
         <!-- Opt-in state-holder — the VISIBLE control lives in the paid-in-period banner
              (#bpBannerTick) which proxies this tick. Kept in the DOM (hidden) so calcBackPay /
              _saveBpState / restoreBpState keep reading it on every period (v17.30). -->
-        <div class="toggle-row" id="bpIncludeRow" style="display:none">
+        <div class="toggle-row" style="display:none">
           <input type="checkbox" id="bpIncludeTick">
           <label for="bpIncludeTick">Add this lump sum to this payslip’s take-home estimate</label>
         </div>

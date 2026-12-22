@@ -396,7 +396,12 @@ export function updateJoinerNotice(p) {
   if (!el || !p) return;
   const member = getLoggedMember();
   if (!member?.startDate || member.startDate <= p.start || member?.noProRate) { el.style.display = 'none'; return; }
-  if (member.startDate > p.cutoff) { el.style.display = 'none'; return; }
+  // Before they joined: the £0.00 above is right, and looked like a fault.
+  if (member.startDate > p.cutoff) {
+    el.textContent = `📅 You ${member.startDate > new Date() ? 'start' : 'started'} on ${fdLong(member.startDate)}, after the dates this payslip covers, so there is nothing to estimate here.`;
+    el.style.display = '';
+    return;
+  }
   // The same count the pay factor uses (clock-change-safe) — never a second copy of it.
   const { daysEmployed, totalDays } = proRateDays(member.startDate, p.start, p.cutoff);
   // Nothing was scaled — a start the count treats as the whole period (the Monday after the period's

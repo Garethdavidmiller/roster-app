@@ -15,7 +15,7 @@
 import { db, doc, getDoc, getDocFromCache, setDoc, deleteField, collection, getDocs, serverTimestamp, runTransaction, COLLECTIONS, writeWithClaimRetry, whenOwnWritesSentFor } from './firebase-client.js';
 import { initNavPanel } from './nav-panel.js';
 import { getSession, sessionReady, reconcileExpiredIdentity } from './session.js';
-import { navGatesFor, linkDesignerEnabled } from './auth-policy.js';
+import { navGatesFor } from './auth-policy.js';
 import { startPage } from './page-start.js';
 import { initCardCollapse, createLightbox, confirmDialog, promptDialog } from './overlay.js';
 import { MAX_DESIGN_NAME, checkDesignName, proposeCopyName } from './link-designer-design-naming.js';
@@ -57,7 +57,6 @@ import { createDraftSlot, draftBaseline } from './unsaved-draft.js';
 import {
     sortByDeleted, deleteOutcomeLine, renameRefusedLine,
 } from './link-designer-deletion.js';
-import { PAUSED, renderPaused } from './link-designer-paused.js';
 import { initLinksAbout, initLinksWelcome } from './link-designer-orientation.js';
 import { printMastheadHtml } from './link-designer-print-masthead.js';
 import { saveRowStatus as _saveRowStatus, saveRowSays, emptyStateStatus, paintLastSaved as updateLastSaved } from './link-designer-save-row.js';
@@ -100,11 +99,8 @@ export function init() {
     // The shared start-up (page-start.js): the Back guard, the policy from the LOCAL session, the in-place sign-in
     // (after which init() runs again, once, decided afresh) and, for a designer, their OWN named session re-established
     // (or every write fails), the set-password step and the error reporter. A signed-in non-designer goes to Admin.
-    // PAUSED (owner decision; CONFIG.LINK_DESIGNER_ENABLED) is decided FIRST, so everyone — signed
-    // in or not, the admin included — gets a "paused" note and the drawer, no sign-in and nothing read.
-    if (!startPage({ page: 'links', label: 'Link Designer', again: init,
-        decide: (_session, byPolicy) => (linkDesignerEnabled() ? byPolicy() : PAUSED),
-        refuse: (decision) => (decision === PAUSED ? renderPaused() : window.location.replace('./admin.html')) })) return;
+    // Whether the page is PAUSED is not asked here: link-designer-boot.js asks first, and then never imports this module.
+    if (!startPage({ page: 'links', label: 'Link Designer', again: init, refuse: () => window.location.replace('./admin.html') })) return;
     const currentSession  = getSession();
     const currentUser     = currentSession?.name ?? null;
     const isAdmin         = navGatesFor(currentUser).isAdmin;   // auth-policy.js's one reading of the role
@@ -310,7 +306,12 @@ export function init() {
         }
 
         if (comparePickerRow) comparePickerRow.hidden = !cmpMode;
-        if (cmpMode && compareChipsEl) compareChipsEl.innerHTML = compareChipsHtml([...designs, ...PROPOSAL_ENTRIES], ws.openId, cmpId);
+        if (cmpMode && compareChipsEl) {
+            // Choosing a name redraws the names: focus goes back to the one that held it.
+            const held = /** @type {HTMLElement|null|undefined} */ (document.activeElement?.closest('#compareChips .design-chip-name'))?.dataset.id;
+            compareChipsEl.innerHTML = compareChipsHtml([...designs, ...PROPOSAL_ENTRIES], ws.openId, cmpId);
+            if (held) /** @type {HTMLElement|null} */ (compareChipsEl.querySelector(`.design-chip-name[data-id="${CSS.escape(held)}"]`))?.focus();
+        }
     }
 
 
@@ -1016,7 +1017,7 @@ export function init() {
     library = createDesignLibrary({
         store, currentUser,
         getDesigns: () => designs,
-        addDesign: (d) => { designs.push(d); _sortDesigns(); },
+        addDesign: (d) => { designs = [...designs.filter(x => x.id !== d.id), d]; _sortDesigns(); },   // a restored design may still be listed (`mergeListAnswer`'s held row)
         activate: _activateDesign,
         isDirty: () => ws.dirty,
         loadFailed: () => loadFailed,

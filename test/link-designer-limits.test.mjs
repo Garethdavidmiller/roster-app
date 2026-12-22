@@ -478,6 +478,20 @@ describe('the contracted-days ceiling — 219 a year, at the link\'s own length'
         assert.equal(contractedDaysPerYear(q, ROTATING_LINES).toFixed(1), '218.6');
     });
 
+    // Audit of 22 Dec 2026: a cell that is neither rest, spare nor a time ("TRG", from an old design) was worked in the
+    // run checks and in the line totals' days, and no day at all here.
+    test('a cell nobody can read is a worked day here too, as the run checks count it', () => {
+        const p = linkOf(89);
+        const line = /** @type {string} */ (Object.keys(p).find(k => p[k].sat === 'RD'));
+        p[line].sat = 'TRG';
+        assert.equal(contractedDaysPerYear(p, ROTATING_LINES), contractedDaysPerYear(linkOf(90), ROTATING_LINES));
+        assert.equal(ceiling(p)?.status, 'breach', 'the day it counts is the one that crosses the 219');
+        for (const rest of ['OFF', '', null, undefined]) {
+            p[line].sat = rest;
+            assert.equal(contractedDaysPerYear(p, ROTATING_LINES).toFixed(1), '218.6', `${String(rest)} is rest`);
+        }
+    });
+
     test('one duty more is 220.6 — a breach, reported as a measurement, never a verdict', () => {
         const c = ceiling(linkOf(90));
         assert.equal(c?.status, 'breach');

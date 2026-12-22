@@ -1170,3 +1170,33 @@ test('paycalc: on paper the hours carry their units, and the adjustment its £ b
     expect(p.peerUnit, 'the peer-training count prints with its unit').toBe('days');
     expect(p.peerAtRight, 'and at the figure column\'s right edge').toBeLessThanOrEqual(2);
 });
+
+// PAY'S TAKE-HOME BAR IS THE PAGE'S WIDTH (the stylesheet audit, 22 Dec 2026): from 1600px the page grows to 1320px beside the rail, and
+// the bar under it stopped at 1100px. Admin's bars: satin-pages.spec.js.
+test('paycalc: on a wide screen the take-home bar starts and ends where the page does', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'a computer\'s rail');
+    for (const width of [1366, 1920]) {
+        await openReturning(page, { width, height: 900 });
+        const [app, bar] = await page.evaluate(() => {
+            /** @type {HTMLElement} */ (document.getElementById('stickyTotal')).classList.add('visible');
+            return ['.app', '#stickyTotal'].map(s => { const r = /** @type {HTMLElement} */ (document.querySelector(s)).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+        });
+        for (const k of [0, 1]) expect(Math.abs(bar[k] - app[k]), `at ${width}px the bar is ${bar}, the page ${app}`).toBeLessThanOrEqual(2);
+    }
+});
+
+// ONE RECEIPT ON EVERY PAGE (the stylesheet audit, 22 Dec 2026): the line under a pressed button had Satin's 10px corner and hairline on
+// Admin and Settings, and the older plain box here.
+test('paycalc: a saved or failed line under a button is the same box as Admin\'s', async ({ page }) => {
+    await openReturning(page, { width: 375, height: 812 });
+    const looks = await page.evaluate(() => ['settings-save-feedback is-ok', 'settings-save-feedback is-warn', 'pt-status pt-status--ok', 'pt-status pt-status--warn', 'feedback success', 'feedback error'].map(c => {
+        const p = document.createElement('p'); p.className = c; p.textContent = 'Saved'; document.body.append(p);
+        const s = getComputedStyle(p); const out = { radius: s.borderRadius, edge: s.boxShadow }; p.remove(); return out;
+    }));
+    const [ok, warn, ptOk, ptWarn, success, error] = looks;
+    expect(success.radius, 'premise: the shared box').toBe('10px');
+    expect(success.edge).toContain('inset');
+    expect([ok, ptOk]).toEqual([success, success]);
+    expect([warn, ptWarn]).toEqual([error, error]);
+    expect(error.edge, 'and good news is not edged as bad').not.toBe(success.edge);
+});

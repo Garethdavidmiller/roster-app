@@ -175,6 +175,20 @@ down** (`doc-parity.test.mjs`): every written figure once understated it.
 The Calendar's cold parse-and-execute cost (`LATENCY.md` → Phase 3) is a measured input, deliberately NOT a
 trigger: the assets are cached and the cost is once per version.
 
+## Comments are stripped as the site is published (owner, 22 Dec 2026)
+
+**Status:** Standing. About two thirds of the app's own download was comments: about 550KB of the 1.1MB a first visit
+fetched, and some three of its ten seconds on a slow 4G signal. The Hosting deploy now takes them out of its own
+throwaway checkout (`scripts/strip-comments.mjs`), and every browser job in CI does the same first, so the bytes tested
+are the bytes published.
+
+**It is not the build step above, and does not reopen it.** The repository still runs as it stands, file for file: no
+bundling, renaming, minifying or source maps, and leaving the step out changes only the size. Each script is parsed
+before and after and must be the same program, or the release stops. **Weighed and not taken:** a minifier (code nobody could
+read in an error report) and moving the reasoning out of the code, which is where an editor needs it. **An Error Log line
+number is the PUBLISHED file's**: `node scripts/strip-comments.mjs --line calendar-app.js:120` shows it, run on that
+release. The closed Pages mirror still publishes the files whole.
+
 ## Version bumping and merging — the incidents behind the rules (moved from CLAUDE.md, 7 Nov 2026)
 
 `CLAUDE.md` → *Version bumping* states each rule with its reason; the incident behind each (v22.29 shipped
@@ -214,7 +228,7 @@ answered with this entry. **Reopen:** a colleague who cannot replace such a phon
 
 On an iPhone installed from the mirror an in-scope PDF opened in the app's window with no way back, so the
 pack's PDFs are drawn in a panel with a ✕ (`pdf-viewer.js`, PDF.js vendored, fetched on first open, never
-precached). Not chosen: serving the pack from Firebase too (Firebase serves nothing under `docs/` and no PDF).
+precached).
 **The viewer moved to PDF.js 6.5.438, the roster reader's version (owner, 2 Dec 2026)**, from 5.7.284, the
 newest release whose legacy build still targeted iOS 16.4. PDF.js 6's legacy build targets Safari 18, so an
 iPhone on iOS 16.4–17.3 cannot draw a file here: before the library loads, `libraryCanRun` (`pdf-viewer-core.js`)
@@ -222,7 +236,8 @@ checks for what the build calls with no stand-in, and such a phone is told its s
 "Open the PDF on its own", or to the phone's browser where that link is not offered — never a broken panel. The
 rest of the app keeps the 16.4 floor. `useWasm: false` still keeps the CSP narrow (`pdf-viewer.js` header;
 `dependency-pin-parity.test.mjs`, which holds the version on its own, not tied to the server's). **Reopen the
-viewer:** the pack moving outside every install's scope, or PDF.js proving too heavy for the oldest phones.
+viewer:** the pack moving outside every install's scope, or PDF.js proving too heavy for the oldest phones. **The first has happened** (20 Dec
+2026, `newlink-pack/` on `myb-roster.firebaseapp.com`): keeping the viewer is the owner's call.
 
 ## The Calendar's state: one home per question, in four steps — and what was left on purpose (owner, 10–11 Nov 2026)
 
@@ -445,12 +460,12 @@ never remembered; "Your roster today" reads the base roster only, no Firestore.
 `CHOSEN` switched both pages through one function, `chosenProposal` (owner, 6 Dec 2026): **New CEA Link —
 the winner leads** (its weeks first; the other two kept as the record) and **the Links
 Selector — the winner only** (no picker, no Compare all; a link naming another opens the winner, said).
-"Vote now" became a two-week result notice on a new key. **No push** (owner). The Calendar, Team Week and
+**No push** (owner). The Calendar, Team Week and
 Pay draw today's link until the rotation is on the roster (`ROADMAP.md`).
 
-**The page is now the guide to it** (owner, 22 Dec 2026: "Merge", of the prototype). It was built to compare three;
-once one was chosen, a colleague read past two they will never work. The comparison, and the other two's weeks and
-files, are kept whole in one folded card. The figures are `newlink-guide.js`, held to the pack's tooling.
+**The page is now the guide to it** (owner, 22 Dec 2026). Built to compare three,
+it made a colleague read past two they will never work. The comparison, and the other two's weeks and
+files, are kept whole in one folded card.
 
 ## Leave on a rest day: a warning on one day, skipped in a range, counted from the roster (owner, 30 Nov 2026)
 

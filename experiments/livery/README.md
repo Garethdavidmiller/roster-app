@@ -7,8 +7,8 @@ staff only as an ordinary release, on the owner's word.**
 
 A livery is a train's colour scheme. This one gives the roster its own.
 
-> **The live design is no longer here.** Satin's sources, its join and its rules moved to
-> [`design/satin/`](../../design/satin/README.md) on 12 December 2026, one folder per served sheet, so the live design and
+> **The live design is no longer here.** Satin's rules moved to
+> [`design/satin/`](../../design/satin/README.md) on 12 December 2026 and its stylesheets are now the app's own, so the live design and
 > these prototypes are never mistaken for each other. **Satin's rules are in
 > [`design/satin/SATIN_DESIGN_LANGUAGE.md`](../../design/satin/SATIN_DESIGN_LANGUAGE.md)**. What stays here is the
 > history — the prototypes, the finishes decided against, the decisions log below — and **the working surveys** that
@@ -20,7 +20,7 @@ A livery is a train's colour scheme. This one gives the roster its own.
 ## Run it
 
 ```bash
-npx playwright test --config=experiments/livery/playwright.config.mjs --trace off
+npx playwright test --config=experiments/livery/playwright.config.mjs --trace off render.spec.mjs
 # LIVERY_CHROMIUM=/path/to/chromium if Playwright cannot find its own browser
 ```
 
@@ -304,4 +304,4 @@ these are floors.
 - The non-colour cue for Team tiles: a tiny corner emoji like the month's, or a shape difference
   (night tiles darker-edged, for instance)?
 - Does the month keep its words?
-- Desktop: the same design scaled up, or the current desktop month kept for now? *Answered: phones only at first (7 Dec 2026); since v28.63 (owner, 9 Dec 2026) a computer has its own layout — `design/satin/shared/desk.css`, SATIN_DESIGN_LANGUAGE.md §8.*
+- Desktop: the same design scaled up, or the current desktop month kept for now? *Answered: phones only at first (7 Dec 2026); since v28.63 (owner, 9 Dec 2026) a computer has its own layout — SATIN_DESIGN_LANGUAGE.md §8.*

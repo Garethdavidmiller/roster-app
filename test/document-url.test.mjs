@@ -105,6 +105,17 @@ describe('EVERY refusal falls back, because every one of them is ordinary', () =
         }
     });
 
+    // A lapsed token is renewed over the network, on Firebase's clock of up to a minute; the viewer drew nothing meanwhile,
+    // with the stored link already in hand (whole-app audit, 22 Dec 2026).
+    test('a token that never comes falls back within the limit, and is not asked for the document', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        let asked = 0;
+        const answer = requestSignedDocumentUrl('circular', () => new Promise(() => {}), /** @type {any} */ (async () => { asked++; }));
+        t.mock.timers.tick(DOCUMENT_URL_TIMEOUT_MS);
+        assert.equal(await answer, null);
+        assert.equal(asked, 0);
+    });
+
     test('a token that cannot be obtained falls back', async () => {
         assert.equal(await requestSignedDocumentUrl('huddle', () => Promise.reject(new Error('no token')), res(200, { url: 'x' })), null);
     });

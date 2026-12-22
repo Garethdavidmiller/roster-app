@@ -36,7 +36,7 @@ changed once.
 | **Firestore collections** | `docs/DATA_MODEL.md` | What every collection holds and what its fields mean. Access is summarised there and OWNED by `firestore.rules` |
 | **CSS tokens & surfaces** | `.claude/rules/css-tokens.md` | Colour, type, spacing, focus, overlays |
 | **Notifications** | `.claude/rules/notifications.md` | Push payload grammar and the single builder |
-| **Roster data shape** | `.claude/rules/roster-data.md` | Member fields, `rosterChanges`, cycles (the AL entitlement rules stay in `CLAUDE.md`, because Admin, the Calendar and the Pay Calculator all read them) |
+| **Roster data shape** | `.claude/rules/roster-data.md` | Member fields, `rosterChanges`, cycles (the AL entitlement rules stay in `CLAUDE.md`, because Admin, the Calendar and Operations all read them) |
 | **Calendar page** | `.claude/rules/calendar.md` | The Calendar's own area decisions: the month grid, the day panel, Team view, the sync chip |
 | **Admin page** | `.claude/rules/admin.md` | Change a Shift, the type pills, leave on a rest day, the range picker |
 | **Drawer, page chrome & overlays** | `.claude/rules/nav-drawer.md` | The nav drawer, the page header and logo, Android Back and the topmost-overlay rule |
@@ -106,7 +106,7 @@ binds, then delete it, naming the last commit that held it. Deleted that way: `R
       │                    │                   │
       └──────────┬─────────┴─────────┬─────────┘
                  │                   │
-        the eight sign-in pages   the Calendar
+        the seven sign-in pages   the Calendar
         admin · operations ·      index.html
         settings · paycalc ·      (+ its access gate)
         link-designer ·
@@ -118,7 +118,7 @@ A reading map, not the import graph — `ls.js` imports only `display-mode.js`, 
 modules (`clock-input.js`, `leave-year.js`, `other-day.js`), and `roster-data.js` itself imports `override-utils.js`.
 
 Three edits reach further than they look, and each has a row in `CLAUDE.md` → *Change impact*:
-`resolveEffectiveShift` (every surface that shows a shift), the auth modules (all eight sign-in
+`resolveEffectiveShift` (every surface that shows a shift), the auth modules (all seven sign-in
 pages at once, and the Calendar), and `firestore.rules` (client and server together).
 
 ---
@@ -140,7 +140,7 @@ is true right now.
 | ID | Exception | Where | Closes when |
 |---|---|---|---|
 | **EXC-005** | **The surname default is still a valid password.** Members who have set their own have a real secret; everyone else can still sign in with their surname, and an admin reset returns an account to it. | `auth-identity.js` (`credentialCandidatesFor`) | Track C5 — gated on ≥90% migrated **and** on Track E. Irreversible |
-| **EXC-006** | **A second origin still publishes the app.** `myb-roster.web.app` is canonical and the notification target. The GitHub Pages mirror CLOSED after 17 Dec 2026: since the 18th `mirror-gate.js` sends every device there to `moved.html`, but Pages still publishes every committed file — the Pay Calculator's `?keep=pay` way through and the New link PDFs among them. It serves **no redirects and no HTTP headers**, which is why every page carries a `<meta>` CSP. | `firebase.json` · Pages settings | Pages is turned off (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
+| **EXC-006** | **A second origin still publishes the app.** `myb-roster.web.app` is canonical and the notification target. The GitHub Pages mirror CLOSED after 17 Dec 2026: since the 18th `mirror-gate.js` sends every device there to `moved.html`, but Pages still publishes every committed file — the Pay Calculator's `?keep=pay` way through among them. It serves **no redirects and no HTTP headers**, which is why every page carries a `<meta>` CSP. | `firebase.json` · Pages settings | Pages is turned off (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
 | **EXC-007** | **Document bearer URLs already in circulation stay live.** The Huddle, Circular and Newsletter are behind a sign-in in the app, and their Firestore reads are closed; but each file is stored with a permanent tokenised Storage URL that bypasses rules, so anyone who obtained one before (browser history, a forwarded link, Microsoft's Office viewer cache) can still open that file. New readers cannot discover a URL; old holders keep theirs. | `storage.rules` header · AUTH_AND_SESSIONS.md → "The document files (E6)" | **The existing objects are rotated.** The Office viewer STAYS — the owner refused both routes that would have removed it (AUTH_AND_SESSIONS.md → "The document files (E6)", DECIDED 19 Sep 2026), so the closure condition is that the URL handed to that viewer is short-lived, not that `.docx` delivery is replaced. The short-lived URL is built on both sides: `getDocumentUrl`, which the nav drawer, `calendar-doc-viewer.js` and `calendar-huddle-viewer.js` all call, falling back to the stored URL only if the server refuses. **Rotation is done; one thing keeps this row open.** The owner RAN the rotation on 27 Nov 2026 (Operations → Document links, `rotateDocumentLinks`, built 12 Nov 2026), so every link handed out before it no longer opens its file — the step that also reached any object orphaned by a partial prune. What stays open is the stored permanent link, kept as the FALLBACK when a short-lived one cannot be fetched (owner, 7 Oct 2026 — DECISIONS.md), so a reader offline or meeting a 503 is still handed a link that does not expire |
 | **EXC-008** | **`main` requires no checks before a merge.** A pull request can merge with its CI red, or before its CI has finished. Each deploy runs its own tests before it releases anything. What a merge can still skip is what only the pull request's CI checks, the version bump and the WebKit lane among them; a missed bump leaves every device on its cached files. | GitHub → Settings → Rules | The owner requires the core CI checks on `main` (OPERATIONS_REFERENCE.md → "Merging to main", step 1) |
 

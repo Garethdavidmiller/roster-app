@@ -263,7 +263,7 @@ test('paycalc: a link to a payday outside the calculator says so, and a covered 
 });
 
 // The 31 Jul 2026 payslip prints its pension as TWO "Smart RPS CR Scheme" lines, £113.90 + £36.84:
-// the 2026/27 rise began three weeks into that period (payslips re-read 10 Nov 2026). The field opens
+// the 2026/27 rise began one week into that period (payslips re-read 10 Nov 2026). The field opens
 // on their total — the table said £147.36, so that payslip's estimate was £3.38 out on pension alone.
 test('paycalc: each payslip around the 2026/27 pension rise opens on the pension printed on it', async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-11-10T09:00:00Z'));

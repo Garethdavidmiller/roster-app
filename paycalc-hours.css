@@ -77,7 +77,7 @@
     /* Live decimal-conversion preview, e.g. "= 7h 30m", shown beneath an hours
        field while a decimal is typed so the on-blur split is never silent. */
     .hhmm-dec-hint {
-      font-size: var(--type-micro); font-weight: 700; color: var(--primary-blue);
+      font-size: var(--type-badge); font-weight: 700; color: var(--primary-blue);
       font-variant-numeric: tabular-nums; text-align: right; margin-top: 4px;
     }
     .hhmm-dec-hint[hidden] { display: none; }
@@ -99,9 +99,7 @@
       overflow: hidden; background-color: var(--field-bg); flex-shrink: 0;
     }
     .stepper button {
-      width: 40px; height: 40px; border: none;
-      background: var(--bg-light); color: var(--primary-blue);
-      font-size: var(--type-title); cursor: pointer;
+      cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       touch-action: manipulation; transition: background-color var(--dur-med); flex-shrink: 0;
     }
@@ -125,10 +123,7 @@
     /* Boxing Day banner — `position: relative` makes it a containing block, as `.bd-body`'s is. */
     .boxing-banner {
       position: relative;
-      background: var(--primary-blue); color: white;
-      font-size: var(--type-small); font-weight: 700; line-height: 1.4;   /* the card pages' one reading rhythm: it wraps on a narrow phone, and only shows in a pay period holding 26 December — so the rhythm check (e2e/satin-pages.spec.js) meets it only then */
-      border-radius: var(--radius-sm); text-align: center;
-      text-wrap: balance;   /* centred over two lines, never "… 3× rate / applies" */
+      font-size: var(--type-small); line-height: 1.4;   /* the card pages' one reading rhythm: it wraps on a narrow phone, and only shows in a pay period holding 26 December — so the rhythm check (e2e/satin-pages.spec.js) meets it only then */
       padding: 0; margin-bottom: 0;
       max-height: 0; overflow: hidden; opacity: 0;
       transition: max-height var(--dur-slower) var(--ease-standard), opacity var(--dur-slower) var(--ease-standard), margin-bottom var(--dur-slower) var(--ease-standard), padding var(--dur-slower) var(--ease-standard);
@@ -138,14 +133,11 @@
          animation, and a banner of three lines at 1.5× or four at 2× on a 320px phone lost its last line under it.
          Shown, it is as tall as its words; the reveal is the fade, the padding and the margin. */
       max-height: none; opacity: 1;
-      padding: 8px 12px; margin-bottom: 10px;
+      margin-bottom: 10px;
     }
 
     /* Joiner notice — shown when the member started mid-period */
     .joiner-notice {
-      background: var(--al-confirm-bg); border: 1px solid var(--accent-gold);
-      border-radius: var(--radius-sm); padding: 10px 12px;
-      font-size: var(--type-small); color: var(--primary-blue);
       margin-bottom: 10px;
     }
 
@@ -235,7 +227,7 @@
       background: var(--error-bg); border-color: var(--error-red); color: var(--error-text);
     }
     .adj-sign-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; line-height: 1.45; }
+    .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; }
     /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
        read as the end of the field above. 10px under it and the field gap over it start its own block. */
     .field-hint.field-hint-lead { margin: 0 0 10px; }
@@ -280,9 +272,6 @@
     /* "Check against your payslip": a quiet self-check at the foot of the result card — a hairline
        above, a 16px input (the iOS focus-zoom floor), and the calm status voices for the verdict:
        never red, as a mismatch is information, not an error. */
-    .check-actual {   /* the 8px foot keeps "Compare more payslip lines" off the breakdown band */
-      border-top: 1px solid var(--border-light); margin: 12px 16px 0; padding: 12px 0 8px;
-    }
     .check-actual .pfx { max-width: 240px; margin-top: 6px; }
     /* The field convention — the token border and focus ring every other input wears. */
     .check-actual input:not([type="checkbox"]):not([type="radio"]) {
@@ -307,18 +296,8 @@
     .check-actual-line.check-near { color: var(--warning-amber); font-weight: 600; }
 
     /* First-run banner */
-    /* Settings' "things to finish" gold wash: a 4px left stripe bent round the 18px corner. */
-    .setup-banner {
-      background: var(--gold-wash-bg); border-radius: var(--radius-lg);
-      border: 1px solid var(--gold-wash-border);
-      box-shadow: var(--shadow-1); margin-bottom: 16px;
-      padding: 14px 16px;
-    }
-    .setup-banner h2 { font-size: var(--type-button); font-weight: 700; color: var(--primary-blue); margin-bottom: 4px; }
-    .setup-banner p  { font-size: var(--type-label); color: var(--text-mid); line-height: 1.5; }
-    /* A second paragraph in the banner — the Restore line (#setupRestore) — takes a gap, or the two
-       run together and read as one block. */
-    .setup-banner p + p { margin-top: 8px; }
+    .setup-banner h2 { font-weight: 700; }
+    .setup-banner p  { font-size: var(--type-label); line-height: 1.5; }
     /* The grade prompt's two answers (paycalc-grade-setting.js → renderGradePrompt): side by side, and
        stacked once a 320px screen or larger text leaves no room for both. */
     .grade-prompt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
@@ -354,15 +333,6 @@
     body.storage-blocked .hours-save-ok { display: none; }
     body.storage-blocked .hours-save-blocked { display: inline; }
     body.storage-blocked #setupRestore { display: none; }
-    /* The standalone privacy note — FIRST VISIT ONLY (paycalc.html says why); the same line leads the
-       note at the foot of the page for everyone else. No navy stripe on a note that sits ON navy (it
-       showed only as a white edge inside every other card's), so its 3px went to the padding. */
-    .privacy-note-standalone {
-      background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
-      padding: 9px 12px 9px 18px; margin-bottom: 16px;
-      font-size: var(--type-small); color: var(--text-mid); line-height: 1.5;
-    }
-
     /* Disclaimer */
     .disclaimer {
       background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-1);
@@ -489,7 +459,7 @@
     .bp-mode-opt:has(input:focus-visible), .hpp-mode-opt:has(input:focus-visible) {
       outline: var(--focus-outline); outline-offset: 2px;
     }
-    /* The ring is on the ROW (above); the box's own is suppressed — see .gen-obj in link-designer.css. */
+    /* The ring is on the ROW (above); the box's own is suppressed — see .gen-obj in link-designer-panels.css. */
     .bp-mode-opt input[type="radio"]:focus-visible, .hpp-mode-opt input[type="radio"]:focus-visible { outline: none; box-shadow: none; }
     /* Manual entry is disabled while the paid-in payslip is still in the future — there is no printed
        figure to copy until it exists. calcBackPay owns the state. Only the RADIO is faded (an inactive

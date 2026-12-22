@@ -67,7 +67,7 @@ figures sit in it. **What would end it:** turning Pages off, which removes every
 ## Operations reads both reports on every visit, folded or not (audit, 11 Dec 2026)
 
 Usage and App Speed (`operations-usage.js`, `operations-speed.js`) are read when Operations opens, whichever card the
-admin came for: six Firestore documents and the `getSignInStats` call, one of them the month's speed record — the
+admin came for: five Firestore documents and the `getSignInStats` call, one of them the month's speed record — the
 largest document the page reads, and one that grows with every release until it is full (its card says how full).
 Since v28.81 that is also what fills their folded rows' chips. **Tried and backed out (11 Dec 2026):** reading each
 on first open — it works, and it breaks about fifteen e2e tests written to the page reading at once, and loses the
@@ -163,7 +163,7 @@ server; the notice names the signal only when the browser reports being offline.
 **The cause found: another account's unsent write.** A checked save first waits up to
 `OWN_WRITES_WAIT_MS` for this device's earlier saves, and that wait never ends while ANOTHER account's
 unsent write is in Firestore's on-device queue: the SDK's highest-unsent-batch lookup is not bounded to the
-signed-in account (`@firebase/firestore` 4.19–4.20; signed-in journey 19 reproduces it).
+signed-in account (`@firebase/firestore` 4.19–4.20; signed-in journey 19).
 
 **What the app does** (the reasoning is in the headers of `claim-retry.js` and `firebase-client.js`):
 **online, every phone asks the save's own records FIRST** (`ownWritesSentFor`, owner's choice, 27 Nov 2026) —
@@ -181,7 +181,7 @@ errors (`DIAGNOSTIC_PREFIX`; OPERATIONS_REFERENCE.md → "The Error Log notifica
 
 **What is still open:**
 
-- **The fault itself is Firebase's** and is still in the SDK; nothing in the app now waits on it. Clearing
+- **The fault is Firebase's**, and gone from 4.21.0's code (loaded since v30.14; unproved on a phone). Clearing
   the leftover from the SDK's storage was offered and not chosen (owner, 24 Nov 2026): it edits private
   storage, and the public clear-the-cache would discard the member's own unsent saves.
 - **Whether anything else is slow is unmeasured.** Read the iPhone entries before choosing another fix.
@@ -649,24 +649,6 @@ rules clauses fail in OPPOSITE directions — the order is beside `buildOverride
 `override-utils.js` and in `docs/DATA_MODEL.md` → overrides. Low priority; cheap only while somebody
 remembers the ordering.
 
-### The text-scale tiers are proven against a STATED scale, not a real Android setting
-
-`text-scale.js` measures how much larger the phone draws text, and the Calendar's control rows tighten
-from the tier it stamps. Every test states the scale through `window.__E2E.textScale` and scales the
-fonts itself — a headless browser has no OS text setting — so the suites prove the RESPONSE, not the
-DETECTION. **Measured:** at the default size the probe reads exactly 1.0, so nothing is stamped.
-**Unconfirmed on a device:** what the 16px probe reads at Samsung "Largest" or a Pixel accessibility
-size. **Who notices:** a colleague on a large setting reporting two rows — suspect the probe first.
-
-### Under large text the month heading is HELD at its size — a compromise, not a pattern
-
-`html[data-text-scale] .month-year { font-size: 21px }` (`index.css`): from 1.1× the heading's base drops
-from 24px so it still shares a line with the week note, landing near the original 24px at "Large"
-(1.15×) — this one heading resists the member's preference. **Owner decision** ("like it used to be"):
-right for a two-word title beside 12px metadata. **Do not extend the pattern** — body copy, day cells,
-Team View and every other page keep scaling. Another surface that seems to need it gets a second line,
-not another compensating rule.
-
 ### Duplicate Firestore override documents
 
 Where one member and date have several override documents, the cache keeps a manual change over an
@@ -732,7 +714,7 @@ The ‹ › arrows above the iPhone keyboard move focus between text fields with
 trap never sees them. Every `createLightbox` dialog pulls such focus back (`_guardFocus`,
 `overlay-focus.js`); the drawer, its two lightboxes and the Huddle viewer have their own traps and no
 guard, so the arrows can leave *Search the guides* for a field behind it. **Not built yet**;
-`nav-panel.js` has room under its cap (`coordinator-ratchet.test.mjs`). Device check:
+`nav-panel.js` is all but at its cap (`coordinator-ratchet.test.mjs`). Device check:
 `IPHONE_RELEASE_CHECKLIST.md` → B.
 
 ### On an iPhone, reloading a guide opened at a heading goes back to that heading

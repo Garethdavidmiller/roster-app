@@ -713,6 +713,13 @@ for (const [label, ok, says] of [
         await openSettings(page, { configured: false, noPush: true });
         await startPasswordSave(page);
         await expect(page.locator('#pwSaveBtn')).toHaveText('Still saving…', { timeout: 15_000 });
+        // …and it LOOKS held: it kept its full navy and a hand cursor, a button to press again (22 Dec 2026).
+        const face = await page.locator('#pwSaveBtn').evaluate(el => {
+            const probe = document.createElement('i'); probe.style.background = 'var(--primary-blue)'; document.body.append(probe);
+            const navy = getComputedStyle(probe).backgroundColor; probe.remove();
+            return { navy: getComputedStyle(el).backgroundColor === navy, cursor: getComputedStyle(el).cursor };
+        });
+        expect(face, 'disabled, it is no navy act').toEqual({ navy: false, cursor: 'default' });
         await expect(page.locator('#pwFeedback')).toContainText('couldn’t confirm');
         await page.evaluate((v) => /** @type {any} */ (window).__E2E_releasePasswordWrite(v), ok);
         await expect(page.locator('#pwFeedback')).toHaveText(says);
@@ -720,6 +727,39 @@ for (const [label, ok, says] of [
         await expect(page.locator('#pwSaveBtn')).toBeEnabled();
     });
 }
+
+// A RELEASE ARRIVING MID-TYPING RELOADED THE PAGE UNDER A HALF-TYPED PASSWORD (whole-app audit, 22 Dec 2026): the page was
+// "busy" only once Save was pressed. The same question holds a notification tap, so it is asked through that.
+test('settings: something typed and not saved holds the page; the saved address on show, or a box emptied again, does not', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#workEmailInput')).toHaveValue(/g\.miller/);
+    expect(await tapIsHeld(page), 'filled from what is saved: nothing to lose').toBe(false);
+    if (!await page.locator('#pwChangeBtn').isVisible()) await page.locator('#passwordToggleHeader').click();
+    await page.locator('#pwChangeBtn').click();
+    await page.locator('#pwNew').fill('half-typ');
+    expect(await tapIsHeld(page), 'a half-typed password').toBe(true);
+    await page.locator('#pwNew').fill('');
+    expect(await tapIsHeld(page)).toBe(false);
+    if (!await page.locator('#workEmailInput').isVisible()) await page.locator('#contactToggleHeader').click();
+    await page.locator('#workEmailInput').fill('g.miller2');
+    expect(await tapIsHeld(page), 'a new address, not saved').toBe(true);
+    await page.locator('#workEmailInput').fill('g.miller');
+    expect(await tapIsHeld(page), 'the saved one typed again').toBe(false);
+});
+
+test('settings: Save email and Remove, pressed from the keyboard, give the keyboard back', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the keyboard route');
+    await openSettings(page, { configured: true, noPush: true });
+    if (!await page.locator('#workEmailInput').isVisible()) await page.locator('#contactToggleHeader').click();
+    await page.locator('#workEmailInput').fill('g.miller2');
+    await page.locator('#workEmailSaveBtn').press('Enter');
+    await expect(page.locator('#workEmailSaveBtn')).toHaveText('Save email');
+    await expect(page.locator('#workEmailSaveBtn')).toBeFocused();
+    await page.locator('#workEmailRemoveBtn').press('Enter');
+    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).press('Enter');
+    await expect(page.locator('#workEmailRemoveBtn')).toBeHidden();
+    await expect(page.locator('#workEmailInput'), 'its own button has gone, so the box it emptied').toBeFocused();
+});
 
 test('settings: while a password CHANGE is on its way, a tap waits and signing out asks — the change is counted', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
@@ -977,7 +1017,7 @@ test('settings: a device with no pay data says so, rather than saying nothing', 
 // tax years only: pension history on its own read "None saved", and on an iPhone the Install card hid
 // the step that carries the figures across — from the member who had figures to lose.
 test('settings: pension history alone is saved figures — the card says so, and an iPhone is told to copy it first', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_pension_timeline', '[]'));
+    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_pension_timeline', '[{"from":56,"out":true}]'));
     await openSettings(page, { configured: true, iphone: true });
     await expect(page.locator('#payDataStatusChip')).toHaveText('Saved');
     await expect(page.locator('#payDataInventory')).toHaveText('Pension — saved in this browser on this device');
@@ -1614,4 +1654,29 @@ test('settings: the About panel\'s "Calendar" link — one Back returns to Setti
         'Back landed on the panel\'s own entry, whose next Back nothing answers').toBeNull();
     await page.goBack();
     await expect(page, 'one more Back leaves Settings').toHaveURL(/\/railcard-guide\.html$/);
+});
+
+// A PRESS ON SAVE IS SAVE'S (the stylesheet audit, 22 Dec 2026). Remove is a full-width act 8px under what stands above it, and kept a
+// 6px reach from when it was a small word, so the one destructive act on the page answered in the gap. And from 1024px the
+// things to finish were 36px pills on a touch tablet too.
+test('settings: Remove answers inside its own edge only, and a tablet\'s things to finish are a thumb tall', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await page.locator('#contactChevron').click();
+    const remove = page.locator('#workEmailRemoveBtn');
+    await expect(remove).toBeVisible();
+    await remove.evaluate(el => el.scrollIntoView({ block: 'center' }));
+    expect(await remove.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2;
+        return { over: el.contains(document.elementFromPoint(x, r.top - 3)), itself: el.contains(document.elementFromPoint(x, r.top + 3)), tall: r.height >= 44 };
+    }), 'a press 3px above Remove is not Remove').toEqual({ over: false, itself: true, tall: true });
+});
+test('settings: at a tablet\'s width a thing to finish is 36px drawn and 44px reached', async ({ page }) => {
+    await openSettings(page, { configured: false, noPush: true });
+    await page.setViewportSize({ width: 1100, height: 800 });
+    const pill = page.locator('.settings-summary-items a').first();
+    await expect(pill).toBeVisible();
+    expect(await pill.evaluate(el => {
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, at = (/** @type {number} */ y) => el.contains(document.elementFromPoint(x, y));
+        return { drawn: Math.round(r.height), above: at(r.top - 3), below: at(r.bottom + 3) };
+    })).toEqual({ drawn: 36, above: true, below: true });
 });

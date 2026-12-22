@@ -59,11 +59,13 @@ test('the key opens the note once — never the preview — and Admin\'s "Open t
     assert.equal(press(win, { metaKey: true }), true, 'a second press is prevented too…');
     assert.equal(asked.length, 1, '…and does not open a second dialog');
     assert.equal(asked[0].confirmLabel, 'Open the Calendar');
-    asked[0].onConfirm();
-    assert.deepEqual(win.assigned, ['./']);
+    assert.deepEqual(win.assigned, [], 'nothing leaves while the dialog is still up: its own step back would cancel it');
     answer(true); await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual(win.assigned, ['./']);
     press(win, { ctrlKey: true });
     assert.equal(asked.length, 2, 'once closed, the key opens it again');
+    answer(false); await new Promise(r => setTimeout(r, 0));
+    assert.deepEqual(win.assigned, ['./'], 'Close goes nowhere');
     assert.equal(press(win, { key: 'p' }), false, 'a typed p is left alone');
 });
 

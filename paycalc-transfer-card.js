@@ -34,7 +34,7 @@
  * omission once left one paste able to delete two members' pay history on a shared device.
  */
 
-import { lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
+import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
 import { isIOS } from './notif.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
@@ -48,7 +48,7 @@ import {
     selectBackupKeys, buildBackup, validateBackup, rekeyEntries, backupFilename, restoredLine,
     applyRestore as applyStorageRestore, collectBackupEntries, unreadableBackupLine,
 } from './paycalc-transfer.js';
-import { inventoryOf, inventoryLines } from './paycalc-inventory.js';
+import { inventoryOf, inventoryLines, keysWithFigures } from './paycalc-inventory.js';
 
 /** Wire the card. Safe no-op when the page has no transfer card. */
 export function initTransferCard() {
@@ -159,7 +159,7 @@ export function initTransferCard() {
         // are about to carry. "On this device", not "Saved on this device" — under a SAVE A COPY heading the
         // past tense reads as "already backed up".
         summaryEl.textContent = 'On this device:';
-        paintInventory(inventoryLines(inventoryOf(keys, pcPrefix())));
+        paintInventory(inventoryLines(inventoryOf(keysWithFigures(keys, lsGet), pcPrefix())));
     }
 
     /**
@@ -294,7 +294,7 @@ export function initTransferCard() {
         if (shown === null) { status(UNREAD_BEFORE_RESTORE, 'warn'); return; }
         const arriving = inventoryLines(res.inventory).map(l => `• ${l}`).join('\n');
         if (existing.length) {
-            const here = inventoryLines(inventoryOf(existing, pcPrefix())).map(l => `• ${l}`).join('\n');
+            const here = inventoryLines(inventoryOf(keysWithFigures(existing, lsGet), pcPrefix())).map(l => `• ${l}`).join('\n');
             const ok = await confirmDialog({
                 title: 'Replace your pay data?',
                 // THE DECISION LEADS, THE DETAIL FOLLOWS. The dialog is capped at 86vh and scrolls

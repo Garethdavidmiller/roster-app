@@ -3,7 +3,7 @@
  *
  * Settings for every capture (recorded in the review pack): the page's own @page (preferCSSPageSize), else A4 as a UK print dialog defaults,
  * scale 1 (100%), the page's own margins, NO browser header/footer, and each document twice — background graphics
- * ON and OFF. OUT=<dir> names where the PDFs go; SATIN=0 captures today's design (the staff default is Satin). Its sheets
+ * ON and OFF. OUT=<dir> names where the PDFs go. Its sheets
  * were the approval pack for Satin's paper (SATIN_DESIGN_LANGUAGE.md §6.12, 11 Dec 2026).
  */
 import { test, expect } from '../../e2e/fixtures.js';
@@ -12,7 +12,7 @@ import { prep } from '../../e2e/visual-harness.js';
  *  painted. Not `networkidle`: with Satin on, the page keeps a quiet request open and never reaches it. */
 async function settle(page, ready) {
     await expect(page.locator(ready).first()).toBeVisible();
-    if (process.env.SATIN !== '0') await expect(page.locator('body')).toHaveClass(/satin/);
+    await expect(page.locator('body')).toHaveClass(/satin/);
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(600);
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
@@ -25,11 +25,8 @@ import { anonymise } from '../livery/anonymise.mjs';
 const OUT = process.env.OUT || '/tmp/print-out';
 mkdirSync(OUT, { recursive: true });
 const Q = '';   // no query: the pages as staff open them
-/** The device's design: Satin unless SATIN=0 (the staff default since v28.77; the suite's fixtures default to today's). */
-const SATIN = process.env.SATIN !== '0';
 async function prepDevice(page, size) {
     await prep(page, size);
-    await page.addInitScript((on) => { try { localStorage.setItem('myb_satin_calendar', on ? '1' : '0'); } catch { /* none */ } }, SATIN);
 }
 
 /** Record window.print instead of opening the dialog; the capture then renders what the dialog would. */

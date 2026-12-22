@@ -124,8 +124,8 @@ every period's result and breakdown line simply agrees with the payslip.**
   combined figure would destroy: typed-0 means "salary-sacrifice opt-out", and
   saved-value-equal-to-default self-heals to null so era changes propagate. A member
   entering pension+BRASS combined would fight the self-heal on every era step and lose the
-  opt-out signal. The four historic money defects in paycalc-form-data.js's header all came from
-  overloading that field's meaning — this would be a fifth.
+  opt-out signal. Most of the four historic money defects in paycalc-form-data.js's header came from
+  that field — this would be another.
 - **Member-level storage under `pcPrefix()`** (a new `SK.brass` in paycalc-migrations.js): per
   member on shared devices, swept into the backup/restore file by `selectBackupKeys` with zero
   transfer-card changes, and covered by the existing key-parity guard shape.
@@ -168,7 +168,7 @@ April 2029 £2,000 NI cap will revisit it. Do not scatter the assumption.
 |---|---|
 | `paycalc-migrations.js` | `SK.brass` key (namespaced) |
 | `paycalc.html` | one labelled input + `?` on the Settings card |
-| `paycalc-settings.js` | load/save `SK.brass` (same shape as the pension setting) |
+| `paycalc-settings.js` | load/save `SK.brass` (as the tax code is) |
 | `paycalc-calc.js` | `BRASS_SACRIFICE` constant + the one-line base change per Q1 |
 | `paycalc-calculate.js` · `paycalc-year-card.js` | read the setting in `calculate()` and pass it to the breakdown; the year card passes it to the year summary |
 | `paycalc-breakdown.js` | the conditional row |

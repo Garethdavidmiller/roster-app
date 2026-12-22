@@ -67,36 +67,17 @@
         }
 
         .header {
-            --hdr-pad-x: 20px;   /* the title's cap reads it: every breakpoint sets the two together */
-            padding: 16px var(--hdr-pad-x);
-            margin-bottom: 8px;
             position: relative;
-            display: flex;
-            align-items: center;
         }
         .header-right { display: flex; justify-content: flex-end; align-items: center; margin-left: auto; }
 
         .header h1 {
-            position: absolute;
             left: 50%;
             top: 50%;
-            transform: translate(-50%, -50%);
             pointer-events: none;
-            /* NEVER OVER THE BURGER: as wide as its words, never wider than the room the burger leaves on
-               BOTH sides (Android's text size grows the words, not the viewport); past the cap they wrap. The
-               reach is the side padding, the burger's 12px padding, 4px air and its 22px glyph in this em.
-               `max-content`, because `left: 50%` leaves an auto width only half the header. */
-            width: max-content;
-            max-width: calc(100% - 2 * (var(--hdr-pad-x) + 16px + 1.25em));
-            text-align: center;
             color: white;
-            font-size: 22px;
             margin: 0;
             font-weight: 700;
-            letter-spacing: -0.5px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
 
         .title-icon {
@@ -123,31 +104,16 @@
         /* A Tab stop (it opens About) on the navy header: the burger's light ring, not the navy fallback. */
         .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 
-        /* @property lets the browser interpolate --today-glow-alpha as a number,
-           producing a smooth glow ramp during the pulse. Falls back gracefully
-           (stepped opacity) in browsers without @property support. */
-        @property --today-glow-alpha {
-            syntax: '<number>';
-            initial-value: 0.25;
-            inherits: false;
-        }
-
-        /* Today cell pulse — animated gold glow only. No transform: scale —
-           the enlarged cell visually overlapped its grid neighbours mid-animation,
-           which read as jitter on mobile. The glow alone conveys "this is today". */
+        /* TODAY CELL PULSE — an animated gold glow only. No transform: scale: an enlarged cell overlapped its grid neighbours
+           mid-animation, which read as jitter on mobile. THE SHADOW ITSELF IS ANIMATED, never a custom property it reads: Safari
+           did not pass the changing number on, so the pulse ran and an iPhone showed nothing (22 Dec 2026). A keyframe beats
+           Satin's resting Today (index-loading.css) at any weight, and with no 100% it ends on that shadow, whatever it is. The
+           rings are restated because a shadow is one value; the glow SPREADS, or the 3.5px ring would cover it. */
         @keyframes todayPulse {
-            0%   { --today-glow-alpha: 0; }
-            40%  { --today-glow-alpha: 0.5; }
-            100% { --today-glow-alpha: 0.25; }
+            0%  { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px -3px transparent; }
+            40% { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px 5.5px var(--gold-glow-peak); }
         }
-
-        .calendar-day.today.today-pulse {
-            animation: todayPulse 0.5s ease-out forwards;
-            /* --accent-gold's own oklch with a VARIABLE alpha (@property-driven), restated: forwarding the
-               token takes `color-mix()` with a calc() percentage, unverified on the oldest Safari supported.
-               calendar-controls-parity.test.mjs fails if the two differ. No fallback line before it. */
-            box-shadow: 0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha)), 0 0 0 1px var(--primary-blue);
-        }
+        .calendar-day.today.today-pulse { animation: todayPulse 0.5s ease-out; }
 
         @media (prefers-reduced-motion: reduce) {
             .calendar-day.today.today-pulse {
@@ -161,15 +127,8 @@
         }
 
         .controls {
-            background: var(--surface);
-            padding: 10px 16px;
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-2);
-            margin-bottom: 16px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            align-items: center;
         }
 
         .controls-row {
@@ -202,28 +161,12 @@
                the dropdown already ellipsises a long name. `min-width: 0` is the load-bearing half: a
                flex item's default `min-width: auto` floors it at its min-content. */
             flex-shrink: 1;
-            min-width: 0;
         }
         /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
            100%` (a percentage against a shrink-to-fit parent resolves as `none` — calendar-controls-parity 3). One
            width whoever it shows: select-sheet.js sizes the trigger to the widest option (owner; e2e). */
         .controls .control-group--stacked select,
         .controls .control-group--stacked .fieldpick { align-self: stretch; }
-
-        /* `:not(.fieldpick)` throughout: select-sheet.js's trigger is a <button>, but it stands in
-           for the member SELECT and has to keep the field's light chrome. Without this the navy pill
-           treatment below wins on `color` — (0,1,1) beats `.fieldpick`'s (0,1,0) — and the member's
-           name renders white on a near-white field. Nothing errors; it is simply unreadable. */
-        .controls button:not(.fieldpick) {
-            min-width: auto;
-            width: auto;            /* Prevents Android flex-stretch making buttons full-width */
-            white-space: nowrap;
-            flex-shrink: 0;
-            background: var(--primary-blue);
-            color: white;
-            border-color: var(--primary-blue);
-            box-shadow: var(--shadow-1);
-        }
 
         .controls select, .controls .fieldpick, .controls button {
             padding: 9px 14px;
@@ -239,42 +182,15 @@
         }
 
         .controls select, .controls .fieldpick {
-            text-align: center;
             text-align-last: center;
-            background-color: var(--field-bg); /* sunken well; brightens to white on focus */
             -webkit-appearance: none; /* Removes iOS glossy bubble */
             appearance: none;
             background-image: var(--caret-chevron);
             background-repeat: no-repeat;
-            background-position: right 10px center;
             background-size: 1em;
-            padding-right: 30px;
-            font-size: var(--type-medium); /* Prevents iOS Safari auto-zoom on focus */
-            max-width: 200px;
         }
 
         /* text-align on <option> is not supported cross-browser — omitted */
-
-        @media (hover: hover) and (pointer: fine) {
-            /* `:where()` lets an arrow at a bound (below) out of the lift at NO cost in specificity. */
-            .controls button:not(.fieldpick):where(:not([aria-disabled="true"])):hover {
-                background: var(--primary-blue-dark);
-                border-color: var(--primary-blue-dark);
-                transform: translateY(-1px);
-                box-shadow: var(--shadow-2);
-            }
-        }
-
-        .controls button:not(.fieldpick):where(:not([aria-disabled="true"])):active {
-            transform: scale(var(--press-scale));
-            opacity: 0.8;
-            box-shadow: var(--shadow-1);
-        }
-        /* A month arrow at the first or last month is `aria-disabled` and faded (calendar-app.js,
-           updateNavButtonState) — never `disabled`, which would drop a keyboard user's focus. It does
-           nothing there, so it offers no hand, no hover lift and no press: Admin's picker arrows
-           (.rp-nav-btn) answer the same way. */
-        .controls button[aria-disabled="true"] { cursor: default; }
 
         /* The bar's buttons (Team, AL, Travel, Admin, Pay) are `nav.sp-bar`'s, styled in index-loading.css. */
 
@@ -293,61 +209,40 @@
 
         /* ── The one-off prompt strips: install · notifications ──────────────────────────────────
            The calendar's only dismissable OFFERS, one treatment so the two never look like different things
-           (`install-prompt.js`: only one is ever on screen). The action is gold on navy (`.notice-cta`): a navy
-           fill was the canvas's own colour. A RAISED SURFACE, the on-navy third rung: an offer is content. */
+           (`install-prompt.js`: only one is ever on screen). Its surface and colours are Satin's, index-loading.css. */
         .top-prompt {
             /* ── The one flag JS reads off this rule: these strips are MOBILE-ONLY, and `install-prompt.js`
                must know before `preventDefault()` on `beforeinstallprompt`, or a desktop gets no offer at all.
                One custom property both sides read, not the breakpoint written twice. */
             --prompt-available: 1;
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 10px; padding: 10px 8px 10px 14px; margin-bottom: 16px;
-            background: var(--on-navy-raised);
-            border: 1px solid var(--on-navy-hairline);
-            border-radius: var(--radius-lg);   /* a full-width band, so the CARD corner, not a chip's */
-            /* On the navy body canvas — must use on-navy (light) text, not the card greys. */
-            font-size: var(--type-small); color: rgba(255, 255, 255, 0.88);
+            display: flex; justify-content: space-between;
         }
         /* `min-width: 0` so a long line WRAPS instead of forcing the flex row wider than the page —
            the iOS variant below is two lines and would otherwise push the dismiss off the edge. */
-        .top-prompt-text { flex: 1; min-width: 0; text-wrap: balance; }
-        /* The iOS second line: what to actually tap. Muted, because it is the method and the line
-           above is the offer. `display: block` is what makes it a line of its own, which is exactly
+        .top-prompt-text { min-width: 0; }
+        /* The iOS second line: what to actually tap. `display: block` is what makes it a line of its own, which is exactly
            the trap page-visibility-parity.test.mjs guards — hence the companion `[hidden]` rule. */
-        .top-prompt-steps { display: block; margin-top: 2px; color: var(--on-navy-muted); }
+        .top-prompt-steps { display: block; }
         .top-prompt-steps[hidden] { display: none; }
-        .top-prompt-steps strong { color: rgba(255, 255, 255, 0.92); font-weight: 600; }
         .top-prompt-action {
-            background: var(--accent-gold); color: var(--primary-blue);
-            border: none; border-radius: var(--radius-button); padding: 9px 16px;
-            font-size: var(--type-small); font-weight: 700; cursor: pointer;
+            cursor: pointer;
             touch-action: manipulation; font-family: inherit; flex-shrink: 0;
-            min-height: 44px; transition: transform var(--dur-fast) var(--ease-standard);
+            transition: transform var(--dur-fast) var(--ease-standard);
         }
         .top-prompt-action:active { transform: scale(var(--press-scale)); }
-        /* Gold, like the strip's ✕ and the drawer: at its offset the ring is on the navy strip. */
-        .top-prompt-action:focus-visible {
-            outline: var(--focus-outline-gold);
-            outline-offset: 2px;
-        }
         .top-prompt-dismiss {
-            background: none; border: none; padding: 8px 10px; font-family: inherit;
-            font-size: var(--type-large); color: var(--on-navy-muted); cursor: pointer;
+            border: none; font-family: inherit;
+            cursor: pointer;
             touch-action: manipulation; flex-shrink: 0; line-height: 1;
-            min-height: 44px; align-self: center;
+            min-height: 44px;
         }
         /* The notification strip's "Not now" (owner, 26 Nov 2026): a WORD, not a ✕, because it retires the
-           offer for good and a ✕ reads as "hide this for now". a quiet text button, on the
-           strip's muted ink, with the ✕'s 44px target and gold ring. */
+           offer for good and a ✕ reads as "hide this for now". A quiet text button. */
         .top-prompt-later {
-            background: none; border: none; padding: 8px 6px; font-family: inherit;
-            font-size: var(--type-small); font-weight: 600; color: var(--on-navy-muted); cursor: pointer;
+            font-family: inherit;
+            cursor: pointer;
             touch-action: manipulation; flex-shrink: 0; white-space: nowrap;
-            min-height: 44px; align-self: center;
-        }
-        .top-prompt-dismiss:focus-visible, .top-prompt-later:focus-visible {
-            outline: var(--focus-outline-gold);
-            outline-offset: 2px;
+            align-self: center;
         }
 
         .controls select:focus-visible, .controls .fieldpick:focus-visible, .controls button:focus-visible {
@@ -401,16 +296,9 @@
         .calendar-header {
             flex-direction: row;
             justify-content: center;
-            /* ONE LINE BY CONSTRUCTION, WRAP AS THE LAST RESORT (owner): `--type-small`, no separator dot, a 4px
-               gap (the heading's 6px padding already parts them), and under text scaling both scale from a smaller
-               base so they share the line. Beyond that the note drops beneath, whole; the heading never splits. */
+            /* The net that stops the heading splitting: what does not fit drops beneath, whole. */
             flex-wrap: wrap;
         }
-        /* 21px so that, scaled back up at "Large" (1.15×), the heading still shares its line — held against
-           the member's preference for THIS two-word title only. Do not extend the pattern: a surface that will
-           not fit gets a second line. KNOWN_LIMITATIONS.md → "Under large text the month heading is HELD". */
-        html[data-text-scale] .month-year { font-size: 21px; }
-        html[data-text-scale] .week-info  { font-size: var(--type-badge); }
 
         .month-year {
             font-size: var(--type-xl);
@@ -456,8 +344,6 @@
 
         @media (hover: hover) and (pointer: fine) {
             .calendar-day:hover {
-                transform: translateY(-2px);
-                box-shadow: var(--shadow-2);
                 z-index: 2;
             }
             /* A DAY IS A BUTTON ON A MOUSE TOO: a click opens the day panel on every pointer type, so
@@ -555,16 +441,6 @@
             color: var(--primary-blue);
         }
 
-        /* Today lifts like every other day: the rule above, later at equal specificity, had replaced
-           the hover's lift with its scale. */
-        @media (hover: hover) and (pointer: fine) {
-            .calendar-day.today:hover {
-                transform: translateY(-2px) scale(var(--today-scale));
-                box-shadow: 0 6px 16px var(--gold-glow), 0 0 0 1px var(--primary-blue);
-                z-index: 2;
-            }
-        }
-
         /* The corner markers. Each keeps its own rule for its `content` — day-detail-explains.test.mjs
            reads the emoji from them. */
         .calendar-day.bank-holiday::before,
@@ -628,11 +504,6 @@
             transition: transform var(--dur-fast) var(--ease-spring),
                         background-color var(--dur-fast) var(--ease-standard),
                         color var(--dur-fast) var(--ease-standard);
-        }
-
-        /* Spring press on the badge when the parent day-cell is tapped */
-        .calendar-day:active .shift-badge {
-            transform: scale(var(--press-scale));
         }
 
         .shift-time {

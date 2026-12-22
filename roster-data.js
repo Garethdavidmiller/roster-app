@@ -6,7 +6,7 @@
 // Cache-Control: no-cache (firebase.json), and the service worker's cache name embeds APP_VERSION.
 
 /** Single source of truth for the app version. Update this on every commit that touches app behaviour. */
-export const APP_VERSION = '30.50';
+export const APP_VERSION = '30.51';
 
 // ── CONFIGURATION ──
 
@@ -131,7 +131,7 @@ export function projectAnnualLeaveOverage({ name, year, existingALDates, newALDa
     return {
         over, projectedTotal,
         headline: `${name} will be ${over} day${over !== 1 ? 's' : ''} over their ${year} annual leave allowance`,
-        detail:   `${projectedTotal} days used of ${entitlement} allowed in ${year}`,
+        detail:   `${projectedTotal} ${projectedTotal === 1 ? 'day' : 'days'} used of ${entitlement} allowed in ${year}`,
     };
 }
 

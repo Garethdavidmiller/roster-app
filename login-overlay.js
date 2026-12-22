@@ -44,11 +44,11 @@ import { markLoginStart, clearLoginStart, markAwaitingInput, whenPageDrawn } fro
 
 import { setStatus, speakAfterMount } from './status-text.js';
 import { warmSignInConnections } from './warm-connections.js';
-// Full grade order — Management last. The login lists every grade; per-page ACCESS control
-// (admin-only Operations, designer-only Link Designer) is enforced by the caller after sign-in, not here.
+import { focusStillWith } from './two-tap.js';
 /** What the card says once a sign-in has been out for 8 seconds (owner's wording): slow, not
  *  failed — the attempt runs on to its answer or to `SIGN_IN_GIVE_UP_MS` (login-core.js). */
 const SIGN_IN_SLOW_LINE = 'Sign-in is taking longer than usual…';
+// Every grade is listed, Other Staff last; per-page ACCESS (admin-only Operations) is the caller's, after sign-in, not here.
 const GRADE_ORDER = CONFIG.GRADE_ORDER;   // single source (roster-data CONFIG) — shared with admin-app's selector
 const GRADE_KEY   = 'myb_login_grade';
 
@@ -488,6 +488,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // "Request sent" would tell somebody who filed nothing that they had. `personChanged` has already put
         // the control back to rest for them.
         const seq = ++_resetSeq;
+        const hadFocus = document.activeElement === resetBtn;
         const current = () => seq === _resetSeq;
         resetBtn.disabled = true;
         // innerHTML, not textContent: the label carries the span that places its line break, and a
@@ -506,6 +507,8 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // Replace the control rather than leaving a re-tappable button: the request is recorded
             // (the endpoint throttles repeats anyway) and there is nothing more for them to do here.
             resetBtn.hidden = true;
+            // Hidden, it cannot keep the keyboard: the next thing to do on this card is sign in.
+            if (hadFocus && focusStillWith(resetBtn)) passwordInput.focus();
             setResetStatus('Request sent. Once the admin has reset it, sign in with your surname in lowercase and choose a new password. The admin may not see it until their next shift — you don’t need to ask again. If you need your shifts before then, ask your manager.', 'ok');
         } catch (e) {
             console.warn('[Login] reset request failed:', e);
@@ -659,6 +662,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
             // Visible in-progress state — the button must not look idle and silently swallow taps. The Back
             // link is inert for this window too (the .login-back guard below), so a mid-submit tap can't
             // strand the user half signed-in.
+            const hadFocus = document.activeElement === submitBtn;   // a disabled button lets go of the keyboard
             submitBtn.disabled = true;
             submitBtn.textContent = 'Signing in…';
             _signingIn = true;
@@ -718,6 +722,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
                 }
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Sign in →';
+                if (hadFocus && focusStillWith(submitBtn)) submitBtn.focus();   // to try again; a wrong password went to its box
                 showError(/** @type {string} */ (_result.error));
                 return;
             }

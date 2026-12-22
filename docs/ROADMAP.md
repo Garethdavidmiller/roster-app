@@ -129,7 +129,7 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
   control, lapsed when that was declined); and nobody has said whether other grades cover the 05:55
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
 
-### The new design (Satin) — on every device, the previous design leaving page by page
+### The new design (Satin) — on every device, the previous design gone from every page
 **Status:** Committed — on by default since v28.77 (a switch until then, v28.36–v28.76), on every device since v29.17 (the switch retired) · **Owner:** the owner, page by page
 
 Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Pay, Operations and
@@ -258,8 +258,8 @@ month ahead, because "must be done by March" reliably becomes "started in March"
 
 The address campaign is over: the app has opened on no device at the mirror since 18 Dec 2026
 (`mirror-gate.js`). What is left is turning Pages off, which ends the last header-less copy and its
-residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the two things that
-break if forgotten (the New link PDFs, Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
+residual gaps (`KNOWN_LIMITATIONS.md` → "GitHub Pages mirror — CSP via"). The steps, and the one thing that
+breaks if forgotten (Pay figures not yet moved): OPERATIONS_REFERENCE.md → "The Pages mirror — closed".
 
 ### Travel links — easier to find
 **Status:** Idea · **Owner:** Gareth · **Trigger:** six weeks of tap counts (Operations → Usage) · **Review:** early February 2027
@@ -586,8 +586,8 @@ Link Designer shares one working state; the next cut there is that state, a refa
 Not "likely eventually": that wording turns a conditional into inevitable work, and the evidence
 below says the opposite.
 
-**Current state:** no bundler or build step. Source files are served directly — what you write is
-what loads. GitHub Actions deploys the source tree as-is.
+**Current state:** no bundler or build step. What you write is what loads, less its comments
+(`DECISIONS.md` → Comments are stripped).
 
 **The constraint it would remove:** `roster-data.js` is a browser ES module; `functions/index.js` is
 Node CommonJS, and the two cannot import from each other. That forces duplication of anything both

@@ -38,7 +38,7 @@ of a single record — *not* a full database restore. Reach for a full restore l
 | Firebase project ID | `myb-roster` |
 | Region | `europe-west2` (London) |
 | Firestore database | `(default)` |
-| Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: `overtimeWindows` has NO rule since Overtime was archived (4 December 2026), so that list misses it, yet it holds the beta's answers until the purge empties it, about mid-March 2027 — and it is a TREE (`participants`/`submissions`/`revisions` subcollections; an export that takes the parent alone restores an empty week); losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
+| Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: `overtimeWindows` has no rule and holds nothing: what it stored was deleted on 19 December 2026; losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
 | Cloud Functions (europe-west2) | **Do not keep a second list here.** `functions-surface.test.mjs` pins the whole deploy surface in CI and is the only copy that cannot fall behind — read it. A rollback scoped from a hand-kept list misses whatever the list forgot. Nothing of Overtime (archived 4 December 2026) is deployed: its retention purge went at v29.75 |
 | Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
@@ -90,8 +90,7 @@ costs almost nothing for a database this size.
 - Console: **Firestore → Backups** (or the database settings) → enable **Point-in-time recovery**.
 - CLI:
   ```
-  gcloud firestore databases update --database='(default)' --project=myb-roster
-  # (confirm the current flag name for enabling PITR in your gcloud version)
+  gcloud firestore databases update --database='(default)' --project=myb-roster --enable-pitr
   ```
 
 Once on, you can export a snapshot from any moment in the window (see "Restore from an

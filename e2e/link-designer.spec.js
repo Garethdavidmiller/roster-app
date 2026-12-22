@@ -11,6 +11,7 @@ import { collectFatalErrors, clearNoticeFlags, seedSession, openGuideLink, seedC
 // script's argument — never a literal (18 Dec 2026: it was a literal 26 in eleven places, tied to the
 // constant by a test of its own). A literal would leave every fixture over-length the day the rotation
 // shrank: the grid ignores surplus rows, so the specs would pass while testing the legacy-design path.
+import { hoverFaults, still } from './hover-faults.js';
 import { ROTATING_LINES, CONTRACTED_HOURS_PER_WEEK } from '../link-designer-design.js';
 import { PREVIOUS_LINK_LENGTH } from '../link-designer-design-doc.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
@@ -2840,6 +2841,18 @@ test('links generator: a slot time wears the app\'s closed face, and a disabled 
         'in the same edge and type as the row\'s other buttons').toEqual({ edge: look.saveAs.edge, weight: look.saveAs.weight, size: look.saveAs.size });
 });
 
+test('links generator: a setup button answers the pointer in its own colour — the navy one deepens, never pales', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
+    await openMixedDesign(page);
+    // Enabled by hand: the hover is what is under test, and a setup to use is a saved one's.
+    await page.evaluate(() => {
+        document.getElementById('generatorBody')?.classList.add('open');
+        for (const id of ['genSetLoadBtn', 'genSetDeleteBtn']) document.getElementById(id)?.removeAttribute('disabled');
+    });
+    await still(page);
+    expect(await hoverFaults(page, ['#genSetLoadBtn', '#genSetSaveAsBtn', '#genSetDeleteBtn'])).toEqual([]);
+});
+
 test('links: the roster seed samples the whole MAIN cycle and nothing else', async ({ page }) => {
     // The seed has been wrong in both directions and the symptom was the same number either time.
     // v19.59: main's 20 weeks plus only the TWO bilingual weeks two bilingual members happen to sit
@@ -3470,15 +3483,14 @@ test('links: a generated design that repeats an earlier one says which design it
     await page.goto('/link-designer.html');
     await linksOpened(page);
     const status = page.locator('#linksSaveStatus');
-    /** Press Build, confirm, and wait for THIS press's line (every press after the first is numbered). */
+    /** Press Build, confirm, and wait for THIS press's line. */
     const press = async () => {
-        const before = await status.textContent();
+        // The last answer is spoiled, not compared with: with every switch off two builds say the same words. And
+        // "Building the link…" is not an answer — a grid read in that frame is the PREVIOUS design's (links-app-21).
+        await status.evaluate(el => { el.textContent = (el.textContent ?? '').replace('Link built', 'the answer from last time'); });
         await page.locator('#genApplyBtn').click();
         await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
         await expect(page.locator('.dialog-overlay')).toHaveCount(0);
-        // Changed is not finished: since links-app-21 the line reads "Building the link…" from the
-        // press until the search has run, and a grid read in that frame is the PREVIOUS design's.
-        await expect(status).not.toHaveText(before ?? '');
         await expect(status).toContainText('Link built');
         return {
             grid: await page.evaluate(() => /** @type {HTMLElement} */ (document.getElementById('linksGridBodyRows')).innerText),
@@ -3503,15 +3515,18 @@ test('links: a generated design that repeats an earlier one says which design it
     for (let i = 0; i < 4; i++) onRuns.push(await press());
     checkPresses(onRuns);
 
-    // Every switch off: the order is left alone, so EVERY press is design 1 again — and says so, by
-    // the first design that wore it, not by whichever came just before.
+    // Every switch off: the order is left alone, so EVERY press is the first build again. It is not numbered and
+    // promises nothing — it said "Press Build again for a different line order", and none ever came (22 Dec 2026).
     for (const id of await page.evaluate(() => [...document.querySelectorAll('.gen-objectives input[type="checkbox"]')].map(el => el.id))) {
         await page.locator('#' + id).uncheck();
     }
     const offRuns = [];
     for (let i = 0; i < 3; i++) offRuns.push(await press());
-    checkPresses(offRuns);
-    expect(offRuns[2].said).toContain('Same arrangement as design 1 —');
+    for (const r of offRuns) {
+        expect(r.grid, 'premise: with no switch on, the same link every time').toBe(offRuns[0].grid);
+        expect(r.said).toContain('tick a box under “How should the weeks be arranged?”');
+        expect(r.said).not.toMatch(/Build again|Design \d/);
+    }
 });
 
 // "Long weekends — at least 0" is a real answer (links-app-8). `parseInt(…) || 4` read it as 4, and
@@ -4324,10 +4339,12 @@ test('links: the variety switch is what keeps you off one shift type for months'
     await expect(page.locator('#genApplyBtn')).toBeVisible();
 
     const blockAfter = async () => {
-        // Blank the line first and wait for it to be WRITTEN, not read it straight after the
+        // Spoil the last answer first and wait for a new one to be WRITTEN, not read it straight after the
         // confirm: since the Sep 2026 review a dialog resolves once its close has landed, so the
-        // generate runs a beat after the click, and a read taken at the click saw an empty line.
-        await page.evaluate(() => { const s = document.getElementById('linksSaveStatus'); if (s) s.textContent = ''; });
+        // generate runs a beat after the click, and a read taken at the click saw the line before it.
+        // SPOILED, NEVER BLANKED: an emptied line takes the page's height with it, and on Safari the scroll
+        // anchoring moved the button out from under the forced press that follows.
+        await page.evaluate(() => { const s = document.getElementById('linksSaveStatus'); if (s) s.textContent = (s.textContent ?? '').replace(/same shift type in a row/g, 'the answer from last time'); });
         await pressBuild(page);
         await confirmIfAsked(page, page.locator('#linksSaveStatus', { hasText: /same shift type in a row/ }));
         await expect(page.locator('#linksSaveStatus')).toContainText(/same shift type in a row/, { timeout: 10_000 });
@@ -6465,4 +6482,113 @@ test('links: every target count in the generator table asks for the digit pad', 
         expect(c.min).toBe('0');
         expect(c.max).toMatch(/^\d+$/);
     }
+});
+
+// ── A CONTROL THAT REDRAWS ITSELF GIVES THE KEYBOARD BACK (whole-app audit, 22 Dec 2026) ──────────────
+// Four controls here are rebuilt by their own press: the pressed button left the page and focus fell to the
+// top of it, so a keyboard or switch user started again from the header after every press. Pressed with
+// Enter, not clicked: Safari gives a clicked button no focus to lose.
+test('links compare: choosing a design, and the differing-lines filter, keep the keyboard where it was', async ({ page }) => {
+    await openWindowDesign(page, [
+        { id: 'd2', name: 'Other', patterns: partlyDifferentPatterns(3), updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
+        { id: 'd3', name: 'Third', patterns: partlyDifferentPatterns(5), updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
+    ]);
+    await sheetAction(page, 'compareBtn');
+    const chip = page.locator('#compareChips .design-chip-name[data-id="d3"]');
+    await chip.focus();
+    await page.keyboard.press('Enter');
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(chip, 'the name just chosen').toBeFocused();
+    const filter = page.locator('#compareDiffOnlyBtn');
+    await filter.focus();
+    await page.keyboard.press('Enter');
+    await expect(filter).toHaveAttribute('aria-pressed', 'true');
+    await expect(filter, 'the filter just switched on').toBeFocused();
+    await page.keyboard.press('Enter');   // …so a second press switches it straight back
+    await expect(filter).toHaveAttribute('aria-pressed', 'false');
+    await expect(filter).toBeFocused();
+});
+
+test('links generator: a removed row hands the keyboard on, and a changed time renames its row', async ({ page }) => {
+    await seedContractTargets(page);
+    await openLinksWithDesign(page);
+    await page.locator('#generatorToggleHeader').click();
+    const rows = page.locator('#genSlotRows tr'), n = await rows.count();
+    expect(n, 'premise: rows to remove').toBeGreaterThan(2);
+
+    // The row's count boxes and its ✕ are named by its time; a changed time left them saying the old one.
+    const time = rows.first().locator('.gen-slot-time');
+    const named = () => rows.first().locator('.gen-slot-count, .gen-remove-btn').evaluateAll(els => els.map(el => el.getAttribute('aria-label')));
+    const other = await time.evaluate(el => { const s = /** @type {HTMLSelectElement} */ (el); return [...s.options].map(o => o.value).find(v => v !== s.value && /^\d/.test(v)) ?? ''; });
+    await time.selectOption(other);
+    expect(await named()).toEqual([`Mon–Fri target for ${other}`, `Saturday target for ${other}`, `Sunday target for ${other}`, `Remove ${other} row`]);
+    // A Custom… time redraws the table: focus stays on the row's time.
+    await time.focus();
+    await time.selectOption('__custom__');
+    await page.locator('.dialog-overlay .dialog-input').fill('09:35-17:35');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    await expect(time).toHaveValue('09:35-17:35');
+    await expect(time).toBeFocused();
+    expect((await named())[3]).toBe('Remove 09:35-17:35 row');
+
+    await page.locator('.gen-remove-btn[data-slot="0"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(rows).toHaveCount(n - 1);
+    await expect(page.locator('.gen-remove-btn[data-slot="0"]'), 'the next row\'s ✕').toBeFocused();
+    await page.locator('.gen-remove-btn').last().focus();
+    await page.keyboard.press('Enter');
+    await expect(rows).toHaveCount(n - 2);
+    await expect(page.locator('#genAddSlotBtn'), 'past the last row').toBeFocused();
+});
+
+test('links bin: a restored or removed row hands the keyboard to the next, then to the panel\'s ✕', async ({ page }) => {
+    const gone = (/** @type {string} */ id, /** @type {string} */ name, /** @type {number} */ at) => ({ id, name, patterns: morningOnlyPatterns(),
+        updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: at, deletedBy: 'S. Siexample' });
+    await openWindowDesign(page, [gone('b1', 'Binned one', 1_760_000_000_003), gone('b2', 'Binned two', 1_760_000_000_002), gone('b3', 'Binned three', 1_760_000_000_001)]);
+    await sheetAction(page, 'designBinBtn');
+    await expect(page.locator('#designBinList .bin-row')).toHaveCount(3);
+    await page.locator('.bin-restore[data-id="b1"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#designBinList .bin-row')).toHaveCount(2);
+    await expect(page.locator('.bin-restore[data-id="b2"]')).toBeFocused();
+    await page.locator('.bin-purge[data-id="b2"]').focus();
+    await page.keyboard.press('Enter');
+    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
+    await expect(page.locator('#designBinList .bin-row')).toHaveCount(1);
+    await expect(page.locator('.bin-purge[data-id="b3"]')).toBeFocused();
+    await page.locator('.bin-restore[data-id="b3"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#designBinList .bin-empty')).toBeVisible();
+    await expect(page.locator('#designBinClose')).toBeFocused();
+});
+
+// …AND A REFUSED SAVE KEEPS ITS ROW WHEN A COLLEAGUE HAS BINNED THE DESIGN (22 Dec 2026). The list read since has no
+// live row for it, so it left the picker with the only copy of the work. It stays listed; restored from the bin, it is
+// listed once, and its own row is not "already a design called".
+test('links: a refused save of a design binned elsewhere stays in the picker, and a restore lists it once', async ({ page }) => {
+    await openWindowDesign(page, [
+        { id: 'd2', name: 'Other', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample' },
+        { id: 'x', name: 'Binned X', patterns: morningOnlyPatterns(), updatedAt: 1750000000000, updatedBy: 'S. Siexample', deletedAt: 1_760_000_000_000, deletedBy: 'S. Siexample' },
+    ]);
+    await queueSaveOffline(page);
+    await page.evaluate(() => {   // binned by a colleague meanwhile, so the rules refuse the queued save
+        const e2e = /** @type {any} */ (window).__E2E;
+        e2e.queuedSetRefusal = 'permission-denied';
+        e2e.txErrorCode = undefined; e2e.failGetDoc = false;
+        e2e.docs = e2e.docs.map((/** @type {any} */ d) => (d.id === 'd1' ? { ...d, deletedAt: 1_770_000_000_000, deletedBy: 'S. Siexample' } : d));
+        e2e.txDocs = e2e.docs.map((/** @type {any} */ d) => (d.id === 'x' ? { ...d, deletedAt: undefined, deletedBy: undefined } : d));   // …and X restored
+    });
+    await pageSignal(page, true);
+    await expect(page.locator('#linksSaveStatus')).toContainText('the server refused the save made in this browser');
+    await sheetAction(page, 'designBinBtn');
+    await page.locator('.bin-restore[data-id="x"]').click();   // a colleague settled it: the lists are read again
+    await expect(page.locator('#designBinStatus')).toContainText('already been restored');
+    await expect(page.locator('.bin-restore[data-id="d1"]'), 'premise: the refresh heard of the delete').toBeVisible();
+    await page.locator('#designBinClose').click();
+    await expect(designOptions(page).filter({ hasText: 'Morning heavy' }), 'the work only this browser holds is still listed').toHaveCount(1);
+    await sheetAction(page, 'designBinBtn');
+    await page.locator('.bin-restore[data-id="d1"]').click();
+    await expect(page.locator('#designBinStatus')).toHaveText('“Morning heavy” restored.');
+    await page.locator('#designBinClose').click();
+    await expect(designOptions(page).filter({ hasText: 'Morning heavy' }), 'listed once').toHaveCount(1);
 });
