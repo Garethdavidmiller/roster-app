@@ -46,10 +46,7 @@
            "Save changes" ran 22px off the screen. Balanced, it breaks after the comma; its longest word is
            its floor, so with large text the buttons wrap their own words too. `--staged-bar-h` is
            measured, so the page follows the taller bar. */
-        /* On-navy colours are the shared tokens. The 0.85 near-white of the label and Discard's words
-           stays literal: no token sits between `--on-navy-muted` (0.70) and white (paycalc.css, the same note). */
         .staged-bar-label {
-            flex: 1;
             font-size: var(--type-label);
             font-weight: 600;
             color: rgba(255,255,255,0.85);
@@ -57,12 +54,8 @@
         }
         .staged-bar-label strong { color: white; }
         .staged-bar-btns { display: flex; gap: 8px; }
-        /* --radius-button, the app's action-button corner, and `--type-button`, the card's Save size. */
+        /* `--type-button`, the card's Save size. */
         .staged-discard-btn {
-            background: transparent;
-            border: 1.5px solid var(--on-navy-faint);
-            color: rgba(255,255,255,0.85);
-            border-radius: var(--radius-button);
             padding: 7px 14px;
             font-size: var(--type-button);
             font-weight: 600;
@@ -71,10 +64,6 @@
             touch-action: manipulation;
         }
         .staged-save-btn {
-            background: var(--accent-gold);
-            border: none;
-            color: var(--primary-blue);
-            border-radius: var(--radius-button);
             padding: 7px 14px;
             font-size: var(--type-button);
             font-weight: 700;
@@ -97,10 +86,10 @@
         .staged-save-btn:focus-visible    { outline: var(--focus-outline-gold); outline-offset: 2px; }
 
         /* The bars span the window; their content keeps to the page (desktop audit, Nov 2026: at 1920 the
-           Unsaved bar's buttons sat ~400px right of it). HERE, after all three base rules: at equal
+           Unsaved bar's buttons sat ~400px right of it). HERE, after their base rules: at equal
            specificity a block placed earlier loses, and silently. */
         @media (min-width: 1024px) {
-            .al-confirm-bar, #stagedBar, #unsavedBanner {
+            #stagedBar, #unsavedBanner {
                 padding-left:  max(20px, calc((100vw - var(--content-max-width)) / 2 + 20px));
                 padding-right: max(20px, calc((100vw - var(--content-max-width)) / 2 + 20px));
             }
@@ -111,18 +100,7 @@
            rather than lighting up, so it has no chosen fill. An `.active` rule sat here from its first
            version to v25.16 and nothing ever set the class; it was recoloured at v25.16 with the
            app's other chosen states and only then found unused, so it went at v25.20. */
-        /* It sits beside the month picker, so it wears that field's edge and fill and is its height
-           (both 36px, `.override-selectall, .btn-show-all-overrides` above): at 11px on a faint 1.5px
-           hairline it read as a lesser kind of control than the field beside it (28 Nov 2026). Still a
-           button — it acts, it does not hold a value. */
         .btn-show-all-overrides {
-            background-color: var(--field-bg);
-            border: var(--field-border);
-            color: var(--text-mid);
-            font-size: var(--type-small);
-            font-weight: 700;
-            padding: 5px 10px;
-            border-radius: var(--radius-button);
             cursor: pointer;
             white-space: nowrap;
             font-family: inherit;
@@ -138,24 +116,17 @@
         .other-opts {
             grid-column: 1 / -1;
             display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-            padding: 6px 8px;
-            background: var(--other-light);
-            border-radius: var(--radius-sm);
             font-size: var(--type-small);
         }
         .other-opts[hidden] { display: none; }
         /* wrap the flavour chips so the group's min-content is one chip, never the sum —
            prevents the touch-layout blowout at 360px. */
-        .other-flavour-group { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+        .other-flavour-group { display: inline-flex; flex-wrap: wrap; }
         .other-flavour-btn {
-            font-family: inherit; font-size: var(--type-badge); font-weight: 700;
-            padding: 3px 10px; border-radius: var(--radius-pill);
-            border: 1.5px solid var(--other);
-            background: white; color: var(--other);
+            font-family: inherit;
             cursor: pointer;
             transition: background var(--dur-med), color var(--dur-med);
         }
-        .other-flavour-btn.active { background: var(--other); color: white; }
         /* A chip a Sunday or Boxing Day refuses: there the Other pill offers Spare alone (admin-day-pills.js).
            Inert the way a disabled type pill is, and the row's note says why in words. */
         .other-flavour-btn:disabled { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
@@ -174,7 +145,6 @@
            tick alone starts). */
         .other-rdw-label {
             display: inline-grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; column-gap: 5px;
-            font-weight: 600; color: var(--other);
             cursor: pointer;
         }
         .other-rdw-label input { --check-fill: var(--other); align-self: start; }
@@ -195,18 +165,9 @@
         .start-note,
         /* …and leave saved over a rest day the pattern does not have, which costs nothing. */
         .free-leave-note { flex-basis: 100%; font-size: var(--type-small); font-weight: 400; color: var(--text-mid); margin-top: 2px; }
-        .other-rdw-warn { flex-basis: 100%; color: var(--warning-amber); font-weight: 600; font-size: var(--type-badge); }
+        .other-rdw-warn { flex-basis: 100%; }
         .other-rdw-warn[hidden] { display: none; }
-        /* The row notes' size and ink (`.sunday-note` above): 11px `--text-light` on `--other-light` cleared AA by 0.01. */
-        .other-opts-hint { flex-basis: 100%; color: var(--text-mid); font-size: var(--type-small); text-wrap: var(--wrap-prose); }
-        /* A THUMB'S HEIGHT ON TOUCH. The flavour chips and the "Pay as Rest Day Working (RDW)" tick measured ~20px tall under a
-           coarse pointer, and the touch gate never saw them, because it scans with this submenu closed. 44px, as the
-           type pills above them. Gated on the POINTER, not the width, as the Link Designer paint chips are
-           (css-tokens.md). */
-        @media (pointer: coarse) {
-            .other-flavour-btn,
-            .other-rdw-label { min-height: 44px; }
-        }
+        .other-opts-hint { flex-basis: 100%; text-wrap: var(--wrap-prose); }
         /* ── SAVE RECEIPT ───────────────────────────────────────────────────────────────────────
            The day-by-day list under a successful save. FOLDED by default: the headline already answers the
            ordinary case, and a list that opens itself would push the week grid down the screen after every

@@ -69,13 +69,13 @@ const CAPS = {
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
     'shared-cards.css':    1250,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
-    'admin.css':          850,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
-    'admin-bulk.css':     300,   // the bulk bar
-    'admin-grid.css':     650,   // the week grid, the change preview, feedback, the over-allowance question, the toast
+    'admin.css':          800,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
+    'admin-bulk.css':     250,   // the bulk bar
+    'admin-grid.css':     550,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    300,   // Saved Changes
-    'admin-leave.css':    600,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
-    'admin-layouts.css':  450,   // touch sizes, the unsaved banner, the widths, paper, the page colour
-    'admin-staged.css':   300,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
+    'admin-leave.css':    500,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
+    'admin-layouts.css':  400,   // touch sizes, the unsaved banner, the widths, paper, the page colour
+    'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
     'operations.css':          250,   // the frame, the needs-attention strip, the Huddle upload card
     'operations-roster.css':   450,   // the roster upload card

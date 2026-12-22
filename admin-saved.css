@@ -15,11 +15,6 @@
         .list-toolbar {
             display: flex;
             flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 10px;
-            padding: 10px 14px;
-            background: var(--surface-sunken);   /* the sunken rung of the surface model, as Operations' recessed rows (polish review, 26 Nov 2026) */
-            border-bottom: 1px solid var(--border-light);
         }
 
         /* THE COUNT TAKES ITS OWN LINE AT EVERY WIDTH, and that is a width decision made once
@@ -28,19 +23,8 @@
            line?" flips back and forth as the viewport grows, and a breakpoint that answered it at
            768px was still answering for 1280px, where the card is narrower than it is on a phone.
            One line for the count, one for the two scope controls, everywhere. */
-        .list-count { font-size: var(--type-small); color: var(--text-light); white-space: nowrap; flex: 1 0 100%; }
-        .override-selectall, .btn-show-all-overrides { min-height: 36px; }
+        .list-count { white-space: nowrap; flex: 1 0 100%; }
         .btn-bulk-delete {
-            /* 36px like every other control in this toolbar. It appears only once rows are ticked,
-               takes its own line at narrow widths, and is the destructive one — the last button on
-               the page that should read as smaller than the filters above it. */
-            min-height: 36px;
-            padding: 5px 12px;
-            border: none;
-            border-radius: var(--radius-sm);
-            background: var(--error-banner);
-            color: white;
-            font-size: var(--type-small);
             font-family: inherit;
             cursor: pointer;
             white-space: nowrap;
@@ -94,7 +78,7 @@
            full-bleed bands — so the row cards ran edge to edge, their own rounded borders sitting
            on the card's edges. They are cards IN a card, like the week grid's day rows, so they
            take the toolbar's 14px inset. */
-        .override-cards { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
+        .override-cards { display: flex; flex-direction: column; padding: 12px 14px 14px; }
         /* ONE ROW, TWO LINES OF TEXT, TWO 44px CONTROLS SIDE BY SIDE (v23.12, owner review). This
            card measured 76px on a desktop and ~110px on a phone: Edit and Delete were STACKED in a
            column, and the touch block below raised each to 36px, so the actions cluster — not the
@@ -103,12 +87,7 @@
            list's ✕, and the row is as tall as the taller of its text and one control: ~60px. */
         .override-card {
             display: flex;
-            align-items: center;
             gap: 10px;
-            padding: 8px 8px 8px 12px;
-            background: var(--surface);
-            border: 1px solid var(--border-light);
-            border-radius: var(--radius);
         }
         /* THE MEMBER'S NAME IS NOT REPEATED ON EVERY ROW when the list is already filtered to one
            member — the STAFF MEMBER control at the top of the page states it once. It returns for
@@ -131,12 +110,10 @@
         }
         .oc-body { flex: 1; min-width: 0; }
         .oc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-        .oc-date   { font-weight: 700; font-size: var(--type-label); color: var(--text-dark); white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .oc-date   { white-space: nowrap; font-variant-numeric: tabular-nums; }
         .oc-member { font-size: var(--type-label); color: var(--text-mid); }
-        .oc-detail { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
-        /* Inter with tabular figures, as the grid's badges — a system monospace was Consolas on the station PC. */
-        .oc-value  { font-size: var(--type-small); color: var(--text-mid); font-variant-numeric: tabular-nums; }
-        .oc-actions { display: flex; flex-direction: row; align-items: center; gap: 2px; flex-shrink: 0; }
+        .oc-detail { display: flex; flex-wrap: wrap; }
+        .oc-actions { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
         .override-state { padding: 16px 4px; text-align: center; color: var(--text-light); font-size: var(--type-label); line-height: 1.5; }
 
         /* Loading skeleton: three shimmer rows shaped like the override cards they
@@ -158,15 +135,10 @@
         @media (prefers-reduced-motion: reduce) {
             .skeleton-row { animation: none; background: var(--surface-sunken); }
         }
-        .override-selectall { display: inline-flex; align-items: center; gap: 5px; font-size: var(--type-small); color: var(--text-mid); white-space: nowrap; }
+        .override-selectall { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
 
         .list-type-pill {
             display: inline-block;
-            font-size: var(--type-micro);
-            font-weight: 700;
-            padding: 3px 8px;
-            border-radius: var(--radius);
-            text-transform: uppercase;
             letter-spacing: 0.3px;
             white-space: nowrap;
         }
@@ -181,8 +153,6 @@
         /* Small tag shown on overrides written by the weekly PDF upload */
         .source-pill {
             display: inline-block;
-            font-size: var(--type-micro);
-            font-weight: 700;
             padding: 1px 5px;
             border-radius: var(--radius-sm);
             background: var(--blue-light);
@@ -198,25 +168,15 @@
            now share one vocabulary for "act on this row". */
         .btn-edit,
         .btn-delete {
-            display: inline-flex;
             align-items: center;
             justify-content: center;
-            min-width: 44px;
-            min-height: 44px;
-            padding: 0 8px;
-            background: transparent;
-            border: none;
-            border-radius: var(--radius-xs);
             font-family: inherit;
-            font-size: var(--type-medium);
             line-height: 1;
             cursor: pointer;
             white-space: nowrap;
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        .btn-edit   { color: var(--primary-blue); }
-        .btn-delete { color: var(--text-mid); }
         @media (hover: hover) and (pointer: fine) {
             .btn-edit:hover   { background: var(--bg-faint); }
             .btn-delete:hover { color: var(--error-text); background: var(--error-bg); }
@@ -224,11 +184,8 @@
         .btn-edit:focus-visible,
         .btn-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-delete.confirming {
-            background: var(--error-red);
-            color: white;
             font-size: var(--type-badge);
             font-weight: 700;
-            padding: 0 12px;
             animation: pulse-confirm 0.35s var(--ease-standard);
         }
         @keyframes pulse-confirm {

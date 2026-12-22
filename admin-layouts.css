@@ -26,33 +26,14 @@
                 min-height: 44px;
             }
 
-            .btn-bulk-select {
-                padding: 8px 12px;
-                font-size: var(--type-small);
-                min-height: 44px;
-            }
 
             .btn-bulk-apply {
                 padding: 9px 16px;
-                min-height: 44px;
             }
 
-            /* The Saved Changes toolbar and the unsaved banner's two buttons: 36px suits a mouse, not a thumb. */
-            .override-selectall, .btn-show-all-overrides, .btn-bulk-delete, .overrides-month-filter,
-            .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; }
+            /* The Saved Changes month filter: 36px suits a mouse, not a thumb. */
+            .overrides-month-filter { min-height: 44px; }
 
-            /* EDIT AND DELETE ARE ONE CLUSTER AND MUST BE ONE SIZE. This block has raised
-               Delete to 36px for a long time and never mentioned Edit, so on a phone the two
-               buttons stacked in the same corner of every saved-change row at 36px and 24px — a
-               mismatch you can see, over a tap target you can miss. The same omission caught the
-               row checkbox, whose twin in the week grid (`.day-cb`) is enlarged three rules below. */
-            /* .btn-delete / .btn-edit are 44px squares at every pointer size since v23.12, so the
-               touch enlargement this block used to give them is no longer needed here. */
-            /* The over-entitlement decision — the one confirm on this page a manager can get wrong
-               in a way that costs somebody leave. It was the smallest pair of buttons on it; a thumb's
-               44px, as the staged bar's (whole-app review, 24 Nov 2026). */
-            .al-confirm-bar .btn-confirm-save,
-            .al-confirm-bar .btn-confirm-cancel { min-height: 44px; }
             .week-nav-btn {
                 width: 44px;
                 height: 44px;
@@ -122,29 +103,20 @@
         #unsavedBanner {
             position: fixed;
             top: 0; left: 0; right: 0;
-            background: var(--warning-amber);
-            color: white;
             padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
             display: flex;
             align-items: center;
-            gap: 12px;
             flex-wrap: wrap;
             z-index: var(--z-lightbox);
             font-size: var(--type-body);
-            box-shadow: var(--shadow-2);
         }
         #unsavedBannerMsg { flex: 1; min-width: 160px; }
         .unsaved-banner-btns { display: flex; gap: 8px; }
-        /* The action-button corner; a white ring, because the banner is dark amber (desktop audit). */
         .unsaved-discard-btn {
-            background: white; color: var(--warning-amber);
-            border: none; border-radius: var(--radius-button);
-            padding: 10px 16px; min-height: 36px; font-family: inherit; font-size: var(--type-button); font-weight: 600; cursor: pointer;
+            padding: 10px 16px; font-family: inherit; cursor: pointer;
         }
         .unsaved-keep-btn {
-            background: transparent; color: white;
-            border: 1.5px solid rgba(255,255,255,0.6); border-radius: var(--radius-button);
-            padding: 10px 16px; min-height: 36px; font-family: inherit; font-size: var(--type-button); font-weight: 600; cursor: pointer;
+            padding: 10px 16px; font-family: inherit; cursor: pointer;
         }
         /* THE BANNER COVERS THE HEADER WHOLE, OR NOT AT ALL (5 Dec 2026). It is shorter than the chrome it lies
            over, so the logo tile's foot showed under it on a desktop: a sliced control reads as a rendering fault
@@ -157,8 +129,6 @@
         body:has(#unsavedBanner[style*="flex"]) .app-header { visibility: hidden; }
         .unsaved-discard-btn:focus-visible,
         .unsaved-keep-btn:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
-        /* A thumb's 44px, as the staged bar's; after both base rules (whole-app review, 24 Nov 2026). */
-        @media (pointer: coarse) { .unsaved-discard-btn, .unsaved-keep-btn { min-height: 44px; } }
 
         /* Login overlay CSS in shared.css */
 
@@ -169,7 +139,6 @@
         /* ---- Save hint (shown when button is disabled) ---- */
         .save-hint {
             font-size: var(--type-small);
-            color: var(--text-light);
             text-align: center;
             margin-top: 6px;
             min-height: 18px;
@@ -197,9 +166,7 @@
         /* ── Tablet: 768px — single-column with more breathing room ── */
         @media (min-width: 768px) {
             .container { gap: 14px; }
-            .col-main, .col-side { gap: 14px; }
 
-            .list-toolbar { gap: 10px; }
         }
 
         /* ── Desktop: 1024px — two-column grid ──
@@ -232,7 +199,6 @@
             .col-side {
                 display: flex;
                 flex-direction: column;
-                gap: 16px;
             }
 
             /* Fix 6: sticky sidebar — action cards stay visible as the week grid grows.
@@ -275,12 +241,6 @@
                         mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 32px), transparent);
             }
 
-            /* THE CARD HAS ONE LEFT EDGE: every block on it starts at the content edge and spans
-               the column — the week nav and the Save button with its hint included. A capped nav made a
-               145px gutter on its right, and a gutter on one side reads as unfinished (css-tokens.md →
-               "A card has ONE left edge"). The "looks loose" worry was about the date FIELD, so the
-               field is capped, not the row that positions it. */
-            .week-date-wrap { max-width: 480px; }
         }
         /* Desktop row density. The day row is identical at 390px and 1280px — 69px tall,
            because the day label stacks ("Sun" over "19 Jul") and the padding is sized for a thumb.
@@ -292,39 +252,10 @@
            scannable column, and the width is genuinely used once a row is ticked and its pills +
            time inputs appear on rows 2 and 3.) */
         @media (min-width: 1024px) and (pointer: fine) {
-            /* 15px, not the 7px this said until the polish pass: 7px was paired with two phantom
-               8px grid gaps (empty explicit row tracks, since removed), so the row was 52px with its
-               content pinned to the top. 15px keeps the 52px and centres what is in it. */
-            .day-row { padding-top: 15px; padding-bottom: 15px; }
             .day-row.active, .day-row.selected { padding-top: 8px; padding-bottom: 8px; }
             .col-day .day-date { display: inline; margin-left: 6px; }
         }
-        /* ── ON A SHORT LAPTOP WINDOW THE WEEK STARTS HIGHER (laptop polish, 13 Nov 2026) ──
-           At 1280×593 (a 1920-pixel laptop at Windows' 150%) 474px stood above Sunday, and the window
-           showed two days of seven. The bulk bar alone was 214px. Spacing only: no control moves, the
-           Apply hint stays under its button (owner, Nov 2026), and the rows keep their order. With the
-           rows below, the opening screen shows three days at 593, four at 650 and six at 735. AFTER
-           the density block above, which these override at equal specificity; a chosen row
-           (`.day-row.active`, 0,2,0) keeps its 8px either way. */
-        @media (min-width: 1024px) and (max-height: 820px) {
-            .selectors      { margin-bottom: 8px; }
-            .bulk-bar       { padding: 8px 12px; margin-bottom: 8px; }
-            .bulk-bar-label { margin-bottom: 6px; padding-bottom: 6px; }
-            .bulk-step      { padding-bottom: 6px; margin-bottom: 6px; }
-            .btn-bulk-apply { margin-top: 0; }
-            #bulkApplyHint  { margin-top: 4px; }
-        }
-        /* Density is a pointer decision (css-tokens.md): a mouse needs no thumb's padding, so the row is
-           42px here, not 52px; a wide touch screen keeps the 44px targets. */
-        @media (min-width: 1024px) and (max-height: 820px) and (pointer: fine) {
-            .day-row { padding-top: 10px; padding-bottom: 10px; }
-        }
 
-        /* ≥1400px: spacing only — the container is capped at --content-max-width, so the columns are
-           the width they are at 1280. */
-        @media (min-width: 1400px) {
-            .list-toolbar { gap: 12px; }
-        }
 
         /* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
         .print-notice[hidden] { display: none; }

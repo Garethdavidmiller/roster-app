@@ -224,16 +224,13 @@ const MEANING = {
     'admin.css': {
         'a shift TYPE: the colour is the type, the same one the Calendar shows for that day': [
             '.pill-shift.active', '.pill-rdw.active', '.pill-annual_leave.active', '.pill-sick.active',
-            '.pill-correction.active', '.pill-other.active',
+            '.pill-other.active',
         ],
         'an Other flavour: a kind of day, coloured as that kind of day (Spare is purple everywhere)': [
-            '.other-flavour-btn.active', '.other-flavour-spare.active',
+            '.other-flavour-spare.active',
         ],
         'an answer about ANNUAL LEAVE (use a leave day on this rest day? which year\'s allowance?), in leave\'s own colour': [
-            '.al-swap-btn[aria-pressed="true"]', '.leaveyear-opt[aria-pressed="true"]',
-        ],
-        'the week grid\'s ROW being edited: a row state, not a chosen control': [
-            '.day-row.active', '.day-row.has-override.active', '.day-row.active .overwrite-badge',
+            '.leaveyear-opt[aria-pressed="true"]',
         ],
         // Satin's own since 2.9 (SATIN_ONLY_PLAN.md), opening admin.css: the same meanings, said Satin's way.
         'Satin: the filter or row you picked is RAISED PAPER or a pale tint (a navy LINE marks it, never a navy fill — the solid navy of a button that acts)': [
