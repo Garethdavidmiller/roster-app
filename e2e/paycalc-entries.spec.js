@@ -329,7 +329,7 @@ test('paycalc: a pay award not on payslips yet is said on the result card — on
 });
 
 // THE TWO-TAP CLEAR (`createClearConfirm`, paycalc-clear-confirm.js). The one destructive control on the page: the
-// first tap only ARMS it, with a countdown; three seconds, or a change of payslip, disarms it; only a
+// first tap only ARMS it, for as long as the reader needs; a press elsewhere, or a change of payslip, disarms it; only a
 // second tap while armed wipes the payslip — and only the one on screen.
 test('paycalc: "Clear all entries" needs a second tap, and disarms itself', async ({ page }) => {
     const errors = collectFatalErrors(page);
@@ -352,12 +352,13 @@ test('paycalc: "Clear all entries" needs a second tap, and disarms itself', asyn
     }, n);
 
     await btn.click();
-    await expect(btn).toHaveText('Select again to confirm (3)');
+    await expect(btn).toHaveText('Select again to confirm');
     await expect(btn).toHaveClass(/confirming/);
-    await page.clock.runFor(1000);
-    await expect(btn).toHaveText('Select again to confirm (2)');
-    await page.clock.runFor(2000);
-    await expect(btn, 'three seconds disarm it').toHaveText('Clear all entries');
+    await page.clock.runFor(60_000);
+    await expect(btn, 'no time limit: a reader who needs a minute still has it (WCAG 2.2.1)').toHaveText('Select again to confirm');
+    await expect(page.locator('#twoTapSay'), 'and it is said aloud').toHaveText('Clear all entries for this payslip? Select again to confirm.');
+    await page.locator('.sp-door-title').first().click();
+    await expect(btn, 'a press anywhere else leaves it unanswered').toHaveText('Clear all entries');
     await expect(btn).not.toHaveClass(/confirming/);
     expect(await saved(58), 'nothing was cleared').not.toBeNull();
 
@@ -370,14 +371,14 @@ test('paycalc: "Clear all entries" needs a second tap, and disarms itself', asyn
     // confirmation anybody read, and it used to clear the payslip.
     await btn.click();
     expect(await saved(57), 'a tap straight after arming does not confirm').not.toBeNull();
-    await expect(btn).toHaveText('Select again to confirm (3)');
+    await expect(btn).toHaveText('Select again to confirm');
     await page.clock.runFor(1000);
     await btn.click();
     await expect(btn).toHaveText('Clear all entries');
     expect(await saved(57), 'the second tap clears the payslip on screen').toBeNull();
     expect(await saved(58), '…and only that one').not.toBeNull();
     await expect(page.locator('#saveStatus')).toHaveText('No entries saved for this payslip');
-    await page.clock.runFor(4000);   // the cleared arm's timers are gone: nothing re-arms or changes
+    await page.clock.runFor(4000);   // nothing left over re-arms or changes it
     await expect(btn).toHaveText('Clear all entries');
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });

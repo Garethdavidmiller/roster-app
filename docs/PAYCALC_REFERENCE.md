@@ -551,9 +551,8 @@ tap wait only while "⚠ Not saved" or a merge question is up (`_payBusy`; owner
 
 **An hours box that cannot be read ("7h30") prices nothing**, and says so (`hoursTextReads`).
 
-**The two-tap "Clear all entries"** — `createClearConfirm` in `paycalc-clear-confirm.js` (25 Nov 2026;
-it was the coordinator's `_clearState`) holds the arm, the live countdown and both timers so they reset
-together; a confirming tap within 500 ms of arming (`TWO_TAP_MIN_MS`, two-tap.js's, read on `performance.now()`)
+**The two-tap "Clear all entries"** — `createClearConfirm` in `paycalc-clear-confirm.js` (25 Nov 2026)
+holds the arm, which has no time limit and ends when it is answered or left (`whenLeft`, two-tap.js); a confirming tap within 500 ms of arming (`TWO_TAP_MIN_MS`, two-tap.js's, read on `performance.now()`)
 is the same gesture and is ignored. The coordinator calls its `reset` on a change of payslip and when
 the tab is hidden; the module's header numbers the rules, `paycalc-clear-confirm.test.mjs` holds them.
 

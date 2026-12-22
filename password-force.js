@@ -44,6 +44,7 @@ import { runPasswordSave } from './own-password.js';
 import { isPasswordMigrated, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure } from './auth-identity.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
+import { markFault } from './status-text.js';
 
 /** "This device has seen the server say `<member>` has their own password" — this module's alone. It
  *  keeps the ordinary-open check (see the header) from costing a read on every open of every member
@@ -189,9 +190,10 @@ function _show(member, { askCurrent = false } = {}) {
         // `.login-error.visible` is shown — textContent alone leaves the message INVISIBLE, and a test
         // asserting textContent passes right through that. The box is display:none while empty, so it is NOT
         // the live region: its always-rendered parent is (calendar-lock-cards.js `say` has the reasoning).
-        const setError = (/** @type {string} */ msg) => {
+        const setError = (/** @type {string} */ msg, /** @type {HTMLElement|null} */ at = null) => {
             errorEl.classList.toggle('visible', !!msg);
             errorEl.textContent = msg;
+            markFault([newEl, confEl, curEl], 'pwfError', at);   // the box the message is about says so too
         };
 
         // NEVER SUBMITTED ANYWHERE, AND A SUBMIT NEVER CLOSES IT. The form is
@@ -233,10 +235,11 @@ function _show(member, { askCurrent = false } = {}) {
             // Shared rules — identical to the Settings card by construction (auth-identity.js).
             const invalid = validateNewPassword(member, next, confirm);
             if (invalid) {
-                setError(invalid);
                 // Focus the field the message is about — derived exactly, and since the
                 // sign-in check in ONE place both password surfaces read.
-                (newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl).focus();
+                const at = newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl;
+                setError(invalid, at);
+                at.focus();
                 return;
             }
             const startFocus = document.activeElement;   // see the caret, in `finally`
@@ -266,14 +269,14 @@ function _show(member, { askCurrent = false } = {}) {
                     // The sign-in wasn't recent enough after all (the assumption this overlay is built
                     // on). Ask for the current password rather than dead-ending.
                     curWrap.hidden = false;
-                    setError('For your security, confirm your current password as well.');
+                    setError('For your security, confirm your current password as well.', curEl);
                     refocus = curEl;
                 } else {
                     // The ladder Settings → Password reads too (auth-identity.js), so the two cannot drift.
                     // An empty current-password box is named rather than spent on "try again shortly".
                     const f = passwordChangeFailure(code, reauthed);
-                    setError(f.message);
                     refocus = f.focus === 'current' ? curEl : f.focus === 'new' ? newEl : null;
+                    setError(f.message, refocus);
                     // A rate limit or a hang cannot be typed past (a hang is indistinguishable from
                     // being offline): the member must not be trapped behind either. The ladder
                     // (`passwordChangeFailure`'s `escape`) says which.

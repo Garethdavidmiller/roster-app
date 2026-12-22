@@ -185,6 +185,8 @@
        (measured in WebKit); 20px clears the box. Only where the heading is sticky: a self-service member's is not. */
     html:has(> body.satinadmin:not(.member-locked)) { scroll-padding-top: calc(var(--week-head-h) + 20px); }
     body.satinadmin:not(.member-locked) .selectors.is-stuck { box-shadow: var(--shadow-stuck); }
+    /* AT 400% ZOOM THE WEEK'S HEAD LETS GO (WCAG 1.4.10): a 256px window held it, the Save bar and 96px of the page. */
+    @media (max-height: 340px) { body.satinadmin:not(.member-locked) .selectors { position: static; } html:has(> body.satinadmin:not(.member-locked)) { scroll-padding-top: 0; } }
     body.satinadmin .week-date-wrap { overflow: visible; }
     body.satinadmin .week-nav-label { z-index: 1; }
     body.satinadmin #bulkApplyHint { margin-top: 2px; }

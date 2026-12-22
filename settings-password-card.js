@@ -18,7 +18,7 @@ import { getPasswordStatus, reauthenticateWithPassword, changeOwnPassword, withC
 import { isPasswordMigrated, validateNewPassword, newPasswordProblemField, passwordChangeFailure } from './auth-identity.js';
 import { sessionReady } from './session.js';
 import { initCardCollapse } from './overlay.js';
-import { setStatus } from './status-text.js';
+import { setStatus, markFault } from './status-text.js';
 import { trackBackgroundWrite } from './claim-retry.js';
 import { runPasswordSave } from './own-password.js';
 
@@ -123,9 +123,10 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         e.preventDefault();
         if (next) next.focus(); else saveBtn.click();
     });
-    const setFeedback = (/** @type {string} */ msg, /** @type {string} */ state = '') => {
+    const setFeedback = (/** @type {string} */ msg, /** @type {string} */ state = '', /** @type {HTMLElement|null} */ at = null) => {
         setStatus(feedback, msg);   // a leading ✓ is decoration, not a word to announce (status-text.js)
         feedback.className   = `contact-feedback${state ? ' ' + state : ''}`;
+        markFault([curEl, newEl, confEl], 'pwFeedback', at);   // the box the message is about says so too
     };
 
     // Reflect migration status (header chip + nudge banner). Best-effort — a failed read leaves both blank.
@@ -250,13 +251,14 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         const current = curEl.value;
         const next    = newEl.value.trim();
         const confirm = confEl.value.trim();
-        if (!current.trim())  { setFeedback('Enter your current password.', 'err'); curEl.focus(); return; }
+        if (!current.trim())  { setFeedback('Enter your current password.', 'err', curEl); curEl.focus(); return; }
         // Length / match / surname-block come from the SHARED validator (auth-identity.js), so this card and
         // the forced overlay can never disagree about what a valid password is.
         const invalid = validateNewPassword(member, next, confirm);
         if (invalid) {
-            setFeedback(invalid, 'err');
-            (newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl).focus();
+            const at = newPasswordProblemField(next, confirm) === 'confirm' ? confEl : newEl;
+            setFeedback(invalid, 'err', at);
+            at.focus();
             return;
         }
         // The last attempt's message goes as this one starts, never left beside "Saving…".
@@ -293,8 +295,9 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
             if (code === 'auth/requires-recent-login') setFeedback('For your security, sign out and back in, then change your password.', 'err');
             else {
                 const f = passwordChangeFailure(code, reauthed);
-                setFeedback(f.message, 'err');
-                if (f.focus) refocus = f.focus === 'current' ? curEl : newEl;
+                const at = f.focus ? (f.focus === 'current' ? curEl : newEl) : null;
+                setFeedback(f.message, 'err', at);
+                if (at) refocus = at;
             }
         } finally {
             // Not re-enabled while a write may still be in flight — onIndeterminate owns the

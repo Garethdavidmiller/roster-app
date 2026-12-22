@@ -5,7 +5,7 @@ gate's baseline and the rules its findings left behind, not a list of open probl
 story is in git.*
 
 `e2e/axe.spec.js` runs the [axe-core](https://github.com/dequelabs/axe-core) engine against the
-fully-rendered states of every page (WCAG 2.0/2.1 A + AA). Run it with **`npm run test:a11y`**.
+fully-rendered states of every page (WCAG 2.0 to 2.2, A + AA). Run it with **`npm run test:a11y`**.
 
 It is a **floor**: axe catches the machine-checkable ~third of real issues (labels, names, contrast,
 ARIA, duplicate ids). It does not replace a manual screen-reader pass.
@@ -186,6 +186,25 @@ rule restated small. Operations' Account status buttons set their words and name
 helper, the name leading with the words; `e2e/operations.spec.js` scans the card with axe's rule in
 every state.
 
+## The audit of 22 Dec 2026 — what axe cannot see
+
+180 screens on a computer and a phone, against WCAG 2.2 A and AA: axe with 2.2's `target-size`, a keyboard walk, 400% zoom,
+wider text spacing, high contrast and the accessibility tree read by eye. axe itself found one naming slip. The rest, each fixed
+and held by `e2e/accessibility.spec.js` unless said:
+
+- **A text box's edge** was 1.4:1; `--field-border` is `--border-control`, 3:1 (1.4.11).
+- **Two-tap deletes lapsed in 3 to 5 seconds**, less than a screen reader takes to say the question. They now wait until
+  answered or left, and are spoken (`two-tap.js`; 2.2.1; `two-tap.test.mjs`).
+- **A refused box said nothing** when a reader came back to it: `markFault` (status-text.js; 3.3.1).
+- **Headings** on Settings and Operations sit under their group (`aria-level="3"`); signed out, one top-level `main`.
+- **At 400% zoom** pinned bars filled the window and the Calendar's bar lost its last button (1.4.10); the Link Designer's
+  pinned row could cover the focused control (2.4.11).
+- **Team Week View** cut the longest names short; a long name now takes a second line (1.4.12).
+- **On an iPhone** "Add them" on Pay showed no press (`shared-cards.css`; `e2e/press.spec.js`).
+
+Kept, by the owner's choice: a chosen state's pale fill on a card is under 3:1, and always carries a second mark
+(SATIN_DESIGN_LANGUAGE.md). Still open: the manual screen-reader pass above.
+
 ## Guarded by convention, not by the gate
 
 - **`aria-expanded` must follow a programmatically-opened card.** A coordinator that opens a
@@ -202,15 +221,6 @@ No blanket rule waivers. One targeted per-page **element exclusion**: calendar `
 `aria-hidden` adjacent-month day numbers — see #2), on the Calendar and on the Links Selector, which draws its grid. When accepting anything else, add a `GLOBAL_WAIVERS`
 entry or a page `exclude` in `axe.spec.js` **with a one-line reason**, and record it here.
 
-## Promotion path — ✅ COMPLETE
-
-1. ~~Fix `nested-interactive`~~ ✅ 2. ~~Fix `color-contrast`~~ ✅ 3. ~~Green on both projects~~ ✅
-4. ~~Make it block (`test:e2e` includes `@a11y`)~~ ✅
-5. ~~Wire more rendered STATES per page beyond the one settled snapshot~~ ✅ — forced transient
-states (sync-chip, active pills); **open-overlay states (H2): the login overlay, the nav drawer
-open, and the About lightbox open**; the Calendar's day, leave and Team View help panels; and
-Operations with every card open — each a full interactive surface the settled scans can't reach.
-
-**CI gate — ✅ in place.** The axe `@a11y` spec runs as part of `npm run test:e2e`, and the `smoke`
+**In CI:** the axe `@a11y` spec runs as part of `npm run test:e2e`, and the `smoke`
 job in `.github/workflows/e2e.yml` runs it on every branch/PR, sharded by Playwright project — so a
 new WCAG A/AA violation fails CI, not just the local run.

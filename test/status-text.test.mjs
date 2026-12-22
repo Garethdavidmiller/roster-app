@@ -27,7 +27,7 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount } from '../status-text.js';
+import { splitStatusGlyph, setStatus, STATUS_GLYPHS, speakAfterMount, markFault } from '../status-text.js';
 
 /** The smallest DOM these functions touch: createElement, createTextNode, appendChild, textContent. */
 function makeEl() {
@@ -198,5 +198,23 @@ describe('speakAfterMount — a new live region is written once the browser has 
         assert.equal(region.said, '', 'still written in the same task without a frame clock');
         await aTask();
         assert.equal(region.said, 'yes');
+    });
+});
+
+describe('markFault — the box a refusal is about says so itself', () => {
+    const box = (/** @type {string|null} */ help = null) => {
+        /** @type {Record<string, string>} */ const at = help ? { 'aria-describedby': help } : {};
+        return /** @type {any} */ ({ at, getAttribute: (/** @type {string} */ k) => at[k] ?? null, setAttribute: (/** @type {string} */ k, /** @type {string} */ v) => { at[k] = v; }, removeAttribute: (/** @type {string} */ k) => { delete at[k]; } });
+    };
+    test('the box at fault is invalid and reads the message before its own help; put right, it is as it was', () => {
+        const a = box(), b = box('hint');
+        markFault([a, b, null], 'err', b);
+        assert.deepEqual(b.at, { 'aria-describedby': 'err hint', 'aria-invalid': 'true' });
+        assert.deepEqual(a.at, {});
+        markFault([a, b], 'err', a);
+        assert.deepEqual(b.at, { 'aria-describedby': 'hint' }, 'the box put right says nothing is wrong with it');
+        assert.deepEqual(a.at, { 'aria-describedby': 'err', 'aria-invalid': 'true' });
+        markFault([a, b], 'err');
+        assert.deepEqual([a.at, b.at], [{}, { 'aria-describedby': 'hint' }]);
     });
 });

@@ -103,7 +103,7 @@ how space is spent**; these are the values you type most:
 |---|---|
 | Ground / a card / a sunken track or field | `--surface` / `white` / `--surface-sunken` (`--field-bg`) |
 | Text: main, label, quiet | `--text-dark` / `--text-mid` / `--text-light` — never lighter than `--text-light` for words |
-| Hairlines / a field's edge | `--border-light` / `--border-mid` (`--field-border`, 2px, for a page's text field; a pop-up's field and every other edge is an inset 1px shadow) |
+| Hairlines / a field's edge | `--border-light` / **`--border-control`, 3:1 on every ground** (`--field-border`, 1.5px, for a page's text field; a pop-up's is an inset 1px shadow of it); every other edge is an inset 1px shadow of the hairline |
 | An action | `--primary-blue` (navy) |
 | Now, where you are | `--accent-gold` — **only** now |
 | Chosen | a breath of navy: `color-mix(in oklab, var(--primary-blue) 4–8%, white)` (§3.3) |
@@ -476,7 +476,7 @@ Mix in **OKLAB**, never OKLCH: OKLCH swings the tints' hues.
 | **Solid** | `var(--k)` | none | a chosen meaning (an AL pill when picked) — ink white |
 
 **Edges are `box-shadow: inset 0 0 0 1px …`, not `border`**, so an edge never changes a box's size. Exceptions: a page's
-text field (Pay's hours, Admin's times, the menu's and a picker's search) keeps `--field-border`'s 2px edge; every dashed edge;
+text field (Pay's hours, Admin's times, the menu's and a picker's search) keeps `--field-border`'s 1.5px edge; every dashed edge;
 the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes the inset edge.
 
 **The quiet navy has one strength per job** — `color-mix(in oklab, var(--primary-blue) N%, white)`:

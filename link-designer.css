@@ -142,7 +142,11 @@ body:not(.auth-ready) .app-header { display: none; }
    Save and the figures that say whether an edit was good, pinned while the grid card is on screen (`.card` is
    `overflow: clip`, so no scroll container is needed). IT CAN COVER THE LAST GRID LINES WHILE PINNED, only in
    passing (every line reaches full view somewhere — measured), so no bottom padding, and do not restore the
-   claim that it never covers the last row. `env(safe-area-inset-bottom)` lifts Save over Safari's tab bar. */
+   claim that it never covers the last row. `env(safe-area-inset-bottom)` lifts Save over Safari's tab bar.
+   A CONTROL REACHED BY THE KEYBOARD IS NEVER UNDER IT (WCAG 2.4.11, 22 Dec 2026): tabbing to Compare's "moved a
+   figure" line scrolled it only as far as the window's foot, wholly behind this bar. */
+html:has(> body.satinlinks) { scroll-padding-bottom: 150px; }
+@media (max-width: 767px) { html:has(> body.satinlinks) { scroll-padding-bottom: 210px; } }
 .link-designer-save-row {
     position: sticky;
     bottom: 0;
@@ -159,6 +163,12 @@ body:not(.auth-ready) .app-header { display: none; }
 @media (max-width: 767px) {
     .link-designer-save-row { margin-inline: -16px; padding-inline: 16px; }
 }
+/* AT 400% ZOOM IT LETS GO (WCAG 1.4.10): with the day names it filled a 256px window and hid the grid it saves. */
+@media (max-height: 340px) {
+    .link-designer-save-row { position: static; }
+    html:has(> body.satinlinks) { scroll-padding-bottom: 0; }
+}
+
 
 /* `display: flex` out-specifies the `hidden` attribute (page-visibility-parity.test.mjs). */
 .link-designer-summary[hidden] { display: none !important; }

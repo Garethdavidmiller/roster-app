@@ -1511,12 +1511,13 @@ test('operations account status: a Remove waiting on the server says so, and kee
     await page.clock.runFor(2000);
     await page.evaluate(() => document.getElementById('accountStatusBody')?.classList.add('open'));
     const remove = page.locator('.email-set-btn--remove').first();
-    await remove.click();                       // arms "Remove?" — and its five-second revert
+    await remove.click();                       // arms "Remove?"
     await page.clock.runFor(600);               // past the double-tap minimum (TWO_TAP_MIN_MS)
     await remove.click();                       // removes; the harness holds the delete for five seconds
     await expect(remove).toHaveText('Removing…');
-    await page.clock.runFor(4500);              // past the revert, five seconds from arming; the delete is still held
-    await expect(remove, 'the arming timer fired into the delete').toHaveText('Removing…');
+    await page.clock.runFor(4500);              // the delete is still held
+    await page.locator('.sp-door-title').first().click();   // a press elsewhere leaves an ARMED question, never a delete under way
+    await expect(remove).toHaveText('Removing…');
     await expect(page.locator('#slowSaveNotice')).toBeVisible();
     await page.clock.runFor(2000);              // the delete is refused
     await expect(page.locator('.acct-row .email-set-error').first()).toHaveText(/Couldn’t remove/);

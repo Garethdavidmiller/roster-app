@@ -63,7 +63,9 @@ export function mountLockCard({ id = 'calendarLock', className = 'cal-lock', htm
     const panel = document.createElement('section');
     panel.id = id;
     panel.className = className;
-    if (labelledBy) panel.setAttribute('aria-labelledby', labelledBy);
+    // A named card IS the page's main content: the month's own <main> is hidden while one is up. On the slot, not on the
+    // sign-in form inside it, which made a main landmark within a region (accessibility audit, 22 Dec 2026).
+    if (labelledBy) { panel.setAttribute('role', 'main'); panel.setAttribute('aria-labelledby', labelledBy); }
     if (html) panel.innerHTML = html;
     host.appendChild(panel);
     _panel = panel;
