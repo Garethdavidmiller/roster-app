@@ -60,8 +60,17 @@ const RE = new RegExp(`\\bMYB\\s+(?:${PRODUCT_WORDS.map(w => w.replace(/ /g, '\\
 /** Strip comments — JS block, JS line, and HTML — so the RULE may state the thing it forbids, and so
  *  a file header explaining the convention is not itself a violation. This file is proof that
  *  matters: every paragraph above names the banned strings. */
+// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
+// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
+// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
+// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
+// this file, silently (proved by adding one after a refused line: the test stayed green).
+const IS_PAGE = /^\s*<!DOCTYPE html>/i;
+/** @param {string} html @param {(c: string) => string} [blank] */
+const pageBlockComments = (html, blank = () => '') => html
+    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
 function code(/** @type {string} */ src) {
-    return src.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    return (IS_PAGE.test(src) ? pageBlockComments(src, () => ' ') : src.replace(/\/\*[\s\S]*?\*\//g, ' '))
               .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ')
               .replace(/<!--[\s\S]*?-->/g, ' ')
               // The ONE documented exception, removed STRUCTURALLY — by the attribute, not by a
@@ -194,6 +203,11 @@ describe('"MYB" never names the app', () => {
             assert.equal(RE.test(fine), false, `the pattern wrongly flags the station code: ${fine}`);
         }
         // The scan reaches the notification copy, which is where the next one is likeliest to land.
+        // …and a page is read past its CSP line, whatever comment follows (the note above `pageBlockComments`).
+        const page = '<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<p>Welcome to the MYB Roster app</p>\n<style>/* a note */</style>';
+        assert.equal([...code(page).matchAll(RE)].length, 1, 'the words between a page\'s CSP line and its first comment went unread');
+        assert.equal([...code('<!DOCTYPE html><!-- the MYB Roster --><style>/* the MYB app */</style>').matchAll(RE)].length, 0, 'a page\'s comments are still not copy');
+        for (const f of SERVED.filter(x => x.endsWith('.html'))) assert.match(read('./' + f), IS_PAGE, `${f} does not open with its doctype, so it is not read as a page`);
         assert.ok(SERVED.includes('functions/roster-parse-helpers.js') && SERVED.includes('functions/index.js'),
             'the Cloud Functions write push notifications and must be read');
     });

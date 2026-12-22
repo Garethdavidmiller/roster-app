@@ -5,17 +5,20 @@
  *
  * satin-dress-cards.js starts Satin on a card page and hands the page's own work to satin-dress-<page>.js, so that the
  * legacy design can leave one page at a time (docs/SATIN_ONLY_PLAN.md): a page's move deletes its module and its line
- * in the dispatcher. What that split can silently get wrong, and what this file holds:
+ * in the dispatcher. EVERY PAGE HAS MOVED (Admin, the last, on 15 Dec 2026), so no page module is left and the
+ * dispatcher's table is empty; the machinery stays until Part 3, for a page that is reverted. What this file holds:
  *
- *   1. a page module on disk that the dispatcher never imports — its page would wear none of its own dress;
- *   2. a page module missing the shape the dispatcher reads (BODY, PRINT_MAST, start) — `dress?.start()` then does
- *      nothing, and the page loses its rules without an error;
- *   3. the page names drifting apart: the dispatcher's keys, the early starter's (satin-boot.js → BOOT_PAGES) and the
+ *   1. a page module on disk that the dispatcher never imports — its page would wear none of its own dress. Today
+ *      that is "no page module, no import and no key at all": a module that comes back joins CARD_PAGES, below;
+ *   2. the page names drifting apart: the dispatcher's names, the early starter's (satin-boot.js → BOOT_PAGES) and the
  *      names each page's app module calls `startSatinPage` with must be one list, or a page boots as no page at all;
- *   4. two pages claiming the same body class of their own — each page's rules are keyed on it.
- *   5. a page still marked to wait behind the loading sheet (`data-satin-wait`) for a dress nothing starts.
+ *   3. a page still marked to wait behind the loading sheet (`data-satin-wait`) for a dress nothing starts.
  *
- * What each module then does to its page is driven through the DOM by e2e/satin-pages.spec.js.
+ * Two tests left with the last page module (test audit, 22 Dec 2026), because they looped over the dispatcher's
+ * imports and so finished without asserting anything: the shape each module must have (BODY, PRINT_MAST, start) and
+ * that no two claim one body class. A reverted page needs them again; they are in this file's git history.
+ *
+ * What starting Satin then does to a page is driven through the DOM by e2e/satin-pages.spec.js.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,10 +31,8 @@ const DISPATCHER = read('satin-dress-cards.js');
 /** The dispatcher's page modules, by the key the page starts Satin with. */
 const IMPORTED = new Map([...DISPATCHER.matchAll(/^import \* as (\w+) from '\.\/(satin-dress-[\w-]+\.js)';$/gm)].map(m => [m[1], m[2]]));
 /** The keys of its PAGES table. */
-const KEYS = (() => {
-    const body = /const PAGES = [\s\S]*?\*\/ \(\{([^}]*)\}\)/.exec(DISPATCHER)?.[1] ?? '';
-    return body.split(',').map(s => s.trim()).filter(Boolean);
-})();
+const PAGES_TABLE = /const PAGES = [\s\S]*?\*\/ \(\{([^}]*)\}\)/.exec(DISPATCHER);
+const KEYS = (PAGES_TABLE?.[1] ?? '').split(',').map(s => s.trim()).filter(Boolean);
 /** The pages that have moved to Satin only (its MOVED table): no module of their own, but still STARTED by the dispatcher
  *  (the shared dress) until the shared layer moves (docs/SATIN_ONLY_PLAN.md, step 10). */
 const MOVED = (() => {
@@ -55,34 +56,11 @@ const CARD_PAGES = {
 };
 
 test('the dispatcher imports every card page\'s dress module on disk, and every one it imports is in its table', () => {
+    assert.ok(PAGES_TABLE, 'premise: the dispatcher\'s PAGES table is where this file reads its keys — a table it cannot find reads as an empty one');
     const onDisk = readdirSync(ROOT).filter(f => /^satin-dress-[\w-]+\.js$/.test(f) && !NOT_A_CARD_PAGE.has(f)).sort();
     assert.deepEqual(onDisk, Object.values(CARD_PAGES).sort(), 'the page modules on disk are the card pages still wearing both designs');
     assert.deepEqual(Object.fromEntries(IMPORTED), CARD_PAGES, 'a page module the dispatcher never imports, or imports under another key, dresses nothing');
     assert.deepEqual([...KEYS].sort(), [...IMPORTED.keys()].sort(), 'every imported page module is reachable by its key');
-});
-
-test('every page module has the shape the dispatcher reads: its body classes, whether paper heads it, and its start', async () => {
-    for (const [key, file] of IMPORTED) {
-        const m = await import(new URL(file, ROOT).href);
-        assert.ok(Array.isArray(m.BODY) && m.BODY.length > 0 && m.BODY.every((/** @type {unknown} */ c) => typeof c === 'string'), `${file}: BODY lists the body classes (${key})`);
-        assert.ok(m.BODY.includes('satinmast') && m.BODY.includes('satinnav'), `${file}: every card page wears the sub-page masthead and the menu`);
-        assert.equal(typeof m.PRINT_MAST, 'boolean', `${file}: PRINT_MAST says whether Satin's paper heads its printouts`);
-        assert.equal(typeof m.start, 'function', `${file}: start() is what the dispatcher calls`);
-    }
-});
-
-test('no two card pages claim the same page class of their own', async () => {
-    /** The classes the card recipe shares — every page but the Selector wears satinadmin (the class name is older than the split). */
-    const SHARED = new Set(['satinadmin', 'satinmast', 'satinnav']);
-    /** @type {Map<string, string>} */
-    const owner = new Map();
-    for (const [key, file] of IMPORTED) {
-        const { BODY } = await import(new URL(file, ROOT).href);
-        for (const c of BODY.filter((/** @type {string} */ c) => !SHARED.has(c))) {
-            assert.ok(!owner.has(c), `${c} is claimed by both ${owner.get(c)} and ${key}`);
-            owner.set(c, key);
-        }
-    }
 });
 
 test('a page that has moved has no module, and is not also in the dress table', () => {

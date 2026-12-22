@@ -138,11 +138,21 @@ const NO_LOCALE_RE = /\b(?:toLocale(?:Date|Time)?String|DateTimeFormat|NumberFor
  *  screen readers act on it. The decks carried one on every run until 3 Nov 2026 (deck-polish.py). */
 const LANG_RE = /\b(?:lang|altLang|xml:lang)=\\?(['"])en-US\\?\1/g;
 
+// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
+// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
+// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
+// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
+// this file, silently (proved by adding one after a refused line: the test stayed green).
+/** @param {string} html @param {(c: string) => string} blank */
+const pageCode = (html, blank) => html.replace(/<!--[\s\S]*?-->/g, blank)
+    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
+
 /** Strip comments — JS block and line, HTML, CSS, Python — so a comment may quote what it must
  *  (an API name, a browser's error text). The `//` rule spares `https://`, as app-name-parity does. */
 function code(/** @type {string} */ src, /** @type {string} */ file) {
     // Blanked rather than removed, keeping their line breaks, so the line a failure names is the source's.
     const blank = (/** @type {string} */ c) => c.replace(/[^\n]/g, ' ');
+    if (file.endsWith('.html')) return pageCode(src, blank);
     let s = src.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/<!--[\s\S]*?-->/g, blank);
     if (file.endsWith('.py')) return s.replace(/(^|\s)#[^\n]*/g, '$1');
     return s.replace(/(^|[^:\\'"])\/\/[^\n]*/g, '$1 ');
@@ -173,6 +183,31 @@ function hits(/** @type {string} */ file, /** @type {string} */ src) {
     return out;
 }
 
+// `color` AND `center` ARE CSS'S OWN WORDS, so US_ONLY leaves them out, and that left the commonest American spelling of
+// all free to reach a page: "What color is it" in a page's words, or 'Pick a color' set from a module, passed this
+// file (test audit, 22 Dec 2026). They are read here where they can only be copy:
+//   · a PAGE'S WORDS — its text and the attributes a person reads or hears, its scripts and styles left out;
+//   · a MODULE'S PROSE — `color` after a word and a space, and before another word or the end of a phrase. A CSS
+//     declaration (`transition: color 0.2s`), a property (`el.style.color`), a key (`{ color: x }`) and a variable
+//     (`const color = …`) are none of those. `center` is not read in modules: 'top center' is a CSS value.
+const PAGE_WORDS_RE = /\b(?:colors?|center(?:s|ed|ing)?)\b/gi;
+const PROSE_COLOR_RE = /(?<![-.$#\w])(?<!\b(?:const|let|var|function|return|typeof|new|case|of|in) )(?<=[A-Za-z] )colors?\b(?= [A-Za-z]|[.?!,'"`<]|$)/gm;
+
+/** The words a person reads or hears on a page: its text, and the attributes that are spoken or shown. */
+function pageWords(/** @type {string} */ html) {
+    const body = html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ');
+    const spoken = [...body.matchAll(/\b(?:aria-label|placeholder|alt|content|label)="([^"]*)"/g)].map(m => m[1]);
+    return [body.replace(/<[^>]*>/g, ' '), ...spoken].join(' | ');
+}
+
+/** American `color` / `center` where it can only be copy, as "file  …words…". */
+function proseHits(/** @type {string} */ file, /** @type {string} */ src) {
+    const text = file.endsWith('.html') ? pageWords(src) : src;
+    const re = file.endsWith('.html') ? PAGE_WORDS_RE : file.endsWith('.js') ? PROSE_COLOR_RE : null;
+    if (!re) return [];
+    return [...text.matchAll(re)].map(m => `${file.replace(/^\.\//, '')}  "…${text.slice(Math.max(0, m.index - 30), m.index + m[0].length + 20).replace(/\s+/g, ' ')}…"`);
+}
+
 describe('the app speaks UK English', () => {
     test('the matcher catches what it should and spares the platform\'s own names', () => {
         // Guard the guard: a list that matched nothing would pass a page full of American spelling.
@@ -190,6 +225,16 @@ describe('the app speaks UK English', () => {
         assert.deepEqual(hits('x', "headers: { Authorization: 'Bearer x' }; err.code === 'storage/unauthorized'; @media (forced-colors: active) { a { color: red } }"), []);
         assert.deepEqual(hits('x', 'p.textContent = new Date().toLocaleTimeString(); n.toLocaleString(undefined, o)').length, 2);
         assert.deepEqual(hits('x', "d.toLocaleTimeString('en-GB', { hour: '2-digit' }); n.toLocaleString('en-GB')"), []);
+        // A page is read past its CSP line, whatever comment follows (the note above `pageCode`).
+        const page = '<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<p>Your favorite shift</p>\n<style>/* a note */ a { color: red }</style>';
+        assert.equal(hits('x.html', code(page, 'x.html')).length, 1, 'the words between a page\'s CSP line and its first comment went unread');
+        assert.deepEqual(hits('x.html', code('<!-- a favorite --><style>/* organized */</style><p>fine</p>', 'x.html')), [], 'a page\'s comments are still not copy');
+        // CSS's own two words, read only where they are copy.
+        assert.equal(proseHits('x.html', '<p>What color is it</p><input placeholder="Pick a color"><p>in the center</p>').length, 3);
+        assert.deepEqual(proseHits('x.html', '<style>.a { color: red; text-align: center }</style><p style="color:red" class="center">colour, centre</p><script>el.style.color = 1</script>'), []);
+        assert.equal(proseHits('x.js', "el.textContent = 'Pick a color'; say(`the color of the day`); const t = 'Which colors?';").length, 3);
+        assert.deepEqual(proseHits('x.js', "el.style.color = c; const color = 1; for (const color of list) {} s = 'transition: color 0.2s'; "
+            + "o = { color: x, bg: 'background-color' }; s = 'border color-mix(in oklch, a, b)'; f(a, color); let color;"), []);
     });
 
     test('every page, and the offline page the service worker writes, declares UK English', () => {
@@ -204,7 +249,7 @@ describe('the app speaks UK English', () => {
 
     test('no American spelling in anything staff see or receive', () => {
         assert.ok(FILES.length > 100, `read only ${FILES.length} files — the guard is checking almost nothing`);
-        const offenders = FILES.flatMap(f => hits(f, code(read(f), f)));
+        const offenders = FILES.flatMap(f => [...hits(f, code(read(f), f)), ...proseHits(f, code(read(f), f))]);
         assert.deepEqual(offenders, [],
             'the app is written in UK English (owner, 3 Nov 2026; CLAUDE.md → How to work with the\n' +
             'owner): colour, behaviour, cancelled, organise, analyse, grey, favourite, 3 November 2026,\n' +

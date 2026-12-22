@@ -43,7 +43,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -187,6 +187,32 @@ describe('every runtime module is known to the test estate', () => {
         assert.deepEqual(stale, [],
             'these are listed as unnamed but are now named by a test (or no longer exist). Remove\n' +
             'them from UNNAMED_BY_DESIGN — the list may only shrink:\n  ' + stale.join('\n  '));
+    });
+
+    // A REASON THAT QUOTES A TEST IS ONLY AS TRUE AS THAT TEST (test audit, 22 Dec 2026). "Driven by e2e/x.spec.js
+    // ("…")" is the whole of such a module's coverage, and nothing read it back: renaming or deleting the quoted test left
+    // the module with no test at all and this file green. So every spec a reason names is read, each title it quotes
+    // must still be a test there, and every suite it names must still be a file.
+    test('every spec a reason leans on still holds the test it quotes, and every suite it names exists', () => {
+        const stale = [];
+        let quoted = 0;
+        for (const [m, why] of Object.entries(UNNAMED_BY_DESIGN)) {
+            for (const [, spec, list] of why.matchAll(/(e2e\/[\w-]+\.spec\.js) \(((?:"(?:[^"\\]|\\.)*"(?:, )?)+)\)/g)) {
+                if (!existsSync(here(spec))) { stale.push(`${m}: ${spec} is gone`); continue; }
+                const titles = read(spec).split('\n').filter(l => /^\s*test(?:\.\w+)*\(/.test(l)).join('\n');
+                for (const [, title] of list.matchAll(/"((?:[^"\\]|\\.)*)"/g)) {
+                    quoted++;
+                    if (!titles.includes(title.replace(/\\"/g, '"'))) stale.push(`${m}: ${spec} has no test titled "${title}"`);
+                }
+            }
+            for (const [suite] of why.matchAll(/[\w-]+\.test\.mjs/g)) {
+                if (!existsSync(here('test/' + suite))) stale.push(`${m}: test/${suite} is gone`);
+            }
+        }
+        assert.ok(quoted >= 6, `premise: only ${quoted} quoted spec titles were read out of the reasons`);
+        assert.deepEqual(stale, [],
+            'these reasons name a test that is no longer there, so the module they excuse may have no test at all:\n  '
+            + stale.join('\n  '));
     });
 
     test('every reason is a real sentence, not a placeholder', () => {

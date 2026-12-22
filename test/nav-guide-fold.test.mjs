@@ -80,6 +80,14 @@ test('fold Reference with a query, close and reopen the drawer', () => {
     // CONTROL: unfolding shows it again — the fix follows the fold, it does not pin the list shut.
     toggle.on.click();
     assert.equal(list.hidden, false, 'unfolded: the list is back');
+    // The heading SAYS it is open again, and folding with NO query hides the list too (test audit, 22 Dec 2026):
+    // every fold above had a query behind it, so a fold that hid the list only while searching passed, and so
+    // did a heading left saying "collapsed" over a list on screen.
+    assert.equal(toggle.getAttribute('aria-expanded'), 'true', 'unfolded, and the heading still says collapsed');
+    assert.equal(document.getElementById('navGuideSearchResults').dataset.gsActive === '1', false, 'premise: no search is showing now');
+    toggle.on.click();
+    assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    assert.equal(list.hidden, true, 'folded with no query: the list is still on screen');
 });
 
 // Its first try failed on a page with no signal, and the box then stayed dead until the page was reloaded (whole-app audit, 22 Dec 2026).

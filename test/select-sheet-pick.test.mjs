@@ -300,6 +300,33 @@ describe('ONE tap is one pick — a second tap during the fade is not another', 
     });
 });
 
+// ── A ROW THAT CANNOT BE CHOSEN IS NOT A PICK (test audit, 22 Dec 2026) ───────────────────────────
+// No test tapped a disabled row: taking `row.disabled` out of the list's click handler passed all three
+// select-sheet suites. The handler's own check is the last thing between a tap that reaches the list and
+// a value the select does not offer.
+describe('a row that cannot be chosen is not a pick', () => {
+    test('a tap on a disabled row closes nothing and reports nothing, and the list still takes the next tap', async () => {
+        /** @type {string[]} */ const picked = [];
+        /** @type {string[]} */ const previewed = [];
+        const groups = [{ label: '', options: [
+            { value: 'a', label: 'A. Haexample', meta: '', disabled: true },
+            { value: 'b', label: 'G. Miller', meta: '', disabled: false },
+        ] }];
+        mod.openOptionSheet({ title: 't', groups, current: 'b', createLightbox: fakeLightbox,
+            onPick: (/** @type {string} */ v) => picked.push(v), onPreview: (/** @type {string} */ v) => previewed.push(v) });
+        const [off, on] = rows();
+        assert.equal(off.disabled, true, 'premise: the sheet drew the option as a disabled row');
+        tap(off);
+        await microtasks();
+        assert.equal(_closes, 0, 'a tap on a disabled row closed the sheet');
+        assert.deepEqual([previewed, picked], [[], []], 'a disabled row was previewed or picked');
+        tap(on);
+        land();
+        await microtasks();
+        assert.deepEqual(picked, ['b'], 'the list stopped taking taps after one on a disabled row');
+    });
+});
+
 describe('a cancel is not a pick', () => {
     // This test used to call `land()` with nothing closing (test audit, 7 Nov 2026): no close had been
     // asked for, so there was nothing to land, and it passed whatever a close would have done. Each

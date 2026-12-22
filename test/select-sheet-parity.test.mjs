@@ -67,8 +67,16 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8')
  *  DISCUSS `<select>` in prose, and prose is not shipped markup. Leaving HTML comments in was the
  *  first cut, and it reported two selects in link-designer.html that are two sentences about a select that
  *  no longer exists. */
-const strip = (/** @type {string} */ s) => s
-    .replace(/\/\*[\s\S]*?\*\//g, '')
+// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
+// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
+// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
+// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
+// this file, silently (proved by adding one after a refused line: the test stayed green).
+const IS_PAGE = /^\s*<!DOCTYPE html>/i;
+/** @param {string} html @param {(c: string) => string} [blank] */
+const pageBlockComments = (html, blank = () => '') => html
+    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
+const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s) : s.replace(/\/\*[\s\S]*?\*\//g, ''))
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/^[ \t]*\/\/.*$/gm, '');
 

@@ -442,6 +442,20 @@ describe('a write nobody asked for', () => {
         assert.deepEqual(w.breaches, []);
     });
 
+    test('a stored link that is not a URL at all still HOLDS the file whose key it carries', async () => {
+        // Test audit, 22 Dec 2026. `tokenOfAnyLink` reads a key out of text `new URL` refuses, and no test gave it
+        // any: inverting that read passed this whole file, and the file below — its only record naming its only
+        // key — then read as unused and had that key switched off. The key is written encoded, as a link carries it.
+        const FP = 'huddles/2026-11-12-a1.pdf';
+        const noScheme = `firebasestorage.googleapis.com/v0/b/${BUCKET}/o/${encodeURIComponent(FP)}?alt=media&token=old%2Dh`;
+        assert.throws(() => new URL(noScheme), 'premise: this link is one the URL parser refuses, so the key is read the other way');
+        const w = world({ files: { [FP]: ['old-h'] }, records: { 'huddles/2026-11-12': { storageUrl: noScheme } } });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        assert.deepEqual({ held: r.held, recordsUnreadable: r.recordsUnreadable }, { held: 1, recordsUnreadable: 1 });
+        assert.deepEqual(w.keysNow(FP), ['old-h'], 'the key a stored link still names was switched off');
+        assert.deepEqual(w.log, []);
+    });
+
     test('a record whose file is missing is counted and left alone', async () => {
         const rec = { storageUrl: link('huddles/2026-11-11-zz.pdf', 'k') };
         const w = world({ files: {}, records: { 'huddles/2026-11-11': { ...rec } } });

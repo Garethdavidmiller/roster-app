@@ -106,7 +106,11 @@ describe('an already-large stylesheet may not get larger', () => {
     }
 
     test('every large stylesheet is IN the table — a new one is a decision, not an accident', () => {
-        const untracked = stylesheets()
+        // Guard the guard (test audit, 22 Dec 2026): a scan that finds no stylesheet finds no large one.
+        const scanned = stylesheets();
+        assert.deepEqual(Object.keys(CAPS).filter(f => !scanned.includes(f)), [],
+            'premise: the scan lists every capped stylesheet — one it misses is one this test has stopped watching');
+        const untracked = scanned
             .filter(f => !(f in CAPS) && lines(f) > LARGE_THRESHOLD);
         assert.deepEqual(untracked, [],
             `these stylesheets have crossed ${LARGE_THRESHOLD} lines and are not capped:\n  `

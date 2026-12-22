@@ -57,7 +57,16 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 /** The whole shared sheet: shared.css and its parts, joined in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs). */
 const readShared = () => sheetFiles('shared.css').map(read).join('\n');
-const stripCss  = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
+// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
+// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
+// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
+// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
+// this file, silently (proved by adding one after a refused line: the test stayed green).
+const IS_PAGE = /^\s*<!DOCTYPE html>/i;
+/** @param {string} html @param {(c: string) => string} [blank] */
+const pageBlockComments = (html, blank = () => '') => html
+    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
+const stripCss  = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s, () => ' ') : s.replace(/\/\*[\s\S]*?\*\//g, ' '));
 const stripHtml = (/** @type {string} */ s) => s.replace(/<!--[\s\S]*?-->/g, ' ');
 const rootFiles = (/** @type {string} */ ext) =>
     readdirSync(new URL('.', REPO_ROOT_URL)).filter((f) => f.endsWith(ext)).sort();
@@ -174,6 +183,12 @@ test('the extraction sees declarations, uses, fallbacks, JS-set tokens and the s
         'shared.css no longer reads --lb-scroll-y; update this sentinel');
 
     // The v23.09 defect, replayed: a page whose only stylesheet reads the guide palette's names.
+    // A page is read past its CSP line, whatever comment follows (the note above `pageBlockComments`).
+    assert.deepEqual(unresolvedOnPage({
+        html: '<!DOCTYPE html><meta content="connect-src https://*.googleapis.com"><p style="color: var(--gone)">x</p><style>/* a note */</style>',
+        sheets: {}, jsTokens: new Set(),
+    }), ['--gone (inline)'], 'the inline styles between a page\'s CSP line and its first comment went unread');
+
     const replay = unresolvedOnPage({
         html: '<link rel="stylesheet" href="admin.css">',
         sheets: { 'admin.css': '.al-year-chip.is-active{background:var(--navy);color:var(--gold, #fc0)}' },
