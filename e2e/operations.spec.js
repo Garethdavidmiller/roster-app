@@ -5931,6 +5931,44 @@ test('operations annual leave sheet: the Save adds a confirmed person’s missin
     expect(errors).toEqual([]);
 });
 
+// WHICH YEAR PAYS FOR A JANUARY DAY (owner, 22 Dec 2026): the card had no way to say so, so every January day it
+// added was charged to the sheet's own year. The real path: the ticks as the sheet leaves them, a choice kept
+// across a new check, and the written payloads.
+test('operations annual leave sheet: a January day is taken from last year’s allowance where the admin ticks it, and is written so', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const fx = await alSheetFixture({ bJanuary: true });
+    const [first, second, slot] = fx.dates.january;
+    const last = fx.year - 1;
+    await openAlSheet(page, fx.records, { writesLand: true });
+    await chooseLeaveFile(page, fx.text);
+    await page.locator('#alSheetCheckBtn').click();
+    const b = personRow(page, fx.B.name);
+    await b.locator('.al-sheet-person-head').click();
+    const fold = b.locator('.al-sheet-january');
+    await expect(fold, 'open where the sheet points at last year').toHaveAttribute('open', '');
+    await expect(fold.locator('summary')).toHaveText(`January leave — 1 of 3 from ${last}’s allowance`);
+    const tick = (/** @type {string} */ d) => fold.getByRole('checkbox', { name: dayLabel(d) });
+    await expect(tick(slot), 'named only on a closed slot: last year’s, as the sheet has it').toBeChecked();
+    await expect(tick(first)).not.toBeChecked();
+    expect(await tapIsHeld(page), 'as the sheet has it, nothing is unsaved').toBe(false);
+    await tick(first).check();
+    await expect(tick(first), 'the tick keeps its focus while the fold is redrawn').toBeFocused();
+    await expect(fold.locator('summary')).toHaveText(`January leave — 2 of 3 from ${last}’s allowance`);
+    expect(await tapIsHeld(page), 'a choice not yet saved').toBe(true);
+    await page.locator('#alSheetCheckBtn').click();
+    await b.locator('.al-sheet-person-head').click();
+    await expect(tick(first), 'kept by a new check').toBeChecked();
+    await b.getByRole('checkbox', { name: confirmWords({ name: fx.B.name, add: 3, swap: 0, fromLast: { days: 2, year: last } }) }).check();
+    await page.locator('#alSheetSaveBtn').click();
+    await expect(page.locator('#alSheetFeedback')).toContainText(SAVE_WORDS.recorded);
+    const byDate = Object.fromEntries((await writtenTo(page, 'overrides')).map(w => [w.data.date, w.data.leaveYear]));
+    expect(byDate).toEqual({ [first]: last, [second]: undefined, [slot]: last });
+    // The day carried forward is the ticked one, so the sheet and the app now agree about B.
+    await expect(page.locator('.al-sheet-group').locator('.al-sheet-name', { hasText: fx.B.name })).toHaveCount(1);
+    expect(await tapIsHeld(page), 'saved: nothing is held').toBe(false);
+    expect(errors).toEqual([]);
+});
+
 // THE WORKBOOK IS THE HIGHEST AUTHORITY (owner, 29 Nov 2026): leave the app holds that the sheet lacks,
 // booked before the clerks saved their copy, is removed by a confirmed person's Save — and its Undo puts
 // it back. The unit lanes own every verdict (al-leave-compare.test.mjs); this is the wiring: the row's

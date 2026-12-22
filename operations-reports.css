@@ -455,8 +455,12 @@
     body.satinops .al-sheet-day.al-sheet-day--match, body.satinops .al-sheet-day.al-sheet-day--carried { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-date { color: var(--primary-blue); }
     body.satinops .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
+    /* January days, chosen by date alone ("Mon 4"): several to a row, or a dozen would fill the phone. */
+    body.satinops .al-sheet-january-days { grid-template-columns: repeat(auto-fill, minmax(6.5em, 1fr)); margin: 8px 0; }
     body.satinops .al-sheet-answer label, body.satinops .al-sheet-confirm { min-height: 44px; padding: 0 12px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-answer label:has(> input:checked), body.satinops .al-sheet-confirm:has(> input:checked) { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 30%, white); }
+    body.satinops .al-sheet-january-days label { padding: 0 8px; gap: 6px; white-space: nowrap; }
+    body.satinops .al-sheet-january-days label:has(> input:checked) { font-weight: 600; }
     body.satinops .al-sheet-confirm { align-self: stretch; }
     body.satinops .al-sheet-save { align-items: stretch; padding: 12px 14px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     /* 8px between two names: the space the zero-size comma once took between two 4px gaps, now kept by the gap itself. */

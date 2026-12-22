@@ -59,11 +59,19 @@ import { alSheetFixture } from './al-sheet-fixture.js';
 import { teamMembers } from '../roster-data.js';
 import { SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords, undoConfirmWords, undoneWords } from '../al-leave-words.js';
 
-/** The sentinel: the page is no taller than the frame about to be captured, so the baseline holds all of it.
+/** The sentinel: nothing the page DRAWS sits below the frame about to be captured, so the baseline holds all of it.
+ *  The lowest edge of the page's own blocks, and not the document's height: that counts the empty margin under the last
+ *  card (Operations is 866px of page in a 922px document), and reads 900 whenever an overlay has the scroll locked — so
+ *  which one it measured was a matter of timing, and it failed one run in four on a page that fits (CI, 22 Dec 2026).
  *  @param {import('@playwright/test').Page} page */
 async function wholePageInFrame(page) {
-    const m = await page.evaluate(() => ({ page: document.documentElement.scrollHeight, frame: innerHeight }));
-    expect(m.page, `the page (${m.page}px) has outgrown its ${m.frame}px frame: what is below it is in no baseline`).toBeLessThanOrEqual(m.frame);
+    const m = await page.evaluate(() => ({
+        ends: Math.max(...[...document.body.children].filter(e => e.checkVisibility() && getComputedStyle(e).position !== 'fixed')
+            .map(e => Math.round(e.getBoundingClientRect().bottom + scrollY))),
+        frame: innerHeight,
+    }));
+    expect(m.ends, 'premise: the page has blocks to measure').toBeGreaterThan(0);
+    expect(m.ends, `the page ends at ${m.ends}px, below its ${m.frame}px frame: what is below it is in no baseline`).toBeLessThanOrEqual(m.frame);
 }
 
 // The determinism levers (clock, session, overlays, settle) live in `visual-harness.js`, shared
@@ -194,9 +202,16 @@ test('admin — the AL and Absence cards open, longest name (mobile 390)', async
     await expect(page).toHaveScreenshot('admin-cards-open-mobile-390.png');
 });
 
+/** Operations, without the "Booked leave on a new line" card: it is on the page only while somebody on the REAL roster is moving
+ *  (operations-line-move.js), so at this suite's fixed day it would come and go with the roster's own changes. @param {import('@playwright/test').Page} page */
+async function gotoOperations(page) {
+    await page.goto('/operations.html');
+    await page.addStyleTag({ content: '#lineMoveCard { display: none; }' });
+}
+
 test('operations — desktop 1280 (signed in)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
-    await page.goto('/operations.html');
+    await gotoOperations(page);
     await settle(page, '#huddleUploadCard');
     await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('operations-desktop-1280.png');
@@ -249,7 +264,7 @@ const USAGE_FIXTURE = usageStats({
 test('operations — Usage card, populated (desktop 1280)', async ({ page }) => {
     await stubUsageReads(page, { usage: USAGE_FIXTURE });
     await prep(page, { width: 1280, height: 1400 });
-    await page.goto('/operations.html');
+    await gotoOperations(page);
     await settle(page, '#usageCard');
     await page.evaluate(() => {
         const b = document.getElementById('usageBody');
@@ -283,7 +298,7 @@ test('operations — Usage card, populated (desktop 1280)', async ({ page }) => 
 test('operations — App Speed card, populated (desktop 1280)', async ({ page }) => {
     await stubPerfReads(page);
     await prep(page, { width: 1280, height: 1800 });
-    await page.goto('/operations.html');
+    await gotoOperations(page);
     await settle(page, '#pageSpeedCard');
     await page.evaluate(() => {
         const b = document.getElementById('pageSpeedBody');
@@ -420,7 +435,7 @@ test('operations — Annual Leave sheet: the review, the Save\'s receipt and its
         w.__E2E = { ...(w.__E2E || {}), docs: [], docsByQuery: { overrides: rows }, writesLand: true };
     }, fx.records);
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
-    await page.goto('/operations.html');
+    await gotoOperations(page);
     await page.locator('#alSheetChevron').click();
     await page.locator('#alSheetFileInput').setInputFiles({ name: 'leave-2026.leave.json', mimeType: 'application/json',
         buffer: Buffer.from(fx.text) });

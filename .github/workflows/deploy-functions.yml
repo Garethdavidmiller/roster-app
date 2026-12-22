@@ -52,7 +52,7 @@ jobs:
           persist-credentials: false
 
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           # This job runs no deploy tool: it lints, type-checks and tests, on the Functions RUNTIME's Node
           # (24, functions/package.json `engines`). The deploy tool's Node is the `deploy` job's (below).
@@ -98,7 +98,7 @@ jobs:
       # v21.82 (24 since v25.30) for the same reason; this closes the same gap on the deploy side.
       # The same Node 24 as the first setup step: this one adds the Functions lockfile to npm's cache key.
       - name: Switch to the Functions runtime Node version
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -190,7 +190,7 @@ jobs:
       # version is newest on the day. The functions' own packages are installed too, because a
       # deploy LOADS index.js to read what it exports before it uploads anything.
       - name: Install Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -215,7 +215,7 @@ jobs:
       # this step (and its twins in deploy-hosting.yml and deploy-rules.yml) back to '22' first. Kept as
       # its own step so that is one line.
       - name: Deploy-tool Node version
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
 

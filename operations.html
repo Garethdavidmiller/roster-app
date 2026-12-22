@@ -352,6 +352,30 @@
         </div>
     </div>
 
+    <!-- ==================== BOOKED LEAVE ON A NEW LINE ==================== -->
+    <!-- Hidden until the roster holds a move to a new line (operations-line-move.js): booked leave, checked against the
+         line each person is moving to and put right one person at a time. -->
+    <div class="card" id="lineMoveCard" hidden>
+        <div class="card-header card-header-toggle" id="lineMoveToggleHeader">
+            <div>
+                <h2 aria-level="3"><span aria-hidden="true">🔁</span> Booked leave on a new line</h2>
+                <span class="hint">Put booked leave right for everybody moving to a new line</span>
+            </div>
+            <div class="card-header-actions">
+                <button type="button" class="btn-card-tips" data-card="line-move" aria-label="Tips for Booked leave on a new line">?</button>
+                <span class="collapse-chevron" id="lineMoveChevron">▾</span>
+            </div>
+        </div>
+        <div class="card-collapsible-body" id="lineMoveBody">
+            <div class="card-body">
+                <p class="auth-desc">Leave stays on the dates it was booked for, but a new line has different rest days. This finds booked days that are now rest days, and rest days inside a holiday that are now shifts. <strong id="lineMoveWho"></strong></p>
+                <button type="button" id="lineMoveCheckBtn" class="huddle-upload-btn">Check booked leave</button>
+                <div id="lineMoveFeedback" class="huddle-feedback" role="status" aria-live="polite"></div>
+                <div id="lineMoveResult" class="al-sheet-result" hidden></div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== PASSWORD RESET REQUESTS ==================== -->
     <!-- Sits directly ABOVE Account status because that is where the remedy is (its Reset button), so
          the queue and the action are adjacent. Written only by the requestPasswordReset Cloud Function;

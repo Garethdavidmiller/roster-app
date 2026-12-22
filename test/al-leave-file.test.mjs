@@ -340,6 +340,39 @@ describe('the sums: the file must agree with the sheet’s own printed figures',
     });
 });
 
+describe('leave named only in a comment on a closed slot (version 4, `slot-comment`)', () => {
+    /** The sample with such days, on the person with a row or the one without. @param {string} name @param {any[]} days @param {number} [remaining] */
+    const withSlots = (name, days, remaining = 28) => {
+        const f = /** @type {any} */ (sample());
+        f.days.push(...days.map(d => ({ name, kind: 'leave', foundIn: 'slot-comment', countedBySheet: false, ...d })));
+        if (remaining !== 28) f.people[0].corrected = { remaining, because: ['slot-comment'] };
+        return f;
+    };
+    test('in the sheet’s own January the year before pays for it, says so, and no figure moves', () => {
+        assert.deepEqual(validateLeaveFile(withSlots('A. Example', [{ date: '2026-01-05', leaveYear: 2025 }])), []);
+        for (const leaveYear of [undefined, 2026, 2024]) {
+            assert.deepEqual(codes(withSlots('A. Example', [{ date: '2026-01-05', leaveYear }])), ['bad-leave-year'], `${leaveYear}`);
+        }
+        // Only a closed slot's comment: a day in the grid is the sheet's own year's, whatever the file says.
+        const f = /** @type {any} */ (sample());
+        f.days[0].leaveYear = 2025;
+        assert.ok(codes(f).includes('bad-leave-year'));
+    });
+    test('in any other month it is leave the sheet’s total misses, so the corrected figure is lower', () => {
+        assert.deepEqual(validateLeaveFile(withSlots('A. Example', [{ date: '2026-05-04' }], 27)), []);
+        assert.deepEqual(codes(withSlots('A. Example', [{ date: '2026-05-04' }])), ['sum-corrected']);
+        assert.ok(codes(withSlots('A. Example', [{ date: '2026-05-04', leaveYear: 2025 }], 27)).includes('bad-leave-year'));
+    });
+    test('a person with no totals row may have one — and no file before version 4 may', () => {
+        assert.deepEqual(validateLeaveFile(withSlots('B. Example', [{ date: '2026-12-14' }])), []);
+        assert.ok(codes({ ...withSlots('B. Example', [{ date: '2026-12-14' }]), version: 3 }).includes('bad-day'));
+        const f = /** @type {any} */ (sample());
+        f.nameMap.slots = { 'CEA|2026-01-05|a example': 'A. Example', 'CEA|2026-01-06|a example': null };
+        assert.deepEqual(validateLeaveFile(f), []);
+        assert.deepEqual(codes({ ...f, version: 3 }), ['bad-field']);
+    });
+});
+
 describe('the owner’s rulings on workbook defects (version 2, a person’s `rulings`)', () => {
     /** @param {(f: any) => void} edit @returns {string[]} */
     const after = edit => { const f = sample(); edit(f); return codes(f); };

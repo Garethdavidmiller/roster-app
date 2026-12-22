@@ -24,6 +24,7 @@ import { initHuddleUpload } from './huddle.js';
 import { initDocumentUploadCards } from './operations-doc-uploads.js';
 import { initDocLinksCard, docLinksRequestInFlight } from './operations-doc-links.js';
 import { initAlSheetCard, alSheetBusy, alSheetUnsaved } from './operations-al-sheet.js';
+import { initLineMoveCard, lineMoveBusy, lineMoveUnsaved } from './operations-line-move.js';
 import { initAccountStatus, createResetRequests } from './operations-accounts.js';
 import { initAuthSetup } from './operations-account-setup.js';
 import { initDatePickers } from './date-picker.js';
@@ -44,8 +45,9 @@ import { docUploadInFlight } from './doc-upload.js';
 import { initStatusChips } from './operations-status-chips.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
 
-// Two cards whose modules own no page are reported for them here; the email editor reports itself (operations-accounts.js).
+// Three cards whose modules own no page are reported for them here; the email editor reports itself (operations-accounts.js).
 reportWork('the Annual Leave sheet', () => (alSheetUnsaved() ? 'editing' : null));
+reportWork('booked leave on a new line', () => (lineMoveUnsaved() ? 'editing' : null));
 reportWork('the roster upload', rosterUploadWork);
 
 // WOULD LEAVING THIS PAGE LOSE WORK? `workAtRisk` (unsaved-work.js): whatever a card REPORTS — the leave sheet's answers,
@@ -69,9 +71,9 @@ export function init() {
     // An update reload waits, asked at the moment of reloading, for what a reload loses: whatever a card reports
     // (`workAtRisk`), a document UPLOAD (`docUploadInFlight`), any WRITE on its way
     // (`writesInFlight`, an UNKNOWN outcome included — AUTH_AND_SESSIONS 22) and a Document links run, whose report is
-    // its only record. An Annual Leave sheet check also holds an UPDATE; a tap is the reader's own choice.
+    // its only record. An Annual Leave sheet or new-line check on screen also holds an UPDATE; a tap is the reader's own choice.
     const _opsBusy = () => workAtRisk() || docUploadInFlight() || writesInFlight() > 0 || docLinksRequestInFlight();
-    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy()), isBusy: _opsBusy });
+    registerServiceWorker({ beforeReload: () => reloadWhenNotBusy(() => _opsBusy() || alSheetBusy() || lineMoveBusy()), isBusy: _opsBusy });
     // Tear down a privileged Firebase identity whose local session has expired, so a deep link cannot
     // keep an old credential live. Fire-and-forget and login-safe.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled
@@ -126,6 +128,7 @@ export function init() {
     initDocumentUploadCards({ currentUser, afterUpload: kind => chips.uploaded(kind) });
     initDocLinksCard({ auth, askToConfirm: confirmDialog });
     initAlSheetCard();
+    initLineMoveCard();
 
     initRosterUpload({
         currentUser,
@@ -152,6 +155,7 @@ export function init() {
     initCardCollapse('docLinksToggleHeader',       'docLinksBody',       'docLinksChevron');
     initCardCollapse('rosterUploadToggleHeader',   'rosterUploadBody',   'rosterUploadChevron');
     initCardCollapse('alSheetToggleHeader',        'alSheetBody',        'alSheetChevron');
+    initCardCollapse('lineMoveToggleHeader',       'lineMoveBody',       'lineMoveChevron');
     const authSetupCard = initCardCollapse('authSetupToggleHeader',   'authSetupBody',   'authSetupChevron');
     initCardCollapse('accountStatusToggleHeader', 'accountStatusBody', 'accountStatusChevron');
     // A card this page opens BY CODE keeps its handle: `setOpen` is the one place a card's open state

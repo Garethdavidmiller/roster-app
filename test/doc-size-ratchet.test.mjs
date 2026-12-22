@@ -73,7 +73,7 @@ const CAPS = {
     '.claude/rules/link-designer.md':         21_000,
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
-    '.claude/rules/operations.md':            6_000,
+    '.claude/rules/operations.md':            6_350,   // the Booked leave on a new line card's row
     '.claude/rules/paycalc.md':              26_000,
     '.claude/rules/pwa.md':                   9_200,   // ← 21 Dec 2026: the retired-address redirect, a decision of the worker's own
     '.claude/rules/roster-data.md':          11_000,

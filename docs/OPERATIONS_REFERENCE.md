@@ -961,6 +961,9 @@ comparable member's records and shows:
   what the APP SHOWS (what the Calendar draws, not a stored record no screen shows). **A person is under
   "Agree" only when the two figures agree.**
 - **Leave only the app has.**
+- **January leave**, in the fold of anybody the Save would add January days for (22 Dec 2026): tick each day last
+  year's allowance is paying for, up to what last year has left. A day named only in a comment on a closed slot
+  comes ticked. A January day the app already holds is moved in Admin, under "Which year's allowance".
 
 The card names each difference as a fact about the two records, never one side being wrong — the workbook
 is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.md §9).
@@ -1237,6 +1240,24 @@ instead.
    is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
    the suite must pass. No `npm run generate:roster-members`: the server copy carries no `rosterChanges`
    and no pattern.
+7. **Booked leave, the same day the moves are released** (owner, 22 Dec 2026): the section below. A stored leave day is
+   re-judged against the new line the moment the move ships: one now on a rest day costs nothing, and a working day now
+   inside a holiday shows as a shift, with no leave on it. Have Resources' agreement to the extra days first.
+
+### Booked leave on a new line
+
+The card on Operations (`operations-line-move.js`). It is on the page only while somebody has a `rosterChanges` move ahead,
+or one of the last four weeks: the app can compare the two lines only once the move is in the code, so the moves are
+released first and the leave put right straight after, well before the start day.
+
+1. Press **Check booked leave**. Nothing is read before that, and nothing is saved by it.
+2. Open each person. **To add**: a rest day inside a holiday that is now a shift. **To give back**: a booked day that is
+   now rest. **To ask about**: leave over a swapped or changed shift; unticked, it stays leave. **To mention**: a day the
+   card never changes. Tell the person.
+3. Press their button. It saves everything for that one person or nothing: a day changed since the check refuses it, by date.
+   **Undo** puts their leave back, and leaves alone a day somebody has changed since.
+4. **Copy the list** for the clerks. Until their workbook is changed, the Annual Leave sheet card reads a day given back as
+   leave on a rest day and asks whether it was swapped: answer no.
 
 ### Who can open the Links Selector
 

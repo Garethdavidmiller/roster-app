@@ -1,0 +1,176 @@
+/**
+ * operations-line-move.spec.js — the "Booked leave on a new line" card on Operations (operations-line-move.js), driven
+ * through the real page: who it shows, what one person's button writes, what its Undo puts back, and what it says when the
+ * server does not answer. Every person is invented (line-move-fixture.js); the page's day is fixed.
+ */
+import { test, expect, withRosterRows } from './fixtures.js';
+import AxeBuilder from '@axe-core/playwright';
+import { collectFatalErrors, seedSession, tooWide } from './helpers.js';
+import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
+import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, dayWords, saveWords, savedWords, changedWords, undoneWords, clerksList, allowanceWords } from '../al-line-move-words.js';
+import { manualOverrideId } from '../override-id.js';
+
+const fx = lineMoveFixture();
+const { both, swapped, settled } = fx;
+const NAME = both.member.name;
+/** @param {import('@playwright/test').Page} page @param {Record<string, unknown>} [more] */
+async function openCard(page, more = {}) {
+    await page.clock.setFixedTime(new Date(`${MOVE_TODAY}T09:00:00Z`));
+    await withRosterRows(page, fx.rows);
+    await page.addInitScript(([rows, extra]) => {
+        const w = /** @type {any} */ (window);
+        w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], writesLand: true, docsByQuery: { overrides: rows, leaveMoves: [] }, ...extra };
+    }, [fx.records, more]);
+    await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.locator('#lineMoveChevron').click();
+    await expect(page.locator('#lineMoveCheckBtn')).toBeVisible();
+}
+const person = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ name) =>
+    page.locator('#lineMoveResult .al-sheet-person', { has: page.locator('.al-sheet-name', { hasText: name }) });
+const records = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ col) =>
+    page.evaluate(c => (/** @type {any} */ (window).__E2E.docsByQuery[c] || []), col);
+const busy = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(async () => {
+    const m = await import('/operations-line-move.js');
+    return [m.lineMoveBusy(), m.lineMoveUnsaved()];
+});
+
+test('operations new line: with nobody moving, the card is not on the page', async ({ page }) => {
+    // The 1st of June 2029: past every move the roster holds, so a real one added later cannot fail this.
+    await page.clock.setFixedTime(new Date('2029-06-01T09:00:00Z'));
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await expect(page.locator('#alSheetCard')).toBeVisible();
+    await expect(page.locator('#lineMoveCard')).toBeHidden();
+});
+
+test('operations new line: one person is put right, the clerks’ list says so, and the Undo puts every day back', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openCard(page);
+    await expect(page.locator('#lineMoveWho')).toHaveText(movingWords([both.move, swapped.move, settled.move]));
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.docReadLog || []).filter((/** @type {any} */ r) => r.collection === 'leaveMoves').length),
+        'nothing is read until it is asked for').toBe(0);
+    await page.locator('#lineMoveCheckBtn').click();
+    await expect(page.locator('.al-sheet-overall')).toHaveText(headline(2, 3));
+    await expect(page.locator('#lineMoveCheckBtn')).toHaveText(W.again);
+    expect(await busy(page), 'an answer on screen holds an update, and nothing is unsaved').toEqual([true, false]);
+
+    const a = person(page, NAME);
+    await expect(a.locator('.al-sheet-figures')).toHaveText(allowanceWords(both.move));
+    await a.locator('.al-sheet-person-head').click();
+    const added = both.move.add.map((/** @type {any} */ x) => x.date), removed = both.move.back;
+    const tile = (/** @type {string[]} */ dates) => a.locator('.al-sheet-day', { has: page.getByText(tileDates(dates, false), { exact: true }) }).locator('.al-sheet-app');
+    await expect(tile(added)).toHaveText(KIND_WORDS.add(2));
+    await expect(tile(removed)).toHaveText(KIND_WORDS.back(2));
+    await expect(tile(both.move.beside)).toHaveText(KIND_WORDS.beside(both.move.beside.length));
+    const holiday = await a.locator('.al-sheet-subhead').textContent();
+    const save = a.locator('.line-move-save');
+    await expect(save).toHaveText(saveWords(both.move));
+    await save.click();
+
+    const feedback = page.locator('#lineMoveFeedback');
+    await expect(feedback).toHaveText(savedWords(NAME, { added, removed }));
+    await expect(feedback).toBeFocused();
+    await expect(page.locator('.al-sheet-overall')).toHaveText(headline(1, 3));
+    const after = await records(page, 'overrides');
+    const mine = after.filter((/** @type {any} */ r) => r.memberName === NAME);
+    for (const d of added) expect(mine.find((/** @type {any} */ r) => r.date === d)).toMatchObject({ id: manualOverrideId(NAME, d), type: 'annual_leave', changedBy: 'G. Miller' });
+    for (const d of [...removed, ...both.move.beside]) expect(mine.some((/** @type {any} */ r) => r.date === d), `${d} holds nothing`).toBe(false);
+    expect(after.filter((/** @type {any} */ r) => r.memberName !== NAME), 'nobody else is touched').toEqual(fx.records.filter(r => r.memberName !== NAME));
+    const kept = await records(page, 'leaveMoves');
+    expect(kept).toHaveLength(1);
+    await expect(page.locator('.line-move-list')).toHaveText(clerksList(kept));
+
+    // Put right: they are in their own closed group, and the days beside the holiday are still named there.
+    await page.locator('.al-sheet-group-head', { has: page.getByText(W.done, { exact: true }) }).click();
+    await a.locator('.al-sheet-person-head').click();
+    await expect(tile(both.move.beside)).toBeVisible();
+    await expect(a.locator('.al-sheet-subhead'), 'still the one holiday').toHaveText(String(holiday));
+    await expect(a.locator('.al-sheet-figures'), 'nothing left to do, so nothing to compare with').toHaveText(/ left$/);
+    await expect(a.locator('.line-move-save'), 'nothing left to press').toHaveCount(0);
+    const undo = a.getByRole('button', { name: `${W.undo} for ${NAME}` });
+    await undo.click();
+    await page.locator('.lb-overlay.open .dialog-btn-cancel').click();
+    await expect(page.locator('.lb-overlay.open')).toHaveCount(0);
+    expect(await records(page, 'overrides'), 'a cancelled Undo changes nothing').toEqual(after);
+    await undo.click();
+    await page.locator('.lb-overlay.open .dialog-btn-confirm').click();
+    await expect(feedback).toContainText(undoneWords({ undone: added, restored: removed, kept: [] }, NAME)[0]);
+    const days = (await records(page, 'overrides')).filter((/** @type {any} */ r) => r.memberName === NAME).map((/** @type {any} */ r) => r.date).sort();
+    expect(days, 'the days they had booked, and no others').toEqual(both.records.map(r => r.date).sort());
+    await expect(page.locator('.al-sheet-overall')).toHaveText(headline(2, 3));
+    await expect(page.locator('.line-move-clerks'), 'nothing to tell the clerks').toHaveCount(0);
+    expect(errors).toEqual([]);
+});
+
+test('operations new line: leave over a swapped shift is asked about, and goes back only when it is ticked', async ({ page }) => {
+    await openCard(page);
+    await page.locator('#lineMoveCheckBtn').click();
+    const b = person(page, swapped.member.name), day = swapped.move.marked[0];
+    await b.locator('.al-sheet-person-head').click();
+    const save = b.locator('.line-move-save'), tick = b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` });
+    await expect(tick).not.toBeChecked();
+    await expect(save, 'nothing is chosen for the admin').toBeDisabled();
+    await tick.check();
+    await expect(save).toHaveText(saveWords(swapped.move));
+    await expect(b.locator('.al-sheet-figures')).toHaveText(allowanceWords(swapped.move));
+    expect(await busy(page), 'a ticked day is unsaved').toEqual([true, true]);
+    await tick.uncheck();
+    await expect(save).toBeDisabled();
+    expect(await busy(page)).toEqual([true, false]);
+    await tick.check();
+    await save.click();
+    await expect(page.locator('#lineMoveFeedback')).toHaveText(savedWords(swapped.member.name, { added: [], removed: [day] }));
+    expect(await busy(page), 'saved, so nothing is unsaved').toEqual([true, false]);
+    expect((await records(page, 'leaveMoves'))[0].removedReplaced, 'and the Undo knows it was a swap').toEqual([`${swapped.member.name}|${day}|shift`]);
+});
+
+test('operations new line: a day changed since the check stops the save, and the list is drawn from what is there now', async ({ page }) => {
+    await openCard(page);
+    await page.locator('#lineMoveCheckBtn').click();
+    const a = person(page, NAME), day = both.move.back[0];
+    await a.locator('.al-sheet-person-head').click();
+    await page.evaluate(d => { const q = /** @type {any} */ (window).__E2E.docsByQuery; q.overrides = q.overrides.filter((/** @type {any} */ r) => r.date !== d); }, day);
+    await a.locator('.line-move-save').click();
+    const feedback = page.locator('#lineMoveFeedback');
+    await expect(feedback).toHaveText(changedWords(NAME, [day]));
+    await expect(feedback).toHaveClass(/huddle-feedback--err/);
+    expect(await records(page, 'leaveMoves')).toEqual([]);
+    await a.locator('.al-sheet-person-head').click();
+    await expect(a.locator('.al-sheet-day--app-only .al-sheet-date'), 'the cancelled day has gone from the list')
+        .toHaveText(tileDates(both.move.back.slice(1), false));
+});
+
+test('operations new line: no answer is never "nothing to do", and a lost answer is not called a failure', async ({ page }) => {
+    await openCard(page, { failGetDocsByQuery: { leaveMoves: true } });
+    const feedback = page.locator('#lineMoveFeedback');
+    await page.locator('#lineMoveCheckBtn').click();
+    await expect(feedback).toHaveText(W.readFailed);
+    await expect(page.locator('#lineMoveResult')).toBeHidden();
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failGetDocsByQuery = {}; e.docsFromCache = true; });
+    await page.locator('#lineMoveCheckBtn').click();
+    await expect(feedback, 'the cache’s answer is refused').toHaveText(W.offline);
+    await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.docsFromCache = false; });
+    await page.locator('#lineMoveCheckBtn').click();
+    const a = person(page, NAME);
+    await a.locator('.al-sheet-person-head').click();
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.txLoseAnswer = true; });
+    await a.locator('.line-move-save').click();
+    // The write landed and its answer did not: the words must not say it failed, and the list shows them put right.
+    await expect(feedback).not.toContainText('Nothing was saved');
+    await expect(page.locator('.al-sheet-overall')).toHaveText(headline(1, 3));
+    expect(await records(page, 'leaveMoves')).toHaveLength(1);
+});
+
+test('operations new line: the list reads on a small phone and passes the accessibility check', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openCard(page);
+    await page.locator('#lineMoveCheckBtn').click();
+    await person(page, NAME).locator('.al-sheet-person-head').click();
+    await person(page, swapped.member.name).locator('.al-sheet-person-head').click();
+    expect(await tooWide(page)).toEqual([]);
+    const { violations } = await new AxeBuilder({ page }).include('#lineMoveCard').analyze();
+    expect(violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' ')}`)).toEqual([]);
+});

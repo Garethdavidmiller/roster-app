@@ -17,7 +17,9 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 21 Dec 2026 (on v30.43): every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
+// Last swept 22 Dec 2026 (on v30.58): the one block added since, `leaveMoves`, read against its comments, DATA_MODEL.md and its
+// client writer (al-line-move-save.js); before that,
+// on 21 Dec (v30.43), every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
 // passwordStatus' update asks `signedInSince` (v30.40); before that,
 // on v30.29, the analytics block re-read for the two new Travel counters (four Trains
 // counters on 20 Dec, v30.26); before that,
@@ -1160,6 +1162,56 @@ service cloud.firestore {
         request.resource.data.undoneBy == memberName() &&
         request.resource.data.undone is list &&
         request.resource.data.undone.size() <= resource.data.added.size();
+    }
+
+    // ── leaveMoves — booked leave put right for a new line, and its Undo (owner, 22 Dec 2026) ──
+    // One document per person confirmed on Operations → Booked leave on a new line: which days that
+    // confirmation added as leave and which it gave back, so its Undo can put both back. Written in the
+    // SAME transaction as the leave it describes, so there is never leave changed with no record of it.
+    // The admin only, both ways: it names a colleague against their leave. Every field is REQUIRED —
+    // reading a missing one is an evaluation error, which refuses the write. The entries take
+    // `alUploads`' forms ("Name|YYYY-MM-DD", and "…|<type>" or "…|<year>"), because one planner undoes both
+    // (al-leave-log.js → `planUndo`); a rule has no loop, so it holds their number and not their words.
+    match /leaveMoves/{moveId} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() &&
+        request.resource.data.keys().hasOnly(['memberName', 'moveFrom', 'savedAt', 'savedBy', 'appVersion',
+          'added', 'removed', 'removedReplaced', 'removedYears']) &&
+        request.resource.data.memberName is string &&
+        request.resource.data.memberName.size() >= 3 &&
+        request.resource.data.memberName.size() <= 60 &&
+        // The day the new line starts for them.
+        request.resource.data.moveFrom.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])') &&
+        request.resource.data.savedAt == request.time &&
+        // `is string` first: memberName() is null for an admin token with no bound name, and null == null.
+        request.resource.data.savedBy is string &&
+        request.resource.data.savedBy == memberName() &&
+        request.resource.data.appVersion is string &&
+        request.resource.data.appVersion.size() > 0 &&
+        request.resource.data.appVersion.size() <= 16 &&
+        request.resource.data.added is list &&
+        request.resource.data.removed is list &&
+        // One person's leave: far more than anybody books, and something, or there is nothing to undo.
+        request.resource.data.added.size() <= 200 &&
+        request.resource.data.removed.size() <= 200 &&
+        request.resource.data.added.size() + request.resource.data.removed.size() > 0 &&
+        // What a returned day's leave had replaced, and a January day's own leave year: so the Undo puts back
+        // the leave that was there, not a plainer one. Each at most once per day returned.
+        request.resource.data.removedReplaced is list &&
+        request.resource.data.removedReplaced.size() <= request.resource.data.removed.size() &&
+        request.resource.data.removedYears is list &&
+        request.resource.data.removedYears.size() <= request.resource.data.removed.size();
+      // The Undo, once, and nothing the confirmation wrote may move.
+      allow update: if isAdmin() &&
+        !('undoneAt' in resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['undoneAt', 'undoneBy', 'undone', 'restored']) &&
+        request.resource.data.undoneAt == request.time &&
+        request.resource.data.undoneBy is string &&
+        request.resource.data.undoneBy == memberName() &&
+        request.resource.data.undone is list &&
+        request.resource.data.undone.size() <= resource.data.added.size() &&
+        request.resource.data.restored is list &&
+        request.resource.data.restored.size() <= resource.data.removed.size();
     }
 
     // ── alAllowances — a year's leave allowance, taken from the clerks' sheet (owner, 30 Nov 2026) ──

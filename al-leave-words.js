@@ -28,7 +28,7 @@
  * because the reader is the admin.
  */
 import { formatWeekdayDate, formatDayMonthYear, NO_DATE, parseISODate } from './date-format.js';
-import { londonDayOf } from './al-leave-file.js';
+import { londonDayOf, paidByYearBefore } from './al-leave-file.js';
 import { parseOtherValue, OTHER_FLAVOURS } from './override-utils.js';
 import { USE_A_LEAVE_DAY } from './admin-week-collect.js';
 
@@ -53,6 +53,7 @@ export function sheetWords(foundIn, kind) {
     case 'column-e': return 'Over quota — dated in the note, not in the grid';
     case 'column-e-uncounted': return 'Dated in the over-quota note, but the count beside it is blank';
     case 'no-totals-row': return 'In the grid — the sheet has no totals row for them';
+    case 'slot-comment': return 'Named in a comment on a closed (N/A) slot — the sheet’s own total doesn’t count it';
     case 'grid-tag': return 'A Sunday tag — the clerks mark the day, never as leave';
     default: return 'On the sheet';
     }
@@ -106,7 +107,7 @@ export function drawnWords(day) {
  * What the APP has on a day, given the comparison's state for it. The day's question ends the line only where
  * the Save ASKS it, with its answers under the row (`asked`) — never on a copy that cannot be saved, or a day
  * removed in the app since, where nothing on screen could answer it.
- * @param {{ state: string, pattern: string, appYear?: number|null, swapQuestion?: boolean, absenceQuestion?: boolean,
+ * @param {{ state: string, pattern: string, sheetYear?: number, appYear?: number|null, swapQuestion?: boolean, absenceQuestion?: boolean,
  *           shiftQuestion?: boolean, drawn: { shift: string, rdwTime: string, fromPattern: boolean, type: string|null } }} day
  * @param {number} year the sheet's year
  * @param {boolean} [asked] the Save asks this day's question here: it is in the plan's `questions`, on a copy that
@@ -115,7 +116,7 @@ export function drawnWords(day) {
  */
 export function appWords(day, year, asked = false) {
     switch (day.state) {
-    case 'match': return 'In the app as annual leave';
+    case 'match': return day.appYear && day.appYear !== year ? `In the app as annual leave, from ${day.appYear}’s allowance` : 'In the app as annual leave';
     case 'spare-week': return 'In the app as annual leave — past the first 4 days of leave in this Spare week, so it costs nothing there';
     case 'not-in-app': return `Not in the app — ${patternWords(day.pattern)} on their pattern`;
     case 'rest-day': return `Not in the app — a rest day on their pattern${asked ? '. Was it a swapped working day?' : ''}`;
@@ -126,7 +127,7 @@ export function appWords(day, year, asked = false) {
         : day.pattern && day.pattern !== 'RD' && day.pattern !== 'OFF'
             ? `In the app, but recorded over a rest day, so it costs nothing there — their pattern has ${patternWords(day.pattern)} that day`
             : 'In the app, but recorded over a rest day, so it costs nothing there';
-    case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${year} day`;
+    case 'other-year': return `In the app, but from ${day.appYear}’s allowance — the sheet has it as a ${day.sheetYear ?? year} day`;
     case 'carried': return `In the app from ${day.appYear}’s allowance — the sheet counts it in ${year} and carries a day forward from ${day.appYear} to pay for it`;
     // An absence the Calendar draws is asked about: only the person who booked it knows (al-leave-plan.js).
     case 'differs': return `The app shows ${drawnWords(day)} instead${(day.absenceQuestion || day.shiftQuestion) && asked ? '. Was it leave?' : ''}`;
@@ -163,8 +164,10 @@ function correctionWords(p) {
     const misspelt = count(d => d.foundIn === 'grid-misspelt');
     const blank = count(d => d.foundIn === 'column-e-uncounted');
     const sundays = count(d => d.kind === 'sunday-counted');
+    const slots = count(d => d.foundIn === 'slot-comment' && !paidByYearBefore({ ...d, leaveYear: d.sheetYear }));
     /** @type {string[]} */ const parts = [];
     if (misspelt) parts.push(`its total misses ${misspelt} ${plural(misspelt, 'day', 'days')} under another spelling`);
+    if (slots) parts.push(`it doesn’t count ${slots} ${plural(slots, 'day', 'days')} named only in a comment on a closed slot`);
     if (blank) parts.push(`${blank} ${plural(blank, 'day is', 'days are')} dated over quota with the count beside ${plural(blank, 'it', 'them')} left blank`);
     if (sundays) parts.push(`it counts ${sundays} ${plural(sundays, 'Sunday', 'Sundays')}, and a Sunday is never annual leave`);
     const s = /** @type {NonNullable<typeof p.sheet>} */ (p.sheet);
@@ -202,6 +205,14 @@ export function personNotes(p, year) {
         out.push(`The sheet carries ${s.carriedForward} ${plural(s.carriedForward, 'day', 'days')} forward from ${year - 1}; `
             + `the app takes ${p.carried} January ${plural(p.carried, 'day', 'days')} from ${year - 1}’s allowance instead, `
             + 'marked as carried below.');
+    }
+    // Days carried forward the app holds no moved day for: which days they are, only the admin can say.
+    const toPlace = s ? s.carriedForward - p.carried : 0;
+    if (toPlace > 0) {
+        const january = (/** @type {string} */ state) => p.days.some(d => d.kind === 'leave' && d.state === state && d.date.startsWith(`${year}-01-`));
+        const how = january('not-in-app') ? ' If they are January days, tick them under “January leave” below.'
+            : january('match') ? ` If they are January days the app already has, move them on the Admin page, under “Which year’s allowance”.` : '';
+        out.push(`The sheet carries ${toPlace} ${plural(toPlace, 'day', 'days')} forward from ${year - 1}, but not which ${plural(toPlace, 'day it pays for', 'days they pay for')}.${how}`);
     }
     if (s && p.allowanceDiffers) {
         const forward = s.carriedForward - p.carried;
@@ -489,6 +500,18 @@ export const SAVE_WORDS = Object.freeze({
     clearAsk: 'Your answers, and the people you have confirmed, go with it.',
 });
 
+/**
+ * The words of a person's January days (al-leave-plan.js → `januaryDays`): the fold's line, what a tick does, and
+ * what it leaves last year on — said again when no more can move, so a greyed box is explained.
+ * @param {{ prev: number, dates: string[], moved: string[], left: number|null, open: boolean }} j
+ */
+export const januaryWords = j => ({
+    head: `January leave — ${j.moved.length} of ${j.dates.length} from ${j.prev}’s allowance`,
+    how: `Each day comes out of ${j.prev + 1}’s allowance. Tick a day that ${j.prev} is paying for.`,
+    left: j.left === null ? `The app has no allowance on record for ${j.prev}.`
+        : `${j.moved.length ? `After this Save, ${j.prev}` : `${j.prev}`} has ${leftWords(j.left)} in the app${!j.open && j.moved.length < j.dates.length ? ', so no more days can come out of it' : ''}.`,
+});
+
 /** The question over a rest day. @param {string} date */
 export const questionWords = date => `Was ${dayLabel(date)} a swapped working day?`;
 
@@ -523,12 +546,13 @@ const overSwapWords = (remove, over) => (!over ? ''
  * booked that a swap now makes count, days of leave the sheet lacks taken away — and how many of
  * those were recorded over a swapped or changed day — and the allowance set from the sheet (owner decision).
  * @param {{ name: string, add: number, swap: number, remove?: number, overAbsence?: number, overShift?: number, overSwap?: number,
- *           allowance?: { next: number, app: number }|null }} a
- *   `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`; `allowance`: the sheet's figure and the app's
+ *           allowance?: { next: number, app: number }|null, fromLast?: { days: number, year: number }|null }} a
+ *   `fromLast`: of `add`, the January days last year's allowance pays for; `overAbsence` and `overShift`: of `add`; `overSwap`: of `remove`; `allowance`: the sheet's figure and the app's
  */
-export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overShift = 0, overSwap = 0, allowance = null }) {
+export function confirmWords({ name, add, swap, remove = 0, overAbsence = 0, overShift = 0, overSwap = 0, allowance = null, fromLast = null }) {
     const parts = [
-        add ? `add ${add} ${plural(add, 'day', 'days')} of leave${overAbsenceWords(add, overAbsence, overShift)}` : '',
+        add ? `add ${add} ${plural(add, 'day', 'days')} of leave${overAbsenceWords(add, overAbsence, overShift)}`
+            + (fromLast ? ` (${fromLast.days === add ? '' : `${fromLast.days} `}from ${fromLast.year}’s allowance)` : '') : '',
         swap ? `count ${swap} booked rest ${plural(swap, 'day', 'days')} as swapped` : '',
         remove ? `remove ${remove} ${plural(remove, 'day', 'days')} of leave the sheet doesn’t have${overSwapWords(remove, overSwap)}` : '',
         allowance ? `set the allowance to ${allowance.next} (the app has ${allowance.app})` : '',
