@@ -37,6 +37,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { REDIRECT_PAGES } from '../scripts/app-pages.mjs';
+import { IS_PAGE, pageBlockComments } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -60,15 +61,6 @@ const RE = new RegExp(`\\bMYB\\s+(?:${PRODUCT_WORDS.map(w => w.replace(/ /g, '\\
 /** Strip comments — JS block, JS line, and HTML — so the RULE may state the thing it forbids, and so
  *  a file header explaining the convention is not itself a violation. This file is proof that
  *  matters: every paragraph above names the banned strings. */
-// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
-// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
-// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
-// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
-// this file, silently (proved by adding one after a refused line: the test stayed green).
-const IS_PAGE = /^\s*<!DOCTYPE html>/i;
-/** @param {string} html @param {(c: string) => string} [blank] */
-const pageBlockComments = (html, blank = () => '') => html
-    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
 function code(/** @type {string} */ src) {
     return (IS_PAGE.test(src) ? pageBlockComments(src, () => ' ') : src.replace(/\/\*[\s\S]*?\*\//g, ' '))
               .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ')

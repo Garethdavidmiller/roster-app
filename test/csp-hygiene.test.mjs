@@ -17,6 +17,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
+import { blockCommentsOut } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -48,8 +49,7 @@ test('the Google sign-in helper hosts stay out of the policy', () => {
 const GOOGLE_FONTS = /fonts\.(?:googleapis|gstatic)\.com/gi;
 
 /** Comments blanked, keeping line breaks, so a note may name what it forbids. The `//` rule spares `https://`. */
-const withoutComments = (/** @type {string} */ src) => src
-    .replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' '))
+const withoutComments = (/** @type {string} */ src) => blockCommentsOut(src, c => c.replace(/[^\n]/g, ' '))   // a page by its own reader: lib/source-scan.mjs
     .replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, ' '))
     .replace(/(^|[^:\\'"])\/\/[^\n]*/g, '$1 ');
 
@@ -60,6 +60,10 @@ test('no served page, stylesheet or module loads Google Fonts, and the CSP allow
         "link.href = 'https://FONTS.GOOGLEAPIS.COM/css2';"]) {
         assert.equal([...withoutComments(s).matchAll(GOOGLE_FONTS)].length, 1, `the check misses ${JSON.stringify(s)}`);
     }
+    // …and on a PAGE, behind the CSP line and in front of somebody's comment (test audit, 22 Dec 2026: the bare pattern
+    // read `https://*.googleapis.com` as a comment opening, and this link went unseen).
+    const page = '<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Roboto">\n<style>/* a note */</style>';
+    assert.equal([...withoutComments(page).matchAll(GOOGLE_FONTS)].length, 1, 'a page is not read past its CSP line');
     assert.deepEqual([...withoutComments('/* never fonts.googleapis.com */ <!-- nor fonts.gstatic.com --> // fonts.googleapis.com')
         .matchAll(GOOGLE_FONTS)], [], 'a comment that names the rule is not a load');
 

@@ -21,6 +21,22 @@ export const ROOT = new URL('../../', import.meta.url);
 /** A file at a repository-relative path. @param {string} file @returns {string} */
 export const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
 
+// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
+// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
+// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
+// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
+// every scan that strips comments before it looks (proved in eight files: a refused line, then a comment after it, and
+// the test stayed green). ONE reader, here, so the ninth scan cannot be written with the bare pattern by copying.
+/** A served page opens with its doctype; a stylesheet or a module does not. */
+export const IS_PAGE = /^\s*<!DOCTYPE html>/i;
+/** A PAGE with the block comments of its `<style>` and `<script>` bodies passed through `blank` (default: removed).
+ *  @param {string} html @param {(c: string) => string} [blank] @returns {string} */
+export const pageBlockComments = (html, blank = () => '') => html
+    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
+/** Any served source with its block comments passed through `blank`: a page by `pageBlockComments`, anything else whole.
+ *  @param {string} src @param {(c: string) => string} [blank] @returns {string} */
+export const blockCommentsOut = (src, blank = () => '') => (IS_PAGE.test(src) ? pageBlockComments(src, blank) : src.replace(/\/\*[\s\S]*?\*\//g, blank));
+
 /**
  * The served browser modules: every root `.js` but the tool configs. Derived from the directory, so a module is
  * covered the day it lands. @returns {string[]}

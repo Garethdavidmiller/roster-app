@@ -18,6 +18,7 @@ import { dirname, join } from 'node:path';
 import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
 import { pausedModules, pausedPages } from '../scripts/generate-copies.mjs';
 import { staleStamps } from '../scripts/doc-stamps.mjs';
+import { blockCommentsOut } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -450,7 +451,7 @@ const VERSION_QUERY = /[?&]v=(?:\d|\$\{|['"`]\s*\+)/g;
 /** Every stamp and cache-buster in one source, as "line  text". @param {string} src */
 function versionMarks(src) {
     const lineOf = (/** @type {number} */ i) => src.slice(0, i).split('\n').length;
-    const code = src.replace(/\/\*[\s\S]*?\*\//g, c => c.replace(/[^\n]/g, ' ')).replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, ' '))
+    const code = blockCommentsOut(src, c => c.replace(/[^\n]/g, ' ')).replace(/<!--[\s\S]*?-->/g, c => c.replace(/[^\n]/g, ' '))   // a page by its own reader
         .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ');
     return [
         ...[...src.matchAll(VERSION_STAMP)].map(m => `${lineOf(m.index)}  ${m[0].trim()}`),
@@ -471,6 +472,9 @@ test('no served file carries a version comment stamp or a ?v= cache-buster', () 
         "const APP_VERSION = '30.18';"]) {
         assert.deepEqual(versionMarks(s), [], `the check wrongly flags ${JSON.stringify(s)}`);
     }
+    // …and on a PAGE, behind the CSP line and in front of somebody's comment (test audit, 22 Dec 2026).
+    assert.equal(versionMarks('<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<script type="module" src="./ls.js?v=3"></script>\n<style>/* a note */</style>').length, 1,
+        'a page is not read past its CSP line');
     assert.ok(SERVED_CODE.includes('service-worker.js') && APP_PAGE_ENTRIES.every(p => SERVED_CODE.includes(p.file)) && SERVED_CODE.includes('functions/index.js')
         && SERVED_CODE.length > 300, `premise: the served files were found (${SERVED_CODE.length})`);
 

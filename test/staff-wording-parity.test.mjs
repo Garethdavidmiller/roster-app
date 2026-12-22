@@ -99,6 +99,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { TYPES } from '../admin-shift-types.js';
 import { shiftWords } from '../shift-words.js';
 import { GLOSSARY } from '../glossary.js';
+import { pageBlockComments } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -138,14 +139,9 @@ const NO_LOCALE_RE = /\b(?:toLocale(?:Date|Time)?String|DateTimeFormat|NumberFor
  *  screen readers act on it. The decks carried one on every run until 3 Nov 2026 (deck-polish.py). */
 const LANG_RE = /\b(?:lang|altLang|xml:lang)=\\?(['"])en-US\\?\1/g;
 
-// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
-// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
-// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
-// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
-// this file, silently (proved by adding one after a refused line: the test stayed green).
-/** @param {string} html @param {(c: string) => string} blank */
-const pageCode = (html, blank) => html.replace(/<!--[\s\S]*?-->/g, blank)
-    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
+/** A page: its HTML comments, and the block comments of its `<style>` and `<script>` (the reader's own note says why
+ *  never the bare pattern). @param {string} html @param {(c: string) => string} blank */
+const pageCode = (html, blank) => pageBlockComments(html.replace(/<!--[\s\S]*?-->/g, blank), blank);
 
 /** Strip comments — JS block and line, HTML, CSS, Python — so a comment may quote what it must
  *  (an API name, a browser's error text). The `//` rule spares `https://`, as app-name-parity does. */

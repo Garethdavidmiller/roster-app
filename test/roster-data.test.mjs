@@ -22,6 +22,7 @@ import { roleOn, rolesInRange } from '../roster-roles.js';
 import { getALEntitlement, allowanceRole } from '../al-contract.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { entitlementFor } from '../al-entitlement.js';
+import { blockCommentsOut } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -507,10 +508,13 @@ describe('🪑 is the absence emoji everywhere a day is drawn — never an illne
 
     test('no served file draws an illness face — outside a comment that names the rule', () => {
         const ILLNESS = /🤒|🤕|🤧|😷|🤢|🤮/u;
-        const strip = (/** @type {string} */ t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+        // A page by its own reader (lib/source-scan.mjs): the bare pattern took the CSP line's `https://*.googleapis.com`
+        // for a comment opening, and a face on a page went unseen once any comment followed it (test audit, 22 Dec 2026).
+        const strip = (/** @type {string} */ t) => blockCommentsOut(t.replace(/<!--[\s\S]*?-->/g, ''))
             .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
         const files = readdirSync(REPO_ROOT_URL).filter(f => /\.(?:js|html|css|json)$/.test(f));
         assert.ok(files.length > 300, `only ${files.length} served files read`);
+        assert.match(strip('<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<p>🤒</p>\n<style>/* a note */</style>'), ILLNESS, 'a page is not read past its CSP line');
         const bad = files.filter(f => ILLNESS.test(strip(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8'))));
         assert.deepEqual(bad, [], 'an illness emoji implies a health reason for a named colleague\'s day, which the '
             + 'app never records — absence is 🪑 (CLAUDE.md; ask the owner before changing it)');

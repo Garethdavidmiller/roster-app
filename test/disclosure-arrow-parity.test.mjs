@@ -24,6 +24,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { pageBlockComments } from './lib/source-scan.mjs';
 
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -32,14 +33,6 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL)
 const SERVED = readdirSync(REPO_ROOT_URL).filter(f => /\.(html|js|css)$/.test(f) && !/\.config\.m?js$/.test(f));
 
 /** A file's text with its comments blanked: a comment may NAME an old arrow, as this file's header does. */
-// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
-// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
-// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
-// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
-// this file, silently (proved by adding one after a refused line: the test stayed green).
-/** @param {string} html @param {(c: string) => string} [blank] */
-const pageBlockComments = (html, blank = () => '') => html
-    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
 function withoutComments(/** @type {string} */ file, /** @type {string} */ text) {
     let t = file.endsWith('.html') ? pageBlockComments(text) : text.replace(/\/\*[\s\S]*?\*\//g, '');
     if (file.endsWith('.html')) t = t.replace(/<!--[\s\S]*?-->/g, '');

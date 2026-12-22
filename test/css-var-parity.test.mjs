@@ -50,6 +50,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
+import { IS_PAGE, pageBlockComments } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -57,15 +58,6 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 /** The whole shared sheet: shared.css and its parts, joined in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs). */
 const readShared = () => sheetFiles('shared.css').map(read).join('\n');
-// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
-// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
-// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
-// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
-// this file, silently (proved by adding one after a refused line: the test stayed green).
-const IS_PAGE = /^\s*<!DOCTYPE html>/i;
-/** @param {string} html @param {(c: string) => string} [blank] */
-const pageBlockComments = (html, blank = () => '') => html
-    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
 const stripCss  = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s, () => ' ') : s.replace(/\/\*[\s\S]*?\*\//g, ' '));
 const stripHtml = (/** @type {string} */ s) => s.replace(/<!--[\s\S]*?-->/g, ' ');
 const rootFiles = (/** @type {string} */ ext) =>
