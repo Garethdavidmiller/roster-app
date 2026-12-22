@@ -743,6 +743,7 @@ joins the same way — its own modifier class, added to each `:not(…)` and to 
 - **A one-line choice is the compact segment**: a 30–34px segment in its sunken track, a 44px reach by an invisible pseudo-element,
   growing only if larger text wraps it (Team's grades, Pay's tax years, New CEA Link's proposals). An icon-over-word choice (the
   Selector's bar) keeps its height: it holds two lines by design, except on a short screen (§8).
+- **Every calendar starts on Sunday**, the date picker's included, because the roster's week does (`date-picker.js` → `monthCells`).
 - **The date picker's quick choices**: "This week" and "Next week" on a week jump, "Today" and "Yesterday" on a date field, the one
   that is now with its gold dot (`date-picker.js` → `_renderQuick`). A field whose own rule picks its date opts out with
   `data-dp-quick="none"`: the roster's week ending, whose default follows the Thursday release.

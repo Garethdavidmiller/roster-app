@@ -229,6 +229,7 @@
     body.satinadmin .al-booked-header { background: none; padding: 4px 8px 4px 14px; }
     body.satinadmin .al-booked-title { color: var(--primary-blue); }
     body.satinadmin .al-booked-box .collapse-chevron { flex: none; }
+    body.satinadmin .al-booked-box:not(:has(> .al-booked-body.open)) .collapse-chevron:not(:hover) { background: none; }   /* folded: a bare arrow, as every folded row's */
     body.satinadmin .list-toolbar { gap: 10px; align-items: center; margin-bottom: 12px; background: none; border: 0; }
     body.satinadmin .list-count { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; flex-basis: 100%; }
     body.satinadmin .override-selectall { color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; min-height: 44px; }
