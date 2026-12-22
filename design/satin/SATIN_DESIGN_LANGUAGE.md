@@ -762,7 +762,7 @@ measures them all together:
 | **An act in the head** | beside the name, 36px with a 44px reach, centred on the name's line: it never moves the name |
 | **Signed out** | the head waits: the sign-in door has a head of its own that names the page (§6.1) |
 | **An open section** | its title **14px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
-| **A folded section** | **one row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron. 52px; the pill drops under every name on the page where one would not fit. Folded sections together share 14px corners and a hairline between, under their group's quiet label. What it is for, and its **?**, come when it opens — and a caution shows then, before the button it is about. **The exception: `keeps-line`**, a section that teaches a colleague what they are owed (Holiday Pay Premium, Pay Rise Back Pay), which keeps its line folded, because nothing else tells them it exists |
+| **A folded section** | **a row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron, and **its line under the name** (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"; a first version did, and the list no longer said what anything was for). The pill leads the line, on every section of the page, where one would not fit beside its name. Folded sections together share 14px corners and a hairline between, under their group's quiet label. Only its **?** waits for it to open |
 | **Inside a section** | headings **13px**; the ? and open/close **28px helper keys**, which overhang the title row rather than set its height |
 
 **Settings' own parts.** The answer at the top is a tile in its meaning's tint (orange to finish, green all set) with each thing to
@@ -1053,7 +1053,7 @@ Held by `e2e/print.spec.js` → "satin paper".
 | List and picker rows | **48** |
 | Admin's day rows | **52** |
 | Month cells | **70** at least, growing with their text |
-| A folded section, a card page | **52** (its pill under its name: up to 58; `keeps-line`: as its words need) |
+| A folded section, a card page | **about 78** on a phone with a two-line description, 62 with one line; at least 52 |
 
 **Never taller without a reason written beside the rule.** Measure each box you touch before and after, on the reference phone (§0.4
 step 5), and put both numbers in the PR. The month, its key and its bar fit an upright 667px phone; whatever a page is FOR is on its
@@ -1164,7 +1164,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 - **Every label in a bar stays on one line, and what is spoken starts with what is shown** (WCAG 2.5.3): "With mine", spoken "With mine: my roster beside
   the proposal". Every place that names the control uses the word on it.
 - **Say it once, in two lines at most.** A section's line is one sentence that fits two lines at 375px; what is longer goes behind the
-  **?**, and a line that repeats the title goes. A caution, and Pay's `keeps-line` sections, are never cut to fit. Held by
+  **?**, and a line that repeats the title goes. A caution, and Pay's Holiday Pay Premium and Pay Rise Back Pay lines, are never cut to fit. Held by
   `e2e/satin-pages.spec.js` → "a section's line is two lines at most".
 - **A label says the least that is clear beside its answer**: "You start on", beside "Week 7".
 - **Don't name a control by words it does not carry**: arrows drawn ‹ › are "the ‹ › arrows beside the month", not "Prev and Next".

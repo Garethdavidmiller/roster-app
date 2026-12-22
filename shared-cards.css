@@ -853,19 +853,16 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
     body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
     body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
-    /* A FOLDED SECTION IS ONE ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow. What it is for,
-       and its ?, come when it opens. `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
+    /* A FOLDED SECTION IS A ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow, and its line under
+       the name (owner, 22 Dec 2026: "Folded sections shouldn't hide their descriptions"). Only its ? waits for it to open.
+       `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
     body.satinadmin :is(.card, .content-card).is-folded { margin: 0 var(--space-4); background: white; border-top: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); }
     body.satinadmin :is(.card, .content-card).is-folded-first { margin-top: 8px; border-radius: 14px 14px 0 0; }
     body.satinadmin :is(.card, .content-card).is-folded-last { margin-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinadmin :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
-    body.satinadmin .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px; row-gap: 0; align-content: center; border-radius: inherit; }
-    body.satinadmin .is-folded:not(.keeps-line) > .card-header.card-header-toggle .hint, body.satinadmin .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
-    /* A section that teaches a colleague what they are owed keeps its line folded (paycalc.md invariant 16): the premium, back pay. */
-    body.satinadmin .is-folded.keeps-line > .card-header-toggle { padding-block: 8px 10px; row-gap: 3px; }
-    body.satinadmin .is-folded.keeps-line > .card-header-toggle .collapse-chevron { margin-block: 0; }
-    body.satinadmin .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; background: none; }
-    body.satinadmin .is-folded > .card-header-toggle:not(.sp-chip-up) .card-year-chip:not(:empty):not([hidden]) { display: inline-block; margin: 5px 0 0; }
+    body.satinadmin .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px 10px; row-gap: 2px; align-content: center; border-radius: inherit; }
+    body.satinadmin .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
+    body.satinadmin .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; margin-block: 0; background: none; }
     body.satinadmin .group-label + .is-folded-first { margin-top: 6px; }
     /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
     @media (forced-colors: active) { body.satinadmin :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } body.satinadmin :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }

@@ -18,6 +18,9 @@ async function pressEach(page) {
     // Let go where it was held, and the press swallowed so nothing opens. Letting go elsewhere drags: in Safari a held link
     // starts the browser's own drag, and every mouse call after it hangs (CI, 22 Dec 2026).
     await page.evaluate(() => addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, true));
+    // What each press reached. Straight after a scroll Safari can put one where the page used to be: that press says nothing
+    // about the control, so it is made again; one that did reach it and changed nothing is the failure.
+    await page.evaluate(() => addEventListener('mousedown', e => { /** @type {any} */ (window).__pressed = e.target; }, true));
     const count = await page.evaluate(() => {
         const seen = new Set(); let n = 0;
         for (const e of document.querySelectorAll('button, a[href], summary, [role="button"], [role="gridcell"][tabindex]')) {
@@ -34,25 +37,31 @@ async function pressEach(page) {
     for (let i = 0; i < count; i++) {
         const c = page.locator(`[data-press="${i}"]:not([inert])`).first();   // the Calendar copies a month's heading to swipe it
         if (!await c.count()) continue;
-        await c.scrollIntoViewIfNeeded();
-        const at = await c.evaluate(e => {
-            const r = e.getBoundingClientRect();
-            for (const [fx, fy] of [[.5, .5], [.2, .5], [.8, .5], [.5, .2], [.5, .8]]) {
-                const x = r.left + r.width * fx, y = r.top + r.height * fy; const hit = document.elementFromPoint(x, y);
-                if (hit && (hit === e || e.contains(hit)) && hit.closest('button, a[href], summary, [role="button"], [role="gridcell"]') === e) return { x, y };
-            }
-            return null;   // under a bar, or wholly covered by its own inner control
-        });
-        if (!at) continue;
+        const name = await c.evaluate(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`.slice(0, 80));
         const look = () => c.evaluate(e => { const s = getComputedStyle(e); return [s.opacity, s.transform, s.backgroundColor, s.color].join('|'); });
-        await page.mouse.move(at.x, at.y);
-        const before = await look();
-        await page.mouse.down();
-        // A press may fade in (a control's own `transition`), so it is given a moment before it is called silent.
-        const answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
-        if (!answered) silent.push(await c.evaluate(e => `${e.tagName.toLowerCase()}#${e.id}.${e.className}`.slice(0, 80)));
-        held++;
-        await page.mouse.up();
+        let reached = false;
+        for (let tries = 0; tries < 4 && !reached; tries++) {
+            await c.scrollIntoViewIfNeeded();
+            await atRest(page);
+            const at = await c.evaluate(e => {
+                const r = e.getBoundingClientRect();
+                for (const [fx, fy] of [[.5, .5], [.2, .5], [.8, .5], [.5, .2], [.5, .8]]) {
+                    const x = r.left + r.width * fx, y = r.top + r.height * fy; const hit = document.elementFromPoint(x, y);
+                    if (hit && (hit === e || e.contains(hit)) && hit.closest('button, a[href], summary, [role="button"], [role="gridcell"]') === e) return { x, y };
+                }
+                return null;   // under a bar, or wholly covered by its own inner control
+            });
+            if (!at) break;
+            await page.mouse.move(at.x, at.y);
+            const before = await look();
+            await page.mouse.down();
+            // A press may fade in (a control's own `transition`), so it is given a moment before it is called silent.
+            const answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
+            reached = await c.evaluate(e => e.contains(/** @type {any} */ (window).__pressed));
+            if (reached) { held++; if (!answered) silent.push(`${name} — stayed ${before}`); }
+            else if (tries === 3) silent.push(`${name} — no press ever reached it`);
+            await page.mouse.up();
+        }
     }
     return { held, silent };
 }
