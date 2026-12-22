@@ -21,7 +21,7 @@ import { legacyResidue } from './satin-residue.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest, atRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
@@ -29,13 +29,6 @@ const SELECTOR_WELCOME_KEY = SELECTOR_WELCOME_SEEN;
 
 /** @param {import('@playwright/test').TestInfo} info */
 const onPhone = info => test.skip(!isTouchProject(info), 'these measure the phone\'s layout; a computer\'s is tested below');
-/** At rest: two frames for the page's own placing (a pill beside its title), then every finite animation and transition
- *  ended. Not a fixed wait "for Satin's class": every page carries its classes in its markup since Part 2.
- *  @param {import('@playwright/test').Page} page */
-const atRest = async page => {
-    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
-};
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
 
@@ -2814,7 +2807,7 @@ test('satin pages: a folded Operations row says where it stands, and its descrip
     await expect(warning).toContainText('confirm with them before resetting');
     await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('The admin’s tools.');
     await page.goto('/admin.html');
-    await expect(page.locator('main > .sp-page-head .sp-door-line')).toContainText('Record annual leave');
+    await expect(page.locator('main > .sp-page-head .sp-door-line')).toHaveText('Annual leave, absences and shift\u00a0changes.');
     await expect(page.locator('#change-shift > .card-header .hint'), 'Change a Shift does not say the head\'s sentence again').toBeHidden();
 });
 

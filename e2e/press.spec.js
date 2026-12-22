@@ -9,7 +9,7 @@
  * press, which is what a test can hold down, does not need it.
  */
 import { test, expect } from './fixtures.js';
-import { seedCalendarMember, seedMemberSession, suppressCalendarNotices } from './helpers.js';
+import { atRest, seedCalendarMember, seedMemberSession, suppressCalendarNotices } from './helpers.js';
 import { openReturning } from './paycalc-helpers.js';
 
 /** Hold each distinct control on the screen and read whether anything about it changed. A control is one LOOK: tag, first
@@ -68,6 +68,9 @@ const PAGES = [
 for (const [name, least, open] of PAGES) test(`${name}: every control answers while it is held`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });   // no press may lean on movement alone (--press-scale is 1 here)
     await open(page);
+    // Settled first: a page still arriving hides controls under its fade and moves the menu under a held press (iPhone, CI, 22 Dec 2026).
+    let shown = -1;
+    await expect.poll(async () => { await atRest(page); const was = shown; shown = await page.locator('button:visible, a[href]:visible').count(); return shown === was; }, { intervals: [300] }).toBe(true);
     const { held, silent } = await pressEach(page);
     expect(held, 'premise: controls were found and held').toBeGreaterThanOrEqual(least);
     expect(silent, `held, and showed nothing:\n  ${silent.join('\n  ')}`).toEqual([]);
