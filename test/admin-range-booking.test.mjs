@@ -1340,6 +1340,18 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
             + 'does not show on the Calendar (to remove it, select RDW on the day in Change a Shift)';
         assert.ok(el('sickFeedback').textContent.includes(line), el('sickFeedback').textContent);
     });
+
+    // THE COUNT ON THE ABSENCE RECEIPT IS THE DAYS WRITTEN (test audit, 22 Dec 2026). An absence projection has no
+    // leave lists, so `bookingTally`'s `recorded` is null and the receipt uses the writer's count. With that null turned
+    // into arithmetic the count became 0 over a saved day, every suite green: the browser lane asks only for "Recorded".
+    test('the receipt counts the day written — the real card, through the shared tally', async () => {
+        const { m, work, rest } = /** @type {any} */ (found);
+        card(work, rest);
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
+        assert.equal(_writes.length, 1, 'premise: the working day was saved');
+        assert.ok(el('sickFeedback').textContent.includes(`Recorded 1 absence day for ${m.name}`), el('sickFeedback').textContent);
+    });
 });
 
 // P. EVERY SPARE FIGURE IS THE BOOKING'S REAL CHARGE (external review of v26.58). The REAL AL card, an INVENTED member.

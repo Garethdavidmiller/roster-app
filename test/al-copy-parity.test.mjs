@@ -107,6 +107,13 @@ describe('Annual Leave copy states the rule the save follows', () => {
         // least likely to know the rule were the only ones shown the wrong one (v23.90).
         assert.equal(/alHint\s*\)?\s*\.?\s*textContent\s*=/.test(adminSrc), false,
             'admin-app.js assigns the Annual Leave hint again — admin.html owns that sentence');
+        // …BY ANY NAME (test audit, 22 Dec 2026). The line above looks for a variable called `alHint`, which nothing in
+        // the app is called: the same rewrite through `querySelector('#alToggleHeader .hint')` left this green. The page
+        // reaches for that element ONCE, with the two beside it, to say a member is no longer on the roster.
+        const reaches = adminSrc.split('\n').filter(l => !l.trim().startsWith('//') && l.includes('#alToggleHeader .hint'));
+        assert.equal(reaches.length, 1, `admin-app.js reaches for the Annual Leave hint ${reaches.length} times:\n  ${reaches.map(l => l.trim()).join('\n  ')}`);
+        assert.match(reaches[0], /#alToggleHeader \.hint, #sickToggleHeader \.hint, #overridesToggleHeader \.hint/,
+            'the one reach is no longer the not-on-the-roster line');
     });
 });
 
