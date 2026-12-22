@@ -56,6 +56,13 @@
  * small phone in 28px type. This reads the source. The fit itself was measured in a browser, at 320
  * to 412px with the longest surname, when the card was made fluid; it is not re-run.
  *
+ * ── IT IS SATIN'S ───────────────────────────────────────────────────────────────────────────────
+ *
+ * A mail app reads no stylesheet, so every colour in the emails is a token typed out as hex, and nothing
+ * failed when the app moved on: Satin 1.1 left them on the old rules (owner, 22 Dec 2026). So each colour is worked
+ * out here from shared.css and compared, and each size, corner and line height is held to
+ * SATIN_DESIGN_LANGUAGE.md §6.13.
+ *
  * ── WHAT IT CANNOT SEE ──────────────────────────────────────────────────────────────────────────
  *
  * Whether the wording is RIGHT, only that the five copies agree. The header comments, which differ
@@ -196,5 +203,65 @@ test('what is left to fill is exactly what each header lists', () => {
         // header tells the sender to fill.
         assert.deepEqual(placeholders(html.replace(/^<!--[\s\S]*?-->/, '')), listed(html),
             `${file}: the placeholders left in the email are not the ones its header's FILL IN list names`);
+    }
+});
+
+const sharedCss = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
+
+/** A token's value in OKLAB, from its `oklch(L% C Hdeg)` in shared.css. @param {string} token @returns {number[]} */
+function labOf(token) {
+    const m = sharedCss.match(new RegExp(`^\\s*${token}:\\s*oklch\\(([\\d.]+)% ([\\d.]+) ([\\d.]+)(?:deg)?\\)`, 'm'));
+    assert.ok(m, `${token} is not a plain oklch() in shared.css any more: work its colour out another way here`);
+    const h = +m[3] * Math.PI / 180;
+    return [+m[1] / 100, +m[2] * Math.cos(h), +m[2] * Math.sin(h)];
+}
+/** OKLAB to sRGB, 0–255. @param {number[]} lab @returns {number[]} */
+function rgbOf([L, a, b]) {
+    const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+    const m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+    const s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+        -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+        -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+        .map(c => Math.min(1, Math.max(0, c)))
+        .map(c => 255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+}
+/** `color-mix(in oklab, var(token) N%, white)`. @param {string} token @param {number} n */
+const tint = (token, n) => rgbOf(labOf(token).map((v, i) => v * n / 100 + (i ? 0 : 1 - n / 100)));
+
+test('every colour, size, corner and line height is Satin\'s, in all five files', () => {
+    const navy = '--primary-blue';
+    const muted = +(sharedCss.match(/--on-navy-muted:\s*rgba\(255, 255, 255, ([\d.]+)\)/)?.[1] ?? NaN);
+    /** @type {Record<string, number[]>} */
+    const palette = {
+        'white': [255, 255, 255],
+        ...Object.fromEntries([navy, '--text-dark', '--text-mid', '--surface', '--border-light', '--orange-text']
+            .map(t => [t, rgbOf(labOf(t))])),
+        ...Object.fromEntries([4, 5, 7, 13].map(n => [`navy ${n}%`, tint(navy, n)])),
+        ...Object.fromEntries([['--orange', 10], ['--orange', 40], ['--accent-gold', 16], ['--accent-gold', 46], ['--green', 16], ['--green', 46]]
+            .map(([t, n]) => [`${t} ${n}%`, tint(/** @type {string} */ (t), /** @type {number} */ (n))])),
+        '--on-navy-muted over navy': rgbOf(labOf(navy)).map(c => c * (1 - muted) + 255 * muted),
+        'the button\'s dark-mode ring (§6.13)': [0x4a, 0x6a, 0x8c],
+    };
+    const isSatin = (/** @type {string} */ hex) => Object.values(palette).some(rgb =>
+        rgb.every((c, i) => Math.abs(c - parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16)) <= 1));
+    for (const file of [GENERAL, ...Object.keys(COPIES)]) {
+        // The template keeps some of its choices inside comments; its own header is the first comment, and only that goes.
+        const html = read(file).replace(/^<!--[\s\S]*?-->/, '');
+        const found = (/** @type {RegExp} */ re) => [...new Set([...html.matchAll(re)].map(m => m[1].trim()))];
+        const colours = found(/(#[0-9a-f]{3,8})\b/gi).filter(c => !/^#\d+$/.test(c) || c.length === 7);
+        assert.ok(colours.length > 10, `${file}: its colours were not read`);
+        assert.deepEqual(colours.filter(c => c.length !== 7 || !isSatin(c)), [],
+            `${file} has a colour that is no token or recipe in SATIN_DESIGN_LANGUAGE.md §6.13 (as shared.css has it now)`);
+        for (const [what, re, allowed] of /** @type {const} */ ([
+            ['font size', /font-size:([^;"]+)/g, ['1px', '11px', '12px', '13px', '14px', '15px', '16px', '18px', '24px']],
+            ['weight', /font-weight:([^;"]+)/g, ['600', '700']],
+            ['corner', /border-radius:([^;"]+)/g, ['24px 24px 0 0', '14px', '12px', '10px', '7px']],
+        ])) assert.deepEqual(found(re).filter(v => !(/** @type {readonly string[]} */ (allowed)).includes(v)), [],
+            `${file} has a ${what} that is not one of §6.13's`);
+        // Words that run to a second line run at 1.4; a title or the password is one line, set closer.
+        for (const m of html.matchAll(/font-size:(\d+)px;line-height:([\d.]+);(?![^"]*font-weight:700)/g)) {
+            if (m[1] !== '16') assert.equal(m[2], '1.4', `${file}: ${m[1]}px words are set at ${m[2]}, and Satin's reading line is 1.4`);
+        }
     }
 });
