@@ -79,7 +79,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 
 const {
     CONFIG: PC_CONFIG, getPeriods, payslipPeriodNum,
-    hasBoxingDay, hasBankHoliday,
+    hasBoxingDay, hasBankHoliday, updateBhRows,
     _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
     visiblePeriods, isTaxYearVisible, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
@@ -378,6 +378,11 @@ describe('hasBankHoliday', () => {
         ['returns true when BH is exactly the period cutoff date', { 2026: [new Date(2026, 3, 3)] }, [2026, 3, 7, 2026, 4, 3], true],
         // Dec 14 2025 → Jan 10 2026, with the BH on Jan 1 2026: both years are checked.
         ['handles a period that spans a year boundary (checks both years)', { 2025: [], 2026: [new Date(2026, 0, 1)] }, [2025, 12, 14, 2026, 1, 10], true],
+        // …and the OTHER year of the two: the case above passes with the cut-off's year read alone, and the
+        // bank holiday a December-to-January payslip actually holds is Christmas Day, in the START year.
+        ['finds a bank holiday in the START year of a period that spans the year end (Christmas Day)', { 2025: [new Date(2025, 11, 25)], 2026: [] }, [2025, 12, 14, 2026, 1, 10], true],
+        // Boxing Day is priced on its own row at 3× (hasBoxingDay), so alone it opens no bank holiday row.
+        ['returns false when the only bank holiday in the period is Boxing Day', { 2025: [new Date(2025, 11, 26)], 2026: [] }, [2025, 12, 14, 2026, 1, 10], false],
     ])) {
         test(title, () => {
             _bhDatesForYear = bhs;
@@ -385,6 +390,48 @@ describe('hasBankHoliday', () => {
             assert.equal(got, want);
         });
     }
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// paycalc-periods.js — updateBhRows
+// ─────────────────────────────────────────────────────────────────────────────
+// computeGross trusts its inputs: "BH and Boxing Day hours must already be zeroed by the caller for
+// periods without those days" (paycalc-calc.js). This is that caller. Hours typed on a payslip with a
+// bank holiday stay in the boxes when the member moves to one without — and a row that is only HIDDEN
+// goes on being read, priced at 1.25× and saved under the new payslip, with nothing on screen to show it.
+describe('updateBhRows — bank holiday hours do not stay behind in a hidden row', () => {
+    beforeEach(reset);
+    /** The two rows and their four boxes, holding hours, beside a Saturday box that is none of its business. */
+    function pageHoldingBhHours() {
+        /** @type {Record<string, any>} */ const els = {};
+        for (const id of ['bhRow', 'bhOtRow']) {
+            els[id] = { hiddenClass: /** @type {boolean|null} */ (null),
+                classList: { toggle(/** @type {string} */ c, /** @type {boolean} */ on) { if (c === 'hidden') els[id].hiddenClass = on; } } };
+        }
+        Object.assign(els, { bhH: { value: '8' }, bhM: { value: '30' }, bhOtH: { value: '2' }, bhOtM: { value: '15' }, satH: { value: '7' } });
+        global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
+        return els;
+    }
+    const SPRING = /** @type {[number, number, number, number, number, number]} */ ([2026, 3, 15, 2026, 4, 11]);
+
+    test('a payslip with no bank holiday hides both rows AND empties their four boxes', () => {
+        _bhDatesForYear = { 2026: [] };
+        const els = pageHoldingBhHours();
+        updateBhRows(makePeriod(...SPRING));
+        assert.deepEqual([els.bhRow.hiddenClass, els.bhOtRow.hiddenClass], [true, true]);
+        assert.deepEqual([els.bhH.value, els.bhM.value, els.bhOtH.value, els.bhOtM.value], ['', '', '', ''],
+            'hours left in a hidden row are still read, priced and saved');
+        assert.equal(els.satH.value, '7', 'and nothing else is touched');
+    });
+
+    test('CONTROL: a payslip with a bank holiday shows both rows and keeps what they hold', () => {
+        _bhDatesForYear = { 2026: [new Date(2026, 3, 3)] };   // Good Friday, 3 Apr 2026
+        const els = pageHoldingBhHours();
+        updateBhRows(makePeriod(...SPRING));
+        assert.deepEqual([els.bhRow.hiddenClass, els.bhOtRow.hiddenClass], [false, false]);
+        assert.deepEqual([els.bhH.value, els.bhM.value, els.bhOtH.value, els.bhOtM.value], ['8', '30', '2', '15']);
+        reset();   // the page built here is not left standing for the suites below
+    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -480,6 +527,23 @@ describe('prevPeriod / nextPeriod', () => {
             if (selected !== null) assert.ok(sel.options[selected].selected, `option ${selected} should be selected`);
         });
     }
+
+    // THE CLAMP THE COMMENT IN prevPeriod PROMISES ("never step before a new starter's join year"). Every row
+    // above runs with no clamp set, where the visible payslips ARE the grid — so stepping through the whole
+    // grid instead passed them all, and the whole Node pay suite.
+    test('prevPeriod is a no-op at a new starter\'s first payslip, though the grid has earlier ones', () => {
+        setEarliestVisiblePeriod({ startDate: new Date(2026, 3, 20) });
+        try {
+            const first = visiblePeriods()[0];
+            assert.ok(getPeriods()[0].num < first.num, 'premise: the grid holds payslips from before the join year');
+            const sel = makeFakeSel(first.num);
+            global.document = { getElementById: () => sel };
+            let calls = 0;
+            prevPeriod(() => calls++);
+            assert.equal(calls, 0, 'the page was told the payslip changed');
+            assert.deepEqual(sel.options.filter(o => o.selected), [], 'a payslip from before the join year was selected');
+        } finally { setEarliestVisiblePeriod(null); }
+    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -714,6 +778,19 @@ describe('Year to Date source — offered and auto-anchored only where the app c
         assert.equal(payslipMayBeInHand(sep25, new Date(2026, 8, 22, 10)), true, 'between cut-off and payday');
         assert.equal(payslipMayBeInHand(aug28, new Date(2026, 8, 22, 10)), true, 'a paid payslip');
         assert.equal(payslipMayBeInHand(oct23, new Date(2026, 8, 22, 10)), false, 'the next one, not yet cut off');
+    });
+
+    test('a payslip of ANOTHER tax year is never offered, however long ago it was paid', () => {
+        // The walk below asks about this year's payslips only, so it cannot see the year check go: with it
+        // gone, last year's totals are offered as this year's starting point, and the cumulative method
+        // then works this year's tax from a whole year's pay.
+        const now = new Date(2026, 8, 22, 10);
+        const lastOfPrior = /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === 48 + PRIOR.last));
+        assert.equal(payslipMayBeInHand(lastOfPrior, now), true, 'premise: it is long paid');
+        assert.equal(payslipMayBeInHand(aug28, now), true, 'premise: so is the 28 Aug payslip');
+        assert.equal(ytdSourceOffered(lastOfPrior, TY, now, 37), false, 'a 2025/26 payslip offered for 2026/27');
+        assert.equal(ytdSourceOffered(aug28, PRIOR, now, 37), false, 'a 2026/27 payslip offered for 2025/26');
+        assert.equal(ytdSourceOffered(lastOfPrior, PRIOR, now, 37), true, 'CONTROL: each is offered for its own year');
     });
 
     test('the Year to Date picker offers exactly the in-year payslips that may be in hand — on any day', () => {

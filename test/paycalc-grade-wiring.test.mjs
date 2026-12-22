@@ -342,6 +342,24 @@ describe('a member promoted OUT of a priced grade: CES payslips priced, the rest
         });
     });
 
+    // THE OTHER HALF OF "NEAREST". The line names the latest priced payslip BEFORE the refused one, "else
+    // the first after" — and every member above has one before. The mirror image, promoted INTO a priced
+    // grade on the same Sunday, has none: with the "else" removed the sentence simply stopped, and the whole
+    // Node pay suite stayed green. Invented, like MANAGER.
+    test('a refused payslip with none priced before it names the first one after', () => {
+        const INTO_CES = { name: 'Test Promoted Supervisor', currentWeek: 9, rosterType: 'ces', role: 'CES',
+            hidden: true, roleHistory: [{ role: 'Management', until: new Date(2026, 10, 21) }] };
+        _members.push(INTO_CES);
+        _session = { name: INTO_CES.name };
+        try {
+            assert.deepEqual([BEFORE, ACROSS, AFTER].map(p => isPeriodPriced(p)), [false, false, true],
+                'premise: nothing is priced until the payslip wholly after the promotion');
+            assert.equal(unpricedLineFor(BEFORE), 'No estimate for this payslip. For this payslip’s days the roster lists you as '
+                + 'Management, and this calculator only has rates for CEA and CES. The nearest payslip it can estimate is the one paid Fri 15 January 2027.');
+            assert.match(unpricedLineFor(ACROSS), /The nearest payslip it can estimate is the one paid Fri 15 January 2027\.$/);
+        } finally { _members.splice(_members.indexOf(INTO_CES), 1); }
+    });
+
     test('a grade chosen by hand does not price a day the roster gives a role with no rates', () => {
         assert.deepEqual(gradeDays(MANAGER, ACROSS, { grade: 'ces', from: 0 }), [{ grade: 'ces', days: 7 }, { grade: null, days: 21 }]);
         assert.deepEqual(gradeDays(MANAGER, BEFORE, { grade: 'cea', from: 0 }), [{ grade: 'cea', days: 28 }],

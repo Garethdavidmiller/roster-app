@@ -391,6 +391,10 @@ describe('the estimate badge reaches the rendered row', () => {
         _suggestion = () => ({ rdwH: 7, rdwM: 30, rdwCount: 1, defaulted8h: {}, defaulted7h: {} });
         updateRosterHint();
         assert.match(String(_els.rosterRows.innerHTML), /roster-row--differs/);
+        // …and the row sets the two figures side by side: the member's as entered, the calendar's as the
+        // calendar's. With the entered figure printed under "Calendar:" too, the class above still matched.
+        assert.match(String(_els.rosterRows.innerHTML), /<span class="roster-row-total">8h entered<\/span>/);
+        assert.match(String(_els.rosterRows.innerHTML), /<span>Calendar: 7h 30m<\/span>/);
     });
 });
 
@@ -509,15 +513,35 @@ describe('filling one row from the keyboard keeps the keyboard on that row', () 
     });
 });
 
+// ── FILLING ONE ROW WRITES THAT ROW, SAVES IT, AND MARKS IT AS THE CALENDAR'S (test audit, 22 Dec 2026) ──
+// The test above is about where the keyboard lands; nothing read what the tap WROTE. With the hours and
+// minutes swapped into each other's boxes, the save never called, or the snapshot never written, every
+// test of this file passed.
+describe('filling one row from the calendar', () => {
+    test('writes that row\'s hours and minutes, gold, saves once, and adds it to the snapshot beside the rows already there', () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _suggestion = () => ({ rdwH: 8, rdwM: 5, rdwCount: 1, satH: 7, satM: 30, satCount: 1, defaulted8h: {}, defaulted7h: {} });
+        localStorage.setItem(snapKey(Number(A)), JSON.stringify({ sunH: 6, sunM: 20 }));   // a row filled earlier
+        fillCategoryFromRoster('rdw', autosave);
+        assert.deepEqual([_els.rdwH.value, _els.rdwM.value], ['8', '05']);
+        assert.deepEqual([_els.rdwH.classList.contains('roster-suggested'), _els.rdwM.classList.contains('roster-suggested')], [true, true]);
+        assert.deepEqual([_els.satH.value, _els.satM.value], ['', ''], 'a row nobody tapped was filled');
+        assert.equal(_autosaves, 1, 'the tap is the explicit act that saves the figure');
+        assert.deepEqual(JSON.parse(String(localStorage.getItem(snapKey(Number(A))))), { sunH: 6, sunM: 20, rdwH: 8, rdwM: 5 },
+            'the snapshot is how a reload knows this saved figure is the calendar\'s');
+    });
+});
+
 // ── THE JOINER NOTICE APPEARS ONLY WHEN SOMETHING WAS SCALED (paycalc-3-12) ──────────────────────
 // A member who starts on the Monday after a period's opening Sunday works a whole period by the
 // pay count (28 of 28), so nothing is pro-rated — and the notice said so as if it were news:
 // "contracted hours 140 of 140, London Allowance and pension contribution scaled to 28 of 28 days".
 describe('the joiner notice', () => {
     /** Sign in as a synthetic joiner starting on `startDate`, and run the notice for period `num`. */
-    function noticeFor(/** @type {Date} */ startDate, /** @type {number} */ num) {
+    function noticeFor(/** @type {Date} */ startDate, /** @type {number} */ num, /** @type {object} */ fields = {}) {
         const p = getPeriods().find((/** @type {any} */ x) => x.num === num);
-        teamMembers.push({ name: 'X. Joiner', role: 'CEA', currentWeek: 3, rosterType: 'main', startDate });
+        teamMembers.push({ name: 'X. Joiner', role: 'CEA', currentWeek: 3, rosterType: 'main', startDate, ...fields });
         _sessionName = 'X. Joiner';
         try {
             setupDom(String(num));
@@ -551,6 +575,24 @@ describe('the joiner notice', () => {
         assert.equal(r.shown, true);
         assert.match(r.text, /scaled to \d+ of 28 days/);
         assert.doesNotMatch(r.text, /28 of 28/);
+    });
+
+    // THE FIGURES IN THE SENTENCE (test audit, 22 Dec 2026). The control above accepts any day count, and
+    // nothing read the hours: "contracted hours 140 of 140" beside a pro-rated payslip, or a day count one
+    // out, passed. Hand-worked, as the pay factor counts it (paycalc-calc.js → calcProRateFactor: one more
+    // than the calendar days from the start to the cut-off, the count the one joining payslip on record
+    // was paid by): Mon 18 May to Sat 30 May is 13 days, so 14 of the payslip's 28; and a CEA's 140
+    // contracted hours × 14/28 = 70.
+    test('a part-period start gives the hours and the days the payslip is scaled to', () => {
+        const r = noticeFor(new Date(2026, 4, 18), P52);
+        assert.equal(r.text, '📅 You joined on 18 May 2026. For this period: contracted hours 70 of 140, '
+            + 'London Allowance and pension contribution scaled to 14 of 28 days.');
+    });
+
+    test('a member returning from secondment is not pro-rated, so the notice says nothing', () => {
+        // `noProRate` (docs/PAYCALC_REFERENCE.md → "Members with startDate"): the same start, paid in full.
+        const r = noticeFor(new Date(2026, 4, 18), P52, { noProRate: true });
+        assert.equal(r.shown, false, `it announced a scaling the pay does not apply: "${r.text}"`);
     });
 });
 
@@ -895,6 +937,42 @@ describe('a payslip whose calendar now has nothing special', () => {
         assert.match(_els.rosterHintText.textContent, /Cleared Bank Holiday.*your calendar shows none/);
     });
 
+    // THE INCIDENT CLEARABLE_CATS RECORDS (paycalc-roster-hint.js): a Replace once destroyed 3h45m of overtime
+    // a member had typed from their own notes. Overtime, Rest Day Working and bank holiday overtime exist
+    // only where a change was recorded, so "none" from the calendar is "nothing on record", never "you
+    // worked none". Nothing tested it: with the three added to the set, this file stayed green.
+    test('Replace on complete data never clears typed overtime, Rest Day Working or bank holiday overtime', async () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        _els.otH.value = '3'; _els.otM.value = '45';
+        _els.rdwH.value = '8';
+        _els.bhOtH.value = '2';
+        _els.satH.value = '9';                     // CONTROL: a Saturday is the roster's to answer for
+        _suggestion = () => ({ sunH: 8, sunM: 0, sunCount: 1 });   // complete data: one Sunday, nothing else
+        _fetchState = 'loaded'; _stateByNum.set(Number(A), 'loaded');
+        await fillFromRoster(autosave);
+        assert.deepEqual([_els.otH.value, _els.otM.value, _els.rdwH.value, _els.bhOtH.value], ['3', '45', '8', '2'],
+            'hours the member typed, which the calendar has no record of, were cleared');
+        assert.equal(_els.sunH.value, '8', 'premise: the Replace ran');
+        assert.equal(_els.satH.value, '', 'CONTROL: a Saturday the roster does not give IS cleared');
+    });
+
+    // "clearZeros only when the calendar data is COMPLETE" (fillFromRoster). The base-only test above gives
+    // every row on screen a figure in the answer, so it cannot see a clear. Here the usual pattern has no
+    // answer for two rows the calendar filled on an earlier look — the missing record may be exactly those hours.
+    test('a fill from the usual pattern alone clears nothing — not even a suggested figure nobody saved', async () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        for (const id of ['rdwH', 'bhH']) { _els[id].value = '8'; _els[id].classList.add('roster-suggested'); }
+        _suggestion = () => ({ satH: 7, satM: 30, satCount: 1, days: [] });
+        const run = fillFromRoster(autosave);
+        _resolveFetch('base-only');
+        await run;
+        assert.deepEqual([_els.satH.value, _els.satM.value], ['7', '30'], 'premise: the usual pattern\'s Saturday was filled');
+        assert.deepEqual([_els.rdwH.value, _els.bhH.value], ['8', '8'],
+            'figures were cleared on an answer that cannot know what was recorded');
+    });
+
     test('the card is drawn for that stale figure, with a live Replace button', () => {
         setupDom(A);
         for (const id of HM_IDS) _els[id] = input();
@@ -907,6 +985,18 @@ describe('a payslip whose calendar now has nothing special', () => {
         assert.notEqual(_els.rosterHintBar.style.display, 'none', 'the card hid the only way to clear the stale 7h');
         assert.equal(_els.fillFromRosterBtn.disabled, false, '"Nothing to fill this payslip" locked the button that clears it');
         assert.equal(_els.fillFromRosterBtn.textContent, 'Replace with calendar values');
+    });
+
+    test('CONTROL: with nothing a Replace could clear, the calendar\'s "none" draws no card at all', () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' },
+            rosterStateBadge: statusLine(), rosterHintText: { textContent: '' } });
+        _els.otH.value = '3';                      // typed overtime: not a figure Replace may clear
+        _suggestion = () => null;
+        _stateByNum.set(Number(A), 'loaded');
+        updateRosterHint();
+        assert.equal(_els.rosterHintBar.style.display, 'none', 'an empty card, with a button that has nothing to do');
     });
 });
 

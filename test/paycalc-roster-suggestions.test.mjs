@@ -39,6 +39,8 @@ const {
 } = await import('../paycalc-roster-suggestions.js');
 const { bhsForYear } = await import('../paycalc-periods.js');
 
+const { getBaseShift } = await import('../roster-data.js');
+
 const { parseISODate, formatISO } = await import('../date-format.js');
 // INVENTED colleagues on the lines the cases need (test-fixtures/invented-members.mjs): the suggestion reads a
 // member's line, never who they are.
@@ -865,6 +867,85 @@ describe('getRosterSuggestion — a record the Calendar does not draw is priced 
   });
 });
 
+// ── A WHOLE PAYSLIP, FIRST DAY TO CUT-OFF DAY (test audit, 22 Dec 2026) ─────────────────────────────
+// Every case above asks about ONE day, so a category never held two days and a period never had a first
+// and a last. With every `+=` in the day loop turned into `=` (each category keeping its LAST day only),
+// and with the loop stopping the day before the cut-off, the whole Node pay suite stayed green — and a
+// payslip's Saturday figure is exactly a sum over four Saturdays, the last of them the cut-off day.
+//
+// The payslip is the real one paid Fri 8 May 2026: Sun 5 April to Sat 2 May. L. Spexample (main, week 1)
+// is rostered, by the pattern alone:
+//   Mon  6 Apr  11:00-19:30   8h30   Easter Monday — a bank holiday
+//   Sat 11 Apr  RD
+//   Sat 18 Apr  14:45-23:55   9h10
+//   Sat 25 Apr  06:20-14:50   8h30
+//   Sat  2 May  SPARE                the cut-off day: rostered, no times, so nothing to count
+//   Sun 5, 12, 19 Apr RD · Sun 26 Apr SPARE
+describe('getRosterSuggestion — a whole payslip adds every day of a category, first day to cut-off day', () => {
+  const PAYSLIP = period('2026-04-05', '2026-05-02');
+  const PATTERN = /** @type {const} */ ([
+    ['2026-04-05', 'RD'], ['2026-04-06', '11:00-19:30'], ['2026-04-07', '11:00-19:30'], ['2026-04-11', 'RD'],
+    ['2026-04-12', 'RD'], ['2026-04-13', 'RD'], ['2026-04-18', '14:45-23:55'], ['2026-04-19', 'RD'],
+    ['2026-04-20', '08:00-16:30'], ['2026-04-22', 'RD'], ['2026-04-25', '06:20-14:50'], ['2026-04-26', 'SPARE'],
+    ['2026-05-02', 'SPARE'],
+  ]);
+  /** The working below is only right while the pattern is what the comment says it is. */
+  const assertPattern = () => {
+    for (const [iso, shift] of PATTERN) assert.equal(getBaseShift(lSpexample, parseISODate(iso)), shift, `premise: the pattern on ${iso}`);
+    assert.equal(formatISO(PAYSLIP.start), '2026-04-05');
+    assert.equal(formatISO(PAYSLIP.cutoff), '2026-05-02');
+  };
+
+  test('the usual pattern alone: two rostered Saturdays add up, and the bank holiday is counted once', () => {
+    assertPattern();
+    _setOverridesForTest(new Map());
+    const s = getRosterSuggestion(PAYSLIP, lSpexample);
+    // Saturday: 9h10 (18 Apr) + 8h30 (25 Apr) = 17h40.   Bank holiday: 8h30 (6 Apr).
+    assertFields(s, { satCount: 2, satH: 17, satM: 40, bhCount: 1, bhH: 8, bhM: 30,
+      sunCount: 0, rdwCount: 0, otCount: 0, bhOtCount: 0, boxCount: 0 });
+  });
+
+  test('with recorded changes on the first day, the cut-off day and between: every category is the sum of its days', () => {
+    assertPattern();
+    _setOverridesForTest(new Map([
+      // SUNDAYS worked as rest days — "RDW Sun 1.5" on the payslip (paycalc.md, the payslip-line table),
+      // so the Sunday row at 1.5×, never the Rest Day Working row at 1.25×. The first is the payslip's FIRST day.
+      ['2026-04-05', rec('rdw', '07:00-15:00')],     // 8h00
+      ['2026-04-19', rec('rdw', '08:00-14:15')],     // 6h15            → Sunday 14h15
+      // SATURDAYS off, with a working day moved onto each (a plain shift: PAYCALC_REFERENCE.md → "Chiltern
+      // Saturday payroll"). The second is the CUT-OFF day, whose pattern is SPARE: no shift to cap against.
+      ['2026-04-11', rec('shift', '09:00-17:00')],   // 8h00
+      ['2026-05-02', rec('shift', '06:00-13:30')],   // 7h30            → Saturday 9h10 + 8h30 + 8h00 + 7h30 = 33h10
+      // WEEKDAY rest days worked.
+      ['2026-04-13', rec('rdw', '07:00-15:00')],     // 8h00
+      ['2026-04-22', rec('rdw', '14:00-18:45')],     // 4h45            → Rest Day Working 12h45
+      // Rostered weekdays that ran over: only the excess is overtime.
+      ['2026-04-07', rec('shift', '11:00-21:00')],   // 10h00 against 8h30 → 1h30
+      ['2026-04-20', rec('shift', '08:00-18:45')],   // 10h45 against 8h30 → 2h15   → Overtime 3h45
+    ]));
+    const s = getRosterSuggestion(PAYSLIP, lSpexample);
+    assertFields(s, {
+      sunCount: 2, sunH: 14, sunM: 15,
+      satCount: 4, satH: 33, satM: 10,
+      rdwCount: 2, rdwH: 12, rdwM: 45,
+      otCount: 2, otH: 3, otM: 45,
+      bhCount: 1, bhH: 8, bhM: 30,       // Easter Monday, untouched
+      bhOtCount: 0, boxCount: 0,
+    });
+    // The day list the card shows: the first day and the cut-off day are both in it.
+    const listed = s.days.map((/** @type {any} */ d) => `${formatISO(d.date)} ${d.type}`);
+    assert.equal(listed[0], '2026-04-05 sun', 'the payslip\'s first day');
+    assert.equal(listed[listed.length - 1], '2026-05-02 sat', 'the cut-off day');
+    assert.equal(listed.length, 11, 'one line a day: 2 Sundays, 4 Saturdays, 2 rest days worked, 2 overtime, 1 bank holiday');
+  });
+
+  test('a Sunday worked as a rest day is the Sunday row alone — nothing in Rest Day Working', () => {
+    // C. Reexample: Sunday 12 April 2026 is a rest day. 10:00-18:00 = 8h.
+    const s = suggestOn('2026-04-12', cReexample, rec('rdw', '10:00-18:00'));
+    assertFields(s, { sunCount: 1, sunH: 8, sunM: 0, rdwCount: 0, rdwH: 0, rdwM: 0 });
+  });
+});
+
 // ── THE FETCH LOOP RANKS TWO RECORDS FOR ONE DAY (periods audit G1, G2) ───────────────────────────────
 describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the reset outdated', () => {
   const date = '2026-04-11';   // C. Reexample: a Saturday rest day, so a recorded shift is Saturday hours
@@ -897,5 +978,20 @@ describe('fetchOverridesForPeriod — which record a day keeps, and a fetch the 
     assert.equal(await late, 'cancelled', 'the year card relies on a superseded fetch saying so');
     assert.equal(getOverridesFetchState(period(date)), 'checking', 'a superseded answer was taken as this payslip\'s');
     assert.strictEqual(getRosterSuggestion(period(date), cReexample), null, '…and its recorded change was priced');
+  });
+
+  test('a fetch that FAILS after a reset says "cancelled" too, and marks nothing as the usual pattern only', async () => {
+    // The failure path has the same stale check as the success path, and nothing asked it: a slow fetch
+    // of the LAST payslip, failing after the member moved on, wrote "base-only" over the state the reset
+    // had just set — the ⚠ badge on a payslip whose own fetch had not answered yet.
+    /** @type {(e: Error) => void} */ let fail = () => {};
+    _mockGetDocs = () => new Promise((_resolve, reject) => { fail = reject; });
+    resetOverrides('checking');
+    const late = fetchOverridesForPeriod(period(date), 'C. Reexample');
+    resetOverrides('checking');              // the member moved on
+    fail(new Error('network error'));
+    assert.equal(await late, 'cancelled', 'a superseded failure was reported as this visit\'s');
+    assert.equal(getOverridesFetchState(), 'checking', 'the page\'s state was overwritten by a fetch nobody is waiting for');
+    assert.equal(getOverridesFetchState(period(date)), 'checking', '…and the payslip marked as the usual pattern only');
   });
 });

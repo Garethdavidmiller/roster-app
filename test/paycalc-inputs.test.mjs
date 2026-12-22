@@ -4,7 +4,7 @@
 // `document`, so we install a minimal fake DOM. Part of test:hygiene.
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { numVal, intVal, hhmmDec, hmPair, clampMins, _decHintEl, decPreview, wireIosTap, decimalHoursText, commitFocusedField,
+import { numVal, pctVal, intVal, hhmmDec, hmPair, clampMins, _decHintEl, decPreview, wireIosTap, decimalHoursText, commitFocusedField,
     paintTaxCodeWarning, hoursTextToHM, hoursTextReads, paintHoursWarning, HOURS_UNREADABLE } from '../paycalc-inputs.js';
 
 // ── Minimal fake DOM ───────────────────────────────────────────────────────────
@@ -43,6 +43,19 @@ test('numVal parses a plain number, and smart-hyphen / missing element cases', (
   assert.equal(numVal('a'), 12.5);
   assert.equal(numVal('neg'), -5);          // parseSmartFloat normalises the unicode minus
   assert.equal(numVal('missing'), 0);       // absent element → '' → 0
+});
+
+// ── pctVal (the Pay rise % box) ──────────────────────────────────────────────────
+// The box is a percentage, and a member types its unit as often as not. The money reader takes "3.6%"
+// for no number at all — 0 — so without the strip a typed "3.6%" is a 0% rise, and back pay of £0.00
+// worked from it. Nothing read this function: with the strip deleted the whole Node pay suite passed.
+test('pctVal reads a percentage with or without its own % sign', () => {
+  installDom({ bare: field('3.6'), unit: field('3.6%'), spaced: field('3.6% '), junk: field('abc%') });
+  assert.equal(pctVal('bare'), 3.6);
+  assert.equal(pctVal('unit'), 3.6, 'the box\'s own unit was read as junk');
+  assert.equal(pctVal('spaced'), 3.6);
+  assert.equal(pctVal('junk'), 0);
+  assert.equal(pctVal('missing'), 0);
 });
 
 // ── intVal (floors at 0, integers only) ──────────────────────────────────────────

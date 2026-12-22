@@ -172,6 +172,15 @@ describe('periodRate — the rate a payslip was PAID at', () => {
     test('no payslip named → the settled rate', () => {
         assert.deepEqual(periodRate(TY('2026/27')), { rate: settledRate('cea', TY('2026/27')), preAward: false });
     });
+    test('the Settings summary says "pre-rise" beside the rate of a payslip paid before the award, and only there', async () => {
+        // The collapsed card is the one place the rate is on screen without opening Settings. Without
+        // the two words, a pre-award payslip shows the lower rate beside the year, as though that were
+        // the year's rate.
+        const { settingsSummary } = await import('../paycalc-settings.js');
+        const { pre, rate } = awardRatesFor('cea', '2026/27');
+        assert.equal(settingsSummary(TY('2026/27'), P(54)), `✓ 2026/27 — £${pre.toFixed(2)}/hr · pre-rise`);
+        assert.equal(settingsSummary(TY('2026/27'), P(55)), `✓ 2026/27 — £${rate.toFixed(2)}/hr`);
+    });
 });
 
 // ── THE RATE'S LABEL SAYS "current rate" ONLY FOR THE RATE PAID TODAY (5 Dec 2026) ───────────────
@@ -181,14 +190,17 @@ describe('updateRateForPeriod — "current rate" only for the rate paid today', 
     const TY = (/** @type {string} */ l) => /** @type {any} */ (PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === l));
     const P = (/** @type {number} */ n) => /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === n));
     /** The label the field shows for payslip `n` of `year`, on day `now`. */
-    const labelAt = async (/** @type {Date} */ now, /** @type {string} */ year, /** @type {number} */ n) => {
+    /** Everything the rate field's painter wrote for payslip `n` of `year`, on day `now`. */
+    const paintedAt = async (/** @type {Date} */ now, /** @type {string} */ year, /** @type {number} */ n) => {
         const { updateRateForPeriod } = await import('../paycalc-settings.js');
         const els = /** @type {Record<string, any>} */ ({});
         global.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => (els[id] ??= { value: '', textContent: '', hidden: false }) });
         mock.timers.enable({ apis: ['Date'], now });
         try { updateRateForPeriod(TY(year), P(n)); } finally { mock.timers.reset(); }
-        return els.rateYearLabel.textContent;
+        return els;
     };
+    const labelAt = async (/** @type {Date} */ now, /** @type {string} */ year, /** @type {number} */ n) =>
+        (await paintedAt(now, year, n)).rateYearLabel.textContent;
     const NOV_2026 = new Date(2026, 10, 25, 12);   // 2026/27, after its 28 Aug award
     test('an earlier year\'s payslip after its award: that year\'s post-rise rate, never "current"', async () => {
         assert.equal(await labelAt(NOV_2026, '2025/26', 48), '2025/26 · post-rise rate');
@@ -201,6 +213,23 @@ describe('updateRateForPeriod — "current rate" only for the rate paid today', 
     });
     test('this year\'s award not yet paid: a payslip after it shows the post-rise rate, not today\'s', async () => {
         assert.equal(await labelAt(new Date(2026, 6, 15, 12), '2026/27', 58), '2026/27 · post-rise rate');
+    });
+    // THE FIGURE BESIDE THE LABEL, AND THE SENTENCE UNDER IT. Every test above reads the label alone; the
+    // rate box itself could be left blank, and the sentence that explains a lower rate dropped, with
+    // each of them green. The rates are read off the award table, so no figure is pinned here.
+    test('the rate box holds the rate the payslip was paid at — read-only — and a pre-rise payslip says why it is lower', async () => {
+        const { pre, rate } = awardRatesFor('cea', '2026/27');
+        assert.notEqual(pre, rate, 'premise: 2026/27 has a rate before its award');
+        const before = await paintedAt(NOV_2026, '2026/27', 54);
+        assert.equal(before.hourlyRate.value, /** @type {number} */ (pre).toFixed(2));
+        assert.equal(before.hourlyRate.readOnly, true, 'the rate is fixed by grade: never typed (invariant 8)');
+        assert.equal(before.rateStepNote.textContent,
+            'This payslip was paid before the 28 Aug pay rise — later payslips switch to the new rate automatically.');
+        assert.equal(before.rateStepNote.hidden, false);
+        const after = await paintedAt(NOV_2026, '2026/27', 58);
+        assert.equal(after.hourlyRate.value, rate.toFixed(2));
+        assert.equal(after.rateStepNote.textContent, '', 'a payslip at the settled rate has nothing to explain');
+        assert.equal(after.rateStepNote.hidden, true);
     });
 });
 
@@ -1099,6 +1128,130 @@ describe('the one-time legacy migrations run for legacy data only (paycalc-3-16)
     });
 });
 
+// ── WHAT A SAVE WRITES, AND WHAT A LOAD SHOWS AGAIN (test audit, 22 Dec 2026) ───────────────────
+//
+// Every test above saves through `saveSettings` and reads back ONE key: the tax code, the grade, the
+// pension timeline or the loan stop. The student loan plan, the Postgraduate Loan tick and the Year to
+// Date pair were written by the same save and read by nothing — the loan plan's write could be
+// deleted, the tick's inverted and the Year to Date pair's dropped, with every test in the Node pay
+// suite green. Each of them prices a deduction, so each is read back here, through the real save and
+// the real load, off the page the two share.
+describe('a Settings save stores the loan answers and the Year to Date pair, and a load shows them again', () => {
+    /** @type {any} */ let P = null;
+    /** @type {any} */ let S = null;
+    /** @type {any} */ let M = null;
+    before(async () => { P = await import('../paycalc-periods.js'); S = await import('../paycalc-settings.js'); M = await import('../paycalc-migrations.js'); });
+    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); _ls.set(SK.setup, '1'); });
+    const TY = (/** @type {string} */ label) => PERIOD_CONFIG.TAX_YEARS.find((/** @type {any} */ t) => t.label === label);
+    /** The Settings card over the FIRST payslip of 2026/27, loaded as the page loads it. */
+    async function cardOn2627() {
+        const viewing = 48 + TY('2026/27').first;
+        await settingsCard(viewing);
+        S.loadSettings();
+        assert.equal(S.updateYtdForTaxYear(TY('2026/27')), true, 'premise: the Year to Date pair was read');
+        return viewing;
+    }
+
+    test('the loan plan and the Postgraduate Loan tick are stored as chosen', async () => {
+        await cardOn2627();
+        card.studentLoan.value = 'plan1';
+        card.pgLoanCheck.checked = true;
+        assert.equal(S.saveSettings(), true);
+        assert.equal(_ls.get(SK.sl), 'plan1', 'the plan chosen was not the plan stored');
+        assert.equal(_ls.get(SK.pgLoan), '1', 'a ticked Postgraduate Loan was not stored as ticked');
+        card.pgLoanCheck.checked = false;
+        assert.equal(S.saveSettings(), true);
+        assert.equal(_ls.get(SK.pgLoan), '', 'an unticked Postgraduate Loan was stored as ticked');
+    });
+
+    test('the Year to Date pair is stored under the tax year ON SCREEN, each figure under its own key', async () => {
+        const other = TY('2025/26');
+        _ls.set(M.ytdPayKey(other), '30000.00'); _ls.set(M.ytdTaxKey(other), '3000.00');
+        await cardOn2627();
+        card.ytdPay.value = '12345.67';
+        card.ytdTax.value = '1234.56';
+        assert.equal(S.saveSettings(), true);
+        assert.equal(_ls.get(M.ytdPayKey(TY('2026/27'))), '12345.67');
+        assert.equal(_ls.get(M.ytdTaxKey(TY('2026/27'))), '1234.56');
+        assert.equal(_ls.get(M.ytdPayKey(other)), '30000.00', 'another tax year\'s Taxable Pay was written over');
+        assert.equal(_ls.get(M.ytdTaxKey(other)), '3000.00', 'another tax year\'s Tax Paid was written over');
+    });
+
+    test('a load shows the stored tick, and an unticked one stays unticked', async () => {
+        _ls.set(SK.sl, 'plan2'); _ls.set(SK.pgLoan, '1');
+        await cardOn2627();
+        assert.equal(card.pgLoanCheck.checked, true, 'a stored Postgraduate Loan came up unticked — and the next save stores that');
+        assert.equal(card.studentLoan.value, 'plan2');
+        _ls.set(SK.pgLoan, '');
+        S.loadSettings();
+        assert.equal(card.pgLoanCheck.checked, false);
+    });
+
+    test('the retired "postgrad" plan becomes no plan with the Postgraduate Loan ticked — on screen and in storage', async () => {
+        _ls.set(SK.sl, 'postgrad');
+        await cardOn2627();
+        assert.equal(card.studentLoan.value, 'none');
+        assert.equal(card.pgLoanCheck.checked, true, 'the loan this member repays was dropped by the conversion');
+        assert.equal(_ls.get(SK.sl), 'none');
+        assert.equal(_ls.get(SK.pgLoan), '1');
+    });
+
+    test('a load leaves today\'s own pension figure in the box — the scheme\'s for a member in it, £0 for one out of it', async () => {
+        await cardOn2627();
+        const today = P.periodByNum(P.todaysPeriodNum());
+        const scheme = periodDefaultPension(today);
+        assert.ok(scheme > 0, 'premise: today\'s payslip has a pension contribution');
+        assert.equal(card.pensionAmt.value, scheme.toFixed(2), 'the box was left on £0 for a member who is in the scheme');
+        _ls.set(SK.pensionTimeline, JSON.stringify([{ from: today.num, out: true }]));
+        S.loadSettings();
+        assert.equal(card.pensionAmt.value, '0.00', 'CONTROL: out of the scheme from today\'s payslip');
+    });
+
+    test('Save marks the tax year on screen as checked, and no other', async () => {
+        _ls.delete(SK.setup);
+        const viewing = await cardOn2627();
+        _ls.set(`${SK.setup}_years_migrated`, '1');
+        mock.timers.enable({ apis: ['setTimeout'] });
+        try {
+            const out = S.confirmSettings(() => {});
+            assert.equal(out.outcome, 'saved', out.line);
+            mock.timers.runAll();
+        } finally { mock.timers.reset(); }
+        assert.equal(String(card.periodSelect.value), String(viewing), 'premise: the payslip on screen did not move');
+        assert.equal(_ls.get(S.settingsKey(TY('2026/27'))), '1', 'the year on screen was not marked checked — the card asks again on every visit');
+        assert.equal(_ls.get(SK.setup), '1');
+        assert.equal(_ls.has(S.settingsKey(TY('2025/26'))), false, 'a tax year nobody looked at was marked checked');
+    });
+});
+
+// ── THE RETIRED OPT-OUT FLAG IS CONVERTED ONCE (paycalc-settings.js → loadSettings) ──────────────
+// "The timeline key's EXISTENCE ends the migration, so an emptied one stays empty": a member who has
+// rejoined the scheme holds an empty timeline beside the old flag, which nothing deletes. Converted
+// again on every load, the flag would take the pension deduction off every 2026/27 payslip once more.
+describe('the retired opt-out flag is not converted a second time', () => {
+    /** @type {any} */ let P = null;
+    /** @type {any} */ let S = null;
+    before(async () => { P = await import('../paycalc-periods.js'); S = await import('../paycalc-settings.js'); });
+    beforeEach(() => { beNobody(); _ls.clear(); _ls.set(SK.grade, 'cea'); _ls.set(SK.setup, '1'); });
+
+    test('a timeline the member has since emptied stays empty beside the old flag', async () => {
+        _ls.set(SK.pensionOptOut, '1');
+        _ls.set(SK.pensionTimeline, '[]');
+        await settingsCard(P.todaysPeriodNum());
+        S.loadSettings();
+        assert.equal(_ls.get(SK.pensionTimeline), '[]', 'the flag was converted again, over a member who rejoined');
+        assert.equal(card.pensionOptOutCheck.checked, false, 'and the tick came back');
+    });
+
+    test('CONTROL: with no timeline at all, the flag is converted and the tick shows it', async () => {
+        _ls.set(SK.pensionOptOut, '1');
+        await settingsCard(P.todaysPeriodNum());
+        S.loadSettings();
+        assert.notEqual(_ls.get(SK.pensionTimeline) ?? '[]', '[]', 'premise of the test above: the flag does convert');
+        assert.equal(card.pensionOptOutCheck.checked, true);
+    });
+});
+
 // ── THE PENSION CONTROLS NEVER WIPE A PAYSLIP'S OWN FIGURE (paycalc-3-3) ─────────────────────────
 //
 // A member whose contribution differs from the scheme's has typed their own figure on the payslip on
@@ -1493,7 +1646,9 @@ describe('paintSettingsHint — the header quotes the rate the payslip is priced
         S.paintSettingsHint(ty, p);
         assert.notEqual(card.settingsHint.textContent, cea, 'the header quoted the CEA rate over a payslip priced as CES');
         assert.equal(card.settingsHint.textContent, S.settingsSummary(ty, p));
-        assert.match(card.settingsHint.textContent, new RegExp(`£${settledRate('ces', ty).toFixed(2)}/hr`));
+        // The CES rate THIS payslip was paid at, not the year's settled one: on a day before the year's
+        // award the two differ, and this line failed on the unchanged app (clock at 8 April 2026).
+        assert.match(card.settingsHint.textContent, new RegExp(`£${getRateForPeriod(p, 'ces', ty.label, settledRate('ces', ty)).toFixed(2)}/hr`));
     });
 
     test('a year not checked keeps the markup\'s own words', async () => {
