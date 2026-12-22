@@ -183,12 +183,6 @@
 }
 .btn-set--primary { border-color: var(--primary-blue); color: var(--primary-blue); font-weight: 600; }
 .btn-set--danger  { color: var(--text-light); }
-/* Hover never repaints a PRESSED button (css-tokens.md). */
-@media (hover: hover) and (pointer: fine) {
-    .btn-set:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--surface-sunken); color: var(--text-dark); }
-    /* The same (0,4,0) as the rule above, and after it: at (0,3,0) Delete's red words lost to it. */
-    .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--error-text); border-color: var(--error-red); }
-}
 .btn-set:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 /* Disabled: Satin's quiet face (link-designer-satin.css), and no pointer. A disabled Use setup drops its navy lead there,
    or the one button you cannot press would be the one the row points at. */

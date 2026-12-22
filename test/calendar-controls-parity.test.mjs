@@ -104,7 +104,7 @@ test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a
     const ON_NAVY = ['.title-icon:focus-visible',
         '#alLightboxClose:focus-visible',
         '#huddleViewerClose:focus-visible', '.day-detail-pay-btn:focus-visible', '.day-detail-leave-btn:focus-visible', '.day-detail-absence-btn:focus-visible', '.day-detail-team-btn:focus-visible',
-        '.al-lb-yearbtn:focus-visible', '.al-lb-link:focus-visible'];
+        '.al-lb-link:focus-visible'];
     /** @type {Record<string, string>} */ const ring = {};
     for (const m of css.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)) {
         const outline = /(?:^|[\s;])outline:\s*([^;]+)/.exec(m[2])?.[1].trim();

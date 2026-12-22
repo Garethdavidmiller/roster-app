@@ -95,19 +95,8 @@ body.auth-ready .container { display: grid; }
     touch-action: manipulation;
     white-space: nowrap;
 }
-/* File inputs are visually hidden but MUST stay focusable (display:none
-   drops them from the tab order, so a keyboard admin couldn't reach
-   "Choose file" at all). Hide via the clip technique; Satin rings the
-   styled label when the input behind it takes keyboard focus. */
-.visually-hidden-file {
-    position: absolute;
-    width: 1px; height: 1px;
-    padding: 0; margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
+/* File inputs are visually hidden (`.visually-hidden`, shared-base.css) but stay focusable: `display: none` drops them from
+   the tab order. `.visually-hidden-file` is only the name operations-reports.css rings the styled label by. */
 .huddle-filename {
     display: none;
     font-size: var(--type-label);

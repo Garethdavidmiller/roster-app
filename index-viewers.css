@@ -108,9 +108,6 @@
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
         .huddle-open-btn:active { transform: scale(var(--press-scale)); }   /* one press for both viewers' buttons (.doc-open-btn) */
-        @media (hover: hover) and (pointer: fine) {
-            .huddle-open-btn:hover { background: var(--primary-blue-dark); }
-        }
 
         /* ---- Circular / Newsletter viewer (#docViewer) ---- */
         /* .lb-content is structural only — the card theme lives here in the ID, per the lightbox convention.
@@ -145,9 +142,6 @@
             transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
         .doc-open-btn:active { transform: scale(var(--press-scale)); }
-        @media (hover: hover) and (pointer: fine) {
-            .doc-open-btn:hover { background: var(--primary-blue-dark); }
-        }
 
         /* ---- Month/year jump picker overlay ---- */
         /* #monthJumpOverlay uses .lb-overlay, in the lightbox band like every dialog (a literal 7000 put it
@@ -224,10 +218,6 @@
             outline-offset: 2px;
         }
 
-        @media (hover: hover) and (pointer: fine) {
-            #monthJumpConfirm:hover { background: var(--primary-blue-dark); }
-            #monthJumpCancel:hover  { background: var(--border-light); }
-        }
         /* ON A PHONE A SHEET (owner, 29 Nov 2026), the shared `.lb-sheet`, here and in the Links Selector's copy:
            20px sides, the title level with the other sheets' first line, and the two selects and two buttons each a
            row of equal 44px halves — a pair, not stacked, with Cancel first, where the keyboard meets it. */

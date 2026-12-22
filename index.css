@@ -364,8 +364,6 @@
 
         @media (hover: hover) and (pointer: fine) {
             .calendar-day:hover {
-                transform: translateY(-2px);
-                box-shadow: var(--shadow-2);
                 z-index: 2;
             }
             /* A DAY IS A BUTTON ON A MOUSE TOO: a click opens the day panel on every pointer type, so
@@ -461,15 +459,6 @@
 
         .calendar-day.today .day-number {
             color: var(--primary-blue);
-        }
-
-        /* Satin's hover deepens the edge and lifts nothing (shared-cards.css); this lift and the one above are what it overrides. */
-        @media (hover: hover) and (pointer: fine) {
-            .calendar-day.today:hover {
-                transform: translateY(-2px) scale(var(--today-scale));
-                box-shadow: 0 6px 16px var(--gold-glow), 0 0 0 1px var(--primary-blue);
-                z-index: 2;
-            }
         }
 
         /* The corner markers. Each keeps its own rule for its `content` — day-detail-explains.test.mjs

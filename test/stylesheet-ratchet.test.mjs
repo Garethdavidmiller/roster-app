@@ -55,15 +55,15 @@ const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
     'index.css':          650,   // the Calendar's chrome, controls, prompt strips, month grid and legend
     'index-layouts.css':  350,   // desktop, tablet, short-window and phone-on-its-side layouts
-    'index-team.css':     600,   // Team Week View and its "On with" card
+    'index-team.css':     550,   // Team Week View and its "On with" card
     'index-print.css':    350,   // paper: the month and Team View
     'index-panels.css':   600,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
-    'index-viewers.css':  350,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
+    'index-viewers.css':  300,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
     'index-loading.css':  1165,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          600,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
-    'shared-overlays.css': 1150,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
+    'shared-overlays.css': 1100,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   250,   // the sub-pages' header and the shift-type badges
     'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
@@ -72,7 +72,7 @@ const CAPS = {
     'admin.css':          800,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     250,   // the bulk bar
     'admin-grid.css':     550,   // the week grid, the change preview, feedback, the over-allowance question, the toast
-    'admin-saved.css':    300,   // Saved Changes
+    'admin-saved.css':    250,   // Saved Changes
     'admin-leave.css':    450,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
     'admin-layouts.css':  400,   // touch sizes, the unsaved banner, the widths, paper, the page colour
     'admin-staged.css':   250,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt

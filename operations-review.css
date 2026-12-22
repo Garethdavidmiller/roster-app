@@ -195,13 +195,6 @@
 .ops-left-column,
 .ops-right-column { display: contents; }
 
-/* Group labels (shared.css `.group-label`, as Settings'): with every card collapsed, the page was
-   near-identical bars with no hierarchy. Their spacing on screen is Satin's: the sheet has no gaps to answer. */
-.container .group-label { margin-bottom: -4px; }
-/* The first label in each column shouldn't add space above the column's first card. */
-.ops-left-column > .group-label:first-child,
-.ops-right-column > .group-label:first-child { margin-top: 0; }
-
 @media (min-width: 1024px) {
     body.auth-ready .container {
         /* A 440px left column lets the wordy upload cards' hints settle to two lines; the right column
@@ -239,8 +232,6 @@
     }
     .ops-left-column  { grid-column: 1; }
     .ops-right-column { grid-column: 2; }
-    /* From when the columns had a 16px gap; Satin's sheet has none, and sets the label's margins itself. */
-    .container .group-label { margin: 0 0 -8px 2px; }
 
     /* NO width cap on `.huddle-upload-btn`: a button short of the row it submits leaves a gutter on
        ONE side, which reads as unfinished (css-tokens.md); every action spans its card. */

@@ -29,7 +29,6 @@
             cursor: pointer;
             white-space: nowrap;
         }
-        @media (hover: hover) and (pointer: fine) { .btn-bulk-delete:hover { background: var(--delete-red-dark); } }
         .btn-bulk-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
         /* ONE BLOCK, DELIBERATELY. The width rules used to sit in a second
@@ -176,10 +175,6 @@
             white-space: nowrap;
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
-        }
-        @media (hover: hover) and (pointer: fine) {
-            .btn-edit:hover   { background: var(--bg-faint); }
-            .btn-delete:hover { color: var(--error-text); background: var(--error-bg); }
         }
         .btn-edit:focus-visible,
         .btn-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

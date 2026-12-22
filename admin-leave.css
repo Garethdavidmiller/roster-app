@@ -307,10 +307,6 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        /* The danger palette, never `--absence`, whose grey reads as a disabled button. */
-        @media (hover: hover) and (pointer: fine) {
-            .btn-period-delete:hover { color: var(--error-text); background: var(--error-bg); }
-        }
         .btn-period-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-period-delete.confirming {
             font-size: var(--type-badge);

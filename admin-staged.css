@@ -106,9 +106,6 @@
             font-family: inherit;
             transition: border-color var(--dur-fast), color var(--dur-fast);
         }
-        @media (hover: hover) and (pointer: fine) {
-            .btn-show-all-overrides:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
-        }
         .btn-show-all-overrides:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
         /* ── Other sub-controls (OTHER_DAYS.md) — flavour + RDW tick, shown while the

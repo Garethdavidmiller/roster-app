@@ -286,7 +286,6 @@ label.field-eyebrow { display: block; }
     transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
     font-family: inherit;
 }
-@media (hover: hover) and (pointer: fine) { .btn-save:hover { background: var(--primary-blue-dark); } }
 .btn-save:active  { transform: scale(var(--press-scale)); }
 .btn-save:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
 
@@ -321,9 +320,6 @@ label.field-eyebrow { display: block; }
     inset: -10px;
 }
 .btn-card-tips:active { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
-@media (hover: hover) and (pointer: fine) {
-    .btn-card-tips:hover { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
-}
 
 /* ── Tips lightbox content (shared across all sub-pages) ────────── */
 /* Its look is Satin's (the pop-ups' block, below): the declarations it replaced on every page went at 2.10. */
@@ -834,7 +830,6 @@ label.field-eyebrow { display: block; }
     body.satinmast .app-header { min-height: 56px; box-sizing: border-box; align-items: center; }
     body.satinadmin .card-header .hint { font-size: var(--type-small); line-height: 1.4; }
     body.satinadmin .sp-hintline > .card-year-chip { display: inline-block; }
-    body.satinadmin .feedback.error:not(:empty) { background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); border: 0; border-radius: 10px; color: var(--error-text); }
     body.satinmast .app-header-brand { overflow: clip; overflow-clip-margin: 4px; }
     body.satinadmin .card-year-chip strong { font-weight: inherit; }
     body.satinadmin .sp-page-head + * { border-top: 0 !important; }
@@ -948,8 +943,6 @@ label.field-eyebrow { display: block; }
         body.satinnav.satinpay main > .guide-footer-link { grid-row: 3; }
         body.satinnav.satinpay main > .disclaimer { grid-row: 4; }
         body.satinnav.satinsettings .settings-summary { align-items: center; padding-block: 4px; }
-        body.satinnav.satinsettings .settings-summary-items { margin: 0; }
-        body.satinnav.satinsettings .settings-summary-items li + li { border: 0; padding-left: 0; }
         body.satinnav.satinadmin.auth-ready main.container > .col-side { margin-top: 0; }
     }
     @media (min-width: 1200px) {

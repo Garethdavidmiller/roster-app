@@ -230,7 +230,7 @@
         }
         .calendar-pending-retry:active,
         .tv-retry:active { transform: scale(var(--press-scale)); }
-        @media (hover: hover) and (pointer: fine) { .calendar-pending-retry:hover, .tv-retry:hover { background: var(--primary-blue-dark); } }
+        @media (hover: hover) and (pointer: fine) { .tv-retry:hover { background: var(--primary-blue-dark); } }
         .calendar-pending-retry:focus-visible,
         .tv-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 

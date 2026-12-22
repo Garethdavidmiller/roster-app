@@ -311,7 +311,7 @@
     body.satinops #attentionStrip[data-tone="todo"] { background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--orange-text); }
     body.satinops #attentionStrip[data-tone="all-set"] { padding: 7px 12px; border-radius: 10px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text); }
     body.satinops .huddle-upload-btn, body.satinops .btn-action.btn-primary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; opacity: 1; background: var(--primary-blue); color: white; font-size: var(--type-button); font-weight: 600; }
-    body.satinops .huddle-upload-btn:disabled, body.satinops .btn-action.btn-primary:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
+    body.satinops .huddle-upload-btn:disabled { background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
     body.satinops .huddle-file-label, body.satinops .btn-action.btn-secondary { min-height: 44px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
     body.satinops .huddle-row .huddle-file-label { font-size: var(--type-body); }
     @media (min-width: 1024px) {

@@ -133,9 +133,6 @@
         }
         /* A small text button: the same invisible vertical expander "Back to this week" uses. */
         .tv-onwith-hide::before { content: ''; position: absolute; inset: -12px 0; }
-        @media (hover: hover) and (pointer: fine) {
-            .tv-onwith-hide:hover { text-decoration-color: var(--primary-blue); background: var(--bg-faint); }
-        }
         .tv-onwith-hide:active { opacity: 0.75; }
         .tv-onwith-hide:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         /* The date, then the member's own shift as the grid draws it. */
@@ -310,12 +307,7 @@
         @media (hover: hover) and (pointer: fine) {
             /* The label's hover cue, and no more: it must keep reading as the week, not as a control. */
             .team-week-text:hover { text-decoration: underline; }
-            .tv-week-nav:hover {
-                background: var(--primary-blue-dark);
-                border-color: var(--primary-blue-dark);
-                transform: translateY(-1px);
-                box-shadow: var(--shadow-2);
-            }
+            .tv-week-nav:hover { transform: translateY(-1px); }
         }
         .tv-week-nav:active {
             transform: scale(var(--press-scale));
@@ -378,12 +370,8 @@
             body.satinteam .team-table tbody tr th.tv-name-col, body.satinteam .team-table tbody tr.tv-my-row th.tv-name-col { box-shadow: var(--shadow-stuck-side), 0 0 0 2px var(--surface); }
             body.satinteam .team-table thead th.tv-name-col { box-shadow: 0 0 0 1px var(--surface), 0 -2px 0 0 var(--surface), 0 1px 0 1px var(--border-light), var(--shadow-stuck-side); }
         }
-        /* 272px is what stands round the box, measured: its top at 255px in both engines, the body's 16px
-           foot, and 1px so a fraction never scrolls the page (e2e "the Team View card ends where the month does"). */
         @media (min-width: 1024px) {
             .team-table-wrap {
-                max-height: max(calc(100vh - 272px), 50vh);
-                max-height: max(calc(100dvh - 272px), 50dvh);
                 /* The card's foot, and it clips its rows: the card's corners, or theirs stand out. */
                 border-bottom-left-radius: var(--radius-lg);
                 border-bottom-right-radius: var(--radius-lg);

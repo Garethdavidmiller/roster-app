@@ -67,7 +67,6 @@
             transition: border-color var(--dur-fast), color var(--dur-fast);
         }
 
-        @media (hover: hover) and (pointer: fine) { .btn-bulk-select:hover { border-color: var(--primary-blue); color: var(--primary-blue); } }
         .btn-bulk-select:focus-visible {
             outline: var(--focus-outline);
             outline-offset: 2px;

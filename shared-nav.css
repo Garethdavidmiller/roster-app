@@ -171,9 +171,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     justify-content: center;
 }
 .nav-panel-close:active { opacity: 0.4; }
-@media (hover: hover) and (pointer: fine) {
-    .nav-panel-close:hover { color: var(--nav-text); }
-}
 
 /* Scrollable body */
 .nav-panel-body {

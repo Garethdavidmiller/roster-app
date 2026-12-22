@@ -417,15 +417,13 @@ body {
       color: var(--text-dark); font-size: var(--type-small); line-height: 1.4;
     }
     body.satinsettings .pw-nudge:not([hidden])::before { content: '⚠ '; content: '⚠ ' / ''; color: var(--orange-text); font-weight: 700; }
-    /* What a save says: the green tile; a refusal the error's. */
+    /* What a save says: the green tile; a refusal the error's. The box is shared-cards.css's receipt. */
     body.satinsettings .contact-feedback:not(:empty) { margin: 10px 0 0; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
-    body.satinsettings .contact-feedback:is(.ok, .err):not(:empty) { padding: 10px 12px; border-radius: 10px; font-weight: 600; }
+    body.satinsettings .contact-feedback:is(.ok, .err):not(:empty) { padding: 10px 12px; }
     body.satinsettings .contact-feedback.ok:not(:empty) {
-      background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--success-text);
+      background: color-mix(in oklab, var(--green) 9%, white); color: var(--success-text);
     }
-    body.satinsettings .contact-feedback.err:not(:empty) {
-      background: var(--error-bg); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white); color: var(--error-text);
-    }
+    body.satinsettings .contact-feedback.err:not(:empty) { color: var(--error-text); }
     /* Removing a saved email destroys a record: the error's ink, a full-width act with its reach. */
     body.satinsettings .btn-contact-remove:not([hidden]) {
       display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin: 8px 0 0;

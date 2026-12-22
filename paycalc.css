@@ -61,8 +61,7 @@
 
     /* ── PRIMARY BUTTON ── Every primary here wears shared.css's `.btn-action` recipe, Save settings
        included (its page-only copy went in Nov 2026), and takes its hover, press and disabled face from
-       shared-cards.css; what follows is out-ranked by it. */
-    .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+       shared-cards.css. */
 
     /* ── PRIVACY NOTE in the About panel — below the main content, separated by a faint rule. This page
        is its only user, so it left shared.css for here on 25 Nov 2026 (the stylesheet ratchet's MOVE). */
@@ -74,10 +73,6 @@
       font-size: var(--type-badge);
       line-height: 1.5;
       color: var(--on-navy-muted);
-      /* Centred here for the old navy About panel, where the 2-line note sat among centred siblings. Satin's
-         About is left-aligned, and Satin's own rule (paycalc-fields.css, `.lightbox-privacy`) aligns this note
-         left with it — so on screen this line no longer decides, and the dead-CSS release can take it. */
-      text-align: center;
       text-wrap: var(--wrap-prose);
     }
 

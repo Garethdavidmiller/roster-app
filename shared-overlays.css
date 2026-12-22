@@ -306,13 +306,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     background: var(--primary-blue);
     color: white;
 }
-@media (hover: hover) and (pointer: fine) {
-    .dialog-btn-cancel:hover,
-    .panel-btn-cancel:hover  { background: var(--bg-light); }
-    .dialog-btn-confirm:hover,
-    .panel-btn-confirm:hover { background: var(--primary-blue-dark); }
-    .dialog-btn-confirm.danger:hover { background: var(--error-banner); }
-}
+@media (hover: hover) and (pointer: fine) { .panel-btn-confirm:hover { background: var(--primary-blue-dark); } }
 
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
@@ -684,7 +678,6 @@ button.lightbox-bug-link {
     border: none; line-height: 1; cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 }
-@media (hover: hover) and (pointer: fine) { .dp-nav-btn:hover { background: var(--bg-light); } }
 /* Navy circles on the white panel (shared-cards.css), so the navy ring sits OUTSIDE them: inside it was navy on navy. */
 .dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .dp-month { font-weight: 700; }
@@ -951,9 +944,6 @@ button.lightbox-bug-link {
     transition: background-color var(--dur-fast) var(--ease-standard),
                 transform      var(--dur-fast) var(--ease-standard);
 }
-@media (hover: hover) and (pointer: fine) {
-    .notice-cta:hover { background-color: var(--accent-gold-dark); }
-}
 .notice-cta:active { transform: scale(var(--press-scale)); }
 /* A primary button on the sheet wears its CTA's gold: navy, it vanished into the navy (Pay's "Yes, it's mine"). */
 .notice-lb-content .btn-primary { background-color: var(--accent-gold); color: var(--primary-blue); }
@@ -1005,14 +995,6 @@ button.lightbox-bug-link {
     border-radius: var(--radius-pill);
     min-height: 24px;
 }
-.lightbox-status.up-to-date {
-    color: var(--status-ok);
-    background: var(--status-ok-bg);
-}
-.lightbox-status.needs-update {
-    color: var(--primary-blue);
-    background: color-mix(in oklch, var(--primary-blue) 10%, white);
-}
 /* touch-only: hidden by default, revealed on coarse-pointer devices.
    Using pointer:coarse rather than (hover:hover and pointer:fine) inverted,
    because some Android devices misreport hover:hover and would hide touch hints. */
@@ -1039,13 +1021,9 @@ button.lightbox-bug-link {
     touch-action: manipulation;
     transition: background var(--dur-med);
 }
-.lightbox-print-btn:active { background: rgba(255,255,255,0.2); }
 /* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
 @media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } }
 @media (pointer: coarse) and (max-height: 700px) { #iconLightboxContent img { width: 88px; height: 88px; border-radius: 19px; } }
-@media (hover: hover) and (pointer: fine) {
-    .lightbox-print-btn:hover { background: rgba(255,255,255,0.18); }
-}
 .lightbox-print-hint {
     text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
 }
