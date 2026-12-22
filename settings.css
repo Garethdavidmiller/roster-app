@@ -366,7 +366,7 @@ body {
       display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0;
       color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-decoration: none;
     }
-    body.satinsettings .settings-summary-items a::after { content: '›'; content: '›' / ''; color: var(--orange-text); font-size: 20px; font-weight: 600; line-height: 1; }
+    body.satinsettings .settings-summary-items a::after { content: '›'; content: '›' / ''; color: var(--orange-text); font-size: var(--type-title); font-weight: 600; line-height: 1; }
 
     /* ── THE GROUPS: quiet labels on the sheet, each opening its sections under a hairline ───────────────── */
     body.satinsettings .group-label {

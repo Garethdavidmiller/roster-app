@@ -139,8 +139,9 @@
       #hoursCard    { order: 2 !important; }
 
       /* EVERY overlay (an open lightbox must never print over the page), the interactive-only
-         chrome and the occasional cards. The no-special-rate-hours tick prints only as a fact, when
-         ticked: its teaching line and the unticked row are for the screen. */
+         chrome and the occasional cards. A tick prints only as a fact, when ticked: an unticked row, and the
+         teaching line under one, are for the screen (Settings' two joined the no-special-rate-hours tick on 22 Dec 2026:
+         empty boxes left a gap down the record). */
       .lb-overlay,
       #iconLightbox, #tipsLightbox, .setup-banner, .period-controls, .save-row,
       #saveSettingsBtn, #actualsImportBtn, .settings-save-feedback,
@@ -149,6 +150,7 @@
       #payTransferCard,
       .field-hint, .net-hint, .net-ytd, .check-actual,
       .no-special-row .h-sub, .no-special-row:not(:has(input:checked)),
+      #settingsBody .toggle-row:not(:has(input:checked)), .h-sub-how,
       .privacy-note-standalone, .guide-footer-link,
       #rosterHintBar, .joiner-notice, #stickyTotal,
       .banner-optin, .banner-link, .bp-banner-note, #lumpsComing,

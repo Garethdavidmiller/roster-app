@@ -489,7 +489,7 @@
         #alLightboxClose { --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); --lb-close-disc: var(--primary-blue); }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-icon   { font-size: 44px; margin-bottom: 4px; }
-        .al-lb-title  { color: white; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+        .al-lb-title  { color: white; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.3px; }
         /* WHOSE LEAVE: the member's name, between the title and the year. A label, not a
            control — the raised on-navy rung with no border, so it cannot be mistaken for the outlined
            links at the foot of the panel — and it wraps rather than clips a long name at 320px. */

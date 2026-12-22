@@ -411,7 +411,7 @@ label.field-eyebrow { display: block; }
     body.satinpage .picker-head span, body.satinpage .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinpage .lightbox-version, body.satinpage .nav-notices-intro, body.satinadmin .picker-head span, body.satinadmin .notice-date:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .lightbox-version, body.satinadmin .nav-notices-intro { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; letter-spacing: 0; text-align: left; text-wrap: wrap; }
     body.satinpage .nav-notices-empty, body.satinpage #navComingSoonContent .nav-cs-body, body.satinadmin .nav-notices-empty, body.satinadmin #navComingSoonContent .nav-cs-body { text-wrap: wrap; }
     body.satinpage .picker-head, body.satinadmin .picker-head { border-bottom: 0; }
-    body.satinpage .sp-ptile, body.satinadmin .sp-ptile { --k: var(--border-mid); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: 20px; flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpage .sp-ptile, body.satinadmin .sp-ptile { --k: var(--border-mid); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-title); flex: none; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinpage .sp-ptile[data-page="calendar"], body.satinadmin .sp-ptile[data-page="calendar"] { --k: var(--accent-gold); }
     body.satinpage .sp-ptile[data-page="pay"], body.satinadmin .sp-ptile[data-page="pay"] { --k: var(--green); }
     body.satinpage .sp-ptile[data-page="settings"], body.satinadmin .sp-ptile[data-page="settings"] { --k: var(--indigo); }
@@ -443,10 +443,10 @@ label.field-eyebrow { display: block; }
     body.satinpage .picker-opt-tick, body.satinadmin .picker-opt-tick { color: var(--primary-blue); }
     body.satinpage, body.satinadmin { --sp-today-disc: radial-gradient(closest-side, var(--primary-blue) 62%, transparent 66%); --sp-dp-band: color-mix(in oklab, var(--primary-blue) 5%, white); }
     body.satinpage .dp-nav, body.satinadmin .dp-nav { margin: 6px 0 4px; }
-    body.satinpage .dp-nav-btn, body.satinadmin .dp-nav-btn { width: 36px; height: 36px; position: relative; background: var(--primary-blue); color: white; font-size: 20px; font-weight: 600; border-radius: 50%; }
+    body.satinpage .dp-nav-btn, body.satinadmin .dp-nav-btn { width: 36px; height: 36px; position: relative; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-title); font-weight: 600; border-radius: 50%; }
     body.satinpage .dp-nav-btn::before, body.satinadmin .dp-nav-btn::before { content: ''; position: absolute; inset: -4px; }
     @media (hover: hover) and (pointer: fine) {
-        body.satinpage .dp-nav-btn:hover:not(:disabled), body.satinadmin .dp-nav-btn:hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinpage .dp-nav-btn:hover:not(:disabled), body.satinadmin .dp-nav-btn:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
     }
     body.satinpage .dp-month, body.satinadmin .dp-month { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
     body.satinpage .dp-dow, body.satinadmin .dp-dow { color: var(--text-light); }
@@ -578,7 +578,7 @@ label.field-eyebrow { display: block; }
     body.satinpage #loginCard > img, body.satinpage #pwForceContent > img, body.satinpage .cal-lock-card > img, body.satinpage .role-card > img, body.satinadmin #loginCard > img, body.satinadmin #pwForceContent > img, body.satinadmin .cal-lock-card > img, body.satinadmin .role-card > img, body.satinpage #loginCard > .login-app-name, body.satinpage .cal-lock-card > .login-app-name, body.satinadmin #loginCard > .login-app-name, body.satinadmin .cal-lock-card > .login-app-name, body.satinpage #loginCard > .login-subtitle, body.satinadmin #loginCard > .login-subtitle, body.satinpage .role-card-icon, body.satinadmin .role-card-icon { display: none; }
     body.satinpage .sp-door-head, body.satinadmin .sp-door-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; }
     body.satinpage .sp-door-head > .sp-ptile, body.satinadmin .sp-door-head > .sp-ptile { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 10px; font-size: var(--type-xl); }
-    body.satinpage .sp-door-head > .sp-door-title, body.satinpage .sp-door-head > .login-app-name, body.satinpage .sp-door-head > .role-card-title, body.satinadmin .sp-door-head > .sp-door-title, body.satinadmin .sp-door-head > .login-app-name, body.satinadmin .sp-door-head > .role-card-title { grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
+    body.satinpage .sp-door-head > .sp-door-title, body.satinpage .sp-door-head > .login-app-name, body.satinpage .sp-door-head > .role-card-title, body.satinadmin .sp-door-head > .sp-door-title, body.satinadmin .sp-door-head > .login-app-name, body.satinadmin .sp-door-head > .role-card-title { grid-column: 2; align-self: end; margin: 0; color: var(--primary-blue); text-align: left; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; }
     body.satinpage .sp-door-head > .sp-door-line, body.satinpage .sp-door-head > .login-subtitle, body.satinadmin .sp-door-head > .sp-door-line, body.satinadmin .sp-door-head > .login-subtitle { grid-column: 2; align-self: start; margin: 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; text-align: left; }
     body.satinpage .sp-door-head:not(:has(> :is(.sp-door-line, .login-subtitle))) > *, body.satinadmin .sp-door-head:not(:has(> :is(.sp-door-line, .login-subtitle))) > * { grid-row: 1 / span 2; align-self: center; }
     body.satinpage .sp-ptile[data-page="step"], body.satinadmin .sp-ptile[data-page="step"] { --k: var(--primary-blue); }
@@ -792,7 +792,7 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
     body.satinadmin .card-header, body.satinadmin .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
     body.satinadmin .card-header-toggle { padding-bottom: 16px; }
-    body.satinadmin .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
+    body.satinadmin .card-header h2 { font-size: var(--type-section); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
     body.satinadmin .card-header .hint { color: var(--text-mid); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
     body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700; }
@@ -862,10 +862,26 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card-header-toggle.sp-chip-up .sp-hintline > .hint { grid-column: 1 / -1; grid-row: 2; display: block; }
     body.satinadmin .card-header-toggle.sp-chip-up .card-year-chip { grid-column: 2; grid-row: 1; align-self: center; margin: 0 0 0 8px; white-space: nowrap; }
     body.satinsettings .card-header h2 > span[aria-hidden="true"] { margin-block: -6px; }
+    /* A FOLDED SECTION IS ONE ROW OF ONE WHITE LIST (Satin 1.1): its tile, its name, its state as a pill, one arrow. What it is for,
+       and its ?, come when it opens. `is-folded`, and which rows start and end a run, are card-collapse.js → markFoldedRows. */
+    body.satinadmin :is(.card, .content-card).is-folded { margin: 0 var(--space-4); background: white; border-top: 0; border-radius: 0; box-shadow: inset 1px 0 0 var(--border-light), inset -1px 0 0 var(--border-light), inset 0 1px 0 var(--border-light); }
+    body.satinadmin :is(.card, .content-card).is-folded-first { margin-top: 8px; border-radius: 14px 14px 0 0; }
+    body.satinadmin :is(.card, .content-card).is-folded-last { margin-bottom: 14px; border-radius: 0 0 14px 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinadmin :is(.card, .content-card).is-folded-first.is-folded-last { border-radius: 14px; }
+    body.satinadmin .is-folded > .card-header-toggle { min-height: 52px; padding: 8px 12px; row-gap: 0; align-content: center; border-radius: inherit; }
+    body.satinadmin .is-folded:not(.keeps-line) > .card-header.card-header-toggle .hint, body.satinadmin .is-folded > .card-header.card-header-toggle .btn-card-tips { display: none; }
+    /* A section that teaches a colleague what they are owed keeps its line folded (paycalc.md invariant 16): the premium, back pay. */
+    body.satinadmin .is-folded.keeps-line > .card-header-toggle { padding-block: 8px 10px; row-gap: 3px; }
+    body.satinadmin .is-folded.keeps-line > .card-header-toggle .collapse-chevron { margin-block: 0; }
+    body.satinadmin .is-folded > .card-header-toggle .collapse-chevron { width: 28px; margin-left: 4px; background: none; }
+    body.satinadmin .is-folded > .card-header-toggle:not(.sp-chip-up) .card-year-chip:not(:empty):not([hidden]) { display: inline-block; margin: 5px 0 0; }
+    body.satinadmin .group-label + .is-folded-first { margin-top: 6px; }
+    /* Forced colours drop every shadow, so the list's edge and the lines between its rows are borders there. */
+    @media (forced-colors: active) { body.satinadmin :is(.card, .content-card).is-folded { border: 1px solid CanvasText; } body.satinadmin :is(.card, .content-card).is-folded:not(.is-folded-first) { border-top: 0; } }
     body.satinadmin main:has(> .sp-page-head), body.satinadmin main.app:has(> .sp-page-head), body.satinadmin .sp-sheet:has(> .sp-page-head) { padding-top: 0; }
     body.satinadmin .sp-page-head, body.satinsel .sp-page-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; margin: 0; padding: 14px 16px 12px; border-bottom: 1px solid var(--border-light); }
     body.satinadmin .sp-page-head > .sp-ptile, body.satinsel .sp-page-head > .sp-ptile { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--type-large); align-self: start; }
-    body.satinadmin .sp-page-head > .sp-door-title, body.satinsel .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-large); line-height: 22px; }
+    body.satinadmin .sp-page-head > .sp-door-title, body.satinsel .sp-page-head > .sp-door-title { grid-column: 2; align-self: start; margin: 0; font-size: var(--type-title); letter-spacing: -0.02em; line-height: 24px; }
     body.satinadmin .sp-page-head > .sp-door-line, body.satinsel .sp-page-head > .sp-door-line { grid-column: 2; align-self: start; font-weight: 600; text-wrap: wrap; }
     body.satinadmin .save-hint:empty, body.satinadmin .settings-save-feedback:empty { display: none; }
     body.satinadmin .collapse-chevron { display: inline-flex; align-items: center; justify-content: center; font-size: 0; color: transparent; }
@@ -1076,7 +1092,7 @@ label.field-eyebrow { display: block; }
         body.satinpage .calendar-day.today:not(.other-month):hover { transform: none; border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 6px 18px var(--gold-glow), 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         body.satinpage .calendar-day:not(.other-month):not(.today):not(.selector-blank):hover { border-color: color-mix(in oklab, var(--k) 80%, var(--primary-blue)); box-shadow: 0 2px 8px color-mix(in srgb, var(--primary-blue) 14%, transparent); }
         body.satinnav .card-header-toggle:hover, body.satinnav .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
-        body.satinpage .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, body.satinpage .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 84%, black); box-shadow: var(--shadow-2); }
+        body.satinpage .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, body.satinpage .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         body.satinpage .btn-burger:hover, body.satinmast .btn-burger:hover { background: var(--on-navy-raised-strong); }
     }
     /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
@@ -1174,7 +1190,7 @@ label.field-eyebrow { display: block; }
         color: var(--pr-ink); line-height: 1.45 !important;
         -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
-    body.satinadmin > .print-notice > .pr-mast { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14mm !important; }
+    body.satinadmin > .print-notice > .pr-mast { grid-column: 1 / -1; grid-row: 1; margin-bottom: 6mm !important; }
     /* The card: drawn behind the note's rows, so the tile, the words and the rule between them share one edge. */
     body.satinadmin > .print-notice::before {
         content: ''; grid-column: 1 / -1; grid-row: 2 / 4;
@@ -1195,7 +1211,7 @@ label.field-eyebrow { display: block; }
     body.satinadmin .print-notice-what strong { display: block; margin-bottom: 4px; font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; color: var(--pr-navy); }
     body.satinadmin .print-notice-dash { display: none; }
     body.satinadmin .print-notice-rest { display: block; }
-    body.satinadmin .print-notice-act {
+    body.satinadmin > .print-notice .print-notice-act {   /* the `p` rule above clears its margin otherwise */
         grid-column: 2; grid-row: 3; margin-right: 22px !important; padding: 12px 0 18px;
         border-top: 1px solid var(--pr-hair); font-size: 10.5pt; font-weight: 600; color: var(--pr-quiet);
     }

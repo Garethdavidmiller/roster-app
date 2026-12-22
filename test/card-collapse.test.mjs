@@ -38,7 +38,7 @@ class FakeResizeObserver {
     disconnect() { this.disconnected = true; }
 }
 
-const { openCardNamedByHash } = await import('../card-collapse.js');
+const { openCardNamedByHash, markFoldedRows } = await import('../card-collapse.js');
 
 /** A card, its body and its toggle, registered under the ids the deep link looks up. */
 function mountCard({ open = false } = {}) {
@@ -138,5 +138,43 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         assert.equal(card.scrolls.length, 1);
         mock.timers.tick(400);
         assert.equal(card.scrolls.length, 2);
+    });
+});
+
+// Folded sections read as one list (Satin 1.1): which are rows, and which rows start and end a run.
+describe('markFoldedRows — folded sections marked, and the ends of each run', () => {
+    /** One child of the page: 'folded', 'open', 'plain' (a card that does not fold) or 'label' (not a card).
+     *  @param {string} kind @param {boolean} [hidden] */
+    const child = (kind, hidden = false) => {
+        const classes = new Set(kind === 'label' ? [] : ['card']);
+        const chevron = { classList: { contains: (/** @type {string} */ c) => c === 'open' && kind === 'open' } };
+        return { kind, hidden, classes, getClientRects: () => (hidden ? [] : [{}]), previousElementSibling: /** @type {any} */ (null), nextElementSibling: /** @type {any} */ (null),
+            querySelector: () => (kind === 'folded' || kind === 'open' ? chevron : null),
+            classList: { contains: (/** @type {string} */ c) => classes.has(c), toggle(/** @type {string} */ c, /** @type {boolean} */ on) { page.writes++; if (on) classes.add(c); else classes.delete(c); } } };
+    };
+    const page = { writes: 0 };
+    /** @param {ReturnType<typeof child>[]} kids */
+    const mark = kids => {
+        kids.forEach((k, i) => { k.previousElementSibling = kids[i - 1] ?? null; k.nextElementSibling = kids[i + 1] ?? null; });
+        page.writes = 0;
+        markFoldedRows(/** @type {any} */ ({ querySelectorAll: () => kids.filter(k => k.kind !== 'label') }));
+        return kids.map(k => [...k.classes].filter(c => c !== 'card').map(c => c.replace('is-folded', '') || '-').sort().join(''));
+    };
+
+    test('a run has one start and one end; an open section, a plain card and a label each break it', () => {
+        assert.deepEqual(mark([child('folded'), child('folded'), child('folded')]), ['--first', '-', '--last']);
+        assert.deepEqual(mark([child('folded'), child('open'), child('folded')]), ['--first-last', '', '--first-last']);
+        assert.deepEqual(mark([child('plain'), child('folded'), child('label'), child('folded')]), ['', '--first-last', '', '--first-last']);
+    });
+    test('a hidden card is no row and does not break the run either side of it', () => {
+        assert.deepEqual(mark([child('folded'), child('folded', true), child('folded')]), ['--first', '', '--last']);
+    });
+    test('marking again after one opens moves the ends, and marking twice writes nothing', () => {
+        const kids = [child('folded'), child('folded'), child('folded')];
+        mark(kids);
+        mark(kids);
+        assert.equal(page.writes, 0, 'only a class that changed is written: the observer that calls this watches for change');
+        const opened = [kids[0], Object.assign(child('open'), { classes: kids[1].classes, classList: kids[1].classList }), kids[2]];
+        assert.deepEqual(mark(opened), ['--first-last', '', '--first-last']);
     });
 });

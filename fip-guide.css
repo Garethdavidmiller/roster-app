@@ -700,10 +700,18 @@ details[open] > summary:focus-visible { border-radius: 12px 12px 0 0; }
     .card, .box, tr { break-inside: avoid; }
     details { break-inside: auto; }
     details > summary { break-after: avoid; }
+    /* A card's tags go with the words they sum up, and its "✓ Checked" line with the words it dates: Belgium printed its name and
+       three tags alone at the foot of a sheet (print audit, 22 Dec 2026). */
+    .tags { break-after: avoid; }
+    .country-reviewed { break-before: avoid; }
+    /* "How it works" may break between its steps: kept whole, it left two-thirds of the second sheet blank. */
+    .card:has(> .steps) { break-inside: auto; }
+    .steps li { break-inside: avoid; }
     p, li { orphans: 2; widows: 2; }
 
     /* Section headings start a new block but don't orphan */
-    .section-label { break-after: avoid; margin-top: 16px; }
+    .section-label, .section-label + p { break-after: avoid; }
+    .section-label { margin-top: 16px; }
 }
 
 /* Footer disclaimer text */

@@ -635,7 +635,7 @@ button.nav-panel-link--notices {
     body.satinnav #travelSheetContent { --sheet-pad-x: 20px; --k: var(--indigo); display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: center; width: min(var(--modal-standard), var(--modal-cap)); max-height: var(--modal-max-h); padding: 24px var(--sheet-pad-x) 16px; }
     body.satinnav #travelSheetContent > :not(.lb-close) { grid-column: 1 / -1; }   /* not the ✕: placed by the grid, it would stand in from the content edge */
     body.satinnav #travelSheetContent > .lb-sheet-grab { grid-row: 1; }
-    body.satinnav .travel-lb-icon { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; font-size: 20px; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinnav .travel-lb-icon { grid-column: 1; grid-row: 1 / span 2; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; font-size: var(--type-title); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinnav #travelSheetContent > .travel-lb-title { grid-column: 2; grid-row: 1; align-self: end; margin: 0 44px 0 0; }
     body.satinnav #travelSheetContent > .travel-lb-intro { grid-column: 2; grid-row: 2; align-self: start; margin: -4px 0 0; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.35; text-wrap: balance; }
     body.satinnav .travel-lb-offline { margin: 4px 0 0; }

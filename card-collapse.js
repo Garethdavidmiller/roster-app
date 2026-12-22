@@ -74,6 +74,7 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
         /** @type {HTMLElement} */ (body).classList.toggle('open', open);
         if (stateEl && stateEl !== body) stateEl.classList.toggle('open', open);
         ctrl.setAttribute('aria-expanded', String(open));
+        if (typeof document.querySelectorAll === 'function') markFoldedRows();   // before the page's own answer, which may measure
         onToggle?.(open);
     }
 
@@ -104,6 +105,31 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
     // Lets a caller set the state directly — Settings opens a card once it learns the setting
     // needs attention, which is after this ran. Same code path as a tap.
     return { setOpen: apply };
+}
+
+/**
+ * FOLDED SECTIONS READ AS ONE LIST (SATIN_DESIGN_LANGUAGE.md §6.2): each folded card is marked `is-folded`, and the first and
+ * last of a run of them `is-folded-first` / `is-folded-last`, so the list can round its ends (the end of shared-cards.css).
+ * By script and not `:has()`: a run is of the cards on SCREEN — a hidden one between two does not break it — and which are
+ * hidden no selector can ask. A fold that changes marks them again itself; what a page adds, shows or hides,
+ * satin-common.js does. Only classes that changed are written.
+ * @param {ParentNode} [root]
+ */
+export function markFoldedRows(root = document) {
+    const cards = /** @type {HTMLElement[]} */ ([...root.querySelectorAll('.card, .content-card')]);
+    const drawn = (/** @type {Element} */ e) => e.getClientRects().length > 0;
+    const folded = new Set(cards.filter(c => {
+        const chevron = c.querySelector(':scope > .card-header-toggle .collapse-chevron');
+        return !!chevron && !chevron.classList.contains('open') && drawn(c);
+    }));
+    /** The next thing drawn on that side. @param {Element} c @param {'previousElementSibling'|'nextElementSibling'} side */
+    const beside = (c, side) => { let n = c[side]; while (n && !drawn(n)) n = n[side]; return /** @type {HTMLElement|null} */ (n); };
+    for (const c of cards) {
+        const is = folded.has(c);
+        const ends = { 'is-folded': is, 'is-folded-first': is && !folded.has(/** @type {HTMLElement} */ (beside(c, 'previousElementSibling'))),
+                       'is-folded-last': is && !folded.has(/** @type {HTMLElement} */ (beside(c, 'nextElementSibling'))) };
+        for (const [cls, on] of Object.entries(ends)) if (c.classList.contains(cls) !== on) c.classList.toggle(cls, on);
+    }
 }
 
 /**

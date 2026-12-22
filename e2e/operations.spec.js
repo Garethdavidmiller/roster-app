@@ -8,7 +8,7 @@ import { test, expect, isoDaysAgo, withOtherStaff, withInventedMember } from './
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import AxeBuilder from '@axe-core/playwright';
 import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap,
-    patchAnalyticsClient } from './helpers.js';
+    patchAnalyticsClient, openCardTips } from './helpers.js';
 import { teamMembers, getBaseShift, signInMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
 import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
@@ -2610,8 +2610,8 @@ for (const [prefix, collection, noun] of /** @type {const} */ ([
 test('operations: the Newsletter card says staff open it from ☰ for six weeks after its date', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page.locator('#newsletterUploadHint')).toHaveText('PDF or Word — staff open it from ☰ → Marylebone Newsletter for six weeks after its date');
-    await page.locator('.btn-card-tips[data-card="newsletter"]').click();
+    await expect(page.locator('#newsletterUploadHint')).toHaveText('PDF or Word — staff open it from ☰ for six weeks after its date');
+    await openCardTips(page, 'newsletter');
     const tips = page.locator('#tipsLightboxContent');
     await expect(tips).toContainText('staff open it from ☰ → Marylebone Newsletter');
     await expect(tips).toContainText('The ☰ button offers each issue for six weeks from its date, then hides until the next upload');
@@ -4597,7 +4597,7 @@ test('operations: the account gaps name who Set up accounts will reset, before i
             { name: 'B. Khexample', why: 'disabled' }], leavers: [] }),
     }));
     await page.goto('/operations.html');
-    await page.evaluate(() => document.getElementById('authSetupBody')?.classList.add('open'));
+    await page.locator('#authSetupToggleHeader .collapse-chevron').click();
     const gaps = page.locator('#authSetupGaps');
     await expect(gaps).toContainText('S. Siexample (no permissions)');
     await expect(gaps).toContainText('B. Khexample (account disabled)');
@@ -4606,12 +4606,12 @@ test('operations: the account gaps name who Set up accounts will reset, before i
     await expect(page.locator('#authSetupBody .auth-desc')).toContainText('resets two kinds of account to the surname default and signs them out');
 
     const tips = page.locator('#tipsLightboxContent');
-    await page.locator('.btn-card-tips[data-card="staff-login"]').click();
+    await openCardTips(page, 'staff-login');
     await expect(tips).toContainText('no permissions');
     await expect(tips).toContainText('disabled');
     await page.locator('#tipsLightboxClose').click();
     await expect(page.locator('#tipsLightbox')).toBeHidden();
-    await page.locator('.btn-card-tips[data-card="reset-requests"]').click();
+    await openCardTips(page, 'reset-requests');
     await expect(tips).toContainText('A row saying “Account disabled” means the account is switched off');
 });
 
