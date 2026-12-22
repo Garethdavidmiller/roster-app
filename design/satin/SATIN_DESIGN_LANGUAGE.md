@@ -815,22 +815,21 @@ Admin's recipe whole (§6.2); its own rules are in `newlink.css`. **Approved by 
 
 | Part | Satin |
 |---|---|
-| The note at the top ("Nothing is decided") | a **breath of navy** — what the page is |
-| The three proposals | **one card**: the names side by side, each "See its weeks ›"; across its foot the way to the Links Selector, led by **that page's tile**. The names stand **level**: each title holds two lines' height and centres its words |
-| What is better | a **green** quiet-tint card — good news |
-| What is worse, what it costs | an **orange** quiet-tint card — a warning, think before you go on (not grey: a cost is to be weighed, not a plain fact) |
+| The note at the top (when it starts) | a **breath of navy** — what the page is |
+| What the link is | **three count tiles** in a row: the figure at 24px over its words; cover weeks in Spare's purple |
+| What changes | **rows, not sentences**: the thing on the left, `today → new` on the right, today quiet and the new figure bold in its card's ink, what can undo it a quiet line beneath. Better is a **green** quiet tint, harder an **orange** one (a cost is to be weighed, not a plain fact), the same a breath of navy. A gain never stands without its cost beside it |
 | The persona tiles, the proposal tabs | one **sunken track** each, the chosen one **raised paper** |
 | The tabs once stuck under the header | the strip goes **edge to edge on the sheet's paper** with a hairline beneath, the sunken track drawn behind the tabs at the sheet's width |
-| The figures | the head a **sunken row**; Today's column in **gold ink** (gold is now), its figures quiet; the best a **green pill** |
-| "A proposal — not your roster" | a **navy pill without a ⚠️** — what the grid is, never a warning |
-| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple; **no dashed outline**; on a narrow grid (a container query in em, under 22em) the times a step smaller. Its key is a row across the card from 1024px |
-| The pack | **one card of rows** per group, the icon in the 32px tile, the format and length the quiet line, › |
-| Once the vote is in: the winner | its name in **full navy on green** (the status family), its **✓ Chosen** pill green ink on paper; the other two names step back to quiet ink at 600 — what was chosen leads, nothing is faded |
+| The figures | one row a measure; the head a **sunken row**, Today's column in **gold ink** (gold is now), its figures quiet, the new link's bold |
+| "The new link — not on your roster yet" | a **navy pill without a ⚠️** — what the grid is, never a warning |
+| The 26 weeks | Team Week View's **7px chips**; a rest day outlined, no fill; a cover week Spare's purple. **Two halves side by side** where the card holds both, one column on a phone, where the days of the week follow the reader down. Its key is a row across the card from 1024px |
+| The pack | **one card of rows**, the icon in the 32px tile, the format and length the quiet line, › |
+| The shortlist, now decided | **one folded card**: the three compared A to Z in the same shape, then the other two's weeks and files. A record is kept whole, and out of the way |
 | A pack file opened (the PDF viewer) | a **sheet from the foot**, as the Daily Huddle (§6.1): the name at 18px, its details the quiet line, the ✕ and the zoom quiet 36px circles (the ✕ above the +), the pages on the sunken ground with a hairline |
 | Signed out, or not for you | the door's head with **this page's tile and name** (🔁, New CEA Link) |
 
-Held by `e2e/satin-pages.spec.js` → "New CEA Link": every stop has a ring, axe finds nothing in its states, the names' centres agree
-within 1px, and the stuck strip spans the sheet.
+Held by `e2e/satin-pages.spec.js` → "New CEA Link": every stop has a ring, axe finds nothing in its states, and the stuck strip spans
+the sheet; and by `e2e/newlink.spec.js` → "the weeks" and "the days of the week follow".
 
 ### 6.6 Trains (retired)
 

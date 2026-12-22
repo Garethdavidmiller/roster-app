@@ -352,8 +352,8 @@ test('New link notice: a colleague the page is for is told the result, and its l
     }));
     await page.locator('#newlinkNoticeGo').click();
     await expect(page).toHaveURL(/\/newlink\.html\?weeks=MB-26-V6$/);
-    await expect(page.locator('#nlWeeksPanel .nl-weeks-one.is-chosen caption'), 'its weeks, shown').toContainText('Balanced V6');
-    await expect(page.locator('.nl-name-title').first(), 'the page let them in — the notice told somebody it is for')
+    await expect(page.locator('#nlWeeksPanel caption').first(), 'its weeks, shown').toContainText('Balanced V6');
+    await expect(page.locator('#nlStatus .nl-counts'), 'the page let them in — the notice told somebody it is for')
         .toBeVisible({ timeout: 15_000 });
     expect(await page.evaluate(() => sessionStorage.getItem('__newlinkDoneAtClick')), 'the link marks it done as it is pressed').toBe('1');
     const filed = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]')

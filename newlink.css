@@ -1,5 +1,5 @@
 /* =========================================================================
-   newlink.css — page styles for newlink.html (the new link: three proposals)
+   newlink.css — page styles for newlink.html (the guide to the new link)
    =========================================================================
    Loaded after shared.css, which supplies the cards' headers, chevrons, the header chrome and every design token used
    below. The page is drawn in the new design (Satin) only, since 13 Dec 2026: its look on screen is the Satin block at the
@@ -50,49 +50,6 @@ body {
 /* ── What this is ─────────────────────────────────────────────────────────────────────────────── */
 /* The page's lead, a note (shared.css .note-box) at the body's size: gold on paper, a breath of navy on screen (Satin). */
 .nl-callout { --note-ink: var(--text-dark); font-size: var(--type-body); margin: 0 0 12px; }
-/* The three names, one equal tile each, A to Z — the same colour for all three. */
-.nl-names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
-.nl-names > li { min-width: 0; }
-/* A button: each name opens its proposal's weeks (newlink-app.js), so it is drawn like the page's other buttons. */
-.nl-name {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    padding: 10px 6px 8px;
-    border: 1.5px solid var(--border-mid);
-    border-radius: var(--radius-button);
-    background: white;
-    box-shadow: var(--shadow-1);
-    font-family: var(--font-sans);
-    text-align: center;
-    cursor: pointer;
-    touch-action: manipulation;
-    transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
-}
-.nl-name:active { transform: scale(var(--press-scale)); }
-.nl-name-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.2; }
-/* `auto` pushes "See its weeks" to the foot of its tile, so a name that wraps to two lines leaves the three
-   sub-lines on one edge (desktop audit, Nov 2026: a design name that wraps sat its line 18px lower). */
-.nl-name-go { margin-top: auto; padding-top: 3px; }
-/* The one chosen, once the vote has named it (newlink-render.js → renderStatus): its tile outlined in the page's teal, and
-   "Chosen" a pill in it, as the New CEA Link badge is drawn — a word of its own under the name, so the three tiles keep one
-   shape and "See its weeks" stays on one line (6 Dec 2026). The two others stay as they were: the record of the shortlist. */
-.nl-name--won { border-color: var(--al); box-shadow: inset 0 0 0 1px var(--al); }
-.nl-name-won {
-    margin-top: 5px;
-    padding: 2px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--al);
-    color: white;
-    font-size: var(--type-badge);
-    font-weight: 700;
-    line-height: 1.4;
-}
-
 /* ── Prose ────────────────────────────────────────────────────────────────────────────────────── */
 .nl-lead { margin: 0 0 8px; color: var(--text-dark); line-height: 1.5; }
 .nl-lead:last-child { margin-bottom: 0; }
@@ -113,11 +70,11 @@ body {
 
 /* ── What it means for everyone: what everyone gets, and gives up ─────────────────────────────── */
 .nl-common { display: grid; gap: 10px; }
-.nl-side { padding: 10px 12px 12px; border-left: 4px solid; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.nl-side { --k: var(--border-mid); --ink: var(--text-dark); padding: 10px 12px 12px; border-left: 4px solid; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 .nl-side .nl-list { padding-left: 18px; }
-.nl-side--gain { border-color: var(--success-green); background: var(--success-green-bg); }
+.nl-side--gain { --k: var(--green); --ink: var(--success-text); border-color: var(--success-green); background: var(--success-green-bg); }
 .nl-side--gain .nl-list li::marker { color: var(--success-green); }
-.nl-side--cost { border-color: var(--al-warning); background: var(--surface-sunken); }
+.nl-side--cost { --k: var(--orange); --ink: var(--orange-text); border-color: var(--al-warning); background: var(--surface-sunken); }
 .nl-side--cost .nl-list li::marker { color: var(--al-warning); }
 .nl-side-h { margin: 0 0 6px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
 @media (min-width: 700px) {
@@ -167,7 +124,7 @@ body {
     top: env(safe-area-inset-top, 0px);
     z-index: 2;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 /* The days of the week, under the tabs once they have stuck (newlink-render.js → renderWeeksTabs; newlink-app.js places
    each day over its column). Hidden until then: at the top of the card the grid's own headings say the same. */
@@ -201,9 +158,7 @@ body {
 .nl-gists strong { color: var(--primary-blue); }
 
 /* ── The figures ──────────────────────────────────────────────────────────────────────────────── */
-/* A label on its own line above its four figures (newlink-render.js → renderFigures): on a 375px phone four figure
-   columns get ~78px each, which every figure fits, where a label column beside them would squeeze both. The column heads
-   are navy (navy words on the sunken grey on screen); the best of the three wears a green pill. */
+/* One row a measure: its label, then today's figure and the new link's (newlink-render.js → renderFigures). */
 .nl-persona + .nl-persona { margin-top: 22px; padding-top: 16px; border-top: 2px solid var(--border-light); }
 .nl-persona-h { margin: 0 0 4px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; }
 .nl-fig { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-variant-numeric: tabular-nums; }
@@ -215,54 +170,18 @@ body {
     font-weight: 700;
     text-align: center;
     line-height: 1.25;
-    /* The last resort, after the soft hyphens a heading's long words carry (newlink-render.js → headingText): a word that
-       has none still breaks rather than running into the next heading. Wherever a word fits, nothing breaks. */
-    overflow-wrap: anywhere;
+    overflow-wrap: anywhere;   /* the last resort at very large text, rather than running into the next heading */
 }
-/* A HEADING'S LONG WORD BREAKS AT ITS HYPHEN ONLY WHEN IT MUST (device audit, Dec 2026). `text-wrap: balance` was the
-   answer to "Level Cross-/ing" at the normal size, and held in Chromium only: Safari's engine still filled the first
-   line to the soft hyphen. One unit, as a held figure run (.nl-nb below), the word takes a line of its own whole, and
-   uses its hyphen only when even that line is too narrow — at 320px, or with a phone's text made larger. */
-.nl-fig thead .nl-word { display: inline-block; }
 .nl-fig thead th.nl-today { background: color-mix(in oklch, var(--primary-blue) 72%, white); }
 .nl-fig thead th:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
 .nl-fig thead th:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
-.nl-fig-label th {
-    padding: 10px 4px 3px;
-    color: var(--text-dark);
-    font-size: var(--type-small);
-    font-weight: 700;
-    text-align: left;
-    text-wrap: var(--wrap-prose);   /* a label's last word is never left alone on its line ("… a / year") */
-}
-.nl-fig-row td {
-    padding: 3px 2px 9px;
-    border-bottom: 1px solid var(--border-light);
-    color: var(--text-dark);
-    font-size: var(--type-body);
-    font-weight: 600;
-    text-align: center;
-    line-height: 1.3;
-}
-.nl-fig tbody:last-child .nl-fig-row td { border-bottom: none; }
 /* A run of words a figure holds together ("£140 more", "+34h 40m"): one unit that takes a line of its own whole, and wraps
    inside itself only when even that line is too narrow — at 320px, or with a phone's text made larger, it ran into the next
    column (newlink-render.js → figureText). Where it fits, it draws exactly as plain text. */
 .nl-fig .nl-nb { display: inline-block; }
 .nl-fig td.nl-today { color: var(--text-light); font-weight: 400; }
-/* 0.3em a side, not 8px (the 22 Nov 2026 review): at 320px the 16px of padding alone pushed "8h 06m" onto two lines while
-   the unmarked figures beside it stayed on one — the one figure singled out looked broken. */
-.nl-fig .nl-best b {
-    display: inline-block;
-    padding: 1px 0.3em;
-    border-radius: var(--radius-pill);
-    background: var(--success-green-bg);
-    color: var(--success-green);
-    font-weight: 700;
-}
 /* The key beneath a table — only what that table uses (newlink-render.js → figuresKey). */
 .nl-fig-key { margin: 8px 0 0; color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; }
-.nl-best-key { padding: 0 6px; border-radius: var(--radius-pill); background: var(--success-green-bg); color: var(--success-green); font-weight: 700; }
 /* The way back to the six short answers: a button, drawn as one (Satin, below). */
 .nl-back-row { margin: 16px 0 0; }
 .nl-back { padding: 8px 14px; cursor: pointer; touch-action: manipulation; transition: transform var(--dur-fast) var(--ease-standard); }
@@ -320,7 +239,7 @@ body {
     font-size: var(--type-micro);
     font-weight: 700;
 }
-.nl-weeks thead th:first-child { width: 2.4em; }
+.nl-weeks .nl-col-wk { width: calc(2.4 * var(--type-badge)); }
 .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; text-align: center; }
 .nl-d {
     padding: 3px 0;
@@ -351,7 +270,7 @@ body {
 /* A rest day's cell is near-white on a near-white card; at 14px its own hairline vanished and the key showed a gap where
    its square should be (the 9 Nov 2026 polish). The CELL keeps its hairline: 26 rows of firm edges would shout. */
 .nl-key .nl-swatch.nl-d--rest { border-color: var(--border-mid); }
-/* One proposal at a time — the chosen one, under its tabs — until all three fit side by side (below). */
+/* One proposal at a time — the chosen one, under its tabs — until the two fit side by side (below). */
 .nl-weeks-one:not(.is-chosen) { display: none; }
 .nl-weeks-one:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-md); }
 
@@ -393,14 +312,14 @@ body {
    left the name a word to a line ("The / presentation"). The box is asked, in em (css-tokens.md → "Larger text: ask the
    box"), and the name balances its lines wherever it wraps. */
 /* `nl-box`: each row's own box, and each proposal's weeks (the dense cells below, in Satin) — not the files alone. */
-.nl-files > li, .nl-picks, .nl-weeks-one { container: nl-box / inline-size; }
+.nl-files > li, .nl-weeks-one { container: nl-box / inline-size; }
 .nl-file-name { text-wrap: balance; }
 @container nl-box (max-width: 21em) {
     .nl-file { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 4px; }
     .nl-file-meta { grid-column: 2; justify-self: start; }
 }
 /* THE WAY TO THE LINKS SELECTOR (newlink-render.js → selectorRow): a file row's recipe, so it reads as the page's own
-   pressable row — under the three names on the top card, and under each proposal's weeks — led by that page's own tile
+   pressable row, under the new link's weeks — led by that page's own tile
    (Satin, below). It never prints: paper cannot follow it. */
 
 
@@ -412,39 +331,35 @@ body {
     .nl-lead, .nl-callout, .nl-gist, .nl-note, #nlHowList .nl-list { max-width: 72ch; }
     .nl-gists { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
     .nl-gists li:nth-child(2) { border-top: none; padding-top: 0; }
-    /* The top card in two columns: what the page is on the left, the three names on the right — they were
-       held to 640px on the left, and half the card stood empty (the 2 Nov 2026 polish). */
-    #nlStatus { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 32px; align-items: start; }
+    /* The top card in two columns: when it starts and its three counts, then what the words mean. */
+    #nlStatus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; align-items: start; }
     #nlStatus > * { grid-column: 1; }
-    /* The three names and the way to see one as a calendar are one group, beside the words, as they are one under the
-       other on a phone: the row stays with the tiles it continues, never stranded in the column of prose. */
-    #nlStatus > .nl-picks { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+    #nlStatus > .nl-words { grid-column: 2; grid-row: 1 / span 2; }
     .nl-files { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     /* Two cards side by side are one row: the link fills its cell, so a card whose name wraps no longer stands 56px
        beside a 42px neighbour, and the name balances its lines instead of leaving "page" alone on the second
        (laptop polish, 13 Nov 2026). */
     .nl-files > li { display: grid; grid-template-columns: minmax(0, 1fr); }
-    /* a list of ONE file (the comparison under "Where they differ") fills the band: half of it left a gutter on its right,
-       against the page's one left edge (the 22 Nov 2026 review) */
-    .nl-files > li:only-child { grid-column: 1 / -1; }
+    /* the last of an odd number of files fills the band: half of it left empty was a gutter against the page's one left edge
+       (the 22 Nov 2026 review) */
+    .nl-files > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
-/* ALL THREE WEEKS SIDE BY SIDE ONLY WHERE THEY FIT (15 Dec 2026). Side by side, the three compare at a glance and no proposal
-   gets the first look; but three 26-week grids need their floor each (above), and a wide WINDOW is not a wide card: from
-   1280px the menu stays open beside the page and a computer's text steps up a size, and each grid lost Saturday to a
-   sideways scroll nothing said was there (289 or 318px for a 342px grid, at 1280 and 1366px). So the CARD is asked: three
-   floors, their frames' padding and the two gaps, in the card's own em — 14px text gives 11px cells (928px), 16px gives
-   13px cells (1,074px) — and until then one at a time under its tabs, as on a phone. An engine that cannot read the query
-   keeps tabs. */
-#nlWeeksBody > .card-body { container: nl-weeks / inline-size; }
-@container nl-weeks (min-width: calc(73.2em - 97px)) {
+/* TWO GRIDS SIDE BY SIDE ONLY WHERE THEY FIT (15 Dec 2026): the new link's weeks in two halves, and the record's two proposals. A
+   wide WINDOW is not a wide card: from 1280px the menu stays open beside the page and a computer's text steps up a size. So
+   the CARD is asked: two grids at their floor (above), their frames' padding and the gap, in the card's own em — and until
+   then one under the other, or one at a time under its tabs. An engine that cannot read the query keeps the phone's. */
+#nlDifferBody > .card-body, #nlWeeksBody > .card-body { container: nl-weeks / inline-size; }
+@container nl-weeks (min-width: calc(48.8em + 70px)) {
     .nl-tabs { display: none; }
-    .nl-weeks-all { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+    .nl-daysbar { display: none; }
+    .nl-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+    .nl-weeks-all { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
     .nl-weeks-one:not(.is-chosen) { display: block; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .nl-tile, .nl-tab, .nl-file, .nl-name, .nl-back { transition: none; }
+    .nl-tile, .nl-tab, .nl-file, .nl-back { transition: none; }
 }
 
 /* ── THE IN-APP PDF VIEWER (pdf-viewer.js) ─────────────────────────────────────────────────────────────────────────
@@ -538,47 +453,36 @@ body {
     /* The way to the Links Selector is a link, which paper cannot follow. */
     .nl-onward { display: none; }
     body { background: white; padding: 0; color: black; }
-    .nl-tiles, .nl-tabs, .nl-back-row { display: none !important; }
-    /* A tile's "See its weeks" asks paper to be pressed (the 22 Nov 2026 review): the name prints, on a plain edge. */
-    .nl-name-go { display: none; }
-    .nl-name { border-color: var(--print-muted); }
-    /* …and the chosen one keeps its teal edge and its "Chosen" pill, forced like every fill below, so the three tiles do not
-       print alike (15 Dec 2026). */
-    .nl-name.nl-name--won { border-color: var(--al); }
+    .nl-tiles, .nl-tabs, .nl-daysbar, .nl-back-row { display: none !important; }
     /* Paper has no tap-to-expand, so a folded card prints OPEN, as on Link Designer (17 Nov 2026): "How the figures are
        worked out" — the method notes — printed as its header alone. Its chevron is a control, and goes. */
     .card-collapsible-body { display: block !important; }
     .collapse-chevron { display: none !important; }
-    /* THE WEEKS CARD MAY BREAK; ITS HEADING AND KEY MAY NOT LEAVE THE FIRST GRID (print audit, 18 Nov 2026).
-       Three 26-week grids can never fit one sheet, so `.card`'s avoid could not hold for this card anyway —
-       and with each grid kept whole, the first one moved to a new sheet and left "The 26 weeks" and its colour
-       key alone on the one before: a sheet printed for a heading. The card breaks between grids instead, and
-       the heading and key travel with the first. `e2e/print.spec.js` counts the sheets. */
+    /* THE WEEKS CARD MAY BREAK; ITS HEADING AND KEY MAY NOT LEAVE THE GRID (print audit, 18 Nov 2026): with the grid kept
+       whole, it moved to a new sheet and left "The 26 weeks" and its colour key alone on the one before. The heading and
+       key travel with it. `e2e/print.spec.js` counts the sheets. */
     #nlWeeksCard { break-inside: auto; }
-    #nlWeeksCard .card-header, #nlWeeksKey { break-after: avoid; }
+    #nlWeeksCard .card-header, #nlWeeksKey, .nl-part, .nl-sub { break-after: avoid; }
     #nlWeeksKey { break-inside: avoid; }
-    /* On paper all three proposals' weeks, one after another — never only the one a tab had chosen. */
+    /* On paper every proposal's weeks, one after another — never only the one a tab had chosen. */
     .nl-weeks-one, .nl-weeks-one:not(.is-chosen) { display: block !important; break-inside: avoid; margin-bottom: 12px; }
     /* A proposal's two panels stay with its name: a page break between them would leave "Worse" under nobody's name. */
     .nl-differ-one, .nl-persona { break-inside: avoid; }
     /* THE TWO LONG CARDS MAY BREAK, between proposals and between kinds of colleague (the 22 Nov 2026 review): kept whole,
        each was pushed onto a sheet of its own and left the one before half empty. */
     #nlDifferCard, #nlMeansCard { break-inside: auto; }
-    /* THE THREE PRINT EVENLY (the same review): Balanced V6's grid, with the heading and key held to it, overran its sheet
-       and left week 26 alone at the top of the next, while the other two printed whole. A tighter grid on paper only lets
-       heading, key and first grid share one sheet. e2e/print.spec.js counts the sheets. */
+    /* A tighter grid on paper lets heading, key and 26 rows share one sheet (the same review: week 26 printed alone at the top
+       of the next). e2e/print.spec.js counts the sheets. */
     .nl-d, .nl-wk-cover .nl-d--cover { padding: 1px 0; }
     .nl-weeks { border-spacing: 1px; }
     .nl-weeks-wrap { padding: 3px; }
     /* Paper does not scroll: a grid wider than its frame (very large text) prints whole rather than clipped. */
     .nl-weeks-wrap { overflow: visible; }
     .card { break-inside: avoid; }   /* its edge on paper is Satin's (the end of this file) */
-    /* The best figure keeps its green pill on paper, as the key beneath it promises ("Green is the best…"):
-       forced black, with its pill dropped by the default print, it differed from its neighbours by weight alone. */
-    .nl-d, .nl-swatch, .nl-flag, .nl-fig thead th, .nl-side, .nl-name--won, .nl-name-won,
-    .nl-fig .nl-best b, .nl-best-key { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    /* Fills that carry meaning print with background graphics off. */
+    .nl-d, .nl-swatch, .nl-flag, .nl-fig thead th, .nl-side, .nl-count { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
     .nl-file-meta { color: black; }
-    .nl-file, .nl-name { box-shadow: none; }
+    .nl-file { box-shadow: none; }
     /* A drawing of a PDF at screen resolution is a poor print of it, and would cover the page being printed. The
        viewer's "Open the PDF on its own" is the way to print a file. */
     .pdf-viewer { display: none !important; }
@@ -603,19 +507,6 @@ body {
     body.satinnewlink #nlStatusCard .card-header-actions { grid-column: 2; grid-row: 1; margin: -4px 0; }
     body.satinnewlink .nl-callout { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
     body.satinnewlink .nl-callout strong { color: var(--primary-blue); font-weight: 700; }
-    body.satinnewlink .nl-picks { margin: 0 0 14px; border-radius: 14px; overflow: clip; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinnewlink .nl-names { gap: 0; margin: 0; }
-    body.satinnewlink .nl-names > li + li { box-shadow: inset 1px 0 0 var(--border-light); }
-    body.satinnewlink .nl-name { min-height: 64px; padding: 10px 6px; border: 0; border-radius: 0; box-shadow: none; background: none; justify-content: center; gap: 3px; }
-    body.satinnewlink .nl-name-title { display: flex; align-items: center; justify-content: center; min-height: 2.4em; color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; text-align: center; text-wrap: balance; }
-    body.satinnewlink .nl-name-go { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    body.satinnewlink .nl-name-go::after { content: '\00a0›'; content: '\00a0›' / ''; color: var(--primary-blue); }
-    body.satinnewlink .nl-name:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
-    body.satinnewlink .nl-names:has(.nl-name--won) .nl-name:not(.nl-name--won) .nl-name-title { color: var(--text-mid); font-weight: 600; }
-    body.satinnewlink .nl-name--won { background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--green) 34%, white); }
-    body.satinnewlink .nl-names > li:has(.nl-name--won) + li { box-shadow: none; }
-    body.satinnewlink .nl-names > li:first-child .nl-name { border-top-left-radius: 14px; }
-    body.satinnewlink .nl-names > li:last-child .nl-name { border-top-right-radius: 14px; }
     body.satinnewlink .nl-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 12px; row-gap: 1px; min-height: 52px; padding: 8px 14px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-decoration: none; }
     body.satinnewlink .nl-file::after { content: '›'; content: '›' / ''; grid-column: 3; grid-row: 1 / span 2; align-self: center; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; }
     body.satinnewlink .nl-file-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: 0; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -623,7 +514,6 @@ body {
     body.satinnewlink .nl-file-meta { grid-column: 2; grid-row: 2; justify-self: start; align-self: start; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.4; white-space: normal; }
     body.satinnewlink .nl-file:focus-visible { outline: var(--focus-outline); outline-offset: -3px; }
     body.satinnewlink .nl-onward .sp-ptile { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; font-size: var(--type-medium); }
-    body.satinnewlink .nl-picks .nl-onward { box-shadow: inset 0 1px 0 var(--border-light); }
     body.satinnewlink .nl-files { gap: 0; margin: 0; padding: 0; border-radius: 14px; overflow: clip; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinnewlink .nl-files > li + li { box-shadow: inset 0 1px 0 var(--border-light); }
     body.satinnewlink #nlDifferList > .nl-files { margin-top: 12px; }
@@ -640,9 +530,7 @@ body {
     body.satinnewlink .nl-list li:last-child { margin-bottom: 0; }
     body.satinnewlink .nl-list li::marker { color: var(--primary-blue); }
     body.satinnewlink .nl-common, body.satinnewlink .nl-differ-one { display: grid; gap: 8px; }
-    body.satinnewlink .nl-side { --k: var(--border-mid); --ink: var(--text-dark); margin: 0; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
-    body.satinnewlink .nl-side--gain { --k: var(--green); --ink: var(--success-text); }
-    body.satinnewlink .nl-side--cost { --k: var(--orange); --ink: var(--orange-text); }
+    body.satinnewlink .nl-side { margin: 0; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
     body.satinnewlink .nl-side-h { margin: 0 0 6px; color: var(--ink); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
     body.satinnewlink .nl-side .nl-list li::marker { color: var(--ink); }
     body.satinnewlink .nl-differ { display: grid; gap: 0; }
@@ -663,7 +551,6 @@ body {
     body.satinnewlink .nl-tab { grid-row: 1; position: relative; }
     body.satinnewlink .nl-tab:nth-of-type(1) { grid-column: 1; }
     body.satinnewlink .nl-tab:nth-of-type(2) { grid-column: 2; }
-    body.satinnewlink .nl-tab:nth-of-type(3) { grid-column: 3; }
     body.satinnewlink .nl-tabs.is-stuck { margin-inline: calc(-1 * var(--space-4)); padding-inline: calc(var(--space-4) + 4px); box-shadow: var(--shadow-stuck); }
     body.satinnewlink .nl-tabs-days { margin-top: 6px; color: var(--text-mid); font-size: var(--type-badge); }
     body.satinnewlink .nl-tile, body.satinnewlink .nl-tab { border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-dark); font-weight: 600; }
@@ -687,11 +574,7 @@ body {
     body.satinnewlink .nl-fig thead th.nl-today { background: var(--surface-sunken); color: var(--gold-text); }
     body.satinnewlink .nl-fig thead th:first-child { border-radius: 10px 0 0 10px; }
     body.satinnewlink .nl-fig thead th:last-child { border-radius: 0 10px 10px 0; }
-    body.satinnewlink .nl-fig .nl-fig-label th { padding: 12px 4px 2px; color: var(--text-dark); font-size: var(--type-label); font-weight: 600; text-align: left; }
-    body.satinnewlink .nl-fig .nl-fig-row td { padding: 2px 4px 12px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; }
-    body.satinnewlink .nl-fig tbody:last-child .nl-fig-row td { border-bottom: 0; }   /* the key follows, not another row */
     body.satinnewlink .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
-    body.satinnewlink .nl-fig .nl-best b, body.satinnewlink .nl-best-key { padding: 1px 7px; border: 0; border-radius: var(--radius-pill); white-space: nowrap; background: color-mix(in oklab, var(--green) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 38%, white); color: var(--success-text); font-weight: 700; }
     body.satinnewlink .nl-back { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin: 14px 0 0; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
     body.satinnewlink .nl-key { margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
     body.satinnewlink .nl-key li { display: flex; align-items: flex-start; gap: 8px; color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
@@ -710,7 +593,7 @@ body {
        was simply cut off. `local` masks the cue once the end is reached, `scroll` pins it to the frame's right edge; it
        shows in the frame's padding and the gaps between cells, so no listener can go stale. The dashed edge is an OUTLINE:
        Satin draws no grey CSS border (e2e/satin-residue.js reads for one), and an outline takes no room. The frame's 6px of
-       padding are counted in the three-up threshold above. Focused, the frame wears the focus ring in its place. */
+       padding are counted in the two-up threshold above. Focused, the frame wears the focus ring in its place. */
     body.satinnewlink .nl-weeks-wrap {
         padding: 3px; border: 0; border-radius: 10px; box-shadow: none; outline: 1.5px dashed var(--border-mid); outline-offset: 0;
         background:
@@ -734,8 +617,6 @@ body {
     @container nl-box (max-width: 22em) {
         body.satinnewlink .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
     }
-    body.satinnewlink .nl-name-won { margin: 2px 0 0; padding: 1px 8px; border: 0; border-radius: var(--radius-pill); background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); font-size: var(--type-badge); font-weight: 700; }
-    body.satinnewlink .nl-name-won::before { content: '✓\00a0'; content: '✓\00a0' / ''; }
     body.satinnewlink .pdf-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
     body.satinnewlink .pdf-viewer-panel { background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: clip; box-shadow: var(--shadow-3); }
     body.satinnewlink .pdf-viewer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: center; padding: 16px max(16px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); }
@@ -760,19 +641,71 @@ body {
     body.satinnewlink .pdf-viewer-pages:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
     body.satinnewlink .nl-gists li:last-child { padding-bottom: 0; }
     body.satinnewlink .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }
-    body.satinnewlink .nl-fig .nl-best b { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     body.satinnewlink .nl-weeks { min-width: calc(24.4em + 25px); }
+}
+
+/* THE GUIDE (22 Dec 2026): the new link's three counts, what changes, and its weeks in two halves. */
+body.satinnewlink .nl-counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+body.satinnewlink .nl-count { display: grid; gap: 1px; padding: 8px 10px 9px; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.25; }
+body.satinnewlink .nl-count b { color: var(--primary-blue); font-size: var(--type-xl); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+body.satinnewlink .nl-count--cover { background: color-mix(in oklab, var(--purple) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--purple) 34%, white); }
+body.satinnewlink .nl-count--cover b { color: var(--purple); }
+body.satinnewlink #nlWeeksPanel .nl-weeks-one { margin-top: 10px; }
+/* Focused only by an arrival from elsewhere, to put a screen reader there: not a control, so no ring. */
+body.satinnewlink #nlWeeksPanel .nl-weeks-one:focus { outline: none; }
+body.satinnewlink #nlSheetNote .nl-note { margin-top: 10px; }
+@media (max-width: 1023px) { body.satinnewlink #nlWeeksKey .nl-key { margin-top: 4px; } body.satinnewlink #nlWeeksKey .nl-note { margin: 8px 0 0; } }
+body.satinnewlink .nl-side--same { --ink: var(--primary-blue); border-color: var(--primary-blue); background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 12%, white); }
+@media (min-width: 700px) {
+    body.satinnewlink .nl-side--same { grid-column: 1 / -1; }
+    body.satinnewlink .nl-side--same .nl-list li { margin-top: 0; }
+    body.satinnewlink .nl-side--same .nl-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; }
+}
+body.satinnewlink .nl-change-key { margin: 0 0 8px; color: var(--text-mid); font-size: var(--type-label); }
+body.satinnewlink .nl-change-key b { color: var(--primary-blue); }
+body.satinnewlink .nl-changes { margin: 0; padding: 0; list-style: none; }
+body.satinnewlink .nl-change { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; padding: 7px 0; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+body.satinnewlink .nl-change + .nl-change { border-top: 1px solid color-mix(in oklab, var(--k) 24%, white); }
+body.satinnewlink .nl-change:last-child { padding-bottom: 0; }
+/* The name takes the line's room; where too little is left for it beside the figures, they drop beneath, at the right. */
+body.satinnewlink .nl-change-what { flex: 1 1 7.5em; min-width: 0; text-wrap: pretty; }
+body.satinnewlink .nl-change-fig { flex: none; margin-left: auto; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+body.satinnewlink .nl-change-fig b { font-weight: 700; }
+body.satinnewlink .nl-change-was { color: var(--text-mid); font-weight: 400; }
+body.satinnewlink .nl-change-note { flex: 0 0 100%; color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; }
+body.satinnewlink .nl-times { flex: 0 0 100%; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+body.satinnewlink .nl-time { padding: 0 7px; line-height: 20px; border-radius: 7px; background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+body.satinnewlink .nl-fig th[scope="row"] { padding: 8px 8px 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.4; text-align: left; }
+body.satinnewlink .nl-fig td { padding: 8px 4px; border-bottom: 1px solid var(--border-light); color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; line-height: 1.3; text-align: center; }
+body.satinnewlink .nl-fig td.nl-today { color: var(--text-mid); font-weight: 400; }
+body.satinnewlink .nl-fig tbody tr:last-child > * { border-bottom: 0; }
+body.satinnewlink .nl-fig thead th:first-child { width: 44%; }
+body.satinnewlink .nl-part { margin: 20px 0 8px; color: var(--primary-blue); font-size: var(--type-medium); font-weight: 700; letter-spacing: -0.01em; }
+body.satinnewlink .nl-part:first-child { margin-top: 2px; }
+body.satinnewlink #nlOtherPack > .nl-sub { margin: 14px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
+/* The second half's caption: said to a screen reader, and as tall as the first's, whose code wears a chip. */
+body.satinnewlink .nl-half-two span { visibility: hidden; display: inline-block; line-height: 18px; vertical-align: 1px; font-size: var(--type-small); }
+body.satinnewlink .nl-daysbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; height: 0; }
+body.satinnewlink .nl-daysbar .nl-tabs-days { display: none; position: absolute; top: 0; left: calc(-1 * var(--space-4)); right: calc(-1 * var(--space-4)); height: 28px; margin: 0; background: var(--surface); box-shadow: var(--shadow-stuck); }
+body.satinnewlink .nl-daysbar.is-stuck .nl-tabs-days { display: block; }
+body.satinnewlink .nl-daysbar .nl-tabs-days span { line-height: 28px; }
+@container nl-weeks (max-width: calc(48.8em + 69.9px)) {
+    body.satinnewlink .nl-halves > .nl-weeks + .nl-weeks :is(caption, thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    body.satinnewlink .nl-halves > .nl-weeks + .nl-weeks { margin-top: -2px; }
+}
+@media (min-width: 1024px) {
+    body.satinnewlink .nl-common { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
 /* A FORCED-COLOURS theme (Windows high contrast) repaints every fill and shadow, so whatever is drawn by a fill alone needs a
    border in the theme's own colours — after the Satin block, which sets `border: 0` on all of these at the same weight. A
    chosen tile or tab is stated by shared-base.css's one rule for every chosen control; a `var(--…)` here would be forced
    away too (native-surface-parity.test.mjs contract 14).
-   - The best figure: its green pill was its only mark (every figure is bold), and the theme removes the pill.
+   - The three counts and the new shift times: each is a box drawn by its fill and an inset shadow.
    - The viewer's ✕ and zoom buttons, and its two Try again buttons: the theme repaints a button's fill as ButtonFace, the
      same as the panel around it, and each read as a glyph or two bold words with no button about them (v25.71, measured). */
 @media (forced-colors: active) {
-    body.satinnewlink .nl-fig .nl-best b, body.satinnewlink .nl-best-key { border: 1px solid CanvasText; }
+    body.satinnewlink :is(.nl-count, .nl-time) { border: 1px solid CanvasText; }
     body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
 }
 

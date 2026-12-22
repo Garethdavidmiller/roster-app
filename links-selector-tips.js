@@ -64,7 +64,7 @@ export const CARD_TIPS = Object.freeze({
             { heading: 'Other ways to see it', items: [
                 { icon: '📆', html: '<strong>Year</strong>, among the views (at the foot of the screen on a phone), shows the whole year, a small month at a time, each day coloured by what it is. Select a month to see it day by day. <strong>Month</strong> goes back.' },
                 { icon: '👤', html: '<strong>With mine</strong> puts your roster today beside the new link: your current pattern on the same dates, without leave or changed shifts. Your roster carries on as it is until the new link starts.' },
-                { icon: '🔁', html: 'The New CEA Link page sets it out in words and figures, beside the other proposals that were on the shortlist. The 🔁 button at the top opens it.' },
+                { icon: '🔁', html: 'The New CEA Link page explains it in words and figures: what gets better, what gets harder, and what it means for the way you work. The 🔁 button at the top opens it.' },
             ] },
         ],
     },

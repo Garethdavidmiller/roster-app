@@ -3,7 +3,7 @@
  * newlink-tips.js — CARD_TIPS for newlink.html's `?` panels (owner decision).
  *
  * Pure data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins. The page's cards
- * already teach in place (newlink-render.js: what a link is, the key above the weeks, the key under each table), so a
+ * already teach in place (newlink-render.js: what a link is, the key above the weeks, the key under a table), so a
  * panel here answers the questions a colleague meeting the page cold asks NEXT — how do I read this, what does it
  * mean for me, what happens now — and never restates a figure: every figure on the page comes from the rotas
  * (`newlink-data.js`), and a copy here would be the one that went stale.
@@ -33,8 +33,8 @@ export const CARD_TIPS = Object.freeze({
         sections: [
             { heading: 'What this page is', items: [
                 { icon: '🔁', html: 'A <strong>link</strong> is the set of weeks everyone works through in turn, one week each, then on to the next. The new link replaces today’s for colleagues on a normal CEA contract (not the bilingual contract).' },
-                { icon: '📋', html: `<strong>${WON}</strong> was chosen as the new link. The three proposals that were shortlisted are still shown A to Z, as they were. Tap a name to see its weeks.` },
-                { icon: '💬', html: `This page decides nothing: it shows the proposals and what they would mean. ${CONTACT}, ${CONTACT_ROLE}, is leading the change.` },
+                { icon: '📋', html: `<strong>${WON}</strong> was chosen as the new link. The other two proposals on the shortlist are kept in a folded card, near the foot of the page.` },
+                { icon: '💬', html: `This page decides nothing: it shows the new link and what it changes. ${CONTACT}, ${CONTACT_ROLE}, is leading the change.` },
             ] },
             { heading: 'Your own roster', items: [
                 { icon: '🗓️', html: 'Nothing here changes your roster or your calendar. Until the new link starts, you work today’s.' },
@@ -45,8 +45,7 @@ export const CARD_TIPS = Object.freeze({
         title: 'What it means if you…',
         sections: [
             { items: [
-                { icon: '👆', html: 'Pick the tile most like you. The table then puts today’s link beside the three proposals, for the things that matter to someone like you.' },
-                { icon: '🟩', html: '<strong>Green</strong> marks the best of the three for you. It is not a recommendation: what matters most is yours to weigh.' },
+                { icon: '👆', html: 'Pick the tile most like you. The table then puts today’s link beside the new one, for the things that matter to someone like you.' },
                 { icon: '📋', html: '“<strong>Up to</strong>” is when a cover week falls in the worst place: its four shifts land as badly as they can, and its Sunday is worked as overtime too.' },
             ] },
         ],

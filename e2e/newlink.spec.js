@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * newlink.spec.js — the new link page (newlink.html): the new CEA link, chosen by the vote, with the other two shortlisted
- * beside it as the record, to every colleague on a normal CEA contract and the managers (open since v25.60; before that,
+ * newlink.spec.js — the new link page (newlink.html): the guide to the new CEA link, chosen by the vote, with the other two
+ * shortlisted folded away as the record, to every colleague on a normal CEA contract and the managers (open since v25.60; before that,
  * the admin's and S. Silva's preview).
  *
  * What only a browser can show: that the page REACHES its audience and turns everybody else away, that the two choices on it
@@ -35,21 +35,19 @@ test.describe('new link', () => {
     // another day sets its own, which wins.
     test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z')); });
 
-    test('the admin sees the page, the three proposals A to Z, and no recommendation anywhere', async ({ page }) => {
+    test('the admin sees the guide: its three counts, what changes both ways, and no recommendation anywhere', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
 
         // NO PREVIEW BANNER (owner, 8 Nov 2026: "Remove the preview banner as it will be going live soon"): the admin sees
         // exactly what colleagues do. Who it reaches is auth-policy.js → `newlinkAudience`, held to the roster in Node
-        await expect(page.locator('.nl-name-title').first()).toBeVisible();
+        await expect(page.locator('#nlStatus .nl-count')).toHaveText([/^26 weeks in all$/, /^21 of set shifts$/, /^5 cover weeks$/]);
         await expect(page.locator('#nlPreview, .nl-preview')).toHaveCount(0);
         await expect(page.locator('body')).not.toContainText(/Preview —|Who it would reach/);
-        await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
-        await expect(page.locator('#nlStatus')).toContainText(`${NAME} has been chosen.`);
-        // EVENLY: nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
+        // nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
         await expect(page.locator('main')).not.toContainText(/recommend/i);
-        // what all three share — gains AND costs
+        // what changes — gains AND costs
         await expect(page.locator('.nl-side--gain li').first()).toBeVisible();
         await expect(page.locator('.nl-side--cost li').first()).toBeVisible();
         expect(errors).toEqual([]);
@@ -62,7 +60,7 @@ test.describe('new link', () => {
 
     // AN INSTALLED APP IS NOT RELOADED WHEN IT IS REOPENED (iPhone audit, Nov 2026): iOS keeps it resident for days, and
     // the status was worked out once, at load. It is drawn again whenever the page comes back — and only when the day
-    // has moved, so a tile holding focus on a same-day return keeps it.
+    // has moved.
     test('the status line is drawn again when the page comes back on a later day', async ({ page }) => {
         const setVisibility = (/** @type {'hidden'|'visible'} */ state) => page.evaluate((s) => {
             Object.defineProperty(document, 'visibilityState', { value: s, configurable: true });
@@ -72,24 +70,21 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const status = page.locator('#nlStatus');
-        await expect(status).toContainText('today’s link carries on until then. The new timetable started in December.');
+        await expect(status).toContainText('Today’s link carries on until then. The new timetable started in December.');
 
-        // The same day: nothing is redrawn, so the tile with focus still has it.
-        await status.locator('.nl-name').first().focus();
+        // The same day: nothing is redrawn, so what stood there still does.
+        await status.locator('.nl-counts').evaluate(e => { e.setAttribute('data-same', ''); });
         await setVisibility('hidden');
         await page.clock.setFixedTime(new Date('2026-12-20T11:00:00Z'));
         await setVisibility('visible');
-        await expect(status.locator('.nl-name').first()).toBeFocused();
+        await expect(status.locator('[data-same]')).toHaveCount(1);
 
         // A fortnight later, the link's month has come: "until then" goes, and the start is said as it now stands.
         await setVisibility('hidden');
         await page.clock.setFixedTime(new Date('2027-01-04T09:00:00Z'));
         await setVisibility('visible');
         await expect(status).not.toContainText(/carries on until then/);
-        await expect(status).toContainText(/The new link starts in January\s2027\./);
-        await expect(status.locator('.nl-name'), 'the tiles are drawn again, and still open their weeks').toHaveCount(3);
-        await status.locator('.nl-name').first().click();
-        await expect(page.locator('#nlWeeksStatus')).toContainText('Showing Balanced V6’s');
+        await expect(status).toContainText(/It starts in January\s2027\./);
     });
 
     // A PAGE LEFT OPEN PAST MIDNIGHT (a station computer) moves its words with the date, as the Links Selector's month does
@@ -99,13 +94,11 @@ test.describe('new link', () => {
         await page.clock.install({ time: new Date('2027-01-31T23:59:00') });
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        await expect(page.locator('#nlStatus')).toContainText(/The new link starts in January\s2027\./);
-        await expect(page.locator('#nlWeeksHint')).toHaveText('The new link and the other two proposals, week by week — not your roster yet');
+        await expect(page.locator('#nlStatus')).toContainText(/It starts in January\s2027\./);
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/The new link — not on your roster yet/);
         await page.clock.runFor(2 * 60 * 1000);
-        await expect(page.locator('#nlStatus')).toContainText(/The new link started in January\s2027\./);
+        await expect(page.locator('#nlStatus')).toContainText(/It started in January\s2027\./);
         await expect(page.locator('#nlStatus')).not.toContainText(/starts (on|in)|carries on until then/);
-        await expect(page.locator('#nlWeeksHint')).toHaveText('The new link and the other two proposals, week by week');
         await expect(page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-flag`)).toHaveText(/^\s*(⚠️)?\s*The new link$/);
         // "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE (15 Dec 2026), and the other two stay proposals either side of the start
         // (a test of its own until the test audit of 21 Dec 2026, which loaded the page on each side of it to read the same flags)
@@ -122,76 +115,41 @@ test.describe('new link', () => {
                 await seedSession(page, 'G. Miller');
                 await page.goto('/newlink.html');
                 const status = page.locator('#nlStatus');
-                await expect(status.locator('.nl-name')).toHaveCount(3);
-                await expect(status).toContainText(`${NAME} has been chosen.`);
-                if (before) await expect(status).toContainText('today’s link carries on until then');
+                await expect(status).toContainText(/It starts in January\s2027\./);
+                if (before) await expect(status).toContainText('Today’s link carries on until then');
                 else await expect(status).not.toContainText('carries on until then');
             });
         }
     });
 
-    test('the page says which design was chosen and when the link starts, and asks for no views', async ({ page }) => {
+    test('the page says when the link starts, and asks for no views', async ({ page }) => {
         await page.clock.setFixedTime(new Date('2026-12-20T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        const status = page.locator('#nlStatus');
-        await expect(status).toContainText(`${NAME} has been chosen.`);
-        await expect(status).toContainText(/The new link starts in January\s2027, and today’s link carries on until then\./);
+        await expect(page.locator('#nlStatus')).toContainText(/It starts in January\s2027\. Today’s link carries on until then\./);
         await expect(page.locator('main')).not.toContainText(/Nothing is decided|Have your say|a date to be agreed|before the decision is made|For discussion/);
-        // the three are still there to read, A to Z, each opening its weeks
-        await expect(status.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
     });
 
-    // ON PAPER THE CHOSEN ONE IS STILL MARKED (15 Dec 2026): the print rules turned its teal edge grey and dropped its
-    // "Chosen" pill's fill, so the three names printed alike.
-    test('on paper the chosen name keeps its teal edge and its "Chosen" pill', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.goto('/newlink.html');
-        await page.emulateMedia({ media: 'print' });
-        // the tile eases its edge colour (a transition on screen): read it once it has settled
-        await page.evaluate(() => Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))));
-        // The engine darkens a light edge for paper, so the teal is asked as a COLOUR (some chroma) rather than one exact value.
-        const m = await page.evaluate(() => {
-            /** Chroma of a computed colour, by drawing it: grey has none. @param {string} c */
-            const chroma = (c) => {
-                const x = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d'));
-                x.fillStyle = c; x.fillRect(0, 0, 1, 1);
-                const [r, g, b] = x.getImageData(0, 0, 1, 1).data;
-                return Math.max(r, g, b) - Math.min(r, g, b);
-            };
-            const won = getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-name--won')));
-            const other = getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-name:not(.nl-name--won)')));
-            return { won: chroma(won.borderTopColor), other: chroma(other.borderTopColor), adjust: won.printColorAdjust,
-                pill: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-name-won'))).printColorAdjust };
-        });
-        expect(m.won, 'the chosen name\'s edge is a colour, the page\'s teal').toBeGreaterThan(40);
-        expect(m.other, 'the other two are grey').toBeLessThan(10);
-        expect(m.adjust, 'the tile\'s colours print as they are').toBe('exact');
-        expect(m.pill, 'the pill\'s fill prints with background graphics off').toBe('exact');
-    });
-
-    // THE CHOSEN ONE LEADS (owner, 6 Dec 2026: "Winner leads"): the titles speak of it, its tile says so, its weeks open
-    // first and say they are the new link, and the other two stay as the record.
+    // THE CHOSEN ONE LEADS (owner, 6 Dec 2026: "Winner leads"): the titles speak of it, its weeks come straight after what it is
+    // and say they are the new link, and the other two stay as the record, folded near the foot.
     test(`${NAME} leads the page, and the other two stay as the record`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.clock.setFixedTime(new Date('2026-12-08T09:00:00Z'));
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         await expect(page.locator('#nlStatusTitle')).toHaveText(`The new link: ${NAME}`);
-        await expect(page.locator('#nlStatus')).toContainText(`${NAME} has been chosen.`);
-        await expect(page.locator('#nlStatus .nl-name', { hasText: NAME }).locator('.nl-name-won')).toHaveText('Chosen');
-        await expect(page.locator('#nlStatus .nl-name-won')).toHaveCount(1);
-        await expect(page.locator('#nlStatus .nl-name--won'), 'its tile is outlined, and no other').toHaveCount(1);
-        await expect(page.locator('#nlStatus .nl-name--won .nl-name-title')).toHaveText(NAME);
-        await expect(page.locator('#nlStatus')).toContainText('See the new link as a calendar');
-        await expect(page.locator('#nlCommonTitle')).toHaveText('What it means for everyone');
-        await expect(page.locator('#nlWeeksHint')).toContainText('The new link and the other two proposals');
-        // its weeks first (on a phone, the one shown under the tabs), saying they are the new link
-        const shown = page.locator('#nlWeeksPanel .nl-weeks-one.is-chosen');
-        await expect(shown.locator('caption')).toContainText(NAME);
+        expect(await page.locator('main > .card').evaluateAll(els => els.map(e => e.id)), 'the page in order')
+            .toEqual(['nlStatusCard', 'nlWeeksCard', 'nlCommonCard', 'nlMeansCard', 'nlPackCard', 'nlDifferCard', 'nlHowCard']);
+        const shown = page.locator('#nlWeeksPanel .nl-weeks-one');
+        await expect(shown).toHaveCount(1);
+        await expect(shown.locator('caption').first()).toContainText(NAME);
         await expect(shown.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
-        await expect(page.locator('#nlWeeksPanel .nl-flag', { hasText: 'A proposal — not your roster' })).toHaveCount(2);
-        await expect(page.locator(`#nlWeeksTabs [data-design="${WON.id}"]`)).toHaveAttribute('aria-pressed', 'true');
+        // the record: folded, and whole once opened
+        await expect(page.locator('#nlDifferBody')).not.toHaveClass(/\bopen\b/);
+        await expect(page.locator('#nlOtherHint')).toHaveText(`${PROPOSALS.filter(p => p !== WON).map(proposalDisplayName).join(' and ')}, as they were shortlisted`);
+        await page.locator('#nlDifferChevron').click();
+        await expect(page.locator('#nlOtherWeeks .nl-flag', { hasText: 'A proposal — not your roster' })).toHaveCount(2);
+        await expect(page.locator('#nlWeeksTabs [data-design]')).toHaveText(PROPOSALS.filter(p => p !== WON).map(proposalDisplayName));
         await page.locator('.btn-card-tips[data-card="status"]').click();
         await expect(page.locator('#tipsLbTitle')).toHaveText(`The new link: ${NAME}`);
         await expect(page.locator('#tipsLightbox')).toContainText(`${NAME} was chosen as the new link.`);
@@ -216,8 +174,7 @@ test.describe('new link', () => {
         await expect(earlies).toBeFocused();   // the redraw keeps focus on the pressed tile
         await expect(panel.locator('.nl-persona')).toHaveCount(1);
         await expect(panel.locator('.nl-persona-h')).toHaveText(/If you prefer earlies/);
-        await expect(panel.locator('thead th')).toHaveText(['Today', 'Balanced V6', 'Level Crossing', 'Middle Ground']);
-        await expect(panel.locator('.nl-best').first()).toBeVisible();
+        await expect(panel.locator('thead th')).toHaveText(['What', 'Today', NAME]);
 
         await page.locator('[data-persona="all"]').click();
         await expect(panel.locator('.nl-persona')).toHaveCount(6);
@@ -234,96 +191,132 @@ test.describe('new link', () => {
         await expect(earlies).toBeFocused();
     });
 
-    test('the weeks are drawn as weeks, 26 to a design: one at a time on a phone, all three side by side when wide', async ({ page }) => {
+    test('the new link\'s 26 weeks: numbered, never dated, under a key that says Sunday is overtime', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-
         const weeks = page.locator('#nlWeeksPanel');
-        await expect(weeks.locator('.nl-weeks-one')).toHaveCount(3);
-        const chosen = weeks.locator('.nl-weeks-one.is-chosen');
-        // the new link's weeks first, flagged as not on anybody's roster yet; it is also the first A to Z
-        await expect(chosen.locator('.nl-flag')).toHaveText(/The new link — not on your roster yet/);
-        await expect(chosen.locator('caption')).toContainText(NAME);
-        await expect(chosen.locator('tbody tr')).toHaveCount(26);
-        await expect(chosen.locator('tbody tr.nl-wk-cover')).toHaveCount(5);
-        // numbered, never dated
-        await expect(chosen.locator('tbody th').first()).toHaveText('1');
-        // the key comes before the weeks, and says Sunday is overtime
+        await expect(weeks.locator('tbody tr')).toHaveCount(26);
+        await expect(weeks.locator('tbody tr.nl-wk-cover')).toHaveCount(5);
+        expect(await weeks.locator('tbody th').allTextContents()).toEqual(Array.from({ length: 26 }, (_, i) => String(i + 1)));
         await expect(page.locator('#nlWeeksKey')).toContainText('Sunday shifts are overtime');
         const keyBox = await page.locator('#nlWeeksKey').boundingBox();
         const panelBox = await weeks.boundingBox();
-        expect(keyBox && panelBox && keyBox.y < panelBox.y).toBe(true);
+        expect(keyBox && panelBox && keyBox.y < panelBox.y, 'the key comes before the weeks').toBe(true);
         // each swatch wears its cells' edge and fill — a `border` shorthand after the kind's colour once reset it to the text
         // colour. Satin draws the edge as an inset shadow (Satin only since 2.3), so both are compared as drawn.
         for (const kind of ['early', 'late']) {
             const edge = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(n => { const c = getComputedStyle(n); return `${c.boxShadow} | ${c.backgroundColor}`; });
-            expect(await edge(`#nlWeeksKey .nl-swatch.nl-d--${kind}`), kind).toBe(await edge(`#nlWeeksPanel .is-chosen td.nl-d--${kind}`));
-        }
-
-        if (!(await page.locator('#nlWeeksTabs').isVisible())) {
-            // WIDE ENOUGH FOR THREE: side by side, no tabs — no proposal gets the first look (the widths are the next test's)
-            await expect(page.locator('#nlWeeksTabs')).toBeHidden();
-            const boxes = await Promise.all((await weeks.locator('.nl-weeks-one').all()).map(b => b.boundingBox()));
-            expect(boxes.every(b => b && Math.abs(b.y - /** @type {any} */ (boxes[0]).y) < 2)).toBe(true);
-            expect(boxes.map(b => b?.x)).toEqual([...boxes.map(b => b?.x)].sort((a, b) => (a ?? 0) - (b ?? 0)));
-            // THE LEFT-HAND GRID IS BALANCED V6 (owner, 8 Nov 2026: "make the balanced v5 option as the left hand grid on
-            // desktop. I must not be seen to be favouring my designs over Sara's"). A to Z puts it there; this keeps it there
-            const grids = await Promise.all((await weeks.locator('.nl-weeks-one').all())
-                .map(async g => ({ x: (await g.boundingBox())?.x ?? 0, name: await g.locator('caption').innerText() })));
-            expect(grids.sort((a, b) => a.x - b.x)[0].name).toContain('Balanced V6');
-            return;
-        }
-        // A PHONE: the chosen one only, under tabs that change it
-        await expect(weeks.locator('.nl-weeks-one:not(.is-chosen)').first()).toBeHidden();
-        await page.locator('[data-design="proposal:LC-26-T10"]').click();
-        await expect(page.locator('[data-design="proposal:LC-26-T10"]')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('[data-design="proposal:LC-26-T10"]')).toBeFocused();
-        await expect(chosen.locator('caption')).toContainText('Level Crossing');
-        await expect(chosen.locator('tbody tr')).toHaveCount(26);
-        // ...and the tabs stay in reach while the weeks scroll beneath them (a card with `overflow: hidden` would let
-        // them scroll away — the cascade decides this, so only a browser can see it)
-        await chosen.locator('tbody tr').nth(18).scrollIntoViewIfNeeded();
-        await page.evaluate(() => window.scrollBy(0, 200));
-        const tabs = await page.locator('#nlWeeksTabs').boundingBox();
-        expect(tabs && tabs.y >= -1 && tabs.y < 4).toBe(true);
-    });
-
-    // ALL THREE SIDE BY SIDE ONLY WHERE THEY FIT (15 Dec 2026). From 1280px the menu stays open and a computer's text steps up,
-    // and the three grids lost Saturday to a sideways scroll nothing said was there (289px or 318px for a 342px grid). Three
-    // stand side by side only where the CARD holds three; otherwise one at a time under its tabs. At every width, no grid
-    // scrolls sideways at the normal text size: phone widths from 360px up, every computer width.
-    test('the weeks: no grid is cut off at any width — three side by side where they fit, one at a time where they do not', async ({ page }, info) => {
-        test.skip(isTouchProject(info), 'window widths');
-        await seedSession(page, 'G. Miller');
-        for (const [width, three] of /** @type {[number, boolean][]} */ ([[1024, true], [1180, true], [1280, false], [1366, false], [1920, true]])) {
-            await page.setViewportSize({ width, height: 900 });
-            await page.goto('/newlink.html');
-            await expect(page.locator('.nl-weeks-one')).toHaveCount(3);
-            const m = await page.evaluate(() => ({
-                tabs: !!document.getElementById('nlWeeksTabs')?.getClientRects().length,
-                grids: [...document.querySelectorAll('.nl-weeks-one')].filter(e => e.getClientRects().length)
-                    .map(e => { const w = /** @type {HTMLElement} */ (e.querySelector('.nl-weeks-wrap')); return w.scrollWidth - w.clientWidth; }),
-            }));
-            expect(m.grids, `${width}px: ${three ? 'three' : 'one'} shown`).toHaveLength(three ? 3 : 1);
-            expect(m.tabs, `${width}px: the tabs ${three ? 'step aside' : 'choose the one'}`).toBe(!three);
-            for (const over of m.grids) expect(over, `${width}px: a grid is cut off by ${over}px`).toBeLessThanOrEqual(0);
+            expect(await edge(`#nlWeeksKey .nl-swatch.nl-d--${kind}`), kind).toBe(await edge(`#nlWeeksPanel td.nl-d--${kind}`));
         }
         // RULE 2 ON SCREEN (newlink-render.js): the weeks sit in a dashed frame no roster wears (an outline: Satin draws no grey border)
-        expect(await page.locator('.nl-weeks-one.is-chosen .nl-weeks-wrap').evaluate(e => getComputedStyle(e).outlineStyle)).toBe('dashed');
+        expect(await weeks.locator('.nl-weeks-wrap').evaluate(e => getComputedStyle(e).outlineStyle)).toBe('dashed');
     });
 
-    test('a label that wraps does not knock its tile out of line: the names share a foot, the seven icons a line', async ({ page }) => {
-        // Desktop audit, Nov 2026: a design name that wraps (then "Common Ground", since dropped from the shortlist) sat its
-        // "See its weeks" 18px lower than its neighbours'; at 1024 "Swap for overtime" wraps, and its emoji rose above the other six.
+    // ONE GRID ON A PHONE, TWO HALVES SIDE BY SIDE WHERE THEY FIT (22 Dec 2026), and at every width no grid is cut off (15 Dec 2026:
+    // from 1280px the menu stays open and the text steps up, and a grid lost Saturday to a sideways scroll nothing said was there).
+    test('the weeks: no grid is cut off at any width — two halves side by side where they fit, one column where they do not', async ({ page }, info) => {
+        test.skip(isTouchProject(info), 'window widths');
+        await seedSession(page, 'G. Miller');
+        for (const [width, two] of /** @type {[number, boolean][]} */ ([[375, false], [768, false], [1024, true], [1280, true], [1366, true], [1920, true]])) {
+            await page.setViewportSize({ width, height: 900 });
+            await page.goto('/newlink.html');
+            await expect(page.locator('#nlWeeksPanel .nl-weeks')).toHaveCount(2);
+            const m = await page.evaluate(() => {
+                const w = /** @type {HTMLElement} */ (document.querySelector('#nlWeeksPanel .nl-weeks-wrap'));
+                const [a, b] = [...w.querySelectorAll('.nl-weeks')].map(e => e.getBoundingClientRect());
+                const heads = [...w.querySelectorAll('thead')].map(h => h.getBoundingClientRect());
+                const row = (/** @type {number} */ i) => /** @type {Element} */ (w.querySelectorAll('.nl-weeks')[i].querySelector('tbody tr')).getBoundingClientRect().top;
+                const col = (/** @type {number} */ i) => [...w.querySelectorAll('.nl-weeks')[i].querySelectorAll('tbody tr:not(.nl-wk-cover) td')].slice(0, 7).map(c => Math.round(c.getBoundingClientRect().left));
+                return { over: w.scrollWidth - w.clientWidth, beside: b.left >= a.right, below: b.top >= a.bottom - 3, gap: b.top - a.bottom,
+                         rows: Math.abs(row(0) - row(1)), secondHead: heads[1].height, cols: [col(0), col(1)] };
+            });
+            expect(m.over, `${width}px: the grid is cut off by ${m.over}px`).toBeLessThanOrEqual(0);
+            if (two) {
+                expect(m.beside, `${width}px: side by side`).toBe(true);
+                expect(m.rows, `${width}px: their first weeks level`).toBeLessThan(1);
+            } else {
+                expect(m.below, `${width}px: one under the other`).toBe(true);
+                expect(m.secondHead, `${width}px: reading as one grid, with no second row of days in the middle`).toBeLessThanOrEqual(1);
+                expect(m.cols[1], `${width}px: the second half's days stand under the first's`).toEqual(m.cols[0]);
+            }
+        }
+    });
+
+    // THE DAYS FOLLOW THE READER DOWN THE GRID (a phone): once the grid's own headings have scrolled away a bar at the top of the
+    // screen names each column, so a time halfway down 26 rows can be tied to its day. Gone once the grid is.
+    test('on a phone the days of the week follow the reader down the 26 weeks, each over its column', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 780 });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html');
+        const bar = page.locator('#nlDaysBar');
+        await expect(page.locator('#nlWeeksPanel tbody tr')).toHaveCount(26);
+        await expect(bar).not.toHaveClass(/is-stuck/);
+        const to = (/** @type {number} */ n) => page.locator('#nlWeeksPanel tbody tr').nth(n).evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 300));
+        for (const n of [10, 20]) {   // in each half
+            await to(n);
+            await expect(bar).toHaveClass(/is-stuck/);
+            const m = await page.evaluate(() => {
+                const cells = [.../** @type {Element} */ (document.querySelector('#nlWeeksPanel tbody tr:not(.nl-wk-cover)')).querySelectorAll('td')].map(c => c.getBoundingClientRect());
+                const days = [...document.querySelectorAll('#nlDaysBar span')].map(s => ({ t: s.textContent, r: s.getBoundingClientRect() }));
+                return { top: days[0].r.top, words: days.map(d => d.t), off: days.map((d, i) => Math.abs((d.r.left + d.r.right) / 2 - (cells[i].left + cells[i].right) / 2)) };
+            });
+            expect(m.words).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+            expect(m.top, 'at the top of the screen').toBeLessThan(10);
+            expect(Math.max(...m.off), 'each day over its column').toBeLessThan(2);
+        }
+        await page.locator('#nlCommonCard').evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY));
+        await expect(bar).not.toHaveClass(/is-stuck/);
+    });
+
+    // THE RECORD'S WEEKS: one at a time under two tabs on a phone, the two side by side where they fit; no grid cut off at either.
+    test('the other two\'s weeks: one at a time under tabs that stay in reach on a phone, side by side when wide', async ({ page }) => {
+        await seedSession(page, 'G. Miller');
+        const open = async (/** @type {number} */ width) => {
+            await page.setViewportSize({ width, height: 850 });
+            await page.goto('/newlink.html');
+            await page.locator('#nlDifferChevron').click();
+            await expect(page.locator('#nlOtherWeeks .nl-weeks-one')).toHaveCount(2);
+        };
+        const over = () => page.locator('#nlOtherWeeks .nl-weeks-wrap').evaluateAll(ws => ws.filter(w => w.getClientRects().length).map(w => w.scrollWidth - w.clientWidth));
+        await open(1366);
+        await expect(page.locator('#nlWeeksTabs')).toBeHidden();
+        expect(await over()).toEqual([0, 0]);
+        await open(390);
+        const shown = page.locator('#nlOtherWeeks .nl-weeks-one.is-chosen');
+        expect(await over()).toEqual([0]);
+        await expect(shown.locator('caption')).toContainText('Level Crossing');
+        const mg = page.locator('[data-design="proposal:MG-26-T8"]');
+        await mg.click();
+        await expect(mg).toHaveAttribute('aria-pressed', 'true');
+        await expect(mg).toBeFocused();
+        await expect(shown.locator('caption')).toContainText('Middle Ground');
+        await expect(shown.locator('tbody tr')).toHaveCount(26);
+        await expect(page.locator('#nlWeeksStatus')).toHaveText('Showing Middle Ground’s 26 weeks, below.');
+        // ...and the tabs stay in reach while the weeks scroll beneath them (a card with `overflow: hidden` would let
+        // them scroll away — the cascade decides this, so only a browser can see it)
+        await shown.locator('tbody tr').nth(18).evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - 300));
+        await expect.poll(async () => { const b = await page.locator('#nlWeeksTabs').boundingBox(); return !!b && b.y >= -1 && b.y < 4; }).toBe(true);
+    });
+
+    // AN ADDRESS NAMING ONE OF THE OTHER TWO (`?weeks=`, as the Links Selector once sent) opens the record at its weeks.
+    test('an address naming one of the other two opens the record on its weeks', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 780 });
+        await seedSession(page, 'G. Miller');
+        await page.goto('/newlink.html?weeks=MG-26-T8');
+        await expect(page.locator('#nlDifferBody')).toHaveClass(/\bopen\b/);
+        await expect(page.locator('#nlOtherWeeks .is-chosen caption')).toContainText('Middle Ground');
+        await expect(page.locator('#nlTheirWeeks')).toBeInViewport();
+        await expect(page.locator('[data-design="proposal:MG-26-T8"]')).toBeFocused();
+    });
+
+    test('a label that wraps does not knock its tile out of line: the seven icons share a line', async ({ page }) => {
+        // Desktop audit, Nov 2026: at 1024 "Swap for overtime" wraps, and its emoji rose above the other six.
         await seedSession(page, 'G. Miller');
         for (const width of [1024, 1366]) {
             await page.setViewportSize({ width, height: 900 });
             await page.goto('/newlink.html');
-            await expect(page.locator('.nl-name-title')).toHaveCount(3);
-            const feet = await page.locator('.nl-name-go').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().bottom)));
-            expect(new Set(feet).size, `at ${width}px the three "See its weeks" sit on one line: ${feet}`).toBe(1);
+            await expect(page.locator('.nl-tile-icon')).toHaveCount(7);
             const icons = await page.locator('.nl-tile-icon').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().top)));
-            expect(icons.length, 'the seven ways of working').toBe(7);
             expect(new Set(icons).size, `at ${width}px the seven icons share one line: ${icons}`).toBe(1);
         }
     });
@@ -333,9 +326,8 @@ test.describe('new link', () => {
     // not wrap, and ran 7px into "£130 more". Since figureText (newlink-render.js) each held run is one inline-block that
     // takes a line of its own, whole, and wraps inside itself only when even that line is too narrow.
     // NOR DOES ANYTHING ELSE (the large-text check, 9 Nov 2026; owner: "OK"). At 1.3 times the text a figure heading
-    // ("BALANCED") was wider than its column, and a time in the 26 weeks wider than its day, both running into the next; at
-    // 320px the pack's rows were cut off at the card's edge. The headings now break at soft hyphens, the 26 weeks scroll
-    // sideways inside their frame — and only there: the page itself never does — and the pack's rows give way.
+    // was wider than its column, and a time in the 26 weeks wider than its day, both running into the next; at
+    // 320px the pack's rows were cut off at the card's edge. The 26 weeks scroll sideways inside their frame — and only there: the page itself never does — and the pack's rows give way.
     // Each half is pinned: nothing leaves its cell, its card or the screen at 320px, or at 1.3 times the text from 320px to
     // 375px; at 375px at the normal size, where everything fits, no held run is split and the 26 weeks do not scroll.
     // The text is enlarged as Android enlarges it (helpers.js → scaleText): every size once, the width left alone.
@@ -344,13 +336,14 @@ test.describe('new link', () => {
         const open = async (/** @type {number} */ width) => {
             await page.setViewportSize({ width, height: 900 });
             await page.goto('/newlink.html');
-            await expect(page.locator('.nl-name-title')).toHaveCount(3);
             await page.locator('[data-persona="all"]').click();
             await expect(page.locator('#nlPersonaPanel .nl-persona')).toHaveCount(6);
-            await expect(page.locator('#nlWeeksPanel .is-chosen .nl-weeks tbody tr')).toHaveCount(26);
+            await expect(page.locator('#nlWeeksPanel .nl-weeks tbody tr')).toHaveCount(26);
+            await page.locator('#nlDifferChevron').click();
         };
-        // every table cell on the page: the figures and their headings, and the chosen proposal's 26 weeks
-        const CELLS = '#nlPersonaPanel .nl-fig td, #nlPersonaPanel .nl-fig th, #nlWeeksPanel .is-chosen .nl-weeks td, #nlWeeksPanel .is-chosen .nl-weeks th';
+        // every table cell on the page: the figures and their headings, the new link's 26 weeks and another proposal's — and
+        // the rows of what changes, whose figures stand beside their words
+        const CELLS = '.nl-fig td, .nl-fig th, #nlWeeksPanel .nl-weeks td, #nlWeeksPanel tbody th, #nlOtherWeeks .is-chosen .nl-weeks td, .nl-change-what, .nl-change-fig, .nl-count, .nl-time';
         const spills = () => page.locator(CELLS).evaluateAll(cells => cells.flatMap(cell => {
             const rects = [], walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
             for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -371,7 +364,7 @@ test.describe('new link', () => {
             return out.slice(0, 1).map(e => `#${card.id}: "${e.textContent?.trim().slice(0, 40)}" runs off the card`);
         }));
         const pageScroll = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-        const weeksScroll = () => page.locator('#nlWeeksPanel .is-chosen .nl-weeks-wrap').evaluate(w => w.scrollWidth - w.clientWidth);
+        const weeksScroll = () => page.locator('#nlWeeksPanel .nl-weeks-wrap').evaluate(w => w.scrollWidth - w.clientWidth);
         for (const [width, k] of [[320, 1], [320, 1.3], [360, 1.3], [375, 1.3]]) {
             await open(width);
             if (k !== 1) await scaleText(page, k);
@@ -382,7 +375,7 @@ test.describe('new link', () => {
         }
         expect(await weeksScroll(), 'premise: at 375px and 1.3 times the text, the 26 weeks are wider than the screen').toBeGreaterThan(0);
         // …and their frame truly scrolls: a frame that merely overflowed would be cut off at the card, Saturday out of reach
-        expect(await page.locator('#nlWeeksPanel .is-chosen .nl-weeks-wrap').evaluate(w => { w.scrollLeft = 1e6; return w.scrollLeft; }),
+        expect(await page.locator('#nlWeeksPanel .nl-weeks-wrap').evaluate(w => { w.scrollLeft = 1e6; return w.scrollLeft; }),
             'the frame scrolls to its last day').toBeGreaterThan(0);
         await open(375);
         expect(await weeksScroll(), 'at 375px at the normal size the 26 weeks fit, so nothing moved').toBe(0);
@@ -390,31 +383,6 @@ test.describe('new link', () => {
         expect(await runs.count(), 'premise: the figures hold runs of words together').toBeGreaterThan(10);
         expect(await runs.evaluateAll(els => els.filter(e => e.getClientRects().length > 1).map(e => e.textContent)),
             'at 375px every held run fits on one line, so none is split').toEqual([]);
-    });
-
-    // A HEADING'S WORD IS CUT AT ITS HYPHEN ONLY WHEN IT MUST (device audit, Dec 2026). The soft hyphens are for larger
-    // text, but bare in the heading's line Safari's engine used one at the normal size too: "Level Cross-/ing" on an
-    // iPhone, where "Crossing" fitted whole on the next line. Each listed word is one unit now (newlink-render.js →
-    // headingText), so at the normal size every word is on one line, and the hyphen still serves where a word cannot
-    // fit — 320px with the text 1.3 times larger. Asked of the word's TEXT, by line: an inline-block reports one box
-    // however many lines its words take.
-    test('a figure heading\'s long word is whole at the normal size, and breaks at its hyphen only where it cannot fit', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        const linesOf = () => page.locator('#nlPersonaPanel .nl-fig thead .nl-word').evaluateAll(words => words.map(w => {
-            const r = document.createRange(); r.selectNodeContents(w);
-            return [w.textContent?.replace(/­/g, ''), new Set([...r.getClientRects()].map(x => Math.round(x.top))).size];
-        }));
-        for (const [width, k] of [[360, 1], [375, 1], [390, 1], [320, 1.3]]) {
-            await page.setViewportSize({ width, height: 900 });
-            await page.goto('/newlink.html');
-            await page.locator('[data-persona="earlies"]').click();
-            await expect(page.locator('#nlPersonaPanel .nl-fig')).toHaveCount(1);
-            if (k !== 1) await scaleText(page, k);
-            const lines = Object.fromEntries(await linesOf());
-            expect(Object.keys(lines).sort(), 'premise: the three listed words are in the headings').toEqual(['Balanced', 'Crossing', 'Middle']);
-            if (k === 1) expect(lines, `at ${width}px at the normal size no heading word is cut`).toEqual({ Balanced: 1, Crossing: 1, Middle: 1 });
-            else expect(lines.Crossing, 'at 320px with the text 1.3 times larger, "Crossing" breaks at its hyphen').toBe(2);
-        }
     });
 
     // A CARD'S OPEN/CLOSE CONTROL IS NAMED FOR ITS TITLE AS THE PAGE SHOWS IT (15 Dec 2026): the cards were wired before the
@@ -429,19 +397,15 @@ test.describe('new link', () => {
         await expect(page.locator('#nlWeeksChevron')).toHaveAttribute('aria-label', /26 weeks/);
     });
 
-    // WINDOWS HIGH CONTRAST (15 Dec 2026): a theme repaints every fill, and the new design drew the best figure's pill and the
-    // viewer's ✕ and zoom buttons by fill alone (`border: 0`), so the best figure looked like its neighbours and the buttons
-    // were bare glyphs. Each carries a border in the theme's own colours.
-    test('in a High Contrast theme the best figure and the viewer\'s buttons keep an edge', async ({ page }) => {
+    // WINDOWS HIGH CONTRAST (15 Dec 2026): a theme repaints every fill, and the new design draws the three counts, the new shift
+    // times and the viewer's ✕ and zoom buttons by fill alone (`border: 0`). Each carries a border in the theme's own colours.
+    test('in a High Contrast theme the counts, the new times and the viewer\'s buttons keep an edge', async ({ page }) => {
         await servePack(page);
         await seedSession(page, 'G. Miller');
         await page.emulateMedia({ forcedColors: 'active' });
         await page.goto('/newlink.html');
-        await page.locator('[data-persona="earlies"]').click();
-        const best = page.locator('#nlPersonaPanel .nl-best b').first();
-        await expect(best).toBeVisible();
-        expect(await best.evaluate(e => getComputedStyle(e).borderTopWidth), 'the best figure').not.toBe('0px');
-        await page.locator(`#nlPackList a.nl-file[data-file="${PACK[0].path}"]`).click();
+        for (const sel of ['.nl-count', '.nl-time']) expect(await page.locator(sel).first().evaluate(e => getComputedStyle(e).borderTopWidth), sel).not.toBe('0px');
+        await page.locator(`a.nl-file[data-file="${PACK[0].path}"]`).click();
         await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
         for (const id of ['#pdfViewerClose', '#pdfViewerZoomIn', '#pdfViewerZoomOut']) {
             expect(await page.locator(id).evaluate(e => getComputedStyle(e).borderTopWidth), id).not.toBe('0px');
@@ -453,7 +417,7 @@ test.describe('new link', () => {
     test('the 26 weeks\' frame is a named tab stop, so a keyboard can scroll it', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        const frame = page.locator('#nlWeeksPanel .is-chosen .nl-weeks-wrap');
+        const frame = page.locator('#nlWeeksPanel .nl-weeks-wrap');
         await expect(frame).toHaveAttribute('tabindex', '0');
         await expect(frame).toHaveAttribute('role', 'group');
         await expect(frame).toHaveAttribute('aria-label', /^Balanced V6’s 26 weeks$/);
@@ -497,8 +461,13 @@ test.describe('new link', () => {
     test('the pack: every file is listed, a real link to where the pack is served', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        const links = page.locator('#nlPackList a.nl-file');
-        await expect(links).toHaveCount(PACK.length);   // what the generated data lists — since 8 Nov 2026 each shortlisted link's presentation and proposal sheet, and the rules
+        // What the generated data lists, each file once: the new link's own and the rules in the files card, and in the record the
+        // comparison of the three and the other two's.
+        await page.locator('#nlDifferChevron').click();
+        const links = page.locator('a.nl-file[data-file]');
+        expect((await links.evaluateAll(as => as.map(a => /** @type {HTMLElement} */ (a).dataset.file))).sort()).toEqual(PACK.map(f => f.path).sort());
+        expect(await page.locator('#nlPackList a.nl-file').evaluateAll(as => as.map(a => /** @type {HTMLElement} */ (a).dataset.file)))
+            .toEqual(PACK.filter(f => f.design === NAME || (!f.design && !f.path.endsWith('at-a-glance.pdf'))).map(f => f.path));
         for (const a of await links.all()) {
             // Still a real link, so a Ctrl- or middle-click gives a desktop reader a tab of its own.
             await expect(a).toHaveAttribute('href', /^https:\/\/myb-roster\.firebaseapp\.com\/newlink-pack\/.+\.pdf$/);
@@ -529,11 +498,12 @@ test.describe('new link', () => {
     // WHERE THEY DIFFER (owner, 12 Nov 2026: the page should show what sets the three apart, which only the comparison PDF did).
     // The words are newlink-data.test.mjs's and newlink-render.test.mjs's; what only a browser shows is the card on the page,
     // its comparison opening HERE like any pack file (newlink-app.js listens on this card's list too), and the layout
-    test('where they differ: the three A to Z, better and worse for each, and the comparison opens on the page', async ({ page, context }) => {
+    test('the record, where the three differ: A to Z, better and worse for each, and the comparison opens on the page', async ({ page, context }) => {
         const errors = collectFatalErrors(page);
         await servePack(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
+        await page.locator('#nlDifferChevron').click();
         const card = page.locator('#nlDifferList');
         await expect(card.locator('.nl-sub')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
         for (const one of await card.locator('.nl-differ-one').all()) {
@@ -564,6 +534,7 @@ test.describe('new link', () => {
             await page.setViewportSize(size);
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
+            await page.locator('#nlDifferChevron').click();
             const ones = page.locator('#nlDifferList .nl-differ-one');
             await expect(ones).toHaveCount(3);
             const boxes = await ones.evaluateAll(els => els.map(e => {
@@ -586,21 +557,8 @@ test.describe('new link', () => {
         });
     }
 
-    // SHORT RUN HAS GONE FROM THE PAGE (owner, 8 Dec 2026: "the information about short run being removed from the
-    // shortlist and what's changed since short run was shown can go now"): the page leads with the three, and names a
-    // proposal that left the shortlist a month ago nowhere.
-    test('Short Run, and what changed since it was shown, are gone: the page starts with the three', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.goto('/newlink.html');
-        await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
-        await expect(page.locator('#nlChangesCard')).toHaveCount(0);
-        await expect(page.locator('body')).not.toContainText(/Short Run/);
-        await expect(page.locator('main > .card').nth(1), 'the card after the top is what all three share').toHaveAttribute('id', 'nlCommonCard');
-        await expect(page.locator('#nlDifferBody'), 'where they differ starts open: it is what the page was missing').toHaveClass(/\bopen\b/);
-    });
-
-    // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). The folded card — how the figures are worked out, the method notes among
-    // them — printed as its header alone (what had changed since Short Run, folded too, went on 8 Dec 2026). Asked through the cascade under print media, as
+    // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). The folded cards — how the figures are worked out, and the other two proposals —
+    // would print as their headers alone. Asked through the cascade under print media, as
     // the Link Designer sheet is: a source scan would answer whether the rule is written, not whether it wins.
     test('on paper the folded cards print open, and their chevrons do not print', async ({ page }) => {
         await seedSession(page, 'G. Miller');
@@ -608,7 +566,7 @@ test.describe('new link', () => {
         await expect(page.locator('#nlHowBody'), 'premise: folded on screen').not.toHaveClass(/\bopen\b/);
         await expect(page.locator('#nlHowList li').first()).toBeHidden();
         await page.emulateMedia({ media: 'print' });
-        for (const id of ['#nlHowList']) await expect(page.locator(`${id} li`).first(), `${id} on paper`).toBeVisible();
+        for (const id of ['#nlHowList', '#nlDifferList']) await expect(page.locator(`${id} li`).first(), `${id} on paper`).toBeVisible();
         await expect(page.locator('#nlHowChevron')).toBeHidden();
         await page.emulateMedia({ media: 'screen' });
         await expect(page.locator('#nlHowList li').first(), 'and folded again on screen').toBeHidden();
@@ -621,7 +579,7 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const file = PACK.find(f => f.design && f.pages > 1) ?? PACK[0];
-        const link = page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`);
+        const link = page.locator(`a.nl-file[data-file="${file.path}"]`);
         // From the KEYBOARD: Enter on the link is the click a keyboard user makes, and it leaves focus on the link in
         // every engine (WebKit does not focus a link on a mouse click), so the ✕ has somewhere to send it back to.
         await link.focus();
@@ -680,12 +638,12 @@ test.describe('new link', () => {
         const pages = page.locator('#pdfViewerSheet .pdf-viewer-page');
         /** @param {string} path */
         const open = async (path) => {
-            await page.locator(`#nlPackList a.nl-file[data-file="${path}"]`).click();
+            await page.locator(`a.nl-file[data-file="${path}"]`).click();
             await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
             await expect(pages.first().locator('canvas')).toHaveCount(1, { timeout: 20_000 });
         };
-        const slides = PACK.find(f => f.path.startsWith('presentations/'));
-        const sheet = PACK.find(f => f.design && !f.path.startsWith('presentations/'));
+        const slides = PACK.find(f => f.design === NAME && f.path.startsWith('presentations/'));
+        const sheet = PACK.find(f => f.design === NAME && !f.path.startsWith('presentations/'));
         if (!slides || !sheet) throw new Error('the pack has no presentation or no sheet to open');
         await open(slides.path);
         const m = await page.evaluate(() => {
@@ -714,11 +672,11 @@ test.describe('new link', () => {
         await servePack(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        const files = PACK.slice(-2);
+        const files = PACK.filter(f => f.design === NAME);
         // The tap is the viewer's: the link's own default — a tab of its own, which in an app installed from the mirror is
         // the trap — is CANCELLED. Asked of the click itself, because whether a stray tab has appeared yet is a matter of
         // timing: counting tabs straight after the viewer opened passed with the cancel deleted (mutation, 10 Nov 2026).
-        const cancelled = await page.locator(`#nlPackList a.nl-file[data-file="${files[0].path}"]`).evaluate((a) => {
+        const cancelled = await page.locator(`a.nl-file[data-file="${files[0].path}"]`).evaluate((a) => {
             const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
             a.dispatchEvent(click);
             return click.defaultPrevented;
@@ -728,7 +686,7 @@ test.describe('new link', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
 
-        await page.locator(`#nlPackList a.nl-file[data-file="${files[1].path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${files[1].path}"]`).click();
         await expect(page.locator('#pdfViewerTitle')).toHaveText(files[1].label);
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(files[1].pages, { timeout: 20_000 });
         // Android's Back button is a history step: it closes the viewer and leaves the reader on the page.
@@ -742,7 +700,7 @@ test.describe('new link', () => {
     // of it. It holds the OUTCOME, not one line: the defences overlap — closing cancels the download, and every step of a load
     // asks again whether it is still the file on screen — so removing any single one of them stays green (mutation, 15 Dec 2026).
     test('a slow file closed for another never lands on top of the one opened after it', async ({ page }) => {
-        const [slow, quick] = PACK.filter(f => f.pages > 1).slice(0, 2);
+        const [slow, quick] = PACK.filter(f => f.design === NAME && f.pages > 1);
         let release = () => {};
         const held = new Promise(r => { release = () => r(undefined); });
         await servePack(page, async (route) => {
@@ -752,11 +710,11 @@ test.describe('new link', () => {
         });
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        await page.locator(`#nlPackList a.nl-file[data-file="${slow.path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${slow.path}"]`).click();
         await expect(page.locator('#pdfViewerTitle')).toHaveText(slow.label);
         await page.keyboard.press('Escape');
         await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bvisible\b/);
-        await page.locator(`#nlPackList a.nl-file[data-file="${quick.path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${quick.path}"]`).click();
         await expect(page.locator('#pdfViewerSheet .pdf-viewer-page')).toHaveCount(quick.pages, { timeout: 20_000 });
         release();
         await page.waitForTimeout(1500);   // time for the first file to arrive, and to be ignored
@@ -773,7 +731,7 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const popup = context.waitForEvent('page');
-        await page.locator(`#nlPackList a.nl-file[data-file="${PACK[0].path}"]`).click({ modifiers: ['ControlOrMeta'] });
+        await page.locator(`a.nl-file[data-file="${PACK[0].path}"]`).click({ modifiers: ['ControlOrMeta'] });
         await popup;
         await expect(page.locator('#pdfViewer')).not.toHaveClass(/\bopen\b/);
     });
@@ -790,7 +748,7 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const file = PACK[PACK.length - 1];
-        await page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${file.path}"]`).click();
         const status = page.locator('#pdfViewerStatus');
         const retry = page.locator('#pdfViewerRetry');
         await expect(status).toHaveText('This file needs a connection. Check your signal, then try again.');
@@ -803,7 +761,7 @@ test.describe('new link', () => {
 
         fail = 'offline';
         await page.locator('#pdfViewerClose').click();
-        await page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${file.path}"]`).click();
         await expect(status).toHaveText('This file needs a connection. Check your signal, then try again.');
         // …and the viewer has finished OPENING before the keyboard is used in it (flaky under load until 25 Nov 2026).
         // `createLightbox` moves focus into a lightbox in its opening frame, the frame that adds `.open`, and a refused
@@ -830,7 +788,7 @@ test.describe('new link', () => {
         await page.goto('/newlink.html');
         await page.evaluate(() => { /** @type {any} */ (window).__beforeReload = true; });
         const file = PACK[PACK.length - 1];
-        await page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${file.path}"]`).click();
         await expect(page.locator('#pdfViewerStatus')).toHaveText('This file isn’t available at the moment. It may have just been updated. Reload the page in a minute to see the current files.');
         const retry = page.locator('#pdfViewerRetry');
         await expect(retry).toHaveText('Reload the page');
@@ -851,7 +809,7 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const file = PACK[0];
-        await page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`).click();
+        await page.locator(`a.nl-file[data-file="${file.path}"]`).click();
         await expect(page.locator('#pdfViewer')).toHaveClass(/\bopen\b/);
         await expect(page.locator('#pdfViewerTitle')).toHaveText(file.label);
         await expect(page.locator('#pdfViewerStatus')).toHaveText(
@@ -893,7 +851,7 @@ test.describe('new link', () => {
             await seedSession(page, 'G. Miller');
             await page.goto('/newlink.html');
             const file = PACK.find(f => f.design && f.pages > 1) ?? PACK[0];
-            await page.locator(`#nlPackList a.nl-file[data-file="${file.path}"]`).click();
+            await page.locator(`a.nl-file[data-file="${file.path}"]`).click();
 
             // The FILE opened — every page has its box and the viewer's own status is clear — but this page could not be
             // drawn, and its box says so, with a way to try it again.
@@ -936,11 +894,9 @@ test.describe('new link', () => {
         await expect(card).toContainText('It is the new rota for colleagues on a normal CEA contract');
         await expect(card, 'chosen, so never "proposed"').not.toContainText('proposed');
         await expect(card).toContainText('The page is for colleagues on a normal CEA contract, and the managers.');
-        // …and not invited to read the chosen one "beside the other two" (15 Dec 2026): the page is not theirs to read
-        await expect(card).not.toContainText('Read it beside');
         await expect(card).toContainText('Colleagues on a bilingual contract, CESs and Dispatchers keep their own links.');
         await expect(card.getByRole('link', { name: '← Back to calendar' })).toHaveAttribute('href', './');
-        await expect(page.locator('.nl-name-title, #nlStatusCard, #nlWeeksCard'), 'no proposal is drawn for them').toHaveCount(0);
+        await expect(page.locator('.nl-counts, #nlStatusCard, #nlWeeksCard'), 'nothing of the guide is drawn for them').toHaveCount(0);
         await expect(page.locator('#newlinkMain'), 'nothing names the admin, or managers, as deciding').not.toContainText(/admin|managers decide/i);
         // The page is named on the card itself: Satin heads it with the page's tile (satin-common.js → dressDoorHeads).
         await expect(card.locator('.sp-door-head .sp-ptile[data-page="newlink"]')).toBeVisible();
@@ -1007,11 +963,12 @@ test.describe('new link', () => {
         });
     }
 
-    test('a colleague on a normal CEA contract who signs in on the card reaches the proposals', async ({ page }) => {
+    test('a colleague on a normal CEA contract who signs in on the card reaches the guide', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await page.goto('/newlink.html');
         await signInThroughOverlay(page, someone('normal CEA contract', m => m.role === 'CEA' && !m.bilingualContract));
-        await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
+        await expect(page.locator('#nlStatusTitle')).toHaveText(`The new link: ${NAME}`);
+        await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
         await expect(page.locator('#nlNotForYou')).toHaveCount(0);
         expect(errors).toEqual([]);
     });
@@ -1037,43 +994,16 @@ test.describe('new link', () => {
             await expect(pill).toBeVisible();
             await pill.click();
             await expect(page).toHaveURL(/newlink\.html$/);
-            await expect(page.locator('.nl-name-title')).toHaveText(['Balanced V6', 'Level Crossing', 'Middle Ground']);
+            await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
             await expect(page.locator('#nlPreview, .nl-preview'), 'no preview banner').toHaveCount(0);
             expect(errors).toEqual([]);
         });
     }
 
-    test('a name tile opens that proposal\'s weeks, and the two logos do what they say', async ({ page }) => {
+    test('the two logos do what they say', async ({ page }) => {
         const errors = collectFatalErrors(page);
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
-        // EACH TAP THAT TAKES THE PAGE TO A CARD IS WAITED OUT TO ITS END (flaky under load until 25 Nov 2026). A name
-        // tile scrolls the page SMOOTHLY — measured at 0.8 s on the desktop and 1.2 s on the Pixel
-        // — and the assertions after each are true while it is still moving. A tap pressed while the page moves under it
-        // can be released over something else, and a click goes to what the press and the release share, so the chevron
-        // tapped next was never clicked and its card stayed open. So the wait is for the page to come to REST, never a
-        // set time: moved from where it stood at the tap's click, and then still over two frames. Both halves matter —
-        // the scroll starts some frames after the click (measured: 70 ms with no movement), and the instant scroll
-        // Playwright makes to bring the control into view is over before the click, so neither reads as landed.
-        const tapAndLand = async (/** @type {import('@playwright/test').Locator} */ control) => {
-            await page.evaluate(() => addEventListener('click', () => { /** @type {any} */ (window).__yAtClick = scrollY; }, { capture: true, once: true }));
-            await control.click();
-            await expect.poll(() => page.evaluate(() => new Promise((rest) => {
-                const y = scrollY;
-                requestAnimationFrame(() => requestAnimationFrame(() => rest(y !== /** @type {any} */ (window).__yAtClick && scrollY === y)));
-            })), { message: 'the page never came to rest after the tap' }).toBe(true);
-        };
-
-        // the tile for Middle Ground opens Middle Ground's weeks, even with the weeks card folded
-        await page.locator('#nlWeeksChevron').click();
-        await expect(page.locator('#nlWeeksBody')).not.toHaveClass(/\bopen\b/);
-        await tapAndLand(page.locator('[data-open-weeks="proposal:MG-26-T8"]'));
-        await expect(page.locator('#nlWeeksBody')).toHaveClass(/\bopen\b/);
-        await expect(page.locator('#nlWeeksPanel .is-chosen caption')).toContainText('Middle Ground');
-        await expect(page.locator('[data-design="proposal:MG-26-T8"]')).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.locator('#nlWeeksPanel .is-chosen caption')).toBeInViewport();
-
-
         // the drawer's logo opens About — it threw, while the page took initAboutLightbox's object for a function
         // A computer wears the menu as a rail beside the page, with no ☰ (Satin; the page is Satin only since 2.3).
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();
@@ -1108,13 +1038,13 @@ test.describe('new link', () => {
         test(`nothing names the admin, or managers, as the ones who decide — read as ${reader}`, async ({ page }) => {
             await seedSession(page, reader);
             await page.goto('/newlink.html');
-            await expect(page.locator('.nl-name-title')).toHaveCount(3);
+            await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
             const pageText = () => page.evaluate(() => {
                 const main = /** @type {HTMLElement} */ (document.getElementById('newlinkMain'));
                 return (main.textContent || '').replace(/\s+/g, ' ');
             });
             const opened = await pageText();
-            expect(opened, 'premise: the status line, the changes and the notes are on the page').toContain(`${NAME} has been chosen.`);
+            expect(opened, 'premise: the status line, the changes and the notes are on the page').toContain('Today’s link carries on until then.');
             expect(opened, 'as the page opens').not.toMatch(/admin|managers decide/i);
 
             await page.locator('[data-persona="all"]').click();
@@ -1132,12 +1062,12 @@ test('a session lost mid-visit brings the standard card: the reason, the name ke
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true }; });
     await page.goto('/newlink.html');
-    await expect(page.locator('.nl-name-title').first()).toBeVisible();
+    await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
     await waitForPageSettled(page);
     await page.evaluate(() => /** @type {any} */ (window).__E2E.revokeAuth());
     const card = page.locator('#loginOverlay');
     await expect(card).toBeVisible({ timeout: 8000 });
     await expect(card.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');   // page-session.js SIGNED_OUT_NOTICE
-    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new CEA link from January 2027. Read it beside the other two.`);
+    await expect(card.locator('.login-about-line').first()).toHaveText(`${NAME} is the new CEA link from January 2027.`);
     await expect(card).toContainText('G. Miller');
 });

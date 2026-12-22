@@ -695,22 +695,19 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     });
 
     // The new link (v25.06, an admin preview; the December link until v25.10). Scanned in the state with the most structure: every way of
-    // working open at once — seven tiles and six figure tables, each figure tied to its label by `headers` — then a
-    // second proposal's weeks.
-    test('newlink (admin, signed in) — Everything open, then Level Crossing\'s weeks', async ({ page }) => {
+    // working open at once — seven tiles and six figure tables — then the record of the
+    // other two.
+    test('newlink (admin, signed in) — Everything open, then the other two proposals', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         await page.locator('[data-persona="all"]').click();
         await expect(page.locator('#nlPersonaPanel .nl-persona')).toHaveCount(6);
         let v = await scan(page);
         expect(v.length, report(v)).toBe(0);
-        // a phone shows one proposal's weeks under its tabs; a wide screen shows all three side by side, with no tabs
-        if ((page.viewportSize()?.width ?? 0) < 1024) {
-            await page.locator('[data-design="proposal:LC-26-T10"]').click();
-            await expect(page.locator('#nlWeeksPanel .is-chosen caption')).toContainText('Level Crossing');
-        } else {
-            await expect(page.locator('#nlWeeksPanel caption')).toHaveCount(3);
-        }
+        // …and the record of the shortlist, folded as the page opens: its comparison, the other two's weeks and files
+        await page.locator('#nlDifferChevron').click();
+        await expect(page.locator('#nlOtherWeeks .is-chosen caption')).toBeVisible();
+        await expect(page.locator('#nlOtherWeeks .is-chosen caption')).toContainText('Level Crossing');
         v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });

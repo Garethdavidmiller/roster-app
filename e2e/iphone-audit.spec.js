@@ -50,7 +50,7 @@ const PAGES = [
         { name: 'the pay period list', open: p => p.locator('#periodSelectTrigger').click(), sheet: '.picker-sheet', close: '.picker-sheet .lb-close' },
     ] },
     { page: 'Settings', url: '/settings.html', who: STAFF, drawn: 'main', opens: [] },
-    { page: 'New CEA Link', url: '/newlink.html', who: STAFF, drawn: '.nl-name', opens: [] },
+    { page: 'New CEA Link', url: '/newlink.html', who: STAFF, drawn: '#nlStatus .nl-counts', opens: [] },
     { page: 'Links Selector', url: '/links-selector.html', who: STAFF, drawn: '.month-year', opens: [] },
     { page: 'Admin', url: '/admin.html', who: ADMIN, drawn: '.day-row', landscape: true, opens: [
         { name: 'the week date picker', open: p => p.locator('#weekNavLabel').click(), sheet: '.dp-content', close: '.dp-close' },
