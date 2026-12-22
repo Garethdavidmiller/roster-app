@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { esmExports } from '../scripts/module-exports.mjs';
+import { blockCommentsOutsideStrings } from './lib/source-scan.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8');
@@ -21,8 +22,10 @@ const files = [...readdirSync(new URL('test/', ROOT)).filter(f => /\.m?js$/.test
                ...readdirSync(new URL('e2e/', ROOT)).filter(f => /\.m?js$/.test(f)).map(f => `e2e/${f}`)];
 
 /** Comments out, so a commented-out read is not checked and a comment inside an export list is not read as a name.
+ *  By the string-aware reader (test audit, 22 Dec 2026): the bare pattern took the glob in a browser spec's
+ *  `page.route('https://…/**', …)` for a comment's opening, and a wrong name imported after it was never checked.
  *  @param {string} src */
-const uncomment = src => src.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
+const uncomment = src => blockCommentsOutsideStrings(src).replace(/(^|[^:'"`\\])\/\/[^\n]*/g, '$1');
 
 /** The names a module exports, read from its source (no execution: some need a browser), following `export *`.
  *  THE one reader of a module's exports, scripts/module-exports.mjs `esmExports` — the one FILE_INDEX.md's export
