@@ -746,19 +746,29 @@ test('guides: every guide draws its section headings the same way', async ({ pag
                 document.body.append(probe);
                 const navy = getComputedStyle(probe).color;
                 probe.remove();
-                /** @param {string} c */
-                const rgba = c => (c.match(/[\d.]+/g) ?? []).map(Number);
-                /** @param {string} c */
+                // THE COLOURS THROUGH A CANVAS (test audit, 22 Dec 2026). The contrast was worked out from the NUMBERS in the computed
+                // colour, as though they were 0–255 channels. Satin's hairline computes as `oklch(0.931 0 0)` on `oklch(0.98 0.004 250)`:
+                // read that way the rule is black and the ground a dark blue, 2.4:1 whatever the two really are — so with the rule set
+                // to the ground's own lightness (`oklch(97.9% 0 0)`, 1.00:1 on the page) this test stayed green. A 1px canvas turns
+                // any notation into the sRGB the screen is given, and a see-through rule is mixed with the ground under it. Measured
+                // so: 1.16:1 on screen, 1.38:1 on paper.
+                const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+                /** A CSS colour as sRGB channels (0–255) and its alpha (0–1), whatever notation it is computed in. @param {string} c */
+                const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+                /** @param {number[]} c */
                 const luminance = c => {
-                    const lin = rgba(c).slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+                    const lin = c.slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
                     return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
                 };
                 let groundEl = /** @type {HTMLElement | null} */ (h);
-                while (groundEl && (rgba(getComputedStyle(groundEl).backgroundColor)[3] ?? 1) === 0) groundEl = groundEl.parentElement;
+                while (groundEl && rgba(getComputedStyle(groundEl).backgroundColor)[3] === 0) groundEl = groundEl.parentElement;
                 const ground = groundEl ? getComputedStyle(groundEl).backgroundColor : 'rgb(255, 255, 255)';
-                // The rule that is DRAWN: on screen the heading's own top border, on paper the hairline after its words.
+                // The rule that is DRAWN: on screen the heading's own top border, on paper the hairline after its words —
+                // and as drawn, so a see-through rule is mixed with the ground it lies on.
                 const ruleBox = m === 'screen' ? s : after;
-                const [hi, lo] = [luminance(ruleBox.borderTopColor), luminance(ground)].sort((a, b) => b - a);
+                const [under, over] = [rgba(ground), rgba(ruleBox.borderTopColor)];
+                const drawn = [0, 1, 2].map(k => over[k] * over[3] + under[k] * (1 - over[3]));
+                const [hi, lo] = [luminance(drawn), luminance(under)].sort((a, b) => b - a);
                 return {
                     media: m, file: f, size: s.fontSize, weight: s.fontWeight, tracking: s.letterSpacing, caps: s.textTransform,
                     navyWords: s.color === navy,
@@ -827,7 +837,13 @@ test('rangers: a whole-card conflict keeps its time tint and adds a ring of its 
     /** @param {string} sel */
     const read = (sel) => page.locator(sel).evaluate(e => {
         const s = getComputedStyle(e);
-        return { cls: e.className, fill: s.backgroundColor, ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}` };
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        /** @param {string} c */
+        const lum = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        const [hi, lo] = [lum(s.outlineColor), lum(s.backgroundColor)].sort((a, b) => b - a);
+        return { cls: e.className, fill: s.backgroundColor, ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}`, ringOnCard: (hi + 0.05) / (lo + 0.05) };
     });
     const plain = await read('#rr-heart');
     const conflict = await read('#rr-thames');
@@ -836,6 +852,10 @@ test('rangers: a whole-card conflict keeps its time tint and adds a ring of its 
     expect(conflict.fill, 'the conflict card keeps the time rule\'s tint').toBe(plain.fill);
     expect(conflict.ring, 'the conflict card draws a ring the ordinary card does not').not.toBe(plain.ring);
     expect(conflict.ring, 'the ring is a solid 2px line, inside the card\'s edge').toBe('solid 2px -2px');
+    // …AND IT SHOWS (test audit, 22 Dec 2026). The ring is inside the card, so it is drawn ON the card's own fill; with
+    // its colour set to that fill, every line above stayed green over a ring nobody could see. It is the mark that says
+    // "do not rely on this card", a graphic that carries meaning: WCAG's 3:1 (1.4.11). Measured: 3.28:1.
+    expect(conflict.ringOnCard, `the ring against the card it is drawn on is ${conflict.ringOnCard.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 });
 
 // THE FIP GUIDE'S CONTROLS ARE THE APP'S (v25.84). Its country finder was a white box on a 1px hairline; the app's
@@ -1078,7 +1098,9 @@ test('guides: a chip bar too long for the desktop column wraps; one that fits, o
         const tops = new Set([...bar.querySelectorAll('.chip')].map(c => Math.round(c.getBoundingClientRect().top)));
         return { rows: tops.size, hidden: bar.scrollWidth > bar.clientWidth + 1 };
     });
-    for (const guide of GUIDE_PAGES.filter(p => p.documentStyle).map(p => p.file.replace(/\.html$/, ''))) {
+    const documents = GUIDE_PAGES.filter(p => p.documentStyle).map(p => p.file.replace(/\.html$/, ''));
+    expect(documents.length, 'premise: the document guides, whose bars are the long ones, are found').toBeGreaterThan(0);
+    for (const guide of documents) {
         for (const [width, height] of [[1280, 800], [683, 768], [1366, 560], [1024, 480]]) {
             await page.setViewportSize({ width, height });
             await page.goto(`/${guide}.html`);
@@ -1465,6 +1487,7 @@ test('guides: from 800px the section chips start where the content column\'s tex
 // BOX, which ran to the window's edges while its words kept the column (guides check, 16 Dec 2026): the box now
 // stops at the column's edges, as the door and the cards do, and its words sit inside it.
 test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the content column\'s edges', async ({ page }) => {
+    let banners = 0;
     for (const { file, column } of GUIDE_PAGES) {
         const guide = file.replace(/\.html$/, '');
         for (const width of [1920, 1366, 800]) {
@@ -1496,6 +1519,8 @@ test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the conten
             expect(Math.abs(m.tile - m.textLeft), `${guide} at ${width}px: the door's tile at ${m.tile}, the text at ${m.textLeft}`).toBeLessThanOrEqual(1);
             expect([m.bandLeft, m.bandRight], `${guide} at ${width}px: the navy band stays full-bleed`).toEqual([0, width]);
             if (m.box) {
+                banners++;
+                expect(m.banner.length, `${guide} at ${width}px: premise: the source banner has lines to hold to its box`).toBeGreaterThan(0);
                 expect(Math.abs(m.box[0] - m.textLeft) + Math.abs(m.box[1] - m.textRight),
                     `${guide} at ${width}px: the source banner's box spans ${m.box}, the column ${m.textLeft}–${m.textRight}`).toBeLessThanOrEqual(2);
             }
@@ -1506,6 +1531,9 @@ test('guides: from 800px the header\'s ‹ and the door\'s ⤓ sit on the conten
             }
         }
     }
+    // Asked only of a guide that has one — so some must (the Railcard, Rangers and FIP guides do): with the banner's
+    // class renamed, every check of it above would be skipped in silence (test audit, 22 Dec 2026).
+    expect(banners, 'premise: the source banners were found and measured').toBeGreaterThan(0);
     // Below the breakpoint nothing moved: the header keeps its 16px phone gutter.
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto('/fip-guide.html');
@@ -1540,7 +1568,10 @@ test('guides: a paragraph keeps a reading measure on a desktop, and a phone is u
         await page.goto(`/${guide}.html`);
         await page.evaluate(() => document.fonts.ready);
         await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
-        expect(await longest(), `${guide} at 1366px: the longest paragraph line, in characters`).toBeLessThanOrEqual(100);
+        const most = await longest();
+        // `longest` answers 0 when no paragraph wraps — or when `main p` finds none — and 0 is under any ceiling.
+        expect(most, `${guide} at 1366px: premise: a paragraph that wraps was measured`).toBeGreaterThan(40);
+        expect(most, `${guide} at 1366px: the longest paragraph line, in characters`).toBeLessThanOrEqual(100);
         await page.setViewportSize({ width: 390, height: 900 });
         await page.goto(`/${guide}.html`);
         expect(await page.locator('main p').first().evaluate(p => getComputedStyle(p).maxWidth), `${guide}: no measure on a phone`).toBe('none');
@@ -1901,7 +1932,15 @@ test('pay guide: each rate wears the colours of its row\'s badge on the Pay page
 test('staff guide: the badge key draws each kind as a tile, Rest outlined and empty', async ({ page }) => {
     const look = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => {
         const c = getComputedStyle(el);
-        return { fill: c.backgroundColor, ink: c.color, border: c.borderTopStyle, edge: c.boxShadow };
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        /** @param {string} css */
+        const lum = css => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1); cx.fillStyle = css; cx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+        // The inset ring's colour is the shadow's first token; with no ring, the fill against itself: 1.
+        const ring = (c.boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? [c.backgroundColor])[0];
+        const [hi, lo] = [lum(ring), lum(c.backgroundColor)].sort((a, b) => b - a);
+        return { fill: c.backgroundColor, ink: c.color, border: c.borderTopStyle, edge: c.boxShadow, edgeOnFill: (hi + 0.05) / (lo + 0.05) };
     });
     await page.goto('/staff-guide.html');
     const night = await look('.badge-grid .sb-night');
@@ -1909,7 +1948,13 @@ test('staff guide: the badge key draws each kind as a tile, Rest outlined and em
     expect(night.edge, 'its edge').not.toBe('none');
     expect(night.fill, 'a tint, not white').not.toBe('rgb(255, 255, 255)');
     expect(night.fill, 'and not its ink filled solid').not.toBe(night.ink);
-    expect(await look('.badge-grid .sb-rest'), 'Rest is outlined and empty').toMatchObject({ fill: 'rgb(255, 255, 255)', border: 'none' });
+    const rest = await look('.badge-grid .sb-rest');
+    expect(rest, 'Rest is outlined and empty').toMatchObject({ fill: 'rgb(255, 255, 255)', border: 'none' });
+    // OUTLINED was never asked (test audit, 22 Dec 2026): white, with no CSS border, is also a Rest badge with no edge
+    // at all — a white box on the white page, which passed. Its edge is the inset ring the tiles wear, and it has to show
+    // against the badge's own white: "visible at all", as a section's hairline is held (1.61:1 measured).
+    expect(rest.edge, 'Rest\'s outline is an inset ring').toMatch(/inset/);
+    expect(rest.edgeOnFill, `Rest's outline against its white is ${rest.edgeOnFill.toFixed(2)}:1`).toBeGreaterThan(1.3);
     // …and it stays the size of the filled badges beside it: its padding gives back the edge.
     const heights = await page.locator('.badge-grid .sb').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
     expect(new Set(heights).size, `the key's badges are one height: ${heights}`).toBe(1);
@@ -1953,6 +1998,7 @@ test('staff guide: enlarged text does not widen the column past a phone @layout'
                 scroll: document.documentElement.scrollWidth - vw,
             };
         });
+        expect(m.tracks.length, `${width}px: premise: the guide's columns are where this test reads them`).toBeGreaterThan(0);
         for (const { track, box } of m.tracks) {
             expect(track, `${width}px: a column's track is ${track}px in its ${box}px box`).toBeLessThanOrEqual(box + 0.5);
         }
@@ -2334,6 +2380,24 @@ test('guides: the footer back link answers a mouse the same way on every guide',
         await link.hover();
         const hovered = await look();
         expect(hovered, `${guide}: the link answers a mouse`).not.toBe(rest);
+        // …AND ITS WORDS CAN STILL BE READ (test audit, 22 Dec 2026). "Not what it was, and the same on all three" passes
+        // a hover that turns the words white on the guide's near-white page: one shared rule, so all three agree. The
+        // link has no fill (hover-faults.js judges a fill), so its words are held to AA against the first ground behind
+        // them, read while the mouse is still over it.
+        const readable = await link.evaluate(a => {
+            const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+            /** @param {string} c */
+            const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+            /** @param {number[]} c */
+            const lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            let ground = [255, 255, 255, 1];
+            for (let up = /** @type {Element|null} */ (a); up; up = up.parentElement) { const f = rgba(getComputedStyle(up).backgroundColor); if (f[3] > 0.99) { ground = f; break; } }
+            const ink = rgba(getComputedStyle(a).color);
+            const words = [0, 1, 2].map(k => ink[k] * ink[3] + ground[k] * (1 - ink[3]));
+            const [hi, lo] = [lum(words), lum(ground)].sort((x, y) => y - x);
+            return (hi + 0.05) / (lo + 0.05);
+        });
+        expect(readable, `${guide}: under a mouse the link's words are ${readable.toFixed(2)}:1 on the page`).toBeGreaterThanOrEqual(4.5);
         seen.push(`${rest} → ${hovered}`);
     }
     expect(new Set(seen).size, `one hover, got: ${seen.join(' | ')}`).toBe(1);
@@ -2420,17 +2484,20 @@ for (const [guide, row, label] of [['rangers-guide', '.rr-row', '.rr-lbl'], ['ra
             await page.evaluate(() => document.fonts.ready);
             if (k !== 1) await scaleText(page, k);
             const worst = await page.evaluate(([row, label]) => {
-                let found = { over: -Infinity, text: '' };
+                let found = { over: -Infinity, text: '', rows: 0 };
                 for (const r of document.querySelectorAll(row)) {
                     const l = r.querySelector(label), v = l?.nextElementSibling;
                     if (!l || !v) continue;
+                    found.rows++;
                     const range = document.createRange();
                     range.selectNodeContents(l);
                     const over = range.getBoundingClientRect().right - v.getBoundingClientRect().left;
-                    if (over > found.over) found = { over, text: (l.textContent || '').trim() };
+                    if (over > found.over) found = { over, text: (l.textContent || '').trim(), rows: found.rows };
                 }
                 return found;
             }, [row, label]);
+            // With no row read, the worst overrun is -Infinity, which is under 0: the rows must be found.
+            expect(worst.rows, `premise: ${guide}'s labelled rows are where this test reads them`).toBeGreaterThan(3);
             expect(worst.over, `${worst.text} into its value at ${w}px, ${k}× text`).toBeLessThanOrEqual(0);
         }
     });

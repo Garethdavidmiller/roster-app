@@ -575,6 +575,26 @@ test('satin pages: signed out, a card page\'s sign-in card shows at once — the
     await expect(page.locator('html')).toHaveClass(/page-drawn/);
 });
 
+/** DRAWN, NOT GUESSED AT (test audit, 22 Dec 2026). Nine of these tests slept 400–1,500 ms after a load "for the page to
+ *  be dressed", and each then read whatever stood on the screen: on a slow engine that is a page still filling in, and a
+ *  sweep that expects to find NOTHING passes on a half-drawn page. Every card page and the Calendar say when they have drawn
+ *  what they first show — `html.page-drawn` (perf-reporter.js → markPageDrawn: page-start.js sets it once the page's
+ *  start-up has drawn and wired it; the Calendar on its first month) — and a guide, which has no start-up, when its
+ *  fonts are in. @param {import('@playwright/test').Page} page */
+const drawn = async page => {
+    if (await page.locator('body.satinguide').count()) await page.waitForFunction(() => document.fonts.status === 'loaded');
+    else await expect(page.locator('html'), 'the page says it has drawn what it first shows').toHaveClass(/\bpage-drawn\b/);
+    await atRest(page);
+};
+/** …and what arrives after that — a status read from the server, a section's contents on opening — is waited for by
+ *  what it CHANGES: a reading taken until two in a row agree, each at rest. `read` is the thing the test is about to
+ *  measure, or the words on the page. @param {import('@playwright/test').Page} page @param {() => Promise<unknown>} [read] */
+const steady = async (page, read = () => page.evaluate(() => (document.querySelector('main') ?? document.body).innerText.length)) => {
+    let last = '';
+    await expect.poll(async () => { await atRest(page); const now = JSON.stringify(await read()); const same = now === last; last = now; return same; },
+        { message: 'the page never held still', intervals: [100, 200, 300], timeout: 15_000 }).toBe(true);
+};
+
 // ── FOUND WHEN SATIN BECAME THE DEFAULT (10 Dec 2026): the whole phone suite run once with Satin on, and every failure
 // sorted into today's design measured (most) and a real fault in Satin (these). Each is pinned here, where it was found;
 // every page is Satin only now, so the rest of the suite sees Satin too (fixtures.js).
@@ -671,6 +691,7 @@ test('satin pages: on a computer Team\'s names stand whole — the phone\'s "…
     await page.goto('/');
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('.team-table tbody tr').first()).toBeVisible();
+    await expect(page.locator('.team-table tbody th.tv-name-col').first(), 'premise: the names are where this test reads them').toBeVisible();
     const cut = await page.locator('.team-table tbody th.tv-name-col').evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth + 1).map(t => t.textContent?.trim()));
     expect(cut, 'no name ends in "…" on a computer').toEqual([]);
 });
@@ -900,6 +921,26 @@ test('satin pages: what the Calendar draws in a day is in the day\'s name, and t
     // written, because written as lines of their own they read "Late14:0022:30", which no day's name says.
     const cells = await new AxeBuilder({ page }).include('#calendarDisplay').withRules(['label-content-name-mismatch']).analyze();
     expect(cells.violations.map(v => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    // …AND EVERY WORD DRAWN IS IN THE NAME (test audit, 22 Dec 2026). axe reads text, and these words are not text: they
+    // are painted from `data-t` inside an `aria-hidden` box (calendar-renderer.js → drawCellFace), so the scan above has
+    // nothing of them to compare — with every drawn word changed to one its day's name does not say, it stayed green.
+    // The scan still holds the day's WRITTEN words; this holds the drawn ones, each against its own day's name, letters
+    // and digits only ("14:00" then "22:30" is "14:00-22:30" in the name).
+    const faces = await page.evaluate(() => {
+        const plain = (/** @type {string|null|undefined} */ t) => (t ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        /** @type {string[]} */ const unsaid = [];
+        let drawnWords = 0;
+        for (const day of document.querySelectorAll('.calendar-day')) {
+            const name = day.getAttribute('aria-label');
+            for (const w of /** @type {NodeListOf<HTMLElement>} */ (day.querySelectorAll('.sf-body [data-t]'))) {
+                drawnWords++;
+                if (!plain(name).includes(plain(w.dataset.t))) unsaid.push(`"${w.dataset.t}" is drawn in "${name}"`);
+            }
+        }
+        return { drawnWords, unsaid };
+    });
+    expect(faces.drawnWords, 'premise: the month\'s days draw their words').toBeGreaterThan(28);
+    expect(faces.unsaid, 'a word a day draws that its name does not say').toEqual([]);
     // The initials keep the member's own colour, which is chosen for WHITE initials; navy on it was 2.9:1.
     await page.locator('#navMenuBtn').click();
     await expect(page.locator('#navPanelAvatar')).toBeVisible();
@@ -1242,7 +1283,12 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
             for (const [url, head] of PAGES.filter(p => p[2] === who).map(p => [p[0], p[1]])) {
                 await page.goto(url);
                 await expect(page.locator('body')).toHaveClass(/satin/);
-                await page.waitForTimeout(400);
+                // The masthead is in its last shape once the page has drawn who is here: signed in, its menu; signed out, the
+                // sign-in card (a guide has neither, and its ‹ is its markup's). Waited for, where 400ms guessed — and softly,
+                // so a signed-in page that lost its ☰ is still reported by name below, not as a timeout here.
+                await drawn(page);
+                await page.locator(who === 'in' ? `${head} #navMenuBtn` : '#loginCard, .page-header .btn-back').first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+                await atRest(page);
                 const m = await page.locator(head).first().evaluate(h => {
                     const menu = [...h.querySelectorAll('#navMenuBtn, .btn-back')].find(e => e.getBoundingClientRect().width);
                     const r = menu?.getBoundingClientRect();
@@ -1479,13 +1525,13 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
         await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
-        await page.waitForTimeout(1200);
+        await drawn(page);   // its sections wired, where 1.2s guessed: opened before that, a header's click opens nothing
         // Every section open: a header without a state (Pay's) is shut while its body is.
         await page.evaluate(() => { for (const c of document.querySelectorAll('.card[id], .content-card[id]')) {
             const t = /** @type {HTMLElement|null} */ (c.querySelector('.card-header-toggle'));
             if (t && t.getAttribute('aria-expanded') !== 'true' && !c.querySelector('.card-collapsible-body.open, .collapsible-body.open')) t.click();
         } });
-        await page.waitForTimeout(900);
+        await steady(page);   // the sections open and their words in, where 900ms guessed
         // Admin with a change staged, so its bar's count is read too (a bold number in a bold line was 900).
         if (url === '/admin.html') {
             await page.locator('#day-cb-2026-12-10').check({ force: true });
@@ -1998,9 +2044,10 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
     for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
-        await page.waitForTimeout(800);
-        const off = await page.evaluate(() => {
-            const out = new Set(); const seen = new Set();
+        await drawn(page);
+        await steady(page);   // its words in, where 800ms guessed
+        const { off, read } = await page.evaluate(() => {
+            const out = new Set(); const seen = new Set(); let read = 0;
             const w = document.createTreeWalker(document.querySelector('main') || document.body, NodeFilter.SHOW_TEXT);
             while (w.nextNode()) {
                 const t = /** @type {Text} */ (w.currentNode); if (t.textContent.trim().length < 20) continue;
@@ -2013,10 +2060,19 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
                 // Lines the words actually take — not the box's height, which an input's frame or a row's padding adds to.
                 const r = document.createRange(); r.selectNodeContents(t);
                 if (new Set([...r.getClientRects()].filter(q => q.height).map(q => Math.round(q.top))).size < 2) continue;
+                read++;
                 const ratio = lh / fs; if (ratio < 1.38 || ratio > 1.42) out.add(`${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}.${String(el.className).trim().split(/\s+/)[0]} at ${ratio.toFixed(2)} "${t.textContent.trim().slice(0, 30)}"`);
             }
-            return [...out];
+            return { off: [...out], read };
         });
+        // WHAT IT READS (test audit, 22 Dec 2026). With no words on a second line, `off` is empty and the page passes
+        // unread. Four of the five have such words as they open. OPERATIONS HAS NONE: since its sections fold to one row
+        // (Satin 1.1), nothing on the page it opens on runs to a second line, so the page this test was written for is
+        // the one page it does not measure. Its sections are not opened here because, opened, they do not pass: Usage's
+        // and App Speed's notes are set at 1.45 (operations-reports.css → `.speed-note, .usage-note`), a verdict's words
+        // at 1.35, and Admin's "No recorded changes yet" at 1.5. That is the app's to settle (1.4 everywhere, or the
+        // rule's exceptions named); when it is, open every section here first and drop this exception.
+        if (url !== '/operations.html') expect(read, `${url}: premise: words on a second line were measured`).toBeGreaterThan(0);
         expect(off, `${url}: words that run to a second line at another spacing`).toEqual([]);
     }
 });
@@ -2032,6 +2088,7 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript((sel) => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); localStorage.setItem(sel, '1'); }, SELECTOR_WELCOME_KEY);
     /** @type {Set<string>} */ const glyphs = new Set();
+    /** @type {string[]} which pages had a pill, and which a rostered chip, to hold to the rule */ const withPills = [], withChips = [];
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html', '/links-selector.html?proposal=MB-26-V6&line=7']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
@@ -2065,10 +2122,14 @@ test('satin pages: one look — no box sits on a line, every pill is the one pil
             return { touching, pills: [...new Set(pills)], q, base };
         });
         expect(found.touching, `${url}: a box sitting on the line above it`).toEqual([]);
-        if (found.pills.length) expect(found.pills, `${url}: every pill the one pill`).toEqual(['18px 12px/700']);
+        if (found.pills.length) { withPills.push(url); expect(found.pills, `${url}: every pill the one pill`).toEqual(['18px 12px/700']); }
         for (const g of found.q) glyphs.add(g);
-        if (found.base.length) expect(found.base, `${url}: every rostered chip in the week is paper`).toEqual(['rgb(255, 255, 255)']);
+        if (found.base.length) { withChips.push(url); expect(found.base, `${url}: every rostered chip in the week is paper`).toEqual(['rgb(255, 255, 255)']); }
     }
+    // A pill is found by its SHAPE (a tinted, round-ended label), and asked about only where one is found — so some must
+    // be, or "every pill is the one pill" is said of none (test audit, 22 Dec 2026: five of the six pages have one).
+    expect(withPills.length, 'premise: pills were found to hold to the one pill').toBeGreaterThan(2);
+    expect(withChips, 'premise: Admin\'s week has rostered chips to read').toContain('/admin.html');
     expect([...glyphs], 'every page\'s ? the same glyph').toEqual(['14px']);
     // A guide opens as a card page does: its name at the card page's size, and at the same height under its masthead.
     const nameAt = () => page.evaluate(() => {
@@ -2377,11 +2438,12 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html', '/staff-guide.html',
         '/railcard-guide.html', '/fip-guide.html', '/paycalc-guide.html']) {
         await page.goto(url);
-        await page.waitForTimeout(900);
+        await drawn(page);   // where 900ms guessed: a page read before it has drawn has nothing on it to find
         // Every section open: each folded section's open/close, which is the one control every card page shares (Pay's
         // sections are not all `.card`s).
-        await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
-        await page.waitForTimeout(600);
+        const opened = await page.evaluate(() => { let n = 0; for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) { /** @type {HTMLElement} */ (c).click(); n++; } return n; });
+        if (!/guide/.test(url)) expect(opened, `${url}: premise: folded sections were opened to be read`).toBeGreaterThan(0);
+        await steady(page);   // open, their contents in, where 600ms guessed
         const found = await legacyResidue(page);
         expect(found.map(f => `${f.kind} ${f.box}`), `${url}: drawn today's way`).toEqual([]);
     }
@@ -2422,7 +2484,7 @@ test('satin pages: the states the sweep found — notes, second acts, locked fie
     for (const [url, html] of states) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satin/);
-        await page.waitForTimeout(900);
+        await drawn(page);   // where 900ms guessed: the page's own drawing done before anything is put on it
         await page.evaluate(h => {
             const box = document.createElement('div');
             box.innerHTML = h;
@@ -2576,7 +2638,9 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
     for (const url of ['/', '/paycalc.html']) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satin/);
-        await page.waitForTimeout(1200);
+        // The page's pop-ups are built as it starts: drawn, and their number no longer growing, where 1.2s guessed.
+        await drawn(page);
+        await steady(page, () => page.locator('.lb-overlay[id]').count());
         const before = new Set((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`));
         // The season's two cards are today's by decision, and the next test holds them to it.
         const ids = await page.locator('.lb-overlay[id]').evaluateAll(os => os.filter(o => !o.classList.contains('visible')
@@ -2652,7 +2716,10 @@ test('satin pages: the season\'s two cards are today\'s, part for part', async (
     // design's own, which never ask for them — and Satin's with them put back.
     await page.goto('/');
     await expect(page.locator('body')).toHaveClass(/satin/);
-    await page.waitForTimeout(1500);
+    // The two cards are built as the Calendar starts: there, and the page drawn, where 1.5s guessed.
+    await expect(page.locator('#christmasNoticeContent')).toBeAttached();
+    await expect(page.locator('#newYearNoticeContent')).toBeAttached();
+    await drawn(page);
     const classes = await page.evaluate(() => {
         const was = document.body.className;
         document.body.className = was.split(/\s+/).filter(c => !/^(satin|sp)/.test(c)).join(' ');
@@ -2682,7 +2749,8 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
         await page.setViewportSize({ width: w, height: 800 });
         await page.goto(url);
         await expect(page.locator('.sp-page-head').first()).toBeVisible();
-        await page.waitForTimeout(800);
+        await drawn(page);
+        await steady(page);   // a section's pill is written once its status is read, and moves its hint: in, where 800ms guessed
         if (k !== 1) { await scaleText(page, k); await atRest(page); }
         const rows = await page.locator('.card-header-toggle, body.satinpay .card-header--row').filter({ visible: true }).evaluateAll(hs => hs.map(h => {
             const h2 = /** @type {HTMLElement} */ (h.querySelector('h2'));
@@ -2767,11 +2835,20 @@ test('satin pages: the name picker on the Calendar and Admin is a pill, not word
         await expect(pick, `${url}: the name picker is on screen`).toBeVisible();
         const look = await pick.evaluate(e => {
             const s = getComputedStyle(e), r = e.getBoundingClientRect(), b = getComputedStyle(e, '::before');
-            const paper = getComputedStyle(/** @type {Element} */ (e.closest('.calendar-container, .card, .week-nav')?.parentElement ?? document.body)).backgroundColor;
-            return { fill: s.backgroundColor, paper, edge: s.boxShadow, radius: parseFloat(s.borderTopLeftRadius), height: r.height,
+            // As painted, through a canvas (the two are computed in different notations): the picker's fill, and the paper
+            // it stands on — the first fill behind it.
+            const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+            const paint = (/** @type {string} */ c) => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); return [...cx.getImageData(0, 0, 1, 1).data].join(','); };
+            let paper = '';
+            for (let up = e.parentElement; up && !paper; up = up.parentElement) { const f = paint(getComputedStyle(up).backgroundColor); if (f.endsWith(',255')) paper = f; }
+            return { fill: s.backgroundColor, painted: paint(s.backgroundColor), paper, edge: s.boxShadow, radius: parseFloat(s.borderTopLeftRadius), height: r.height,
                 reach: r.height - parseFloat(b.top) - parseFloat(b.bottom) };
         });
         expect(look.fill, `${url}: the picker has a fill of its own`).not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+        // "A fill that is not the paper's" was read and never asked (test audit, 22 Dec 2026): `paper` was taken from an
+        // element with no fill, and compared with nothing — the picker filled in the sheet's own colour passed.
+        expect(look.paper, `${url}: premise: the paper behind the picker was found`).not.toBe('');
+        expect(look.painted, `${url}: the picker's fill is not the paper's it stands on`).not.toBe(look.paper);
         expect(look.edge, `${url}: the picker has an edge`).not.toBe('none');
         expect(look.radius, `${url}: a pill`).toBeGreaterThanOrEqual(look.height / 2 - 0.5);
         expect(look.height, `${url}: at least 28px tall`).toBeGreaterThanOrEqual(28);
@@ -2920,13 +2997,20 @@ test('satin pages: the all-clear band is one slim line', async ({ page }, info) 
     expect((await strip.boundingBox())?.height ?? 99, 'one slim line').toBeLessThanOrEqual(36);
     await page.goto('/settings.html');
     await expect(page.locator('body')).toHaveClass(/satinsettings/);
-    const settingsRule = await page.evaluate(() => {
-        /** @param {CSSRuleList} list @returns {CSSRule[]} */
-        const all = list => [...list].flatMap(r => ('cssRules' in r ? [r, ...all(/** @type {CSSGroupingRule} */ (r).cssRules)] : [r]));
-        return [...document.styleSheets].flatMap(s => { try { return all(s.cssRules); } catch { return []; } })
-            .some(r => r instanceof CSSStyleRule && r.selectorText.includes('.settings-summary[data-tone="all-set"]') && r.style.paddingTop === '7px');
+    // MEASURED AS DRAWN (test audit, 22 Dec 2026). This looked for a rule in the stylesheet — a `7px` padding on the
+    // all-set summary — and a rule being written is not a band being slim: with a 90px minimum height on that same rule,
+    // it passed. The fixture's member has things to finish, so the band is put in its all-clear state exactly as the
+    // page's own code writes it (settings-app.js → _paintSummary: the tone, the line, no rows) and read in the same
+    // step, before any later report can repaint it.
+    await expect(page.locator('#settingsSummary')).toBeVisible();
+    const band = await page.locator('#settingsSummary').evaluate(box => {
+        box.setAttribute('data-tone', 'all-set');
+        /** @type {HTMLElement} */ (box.querySelector('#settingsSummaryLine')).textContent = '✓ You’re all set';
+        /** @type {HTMLElement} */ (box.querySelector('#settingsSummaryItems')).textContent = '';
+        return { height: box.getBoundingClientRect().height, words: /** @type {HTMLElement} */ (box).innerText.trim() };
     });
-    expect(settingsRule, 'Settings\' "You\'re all set" is the same slim band').toBe(true);
+    expect(band.words, 'premise: the band says its one line').toBe('✓ You’re all set');
+    expect(band.height, 'Settings\' "You\'re all set" is the same slim band').toBeLessThanOrEqual(36);
 });
 
 // ── THE PICKER PASS (owner, 10 Dec 2026: "Plain names, and include the date picker") ────────────────────────────────
@@ -3433,6 +3517,7 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
     await page.evaluate(() => { for (const b of document.querySelectorAll('main [aria-expanded="false"]')) if (b.checkVisibility() && !/help|\?/i.test(b.getAttribute('aria-label') || '')) /** @type {HTMLElement} */ (b).click(); });
     await atRest(page);
     const small = async () => (await page.evaluate(typeCensus)).text.filter(r => r.size > 0 && r.size < 11).map(r => `${r.size}px ${r.el}: ${r.text}`);
+    expect((await page.evaluate(typeCensus)).text.length, 'premise: the designer\'s words were read').toBeGreaterThan(100);
     expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);
 
@@ -3443,6 +3528,8 @@ test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks 
     await expect(show).toBeVisible();
     await show.click();
     await expect(page.locator('.roster-day-row').first()).toBeVisible();
+    // The days are picked out of the census by their class's name, so the census must name some that way.
+    expect((await page.evaluate(typeCensus)).text.filter(r => /roster-day/.test(r.el)).length, 'premise: the days\' words were read').toBeGreaterThan(0);
     expect((await small()).filter(s => /roster-day/.test(s)), 'Show days lists each day at a list\'s size').toEqual([]);
 });
 
@@ -3690,10 +3777,29 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
         // How light each is on white paper: a tint is near white, whichever way the page mixes it; navy is near nought.
         const light = await btns.evaluateAll(bs => bs.map(b => {
             const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-            ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = getComputedStyle(b).backgroundColor; ctx.fillRect(0, 0, 1, 1);
-            return { id: b.id, light: Math.min(...[...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3)) };
+            /** A colour as it shows on white paper. @param {string} c */
+            const onWhite = c => { ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+            /** @param {number[]} c */
+            const lum = c => { const [r, g, bl] = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
+            const cs = getComputedStyle(b), fill = onWhite(cs.backgroundColor);
+            // THE MARK: the button's own ‹ in its own ink (the Calendar, Admin), or — where its words are hidden for the
+            // drawn one (Pay: `font-size: 0`, its ‹ the ::after's) — that pseudo-element's ink.
+            const own = parseFloat(cs.fontSize) > 0 && (b.textContent ?? '').trim();
+            const after = getComputedStyle(b, '::after');
+            const drawnMark = own ? 'its own words' : /[‹›]/.test(after.content) ? '::after' : '';
+            const ink = lum(onWhite(own ? cs.color : after.color));
+            const [hi, lo] = [ink, lum(fill)].sort((x, y) => y - x);
+            return { id: b.id, light: Math.min(...fill), mark: drawnMark, markOnFill: (hi + 0.05) / (lo + 0.05) };
         }));
-        for (const b of light) expect(b.light, `${url} ${b.id}: a tint, not the act's navy`).toBeGreaterThan(215);
+        expect(light.length, `${url}: premise: both arrows`).toBe(2);
+        for (const b of light) {
+            expect(b.light, `${url} ${b.id}: a tint, not the act's navy`).toBeGreaterThan(215);
+            // …WITH A MARK YOU CAN SEE (test audit, 22 Dec 2026). "A pale tint with a navy mark" asked only for the tint: Pay's
+            // ‹ and › are drawn by a pseudo-element, which no contrast scan reads, and painted white they left two blank
+            // discs and a green test. A glyph is text: AA's 4.5:1 against its own fill.
+            expect(b.mark, `${url} ${b.id}: premise: where its mark is drawn`).not.toBe('');
+            expect(b.markOnFill, `${url} ${b.id}: its mark (${b.mark}) is ${b.markOnFill.toFixed(2)}:1 on its tint`).toBeGreaterThanOrEqual(4.5);
+        }
         if (title) titles.push(await page.locator(title).first().evaluate(e => getComputedStyle(e).fontSize));
     }
     titles.push(await page.locator('.content-card .card-header h2').first().evaluate(e => getComputedStyle(e).fontSize));
