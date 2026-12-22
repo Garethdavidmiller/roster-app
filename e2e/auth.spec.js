@@ -1,7 +1,8 @@
-import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
+import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember, withManagers } from './fixtures.js';
 import { APP_PAGES } from '../scripts/app-pages.mjs';
 import { openMenu } from './admin-helpers.js';
 import { collectFatalErrors, seedSession, seedMember, seedMemberSession, pickFirstMemberAndPassword, armEnforcementWithFailingSignIn, signInThroughOverlay } from './helpers.js';
+import { nameToEmail } from '../auth-identity.js';
 
 // (Each page's signed-out card being built at all — its grade list, nothing thrown — is held for every page at once,
 // below: "every page's sign-in card says what the page is".)
@@ -188,32 +189,48 @@ for (const [kind, code, locks] of /** @type {[string, string|undefined, boolean]
 // enforcement is simply how every page behaves.)
 
 
+/**
+ * What a write page shows once its member's own account has REFUSED the sign-in (test audit, 22 Dec 2026): the sign-in
+ * card, saying the device was signed out, for that member — and the 60-day session ended, which is what "signed out"
+ * means. The four tests below asked only for the card, although two of them are named for the session: with
+ * `clearSession()` taken out of page-session.js → `relogin`, all four still passed.
+ * @param {import('@playwright/test').Page} page
+ */
+async function expectSignedOutCard(page) {
+    await expect(page.locator('#loginOverlay')).toBeVisible();
+    await expect(page.locator('#loginNotice')).toHaveText('You’ve been signed out on this device. Sign in again to carry on.');
+    await expect(page.locator('#loginName'), 'the card is for the member whose session it was').toHaveValue('G. Miller');
+    expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'a refused account kept its session on this device').toBeNull();
+}
+
 test('B1: admin re-shows the login overlay when the named session cannot be established', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
     await page.goto('/admin.html');
     // A valid local session was seeded, yet the overlay must appear because the member's OWN
     // Firebase session could not be confirmed (the silent claim-less-session case B1 closes).
-    await expect(page.locator('#loginOverlay')).toBeVisible();
+    await expectSignedOutCard(page);
 });
 
 test('B1: settings re-shows the login overlay when the named session cannot be established', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
     await page.goto('/settings.html');
-    await expect(page.locator('#loginOverlay')).toBeVisible();
+    await expectSignedOutCard(page);
 });
 
 test('B1: operations clears the session and shows the in-place login on a failed named session', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
     await page.goto('/operations.html');
     // B1 re-auth now shows the in-place login (clears the session, no redirect to admin).
-    await expect(page.locator('#loginOverlay')).toBeVisible();
+    await expectSignedOutCard(page);
+    await expect(page).toHaveURL(/operations\.html$/);
 });
 
 test('B1: links clears the session and shows the in-place login on a failed named session', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
     await page.goto('/link-designer.html');
     // B1 re-auth now shows the in-place login (clears the session, no redirect to admin).
-    await expect(page.locator('#loginOverlay')).toBeVisible();
+    await expectSignedOutCard(page);
+    await expect(page).toHaveURL(/link-designer\.html$/);
 });
 
 test('B1: paycalc stays SOFT — the calculator still renders, no redirect', async ({ page }) => {
@@ -249,6 +266,10 @@ test('B1 + sign-in OK: operations loads (not redirected)', async ({ page }) => {
 test('B1 + sign-in OK: links loads for a designer (not redirected)', async ({ page }) => {
     await seedSession(page, 'G. Miller');   // G. Miller is a links designer
     await page.goto('/link-designer.html');
+    // The page's own surface, then its address (test audit, 22 Dec 2026). The address alone was read the moment the page
+    // loaded, before the page had decided anything: with the designer refused and sent to Admin it still passed.
+    await expect(page.locator('#generatorToggleHeader')).toBeVisible();
+    await expect(page.locator('#loginOverlay')).toHaveCount(0);
     await expect(page).toHaveURL(/link-designer\.html$/);
 });
 // ── IN-PLACE SIGN-IN — Phase 9 (the INPLACE_LOGIN flag was retired at v24.32; this is the only path) ──
@@ -489,24 +510,41 @@ for (const [who, signedIn] of [['a signed-out visitor keeps the browser\'s own o
     });
 }
 
+// WHEN "IT DID NOT APPEAR" MEANS SOMETHING (test audit, 22 Dec 2026). The set-password step decides only once the page's
+// session has settled (password-force.js → `ready`), which is after the page's cards are on screen: asked for the moment
+// a card showed, "no overlay" was true of a page that was about to put one up. With the step's fail-open line changed to
+// treat an unread status as "still on the surname", the test below still passed. The session settling is what the page
+// counts its visit on (page-start.js → `sessionReady.then`), in the same turn the step reads the status and, where it is
+// going to, mounts the overlay — so once the visit is counted, an overlay that is coming is already there. A member who
+// is not the admin, whose own visits are never counted (usage-reporter.js).
+const NOT_THE_ADMIN = 'S. Siexample';
+/** @param {import('@playwright/test').Page} page */
+const sessionStepRan = (page) => expect.poll(() => page.evaluate(() => (/** @type {any} */ (window).__E2E?.setWrites || [])
+    .some((/** @type {any} */ w) => String(w.path).startsWith('analytics/pv_'))),
+    { message: 'the page never counted the visit, so its session step never ran' }).toBe(true);
+
 test('forced password overlay: FAILS OPEN when the migration status cannot be read', async ({ page }) => {
     // The safety property. If getPasswordStatus fails we must NOT block — the member could not
     // complete the flow anyway, and a mandatory overlay they can't satisfy is a lockout. It simply
     // doesn't appear and tries again at their next sign-in.
     await forcePasswordSet(page);
+    await withInventedMember(page, { name: NOT_THE_ADMIN, currentWeek: 17 });
     await page.addInitScript(() => { window.__E2E = { failGetDoc: true }; });
     await page.goto('/settings.html');
-    await signInThroughOverlay(page, 'G. Miller');
+    await signInThroughOverlay(page, NOT_THE_ADMIN);
     await expect(page.locator('#contactCard')).toBeVisible();      // the page is usable
+    await sessionStepRan(page);
     await expect(page.locator('#pwForceOverlay')).toHaveCount(0);
 });
 
 test('forced password overlay: never appears while the kill switch is off', async ({ page }) => {
     // No forcePasswordSet() call → the suite default (FORCE_PASSWORD_SET: false). This is also what
     // keeps the rest of the suite unaffected by the feature.
+    await withInventedMember(page, { name: NOT_THE_ADMIN, currentWeek: 17 });
     await page.goto('/settings.html');
-    await signInThroughOverlay(page, 'G. Miller');
+    await signInThroughOverlay(page, NOT_THE_ADMIN);
     await expect(page.locator('#contactCard')).toBeVisible();
+    await sessionStepRan(page);
     await expect(page.locator('#pwForceOverlay')).toHaveCount(0);
 });
 
@@ -1390,6 +1428,14 @@ test.describe('sign-in pickers', () => {
         await expect(sheet).toBeHidden();
         await expect(face(page, 'loginName')).toHaveText(picked);
         await expect(page.locator('#loginName')).toHaveValue(picked);
+        // …and the sign-in is made as the person picked: the title's claim, which nothing here asked until the test
+        // audit (22 Dec 2026) — with the card signing in as the next name in the list, this still passed.
+        await page.locator('#loginPassword').fill('a-password-of-my-own-7');
+        await page.locator('#loginSubmit').click();
+        await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E?.signIns?.[0] ?? null),
+            { message: 'the sign-in was not made as the name picked in the sheet' })
+            .toEqual({ email: nameToEmail(picked), password: 'a-password-of-my-own-7' });
+        await expect(page.locator('#loginOverlay'), 'and it lets them in').toHaveCount(0);
     });
 
     // ── ESCAPE IN THE SHEET CLOSES THE SHEET. IT DOES NOT LEAVE THE PAGE ────────────────────────
@@ -1576,14 +1622,26 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
         await expect(page.locator('#unsupportedGradeTitle')).toHaveText('The Pay Calculator is for CEAs and CESs');
         await page.goBack();
         await expect(page.locator('.first-run-prompt')).toBeVisible();
+        // THE PAGE AS IT SETTLED, each time (test audit, 22 Dec 2026). Admin's card is in the page's own HTML, hidden,
+        // with these words already in it, and `toHaveText` reads a hidden element; a click, unlike `goto`, does not
+        // wait for the page it opens, and asked whether the card was VISIBLE it was answered from a page still
+        // loading, where nothing had hidden the card yet. Either way, with the Other Staff refusal taken out of
+        // auth-policy.js, Admin opened in full for this login and both legs still passed. `auth-ready` is the page
+        // saying it has decided, whichever way (admin-app.js).
+        const refusedByAdmin = async () => {
+            await expect(page.locator('body')).toHaveClass(/\bauth-ready\b/);
+            await expect(page.locator('#adminRoleCard')).toBeVisible();
+            await expect(page.locator('#adminRoleCard .role-card-title')).toHaveText('Admin is for staff on the roster');
+            await expect(page.locator('#book-annual-leave'), 'the leave card shows behind the refusal').toBeHidden();
+        };
         await page.locator('#adminBtn').click();
-        await expect(page.locator('#adminRoleCard .role-card-title')).toHaveText('Admin is for staff on the roster');
+        await refusedByAdmin();
         await page.goBack();
         await expect(page.locator('.first-run-prompt')).toBeVisible();
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightbox')).toHaveClass(/open/);
         await page.locator('#alLightboxContent .al-lb-link', { hasText: 'Record leave' }).click();
-        await expect(page.locator('#adminRoleCard .role-card-title')).toHaveText('Admin is for staff on the roster');
+        await refusedByAdmin();
         expect(errors).toEqual([]);
     });
 
@@ -1604,6 +1662,32 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
     });
 });
 
+// ── OPERATIONS IS THE ADMIN'S AND THE LINK DESIGNER A DESIGNER'S (test audit, 22 Dec 2026) ───────────────────────
+// `PAGE_POLICIES` gives each a role (auth-policy.js), and anybody else who is signed in is sent to Admin
+// (operations-app.js, link-designer-app.js → `refuse`). The only signed-in person a browser test had turned away from
+// either page was an Other Staff login, and that login is refused by a different line (its grade, before any role is
+// asked): with the role taken off either page's policy, an ordinary member and a manager were each shown that page and
+// every test here that opens it stayed green. Both seats are invented and served into the real roster (fixtures.js); a
+// manager is named in CONFIG.MANAGER_NAMES, which is all that makes one here. The admin staying put is "B1 + sign-in
+// OK", above.
+for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */ ([
+    ['an ordinary member', { name: 'S. Siexample', currentWeek: 17 }],
+    ['a manager', { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }],
+])) {
+    test(`${who} who opens Operations or the Link Designer is sent to Admin, which opens for them`, async ({ page }) => {
+        const name = await withInventedMember(page, row);
+        if (row.managerOnly) await withManagers(page, [name]);
+        await seedSession(page, name);
+        for (const url of ['/operations.html', '/link-designer.html']) {
+            await page.goto(url);
+            await expect(page, `${url} opened for ${who}`).toHaveURL(/\/admin\.html$/);
+            await expect(page.locator('body.auth-ready'), 'Admin opens for them').toBeVisible();
+            await expect(page.locator('#adminRoleCard'), 'as their own page, not a refusal').toBeHidden();
+            await expect(page.locator('#huddleUploadCard, #generatorToggleHeader'), `nothing of ${url} is on the page`).toHaveCount(0);
+        }
+    });
+}
+
 // ── An ORDINARY open asks too (owner, 26 Nov 2026) ─────────────────────────────────────────────
 // The installed app no longer signs anybody out, so a member still on the surname would never meet a
 // sign-in again. The set-password step therefore asks when an already-signed-in member opens a page —
@@ -1620,15 +1704,17 @@ test('forced overlay: an ordinary open of a member still on the surname asks, wi
 
 test('forced overlay: an ordinary open does not ask once this device has seen the member\'s own password', async ({ page }) => {
     await forcePasswordSet(page);
-    await seedMemberSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_pw_own_known_G. Miller', '1');
-        window.__E2E = { ...(window.__E2E || {}), authUserEmail: 'g.miller@myb-roster.local' };
-    });
+    await withInventedMember(page, { name: NOT_THE_ADMIN, currentWeek: 17 });
+    await seedMemberSession(page, NOT_THE_ADMIN);
+    await page.addInitScript((name) => {
+        localStorage.setItem(`myb_pw_own_known_${name}`, '1');
+        window.__E2E = { ...(window.__E2E || {}), authUserEmail: 's.siexample@myb-roster.local' };
+    }, NOT_THE_ADMIN);
     await page.goto('/settings.html');
-    await page.locator('#settingsPasswordCard, main').first().waitFor();
-    await page.waitForTimeout(1500);
-    await expect(page.locator('#pwForceOverlay.visible')).toHaveCount(0);
+    // Not a pause and a look (it slept 1.5 seconds, which a loaded runner can outlast): once the session step has run,
+    // an overlay that was coming is on the page (`sessionStepRan`).
+    await sessionStepRan(page);
+    await expect(page.locator('#pwForceOverlay')).toHaveCount(0);
 });
 
 // A PASSWORD BEING TYPED IS NEVER THROWN AWAY BY THE SIGNAL COMING BACK (an outside review, 12 Dec 2026). A write page whose
