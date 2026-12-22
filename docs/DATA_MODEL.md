@@ -359,6 +359,21 @@ Undo sets the three undo fields once; it records nothing only when every added d
 and its check reads the year before's logs, which protect its first January days. A log lost early is not
 harmless: leave cancelled in the app could come back on the next upload.
 
+**leaveMoves** (booked leave put right for a new line) — one document per person confirmed on Operations → Booked leave on a new line
+```
+memberName        the colleague whose leave it was
+moveFrom          "YYYY-MM-DD" — the day the new line starts for them
+savedAt, savedBy, appVersion   as on alUploads: the server's clock, the admin's own name, the release
+added             list of "Name|YYYY-MM-DD" — days inside a holiday that work on the new line, made leave. At most 200
+removed           the same — booked days that rest on the new line, given back. At most 200; one of the two is not empty
+removedReplaced   list of "Name|YYYY-MM-DD|<type>" — what a returned day's leave had replaced
+removedYears      list of "Name|YYYY-MM-DD|YYYY" — the leave year stored on a returned January day
+undoneAt, undoneBy, undone, restored   set once, together, by the Undo: what it took back and what it put back
+```
+Written in the SAME transaction as the leave it describes (al-line-move-save.js), so neither exists without the other; each
+leave record it writes carries its id as `uploadId`, and `planUndo` (al-leave-log.js) undoes both kinds of log.
+**Admin only, both ways.** Kept for a year after the move, then cleared by the next confirmation.
+
 **alAllowances** (a year's leave allowance, from the clerks' sheet) — one document per member per year, id
 `<year>_<memberName>` (owner, 30 Nov 2026)
 ```
