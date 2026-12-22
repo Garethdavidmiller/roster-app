@@ -787,10 +787,13 @@ It draws a proposal in the Calendar's own cells, so it takes the Calendar whole 
 circles, the cells, the key, the bar along the foot — with a card page's head (🗓️, "Links Selector"), Team Week View's tiles for its
 tables and the shared pop-ups. Its own rules are `links-selector.css`. What only it has:
 
-- **The note** is a breath of navy (what the page is, never a warning), its first words its title, the ? a circle in its corner, and
-  the way to New CEA Link a row with that page's tile and ›.
-- **The choice is two rows, a label and its answer** (the proposal; the week you start on): side by side, "Week 1 · cover week" is
-  cut at 375px.
+- **The calendar comes first** (owner, 22 Dec 2026): four whole weeks on a 375 × 667 phone, the whole month on a 1366 × 768 laptop.
+  What the page is, is said ONCE, in the page head's line — the new link's name, the day it starts, "Not on your roster yet" — with
+  the ? at the head's end. Nothing repeats it below.
+- **The choice is one row, straight above the month**: the week you start on, a white field with its name over its answer, and beside
+  it the way to New CEA Link, a quiet act led by that page's tile. The closed field says "Week 21 · cover"; its list and its spoken
+  name say "cover week". Where the row is under 20em — 320px, or larger text — the two stack. That who starts on which week is decided
+  later is said in the week's own list, where the choice is made.
 - **The bar** is Start, a hairline, then the four views, the one you are on the raised rung. Start is an act and the views a choice;
   neither is gold.
 - **A day before the link** is a dashed outline on paper; a month's totals are figure tiles in their kinds' tints; a link that named
@@ -800,11 +803,11 @@ tables and the shared pop-ups. Its own rules are `links-selector.css`. What only
 - **At larger text** (Compare, With mine) a proposal's name wraps in its column head, and a time too wide for its column stands start
   over end, as a day in the month does — never broken at its dash. Whether it stacks is a container query in em, so at the normal size
   on a 375px phone every time keeps its one line.
-- **On a computer the bar is a row in the page** (owner, 10 Dec 2026): from 1024px the same five controls move into the sheet, under
-  the pickers and above the grid (`placeSelectorBar`; back again if the window narrows), because laid over the grid the bar covers the
-  week beneath it. "🚩 17 Jan" is the quiet act on its own at the left; the four views are the segmented track at the right, words
-  without tiles, one group a screen reader names "View". One row, 40px. Held by `e2e/satin-pages.spec.js` → "on a computer the Links
-  Selector's controls are a row under the pickers".
+- **On a computer the bar joins that row** (owner, 10 and 22 Dec 2026): from 1024px the same controls move into the sheet, beside the
+  week picker and above the grid (`placeSelectorBar`; back again if the window narrows), because laid over the grid the bar covers the
+  week beneath it. "🚩 17 Jan" is the quiet act on its own; the views are the segmented track at the right, words without tiles, one
+  group a screen reader names "View". One row, 44px. Held by `e2e/satin-pages.spec.js` → "on a computer the Links Selector's controls
+  share the week picker's row".
 
 ### 6.5 New CEA Link is a card page
 

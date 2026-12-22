@@ -126,6 +126,13 @@ function cellName(date, shift, christmasLeave, markers) {
 }
 
 /**
+ * One line of the reader's own day before the link starts, drawn from its `data-t` as the Calendar draws a day's words
+ * (index-loading.css, "A DAY'S WORDS SHRINK TO FIT IT"): larger text shrinks to the day's width rather than being cut by it.
+ * @param {string} words
+ */
+const wasLine = (words) => `<span class="selector-was-line" data-t="${escapeHtml(words)}"></span>`;
+
+/**
  * One month of `proposal` for somebody starting on `startLine`: a `.calendar-container` the Calendar's swipe and styles
  * already understand.
  * @param {{ code: string, patterns: Record<string, Record<string, string>> }} proposal
@@ -205,7 +212,7 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
                 cell.dataset.kind = shiftBadgeParts(was, opts.mine).cls.replace(/^badge-/, '');
                 const [from, to] = /^\d\d:\d\d-\d\d:\d\d$/.test(was) ? was.split('-') : [];
                 // The month cell's own short word for a day with no times (the Calendar's "Rest", "AL", "Spare").
-                wasHtml = `<span class="selector-was-time" aria-hidden="true">${from ? `${from}<br>${to}` : escapeHtml(shiftBadgeParts(was, opts.mine).word)}</span>`;
+                wasHtml = `<span class="selector-was-time" aria-hidden="true">${[from, to].filter(Boolean).length ? wasLine(from) + wasLine(to) : wasLine(shiftBadgeParts(was, opts.mine).word)}</span>`;
             }
             cell.innerHTML = `<div class="day-number">${d}</div>${wasHtml}`;
             grid.appendChild(cell);

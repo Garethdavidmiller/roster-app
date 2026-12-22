@@ -17,7 +17,7 @@
  * ── THE NEW LINK ALONE ─────────────────────────────────────────────────────────────────────────
  *
  * The vote chose the design (newlink-config.js → CHOSEN, read through `chosenProposal`), so the page shows that one
- * alone (owner decision: "Winner only"): its name where a proposal picker stood before the vote, no Compare all, and
+ * alone (owner decision: "Winner only"): its name in the page head, no Compare all, and
  * every sentence saying the new link is not on the roster yet — the note, the day panel, the printout, About, the ?
  * panel and the sign-in card. An address naming another proposal opens the new link and says so
  * (links-selector-core.js → `initialChoice`, `ignoredWords`).
@@ -57,7 +57,7 @@ import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
-import { formatDayMonth, formatDayMonthYear, formatClock, printedStamp, DAY_NAMES_FULL } from './date-format.js';
+import { formatDayMonth, formatDayMonthYear, formatClock, printedStamp } from './date-format.js';
 import { proposalDisplayName } from './link-designer-proposals.js';
 import { chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
@@ -146,7 +146,7 @@ function showNotForYou(member) {
     document.getElementById('selectorNewlinkLink')?.remove();
     const card = roleCard('selectorNotForYou', { icon: '🗓️', title, why, about: ABOUT.lines });
     document.querySelector('nav.controls')?.remove();
-    document.getElementById('selectorNoteBox')?.remove();   // the note and its ?: nothing here to explain
+    document.getElementById('selectorNoteBox')?.remove();   // the head and its ?: the card below says what the page is
     document.getElementById('calendarLegend')?.remove();
     document.getElementById('selectorPrintHead')?.remove();   // nothing chosen to print
     const display = document.getElementById('calendarDisplay');
@@ -165,8 +165,8 @@ const SELECTOR_ROW_QUERY = '(min-width: 1024px)';
 /**
  * THE SELECTOR'S CONTROLS IN THE PAGE ON A COMPUTER (owner decision). On a phone
  * Start and the three views are the floating bar, where a thumb is. From 1024px — where the Calendar's month and Admin's
- * panel take their computer layout (the end of shared-cards.css) — the bar is a row in the sheet, straight under the
- * new link's name and the week picker and above the grid: Start the quiet act on its own, the views one segmented track. Laid
+ * panel take their computer layout (the end of shared-cards.css) — the bar is a row in the sheet, beside the
+ * week picker, above the grid: Start the quiet act on its own, the views one segmented track. Laid
  * over the grid, the bar would cover a week; in the page, the duties get the screen to themselves. The same element moves, so every listener, name and state goes with it; the window can be
  * narrowed or widened, so it moves back.
  * @param {HTMLElement} bar the bar (`#selectorBar`)
@@ -178,7 +178,7 @@ function placeSelectorBar(bar, controls, win = window) {
     const place = () => {
         const inPage = !!wide?.matches;
         bar.classList.toggle('sp-selbar--inpage', inPage);
-        if (inPage) { if (controls.nextElementSibling !== bar) controls.after(bar); }
+        if (inPage) { if (bar.parentElement !== controls) controls.append(bar); }
         else if (bar.parentElement !== win.document.body) win.document.body.append(bar);
     };
     place();
@@ -280,20 +280,21 @@ function wireDayPanel(el) {
 }
 
 /**
- * WHAT EACH VIEW IS, the note above it: what you are looking at, then the one thing it could mislead about — the new
- * link is not on anybody's roster yet, and "your roster today" is the pattern without anything recorded. SHORT, every
- * one (owner decision: a long top looks "messy"); how the weeks turn over, and why the first fortnight is your own,
- * are the ? panel's. "Date not final" while the day is provisional (`startQualifier`).
+ * THE PAGE HEAD'S LINE, for the view: which link this is, the day it starts, and the one thing the page could mislead
+ * about — it is not on anybody's roster yet; or, beside it, that "your roster today" is the pattern without anything
+ * recorded. ONE LINE AND A BIT, every one (owner decision: a long top looks "messy", and the calendar comes first). That
+ * who starts on which week is decided later is said where a week is chosen (the picker's own line); the rest is the ?
+ * panel's. "Date not final" while the day is provisional (`startQualifier`).
  * @param {Date} startDay the Sunday the new link starts
  * @returns {Record<string, [string, string]>} the view → its bold lead and the rest
  */
 function notesFor(startDay) {
-    const from = `${DAY_NAMES_FULL[startDay.getDay()]} ${formatDayMonthYear(startDay)}${startQualifier()}`;
+    const from = `from ${formatDayMonthYear(startDay)}${startQualifier()}`;
+    const name = proposalDisplayName(WINNER);
     return {
-        [MONTH_VIEW]: ['The new link, not on your roster yet.', ` Choose the week you’d start on, from ${from}. Who starts on which week is decided later.`],
-        [YEAR_VIEW]: ['The new link, not on your roster yet.', ' The whole year, each day coloured by what it is. Select a month to see it day by day.'],
-        [MINE_VIEW]: ['Your roster beside the new link.', ' Left, your roster today, without leave or changed shifts. Right, the new link, '
-            + 'from the week you chose. Who starts on which week is decided later, so try a few.'],
+        [MONTH_VIEW]: [name, `, ${from}. Not on your roster yet.`],
+        [YEAR_VIEW]: [name, `, ${from}. Not on your roster yet.`],
+        [MINE_VIEW]: ['Your roster today', `, without leave or changed shifts, beside ${name}.`],
     };
 }
 
@@ -352,10 +353,11 @@ function runSelector(member, tips) {
     let { year, month } = choice.month ?? openingMonth();
 
     // The new link's name, from the one setting (newlink-config.js → CHOSEN), where the markup labels it.
-    el('selectorChosenName').textContent = proposalDisplayName(proposal);
     // Chosen as the option is made, so the picker is never told one value and shown another.
     lineSel.replaceChildren(...lineOptions(proposal).map(o => new Option(o.label, o.value, false, o.value === String(line))));
-    const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox });
+    const paintLine = enhanceSelect(lineSel, { title: 'Which week do you start on?', subtitle: 'Who starts on which week is decided later, so try a few.', placeholder: 'Choose a week', searchLabel: 'Search weeks', createLightbox,
+        // The closed picker says "Week 21 · cover", so it holds one line beside the way to New CEA Link; the list and the spoken name keep the whole words.
+        face: (label) => ({ shown: label.replace(/ week$/, ''), spoken: label }) });
 
     const startDay = startDate();
     const note = el('selectorNote');

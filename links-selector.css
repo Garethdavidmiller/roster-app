@@ -40,27 +40,10 @@
     color: var(--on-navy-muted);   /* 0.70: above the 0.65 that measures 4.5:1 over a light page under the glass (index.css → .day-detail-week) */
 }
 
-/* THE WAY TO NEW CEA LINK, AT THE TOP, the note's last row (owner, 28 Nov 2026: under the key it was "badly positioned and
-   worded"), with the page it opens named under its words (the Satin rules below draw it). It presses as a button does. */
+/* THE WAY TO NEW CEA LINK, AT THE TOP, beside the week picker (owner, 28 Nov 2026: under the key it was "badly positioned and
+   worded"), led by that page's own tile (the Satin rules below draw it). It presses as a button does. */
 .selector-onward { text-decoration: none; transition: transform var(--dur-fast) var(--ease-standard); }
 .selector-onward:active { transform: scale(var(--press-scale)); }
-.selector-onward-meta { white-space: nowrap; }
-
-/* ONCE ONE IS CHOSEN the row says "The new link" where the picker's label was, and the name stands where the picker was
-   (links-selector-app.js): words, not a field, since there is nothing left to choose — a box drawn like the picker would
-   look pressable and do nothing. Right-aligned at the week's size, so the two rows of choices read alike; no chevron,
-   since it opens nothing. At the row's height, so the choices do not move when the page changes over (6 Dec 2026). */
-.selector-chosen { min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: flex-end; }
-.selector-chosen-name {
-    margin: 0;
-    color: var(--text-dark);
-    font-size: var(--type-body);
-    font-weight: 700;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
-    text-align: right;
-    text-wrap: balance;
-}
 
 /* ── 👤 WITH MINE: your roster beside the new link (links-selector-render.js → buildSelectorTable) ─────────────────
    Team Week View's table and cells (index.css → .team-table, .tv-cell, .tv-*), turned to a row per DATE and a column
@@ -190,30 +173,41 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sp-sheet { background: var(--surface); border-radius: var(--radius-panel); box-shadow: var(--shadow-3); margin: 0 0 8px; display: flex; flex-direction: column; }
     body.satinsel .sp-sheet > *, body.satinsel .sp-sheet .calendar-container, body.satinsel .sp-sheet .legend { background: none; border-radius: 0; margin: 0; box-shadow: none; }
     body.satinsel .sp-sheet > .legend { border-radius: 0 0 var(--radius-panel) var(--radius-panel); }
-    body.satinsel #selectorNoteBox { position: relative; display: block; padding: 16px 16px 0; border: 0; line-height: 1.45; }
-    body.satinsel .selector-note-body { display: block; padding: 12px 52px 12px 14px; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinsel .selector-note-text { max-width: none; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
-    body.satinsel .selector-note-text strong { display: block; margin-bottom: 2px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; }
-    body.satinsel #selectorNoteBox .btn-card-tips { position: absolute; top: 24px; right: 24px; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
-    body.satinsel .selector-onward { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; align-content: center; gap: 10px; width: auto; max-width: none; min-height: 48px; margin: 10px -52px -12px -14px; padding: 7px 14px; border-radius: 0 0 14px 14px; border-top: 1px solid color-mix(in oklab, var(--primary-blue) 13%, white); background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; }
-    body.satinsel .selector-onward::after { content: '›'; grid-row: 1 / span 2; grid-column: 3; color: var(--primary-blue); font-size: 20px; font-weight: 600; line-height: 1; margin-left: 2px; }
-    body.satinsel .selector-onward .sp-ptile { grid-row: 1 / span 2; width: 32px; height: 32px; font-size: var(--type-medium); border-radius: 10px; }
-    body.satinsel .selector-onward-name { grid-column: 2; min-width: 0; line-height: 1.25; }
-    body.satinsel .selector-onward-meta { grid-column: 2; grid-row: 2; justify-self: start; padding: 0; background: none; border-radius: 0; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.3; }
-    body.satinsel .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
-    body.satinsel .selector-link-note:not([hidden]) { display: flex; gap: 8px; margin: 10px 16px 0; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
-    body.satinsel #selectorControls { display: block; padding: 10px 16px 14px; border: 0; }
-    body.satinsel .sp-choice { display: grid; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--border-light); }
-    body.satinsel .sp-choice > .control-group--stacked { position: relative; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; min-height: 46px; padding: 0 14px; margin: 0; width: auto; flex: none; overflow: clip; }
-    body.satinsel .sp-choice > .control-group--stacked + .control-group--stacked { border-top: 1px solid var(--border-light); }
-    body.satinsel .sp-choice label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; flex: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.3; }
-    body.satinsel #selectorControls .fieldpick { position: static; width: auto !important; max-width: none !important; min-width: 0; height: auto; min-height: 30px; margin: 0; padding: 0; align-self: center; display: flex; align-items: center; justify-content: flex-end; background: none; background-image: none; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-align: right; line-height: 1.2; }
+    /* THE HEAD SAYS WHAT THIS IS, ONCE (owner, 22 Dec 2026): the new link by name, its start and "not on your roster yet" on
+       the page's own line, the ? a circle at its end. */
+    body.satinsel .selector-head { grid-template-columns: 40px minmax(0, 1fr) 28px; padding-bottom: 10px; border-bottom: 0; }
+    body.satinsel .selector-head > .sp-door-line { grid-column: 2 / -1; line-height: 1.35; text-wrap: pretty; }
+    body.satinsel .selector-head > .sp-door-line strong { color: var(--primary-blue); font-weight: 700; }
+    body.satinsel .selector-head > .btn-card-tips { grid-column: 3; grid-row: 1; position: relative; align-self: start; width: 28px; height: 28px; margin: -4px 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }
+    /* ONE ROW, STRAIGHT ABOVE THE MONTH: the week you start on, and beside it the way to New CEA Link. The box is asked, in em, so
+       at larger text or on the narrowest phone the two stack rather than cut "Week 1 · cover week". */
+    body.satinsel #selectorControls { display: block; padding: 0 16px 10px; border: 0; container: sel-row / inline-size; }
+    body.satinsel .sp-choice { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    body.satinsel .sp-choice > .control-group--stacked { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 1px; min-width: 0; min-height: 48px; padding: 5px 30px 6px 12px; margin: 0; width: auto; border-radius: var(--radius-button); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }
+    body.satinsel .sp-choice label { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; clip-path: none; white-space: nowrap; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; line-height: 1.25; text-align: left; }
+    body.satinsel .selector-onward { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px 0 8px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; line-height: 1.2; }
+    body.satinsel .selector-onward .sp-ptile { flex: none; width: 28px; height: 28px; border-radius: 10px; font-size: var(--type-label); }
+    body.satinsel .selector-onward:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+    @container sel-row (max-width: 20em) {
+        body.satinsel .sp-choice { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+        body.satinsel .sp-choice > .control-group--stacked { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 44px; padding-block: 0; }
+        body.satinsel #selectorControls .fieldpick { justify-self: end; }
+        body.satinsel .selector-onward { min-height: 44px; }
+    }
+    @container sel-row (max-width: 14em) {
+        body.satinsel .sp-choice > .control-group--stacked { grid-template-columns: minmax(0, 1fr); gap: 1px; padding-block: 5px 6px; }
+        body.satinsel #selectorControls .fieldpick { justify-self: start; }
+    }
+    body.satinsel .selector-link-note:not([hidden]) { display: flex; gap: 8px; margin: 0 16px 10px; padding: 10px 12px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); color: var(--text-dark); font-size: var(--type-label); line-height: 1.4; }
+    body.satinsel #selectorControls .fieldpick { position: static; width: auto !important; max-width: none !important; min-width: 0; height: auto; min-height: 0; margin: 0; padding: 0; align-self: start; display: flex; align-items: center; justify-content: flex-start; background: none; background-image: none; border: 0; box-shadow: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; letter-spacing: -0.01em; text-align: right; line-height: 1.2; }
     body.satinsel #selectorControls .fieldpick .fieldpick-sizer { display: none; }
-    body.satinsel #selectorControls .fieldpick .fieldpick-face { text-align: right; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
-    body.satinsel #selectorControls .fieldpick .fieldpick-face::after { content: ''; display: inline-block; width: 0.72em; height: 0.72em; margin-left: 7px; vertical-align: 0; background: var(--caret-chevron) no-repeat center / contain; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-face { text-align: left; white-space: nowrap; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; max-width: 100%; }
+    body.satinsel #selectorControls .fieldpick .fieldpick-face::after { content: none; }
+    /* The picker's arrow at the box's own edge, as a field's is, so a long answer never pushes it onto a line of its own. */
+    body.satinsel .sp-choice > .control-group--stacked::after { content: ''; position: absolute; right: 12px; top: 50%; width: 12px; height: 12px; transform: translateY(-50%); background: var(--caret-chevron) no-repeat center / contain; pointer-events: none; }
+    body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
     body.satinsel #selectorControls .fieldpick::before { content: ''; position: absolute; inset: 0; }
     body.satinsel #selectorControls .fieldpick:focus-visible { outline: none; }
-    body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:focus-visible) { outline: var(--focus-outline); outline-offset: -2px; border-radius: 14px; }
     body.satinsel .calendar-container { padding-top: 12px; }
     body.satinsel .calendar-header { grid-template-columns: 36px 1fr 36px; margin: 0 0 10px; }
     body.satinsel .calendar-header button#prevMonth, body.satinsel .calendar-header button#nextMonth { position: relative; width: 36px; height: 36px; min-width: 0; padding: 0; font-size: 20px; box-shadow: none; }
@@ -229,7 +223,10 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .calendar-day.selector-was[data-kind="al"] { border-color: color-mix(in oklab, var(--al) 62%, white); }
     body.satinsel .calendar-day.selector-was[data-kind="sick"] { border-color: color-mix(in oklab, var(--absence) 62%, white); }
     body.satinsel .calendar-day.selector-was[data-kind="other"] { border-color: color-mix(in oklab, var(--other) 62%, white); }
-    body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: 18px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    body.satinsel .calendar-day.selector-was .selector-was-time { display: block; margin-top: calc(7px + 1em); color: var(--text-mid); font-size: var(--type-badge); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    /* The Calendar's own caps (index-loading.css): a time is 2.80 of its size across, the widest word 3.39. */
+    body.satinsel .selector-was-line { display: block; }
+    body.satinsel .selector-was-line::before { content: attr(data-t); font-size: min(1em, 29cqi); }
     body.satinsel .sel-totals { margin: 14px -12px 0; padding: 12px 16px 0; border-top: 1px solid var(--border-light); text-align: left; }
     /* …its hairline bleeding to the sheet's edges through the month's own padding, which narrows under 360px (index-loading.css). */
     @media (max-width: 359px) { body.satinsel .sel-totals { margin-inline: -8px; } }
@@ -293,12 +290,15 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sp-selbar .selector-view-btn[aria-pressed="true"] .btn-ico { background: color-mix(in oklab, var(--k) 48%, var(--primary-blue)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 55%, var(--k)); }
     body.satinsel .sp-selviews { display: contents; }
     @media (min-width: 1024px) {
-        body.satinsel nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 16px 10px; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
-        body.satinsel .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 40px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
+        body.satinsel nav.sp-selbar.sp-selbar--inpage { position: static; inset: auto; transform: none; width: auto; max-width: none; height: auto; min-height: 0; align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0; padding: 0; background: none; box-shadow: none; border-radius: 0; grid-template-columns: none; }
+        body.satinsel #selectorControls:has(> .sp-selbar--inpage) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; container-type: normal; padding-bottom: 12px; }
+        body.satinsel #selectorControls:has(> .sp-selbar--inpage) .sp-choice { grid-template-columns: minmax(0, 260px) auto; justify-content: start; }
+        body.satinsel #selectorControls:has(> .sp-selbar--inpage) :is(.control-group--stacked, .selector-onward) { min-height: 44px; padding-block: 3px; }
+        body.satinsel .sp-selbar--inpage button.sp-start { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; flex: none; width: auto; height: 44px; min-height: 0; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-button); box-shadow: none; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
         body.satinsel .sp-selbar--inpage button.sp-start::after { content: none; }
         body.satinsel .sp-selbar--inpage button.sp-start .btn-ico { width: auto; height: auto; padding: 0; margin: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
         body.satinsel .sp-selbar--inpage .sp-selviews { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; flex: none; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: var(--radius-button); }
-        body.satinsel .sp-selbar--inpage .selector-view-btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 34px; min-height: 0; min-width: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
+        body.satinsel .sp-selbar--inpage .selector-view-btn { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; height: 38px; min-height: 0; min-width: 0; margin: 0; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; }
         body.satinsel .sp-selbar--inpage .selector-view-btn::before { content: ''; position: absolute; inset: -5px 0; }
         body.satinsel .sp-selbar--inpage .selector-view-btn[hidden] { display: none; }   /* `hidden` still hides (page-visibility-parity) */
         body.satinsel .sp-selbar--inpage .selector-view-btn .btn-ico { display: none; }
@@ -357,6 +357,8 @@ body.selector-year-active .selector-marker-key { display: none; }
         display: block; margin-top: 2px; color: var(--pr-quiet); font-size: 7.5pt; font-weight: 600; line-height: 1.2;
         font-variant-numeric: tabular-nums;
     }
+    body.satinsel .selector-was-line { display: block; }
+    body.satinsel .selector-was-line::before { content: attr(data-t); }
 
     /* ══ THE YEAR — twelve small months, each day the month's tile in miniature ═══════════════════════════════════ */
     body.satinsel .yr-name { margin: 0 0 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }

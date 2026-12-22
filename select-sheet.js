@@ -293,7 +293,7 @@ function ensureSheet() {
  * search and the sizer keep the option's own words, so the control is as wide as it always was. `drawName` draws each
  * row's name in the sheet (openOptionSheet). Both are the caller's words, never this module's.
  * @param {HTMLSelectElement|null} select
- * @param {{ title?: string, placeholder?: string, triggerClass?: string, searchLabel?: string,
+ * @param {{ title?: string, subtitle?: string, placeholder?: string, triggerClass?: string, searchLabel?: string,
  *           face?: (label: string) => { shown: string, spoken: string },
  *           drawName?: (name: HTMLElement) => void,
  *           focusOnPick?: (value: string) => (HTMLElement|null|undefined),
@@ -388,6 +388,7 @@ export function enhanceSelect(select, opts = {}) {
     btn.addEventListener('click', () => {
         openOptionSheet({
             title,
+            subtitle: opts.subtitle,
             searchLabel: opts.searchLabel,
             groups: readGroups(select),
             current: select.value,
