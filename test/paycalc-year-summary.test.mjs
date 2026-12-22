@@ -33,11 +33,16 @@ let _grade = 'cea';
 /** A grade's settled rate for a tax year, as recorded (£21.49 for a CEA in 2026/27).
  *  @param {string} grade @param {string} label */
 const settledFor = (grade, label) => /** @type {number} */ (_calc.awardRatesFor(grade, label)?.rate);
+/** Whether a payslip's pay period holds a bank holiday, or Boxing Day (default: neither — the saved bank-holiday
+ *  and Boxing Day hours of a payslip are read only where it does: `_decodeHours`). @type {(p:any)=>boolean} */
+let _hasBh = () => false;
+/** @type {(p:any)=>boolean} */
+let _hasBoxing = () => false;
 
 mock.module('../paycalc-periods.js', {
     namedExports: {
-        hasBankHoliday:   () => false,
-        hasBoxingDay:     () => false,
+        hasBankHoliday:   (/** @type {any} */ p) => _hasBh(p),
+        hasBoxingDay:     (/** @type {any} */ p) => _hasBoxing(p),
         getPeriods:       () => _periods,
         periodByNum:      (/** @type {number} */ n) => _periods.find((/** @type {any} */ x) => x.num === n),
         currentPeriodNum: () => 60,
@@ -123,6 +128,8 @@ function reset() {
     _proRate = () => 1;
     _optedOut = () => false;
     _grade = 'cea';
+    _hasBh = () => false;
+    _hasBoxing = () => false;
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -147,6 +154,36 @@ describe('computeYearSoFar', () => {
         assert.ok(Math.abs(y.ni  - (m60.ni  + m61.ni )) < 0.01);
         assert.ok(Math.abs(y.net - (m60.net + m61.net)) < 0.01);
         assert.ok(Math.abs(y.projectedNet - (y.net / 2) * 4) < 0.01, 'projection = avg × year total');
+    });
+
+    // ── THE CHRISTMAS PAYSLIP, WORKED BY HAND (test audit, 22 Dec 2026) ────────────────────────────
+    // This suite's periods module answered "no bank holiday, no Boxing Day" for every payslip, so the three
+    // hours boxes that exist only on such a payslip never reached the year: each of `bhHrs`, `bhOtHrs` and `bHrs`
+    // could be handed to the gross as 0 with every pay suite green — on the payslip a member most wants checked.
+    // Every other expectation in this file is `mirror()`, the real engine run a second time, which proves the
+    // wiring and nothing about the sum; so this one is written out from docs/PAYCALC_REFERENCE.md.
+    //   140 h × £21.49                       3,008.60
+    //   8 h bank holiday, the quarter on top    42.98   (8 × 21.49 × 0.25 — the hours are inside the 140)
+    //   4 h bank-holiday overtime × 1.25       107.45
+    //   8 h Boxing Day × 3                     515.76
+    //   London Allowance                       286.10   → gross 3,960.89
+    //   less the pension                       147.36   → Taxable Pay 3,813.53
+    //   tax: 3,813.53 − 966.92 = 2,846.61, whole pounds 2,846 × 20%  = 569.20
+    //   NI:  (3,813.53 − 968) × 8% = 227.6424                        = 227.64
+    //   take-home 3,813.53 − 569.20 − 227.64                         = 3,016.69
+    test('bank-holiday and Boxing Day hours reach the year: the January payslip to the penny', () => {
+        _ls.set('myb_pc_p62', JSON.stringify({ bhH: 8, bhM: 0, bhOtH: 4, bhOtM: 0, boxH: 8, boxM: 0 }));
+        _hasBh = (p) => p.num === 62;
+        _hasBoxing = (p) => p.num === 62;
+        const y = computeYearSoFar(TY, OPTS);
+        assert.equal(y.entered, 1);
+        assert.deepEqual([y.taxable, y.tax, y.ni, y.net].map((v) => v.toFixed(2)), ['3813.53', '569.20', '227.64', '3016.69']);
+        // The boxes are HIDDEN on a payslip with no such day, and a figure left in one is not pay (the hidden-rows
+        // guard): the same saved payslip, in a pay period with neither, is its basic pay alone —
+        // 3,008.60 + 286.10 − 147.36 = 3,147.34.
+        _hasBh = () => false;
+        _hasBoxing = () => false;
+        assert.equal(computeYearSoFar(TY, OPTS).taxable.toFixed(2), '3147.34');
     });
 
     // ── A PAYSLIP WITH NO SPECIAL-RATE HOURS IS ENTERED WHEN SAID SO (18 Nov 2026) ─────────────

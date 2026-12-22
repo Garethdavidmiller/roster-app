@@ -230,6 +230,9 @@ describe('resolveHppForPeriod', () => {
         ['a confirmed £0 WINS over the estimate (a money fix)', '0.00', '1791.72', { amount: 0, ...act }],
         ['a confirmed negative clamps to £0 (a payslip HPP cannot be negative)', '-50.00', '1791.72', { amount: 0, ...act }],
         ['an estimate of £0 is not treated as a live estimate', null, '0.00', { amount: 0, ...no }],
+        // A stored estimate below £0 (a backup made elsewhere): nothing, never an amount taken OFF the January
+        // payslip. The floor could be deleted with every pay suite green (test audit, 22 Dec 2026).
+        ['a stored negative estimate is no premium — never a deduction', null, '-50.00', { amount: 0, ...no }],
     ]) {
         test(title, () => { assert.deepEqual(resolveHppForPeriod(actual, estimate), want); });
     }
@@ -413,6 +416,17 @@ describe('knownYtdLumps — non-premium lumps inside a Year to Date Taxable Pay 
     test('nothing known → nothing removed (an unreadable or empty period adds no guess)', () => {
         assert.equal(knownYtdLumps({ ...base, readSaved: () => ({ data: null, error: true }) }), 0);
     });
+
+    // OWNER DECISION, in the function's own comment: a positive adjustment is taxed pay that is not premium, so it
+    // comes out; a NEGATIVE one stays in, because taking it out would ADD premium pay nobody earned. The second
+    // half had no test: `sum += adj` for either sign left every pay suite green (test audit, 22 Dec 2026).
+    test('a positive payslip adjustment comes out; a negative one stays in', () => {
+        const withAdj = (/** @type {unknown} */ otherAdj) => knownYtdLumps({ ...base,
+            readSaved: (/** @type {number} */ n) => (n === 51 ? { data: { otherAdj } } : { data: null }) });
+        assertPounds(withAdj(120.5), 120.5, 'a bonus or a refund is not premium pay');
+        assert.equal(withAdj(-120.5), 0, 'a deduction taken out would add £120.50 of premium pay nobody earned');
+        assertPounds(withAdj('120.5'), 120.5, 'saved as text, it is the figure it says');
+    });
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -505,6 +519,12 @@ describe('the confirm box opens once the January payslip can be in hand (paycalc
         paintAt(t, new Date(JAN.payday.getTime() + HOUR));
         const est = hppFigureFor(TY25).estimate;
         assert.ok(est > 200, 'precondition: the estimate is above the payslip');
+        // The TILE headlines the payslip's figure, not the estimate it replaced: the "Coming up" row repeats this
+        // one reading (hppTileReading), and with the estimate left in `amount` it read "£…  · confirmed" over the
+        // wrong £ with every pay suite green (test audit, 22 Dec 2026).
+        assert.equal(_els.hppLabel.textContent, '2025/26 premium · confirmed');
+        assert.equal(_els.hppAmount.textContent, '£200.00', 'the confirmed tile showed the estimate');
+        assert.equal(hppFigureFor(TY25).amount, 200);
         assert.equal(_els.hppLedger.hidden, false);
         assert.equal(_els.hppLedgerEstLbl.textContent, 'Estimate from your payslips');
         assert.equal(_els.hppLedgerEst.textContent, fmtPounds(est));
@@ -953,6 +973,40 @@ describe('the rough Year to Date premium takes the back-pay lump\'s arrears out 
         assert.equal(blockEl('amount').textContent, `£${(500 * HPP_FRACTION).toFixed(2)}`);
         assert.doesNotMatch(blockEl('basis').textContent, /back pay/);
     });
+
+    // PEER TRAINING DAYS IN THE WINDOW ARE IN THE LUMP TOO (test audit, 22 Dec 2026). Their arrears are basic pay —
+    // 2 days × 2 hours × the £0.75 rise = £3.00 — so they come out with the rest of the lump's plain share. The
+    // reader that hands the lump its peer days could answer 0 with every pay suite green, and the £3.00 was then
+    // priced as premium pay: 23p of premium nobody earned.
+    test('peer training days in the window: their arrears come out with the lump, never priced as premium pay', (t) => {
+        const { carrier, window, auth } = award(TY26);
+        const peerOn = window[2];
+        saveHours(peerOn.num, { peer: 2 });
+        const rise = /** @type {number} */ (auth.newRateInput) - /** @type {number} */ (auth.oldRate);
+        assert.ok(Math.abs(rise - 0.75) < 1e-9 && awardWindowFactor(peerOn, _awardBackdateDate(TY26)) === 1,
+            'premise: the 2026/27 rise of £0.75 an hour, on a whole payslip of the window');
+        const peerPay = 2 * 2 * getRateForPeriod(peerOn, _grade, TY26.label, _settledRate(TY26));   // paid then, at the old rate
+        let taxable = lump(TY26).total + 3.00 + peerPay;
+        for (const p of getPeriods()) if (p.num >= 48 + TY26.first && p.num <= carrier.num) taxable += plainPay(TY26, p);
+        runYtd(t, 58, String(carrier.num), taxable);
+        assert.equal(blockEl('amount').textContent, '£0.00', 'the peer days’ £3.00 of arrears was priced as premium pay');
+        assert.doesNotMatch(blockEl('basis').textContent, /looks lower/);
+    });
+
+    // THE REFUSAL ITSELF (test audit, 22 Dec 2026). Two cases here say a figure that MATCHES the expected pay is not
+    // "lower"; none said a figure well under it IS. With `below` always false the card read "£0.00" in green under
+    // "No premium pay in your Year to Date pay" for a Taxable Pay figure £500 short of basic pay — a mistyped figure
+    // answered as though it were a year with no overtime.
+    test('a Taxable Pay figure well under the expected pay is refused, and the card says why', (t) => {
+        const { carrier } = award(TY26);
+        const covered = getPeriods().filter((/** @type {any} */ p) => p.num >= 48 + TY26.first && p.num < carrier.num);
+        const taxable = covered.reduce((/** @type {number} */ s, /** @type {any} */ p) => s + plainPay(TY26, p), 0) - 500;
+        _ls.set(hppEstKey(TY26), '42.00');
+        runYtd(t, carrier.num, String(carrier.num - 1), taxable);
+        assert.equal(blockEl('amount').textContent, 'Not estimated yet');
+        assert.match(blockEl('basis').textContent, /^Your Year to Date Taxable Pay looks lower than the expected basic pay/);
+        assert.equal(hppFigureFor(TY26).source, 'none', 'a refusal is not an estimate of £0.00');
+    });
 });
 
 // A JOINER's Year to Date figure holds no London Allowance and no pension for the payslips before they
@@ -1141,10 +1195,21 @@ describe('premiumStillToEstimate — the reader the January notice is for', () =
     });
 
     test('the source chosen but no figure yet is still open', () => {
+        // FROM THE YEAR'S LAST PAYSLIP, so the figure is the only thing missing (test audit, 22 Dec 2026). With no
+        // payslip named the case was open for want of one, and the test of the figure itself could be replaced by
+        // `true` with every pay suite green.
+        const last = /** @type {any} */ (periodsInTaxYear(TY25, getPeriods()).at(-1));
+        _ls.set(ytdSrcKey(TY25), String(last.num));
         _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' }));
         assert.equal(premiumStillToEstimate(TY25), 'open', 'nothing stored');
         _ls.set(hppEstKey(TY25), '0.00');
         assert.equal(premiumStillToEstimate(TY25), 'open', 'a £0 estimate is no figure');
+        _ls.set(hppEstKey(TY25), '445.10');
+        assert.equal(premiumStillToEstimate(TY25), 'done', 'premise: the figure was all that was missing');
+        // "Enter the figure yourself" chosen and left EMPTY, beside a figure another route stored: nothing typed,
+        // so nothing of theirs to vouch for.
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'exact', exact: '' }));
+        assert.equal(premiumStillToEstimate(TY25), 'open', 'an empty box beside a stored figure is not a typed figure');
     });
 
     test('an hours estimate — part of a year typed in — is still open: the route may well be better', () => {
@@ -1295,7 +1360,7 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
         const day = _fdLong(last.payday);
         assert.ok(words(NOTICE).includes(`your <strong>${day}</strong> payslip`), `the body names it: ${day}`);
         // The button names its day and month and keeps to one line on a 360px phone; the year is in the
-        // sentence above it, and inside the notice's window (16 Nov – 8 Jan) "13 March" has only one past.
+        // sentence above it, and inside the notice's window (16 Nov – 15 Jan) "13 March" has only one past.
         const button = words(NOTICE.match(/id="noticeHppGo"[^>]*>([^<]+)<\/a>/)?.[1] ?? '');
         assert.equal(button, `Open your ${day.replace(/ \d{4}$/, '')} payslip &rarr;`, 'and so does the button');
         assert.ok(words(IIFE).includes(`Your ${day} payslip gives a rough figure`), 'and App Notices');
@@ -1346,6 +1411,20 @@ describe('a calculation held by an unread read stores and deletes no premium', (
         assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread box read as £0');
         assert.equal(blockEl('amount').textContent, 'Not estimated yet');
         assert.equal(blockEl('basis').textContent, 'No estimate until your 2026/27 Year to Date figures have loaded.', 'a named year, never "this tax year’s" (C10)');
+    });
+
+    // The page says the figures are unread; a read of the same keys a moment later may work. The card still prices
+    // nothing from them until the page has them — in the case above storage is blank, so £0 came out either way and
+    // the line that says so could go (test audit, 22 Dec 2026).
+    test('figures the page could not read are not priced from storage behind its back', (t) => {
+        held26(t, 'ytd');
+        _ls.set(ytdSrcKey(TY26), '57');
+        _ls.set(ytdPayKey(TY26), '40000.00');
+        whileUnread(() => calcHPP({ hold: true, ytdRead: false }));
+        assert.equal(blockEl('amount').textContent, 'Not estimated yet', 'a premium was shown from figures the page has not loaded');
+        assert.equal(blockEl('basis').textContent, 'No estimate until your 2026/27 Year to Date figures have loaded.');
+        calcHPP();
+        assert.match(blockEl('amount').textContent, /^£\d/, 'premise: read, the same figures give an estimate');
     });
 
     test('held with the figures read: a blank Taxable Pay box deletes nothing either', (t) => {
@@ -1520,6 +1599,65 @@ describe('"Enter the figure yourself" emptied deletes the stored figure', () => 
         calcHPP();
         assert.equal(blockEl('amount').textContent, 'Not estimated yet');
         assert.equal(_ls.has(hppEstKey(TY26)), false, 'the emptied figure still reached the January payslip');
+    });
+});
+
+// A FIGURE STORAGE WOULD NOT READ IS NEVER WRITTEN OVER (test audit, 22 Dec 2026). `hppFigureFor` marks a figure
+// `partial` when the year's stored estimate, or the Year to Date figures the rough route reads, could not be read —
+// and `keepYearFigure` then leaves storage alone, as it does when the confirmed figure's own read is refused. The
+// cases above reach these only with the page HELD, where the write gate refuses the store anyway; a refused read
+// of ANOTHER year's key (the lead year, on a payslip of the next) holds nothing, so these three lines are the only
+// guard — and each could be deleted with every pay suite green. Not held, on purpose.
+describe('a premium figure storage would not read is never written over or deleted', () => {
+    beforeEach(reset);
+
+    test('the stored estimate unread: the fresh hours estimate does not replace it', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _viewPNum = 58;
+        _ls.set(hppEstKey(TY26), '999.00');
+        saveHours(56, { otH: 10, otM: 0 });
+        _fail.add(hppEstKey(TY26));
+        calcHPP();
+        assert.equal(hppFigureFor(TY26).partial, true);
+        _fail.clear();
+        assert.equal(_ls.get(hppEstKey(TY26)), '999.00', 'a figure nobody could read was written over');
+        calcHPP();
+        assert.notEqual(_ls.get(hppEstKey(TY26)), '999.00', 'premise: once it reads, the hours estimate is stored');
+    });
+
+    test('the rough route with its Taxable Pay unread: the stored premium is not deleted as "£0"', (t) => {
+        held26(t, 'ytd');
+        _ls.set(ytdPayKey(TY26), '30000.00');
+        _fail.add(ytdPayKey(TY26));
+        calcHPP();                                            // NOT held: nothing on screen is unread
+        _fail.clear();
+        assert.equal(_ls.get(hppEstKey(TY26)), '150.00', 'deleted because an unread figure read as £0');
+    });
+
+    test('the confirmed figure unread: no estimate is stored beside it', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        _viewPNum = 58;
+        saveHours(45, { sunH: 10, sunM: 0 });
+        _fail.add(hppActualKey(TY25));
+        calcHPP();
+        _fail.clear();
+        assert.equal(_ls.has(hppEstKey(TY25)), false, 'stored while the year’s confirmed figure could not be read');
+        calcHPP();
+        assert.equal(_ls.get(hppEstKey(TY25)), '23.93', 'premise: read, the hours estimate is stored');
+    });
+});
+
+// "NOT ENTERED YET" NAMES PAID PAYSLIPS ONLY (test audit, 22 Dec 2026): a payslip still to come has no hours to
+// enter, and the list could take in the whole year with every pay suite green.
+describe('the hours estimate names as missing only the payslips already paid', () => {
+    beforeEach(reset);
+
+    test('10 Nov 2026: the eight 2026/27 payslips paid by then, and none of the five to come', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: NOV10 });
+        const h = _hoursEstimate(TY26, getPeriods());
+        assert.equal(h.total, 13, 'premise: a whole year of payslips');
+        assert.equal(h.missingPaid.length, 8, '10 Apr, 8 May, 5 Jun, 3 Jul, 31 Jul, 28 Aug, 25 Sep and 23 Oct');
+        assert.ok(h.missingPaid.every((/** @type {Date} */ d) => d <= NOV10));
     });
 });
 

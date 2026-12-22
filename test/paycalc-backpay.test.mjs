@@ -37,6 +37,8 @@
  * THE EXPECTED FIGURES ARE DERIVED, never written down: the award window is rebuilt from the tax-year
  * table and the award date, and priced with the same pure accrual the loop calls. A hardcoded £ would
  * have to be re-typed on every pay award, which is exactly when this file most needs to be true.
+ * ONE figure is the exception, and is written down on purpose: the settled 2026/27 lump of £476.18, worked by
+ * hand in the first case, so the derivation and the accrual cannot be wrong together (test audit, 22 Dec 2026).
  *
  * ── WHY THE CLOCK IS NOT MOCKED ─────────────────────────────────────────────────────────────────
  *
@@ -191,7 +193,7 @@ const { calcBackPay, prefillBackPay, restoreBpState, syncBackPayForViewedYear, b
     await import('../paycalc-backpay.js');
 const { _accrueBackPayPeriod, awardWindowFactor, awardWindowDays, _awardBackdateDate, paidInPeriodNum, awardWindow } =
     await import('../paycalc-backpay-accrual.js');
-const { bpDifference } = await import('../paycalc-backpay-ledger.js');
+const { bpDifference, ledgerEstimate } = await import('../paycalc-backpay-ledger.js');
 const { getEffectiveContr, getProRateFactor } = await import('../paycalc-settings.js');
 const { _decodeHours } = await import('../paycalc-hpp-reads.js');
 const { fdShort: fd } = await import('../paycalc-format.js');
@@ -294,6 +296,15 @@ describe('the lump a member is actually shown', () => {
             `the card returned £${out.bpAmount.toFixed(2)} for a window worth £${exp.total.toFixed(2)}`);
         assert.equal(out.bpIsEstimate, false, 'the 2026/27 award is confirmed — it must not be labelled an estimate');
         assert.equal(out.bpIncluded, false, 'the opt-in tick is off, so the lump must not be marked as included');
+
+        // ONE FIGURE WORKED BY HAND (test audit, 22 Dec 2026). `expectedLump` prices the window with the card's own
+        // accrual, so a fault in that accrual moves both sides of the comparison above together. The 2026/27 CEA
+        // award is SETTLED — £20.74 → £21.49 an hour, London Allowance £276.16 → £286.10 — so this is history, and
+        // is not retyped at the next award. A payslip with no hours saved is owed 140 × £0.75 + £9.94 = £114.94; the
+        // year's first (10 April) counts 4 of its 28 days, £16.42; four whole payslips follow before the award was
+        // applied on 28 August: £16.42 + 4 × £114.94 = £476.18.
+        assert.equal(WINDOW.length, 5, 'premise: 10 Apr, 8 May, 5 Jun, 3 Jul and 31 Jul 2026');
+        assert.equal(out.bpAmount.toFixed(2), '476.18');
 
         // The hero states the same figure it returned. They are written from one variable today, and
         // the reason to assert both is that the member reads one and the take-home uses the other.
@@ -561,6 +572,12 @@ describe('a year flagged as accepted opens with its own offered percentage, or n
             for (const id of ['oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpRisePct']) els[id].value = '';
             prefillBackPay();
             assert.equal(els.bpRisePct.value, '', 'no percentage is on record for this year, so none may be offered');
+            // The OLD boxes open from the record (test audit, 22 Dec 2026): the rate paid BEFORE this award — £20.74,
+            // never the £21.49 the year settles on, which prices the rise from the wrong base — and the year's
+            // London Allowance. Either fill could be deleted with every pay suite green.
+            assert.equal(els.oldRate.value, '20.74');
+            assert.equal(awardRatesFor('cea', TY.label).pre, 20.74, 'premise: that is the record’s own figure');
+            assert.equal(els.oldLondon.value, TY.londonAllow.toFixed(2));
             // …and what the coordinator's own "Pay rise %" step then does with whatever was offered — the
             // exported function it runs, which re-prices the card and adopts the answer (bpState).
             applyBpRisePct();
@@ -882,6 +899,14 @@ describe('a figure typed from the payslip keeps the estimate beside it (C6)', ()
         assert.equal(bpDifference(null, 400), null);
         assert.equal(bpDifference(0, 400), null);
     });
+
+    // NO ESTIMATE IS NEVER £0 (the ledger's header): a window that accrued nothing has none, so its row reads "—".
+    test('a window that accrued nothing has no estimate, never one of £0.00', () => {
+        const nothing = { rows: [], total: 0, inWindow: 5, employed: 0, entered: 0, missing: [], skipped: [], unread: 0 };
+        assert.equal(ledgerEstimate(nothing).estimate, null);
+        assert.equal(ledgerEstimate({ ...nothing, total: 16.42 }).estimate, 16.42);
+        assert.equal(ledgerEstimate(null).estimate, null);
+    });
 });
 
 describe('the card reports what it shows on every path, and keeps it (state)', () => {
@@ -900,6 +925,9 @@ describe('the card reports what it shows on every path, and keeps it (state)', (
     test('computed, with the payslips the card names as missing hours counted for the banner (C11)', () => {
         const none = calcBackPay();
         assert.equal(none.missing, WINDOW.length, 'no hours saved: every window payslip is named');
+        // A payslip opened and saved with NOTHING in it holds no hours either: still named, never "entered".
+        _ls.set(periodKey(WINDOW[1].num), JSON.stringify({ otH: 0, otM: 0, pension: 147.36 }));
+        assert.equal(calcBackPay().missing, WINDOW.length, 'a payslip saved with no hours was counted as entered');
         for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify({ otH: 1 }));
         const all = calcBackPay();
         assert.equal(all.missing, 0);
@@ -1074,6 +1102,17 @@ describe('a saved payslip\'s peer days are read as a NUMBER, as every other read
         assert.ok(Math.abs(out.bpAmount - exp.total) < 0.005,
             `the card returned £${out.bpAmount.toFixed(2)} for a window worth £${exp.total.toFixed(2)}`);
         assert.ok(els.backPayRows.innerHTML.includes(fd(victim.payday)), 'that payslip’s row is missing from the breakdown');
+    });
+
+    // …and a figure IS counted (test audit, 22 Dec 2026). The rule was pinned on the pure accrual alone; the line
+    // that hands it the saved days could answer 0 with every pay suite green, and a member's Peer Training
+    // arrears were then missing from the lump with nothing on the card to say so.
+    test('saved Peer Training days are in the lump: 2 hours a day at the rise', () => {
+        const without = calcBackPay().bpAmount;
+        _ls.set(periodKey(WINDOW[2].num), JSON.stringify({ peer: 2 }));
+        const out = calcBackPay();
+        // 2 days × 2 hours × the £0.75 rise = £3.00, on a whole payslip of the window.
+        assert.equal((out.bpAmount - without).toFixed(2), '3.00', `the two days added £${(out.bpAmount - without).toFixed(2)}`);
     });
 });
 
@@ -1268,6 +1307,54 @@ describe('another tab\'s newer save of the card is adopted, never written over (
         } finally { _dropWrites.clear(); }
         runCalcBackPay();                                      // storage works again: the untick is saved
         assert.equal(JSON.parse(_ls.get(bpKey(TY))).inc, '');
+    });
+});
+
+// A CHANGE OF YEAR ON SCREEN (test audit, 22 Dec 2026). The tick is ONE checkbox shared by every award year, and the
+// amount source one pair of radios. A year with nothing saved must not inherit the last year's tick — a lump never
+// opted into — and a PRIOR award opens on "Enter the amount from your payslip" (owner decision, `_defaultBpMode`),
+// claiming nothing until a figure is typed. Both lines could be deleted with every pay suite green. Through
+// `syncBackPayForViewedYear`, which is what the coordinator runs on every change of payslip.
+describe('changing the tax year on screen starts the card from THAT year', () => {
+    const TY25 = PERIOD_CONFIG.TAX_YEARS.find(/** @param {any} t */ t => t.label === '2025/26');
+    const LAST25 = /** @type {any} */ (PERIODS.filter(/** @param {any} p */ p => p.num - 48 >= TY25.first && p.num - 48 <= TY25.last).pop());
+
+    test('a year with nothing saved is not ticked into the take-home, and a past award asks for the payslip’s figure', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 10, 10, 10) });   // 10 Nov 2026: 2026/27 is today's
+        _ls.set(bpKey(TY), JSON.stringify({ year: TY.label, grade: 'cea', mode: 'compute', pct: '', oldR: '', newR: '',
+            oldL: '', newL: '', manual: '', paidIn: '', inc: '1' }));
+        assert.equal(syncBackPayForViewedYear(), true);
+        assert.equal(els.bpIncludeTick.checked, true, 'premise: 2026/27 is ticked into the take-home');
+        assert.equal(bpState().included, true);
+
+        els.periodSelect.value = String(LAST25.num);          // the member opens a 2025/26 payslip
+        assert.equal(syncBackPayForViewedYear(), true);
+        assert.equal(els.bpIncludeTick.checked, false, '2025/26 inherited the tick 2026/27 was given');
+        assert.equal(bpState().included, false);
+        assert.equal(els.bpModeManual.checked, true, 'an award already paid opens on the payslip’s own figure');
+        assert.equal(bpState().amount, 0, 'nothing typed, so nothing claimed');
+
+        els.periodSelect.value = String(YEAR_PERIODS[6].num); // …and back
+        syncBackPayForViewedYear();
+        assert.equal(els.bpIncludeTick.checked, true, '2026/27’s own saved tick comes back');
+        assert.equal(els.bpModeCompute.checked, true);
+    });
+});
+
+// THE TAKE-HOME FOLLOWS THE £ (test audit, 22 Dec 2026). `_applyBpState` re-prices when the card's answer changed —
+// and of its seven comparisons the AMOUNT's was the one no test moved alone: with it deleted, hours entered on a
+// window payslip changed the card's lump and left the take-home on the old one.
+describe('a lump that changes by pounds alone reaches the take-home', () => {
+    test('four more hours of overtime on one window payslip: £3.75 more, on the card and in the state', () => {
+        for (const p of WINDOW) _ls.set(periodKey(p.num), JSON.stringify({ otH: 1 }));
+        runCalcBackPay();
+        const before = bpState();
+        _ls.set(periodKey(WINDOW[2].num), JSON.stringify({ otH: 5 }));
+        runCalcBackPay();
+        const after = bpState();
+        assert.deepEqual({ ...after, amount: 0 }, { ...before, amount: 0 }, 'premise: nothing but the £ changed');
+        // 4 hours × the £0.75 rise × 1.25 = £3.75.
+        assert.equal((after.amount - before.amount).toFixed(2), '3.75');
     });
 });
 
@@ -1505,6 +1592,18 @@ describe('_accrueBackPayPeriod', () => {
         // 150 Sat hours on a 140h contract → capped 140, leaving 0 normal hours, so BH caps to 0.
         const { backPay } = _accrueBackPayPeriod({ ...base, hours: { satHrs: 150, bhHrs: 10 } });
         approx(backPay, 140 * RATE_DIFF + 140 * RATE_DIFF * 0.25 + LONDON_DIFF, 'sat capped, bh squeezed out');
+    });
+
+    // Saturday and bank-holiday hours are CONTRACTED hours paid at time and a quarter: their basic arrears are
+    // already in the 140, so only the quarter on top is added. The bank-holiday line had no case that reached it —
+    // the one above squeezes it to nothing — and priced at the whole 1.25 it left every pay suite green
+    // (test audit, 22 Dec 2026). 8 × £0.68 × 0.25 = £1.36, each.
+    test('hours on a bank holiday, or a Saturday, are owed the quarter on top and no more', () => {
+        const plain = 140 * RATE_DIFF + LONDON_DIFF;             // £104.28
+        const bh = _accrueBackPayPeriod({ ...base, hours: { bhHrs: 8 } });
+        approx(bh.backPay, plain + 1.36, 'bank holiday', 1e-9);
+        approx(bh.varPay, 1.36, 'and the quarter is premium pay', 1e-9);
+        approx(_accrueBackPayPeriod({ ...base, hours: { satHrs: 8 } }).backPay, plain + 1.36, 'Saturday', 1e-9);
     });
 
     test('peer-training days add to backPay (2h/day at basic) but NOT to varPay', () => {
