@@ -128,11 +128,6 @@ describe('canAdvanceBaseline — a rename may only move our baseline if nothing 
         assert.equal(canAdvanceBaseline(2000, 1000), false);
     });
 
-    test('an unreadable pre-read (offline) does not advance', () => {
-        assert.equal(canAdvanceBaseline(null, 1000, false), false);
-        assert.equal(canAdvanceBaseline(1000, 1000, false), false, 'even a matching value is untrusted if the read threw');
-    });
-
     test('null baseline matches only a null pre-read', () => {
         assert.equal(canAdvanceBaseline(null, null), true, 'a doc with no timestamp yet, unchanged');
         assert.equal(canAdvanceBaseline(1000, null), false);
@@ -451,6 +446,16 @@ describe('mergeListAnswer — an answer applied around what the page changed whi
         const answer = [row('a', { revision: 5, updatedAt: ts(9000), patterns: 'the server copy' })];
         assert.equal(mergeListAnswer(now, answer, asked(now), id => id === 'a')[0], mine);
         assert.equal(mergeListAnswer(now, answer, asked(now))[0], answer[0], 'premise: held by nothing, the answer wins');
+    });
+
+    test('…and is kept when the answer has no such row: a queued create, or a refused save of a design binned elsewhere', () => {
+        // The row was listed when the read went out, so it is not "added meanwhile", and it left the picker with the work.
+        const mine = row('mine', { updatedBy: ME });
+        const now = [row('a'), mine];
+        assert.deepEqual(mergeListAnswer(now, [row('a')], asked(now), id => id === 'mine').map(x => x.id), ['a', 'mine']);
+        assert.deepEqual(mergeListAnswer(now, [row('a')], asked(now)).map(x => x.id), ['a'], 'held by nothing, a row a colleague removed goes');
+        const later = [now[0]];   // deleted here meanwhile: held or not, it stays gone
+        assert.deepEqual(mergeListAnswer(later, [row('a')], asked(now), id => id === 'mine').map(x => x.id), ['a']);
     });
 
     test('a row new to the page that it also made is the page\'s own copy, listed once', () => {

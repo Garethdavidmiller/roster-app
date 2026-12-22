@@ -142,7 +142,7 @@ describe('the paused Link Designer, from its boot module', () => {
         assert.equal(about.getUserName(), null);
     });
 
-    test('the refusal is told apart by identity, never by its words', () => {
+    test('the paused answer is a refusal, and nothing can change it', () => {
         assert.equal(PAUSED.decision, 'forbidden');
         assert.ok(Object.isFrozen(PAUSED));
     });

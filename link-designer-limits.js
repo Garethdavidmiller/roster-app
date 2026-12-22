@@ -106,8 +106,8 @@ const RUN_TITLE = `No more than ${MAX_CONSECUTIVE_WORKED_DAYS} consecutive days 
 const CEILING_BASIS = 'Written rules for the new link (1 October 2026) — no company policy document yet';
 
 /**
- * Contracted days a year for a design: Monday-to-Saturday timed duties, plus any lone SPARE day on a
- * working week (a worked day whose time is not set), plus four days per cover week (`isCoverWeek` —
+ * Contracted days a year for a design: every Monday-to-Saturday day that is not rest (`isRest`) on a working week —
+ * timed, a lone SPARE (a worked day whose time is not set) or unreadable — plus four days per cover week (`isCoverWeek` —
  * SPARE Monday to Saturday, whatever its Sunday), over the rotation, scaled to a year.
  * @param {Record<string, Record<string, any>>} patterns
  * @param {number} lines
@@ -118,12 +118,9 @@ export function contractedDaysPerYear(patterns, lines) {
     for (let pos = 1; pos <= lines; pos++) {
         const row = patterns?.[String(pos)] || {};
         if (isCoverWeek(row)) { cover++; continue; }
-        // A lone SPARE day on a working week is a worked day of unknown time, so it is a DAY here,
-        // as it is in the run checks (counted as none, a design over the ceiling reads as within it).
-        for (const d of DAYS) {
-            if (d === 'sun' || typeof row[d] !== 'string') continue;
-            if (/^\d/.test(row[d]) || row[d] === 'SPARE') duties++;
-        }
+        // WORKED IS THE RUN CHECKS' WORKED: anything that is not rest. A lone SPARE day, or a cell no reader can
+        // parse, is a worked day of unknown time — counted as none, a design over the ceiling reads as within it.
+        for (const d of DAYS) if (d !== 'sun' && !isRest(row[d])) duties++;
     }
     return contractedDaysFromCounts(duties, cover, lines);
 }

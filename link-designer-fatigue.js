@@ -77,7 +77,7 @@ function _hm(mins) {
 // The rest predicate lives in link-designer-design.js, re-exported here; link-designer-adjacency.js reads the same one.
 export { isRest };
 /** @param {unknown} s */
-export function isWorked(s) { return !isRest(s); }
+function isWorked(s) { return !isRest(s); }
 
 /**
  * Duty length in minutes, or null when the value carries no times (RD / SPARE / unparseable). An end at or before the
@@ -370,9 +370,10 @@ function _hours55(mins) {
 /**
  * FF19 — successive shift start times varying by more than 2 hours.
  *
- * INTERPRETATION, NOT SETTLED: counted only WITHIN a block of consecutive working days — a rest day gives time to
- * adjust, and counting across it inflates the figure on any pattern with scattered rest days (roughly triple on the
- * current link). **Confirm which reading applies before relying on the number.**
+ * Counted only WITHIN a block of consecutive working days: a rest day resets it. That reading is the OWNER'S (28 Sep
+ * 2026), more lenient than ORR's wording, so the row keeps its "(definition to confirm)" flag — why, at the FF19 row
+ * below. Counting across rest days inflates the figure on any pattern with scattered ones (roughly triple on the live
+ * link when it was measured).
  * @param {Array<{shift:any, line:number, day:string}>} seq
  * @param {number} [thresholdMinutes] - FF19's threshold, the generator's wave span; a test may pass another
  */
@@ -424,13 +425,15 @@ const COVER_WEEK_ADDS = `a cover week can supply up to ${SPARE_WORKED_DAYS} more
     + 'Sunday as overtime, whose times are not yet assigned';
 
 /**
- * The sentence a spare-aware run owes its reader: the worst case is on screen, so say how much is certain and where the
- * rest came from. Silent when there is nothing to qualify, so a design with no cover week reads clean.
+ * The sentence a spare-aware run owes its reader: the worst case is on screen, so say where the extra days came from and
+ * how long a run gets without them. TWO RUNS, NEVER ONE: the longest with no cover day in it is often somewhere else in
+ * the link, so it is never described as part of the worst one. Silent when there is nothing to qualify, so a design with
+ * no cover week reads clean.
  * @param {number} worst @param {number} certain @param {string} what
  */
 function _spareCaveat(worst, certain, what) {
     if (worst === certain) return `Longest run of ${what} is ${worst}.`;
-    return `Longest run of ${what} is ${worst} in the worst case — ${certain} of them are certain, and ${COVER_WEEK_ADDS}.`;
+    return `Longest run of ${what} is ${worst} in the worst case, where ${COVER_WEEK_ADDS}. The longest with no cover day in it is ${certain}.`;
 }
 
 /**
@@ -579,12 +582,11 @@ export function assessFatigue(patterns, lines = ROTATING_LINES, { window: win } 
     // SETTLED (owner decision): "8h shifts" means eight hours or more — the reading this row already took.
     add({ code: 'MRSF', family: 'Cumulative', title: 'More than 7 consecutive 8h shifts',
         status: eightPlus > 7 ? 'present' : 'clear', value: eightPlus, threshold: 7,
-        detail: `Longest run of duties of 8 hours or more is ${eightPlus}`
+        detail: _spareCaveat(eightPlus, certain8, 'duties of 8 hours or more')
             + (eightPlus !== certain8
-                ? ` in the worst case — ${certain8} of them are certain, and ${COVER_WEEK_ADDS}. The worst case is what is reported, `
-                  + 'because a factor that goes quiet when a cover week sits in the middle of a long stretch is the '
+                ? ' The worst case is what is reported, because a factor that goes quiet when a cover week sits in the middle of a long stretch is the '
                   + 'one thing this panel must not do.'
-                : '.')
+                : '')
             + ' An 8h shift is read as eight hours or more (confirmed 28 Sep 2026): a nine-hour duty is no less'
             + ' tiring than an eight-hour one.' });
 

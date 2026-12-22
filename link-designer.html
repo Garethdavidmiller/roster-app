@@ -234,7 +234,7 @@
     </div>
 </div>
 
-<!-- Recently deleted designs (v19.41). Populated by link-designer-app.js; empty until the bin has content. -->
+<!-- Recently deleted designs (v19.41). Populated by link-designer-design-library.js; empty until the bin has content. -->
 <div id="designBinLightbox" class="lb-overlay" role="dialog" aria-label="Recently deleted designs" aria-modal="true">
     <div id="designBinContent" class="lb-content">
         <button id="designBinClose" class="lb-close" type="button" aria-label="Close">✕</button>
@@ -476,7 +476,7 @@
                     <div class="compare-col">
                         <div class="compare-col-head compare-col-head--a" id="compareHeadA"></div>
                         <div class="link-designer-grid-wrapper compare-grid-scroll" tabindex="0" role="group" aria-labelledby="compareHeadA">
-                            <table class="link-designer-grid link-designer-grid--compare" id="compareGridTableA">
+                            <table class="link-designer-grid link-designer-grid--compare">
                                 <thead>
                                     <tr>
                                         <th class="col-pos">Line</th>
@@ -492,7 +492,7 @@
                     <div class="compare-col">
                         <div class="compare-col-head compare-col-head--b" id="compareHeadB"></div>
                         <div class="link-designer-grid-wrapper compare-grid-scroll" tabindex="0" role="group" aria-labelledby="compareHeadB">
-                            <table class="link-designer-grid link-designer-grid--compare" id="compareGridTableB">
+                            <table class="link-designer-grid link-designer-grid--compare">
                                 <thead>
                                     <tr>
                                         <th class="col-pos">Line</th>
@@ -520,8 +520,8 @@
                         <span id="linksSaveStatus" class="link-designer-save-status" aria-live="polite"></span>
                         <span id="linksLastSaved" class="link-designer-last-saved"></span>
                     </div>
-                    <!-- Live summary of the analysis that sits ~1,600px below this point (v19.57).
-                         The three figures update on every edit, so the effect of a change is visible
+                    <!-- Live summary of the analysis that sits well below this point (v19.57; `renderSummary`,
+                         link-designer-analysis.js). Its figures update on every edit, so the effect of a change is visible
                          without leaving the grid; the link goes to the full detail. -->
                     <div id="linksSummary" class="link-designer-summary" hidden></div>
                 </div>
@@ -743,7 +743,7 @@
             </div>
         </div>
         <div class="card-collapsible-body open" id="coverageBody">
-            <div class="card-body" id="coverageSummaryWrap">
+            <div class="card-body">
                 <div class="link-designer-empty-panel" id="coverageEmptyMsg">
                     <span class="link-designer-empty-icon" aria-hidden="true">📊</span>
                     <p class="link-designer-empty-msg">Cover against the December 2026 service appears here once a design is loaded or created.</p>
@@ -797,7 +797,7 @@
         </div>
         <div class="card-collapsible-body open" id="checksBody">
             <div class="card-body" id="checksContent">
-                <div class="link-designer-empty-panel" id="checksEmptyMsg">
+                <div class="link-designer-empty-panel">
                     <!-- NOT the card's own ✅ (v19.66). A green tick sitting in the middle of an
                          EMPTY checks card reads as "checks passed" — the precise false-assurance
                          failure this panel is built to prevent, and it would be showing it before

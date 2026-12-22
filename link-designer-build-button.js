@@ -144,7 +144,7 @@ export function initBuildButton({ targets, isLoading, loadFailed, getDesign, get
         const _blockTarget = _num('objBlockTarget', DEFAULT_BLOCK_TARGET, 1);
         const _maxRunTarget = _num('objMaxRunTarget', DEFAULT_MAX_RUN, 1);
         // The fingerprint is the whole input surface, so a nudged headcount starts again at the canonical build.
-        const attempt = builds.next(JSON.stringify([genSlots, genSpareLines, _on, _target, _blockTarget, _maxRunTarget]));
+        const attempt = builds.next(JSON.stringify([genSlots, genSpareLines, _on, _target, _blockTarget, _maxRunTarget]), Object.values(_on).some(Boolean));
         /** @type {ReturnType<typeof reorderLines>} */ let _ord;
         try {
             _ord = reorderLines(generated, {

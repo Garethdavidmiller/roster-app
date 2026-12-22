@@ -145,7 +145,6 @@ export function createBrushBar({ getDesign, isComparing, askCustomShift, customP
     return {
         render: renderBrushBar,
         renderIfChanged,
-        arm: armBrush,
         dearm: dearmBrush,
         /** The armed paint shift, or null. @returns {string|null} */
         armed: () => brush,

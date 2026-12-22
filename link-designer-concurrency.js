@@ -113,15 +113,13 @@ export function nextRevision(serverData) {
 /**
  * May a rename advance our baseline to its own write? A rename bumps `updatedAt`, so it MUST (or a
  * co-editor's save reverts it) — but blindly would skip the confirm over an intervening save. So only when
- * the document is still exactly the one we loaded; an unreadable pre-read (offline) does not advance, and the
- * next save prompts.
+ * the document is still exactly the one we loaded. (A rename that could not read the document, offline, never asks:
+ * the store leaves the baseline where it was, and the next save prompts.)
  * @param {number|null} preTs - the doc's updatedAt (millis) read immediately BEFORE the rename write
  * @param {number|null} ourBaseline - the baseline we hold for that doc
- * @param {boolean} [preReadOk=true] - false when the pre-read threw
  * @returns {boolean}
  */
-export function canAdvanceBaseline(preTs, ourBaseline, preReadOk = true) {
-    if (!preReadOk) return false;
+export function canAdvanceBaseline(preTs, ourBaseline) {
     return preTs === ourBaseline;
 }
 
@@ -140,12 +138,14 @@ export function listRowSig(row) {
  * A list as the page holds it NOW, with a collection read SINCE applied: replacing the list would drop a
  * "Save mine as new" copy, re-list a design just binned, or hand back a pre-save version. So the answer
  * applies to rows the page LEFT ALONE and new rows join; rows the page ADDED, REMOVED or CHANGED (or `holds`)
- * stay the page's. Nothing changed → the answer, row for row.
+ * stay the page's. A row it HOLDS stays even when the answer has no such row: a queued create is not on the server
+ * yet, and a refused save of a design a colleague binned is still the only copy of that work. Nothing changed → the
+ * answer, row for row.
  * @template {{ id: string }} T
  * @param {T[]} now  the list as the page holds it when the answer lands
  * @param {T[]} answer  the rows the read returned
  * @param {Map<string, string>} asked  each id listed when the read went out → its `listRowSig` then
- * @param {(id: string) => boolean} [holds]  a row whose page copy wins however the answer reads it
+ * @param {(id: string) => boolean} [holds]  a row whose page copy wins however the answer reads it, or leaves it out
  * @returns {T[]}
  */
 export function mergeListAnswer(now, answer, asked, holds = () => false) {
@@ -156,5 +156,5 @@ export function mergeListAnswer(now, answer, asked, holds = () => false) {
         if (!own) return [];                         // removed here meanwhile
         return [listRowSig(own) !== asked.get(x.id) || holds(x.id) ? own : x];
     });
-    return [...fromAnswer, ...now.filter(x => !asked.has(x.id) && !inAnswer.has(x.id))];
+    return [...fromAnswer, ...now.filter(x => !inAnswer.has(x.id) && (!asked.has(x.id) || holds(x.id)))];
 }

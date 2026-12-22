@@ -231,8 +231,8 @@ describe('startTimeJumps (FF19) — the interpretation is deliberate', () => {
     test('does NOT count across a rest day — a rest day is time to adjust', () => {
         const d = design([EARLY, RD, LATE, RD, RD, RD, RD]);
         assert.equal(startTimeJumps(toSequence(d, 1)).length, 0,
-            'the stricter reading would count this; which applies is an open question, so the ' +
-            'module documents the choice rather than hiding it');
+            'ORR\'s stricter wording would count this; the owner chose this reading, and the row says ' +
+            'it is still to confirm rather than hiding it');
     });
     test('a swing inside the threshold is not counted', () => {
         const d = design(['06:20-14:20', '08:00-16:00', RD, RD, RD, RD, RD]);   // 1h40
@@ -270,8 +270,8 @@ describe('the 8h-shift run counts a cover week as an UNKNOWN, not a break', () =
     // exactly when a cover week sits in the middle of a long stretch.
     const SHORT = '09:00-15:00';   // 6h — a real duty that does NOT count
     const spareWeek = () => [SPARE, SPARE, SPARE, SPARE, SPARE, SPARE, SPARE];
-    const runOf = (d) => {
-        const a = assessFatigue(d, 3);
+    const runOf = (d, lines = 3) => {
+        const a = assessFatigue(d, lines);
         return a.results.find(r => r.title.includes('7 consecutive 8h'));
     };
 
@@ -321,8 +321,26 @@ describe('the 8h-shift run counts a cover week as an UNKNOWN, not a break', () =
             [EARLY, EARLY, EARLY, EARLY, RD, RD, RD],
         );
         const r = runOf(d);
-        assert.match(r.detail, /worst case/i);
-        assert.match(r.detail, /\b4 of them are certain\b/);
+        assert.match(r.detail, /is 9 in the worst case, where a cover week can supply up to 4 more/);
+        assert.match(r.detail, /The longest with no cover day in it is 4\./);
+    });
+
+    test('…and never says the certain run is PART of the worst one: here it is somewhere else', () => {
+        // Audit of 22 Dec 2026. The worst run is a single early and the cover week after it
+        // (1 + 5 = 6); the longest run with no cover day in it is four earlies two weeks further on. The row said "6 in the worst case — 4 of them are certain",
+        // which is true of no six days in the link. Three shortlisted designs printed it.
+        const d = design(
+            [RD, RD, RD, RD, RD, RD, EARLY],
+            spareWeek(),
+            [RD, RD, RD, RD, RD, RD, RD],
+            [RD, EARLY, EARLY, EARLY, EARLY, RD, RD],
+        );
+        for (const r of [runOf(d, 4), assessFatigue(d, 4).results.find(x => x.code === 'FF15')]) {
+            assert.equal(r.value, 6, 'the premise: the worst run is the single early and the cover week after it');
+            assert.match(r.detail, /is 6 in the worst case/);
+            assert.match(r.detail, /The longest with no cover day in it is 4\./);
+            assert.doesNotMatch(r.detail, /certain|of them/, `${r.code} claims the four are among the six`);
+        }
     });
 
     test('FF15 has the same shape, and its false-clear was LIVE on the shipped default', () => {
@@ -631,7 +649,7 @@ describe('every other rule laps the rotation too — the finding sits on the las
     test('FF15: a run of earlies across the wrap is measured whole — the certain count beside the worst case too', () => {
         // Line 2 Fri–Sat into line 1 Sun–Tue: five early starts, two or three without the lap. `longestRunOf` is the
         // count no cover week can move, and its lap had no test (test audit, 21 Dec 2026): removed, the row said
-        // "5 in the worst case — 3 of them are certain" of a design with no cover week in it at all.
+        // "5 in the worst case" (and 3 without a cover day) of a design with no cover week in it at all.
         const p = design([W, W, W, RD, RD, RD, RD], [RD, RD, RD, RD, RD, W, W]);
         assert.equal(longestRunOf(toSequence(p, 2), isEarlyStart), 5);
         const ff15 = assessFatigue(p, 2).results.find(x => x.code === 'FF15');

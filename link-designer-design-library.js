@@ -256,7 +256,8 @@ export function createDesignLibrary(ctx) {
         const d = bin.find(x => x.id === id);
         if (!d || _busy.has(id)) return;
         // The duplicate-name rule every other way in already holds — the bin was the way round it.
-        if (checkName(d.name, { existing: ctx.getDesigns(), noun: 'design' }).reason === 'duplicate') {
+        // Never against its OWN row: a save only this browser holds keeps a binned design listed (`mergeListAnswer`).
+        if (checkName(d.name, { existing: ctx.getDesigns().filter(x => x.id !== id), noun: 'design' }).reason === 'duplicate') {
             _binStatus(`There is already a design called “${d.name}”. Rename that one first, then restore this — two with the same name cannot be told apart in the list.`);
             return;
         }
@@ -351,10 +352,24 @@ export function createDesignLibrary(ctx) {
         }
     }
 
-    /** Rebuild the Recently-deleted list. */
+    /**
+     * Rebuild the Recently-deleted list, keeping the keyboard's place in it: on the same button of the same row, else —
+     * that row just restored or removed — of the row now in its place, else on the panel's ✕.
+     */
     function renderBinList() {
         const list = document.getElementById('designBinList');
         if (!list) return;
+        const held = /** @type {HTMLElement|null|undefined} */ (document.activeElement?.closest('#designBinList .dialog-btn'));
+        const at = held ? [...list.querySelectorAll('.bin-row')].findIndex(r => r.contains(held)) : -1;
+        drawBinRows(list);
+        if (!held) return;
+        const kind = held.classList.contains('bin-purge') ? '.bin-purge' : '.bin-restore';
+        const buttons = /** @type {HTMLElement[]} */ ([...list.querySelectorAll(kind)]);
+        (buttons.find(b => b.dataset.id === held.dataset.id) ?? buttons[at] ?? document.getElementById('designBinClose'))?.focus();
+    }
+
+    /** The bin's rows, or the line that says it is empty. @param {HTMLElement} list */
+    function drawBinRows(list) {
         if (bin.length === 0) {
             list.innerHTML = '<p class="bin-empty">Nothing here. Deleted designs appear in this list.</p>';
             return;

@@ -74,12 +74,12 @@ The short list, for someone about to change something. Each states WHAT must hol
 ## Deletion — a permanent bin
 
 - **The bin is PERMANENT** (owner, 19 Sep 2026): nothing expires a design, and **a countdown in copy is
-  a promise — show none**. If expiry is ever wanted, it is a scheduled Cloud Function on SERVER time.
-- **Delete is a soft-delete MERGE inside a transaction**; a save against a design someone else deleted
-  never resurrects it (`deleted-elsewhere`, "Save mine as new"), and the rules refuse one queued offline
-  (`linkUnbinOk`); "Remove for good" re-reads the server in a transaction, and the rules require
-  `deletedAt` for a hard delete.
-- **`isDeleted` tests for the KEY**, not a usable timestamp — an unresolved `deletedAt` is still deleted.
+  a promise — show none**. Expiry, if ever wanted, is a Cloud Function on SERVER time.
+- **Delete is a soft-delete MERGE inside a transaction**; a save never takes a design out of the bin
+  (`deleted-elsewhere`, "Save mine as new"; `linkUnbinOk` refuses one queued offline). "Remove for good"
+  re-reads the server in a transaction, and the rules require `deletedAt` for it. **Accepted:
+  a save queued offline recreates one REMOVED FOR GOOD**, new to the rules.
+- **`isDeleted` tests for the KEY**, not a timestamp: an unresolved `deletedAt` is deleted.
 
 ## The page
 

@@ -121,7 +121,17 @@ describe('pressing again explores, numbered the same everywhere (rule 5)', () =>
         c.next('a');
         assert.equal(c.explore('o2', 5), ' The best arrangement so far on the ticked objectives.');
         c.next('a');
-        assert.equal(c.explore('o3', 9), ' Design 2 scored better on the ticked objectives — close and reopen the Link Designer, then press Build the link 2 times to get it back.');
+        assert.equal(c.explore('o3', 9), ' Design 2 scored better on the ticked objectives — close and reopen the Link Designer, then press Build the link 2 times with the same boxes ticked to get it back.');
+    });
+    test('with no box ticked every press is the first build, and no other order is promised', () => {
+        const c = createBuildCounter();
+        for (let i = 0; i < 3; i++) {
+            assert.equal(c.next('a', false), 0, 'nothing is being explored, so nothing is numbered');
+            assert.doesNotMatch(c.explore('o1', 10), /Build again|Same arrangement|best/);
+        }
+        assert.match(c.explore('o1', 10), /tick a box under “How should the weeks be arranged\?”/);
+        assert.equal(c.next('b'), 0, 'a box ticked again starts at the first build');
+        assert.match(c.explore('o1', 10), /^ Press Build again/);
     });
     test('an order already seen is that design again, never renumbered — and new inputs forget it', () => {
         const c = createBuildCounter();
