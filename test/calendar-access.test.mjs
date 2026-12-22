@@ -20,7 +20,6 @@
  */
 import { test, describe, mock, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { nameToEmail as _email } from '../auth-identity.js';
 /** Every member signs in by email; the access rule requires the session member's own. */
 const MILLER_EMAIL = _email('G. Miller');

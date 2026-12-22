@@ -143,19 +143,33 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
     test('the renderer is offered the copy only for the reader\'s own view', () => {
         copy.save();
         const ask = () => copy.snapshotFor(ME, now.getFullYear(), now.getMonth());
-        assert.ok(ask(), 'guard: the own view is offered the copy');
+        // EACH ROW STARTS FROM A COPY KNOWN TO BE HELD (test audit, 22 Dec 2026). Asked for a colleague, a rule that
+        // called every view the reader's own went on to read the copy AS that colleague's — which deletes it — and
+        // every row after it then read "nothing" from a copy that was gone: the rule could be turned into "always
+        // yes" with this file green.
+        const held = (/** @type {string} */ after) => {
+            assert.ok(stored(), `${after}: the member's own copy was deleted`);
+            assert.ok(ask(), `${after}: the own view is offered the copy`);
+        };
+        held('guard, as saved');
         assert.equal(copy.snapshotFor(COLLEAGUE, now.getFullYear(), now.getMonth()), null, 'a colleague\'s calendar');
+        held('after a colleague\'s calendar asked');
         store.set(SELECTED_MEMBER, COLLEAGUE);
         assert.equal(ask(), null, 'another name picked on this device');
         store.delete(SELECTED_MEMBER);
+        held('with the reader\'s own name picked again');
         store.set(TEAM_VIEW, '1');
         assert.equal(ask(), null, 'Team View saved as open');
         store.delete(TEAM_VIEW);
+        held('with Team View no longer saved as open');
         world.team = true;
         assert.equal(ask(), null, 'Team View open');
         world.team = false;
+        held('with Team View shut');
         world.access = 'none';
         assert.equal(ask(), null, 'no named grant');
+        world.access = 'named';
+        held('with the named grant back');
     });
 
     // D4: a month is stamped with when the SERVER answered it. A page left in memory
@@ -202,6 +216,17 @@ describe('createOwnCopy — save and snapshotFor, wired as the page wires them',
                 if (member === visible) {
                     assert.equal(painted, true, 'guard: a visible member\'s copy is painted');
                     assert.equal(built.length, 1);
+                    // …and only as the reader's OWN view (test audit, 22 Dec 2026; CALENDAR_DATA.md 17): with a
+                    // colleague's name picked on this device, or Team View saved as open, the page about to open is
+                    // not their calendar, and nothing held this paint to that.
+                    for (const [key, value, what] of [[SELECTED_MEMBER, COLLEAGUE, 'a colleague\'s name picked'], [TEAM_VIEW, '1', 'Team View saved as open']]) {
+                        built.length = 0;
+                        store.set(key, value);
+                        assert.equal(copy.paintBeforeGrant(), false, `painted with ${what}`);
+                        assert.equal(built.length, 0, `a calendar was drawn with ${what}`);
+                        store.delete(key);
+                    }
+                    assert.equal(copy.paintBeforeGrant(), true, 'guard: with both undone, the copy is painted again');
                 } else {
                     assert.equal(painted, false, 'a hidden or manager-only member\'s copy was painted');
                     assert.equal(built.length, 0, 'their calendar was drawn');

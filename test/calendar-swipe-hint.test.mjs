@@ -90,6 +90,24 @@ test('a first run waits for the name to be picked — the choose-a-name prompt h
     } finally { mock.timers.reset(); }
 });
 
+// ONE TIME MEANS ONE TIME (test audit, 22 Dec 2026). `pageWith` took a `seen` flag that no test passed, and the line
+// that reads it could be deleted with every test here green: the hint would then come back on every open, for good.
+test('a hint already seen is not shown again, on a phone, with a name picked', async () => {
+    mock.timers.enable({ apis: ['setTimeout'] });
+    try {
+        const { initSwipeHint } = await import('../calendar-swipe-hint.js');
+        pageWith({ seen: true });
+        initSwipeHint({ accessReady: Promise.resolve(), isFirstRun: () => false });
+        await settle();
+        assert.equal(hint.style.display, 'none', 'shown a second time');
+        // …and the same page with the flag unset DOES show it, so the row above is the flag's doing.
+        pageWith();
+        initSwipeHint({ accessReady: Promise.resolve(), isFirstRun: () => false });
+        await settle();
+        assert.equal(hint.style.display, '', 'premise: this page shows the hint to somebody who has not seen it');
+    } finally { mock.timers.reset(); }
+});
+
 test('a hint never shown is never retired: the first month moved before it appeared writes nothing', async () => {
     const { dismissSwipeHint } = await import('../calendar-swipe-hint.js');
     pageWith();

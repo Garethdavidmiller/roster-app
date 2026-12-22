@@ -246,6 +246,27 @@ describe('a box remembers whether its digits are what is left of a time', () => 
         assert.equal(settleClockBox(box('07:00')), '07:00');
         assert.equal(settleClockBox(box('')), '');
     });
+
+    // RULE 5'S OTHER HALF — "digits that could not follow from memory plus the keys typed" (test audit, 22 Dec 2026).
+    // It is what stands when a change arrives with no `beforeinput` reported (rule 7 answers first where one is, which
+    // is every box in the app today, so the browser property spec never reaches it). Every key in this file came with
+    // no `data`, which the rule gives the benefit of the doubt, so its comparison of the digits was run by nothing:
+    // turned round, 4 typed over the 30 of a page-written 22:30 settled as 02:24, a valid time, with this file and
+    // e2e/clock-box-properties.spec.js green.
+    it('rule 5: digits that cannot have followed from what the box last showed are the page\'s writing — 4 over the 30 of a page-written 22:30 is never 02:24', () => {
+        const b = box();
+        for (const d of '13') key(b, d);   // the box's memory: 13
+        b.value = '22:4';                  // the page wrote 22:30 over it, and the member typed 4 over the 30
+        b.value = shapeClockBox(b, { inputType: 'insertText', data: '4' });
+        assert.equal(b.value, '22:4', 'kept as it was left');
+        assert.equal(settleClockBox(b), '22:4', 'and left unfinished, for Save to refuse');
+        // …where the same key into a box whose digits DO follow from its memory is a new time being typed: 1, 3, then 0.
+        const typing = box();
+        for (const d of '13') key(typing, d);
+        typing.value += '0';
+        typing.value = shapeClockBox(typing, { inputType: 'insertText', data: '0' });
+        assert.equal(settleClockBox(typing), '01:30', 'a new time typed short still takes its zero');
+    });
 });
 
 // ── RULE 7: WHAT THE BOX HELD IS ASKED (the review of rules 5 and 6, 25 Nov 2026) ─────────────────

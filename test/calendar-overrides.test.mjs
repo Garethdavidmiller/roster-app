@@ -366,6 +366,21 @@ describe('getShiftTypesInMonth', () => {
         }
     });
 
+    // THE WHOLE MONTH, AND ONLY IT (test audit, 22 Dec 2026). Every row above records its day in the first week, so
+    // the walk over the month's days could stop a day short — leave booked for the last day of a month lit no key —
+    // with this file green.
+    test('a kind recorded only on the month\'s first or last day lights its key, and a neighbouring month\'s day does not', () => {
+        _getBaseShiftFn = () => '06:00-14:00';
+        const leave = { type: 'annual_leave', value: 'AL', source: 'manual' };
+        for (const [name, date] of [['FirstDay', '2025-01-01'], ['LastDay', '2025-01-31'], ['LastOfFeb', '2025-02-28'],
+                                    ['DayBefore', '2024-12-31'], ['DayAfter', '2025-02-01']]) rosterOverridesCache.set(`${name}|${date}`, leave);
+        assert.equal(getShiftTypesInMonth({ name: 'FirstDay' }, 2025, 0).has('AL'), true, 'Wednesday 1 January');
+        assert.equal(getShiftTypesInMonth({ name: 'LastDay' }, 2025, 0).has('AL'), true, 'Friday 31 January');
+        assert.equal(getShiftTypesInMonth({ name: 'LastOfFeb' }, 2025, 1).has('AL'), true, 'Friday 28 February, a shorter month\'s last day');
+        assert.equal(getShiftTypesInMonth({ name: 'DayBefore' }, 2025, 0).has('AL'), false, '31 December is not January\'s');
+        assert.equal(getShiftTypesInMonth({ name: 'DayAfter' }, 2025, 0).has('AL'), false, '1 February is not January\'s');
+    });
+
     // @guards legend-sunday-suppression, legend-before-start
     test('a record the grid does not draw lights nothing: an absence on a Sunday or a rest day, anything before the start date', () => {
         // Each is the grid's own suppression, through the shared ladder (`resolveDayShift`; the Sunday rule's layer 5),

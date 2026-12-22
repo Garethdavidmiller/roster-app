@@ -11,7 +11,7 @@ import { tsToMillis, shouldReplaceOverride, reconcileRangeIntoCache, isBeforeMem
          isOverrideDisplaySuppressed, mergeBookedPeriods, resolveEffectiveShift, toOverrideRecord,
          buildOverrideWrite, buildOverrideCacheRecord, collectOverrideRecords, SUNDAY_FORBIDDEN_TYPES, isForbiddenOnSunday, sundaySafeValue,
          CONTRACTED_WORK_TYPES, VOLUNTARY_WORK_TYPES, isContractedWorkOverride, nextReplacedType, manualCellValue,
-         LEGACY_OVERRIDE_TYPES, contractEvidence, chunkByWrites,
+         LEGACY_OVERRIDE_TYPES, contractEvidence, chunkByWrites, winnersByDate, withOutrankedManualCopies,
 } from '../override-utils.js';
 import { WORKED_OVERRIDE_TYPES } from '../admin-shift-types.js';
 import { collectWeekRows } from '../admin-week-collect.js';
@@ -149,6 +149,70 @@ describe('shouldReplaceOverride', () => {
         ])) {
             assert.equal(shouldReplaceOverride(existing, incoming), expected, label);
         }
+    });
+});
+
+// ── winnersByDate and withOutrankedManualCopies ──────────────────────────────────────────────────────
+// THE TWO HELPERS BUILT ON THE RULE ABOVE HAD NO TEST HERE (test audit, 22 Dec 2026). `winnersByDate` decides which of
+// a member's records is the day — for the day in lieu, the Christmas leave dates, the allowance and the clerks' leave
+// sheet — and `withOutrankedManualCopies` decides which other records a delete takes with it. Measured against this
+// file alone: every line of both could be turned round (another member's records counted, the record on screen
+// deleted with the one beneath it) and it passed. The suites of the pages that CALL them do notice (the allowance's,
+// Christmas leave's, the leave sheet's, Admin's period delete) — which is the long way round to learn that the rule
+// itself is wrong, and no help to the next caller.
+describe('winnersByDate — one winner per date, from one member\'s records only', () => {
+    const r = (/** @type {string} */ memberName, /** @type {any} */ date, /** @type {string} */ value, /** @type {string} */ source, /** @type {number} */ seconds) =>
+        ({ memberName, date, type: 'shift', value, source, createdAt: { seconds } });
+    it('keeps the record shouldReplaceOverride prefers, whichever order they arrive in', () => {
+        const manualOld = r('A. Tester', '2026-06-16', '06:00-14:00', '', 1000);
+        const importNew = r('A. Tester', '2026-06-16', '14:00-22:00', 'roster_import', 9000);
+        const earlier = r('A. Tester', '2026-06-17', 'RD', '', 1000), later = r('A. Tester', '2026-06-17', 'AL', '', 2000);
+        for (const records of [[manualOld, importNew, earlier, later], [later, importNew, earlier, manualOld]]) {
+            const won = winnersByDate(records, 'A. Tester');
+            assert.deepEqual([...won.keys()].sort(), ['2026-06-16', '2026-06-17']);
+            assert.equal(won.get('2026-06-16'), manualOld, 'a manual record beats a newer import');
+            assert.equal(won.get('2026-06-17'), later, 'between two manual records the newer wins');
+        }
+    });
+    it('never reads another member\'s record, an empty slot, or a record with no date', () => {
+        const mine = r('A. Tester', '2026-06-16', '06:00-14:00', '', 1000);
+        const theirs = r('B. Sample', '2026-06-16', 'AL', '', 5000), theirsOnly = r('B. Sample', '2026-06-18', 'AL', '', 5000);
+        const undated = r('A. Tester', undefined, 'AL', '', 9000);
+        const won = winnersByDate([null, theirs, mine, theirsOnly, undated, undefined], 'A. Tester');
+        assert.deepEqual([...won.entries()], [['2026-06-16', mine]]);
+    });
+    it('no records at all is no winners, not a throw', () => {
+        for (const none of [null, undefined, []]) assert.equal(winnersByDate(none, 'A. Tester').size, 0);
+    });
+});
+
+describe('withOutrankedManualCopies — a delete takes the older manual copies of the same day, and nothing else', () => {
+    const row = (/** @type {string} */ id, /** @type {number} */ seconds, extra = {}) =>
+        ({ id, memberName: 'A. Tester', date: '2026-06-16', type: 'annual_leave', value: 'AL', source: '', createdAt: { seconds }, ...extra });
+    const widened = (/** @type {any[]} */ rows, /** @type {string[]} */ ids) => [...withOutrankedManualCopies(rows, ids)].sort();
+    it('the record on screen takes the older copy beneath it; deleting the older copy leaves the one on screen', () => {
+        const rows = [row('old', 1000), row('new', 2000)];
+        assert.deepEqual(widened(rows, ['new']), ['new', 'old']);
+        assert.deepEqual(widened(rows, ['old']), ['old'], 'the copy that loses outranks nothing');
+    });
+    it('only the same member\'s same day: another day, and a colleague\'s copy of the day, stay', () => {
+        const rows = [row('new', 2000), row('old', 1000), row('otherDay', 1000, { date: '2026-06-17' }), row('colleague', 1000, { memberName: 'B. Sample' })];
+        assert.deepEqual(widened(rows, ['new']), ['new', 'old']);
+    });
+    it('an import is deleted alone, and a manual delete never takes the import with it', () => {
+        const rows = [row('manual', 1000), row('import', 2000, { source: 'roster_import' })];
+        assert.deepEqual(widened(rows, ['import']), ['import']);
+        assert.deepEqual(widened(rows, ['manual']), ['manual'], 'the import beneath a manual record is the roster, not a duplicate');
+        // …and an import whose row is newer than a manual one does not win the day, so it widens nothing either way.
+        assert.deepEqual(widened([row('importOnly', 5000, { source: 'roster_import' }), row('importOlder', 1000, { source: 'roster_import' })], ['importOnly']), ['importOnly']);
+    });
+    it('an exact tie goes to the larger id, one way only — never both copies from either', () => {
+        const rows = [row('a', 1000), row('b', 1000)];
+        assert.deepEqual(widened(rows, ['b']), ['a', 'b']);
+        assert.deepEqual(widened(rows, ['a']), ['a']);
+    });
+    it('an id nobody holds is passed through, and widens nothing', () => {
+        assert.deepEqual(widened([row('new', 2000), row('old', 1000)], ['gone']), ['gone']);
     });
 });
 
@@ -1511,6 +1575,25 @@ describe('LEGACY_OVERRIDE_TYPES', () => {
         assert.equal(isContractedWorkOverride(contractEvidence({ type: 'annual_leave', value: 'AL', replacedType: 'swap' })), true);
         assert.equal(isContractedWorkOverride(contractEvidence({ type: 'annual_leave', value: 'AL', replacedType: 'allocated' })), true);
         assert.equal(isContractedWorkOverride(contractEvidence({ type: 'annual_leave', value: 'AL', replacedType: 'overtime' })), false);
+    });
+    // WHICH RECORD ANSWERS, asked directly (test audit, 22 Dec 2026). The three rows above reach `contractEvidence` only
+    // through leave over a retired type. Its second rule — an ABSENCE answers with what it replaced, a record that
+    // says what the day is answers for itself — was held by no row in this file: turned round, so a record of work
+    // answered with a stray `replacedType`, or widened to every record, this file passed.
+    it('contractEvidence: leave and an absence answer with what they replaced; a record that says what the day is answers for itself', () => {
+        assert.equal(contractEvidence(null), null);
+        assert.equal(contractEvidence({}), null);
+        assert.deepEqual(contractEvidence({ type: 'annual_leave', value: 'AL', replacedType: 'rdw' }), { type: 'rdw' });
+        assert.equal(contractEvidence({ type: 'annual_leave', value: 'AL' }), null, 'leave that replaced nothing: the base roster decides');
+        assert.deepEqual(contractEvidence({ type: 'sick', value: 'SICK', replacedType: 'shift' }), { type: 'shift' });
+        const absence = { type: 'sick', value: 'SICK' };
+        assert.equal(contractEvidence(absence), absence, 'an absence that replaced nothing is all there is to ask');
+        const worked = { type: 'rdw', value: '06:00-14:00' };
+        assert.equal(contractEvidence(worked), worked, 'a record of work answers for itself');
+        // A record of work is never unwrapped, whatever else it carries: the day is what the record says it is.
+        const stray = { type: 'rdw', value: '06:00-14:00', replacedType: 'shift' };
+        assert.equal(contractEvidence(stray), stray);
+        assert.equal(isContractedWorkOverride(contractEvidence(stray)), false, 'a rest day worked is volunteered, not contracted');
     });
     it('the rules still accept each one as a replacedType — re-saving such a day carries it forward', () => {
         const rules = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
