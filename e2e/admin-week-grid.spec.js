@@ -291,6 +291,11 @@ async function weekGridDates(page) {
 }
 
 test('admin: the Sunday row offers no pill for anything that cannot be recorded on a Sunday', async ({ page }) => {
+    // AN ORDINARY WEEK, WHATEVER TODAY IS (test audit, 22 Dec 2026). On the real clock this read the week of the day it
+    // ran, and in the week whose Sunday is Boxing Day (26 Dec 2027 – 1 Jan 2028, and 2032's) that Sunday takes no Spare
+    // turn either: the Other pill reads "unavailable on Boxing Day" and the test failed on unchanged code (proved with
+    // the clock pinned to 27 Dec 2027).
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -927,6 +932,10 @@ test('admin: on a phone the bulk-bar pills share the chips\' left edge, and so d
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await expect(page.locator('#bulkBar')).toBeVisible();
+    // OPEN IT FIRST (test audit, 22 Dec 2026). The bar opens folded on every screen (admin-week-head.js), and folded,
+    // its steps are `display: none`: every box below measured 0, so the two bulk assertions read 0 === 0 and passed
+    // with the pills centred again (proved by mutation). The drawn width is asserted so a folded bar can never pass.
+    await unfoldBulkBar(page);
     // Measured against the step's own left edge (its label), not the chips: whether the chips wrap
     // under "1 Tick days" or sit beside it depends on the engine's text metrics, and the pills wrap
     // under "2 Choose type" on every phone. Left-aligned, the first pill starts at that edge.
@@ -934,8 +943,9 @@ test('admin: on a phone the bulk-bar pills share the chips\' left edge, and so d
         const edge = document.querySelectorAll('.bulk-step-label')[1].getBoundingClientRect();
         const group = document.getElementById('bulkTypePills').getBoundingClientRect();
         const pill = document.querySelector('#bulkTypePills .type-pill-btn').getBoundingClientRect();
-        return { edge: Math.round(edge.left), groupLeft: Math.round(group.left), pillLeft: Math.round(pill.left) };
+        return { edge: Math.round(edge.left), groupLeft: Math.round(group.left), pillLeft: Math.round(pill.left), pillWidth: Math.round(pill.width) };
     });
+    expect(m.pillWidth, 'premise: the bulk pills are drawn — a folded bar measures nothing').toBeGreaterThan(0);
     expect(m.groupLeft, 'at 390px the pills wrap onto their own line under the step label').toBe(m.edge);
     expect(m.pillLeft, 'the first bulk pill starts at the step\'s left edge, not centred').toBe(m.edge);
 

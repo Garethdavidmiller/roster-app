@@ -1068,25 +1068,87 @@ test('admin: a deep link to the AL box lands with the WHOLE box on screen', asyn
 // …BUT THE WAIT FOR THE BOX ENDS WITH THE ARRIVAL (shell audit B4, 16 Dec 2026). A member with nothing LISTED never shows
 // the box, so the second scroll stayed armed, and the first later render that showed it — here, another member chosen
 // minutes later — scrolled the page out from under the admin.
-test('admin: a deep link to an AL box that never shows does not scroll the page when a later render shows it', async ({ page }) => {
-    await page.clock.setFixedTime(new Date('2025-11-05T09:00:00Z'));   // before G. Miller's first Christmas leave row
-    const other = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.name !== 'G. Miller'));
-    await page.addInitScript((name) => {
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = ['2025-10-06', '2025-10-07'].map((date, i) => ({ id: `o${i}`, memberName: name, date, type: 'annual_leave', value: 'AL', note: '' }));
-    }, other.name);
-    await seedMemberSession(page, 'G. Miller');
-    await page.goto('/admin.html#alBookedBox');
-    await page.waitForSelector('.day-row', { timeout: 10000 });
-    await waitForReadsToLand(page, 'G. Miller’s records never landed');
-    await expect(page.locator('#alBookedBox'), 'premise: nothing listed, so the box never shows').toBeHidden();
-    await page.waitForTimeout(800);   // the arrival's own scroll, to the card, has finished
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('#fieldMember').selectOption(other.name);
-    await expect(page.locator('#alBookedBox'), 'premise: the other member\'s leave shows the box').toBeVisible();
-    await page.waitForTimeout(800);
-    expect(await page.evaluate(() => window.scrollY), 'the page was scrolled to a box nobody asked for').toBe(0);
-});
+//
+// THREE LATER RENDERS, BECAUSE THE WAIT IS GIVEN UP IN TWO PLACES (test audit, 22 Dec 2026). admin-app.js drops it when the
+// member's records are READ and the box stayed hidden, and again on a member change. With one test — another member
+// chosen — either line could be deleted alone and nothing failed (proved by mutation): the other covered for it. The
+// same member's own later booking is the case only the first line answers; a member changed before the first records
+// were read is the case only the second does.
+//
+// AND NO SLEEPS. It waited a fixed 800ms for the arrival's scroll to finish, and another 800ms before reading that the
+// page had not moved — so a scroll issued late on a busy runner passed unseen. The page's scrolls are RECORDED instead
+// (both of the deep link's are `scrollIntoView`, admin-deep-link.js): the arrival's is waited for, and a second scroll
+// still armed is issued two frames after the render that shows the box, so three frames later the record answers for
+// it whether or not the page has begun to move.
+for (const later of /** @type {const} */ (['another member is chosen', 'the same member\'s leave is recorded',
+    'another member is chosen before the first records are read'])) {
+    test(`admin: a deep link to an AL box that never shows does not scroll the page when a later render shows it — ${later}`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date('2025-11-05T09:00:00Z'));   // before G. Miller's first Christmas leave row
+        const me = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => m.name === 'G. Miller'));
+        const other = /** @type {import('../roster-data.js').TeamMember} */ (teamMembers.find(m => !m.hidden && m.role === 'CEA' && m.name !== 'G. Miller'));
+        /** Two days of leave that are LISTED: on timed turns, so they spend the allowance. @param {import('../roster-data.js').TeamMember} m */
+        const leaveFor = (m) => {
+            /** @type {any[]} */ const rows = [];
+            for (const d = new Date(2025, 9, 6, 12); rows.length < 2; d.setDate(d.getDate() + 1)) {
+                if (d.getDay() === 0 || !/^\d\d:\d\d-/.test(String(getBaseShift(m, d)))) continue;
+                const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                rows.push({ id: `lv-${rows.length}`, memberName: m.name, date, type: 'annual_leave', value: 'AL', note: '' });
+            }
+            return rows;
+        };
+        const early = later === 'another member is chosen before the first records are read';
+        await page.addInitScript(([rows, held]) => {
+            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+            w.__E2E.docs = rows;
+            if (held) w.__E2E.docsHeld = true;
+            // Every scroll-into-view the page issues, and what it was issued on.
+            w.__scrolledTo = [];
+            const native = Element.prototype.scrollIntoView;
+            Element.prototype.scrollIntoView = function (...args) {
+                w.__scrolledTo.push(this.id || this.className);
+                return native.apply(this, /** @type {any} */ (args));
+            };
+        }, /** @type {[any[], boolean]} */ ([later === 'the same member\'s leave is recorded' ? [] : leaveFor(other), early]));
+        await seedMemberSession(page, 'G. Miller');
+        await page.goto('/admin.html#alBookedBox');
+        if (early) {
+            await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.docReads || 0), { message: 'premise: the first read is out, unanswered' }).toBeGreaterThan(0);
+        } else {
+            await page.waitForSelector('.day-row', { timeout: 10000 });
+            await waitForReadsToLand(page, 'G. Miller’s records never landed');
+        }
+        await expect(page.locator('#alBookedBox'), 'premise: nothing listed, so the box never shows').toBeHidden();
+
+        // The arrival's own scroll, to the card: issued, and the page at rest (the same place on two samples). Then back to
+        // the top by way of somewhere else — an instant scroll to another place cancels a smooth one in every engine
+        // (admin-deep-link.js), which one to where the page already is does not.
+        await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__scrolledTo.length), { message: 'premise: the arrival scrolled to the card' }).toBe(1);
+        let last = Number.NaN;
+        await expect.poll(async () => {
+            const y = await page.evaluate(() => Math.round(window.scrollY));
+            const stopped = y === last;
+            last = y;
+            return stopped;
+        }, { intervals: [150], timeout: 8_000, message: 'the arrival\'s scroll to the card never came to rest' }).toBe(true);
+        await page.evaluate(() => { window.scrollTo(0, 1); window.scrollTo(0, 0); /** @type {any} */ (window).__scrolledTo.length = 0; });
+
+        // The later render that shows the box.
+        if (later === 'the same member\'s leave is recorded') {
+            // As the store reads again after a booking, or on coming back to the page: the same member, now with leave.
+            await page.evaluate(async (rows) => {
+                /** @type {any} */ (window).__E2E.docs = rows;
+                await (await import('./admin-overrides.js')).loadOverrides({ everyone: false, member: 'G. Miller' });
+            }, leaveFor(me));
+        } else {
+            await page.locator('#fieldMember').selectOption(other.name);
+            if (early) await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
+        }
+        await expect(page.locator('#alBookedBox'), 'premise: the leave now on record shows the box').toBeVisible();
+        await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done(null))))));
+        expect(await page.evaluate(() => /** @type {any} */ (window).__scrolledTo), 'the page was scrolled to a box nobody asked for').toEqual([]);
+        expect(await page.evaluate(() => window.scrollY), 'and it has not moved').toBe(0);
+    });
+}
 
 // The existing deep links name a CARD, and must behave exactly as they did — the v22.91 change
 // walks up to the containing card, which for these is the target itself.
