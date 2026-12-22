@@ -40,7 +40,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -116,16 +116,20 @@ test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a
     assert.deepEqual(wrong, [], 'a control on navy needs --focus-outline-gold or --focus-outline-light');
 });
 
-// The today pulse animates the gold's ALPHA, so it carries the token's channels as a literal (index.css
-// says why it is not forwarded). A restated copy drifts from the token it mirrors (css-tokens.md); this
-// is the line that notices.
-test('6. the today pulse\'s gold is --accent-gold\'s own value, restated exactly', () => {
-    const shared = readFileSync(new URL('./shared.css', REPO_ROOT_URL), 'utf8');
-    const token = /--accent-gold:\s*oklch\(([^)]+)\)/.exec(shared)?.[1].trim();
-    const pulse = RULES.find(r => r.selector === 'body.satinpage .calendar-day.today.today-pulse');
-    assert.ok(token && pulse, 'the token and the pulse rule are both found');
-    const copy = /oklch\(([^/)]+)\/\s*var\(--today-glow-alpha\)\)/.exec(pulse.body)?.[1].trim();
-    assert.equal(copy, token, 'the pulse restates a gold that is no longer --accent-gold');
+// SAFARI DOES NOT PASS AN ANIMATED CUSTOM PROPERTY ON to a shadow that reads it: Today's pulse ran, and an iPhone showed
+// nothing (22 Dec 2026; e2e/calendar-desktop.spec.js reads the drawn one). So a keyframe animates the property that is drawn.
+test('6. no keyframe animates a custom property, in any stylesheet', () => {
+    let frames = 0;
+    /** @type {string[]} */ const found = [];
+    for (const file of readdirSync(REPO_ROOT_URL).filter(f => f.endsWith('.css'))) {
+        const css = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+        for (const [, name, body] of css.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:[^{}]*\{[^{}]*\})*)/g)) {
+            frames++;
+            if (/[{;]\s*--[\w-]+\s*:/.test(body)) found.push(`${file}: ${name}`);
+        }
+    }
+    assert.ok(frames > 10, 'premise: the keyframes are found');
+    assert.deepEqual(found, []);
 });
 
 // ── THE SCALES (whole-app review, 10 Nov 2026) ───────────────────────────────────────────────────────

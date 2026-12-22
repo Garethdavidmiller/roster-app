@@ -445,7 +445,7 @@ test('desktop: the document viewers\' two buttons are pressed alike', async ({ p
 });
 
 // "YOU ARE HERE" IS SEEN (the stylesheet audit, 22 Dec 2026). The pulse ran for months and showed nothing: Satin's resting Today out-ranked
-// the one shadow its animation drives. Read with the animation held at its strongest, and at rest.
+// the one shadow its animation drives; and Safari drew nothing while the shadow read an animated custom property. Read with the animation held at its strongest, and at rest.
 test('desktop: coming back to this month pulses today\'s glow, and reduced motion holds it still', async ({ page }) => {
     await seedMemberSession(page, 'G. Miller');
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -453,12 +453,11 @@ test('desktop: coming back to this month pulses today\'s glow, and reduced motio
         await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
         await page.goto('/');
         await expect(page.locator('.calendar-day.today')).toBeVisible();
-        // Read INSIDE the page, once, by the listener that holds the pulse: a month read landing between two reads from here redraws the
-        // cell, without its pulse, and a slow Safari on the build machines did exactly that.
+        // Read INSIDE the page, off the cell the listener holds: a month read landing between two reads from here could redraw it.
         await page.evaluate(() => {
             const w = /** @type {any} */ (window);
-            w.__today = () => {
-                const el = /** @type {Element} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today'));
+            w.__today = (/** @type {Element|undefined} */ cell) => {
+                const el = cell ?? /** @type {Element} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today'));
                 const shadow = getComputedStyle(el).boxShadow, alphas = [...shadow.matchAll(/\/ ([\d.]+)\)|rgba\([^)]*, ([\d.]+)\)/g)].map(m => Number(m[1] ?? m[2]));
                 const layers = shadow.split(/,(?![^(]*\))/), spread = (/** @type {string} */ l) => parseFloat(l.match(/(-?[\d.]+)px(?: inset)?$/)?.[1] ?? '0');
                 return { glow: Math.max(0, ...alphas.filter(a => a < 1)), rings: layers.length, past: spread(layers[2] ?? '') - spread(layers[1] ?? '') };
@@ -467,7 +466,7 @@ test('desktop: coming back to this month pulses today\'s glow, and reduced motio
             document.addEventListener('animationstart', e => {
                 if (e.animationName !== 'todayPulse') return;
                 for (const a of /** @type {Element} */ (e.target).getAnimations()) { a.pause(); a.currentTime = 200; }
-                w.__mid = w.__today();
+                requestAnimationFrame(() => requestAnimationFrame(() => { w.__mid = w.__today(e.target); }));   // as a painted frame has it
             });
         });
         const read = () => page.evaluate(() => /** @type {any} */ (window).__today());

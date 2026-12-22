@@ -648,8 +648,7 @@ test('the shadow ratchet can see: a hand-rolled recipe by any spelling counts, t
     }
     for (const v of ['none', 'var(--shadow-2)', 'var(--shadow-1), inset 0 0 0 1px var(--border-light)', 'var(--focus-ring)',
         '0 6px 18px var(--gold-glow)', '0 6px 18px var(--gold-glow, transparent)', 'inset 0 0 0 1px var(--lift)',
-        '0 0 0 2px var(--lift)', 'inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white)',
-        '0 3px 10px oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha))']) {
+        '0 0 0 2px var(--lift)', 'inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white)']) {
         assert.equal(isHandRolled(v), false, `the ratchet wrongly counts ${JSON.stringify(v)}`);
     }
     assert.ok(SHADOW_PRESETS.has('--shadow-stuck-up') && SHADOW_PRESETS.has('--focus-ring') && !SHADOW_PRESETS.has('--gold-glow'),

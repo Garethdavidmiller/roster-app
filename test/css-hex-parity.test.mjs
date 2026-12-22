@@ -95,12 +95,6 @@ const URL_HEX = /%23[0-9a-fA-F]{3,8}(?![0-9a-fA-F])/g;
 
 /** A colour written as oklch() — the form the palette itself uses, so a literal one is a token typed out. */
 const OKLCH = /oklch\(/g;
-/** The one rule allowed to type an oklch() colour, and why a token cannot carry it. */
-const OKLCH_EXEMPT = /** @type {Array<[string, RegExp, string]>} */ ([
-    ['index.css', /var\(--today-glow-alpha\)/,
-        'the Today cell\'s glow animates its ALPHA through @property, and a static token has no alpha to animate'],
-]);
-
 /**
  * The CSS named colours — every keyword the platform paints as a colour — minus `white` and `black`,
  * which are NEUTRAL here exactly as pure white or black rgb() is (the three-surface model writes
@@ -361,10 +355,9 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
     // ── oklch() — the palette's own spelling (test audit, 7 Nov 2026) ───────────────────────────
     // Every token in shared.css is written in oklch(), so a literal one in a rule is a token typed out
     // by hand, and this file could not see it: four sat in the App Notices archive. No ratchet here,
-    // because there was nothing to ratchet from — outside a token definition there is one, named below.
+    // because there was nothing to ratchet from — outside a token definition there is none.
     test('no stylesheet, app or guide, types an oklch() colour into a rule', () => {
         const offenders = [];
-        const used = new Set();
         for (const file of SHEETS) {
             const css = blankComments(readFileSync(file, 'utf8'));
             const prints = printRegions(css);
@@ -375,16 +368,11 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
                 if (decl.split(':')[0].trim().startsWith('--')) continue;        // 1. the definition
                 const declStart = css.lastIndexOf(decl, at);
                 if (insideVar(decl, at - declStart)) continue;                  // 2. a fallback
-                const exempt = OKLCH_EXEMPT.find(([f, re]) => f === file && re.test(decl));
-                if (exempt) { used.add(exempt[0]); continue; }
                 offenders.push(`${file}:${lineOf(css, at)}  ${decl.trim().slice(0, 90)}`);
             }
         }
         assert.deepEqual(offenders, [],
             'oklch() typed into a rule — define a token in :root and read it with var():\n  ' + offenders.join('\n  '));
-        for (const [file, , reason] of OKLCH_EXEMPT) {
-            assert.ok(used.has(file), `${file}'s oklch() exemption is no longer used — drop it (${reason})`);
-        }
     });
 
     // ── Guard the guard ────────────────────────────────────────────────────────────────────────

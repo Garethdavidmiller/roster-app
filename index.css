@@ -104,36 +104,16 @@
         /* A Tab stop (it opens About) on the navy header: the burger's light ring, not the navy fallback. */
         .title-icon:focus-visible { outline: var(--focus-outline-light); outline-offset: 2px; }
 
-        /* @property lets the browser interpolate --today-glow-alpha as a number,
-           producing a smooth glow ramp during the pulse. Falls back gracefully
-           (stepped opacity) in browsers without @property support. */
-        @property --today-glow-alpha {
-            syntax: '<number>';
-            initial-value: 0.25;
-            inherits: false;
-        }
-
-        /* Today cell pulse — animated gold glow only. No transform: scale —
-           an enlarged cell overlapped its grid neighbours mid-animation,
-           which read as jitter on mobile. The glow alone conveys "this is today". */
+        /* TODAY CELL PULSE — an animated gold glow only. No transform: scale: an enlarged cell overlapped its grid neighbours
+           mid-animation, which read as jitter on mobile. THE SHADOW ITSELF IS ANIMATED, never a custom property it reads: Safari
+           did not pass the changing number on, so the pulse ran and an iPhone showed nothing (22 Dec 2026). A keyframe beats
+           Satin's resting Today (index-loading.css) at any weight, and with no 100% it ends on that shadow, whatever it is. The
+           rings are restated because a shadow is one value; the glow SPREADS, or the 3.5px ring would cover it. */
         @keyframes todayPulse {
-            0%   { --today-glow-alpha: 0; }
-            40%  { --today-glow-alpha: 0.7; }
-            100% { --today-glow-alpha: 0.25; }
+            0%  { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px -3px transparent; }
+            40% { box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px 5.5px var(--gold-glow-peak); }
         }
-
-        .calendar-day.today.today-pulse {
-            animation: todayPulse 0.5s ease-out forwards;
-        }
-        /* TODAY'S OWN RINGS, WITH ITS GLOW'S STRENGTH ANIMATED, at a weight over Satin's resting Today (index-loading.css), which
-           out-ranked this shadow, so the pulse ran and showed nothing (audit, 22 Dec 2026). The glow SPREADS as it strengthens:
-           Satin's 3.5px ring covers a glow that only brightens. At 0.25 the spread is 0, so it ends as the resting shadow exactly.
-           --accent-gold's own oklch with a VARIABLE alpha (@property-driven), restated: forwarding the
-           token takes `color-mix()` with a calc() percentage, unverified on the oldest Safari supported.
-           calendar-controls-parity.test.mjs fails if the two differ. No fallback line before it. */
-        body.satinpage .calendar-day.today.today-pulse {
-            box-shadow: 0 0 0 1px var(--surface), 0 0 0 3.5px var(--accent-gold), 0 4px 12px calc((var(--today-glow-alpha) - 0.25) * 12px) oklch(84.7% 0.1734 92.3deg / var(--today-glow-alpha));
-        }
+        .calendar-day.today.today-pulse { animation: todayPulse 0.5s ease-out; }
 
         @media (prefers-reduced-motion: reduce) {
             .calendar-day.today.today-pulse {

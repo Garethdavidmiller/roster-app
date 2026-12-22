@@ -128,10 +128,9 @@
        clears WCAG AA 4.5:1 on white where the base fills (--ot / --al) sit right at the margin. */
     --ot-text:      oklch(42.0% 0.1323 273.8deg);
     --al-text:      oklch(43.0% 0.1010 182.5deg);
-    /* Today-cell gold glow shadow (--accent-gold rgb(245,200,0) @ 25%). Kept as a literal rgba
-       INSIDE this token (rule-compliant) because it also serves the no-@property fallback path,
-       where color-mix support can't be assumed. */
+    /* Today's gold glow, --accent-gold at 25% (rgb(245, 200, 0)): at rest, and at the height of its pulse (index.css). */
     --gold-glow: rgba(245, 200, 0, 0.25);
+    --gold-glow-peak: rgba(245, 200, 0, 0.7);
     --orange-light: color-mix(in oklch, var(--orange) 19%, white);
     /* Early-shift CALENDAR cell tint + border (month grid, legend, Team-View cell + key dot): the
        original bright amber (owner: "closest to original"; a softer one was tried and reverted). The
