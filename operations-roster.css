@@ -198,10 +198,10 @@
     min-width: 0;
 }
 .roster-entry-time:focus-visible {
-    outline: none;
+    outline: var(--focus-outline);   /* an outline, not a shadow: Windows High Contrast draws no shadow */
+    outline-offset: 2px;
     background-color: white;
     border-color: var(--primary-blue);
-    box-shadow: var(--focus-ring);
 }
 .roster-entry-dash { color: var(--text-mid); }
 /* The times are text, so an incomplete pair is a real state the control must speak for — it writes

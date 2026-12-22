@@ -783,7 +783,7 @@ body {
      same as the panel around it, and each read as a glyph or two bold words with no button about them (v25.71, measured). */
 @media (forced-colors: active) {
     body.satinnewlink .nl-fig .nl-best b, body.satinnewlink .nl-best-key { border: 1px solid CanvasText; }
-    body.satinnewlink :is(.pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
+    body.satinnewlink :is(.nl-name, .nl-tile, .nl-tab, .nl-back, .pdf-viewer-close, .pdf-viewer-zoom-btn, .pdf-viewer-retry, .pdf-viewer-page-retry) { border: 1px solid ButtonText; }
 }
 
 /* New CEA Link on Satin's paper (ordinary Print).

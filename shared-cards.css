@@ -1089,6 +1089,14 @@ label.field-eyebrow { display: block; }
         body[class*="satin"] .tips-lb-glossary:hover, body[class*="satin"] #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         body.satinnav .nav-panel-close:hover { background: var(--nav-raised-strong); }
     }
+    /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the ☰'s three bars are a background and its shadows, so the
+       theme left Admin, Settings, Pay, Operations, New CEA Link and the Link Designer a blank circle; a Save was a loose word.
+       After every resting rule above. Admin's, Settings' and each other page's own acts: at the end of their own rules. ── */
+    @media (forced-colors: active) {
+        body.satinmast .btn-burger { border: 1px solid ButtonText; }
+        body.satinmast .btn-burger::after { forced-color-adjust: none; background: ButtonText; box-shadow: 0 -5.5px 0 ButtonText, 0 5.5px 0 ButtonText; }
+        body.satinadmin :is(.btn-save, .btn-action.btn-primary, .btn-action.btn-secondary) { border: 1px solid ButtonText; }
+    }
     /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-1.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F6A9; }

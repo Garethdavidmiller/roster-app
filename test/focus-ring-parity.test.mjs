@@ -13,7 +13,7 @@
  *
  * Two contracts, both static (part of test:hygiene, no browser needed):
  *   1. The recipes come from the tokens, so retuning focus is a one-line change rather than a sweep.
- *   2. A rule that removes the outline must put something visible back — you can never Tab onto an
+ *   2. A focus rule keeps its outline (a shadow ring alone vanishes in Windows High Contrast) — you can never Tab onto an
  *      element in this app and have no idea where you are.
  */
 import { test } from 'node:test';
@@ -61,7 +61,7 @@ test('no app stylesheet hardcodes a focus recipe that has a token', () => {
 
 // ── 2. Nothing focusable is left without an indicator ───────────────────────────────────────────
 // `outline: none` inside a :focus / :focus-visible rule is how a focus indicator disappears. It is
-// legitimate ONLY when something visible replaces it (a box-shadow ring) or when the element is not
+// legitimate ONLY when another element wears the indicator or when the element is not
 // a Tab stop at all. Both exemptions are named below, so a NEW suppression has to be argued for
 // rather than merely typed.
 // EXACT SELECTORS, one per entry, compared with each selector of a rule's list (test audit, 7 Nov
@@ -132,7 +132,8 @@ function focusSuppressions(css) {
         const selector = (m[1].split(';').pop() ?? '').trim().replace(/\s+/g, ' ');
         const body = m[2];
         if (!REMOVES_OUTLINE.some(re => re.test(body))) continue;                     // outline intact
-        if (/box-shadow:/.test(body) && !/box-shadow:\s*none/.test(body)) continue; // replaced by a ring
+        // A SHADOW RING DOES NOT REPLACE IT (22 Dec 2026): Windows High Contrast draws no shadow, so the roster review's time
+        // boxes showed no focus there. Keep the outline; a shadow may sit beside it.
         const notExempt = selectorList(selector).filter(s => !NO_INDICATOR_EXEMPT.includes(s));
         selectorList(selector).filter(s => NO_INDICATOR_EXEMPT.includes(s)).forEach(s => exemptUsed.add(s));
         if (!notExempt.length) continue;
@@ -150,7 +151,7 @@ const scanOf = (/** @type {string} */ file) => {
     return /** @type {ReturnType<typeof focusSuppressions>} */ (SCANS.get(file));
 };
 
-test('a focus rule that removes the outline must put something visible back', () => {
+test('a focus rule keeps its outline: a shadow in its place is nothing in Windows High Contrast', () => {
     const offenders = [];
     for (const file of APP_CSS) {
         for (const o of scanOf(file).offenders) offenders.push(`${file}:${o}`);
@@ -187,7 +188,7 @@ test('the scan finds the focus rules, every exemption is in use, and each remova
     assert.equal(caught('.lb-content:focus, .x:focus { outline: none; }'), 1,
         'an exempt selector does not excuse the rest of its list');
     assert.equal(caught('.lb-content:focus, .lb-content:focus-visible { outline: none; }'), 0);
-    assert.equal(caught('.x:focus-visible { outline: none; box-shadow: var(--focus-ring); }'), 0);
+    assert.equal(caught('.x:focus-visible { outline: none; box-shadow: var(--focus-ring); }'), 1, 'High Contrast draws no shadow');
     assert.equal(caught('.x:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }'), 0);
     assert.equal(caught('.x:focus-visible { /* not outline: none */ outline: var(--focus-outline); }'), 0);
 });

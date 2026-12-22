@@ -59,7 +59,7 @@ const CAPS = {
     'index-print.css':    450,   // paper: the month and Team View
     'index-panels.css':   720,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  450,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
-    'index-loading.css':  1172,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
+    'index-loading.css':  1173,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          600,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities

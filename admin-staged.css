@@ -241,4 +241,12 @@
         body.satinadmin .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         body.satinadmin .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
     }
+    /* WINDOWS HIGH CONTRAST (audit, 22 Dec 2026): the theme drops every fill and shadow, and those were these controls' only edge.
+       1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
+       (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin and Settings". */
+    @media (forced-colors: active) {
+        body.satinadmin :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides,
+            .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn) { border: 1px solid ButtonText; }
+        body.satinadmin :is(.day-row, .day-row.has-override.prefilled-existing, .override-card) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
+    }
 }
