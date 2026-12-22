@@ -1237,6 +1237,9 @@ instead.
    is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
    the suite must pass. No `npm run generate:roster-members`: the server copy carries no `rosterChanges`
    and no pattern.
+7. **Booked leave, before the moves are released** (owner, 22 Dec 2026; `ROADMAP.md` → Booked leave when a link
+   changes). A stored leave day is re-judged against the new line the moment the move ships: one now on a rest day
+   costs nothing, and a working day now inside a holiday shows as a shift, with no leave on it.
 
 ### Who can open the Links Selector
 
