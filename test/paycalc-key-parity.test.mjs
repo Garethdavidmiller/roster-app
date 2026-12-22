@@ -36,10 +36,14 @@ const ALL_SRC = SOURCES.map(f => readFileSync(f, 'utf8')).join('\n');
  * so a comment would otherwise read as code. Block comments, whole-line comments, and a trailing
  * ` // ` comment (space on both sides, so `https://` in a string is never taken for one) go.
  */
-const CODE_SRC = ALL_SRC
+/** @param {string} src */
+const stripComments = (src) => src
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '')
     .replace(/\s\/\/\s.*$/gm, '');
+const CODE_SRC = stripComments(ALL_SRC);
+/** The code that can READ or WRITE a device key: every source but mirror-gate.js, whose list is a copy. */
+const USE_SRC = stripComments(SOURCES.filter(f => f !== 'mirror-gate.js').map(f => readFileSync(f, 'utf8')).join('\n'));
 
 describe('hardcoded myb_pc_ keys must be declared device-level', () => {
     test('every literal key in the app is in DEVICE_KEYS', () => {
@@ -71,10 +75,18 @@ describe('hardcoded myb_pc_ keys must be declared device-level', () => {
         // classified as device-level. Demanding a writer for those is what made v19.36 delete
         // `myb_pc_pay_welcome_shown` outright and fire the pay-data ownership prompt at members with
         // no legacy data at all. The exemption is the fix; do not "tidy" it away.
+        //
+        // THE DECLARATION IS NOT A USE (test audit, 22 Dec 2026). This asked whether `'key'` appears anywhere
+        // in the source — and every entry does, on its own line of the list — so a ghost could never
+        // fail it (measured: an invented entry nothing reads left it green). A key is live when the
+        // code names it a SECOND time. mirror-gate.js is left out: its list is a copy of this one, kept
+        // to clear the closed mirror's storage, and a copy is not a reader either.
+        const usesOf = (/** @type {string} */ k) => USE_SRC.split(`'${k}'`).length - 1;
+        assert.ok(usesOf('myb_pc_ns_migrated') >= 2, 'premise: a live key is counted at its declaration and its use');
         const ghosts = [...DEVICE_KEYS]
             .filter(k => !RETIRED_DEVICE_KEYS.has(k))
-            .filter(k => !ALL_SRC.includes(`'${k}'`)).sort();
-        assert.deepEqual(ghosts, [], `DEVICE_KEYS entries that appear nowhere in the source: ${ghosts.join(', ')}`);
+            .filter(k => usesOf(k) < 2).sort();
+        assert.deepEqual(ghosts, [], `DEVICE_KEYS entries the code names only in the list itself: ${ghosts.join(', ')}`);
     });
 
     test('a retired device key is still excluded from a backup', () => {

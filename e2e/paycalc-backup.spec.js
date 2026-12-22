@@ -9,7 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET, watchNoticeDecision, noticeDecided } from './paycalc-helpers.js';
+import { PT_QUIET, watchNoticeDecision, noticeDecided, payPageReady } from './paycalc-helpers.js';
 import { readFile } from 'node:fs/promises';
 
 // ── Back up your pay data (v19.16) ────────────────────────────────────────────
@@ -18,6 +18,25 @@ import { readFile } from 'node:fs/promises';
 // paste box reaches the ladder, that the confirmation actually gates the write, and that the data
 // survives the reload. That gap is exactly the one the v19.13 tips crash fell through (a static
 // suite passed; a human pressing the button found it), so the destructive path gets a real browser.
+
+/**
+ * THE PAGE HAS STOPPED GROWING — waited for, never slept past (test audit, 22 Dec 2026). The two deep-link tests below
+ * measure where the card LANDS, and the page keeps growing after the first scroll (the period band, the calendar's rows
+ * and the result card arrive late; card-collapse.js → `openCardNamedByHash` follows that growth with a ResizeObserver).
+ * Each slept 900 ms and measured once: a guess at when the growth was over, which a slow runner loses in either
+ * direction. Now the growth itself is the condition: the payslip priced and the calendar read answered, then the
+ * document the same height on two looks two frames apart.
+ * @param {import('@playwright/test').Page} page
+ */
+async function pageHasGrown(page) {
+    await payPageReady(page);
+    await expect.poll(() => page.evaluate(() => new Promise((done) => {
+        const before = document.documentElement.scrollHeight;
+        requestAnimationFrame(() => requestAnimationFrame(() => done(document.documentElement.scrollHeight === before)));
+    })), { message: 'the page never stopped growing' }).toBe(true);
+}
+/** The card's top edge once it is there to measure. @param {import('@playwright/test').Locator} card */
+const topOf = async (card) => (await card.boundingBox())?.y ?? Infinity;
 
 test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ page }) => {
     // A bare fragment jump would scroll to a collapsed header, which reads as a dead link.
@@ -35,7 +54,7 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     // laying out afterwards and the card drifts back down (measured at y=681 of an 844px viewport,
     // with 605px of scroll still available, i.e. the page had not bottomed out). Anything below
     // roughly a third of the viewport means the correction has regressed.
-    await page.waitForTimeout(900);
+    await pageHasGrown(page);
     // VISIBLE before positioned (Sep 2026). A hidden card has no box, and `box.y` on null failed this
     // test with a TypeError — a failure by accident, which protects by accident. Measured in a
     // throwaway prototype that hid the card behind a disclosure control: the body still gained
@@ -45,9 +64,8 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     // it found in this test was real.)
     const card = page.locator('#payTransferCard');
     await expect(card, 'the backup card must be visible before its landing position means anything').toBeVisible();
-    const box = await card.boundingBox();
     const vh = page.viewportSize().height;
-    expect(box.y, `card landed at y=${Math.round(box.y)} of ${vh}`).toBeLessThan(vh / 3);
+    await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
 });
 
 // ── The Year to Date card's deep link (v24.86) ───────────────────────────────────────────────────
@@ -74,12 +92,11 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     await page.goto('/paycalc.html#payslipCard');
     await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
 
-    await page.waitForTimeout(900);
+    await pageHasGrown(page);
     const card = page.locator('#payslipCard');
     await expect(card, 'the card must be visible before its landing position means anything').toBeVisible();
-    const box = await card.boundingBox();
     const vh = page.viewportSize().height;
-    expect(box.y, `card landed at y=${Math.round(box.y)} of ${vh}`).toBeLessThan(vh / 3);
+    await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
 
     // Never opened over the box it asks the member to fill — and NOT flagged seen (App Notices
     // review, 24 Nov 2026): a link that opened a card is any link, and the notice waits for a load

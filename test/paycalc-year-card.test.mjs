@@ -421,7 +421,9 @@ describe('a control that never comes back', () => {
         });
         render();
         await clickFill(fillButton());
-        await new Promise((r) => setTimeout(r, 100));
+        // Waited FOR, never slept past (test audit, 22 Dec 2026): this was one 100 ms sleep against the 30 ms limit — a
+        // guess that a loaded machine can lose. The fill ending is the condition; two seconds without it is the defect.
+        for (let i = 0; i < 200 && !_afterFillReceipts.length; i++) await new Promise((r) => setTimeout(r, 10));
         assert.equal(_afterFillReceipts.length, 1, 'the fill never finished: its re-fetch of the payslip on screen had no time limit');
         assert.match(_block.innerHTML, /yearso-receipt/);
         const at = _events.indexOf(`fetch:${onScreen.num}`);

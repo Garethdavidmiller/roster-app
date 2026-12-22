@@ -35,6 +35,9 @@ test('paycalc: the pension opt-out holds across payslips and reloads', async ({ 
     // sits in may be folded, which would pass a visibility check whatever the note did.
     const note = page.locator('#payslipNote');
     await expect(note).toHaveJSProperty('hidden', false);
+    // …and the £ it quotes is the pension this payslip is priced on — calculate() writes it, and nothing held the
+    // figure: one pound out, every lane stayed green (test audit, 22 Dec 2026).
+    await expect(page.locator('#pensionRef'), 'the note quotes the pension in the box').toHaveText(schemeFigure);
 
     await page.locator('#pensionOptOutCheck').check();
     await expect(amt).toHaveValue('0.00');

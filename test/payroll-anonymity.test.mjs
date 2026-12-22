@@ -227,6 +227,24 @@ function namesOn(line) {
     return [...found];
 }
 
+/**
+ * Every line of `text` that carries `term` AND names somebody — the same-line rule the LEAVE and PAYROLL
+ * scans share. Names are a parameter, as for `leaveFigureOffences`, so the rule is proved on lines built
+ * for the purpose as well as run over the tree.
+ * @param {string} text @param {RegExp} term @param {(line: string) => string[]} names
+ * @returns {{ line: number, named: string[], text: string }[]}
+ */
+function sameLineOffences(text, term, names) {
+    /** @type {{ line: number, named: string[], text: string }[]} */
+    const out = [];
+    text.split('\n').forEach((line, i) => {
+        if (!term.test(line)) return;
+        const named = names(line);
+        if (named.length) out.push({ line: i + 1, named, text: line });
+    });
+    return out;
+}
+
 /** Binary shapes nothing can leak a name through, and the one directory scanned on purpose. */
 const SKIP_EXT = /\.(png|pdf|woff2|ico|jpg|jpeg|webp|zip)$/i;
 /** `docs/links-26/**` is excluded on purpose (and `docs/links-24/**` was, until that folder was removed on 7 Nov 2026):
@@ -439,6 +457,46 @@ describe('no roster name sits beside a LEAVE FIGURE — an allowance, a joining 
     });
 });
 
+// ── THE TREE SCANS CAN SEE A NAME, AND A TERM BESIDE IT (test audit, 22 Dec 2026) ──────────────────
+// The leave-figure rule above is proved on invented names. The three scans of the tree were not proved at
+// all on the names they really look for: with `NAMES` empty — the roster's export reshaped, a `name` field
+// renamed — `namesOn` answered [] for every line, and the leave-figure, leave-balance and payroll scans all
+// reported a clean tree (measured: `const NAMES = [];` left this file 10 of 10 green). A guard that reads
+// nobody's name protects nobody, and says so nowhere. So the premise is asserted, with the REAL detector,
+// on lines BUILT here at run time: no name is written in this file, so the scan cannot trip over its own proof.
+describe('the tree scans can see a roster name, in either spelling, beside each rule\'s term', () => {
+    /** A roster row whose name is the plain `I. Surname` shape, chosen by that shape and never written down. */
+    const plain = /** @type {string} */ (NAMES.find(n => n !== SEEDED_OWNER && /^[A-Z]\. [A-Z][a-z]+$/.test(n)));
+    const workbook = () => `${plain.slice(3)} . ${plain[0]}`;   // the depot workbook's `Surname . I`
+
+    test('the roster gave the names, and `namesOn` finds one as the app and as the workbook spell it', () => {
+        assert.ok(NAMES.length > 20, `the roster gave only ${NAMES.length} names — the scans below would read nobody's`);
+        assert.ok(plain, 'premise: a plain `I. Surname` row to prove the rule with');
+        assert.ok(namesOn(`// a comment about ${plain} and a pattern`).includes(plain), 'the app spelling is not seen');
+        assert.ok(namesOn(`| ${workbook()} | row 14 |`).includes(plain), 'the workbook spelling is not seen');
+        assert.deepEqual(namesOn('// a comment about a member and a pattern'), [], 'a line naming nobody names nobody');
+    });
+
+    test('a name beside a payroll term, and beside a leave balance, is an offence; either alone is not', () => {
+        for (const [term, words] of /** @type {[RegExp, string][]} */ ([
+            [PAYROLL, 'is on Student Loan Plan 2'], [PAYROLL, 'take-home was short'], [PAYROLL, 'paid £151.86'],
+            [LEAVE, 'has 4 days remaining'], [LEAVE, 'two over-quota days'],
+        ])) {
+            const found = sameLineOffences(`// first line\n// ${plain} ${words}`, term, namesOn);
+            assert.deepEqual(found.map(o => [o.line, o.named.includes(plain)]), [[2, true]], `not caught: a name beside "${words}"`);
+            assert.equal(sameLineOffences(`// ${workbook()} ${words}`, term, namesOn).length, 1, `not caught in the workbook's spelling: "${words}"`);
+            assert.deepEqual(sameLineOffences(`// a member ${words}`, term, namesOn), [], `a false positive: "${words}" with no name`);
+        }
+        assert.deepEqual(sameLineOffences(`// ${plain} works the early line`, PAYROLL, namesOn), [], 'a name beside a pattern is public');
+        assert.deepEqual(sameLineOffences(`// ${plain} works the early line`, LEAVE, namesOn), []);
+    });
+
+    test('a leave figure a few lines from a real name is seen by the scan the tree runs', () => {
+        const nearby = `const m = byName('${plain}');\nassert.ok(m);\nassert.equal(getALEntitlement(m, 2027), 32);`;
+        assert.deepEqual(leaveFigureOffences(nearby, namesOn).map(o => [o.line, o.nearby]), [[3, true]]);
+    });
+});
+
 describe('no roster name sits beside a LEAVE BALANCE in the tracked tree', () => {
     test('every tracked text file', () => {
         /** @type {string[]} */
@@ -446,13 +504,9 @@ describe('no roster name sits beside a LEAVE BALANCE in the tracked tree', () =>
         for (const file of TRACKED) {
             let text;
             try { text = readFileSync(file, 'utf8'); } catch { continue; }
-            text.split('\n').forEach((line, i) => {
-                if (!LEAVE.test(line)) return;
-                const named = namesOn(line);
-                if (named.length) {
-                    offences.push(`${file}:${i + 1}  [${named.join(', ')}]  ${line.trim().slice(0, 120)}`);
-                }
-            });
+            for (const o of sameLineOffences(text, LEAVE, namesOn)) {
+                offences.push(`${file}:${o.line}  [${o.named.join(', ')}]  ${o.text.trim().slice(0, 120)}`);
+            }
         }
         assert.deepEqual(offences, [],
             'A roster name is on the same line as a leave balance or a reason for absence, in a file '
@@ -472,13 +526,9 @@ describe('no roster name sits beside a payroll fact in the tracked tree', () => 
         for (const file of TRACKED) {
             let text;
             try { text = readFileSync(file, 'utf8'); } catch { continue; }
-            text.split('\n').forEach((line, i) => {
-                if (!PAYROLL.test(line)) return;
-                const named = namesOn(line);
-                if (named.length) {
-                    offences.push(`${file}:${i + 1}  [${named.join(', ')}]  ${line.trim().slice(0, 120)}`);
-                }
-            });
+            for (const o of sameLineOffences(text, PAYROLL, namesOn)) {
+                offences.push(`${file}:${o.line}  [${o.named.join(', ')}]  ${o.text.trim().slice(0, 120)}`);
+            }
         }
         assert.deepEqual(offences, [],
             'A roster name is on the same line as a payroll term, in a file the GitHub Pages mirror '

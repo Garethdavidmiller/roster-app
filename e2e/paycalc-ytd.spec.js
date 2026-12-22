@@ -9,7 +9,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMember, clickInView, waitForReadsToLand } from './helpers.js';
-import { LONG_SERVING, LONG_SERVING_PC, poundsOf } from './paycalc-helpers.js';
+import { LONG_SERVING, LONG_SERVING_PC, poundsOf, openInvented } from './paycalc-helpers.js';
+import { HM_PAIRS } from '../paycalc-format.js';
 
 // ── Estimate vs payslip (v22.07) ──────────────────────────────────────────────────────────────
 // The builder and the round trip are unit-tested; a browser proves the WIRING — the disclosure,
@@ -184,6 +185,57 @@ test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay af
     await expect(row.locator('td').last()).toHaveText('—');
     await expect(row.locator('td').last()).toHaveClass(/cmp-same/);
 
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// ── EVERY LINE IS MEASURED AGAINST THE ESTIMATE ON SCREEN (test audit, 22 Dec 2026) ─────────────────
+// calculate() hands the check the estimate's five figures (renderActualCheck's `net` and `estimate`), apart from the
+// summary rows it draws from the same locals. Every browser test typed a take-home "far from any estimate" (£1,000,
+// £2,800) and, of the lines, only Taxable Pay at its own figure — so handed a take-home £50 out, or National Insurance
+// where Income Tax belongs, the check compared a member's payslip with the wrong number and nothing failed (measured,
+// both). Here each line is typed AT the figure its summary row shows: the Estimate column must be that figure, the
+// difference nothing, and the verdict "Matches your payslip exactly". Then the take-home and the tax are typed a known
+// amount away, and the difference must be exactly it.
+test('paycalc: every line of the payslip comparison is set against the figure the estimate shows, to the penny', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'C. Checkexample', clock: '2026-10-25T09:00:00Z', payday: '2026-09-25', size: { width: 1366, height: 768 } });
+    // Every hours box typed, so no figure of the calendar's arrives between a row being read and its figure being typed.
+    const typed = /** @type {Record<string, number>} */ ({ satH: 7, otH: 3, otM: 30 });
+    for (const { hId, mId } of HM_PAIRS) {
+        for (const id of [hId, mId]) if (await page.locator(`#${id}`).isVisible()) await page.locator(`#${id}`).fill(String(typed[id] ?? 0));
+    }
+    await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
+    await expect(page.locator('#checkActualWrap'), 'premise: a paid payslip can be checked').toBeVisible();
+
+    const LINES = [
+        ['actualGrossInput', 'sum-after-pension', 'Taxable Pay'], ['actualPensionInput', 'sum-pension', 'Pension contribution'],
+        ['actualTaxInput', 'sum-tax', 'Income Tax'], ['actualNiInput', 'sum-ni', 'National Insurance'], ['actualNetInput', 'sum-net', 'Take-home'],
+    ];
+    /** A summary row's figure as its digits, e.g. "2967.81". @param {string} key */
+    const shown = async (key) => (await page.locator(`#summary [data-row="${key}"] .val`).textContent() ?? '').replace(/[^0-9.]/g, '');
+    const cells = (/** @type {string} */ label) => page.locator('#actualCompare table.actual-cmp tbody tr', { hasText: label }).locator('td');
+    await clickInView(page.locator('#actualMoreBtn'));
+    /** @type {Record<string, string>} */ const figure = {};
+    for (const [input, key] of LINES) {
+        figure[key] = await shown(key);
+        expect(Number(figure[key]), `premise: the estimate shows a ${key} figure`).toBeGreaterThan(0);
+        await page.locator(`#${input}`).fill(figure[key]);
+    }
+    expect(new Set(Object.values(figure)).size, 'premise: five different figures, so no line can pass on another’s').toBe(5);
+    for (const [, key, label] of LINES) {
+        await expect(cells(label).last(), `${label}: typed at the estimate’s own figure, there is no difference`).toHaveText('—');
+        expect((await cells(label).first().textContent() ?? '').replace(/[^0-9.]/g, ''), `${label}: the Estimate column is the summary’s figure`).toBe(figure[key]);
+    }
+    // The verdict line is handed the take-home on its own (`net`), apart from the table's five: held to it too.
+    const verdict = page.locator('#actualVerdict');
+    await expect(verdict, 'typed at the take-home shown').toContainText('Matches your payslip exactly.');
+    // A known amount away, each way: the difference is exactly it — in the verdict and in the table.
+    await page.locator('#actualNetInput').fill((Number(figure['sum-net']) + 1.5).toFixed(2));
+    await expect(verdict).toContainText('Matches your payslip to within £1.50 — normal payroll rounding.');
+    await expect(cells('Take-home').last()).toHaveText('+£1.50');
+    await page.locator('#actualTaxInput').fill((Number(figure['sum-tax']) - 1).toFixed(2));
+    await expect(cells('Income Tax').last()).toHaveText('−£1.00');
+    await expect(cells('National Insurance').last(), 'and the lines beside it are untouched').toHaveText('—');
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
