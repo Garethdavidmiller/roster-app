@@ -2041,10 +2041,12 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
     onPhone(info);
     await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_satin_calendar', '1'); localStorage.setItem('myb_notif_prompt_done', '1'); });
+    await stubUsageReads(page);   // Usage and App Speed draw their notes only over figures
     for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
         await page.goto(url);
         await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await drawn(page);
+        await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         await steady(page);   // its words in, where 800ms guessed
         const { off, read } = await page.evaluate(() => {
             const out = new Set(); const seen = new Set(); let read = 0;
@@ -2066,13 +2068,10 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
             return { off: [...out], read };
         });
         // WHAT IT READS (test audit, 22 Dec 2026). With no words on a second line, `off` is empty and the page passes
-        // unread. Four of the five have such words as they open. OPERATIONS HAS NONE: since its sections fold to one row
-        // (Satin 1.1), nothing on the page it opens on runs to a second line, so the page this test was written for is
-        // the one page it does not measure. Its sections are not opened here because, opened, they do not pass: Usage's
-        // and App Speed's notes are set at 1.45 (operations-reports.css → `.speed-note, .usage-note`), a verdict's words
-        // at 1.35, and Admin's "No recorded changes yet" at 1.5. That is the app's to settle (1.4 everywhere, or the
-        // rule's exceptions named); when it is, open every section here first and drop this exception.
-        if (url !== '/operations.html') expect(read, `${url}: premise: words on a second line were measured`).toBeGreaterThan(0);
+        // unread — and since a section folds to one row (Satin 1.1) Operations opened with none: the page this test was
+        // written for was the one page it did not measure. So every section is opened first; opened, Usage's and App
+        // Speed's notes stood at 1.45, a verdict's words at 1.35 and Admin's "No recorded changes yet" at 1.5.
+        expect(read, `${url}: premise: words on a second line were measured`).toBeGreaterThan(0);
         expect(off, `${url}: words that run to a second line at another spacing`).toEqual([]);
     }
 });
