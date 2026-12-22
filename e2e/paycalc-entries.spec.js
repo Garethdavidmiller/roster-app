@@ -211,7 +211,7 @@ test('paycalc: one edit reaches "This tax year so far" at once, not on the next 
 
 // ── THE YEAR SO FAR'S ONE QUIET LINE (evolution plan, Release 9) ─────────────────────────────────────────
 // An amber "0 of 10 paid payslips entered" pill, the list under it and a full-width button greeted a returning member as
-// "your estimate is incomplete" (journeys.md #15), when the take-home is whole without them. Now one quiet line says what
+// "your estimate is incomplete", when the take-home is whole without them. Now one quiet line says what
 // is in, names what is not, and ends with the act: words, not a pill or a filled button. No £ moves (the same-£ guard).
 test('paycalc: "This tax year so far" says what is in and what is not in one quiet line, ending with the act that fills it', async ({ page }) => {
     const errors = collectFatalErrors(page);

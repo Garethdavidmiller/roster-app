@@ -118,8 +118,20 @@ describe('under-reporting', () => {
 
     test('a box saved empty is not listed as a figure somebody entered', () => {
         const held = /** @type {Record<string, string>} */ ({ [k('ytd_pay_2026_27')]: '', [k('pension_timeline')]: '[]', [k('rate')]: '20.74' });
-        const lines = inventoryLines(inventoryOf(keysWithFigures(Object.keys(held), (key) => held[key]), P));
+        const lines = inventoryLines(inventoryOf(keysWithFigures(Object.keys(held), P, (key) => held[key]), P));
         assert.deepEqual(lines, ['Your settings']);
+    });
+
+    test('a payslip saved with nothing in it is not counted as entered; one holding anything at all is', () => {
+        const none = { satH: 0, satM: 0, peer: 0, slSkip: false, noSpecialHours: false, otherAdj: 0, pension: null, actualNet: null };
+        const held = /** @type {Record<string, string>} */ (Object.fromEntries(Object.entries({
+            p40: none, p41: { ...none, satH: 8 }, p42: { ...none, noSpecialHours: true }, p43: { ...none, pension: 0 },
+            p44: { ...none, actualNet: 2100 }, snap_p40: none,
+        }).map(([tail, d]) => [k(tail), JSON.stringify(d)])));
+        held[k('p45')] = '{"satH":8';   // damaged: it held something, so it is counted — and named as damaged elsewhere
+        const kept = keysWithFigures(Object.keys(held), P, (key) => held[key]);
+        assert.deepEqual(Object.keys(held).filter(x => !kept.includes(x)), [k('p40')], 'only the empty payslip goes, and only as a payslip');
+        assert.equal(inventoryOf(kept, P).periods, 5);
     });
 
     test('the whole namespace is described, not just payslips', () => {

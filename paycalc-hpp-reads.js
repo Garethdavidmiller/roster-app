@@ -117,6 +117,8 @@ export function savedPeriodPension(p, d, factor) {
  * @param {number} rate - Hourly rate.
  */
 export function _varPayForPeriod(p, d, rate) {
+  // NOT shared with back pay's `_accrueBackPayPeriod`: the two multiply in a different order, and one order for both
+  // moved an exact half-penny in about 1 sum in 60 (4 million compared, 22 Dec 2026).
   const r125      = rate * RATE_125, r150 = rate * RATE_150, r300 = rate * RATE_300;
   const { satHrs, bhHrs, bhOtHrs, otHrs, rdwHrs, sunHrs, boxHrs } = _decodeHours(p, d);
   const { satCapped, bhCapped } = capHours({ effContr: getEffectiveContr(p), satHrs, bhHrs });

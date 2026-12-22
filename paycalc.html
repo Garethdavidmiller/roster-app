@@ -428,7 +428,7 @@
 
       <div class="field">
         <label for="studentLoan">Student loan <span class="note">only if deducted through payroll</span></label>
-        <select id="studentLoan">
+        <select id="studentLoan" autocomplete="off">
           <option value="none">None (or paid by direct debit)</option>
           <option value="plan1">Plan 1</option>
           <option value="plan2">Plan 2</option>
@@ -549,7 +549,7 @@
         </div>
         <div class="roster-rows" id="rosterRows"></div>
         <p class="roster-card-note" id="rosterHintText"></p>
-        <!-- What a fill did, for a screen reader (paycalc-3-14): the receipt above is a plain paragraph,
+        <!-- What a fill did, for a screen reader: the receipt above is a plain paragraph,
              rewritten on every refresh, so it cannot be the live region without talking over the
              member. paycalc-roster-hint.js writes the same words here, and clears them with it. -->
         <p class="visually-hidden" id="rosterFillStatus" role="status" aria-live="polite"></p>
@@ -740,7 +740,7 @@
            does not, while claiming the visual rank of the two real groups above. A divider earns
            its keep by separating things; with a single member it only adds a line to scroll past.
            Restore it if a second peer-training row is ever added.
-           THE TITLE IS "PEER TRAINING", NOT "TRAINING DAYS" (paycalc-3-18): the Calendar calls a day
+           THE TITLE IS "PEER TRAINING", NOT "TRAINING DAYS": the Calendar calls a day
            a member ATTENDS training a Training day, and a trainee meeting "Training Days" with a +
            button could count their own. No payslip line is called either — peer training shows as
            extra basic pay (paycalc.md) — so the row says what it is. -->

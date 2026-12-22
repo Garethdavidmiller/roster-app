@@ -17,7 +17,7 @@
  *
  * THE YEAR. The box is keyed on the LEAD year (`commitHppActual(leadTy, raw)`), never "the viewed year − 1", which
  * writes the right year only by luck of arithmetic: the lead holds
- * through six payslips after January, confirmed or not (paycalc-hpp-schedule.js → hppLeadTaxYear), so the box
+ * to the end of the tax year that January is in, confirmed or not (paycalc-hpp-schedule.js → hppLeadTaxYear), so the box
  * and the rows stay where the member typed.
  *
  * THE HOLD (paycalc-unread.js rule 4). While anything on screen is unread every write goes through the write

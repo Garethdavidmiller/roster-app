@@ -25,7 +25,7 @@ async function showPayslip(/** @type {import('@playwright/test').Page} */ page, 
     }, value);
 }
 
-// ── CONFIRMING LAST YEAR'S PREMIUM REPRICES THE JANUARY PAYSLIP (paycalc-2-1) ───────────────────
+// ── CONFIRMING LAST YEAR'S PREMIUM REPRICES THE JANUARY PAYSLIP ───────────────────
 //
 // The confirmed figure is stored and the HPP card repaints — and until v25.6x nothing else did:
 // the take-home, its banner, the chips and the year block were all built by `calculate()`, which
@@ -72,7 +72,7 @@ test('paycalc: confirming last year\'s premium reprices the January take-home it
     expect(errors).toHaveLength(0);
 });
 
-// ── THE YEAR BLOCK KEEPS A KEYBOARD USER'S PLACE (paycalc-2-18) ─────────────────────────────────
+// ── THE YEAR BLOCK KEEPS A KEYBOARD USER'S PLACE ─────────────────────────────────
 //
 // "This tax year so far" is rebuilt with innerHTML on every recalculation, and a focused button that
 // leaves the page drops focus to the body. So a keyboard user on "Fill these from your calendar" lost
@@ -164,7 +164,7 @@ test('paycalc: with no estimate, confirming last year\'s premium offers it on th
     expect(errors).toHaveLength(0);
 });
 
-// ── "ON THIS DEVICE" IS WHAT IS ON THIS DEVICE NOW (paycalc-2-11) ───────────────────────────────
+// ── "ON THIS DEVICE" IS WHAT IS ON THIS DEVICE NOW ───────────────────────────────
 //
 // Move Your Pay Data lists what a copy would carry. The list was painted once, at page load, so a
 // member who entered payslips and THEN opened the card to save a copy — the order anyone changing
@@ -192,7 +192,7 @@ test('paycalc: Move Your Pay Data lists the payslips entered since the page open
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// ── THE BACKUP IS NAMED FOR THE DAY IT IS HERE (paycalc-2-21) ───────────────────────────────────
+// ── THE BACKUP IS NAMED FOR THE DAY IT IS HERE ───────────────────────────────────
 //
 // The filename took its date from the UTC instant, so a copy saved between midnight and 01:00 in UK
 // summer time — a night turn's end — was named for the day before. `backupFilename`'s own rule is

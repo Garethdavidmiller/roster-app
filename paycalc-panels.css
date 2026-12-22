@@ -156,7 +156,7 @@
      paycalc-sticky-total.js writes to `--pc-sticky-h` as the bar resizes: at 2× text it is 146–177px tall, and a fixed
      70px left the disclaimer and its More under it (the drawing audit's B4). The fixed floor holds until it is measured.
      Not on a payslip with no figure: `body.payslip-unpriced` hides the bar (paycalc-fields.css), and the observer that
-     sets `sticky-active` does not know, so the foot kept up to ~180px of empty space (paycalc-3-5). */
+     sets `sticky-active` does not know, so the foot kept up to ~180px of empty space. */
   body.sticky-active:not(.payslip-unpriced) { padding-bottom: max(70px, calc(60px + env(safe-area-inset-bottom)), calc(var(--pc-sticky-h, 0px) + 10px)); }
   /* …and a control reached with Tab is scrolled clear of it, not under it (desktop audit: 84–95% hidden). */
   html:not(:has(body.payslip-unpriced)) { scroll-padding-bottom: max(calc(64px + env(safe-area-inset-bottom)), calc(var(--pc-sticky-h, 0px) + 4px)); }

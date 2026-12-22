@@ -302,7 +302,7 @@ export function init() {
             // EVERY kind it holds, not payslips and tax years alone: pension history, settings or back pay
             // alone would otherwise read "None saved" and hide the Install card's copy-your-figures step from
             // a member with figures to lose. `inventorySummary` words it.
-            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), lsGet), pcPrefix()));
+            const sum = inventorySummary(inventoryOf(keysWithFigures(selectBackupKeys(lsKeys(), pcPrefix()), pcPrefix(), lsGet), pcPrefix()));
             if (line) line.textContent = sum.any
                 ? `${sum.line} — saved in this browser on this device`
                 : 'No pay calculator history saved in this browser yet';

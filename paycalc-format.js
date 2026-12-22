@@ -45,6 +45,25 @@ export function estimated(noun, isEstimate) {
 }
 
 /**
+ * What the take-home carries beyond the payslip's own pay — "includes estimated back pay and Holiday Pay Premium" —
+ * or '' for nothing. The result card and the breakdown's take-home row both say it, each lump hedged by its OWN flag.
+ * @param {{ backPay: number, backPayIsEstimate: boolean, hpp: number, hppIsEstimate: boolean }} l
+ * @returns {string}
+ */
+export function lumpsIncluded({ backPay, backPayIsEstimate, hpp, hppIsEstimate }) {
+    const parts = [];
+    if (backPay > 0) parts.push(estimated('back pay', backPayIsEstimate));
+    if (hpp > 0) parts.push(estimated('Holiday Pay Premium', hppIsEstimate));
+    return parts.length ? `includes ${listWords(parts)}` : '';
+}
+
+/** "a", "a and b", "a, b and c" ('' for none). @param {string[]} xs @returns {string} */
+export function listWords(xs) { return xs.length < 2 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`; }
+
+/** "1 payslip", "2 payslips". @param {number} n @param {string} word @returns {string} */
+export function plural(n, word) { return `${n} ${word}${n === 1 ? '' : 's'}`; }
+
+/**
  * Money: "£1,234.56". A negative is "−£1,234.56" — the minus (U+2212) BEFORE the pound sign, as the rows that
  * subtract print theirs. A figure that rounds to nothing carries no sign.
  * @param {number} n
@@ -91,8 +110,8 @@ export function fdList(dates, cap = 4) {
 }
 
 // ── Time-input helpers (pure cores of the paycalc hrs/mins fields) ──────────────
-// The coordinator keeps the thin DOM wrappers (clampMins/decPreview/autoDecimalHours) that read/write the
-// inputs and call these.
+// The thin DOM wrappers that read and write the inputs and call these are paycalc-inputs.js's (clampMins,
+// decPreview) and paycalc-hours-inputs.js's (autoDecimalHours).
 
 /**
  * Clamp a minutes value to the valid 0–59 range.

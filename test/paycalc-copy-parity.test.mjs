@@ -357,7 +357,7 @@ describe('Settings: a fact the card stopped repeating still has a home', () => {
         const rule = /id="slEveryPayslip">([\s\S]*?)<\/div>/.exec(field)?.[1];
         assert.ok(rule, 'the every-payslip rule has left the block that shows only with a loan');
         assert.match(words(rule), /every payslip/);
-        const planHint = words(/<select id="studentLoan">[\s\S]*?<\/select>\s*<div class="field-hint">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '');
+        const planHint = words(/<select id="studentLoan"[^>]*>[\s\S]*?<\/select>\s*<div class="field-hint">([\s\S]*?)<\/div>/.exec(html)?.[1] ?? '');
         assert.ok(planHint, 'premise: the plan box has its hint');
         assert.doesNotMatch(planHint, /every payslip/, 'the plan hint says it again, so every first visit reads it twice');
         // Both copies send the member to the Hours section and the tick by their real names.

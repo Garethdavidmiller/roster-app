@@ -121,8 +121,8 @@ reads the stored figure through `readPayslipHpp`, and the opt-in tick still gate
 that differs from what that year's own payslips and choice give moves once; a typed or confirmed figure never does.
 
 **The card leads with the premium paid next** (`hppLeadYear`, its rule `hppLeadTaxYear` in the schedule module): the
-year whose premium the first January payslip on or after the payslip on screen carries, held for six payslips after
-that January (never past the end of its tax year), and passed on for a year the member cannot see or had no payslip
+year whose premium the first January payslip on or after the payslip on screen carries, held to the end of
+the tax year that January is in, and passed on for a year the member cannot see or had no payslip
 in. Its block is in four parts (`paycalc-hpp-card.js`; part 4, `paycalc-hpp-confirm.js`), and the year after sits
 behind a disclosure with its own radios and typed box — ONE YEAR PER BLOCK: each control writes its block's year
 (`hppBlockYear`). The payslips source's act is the one fill entry, `runFillForYear` (`paycalc-year-card.js`), for
