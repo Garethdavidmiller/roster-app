@@ -12,7 +12,7 @@
  *  - Staff Login Accounts: the audit's own counts (operations-account-setup.js), the ones the Needs-attention strip
  *    shows — green "All set up", or orange with what is outstanding.
  *  - Password Reset Requests and the Error Log already carry their counts (operations-accounts.js, operations-errors.js).
- *  - Usage and App Speed paint their own, from the read their card already makes — this month's active accounts, a
+ *  - Usage and App Speed paint their own, from the read their card already makes — how many people were active in the last 30 days, a
  *    plain fact (operations-usage.js, `usageStatusChip`); and this month's "Usable" quick share, green when its verdict
  *    is good, orange when slow, a plain fact between, and blank until there are Usable timings (operations-speed.js, `pageSpeedStatusChip`). Neither is a
  *    second read, so neither is here.

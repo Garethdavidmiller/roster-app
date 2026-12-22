@@ -509,9 +509,8 @@ export function perfRecordFullness(samples) {
 }
 
 /**
- * The shared body of the closer-look rows. One function, not one per block: the bucket banding, the
- * thin-sample total and the deliberately-inverted `pctOver1s` are one reading, and two copies is how a card
- * states the same figure two ways.
+ * The shared body of the closer-look rows. One function, not one per block: the bucket banding and the thin-sample
+ * total are one reading, and two copies is how a card states the same figure two ways.
  * @param {Record<string, number>} samples @param {string} page
  * @param {ReadonlyArray<{metric: string, label: string, sub: string}>} wanted
  */
@@ -528,7 +527,6 @@ function _summariseMetricRows(samples, page, wanted) {
             (perMilestone[parsed.metric]?.[parsed.bucket] || 0) + n;
     }
     const rows = [];
-    let grand = 0;
     for (const milestone of wanted) {
         const buckets = perMilestone[milestone.metric];
         if (!buckets) continue;
@@ -539,19 +537,9 @@ function _summariseMetricRows(samples, page, wanted) {
         }
         const p = _withPct(g);
         if (!p.total) continue;
-        rows.push({
-            metric: milestone.metric, label: milestone.label, sub: milestone.sub,
-            // The share OVER a second — the complement of pctQuick, deliberately: every column in the section
-            // states a bad-when-high number. Derived from the DISPLAYED pctQuick, as the breakdown rows do,
-            // so one split never reads 87% in one block and 88% in another. `over1s` is the count behind it,
-            // which tells a real "under 1%" from a true zero.
-            pctOver1s: 100 - p.pctQuick,
-            over1s: p.ok + p.slow,
-            ...p,
-        });
-        grand = Math.max(grand, p.total);
+        rows.push({ metric: milestone.metric, label: milestone.label, sub: milestone.sub, ...p });
     }
-    return { total: grand, rows };
+    return { rows };
 }
 
 /**

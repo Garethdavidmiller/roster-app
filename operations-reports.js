@@ -196,4 +196,26 @@ function relativeTime(/** @type {Date} */ date) {
     return `${rel} · ${exact}`;
 }
 
-export { PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, popularityRows, cardLoadError, monthToggle, monthLabel, relativeTime };
+/**
+ * Where the reader is in a list about to be drawn again: the rows whose Details they opened, and the control that has the
+ * keyboard. Call it before the list is emptied and what it returns once it is full again. A row is known by its
+ * `data-row`; one that has gone takes its place with it, and focus the reader has moved elsewhere is never taken.
+ * @param {HTMLElement} list
+ * @returns {() => void}
+ */
+function keepPlace(list) {
+    const STOPS = 'button, summary, a[href], input, select';
+    const rows = () => /** @type {HTMLElement[]} */ ([...list.querySelectorAll('[data-row]')]);
+    const open = new Set(rows().filter(r => r.querySelector('details')?.open).map(r => r.dataset.row));
+    const at = document.activeElement;
+    const home = at && list.contains(at) ? /** @type {HTMLElement|null} */ (at.closest('[data-row]')) : null;
+    const stop = home ? { row: home.dataset.row, n: [...home.querySelectorAll(STOPS)].indexOf(/** @type {Element} */ (at)) } : null;
+    return () => {
+        for (const r of rows()) { const d = r.querySelector('details'); if (d && open.has(r.dataset.row)) d.open = true; }
+        if (!stop || (document.activeElement && document.activeElement !== document.body)) return;
+        const back = rows().find(r => r.dataset.row === stop.row)?.querySelectorAll(STOPS)[stop.n];
+        /** @type {HTMLElement|undefined} */ (back)?.focus({ preventScroll: true });
+    };
+}
+
+export { keepPlace, PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, popularityRows, cardLoadError, monthToggle, monthLabel, relativeTime };

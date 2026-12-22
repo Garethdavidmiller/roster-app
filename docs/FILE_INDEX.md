@@ -1381,7 +1381,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-doc-links.js` — `ROTATE_LINKS_URL` · `docLinksRequestInFlight` · `requestLinkRotation` · `describePreview` · `describeResult` · `checkFailure` · `runFailure` · `initDocLinksCard`
 - `operations-doc-uploads.js` — `initDocumentUploadCards`
 - `operations-errors.js` — `initErrorLog` · `errorChipText` · `resolvedLine`
-- `operations-reports.js` — `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `staffPageIds` · `popularityRows` · `cardLoadError` · `monthToggle` · `monthLabel` · `relativeTime`
+- `operations-reports.js` — `keepPlace` · `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `staffPageIds` · `popularityRows` · `cardLoadError` · `monthToggle` · `monthLabel` · `relativeTime`
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `isMarkup` · `endpointSentence` · `resetFailure` · `resetOutcome`
 - `operations-roster-upload.js` — `shiftValueToOverrideType` · `isZeroLengthRange` · `computeCellStates` · `rosterUploadWork` · `MAX_ROSTER_PDF_MB` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `_saveOverrideBatches` · `fetchOverridesForWeek` · `initRosterUpload`
 - `operations-speed.js` — `initPageSpeedCard`

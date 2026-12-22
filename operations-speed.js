@@ -179,7 +179,7 @@ const columnHead = (rowClass, labels) => {
     return head;
 };
 
-/** One row: the label (with "(few)" on a thin one), the bar, the share over a second, how many
+/** One row: the label (with "(few)" on a thin one), the bar, the share that was quick, how many
  *  opens it rests on — bold for the finding, muted for the sample size — and, when the row has
  *  one, its explanation on a line of its own beneath. @param {BandRow} r */
 const barRow = (r) => {

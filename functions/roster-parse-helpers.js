@@ -38,6 +38,10 @@ const { fieldsOf } = require('./caught');
  */
 const CLOCK_TIME = /(?<!\d)(?:\d{1,2}[:.]\d{2}|\d{3,4})(?!\d)/g;
 
+/** A rest, leave, spare or absence code standing as a word of its own after a time — every code `normaliseShift` reads
+ *  when it stands alone, dotted or slashed the same ways. Never a depot note ("GER", "CEA BL 4", "D123"). */
+const NAMES_A_STATUS = /(?:^|[\s|(])(?:A[./]?L|R[./]?D|S[./]?P|S[./]?N|S[./]?C|O[./]?D|H[./]?A|M[./]?L|C[./]?L|N[./]?[AS]|OFF|SPARE|SICK)\.?(?=$|[\s|)])/;
+
 /**
  * Normalise an AI shift value into the app's canonical format:
  *   "0530-1130"   → "05:30-11:30"
@@ -135,9 +139,11 @@ function normaliseShift(raw, { quiet = false } = {}) {
     // gate the extraction on the trailing text instead of removing it.
     // NEVER WHEN THE CELL NAMES AN OTHER-FAMILY DAY: a meeting the reader above could not take whole, and
     // any timed Training, Induction, Assessment, Team Day or Union course ("06:00-14:00 TRG"), goes to
-    // review, as the code-first form does — never a plain shift with the day's code thrown away.
+    // review, as the code-first form does — never a plain shift with the day's code thrown away. NOR WHEN THE REST IS
+    // ONE OF THE SHEET'S STATUS CODES ("06:00-14:00 SC"): over the same base shift it matched, no row was drawn, and an
+    // absence or a day's leave vanished without a word (22 Dec 2026).
     const lead = s.match(/^(\d{1,2})[:.]?(\d{2})[\s\-–]+(\d{1,2})[:.]?(\d{2})\b/);
-    if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesOtherDay(s)) {
+    if (lead && workedRange(lead[1], lead[2], lead[3], lead[4]) && !namesOtherDay(s) && !NAMES_A_STATUS.test(s.slice(lead[0].length))) {
         // …BUT NEVER WHEN THE REST IS A SECOND TIME RANGE ("06:00-10:00 / 14:00-18:00"): two more clock times send the
         // WHOLE cell to review — a shift that looks complete and is not is the failure. The app has no split shift.
         if ((s.slice(lead[0].length).match(CLOCK_TIME) || []).length >= 2) {

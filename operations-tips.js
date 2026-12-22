@@ -2,8 +2,8 @@
 /**
  * operations-tips.js — CARD_TIPS for operations.html's `?` panels.
  *
- * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins, as Link Designer,
- * Overtime and Trains do: content is not coordination, so it stays out of `operations-app.js`.
+ * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins, as every
+ * page's tips are: content is not coordination, so it stays out of `operations-app.js`.
  */
 import { isRecentIssue } from './newsletter-recency.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from './al-leave-file.js';
@@ -187,7 +187,7 @@ export const CARD_TIPS = {
                 { icon: '🧮', html: 'One person on a phone <em>and</em> a laptop counts <strong>twice</strong>. So does <strong>installing on an iPhone</strong> — the Home Screen app does not share Safari’s storage — and so does clearing a browser’s data. Read it for the direction of travel, not as a headcount.' },
             ]},
             { heading: 'Page popularity', items: [
-                { icon: '👀', html: 'How many times each page was opened, and each document and guide. A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again. Guides count when opened from the <strong>☰ menu</strong>. <strong>This month / Last month</strong> switches the window.' },
+                { icon: '👀', html: 'How many times each page was opened, and each document, guide and Travel link. A page counts when it <strong>loads</strong>: going back to the app while it is still open does not count again. Guides count when opened from the <strong>☰ menu</strong>. <strong>This month / Last month</strong> switches the window.' },
             ]},
             { heading: 'What is never counted', items: [
                 { icon: '🚫', html: '<strong>Your own visits while signed in as admin</strong>, a device nobody has signed in on, and the <strong>reload the app does by itself</strong> after an update.' },

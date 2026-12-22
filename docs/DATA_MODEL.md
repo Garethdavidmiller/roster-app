@@ -415,14 +415,11 @@ reasoning): an open on a new day writes `+1` on today and `-1` on the day the co
 write. The window sum is clamped at zero, because a lost `+1` leaves its `-1`
 behind until that day leaves the window. Counts are per member-device — a usage trend, not an exact
 headcount. **The EXACT unique count sits beside it**, from the `getSignInStats` Cloud Function, which
-reads Firebase Auth's own `lastSignInTime` — nothing new is stored and no identity returned. It
-measures **sign-ins, not activity**: sessions last 60 days and renew on each open in the installed app, so
-most page opens are session RESTORES, and the 30-day sign-in window misses anyone who signed in earlier and
-uses the app daily, as well as
-including anyone who signed in once and stopped. Do not describe it as bounding active people unless
-its window is derived from `SESSION_MS`. There is no month-over-month history either (only the LAST
-sign-in is stored). Both figures are shown, each labelled with what it measures. `neverSignedIn` is the
-actionable number: accounts provisioned by Set up accounts that have never been used.
+reads Firebase Auth's own records — nothing new is stored and no identity returned. It counts people ACTIVE in the last
+7 and 30 days (`active7`, `active30`): the later of an account's last sign-in and its last token refresh
+(`lastRefreshTime`), which every open after an hour away renews. A sign-in date alone missed anyone who stays signed in.
+There is no month-over-month history (only the LATEST date is stored). Both figures are shown, each labelled with what it
+measures. `neverSignedIn` is the actionable number: accounts provisioned by Set up accounts that have never been used.
 Write: a signed-in member or the admin (`isKnownIdentity`) — an ANONYMOUS token is refused, because the anonymous provider is still enabled on the project and anyone holding the public API key could mint one. A `pv_`/`perf_` document is accepted only for the present month or one either side, by the server's UTC clock, so no session can create documents for months nobody is in. Nothing in the app signs in anonymously. The same identity is required to write `clientErrors` and `pushSubscriptions`. Values aren't individually validatable (Firestore can't restrict to increment-only) — App Check is the eventual integrity control; the data is non-sensitive aggregate counts. On UPDATE a non-admin write may not remove an existing key (the anti-wipe guard); the moved count's `-1` is an ordinary write the guard allows, because it removes no key (`firestore.rules.test.mjs` writes the real payload as a member, and is refused it as a leftover PIN session). No client delete.
 Read: admin only (`request.auth.token.admin == true`).
 Written by: `recordPageView` / `recordActiveAccount` in `analytics-client.js`, called from `usage-reporter.js` (`recordUsage`) on every page. Read by: `getUsageStats` in `analytics-client.js`, which also prunes daily buckets older than `DAILY_RETENTION_DAYS` (usage-stats.js) by the same server-proved clock, never the device's, called from the Usage card in `operations-usage.js`. The aggregation maths is the pure `usage-stats.js`.

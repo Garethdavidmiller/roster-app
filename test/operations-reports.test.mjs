@@ -16,6 +16,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom } from './fake-dom.mjs';
 
 /** A stand-in element with the little the helpers use. @param {string} tag */
 function fakeEl(tag) {
@@ -41,7 +42,7 @@ const doc = { body: { tagName: 'BODY' }, activeElement: null, createElement: fak
 doc.activeElement = doc.body;
 /** @type {any} */ (globalThis).document = doc;
 
-const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError } = await import('../operations-reports.js');
+const { reportHeading, metaFor, OPEN_META, PAGE_META, monthLabel, cardLoadError, keepPlace } = await import('../operations-reports.js');
 const { NAV_GUIDES, NAV_TRAVEL_SITES } = await import('../nav-destinations.js');
 
 test('a heading is the rank the caller states, with the class that rank wears', () => {
@@ -117,4 +118,37 @@ test('"Try again" tapped with the focus elsewhere moves nobody\'s focus', () => 
     content.children[1].click();
     assert.equal(doc.activeElement, elsewhere);
     assert.equal(content.tabIndex, 0);
+});
+
+// Over a redraw nobody asked for (a return to the tab), the reader keeps their place.
+test('keepPlace: opened Details and the focused control come back to the same row; focus moved elsewhere is left alone', () => {
+    const { document } = domFrom('<div id="list"></div><button id="away">x</button>');
+    const list = /** @type {any} */ (document.getElementById('list'));
+    const draw = (/** @type {string[]} */ ids) => { list.innerHTML = ids.map(i => `<div data-row="${i}"><details><summary>Details</summary></details><button>Copy</button></div>`).join(''); };
+    /** @type {any} */ let active = document.body;
+    Object.defineProperty(document, 'activeElement', { get: () => active, configurable: true });
+    const was = /** @type {any} */ (globalThis).document;
+    /** @type {any} */ (globalThis).document = document;
+    const focusable = () => { for (const b of list.querySelectorAll('button, summary')) /** @type {any} */ (b).focus = () => { active = b; }; };
+    try {
+        draw(['a', 'b']);
+        list.querySelectorAll('details')[1].open = true;
+        active = list.querySelectorAll('button')[1];
+        let putBack = keepPlace(list);
+        draw(['new', 'b', 'a']); focusable(); active = document.body;
+        putBack();
+        assert.deepEqual([...list.querySelectorAll('details')].map((/** @type {any} */ d) => !!d.open), [false, true, false], 'by row, not by position');
+        assert.equal(active.closest('[data-row]').getAttribute('data-row'), 'b');
+        assert.equal(active.textContent, 'Copy', 'the same control of it');
+
+        putBack = keepPlace(list);
+        draw(['b']); focusable(); active = document.getElementById('away');
+        putBack();
+        assert.equal(active.id, 'away', 'the reader has moved on');
+
+        active = list.querySelector('button'); putBack = keepPlace(list);
+        draw(['z']); focusable(); active = document.body;
+        putBack();
+        assert.equal(active, document.body, 'a row that has gone takes its place with it');
+    } finally { /** @type {any} */ (globalThis).document = was; }
 });

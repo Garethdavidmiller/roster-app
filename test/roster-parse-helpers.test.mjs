@@ -175,6 +175,18 @@ describe('normaliseShift', () => {
         assert.equal(normaliseShift('06:00-12:00 CEA 10'), '06:00-12:00', "a duty code's number is not a time");
         assert.equal(normaliseShift('0600-1200 CEA16'), '06:00-12:00');
     });
+
+    // The other way round was already right ("SC 06:00-14:00"); this one became a plain shift, matched the same base shift,
+    // and drew no row: an absence or a day's leave gone without a word (whole-app audit, 22 Dec 2026).
+    test('a time with a status code after it goes to review, whatever the code', () => {
+        for (const code of ['AL', 'A/L', 'A.L.', 'SC', 'S.C.', 'OD', 'HA', 'ML', 'CL', 'SN', 'SICK', 'SP', 'SPARE', 'RD', 'R.D.', 'OFF', 'NA', 'N/A', 'NS', '(AL)', 'GER SC']) {
+            assert.match(normaliseShift(`06:00-14:00 ${code}`), /^UNKNOWN\|/, code);
+        }
+        for (const note of ['GER', 'CEA 10', 'CEA BL 4', 'D123', 'SCOTT', 'ALBERT', 'CLASS 168']) {
+            assert.equal(normaliseShift(`06:00-14:00 ${note}`), '06:00-14:00', note);
+        }
+        assert.equal(normaliseShift('06:00-14:00 RDW GER'), 'RDW|06:00-14:00', 'overtime keeps its marker');
+    });
     // …AND A CELL HOLDING ONLY A LINE IS NOT A BLANK (same review): `|` on a Monday was answered RD, a rest day out of a
     // mark nobody read — on a member whose base is a rest day, a MATCH nobody would see.
     test('a cell of only pipes goes to review — never a rest day', () => {

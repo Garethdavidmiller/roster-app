@@ -123,6 +123,8 @@ mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() }
 mock.module('../two-tap.js', { namedExports: { twoTap: () => true, disarmConfirm: () => {} } });
 mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type {Promise<any>} */ p) => p } });
 // Another card's module: only its failure panel and its clock words are borrowed.
+/** Each redraw: the rows the card held when it asked, and when it put the reader back. @type {number[][]} */
+const _place = [];
 mock.module('../operations-reports.js', { namedExports: {
     // The real one's message and "Try again" (operations-reports.test.mjs holds its focus rules).
     cardLoadError: (/** @type {any} */ content, /** @type {string} */ msg, /** @type {() => void} */ retry) => {
@@ -131,9 +133,12 @@ mock.module('../operations-reports.js', { namedExports: {
         content.append(btn);
     },
     relativeTime: () => '5 minutes ago',
+    // The real one is operations-reports.test.mjs's; what this card must do is ask before it empties and put back after.
+    keepPlace: (/** @type {any} */ list) => { const rows = list.children.length; return () => { _place.push([rows, list.children.length]); }; },
 } });
 
 const { signInMembers, getMembersForGrade, CONFIG } = await import('../roster-data.js');
+const { workHeld } = await import('../unsaved-work.js');
 const { initAccountStatus, createResetRequests } = await import('../operations-accounts.js');
 const { createRowLedger, buildAccountRow, paintReset } = await import('../operations-account-row.js');
 const await_unsaved = await import('../unsaved-work.js');
@@ -276,10 +281,15 @@ describe('the page\'s re-read waits for what is still out', () => {
         statuses = RESET;
         await card.refresh();
         assert.equal(rowOf(), before, 'the list was redrawn under a reset still being sent');
+        assert.ok(workHeld().some(w => w.name === 'a password reset' && w.state === 'saving'), 'its answer is on this card alone: an update\'s reload waits for it');
         assert.match(rowOf().querySelector('.acct-pw').textContent, /Own/);
         resetNext.resolve({ revoked: true, stamped: true, notified: true });
         await pressed; await drain();
         assert.equal(rowOf().querySelector('.acct-pw').textContent, 'Default');
+        assert.ok(!workHeld().some(w => w.name === 'a password reset'), 'answered, it holds nothing');
+        _place.length = 0;
+        await card.refresh();
+        assert.ok(_place.length === 1 && _place[0][0] === _place[0][1] && _place[0][0] > 0, 'a redraw on return to the tab puts the reader back');
     });
 
     test('a Remove whose outcome is unknown does not stop every later re-read', async () => {
