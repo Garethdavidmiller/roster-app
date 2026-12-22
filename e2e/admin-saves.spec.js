@@ -549,6 +549,12 @@ test('admin boot reads ONE member, not the whole overrides collection', async ({
     expect(wheres.length, 'the boot load must filter by memberName').toBeGreaterThan(0);
     expect(wheres[0], 'and by the member the page is actually showing')
         .toEqual(['memberName', '==', selected]);
+    // …and EVERY read of the collection that ran carried that filter (test audit, 22 Dec 2026): a filter that was built
+    // says nothing of a whole-collection read made beside it, which is the read this test's name refuses.
+    const reads = await page.evaluate(() => (window.__E2E?.docReadLog || []).filter((/** @type {any} */ r) => r.collection === 'overrides'));
+    expect(reads.length, 'premise: the boot read the overrides collection').toBeGreaterThan(0);
+    expect(reads.filter((/** @type {any} */ r) => !r.wheres.some((/** @type {any} */ w) => w[0] === 'memberName' && w[2] === selected)),
+        'a read of overrides with no member filter').toEqual([]);
 });
 
 test('admin: switching member fetches THAT member, and their week is not drawn as empty first',

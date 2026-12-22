@@ -260,6 +260,11 @@ export const getDocs = (/** @type {any} */ ref) => {
   // screen could tell you it had happened. Incremented before the failGetDocs branch, so a read
   // that was ATTEMPTED and rejected still counts.
   e2e.docReads = (e2e.docReads || 0) + 1;
+  // …and WHICH read (test audit, 22 Dec 2026): the collection asked and the filters it was asked with. `whereCalls`
+  // says a filter was BUILT; only this says every read that ran carried one — Admin's "boot reads one member" passed
+  // with a whole-collection read made beside the filtered one.
+  (e2e.docReadLog = e2e.docReadLog || []).push({ collection: String((ref && (ref.queryOf || ref.path)) || ''),
+    wheres: ((ref && ref.wheres) || []).map((/** @type {any} */ w) => [w.field, w.op, w.value]) });
   G.__E2E = e2e;
   // And SETTLED reads are counted as well. docReads moves when a read
   // STARTS, so a spec that had to let a slow read land before asserting what it did had only a sleep
