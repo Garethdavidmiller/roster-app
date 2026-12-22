@@ -505,6 +505,16 @@ firebase.json 301s it; old `counts.trains` page views stay as history. The page'
 leaf-fall margin, its grid's buttons) went with it: `git log -- trains.html`. The link tools' removal is a separate,
 later project (ROADMAP.md → "The Link Designer as a standalone app").
 
+## "Fill from calendar": five behaviours that stay (owner, 22 Dec 2026)
+
+The Pay review asked; the owner's answer to all five was "stay as is". Do not re-raise them as faults.
+
+- With the recorded changes unread, **Replace** replaces nothing, and says so (v30.53).
+- On complete data, Replace clears typed Boxing Day hours and a Sunday the calendar does not hold.
+- A suggestion the member emptied comes back gold on the next visit.
+- A longer turn on a worked weekday is suggested as overtime.
+- A shift is priced wholly on the day it starts.
+
 ## Three choices once filed as limitations (moved from KNOWN_LIMITATIONS.md, 19 Dec 2026)
 
 - **Two card-collapse systems — owner decision.** The Pay Calculator's cards animate open (`.collapsible-body`, a
