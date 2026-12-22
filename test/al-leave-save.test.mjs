@@ -402,6 +402,19 @@ describe('the Save', () => {
         assert.equal(atFixed(CEA, WORK), undefined);
     });
 
+    test('a part the server REFUSED outright stops the whole Save as failed: nothing of it landed, and nobody after is tried', async () => {
+        // Neither a lost server nor a lost account: the rules said no, twice (the stale-claim retry is the second).
+        const a = await planFor(CEA, [WORK]);
+        const c = await planFor(CES, [CES_WORK]);
+        txFailOn = { col: 'overrides', code: 'permission-denied', times: 2 };
+        const out = await saveLeavePlans([a, c], { uploadId: SAVE_ID });
+        assert.deepEqual([out.stopped, out.code, out.partial], ['failed', 'permission-denied', false]);
+        assert.equal(txFailOn.times, 0, 'the premise: refused, and refused again on the retry');
+        assert.deepEqual([...out.attempted], [[CEA.name, [WORK]]], 'the Save stopped at the first person');
+        assert.deepEqual([[...out.saved], [...out.refused]], [[], []]);
+        assert.equal(atFixed(CEA, WORK) ?? atFixed(CES, CES_WORK), undefined);
+    });
+
     /** One person with 460 days, built by hand: no sheet year holds 451 days of one person's leave, and the parts are this module's. */
     function twoParts() {
         const dates = Array.from({ length: 460 }, (_, i) => plus('2030-01-01', i));
@@ -1081,8 +1094,18 @@ describe('the allowance a Save sets', () => {
         assert.deepEqual(second.lists.allowances, [`${CEA.name}|${YEAR}|22|30`]);
         const back = await undoUpload(/** @type {any} */ (second.log), { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
         assert.deepEqual(back.allowancesBack, [{ name: CEA.name, year: YEAR, old: 22 }]);
-        assert.equal(server.get(KEY).allowance, 22);
-        assert.equal(server.get(KEY).setBy, ADMIN, 'put back by whoever undid it');
+        assert.deepEqual({ ...server.get(KEY), setAt: undefined }, { memberName: CEA.name, year: YEAR, allowance: 22, source: 'leave_sheet',
+            fileDigest: '', setAt: undefined, setBy: ADMIN }, 'put back by whoever undid it, naming no file: the log does not say which the old figure came from');
+        assert.ok(server.get(KEY).setAt.toMillis() > 0, 'stamped by the server');
+    });
+
+    test('an allowance entry of the log that does not parse is left alone, and the rest of the Undo still runs to its mark', async () => {
+        const { log, id } = await saveAndLog([await allowancePlan(null)]);
+        const odd = { ...log, allowances: ['no figures here', ...log.allowances] };
+        const res = await undoUpload(/** @type {any} */ (odd), { recordsByName: await readMemberRecords([CEA.name]), undoneBy: ADMIN });
+        assert.deepEqual(res.allowancesBack, [{ name: CEA.name, year: YEAR, old: null }], 'the entry that parses is put back');
+        assert.deepEqual([res.removed, res.logged], [[dayKey(CEA.name, WORK)], 'written']);
+        assert.ok('undoneAt' in server.get(`alUploads/${id}`));
     });
 
     test('a figure changed after the check is refused: nothing written, and the person’s days still saved', async () => {
@@ -1094,6 +1117,35 @@ describe('the allowance a Save sets', () => {
         assert.equal(server.get(KEY).allowance, 28, 'the colleague’s figure stands');
         assert.equal(atFixed(CEA, WORK)?.type, 'annual_leave');
         assert.equal(out.stopped, null);
+    });
+
+    test('…and so is one the check read a stored figure for, set to another since', async () => {
+        storeFigure(22);
+        const plan = await allowancePlan(22, false);
+        storeFigure(25);
+        const out = await saveLeavePlans([plan], { uploadId: SAVE_ID });
+        assert.deepEqual([out.allowancesRefused, out.allowancesSet, out.stopped], [[CEA.name], [], null]);
+        assert.equal(server.get(KEY).allowance, 25, 'the figure set since stands');
+    });
+
+    test('an allowance that never reached the server STOPS the Save there: it may have landed, and nobody after is tried', async () => {
+        const plan = await allowancePlan(null);
+        const c = await planFor(CES, [CES_WORK]);
+        txFailOn = { col: 'alAllowances', code: 'unavailable', times: 1 };
+        const out = await saveLeavePlans([plan, c], { uploadId: SAVE_ID });
+        assert.deepEqual([out.stopped, out.code, out.partial], ['offline', 'unavailable', true]);
+        assert.deepEqual([out.allowancesSet, out.allowancesRefused], [[], []], 'neither set nor refused: unknown');
+        assert.deepEqual([...out.saved], [[CEA.name, [WORK]]], 'their days had gone before it');
+        assert.deepEqual([...out.attempted], [[CEA.name, [WORK]]], 'and the next person was never tried');
+        assert.equal(atFixed(CES, CES_WORK), undefined);
+    });
+
+    test('A SAVE THAT ONLY SETS AN ALLOWANCE names its person as tried, so the log keeps the figure and its Undo can put it back', async () => {
+        const { out, lists, log } = await saveAndLog([await allowancePlan(null, false)]);
+        assert.deepEqual([...out.attempted], [[CEA.name, []]], 'tried, with no dates of its own');
+        assert.deepEqual([...out.saved], [], 'the premise: no day was written');
+        assert.deepEqual(lists.allowances, [`${CEA.name}|${YEAR}||30`]);
+        assert.deepEqual(log.allowances, lists.allowances, 'and it is on the log');
     });
 
     test('a person whose days were refused is not set: the check was wrong about them', async () => {

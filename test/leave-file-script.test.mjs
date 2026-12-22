@@ -637,6 +637,9 @@ describe('the method: where it once guessed, it now asks or refuses', () => {
             // (A whole number typed over the formula, on a row with a grade and a name, is not refused:
             // it is the owner's ruling to answer — 'the owner's rulings', below.)
             ['another calendar’s count', { f: 'COUNTIF(\'Marylebone Calendar\'!$C$2:$F$9,"Broken . T")', v: 0 }, {}, BROKEN_ROW],
+            // The ruling is for a whole number of days typed there, and nothing else typed.
+            ['a typed figure that is not a whole number', 2.5, {}, BROKEN_ROW],
+            ['a typed figure below nothing', -1, {}, BROKEN_ROW],
             // Each mark of a person's row is enough on its own: a role…
             ['a role, nothing else', 1, { B21: 'Vacancy', E21: null }, silent],
             // …a name in the sheet's form…
@@ -678,6 +681,8 @@ describe('the method: where it once guessed, it now asks or refuses', () => {
         assert.equal(newYear.days.find((/** @type {any} */ d) => d.name === 'P. Lone' && d.date === '2027-01-02').leaveYear, 2026);
         // Across a weekend still settles: Friday the 2nd, Monday the 5th.
         assert.deepEqual(daysFor(lone('02/01 05/01').file, 'P. Lone'), [['P. Lone', '2026-01-02', 'leave', 'column-e'], ['P. Lone', '2026-01-05', 'leave', 'column-e']]);
+        // Four days apart is not beside it: Friday the 2nd and Tuesday the 6th are asked about.
+        assert.deepEqual(asked(lone('02/01 06/01').questions), ['comment-date 17|02/01']);
         // An answer still wins over the rule.
         const answered = lone('31/12 02/01', { ...ANSWERS, commentDates: { '17|02/01': '2026-01-02' } }).file;
         assert.deepEqual(daysFor(answered, 'P. Lone').map(d => d[1]), ['2026-01-02', '2026-12-31']);
@@ -1000,6 +1005,14 @@ describe('the method: column E read as leave it did not say, or not read at all'
         const christmas = build(leaveWorkbook({ extraThreads: { E15: ['25 Dec'] } }), { answers: { ...ANSWERS, entryDates: { '15|25 dec': ['2026-12-25'] } } });
         assert.deepEqual(asked(christmas.questions), ['comment-entry 15|25 dec']);
         assert.ok(christmas.notes.some(n => n.includes('not a list of days the sheet could hold as leave')));
+        // …nor a Sunday, nor a day the sheet does not cover: each is asked again, never written as given.
+        for (const day of ['2026-12-27', '2025-12-24']) {
+            const r = build(leaveWorkbook({ extraThreads: { E15: ['24 Dec'] } }), { answers: { ...ANSWERS, entryDates: { '15|24 dec': [day] } } });
+            assert.equal(r.file, null, day);
+            assert.deepEqual(r.questions.map(q => [q.kind, q.key, q.why]), [['comment-entry', '15|24 dec', 'a date in a shape the method does not read']], day);
+            assert.ok(r.notes.some(n => n.includes('not a list of days the sheet could hold as leave')), day);
+        }
+        assert.ok(isSundayIso('2026-12-27'), 'premise: a Sunday');
     });
 
     test('"start" in a phrase about leave is not a joiner’s start date: asked, never dropped as one', () => {
@@ -1024,7 +1037,8 @@ describe('the method: column E read as leave it did not say, or not read at all'
 
     test('a date no leave can be on is read by hand — a mistyped year, a Sunday — where it once stopped the file', () => {
         // H. Quota's row 11, its `15/09` replaced. Neither had any answer that could let the file through.
-        for (const [entry, why] of [['15/09/25', "a date outside the sheet's own dates (15/09/25)"], ['13/09', 'a date no leave can be on (2026-09-13)']]) {
+        for (const [entry, why] of [['15/09/25', "a date outside the sheet's own dates (15/09/25)"], ['13/09', 'a date no leave can be on (2026-09-13)'],
+            ['26/12', 'a date no leave can be on (2026-12-26)']]) {
             const r = build(leaveWorkbook({ extraThreads: { E11: [entry] } }));
             assert.equal(r.file, null, entry);
             assert.deepEqual(r.questions.map(q => [q.kind, q.key, q.why]), [['comment-entry', `11|${entry}`, why]], entry);
@@ -1068,6 +1082,11 @@ describe('the method: a name it could not read, and what is discarded anyway', (
         assert.deepEqual(sunday.questions, []);
         assert.deepEqual(daysFor(sunday.file, 'E. Pilot'), EXPECTED_DAYS.filter(d => d[0] === 'E. Pilot'));
         assert.ok(sunday.notes.includes('2026-06-07: a name no row counts, on a Sunday in the DISP columns (not leave, left out)'));
+        // …and on Christmas Day, which the sheet marks closed.
+        const closed = build(leaveWorkbook({ extraPlaced: [['2026-12-25', 'I', 'Pilot . E']] }));
+        assert.deepEqual(closed.questions, []);
+        assert.deepEqual(daysFor(closed.file, 'E. Pilot'), EXPECTED_DAYS.filter(d => d[0] === 'E. Pilot'));
+        assert.ok(closed.notes.includes('2026-12-25: a name no row counts, on a closed day in the DISP columns (not leave, left out)'));
         // F. Leaver's days are not imported, so a mistyped year in their comment is noted, never refused.
         const leaver = build(leaveWorkbook({ extraThreads: { E7: ['24/12/25'] }, columnE: { 7: 1 } }));
         assert.deepEqual(leaver.questions, []);
@@ -1083,6 +1102,92 @@ describe('the method: a name it could not read, and what is discarded anyway', (
             ['2026-11-06T14:07Z', '2026-11-06T14:07:00Z'], ['2026-02-30T10:00:00Z', null], ['yesterday', null]])) {
             assert.equal(build(leaveWorkbook({ modified })).file?.source.clerksLastSaved, instant, modified);
         }
+    });
+});
+
+// ── What the third test audit found nothing held (22 Dec 2026) ──────────────────────────────────
+//
+// Each refusal below had no test at all: deleted, the method made a file — or was stopped only by the
+// app's validator, two steps later and for another reason. Each reading had none either.
+
+describe('the method: refusals and readings nothing held', () => {
+    test('a workbook that is not the shape the method knows stops the file, each by its own name', () => {
+        const overlapping = { f: `COUNTIF('New Marylebone Calendar'!$F$2:$H$${LAST_ROW},"Mover . G")`, v: 2 };
+        for (const [what, variant, want, answers] of /** @type {Array<[string, any, string[], any?]>} */ ([
+            ['no sheet counts the calendar', { totalsCells: Object.fromEntries(TOTALS.map(t => [`G${t.row}`, null])) }, ['0 sheets count this calendar']],
+            ['an allowance in words', { totalsCells: { D2: 'thirty-two' } }, ['totals row 2 has a figure that is not a whole number']],
+            ['a role the sheet does not have', { totalsCells: { A3: 'MGR' } }, ['totals row 3 has a role the method does not know']],
+            ['one block counted for two grades', { totalsCells: { A3: 'CES' } }, ['columns 3-6 are counted for two grades']],
+            ['a number in the grid', { calendarCells: { C50: 7 } }, ['calendar cell C50 holds a number, not a name or a state']],
+            ['a count of a pattern', { extraTotals: [{ row: 21, role: 'CEA', crit: 'Exam*', d: 32 }] }, ['totals row 21 counts a pattern, not a name']],
+            // The fixture's row 8 counts no name. Left out in silence, its column-E figure went with it (§0).
+            ['a row that counts no name, with a column-E figure', { columnE: { 8: 2 } }, ['totals row 8 counts something that is not a name']],
+            ['more dates than column E counts', { columnE: { 2: 1 } }, ['totals row 2: the comment dates more days than column E counts']],
+            ['a counted name and another spelling of it on one date', { extraPlaced: [['2026-02-06', 'D', 'Example . A ']] }, ['a person is in the grid twice on 2026-02-06']],
+            // R. Split's used row is 19; a third row of theirs, under another spelling, is the only one counting this day.
+            ['a day only an unused row counts', { extraTotals: [{ row: 21, role: 'DISP', crit: 'Splitt . R', d: 22 }], extraPlaced: [['2026-08-05', 'I', 'Splitt . R']] },
+                ['2026-08-05: a day counted only by a row that is not used'], { rows: { ...ANSWERS.rows, 'splitt . r': 'R. Split' } }],
+            // Answered by hand as a CEA's, in the CES columns: an answer names WHO, never moves a day between blocks.
+            ['a name answered into another grade’s columns', { extraPlaced: [['2026-06-09', 'G', 'Sample . B']] },
+                ['2026-06-09: a person\'s days in another grade\'s columns'], { cells: { ...ANSWERS.cells, 'CES|sample . b': 'B. Sample' } }],
+            // E. Pilot has no totals row, so their block is where their days are — and it cannot be two.
+            ['somebody with no row, answered into two grades', { extraPlaced: [['2026-06-03', 'C', 'Pilot . E']] },
+                ['a person with no row has days in two grades'], { cells: { ...ANSWERS.cells, 'CEA|pilot . e': 'E. Pilot' } }],
+        ])) {
+            const { file, questions } = build(leaveWorkbook(variant), { answers: { ...ANSWERS, ...answers } });
+            assert.equal(file, null, what);
+            assert.deepEqual(refusals(questions), want, what);
+        }
+        // Two blocks that share a column: a cell there would be read in both.
+        const shared = build(leaveWorkbook({ totalsCells: { G10: overlapping } }));
+        assert.equal(shared.file, null);
+        assert.ok(refusals(shared.questions).includes('two grade blocks overlap'), JSON.stringify(shared.questions));
+    });
+
+    test('a carried name that has left the roster is asked again, never kept', () => {
+        const first = build(leaveWorkbook()).file;
+        assert.equal(first.nameMap.rows['quota . h'], 'H. Quota', 'premise: the map carries them');
+        const { file, questions, notes } = build(leaveWorkbook(), { members: MEMBERS.filter(m => m.name !== 'H. Quota'),
+            previousMap: first.nameMap, answers: PER_COPY });
+        assert.equal(file, null);
+        assert.deepEqual(asked(questions), ['row-name quota . h']);
+        assert.ok(notes.includes('rows "quota . h" was mapped to a name no longer on the roster, so it is asked again'), notes.join('\n'));
+    });
+
+    test('a second Sunday tag, or one beside a counted name, is the same person once — noted, never refused', () => {
+        const plain = build(leaveWorkbook()).file;
+        // A. Example is tagged on Sun 8 Feb already; B. Sample's plain name is on Sun 5 Apr (the sheet counts it).
+        const r = build(leaveWorkbook({ extraPlaced: [['2026-02-08', 'D', 'N/A A Example'], ['2026-04-05', 'D', 'N/A B Sample']] }));
+        assert.deepEqual(r.questions, []);
+        assert.deepEqual(daysOf(r.file), daysOf(plain));
+        assert.ok(r.notes.includes('2026-02-08: a second Sunday tag for the same person (kept once)'), r.notes.join('\n'));
+        assert.ok(r.notes.includes('2026-04-05: a Sunday tag beside a counted name for the same person (kept once)'), r.notes.join('\n'));
+    });
+
+    test('a day under another spelling that column E dates is column E’s: the sheet counts it there, so its total does not miss it', () => {
+        // A. Example's `Example . A ` on Tue 3 March is in the grid, uncounted. Row 2's column E counts 3 and dates 2.
+        const r = build(leaveWorkbook({ extraThreads: { E2: ['24/02', '19.08', '03/03'] } }));
+        assert.deepEqual(r.questions, []);
+        assert.deepEqual(daysFor(r.file, 'A. Example'), EXPECTED_DAYS.filter(d => d[0] === 'A. Example')
+            .map(d => (d[1] === '2026-03-03' ? ['A. Example', '2026-03-03', 'leave', 'column-e'] : d)));
+        assert.equal(r.file.days.find((/** @type {any} */ d) => d.name === 'A. Example' && d.date === '2026-03-03').countedBySheet, true);
+        const p = personIn(r.file, 'A. Example');
+        assert.deepEqual(p.columnE, ce([3, 0, 0, 0]));
+        assert.deepEqual(p.corrected, { remaining: 26, because: [] });
+        assert.ok(r.notes.includes('totals row 2: 2026-03-03, under another spelling in the grid, is counted in column E'), r.notes.join('\n'));
+        // Words in the thread may say a day was not taken: then nothing is moved, and the day stays one the total misses.
+        const wordy = build(leaveWorkbook({ extraThreads: { E2: ['24/02', '19.08', '03/03', 'CHECK WITH THE CLERKS'] } }));
+        assert.deepEqual(wordy.questions, []);
+        assert.deepEqual(daysFor(wordy.file, 'A. Example'), EXPECTED_DAYS.filter(d => d[0] === 'A. Example'));
+        assert.deepEqual(personIn(wordy.file, 'A. Example').columnE, ce([2, 0, 1, 0]));
+        assert.deepEqual(personIn(wordy.file, 'A. Example').corrected, { remaining: 25, because: ['grid-misspelt'] });
+    });
+
+    test('one date written twice in a thread is one day', () => {
+        const r = build(leaveWorkbook({ extraThreads: { E11: ['15/09', '15/09'] } }));
+        assert.deepEqual(r.questions, []);
+        assert.deepEqual(daysFor(r.file, 'H. Quota'), EXPECTED_DAYS.filter(d => d[0] === 'H. Quota'));
+        assert.deepEqual(personIn(r.file, 'H. Quota').columnE, ce([1, 0, 0, 0]));
     });
 });
 
@@ -1403,6 +1508,29 @@ describe('the command line (main)', () => {
         assert.match(none.stderr, /--first-run/);
     });
 
+    test('a workbook the method does not know exits 3, a usage error 1 — each said by name, and nothing is written', () => {
+        // Exit 3 is "read AL_WORKBOOK.md before changing anything", exit 2 "answer these and run again": not the same call.
+        const odd = join(TMP, 'two-calendars.xlsx');
+        writeFileSync(odd, leaveWorkbook({ secondCalendar: true }));
+        const out = join(TMP, 'never.leave.json');
+        const shape = cli(['--workbook', odd, '--year', '2026', '--today', '2026-11-14', '--first-run', '--out', out]);
+        assert.equal(shape.status, 3, shape.stderr);
+        assert.deepEqual(JSON.parse(shape.stdout).questions, [{ kind: 'unexpected', what: '2 Marylebone calendar sheets start on 2026-01-01' }]);
+        const list = join(TMP, 'a-list.local.json');
+        writeFileSync(list, '[]');
+        for (const [args, why] of /** @type {Array<[string[], RegExp]>} */ ([
+            [['--workbook', workbook, '--year', 'this', '--first-run', '--out', out], /--year must be a year/],
+            [['--workbook', workbook, '--year', '2026', '--today', '14/11/2026', '--first-run', '--out', out], /--today must be YYYY-MM-DD/],
+            [[...base, '--first-run', '--answers', list, '--out', out], /the answers file must hold one JSON object/],
+            [['--workbook', workbook, '--year', '2026', '--first-run'], /--out is required/],
+        ])) {
+            const run = cli(args);
+            assert.equal(run.status, 1, `${args.join(' ')}\n${run.stderr}`);
+            assert.match(run.stderr, why);
+        }
+        assert.ok(!existsSync(out));
+    });
+
     /** Run once with --first-run and answer every question "not in the app", which needs no real name. @returns {string} */
     const answerEverything = () => {
         const run = cli([...base, '--first-run', '--out', join(TMP, 'asked.leave.json')]);
@@ -1441,6 +1569,8 @@ describe('the command line (main)', () => {
             [['--first-run', '--answers', answersPath, '--out', join(TMP, 'c1.leave.json'), '--csv', join(TMP, 'book-link.csv')], /--workbook and --csv/],
             [['--first-run', '--answers', answersPath, '--out', join(TMP, 'c2.leave.json'), '--csv', join(TMP, 'book-hard.csv')], /--workbook and --csv/],
             [['--previous', prev, '--out', prev], /--previous and --out/],
+            // A file not made yet has no inode to compare: it is the same file by where it would land.
+            [['--previous', join(TMP, 'not-yet.leave.json'), '--out', join(TMP, 'not-yet.leave.json')], /--previous and --out/],
             [['--first-run', '--answers', ans, '--out', ans], /--answers and --out/],
         ])) {
             const run = cli([...base, ...args]);

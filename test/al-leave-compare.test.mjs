@@ -221,6 +221,9 @@ describe('every state is reached, for the reason the header gives', () => {
         const newer = [rec(CEA, w, 'sick', 'SICK', { createdAt: AFTER }), rec(CEA, w2, 'shift', '10:00-18:00', { createdAt: AFTER })];
         assert.deepEqual(flags(newer, SAVED), [['differs', false, false, true], ['differs', false, false, true]],
             'recorded after it: the sheet could not know of it, so it is not asked — and stays a difference');
+        const AT = { seconds: Date.parse(SAVED) / 1000 };
+        assert.deepEqual(flags([rec(CEA, w, 'sick', 'SICK', { createdAt: AT }), rec(CEA, w2, 'shift', '10:00-18:00', { createdAt: AT })], SAVED),
+            [['differs', false, false, true], ['differs', false, false, true]], 'recorded in the very second it was saved: not known to be older');
         assert.deepEqual(flags(older, null), [['differs', false, false, true], ['differs', false, false, true]], 'a copy of unknown age');
         const unstamped = [rec(CEA, w, 'sick', 'SICK', { createdAt: null }), rec(CEA, w2, 'shift', '10:00-18:00', { createdAt: null })];
         assert.deepEqual(flags(unstamped, SAVED), [['differs', false, false, true], ['differs', false, false, true]], 'a record still being written');
@@ -374,6 +377,10 @@ describe('a Spare week a roster upload partly assigned (owner, 22 Nov 2026)', ()
         const res = compare(SPARE_CEA, week.map(d => leave(SPARE_CEA, d)), recs, { sheet: { used: 6 } });
         assert.deepEqual(week.map(d => stateOf(res, d)), ['match', 'match', 'match', 'match', 'spare-week', 'spare-week']);
         assert.equal(res.figuresGap, -2, 'the app charges four, as for a week still Spare');
+        assert.deepEqual([res.counts.figures, res.needsALook], [0, false], 'a gap the Spare week’s rule explains is no reason to look');
+        // Only a day the sheet COUNTED explains it: the same gap with those two days outside its Used is unexplained.
+        const uncounted = compare(SPARE_CEA, week.map((d, i) => leave(SPARE_CEA, d, i >= 4 ? { countedBySheet: false } : {})), recs, { sheet: { used: 6 } });
+        assert.deepEqual([uncounted.figuresGap, uncounted.counts.figures, uncounted.needsALook], [-2, 1, true]);
     });
 });
 
@@ -546,6 +553,8 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
     test('newer: written after the clerks saved — or with either time unknown — is kept', () => {
         assert.deepEqual(verdicts([AL(CEA, PAST, { createdAt: AFTER })]), [[PAST, 'newer']]);
         assert.deepEqual(verdicts([AL(CEA, PAST, { createdAt: null })]), [[PAST, 'newer']], 'a record still being written');
+        assert.deepEqual(verdicts([AL(CEA, PAST, { createdAt: { seconds: Date.parse(SAVED) / 1000 } })]), [[PAST, 'newer']],
+            'written in the very second the copy was saved: not known to be older, so kept');
         assert.deepEqual(verdicts([AL(CEA, PAST)], { clerksLastSaved: null }), [[PAST, 'newer']], 'a copy of unknown age');
         // One newer record of the day keeps the whole day: the removal would delete it too.
         assert.deepEqual(verdicts([AL(CEA, PAST, { source: 'roster_import', id: 'w' }), AL(CEA, PAST, { createdAt: AFTER })]),
@@ -578,6 +587,10 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
         assert.deepEqual(verdicts([AL(CEA, PAST, roster), AL(CEA, THIS_WEEK, roster), AL(CEA, LATER, roster)]),
             [[PAST, 'remove'], [THIS_WEEK, 'roster-week'], [LATER, 'roster-week']]);
         assert.deepEqual(verdicts([AL(CEA, LATER)]), [[LATER, 'remove']], 'a manual record in a week to come is the sheet’s to judge');
+        // A week runs SUNDAY to Saturday: checked on the Sunday after, the week just gone has been worked.
+        assert.ok(isSunday('2026-11-15'), 'premise: the day after TODAY’s week is a Sunday');
+        assert.deepEqual(verdicts([AL(CEA, THIS_WEEK, roster)], { todayStr: '2026-11-15' }), [[THIS_WEEK, 'remove']]);
+        assert.deepEqual(verdicts([AL(CEA, THIS_WEEK, roster)], { todayStr: '2026-11-13' }), [[THIS_WEEK, 'roster-week']], 'CONTROL: the Friday of that week');
     });
 
     test('undated: a person with over-quota days the sheet gives no dates keeps every app-only day', () => {
@@ -619,9 +632,13 @@ describe('app-only leave: whether a Save may remove it (owner, 29 Nov 2026)', ()
     });
 
     test('a removal carries EVERY leave record of the day, and nothing else of it', () => {
+        // …nothing else: not the roster upload's shift the leave was recorded over (a copy that lost the day to the
+        // manual leave), and not a colleague's leave on the same date — a Save deletes exactly these rows.
         const res = compare(CEA, [], [AL(CEA, PAST, { id: 'manual' }), AL(CEA, PAST, { source: 'roster_import', id: 'week' }),
-            AL(CEA, PAST2, { id: 'other day' })], { clerksLastSaved: SAVED });
+            AL(CEA, PAST2, { id: 'other day' }), rec(CEA, PAST, 'shift', '06:00-14:00', { source: 'roster_import', id: 'shift copy' }),
+            AL(CES, PAST, { id: 'a colleague’s' })], { clerksLastSaved: SAVED });
         const day = res.appOnly.find((/** @type {any} */ a) => a.date === PAST);
+        assert.equal(day.removal, 'remove', 'premise: the day is one a Save removes');
         assert.deepEqual(day.rows.map((/** @type {any} */ r) => r.id).sort(), ['manual', 'week']);
     });
 
@@ -660,7 +677,9 @@ describe('the figures are the app’s own', () => {
     test('an allowance difference reads the sheet as the clerks write it: carried forward on, a joiner’s reduction off', () => {
         assert.equal(entitlementFor(CEA, YEAR), 32);
         assert.equal(compare(CEA, []).allowanceDiffers, false);
-        assert.equal(compare(CEA, [], [], { sheet: { carriedForward: 2 } }).allowanceDiffers, true);
+        const carriedOnly = compare(CEA, [], [], { sheet: { carriedForward: 2 } });
+        assert.equal(carriedOnly.allowanceDiffers, true);
+        assert.equal(carriedOnly.allowanceSet, null, 'a carry is no contract figure: the two agree on 32, so there is none to set');
         // A joiner the clerks pro-rate in column E: 32 printed, 23 off, 9 — the app's own joining figure.
         assert.equal(entitlementFor(JOINER, YEAR), 9);
         assert.equal(compare(JOINER, [], [], { sheet: { allowance: 32, columnE: 23, joinerReduction: 23 } }).allowanceDiffers, false);
@@ -675,6 +694,28 @@ describe('the figures are the app’s own', () => {
         const noRow = compare(DISP, [], [], { person: noRowPerson(DISP) });
         assert.equal(noRow.sheet, null);
         assert.equal(noRow.allowanceDiffers, false);
+    });
+
+    test('a figure that differs is offered with WHY, in the sheet’s own parts — and never one the rules would refuse', () => {
+        const set = (/** @type {any} */ m, /** @type {Record<string, number>} */ sheet, year = YEAR) => comparePerson({ person: sheetPerson(m, sheet), days: [],
+            member: m, records: [], year, todayStr: TODAY, firstDate: `${year}-01-01`, lastDate: `${year + 1}-01-02` }).allowanceSet;
+        // Days in lieu are a Dispatcher's, and only above the grade's 22: a CEA's higher figure, and a Dispatcher's
+        // lower one, are simply another figure — with no days in lieu counted from the gap.
+        assert.deepEqual(set(DISP, { allowance: 24 }), { year: YEAR, sheet: 24, app: 22, stored: null, reason: 'lieu', lieu: 2, blocked: null });
+        assert.deepEqual(set(CEA, { allowance: 33 }), { year: YEAR, sheet: 33, app: 32, stored: null, reason: 'other', lieu: 0, blocked: null });
+        assert.deepEqual(set(DISP, { allowance: 20 }), { year: YEAR, sheet: 20, app: 22, stored: null, reason: 'other', lieu: 0, blocked: null });
+        // A joiner's reduction is the reason wherever the sheet has one, a Dispatcher's included.
+        const joiner = { ...DISP, name: 'L. Example', startDate: new Date(2026, 5, 1), proRatedAL: { 2026: 12 } };
+        assert.deepEqual(set(joiner, { allowance: 30, columnE: 5, joinerReduction: 5 }),
+            { year: YEAR, sheet: 25, app: 12, stored: null, reason: 'joiner', lieu: 0, blocked: null });
+        // The figures firestore.rules would refuse are shown and never offered: under 0, over the most, a year outside.
+        assert.equal(set(CEA, { allowance: 60 })?.blocked, null, 'CONTROL: the most the rules take');
+        assert.equal(set(CEA, { allowance: 61 })?.blocked, 'range');
+        assert.deepEqual([set(CEA, { allowance: 5, columnE: 6, joinerReduction: 6 })?.sheet, set(CEA, { allowance: 5, columnE: 6, joinerReduction: 6 })?.blocked], [-1, 'range']);
+        assert.equal(set(CEA, { allowance: 30 }, 2025)?.blocked, null, 'CONTROL: the first year a figure may be stored for');
+        assert.equal(set(CEA, { allowance: 30 }, 2024)?.blocked, 'range');
+        assert.equal(set(CEA, { allowance: 30 }, 2035)?.blocked, null, 'CONTROL: the last');
+        assert.equal(set(CEA, { allowance: 30 }, 2036)?.blocked, 'range');
     });
 
     test('the sheet’s own figures travel, with the corrected remaining and the undated days', () => {
@@ -860,6 +901,7 @@ describe('what the app SHOWS on a day is what the Calendar draws (resolveDayShif
         const early = find(JOINER, '2026-08-01', any);
         const res = compare(JOINER, [leave(JOINER, early)], [rec(JOINER, early, 'shift', '10:00-18:00')], { sheet: { allowance: 9 } });
         assert.deepEqual([res.days[0].state, res.days[0].drawn.fromPattern], ['before-start', true]);
+        assert.deepEqual(res.days[0].drawn, { shift: 'RD', rdwTime: '', fromPattern: true, type: null }, 'the rest day, not the shift stored there');
     });
 });
 
@@ -942,6 +984,13 @@ describe('the whole file, ordered and totalled as the card shows it', () => {
             assert.equal(result.totals[s], result.people.reduce((n, p) => n + p.counts[s], 0), s);
         }
         assert.deepEqual([result.totals.match, result.totals['not-in-app']], [1, 1]);
+        // Taken or booked is judged on the day of the check: A's May day is behind TODAY, and ahead of New Year's Day.
+        const position = (/** @type {string} */ todayStr) => {
+            const a = /** @type {any} */ (compareLeaveFile({ file, members: [CEA, CES, DISP], recordsByName: new Map([[CEA.name, [AL(CEA, matchDay)]]]), todayStr })
+                .people.find(p => p.name === CEA.name));
+            return [a.app.taken, a.app.booked];
+        };
+        assert.deepEqual([position(TODAY), position('2026-01-01')], [[1, 0], [0, 1]]);
     });
 
     test('the clerks’ save time is the file’s own: it decides what a Save may remove', () => {

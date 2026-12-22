@@ -10,6 +10,7 @@
  * another's. Those orders are where the two copies this replaced disagreed.
  */
 import { test, describe, mock } from 'node:test';
+import { setTimeout as realDelay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
 
 // The module reads through al-allowance-read.js, which needs Firestore; every read here is the stand-in below,
@@ -24,11 +25,11 @@ const { storedAllowance, clearAllowanceFigures } = await import('../al-allowance
 
 /** A stand-in for `loadAllowanceFigures`: each read waits until the test settles it, in time or late. */
 function standInLoad() {
-    /** @type {Array<{ scope: any, inTime: (how: 'loaded'|'failed'|'slow') => void, late: (how: 'loaded'|'failed') => void }>} */
+    /** @type {Array<{ scope: any, opts: any, inTime: (how: 'loaded'|'failed'|'slow') => void, late: (how: 'loaded'|'failed') => void }>} */
     const reads = [];
     /** @param {any} scope @param {{ onLate?: (how: 'loaded'|'failed') => void }} [opts] */
-    const load = (scope, { onLate } = {}) => new Promise(resolve => {
-        reads.push({ scope, inTime: resolve, late: (how) => onLate?.(how) });
+    const load = (scope, opts = {}) => new Promise(resolve => {
+        reads.push({ scope, opts, inTime: resolve, late: (how) => opts.onLate?.(how) });
     });
     return { load: /** @type {any} */ (load), reads };
 }
@@ -92,6 +93,24 @@ describe('the four states', () => {
         assert.equal(known.state(A), 'stale');
     });
 
+    test('THREE OUT: the newest landing stays the newest, though an older one lands after it', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        const first = known.read(A), second = known.read(A), third = known.read(A);
+        reads[2].inTime('loaded'); await third;
+        reads[0].inTime('loaded'); await first;        // an older landing must not wind the mark back to itself
+        assert.equal(reads[1].opts.superseded(), true, 'the second read’s rows are older than the third’s, already landed');
+        reads[1].inTime('failed'); await second;
+        assert.equal(known.state(A), 'loaded', 'the failure is of a read started before the newest landing');
+    });
+
+    test('the wait a caller asks for is the read’s own', async () => {
+        const { load, reads } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        known.read(A, { waitMs: 250 }); known.read(A);
+        assert.deepEqual(reads.map(r => r.opts.waitMs), [250, undefined]);
+    });
+
     test('a slow read is checking until it settles late, and the account is kept before the caller hears', async () => {
         const { load, reads } = standInLoad();
         const known = createAllowanceKnowledge({ load });
@@ -133,6 +152,22 @@ describe('waiting for a read still out (a save asks this)', () => {
         assert.equal(await known.whenKnown(A, 10), 'unchecked');
         const a = known.read(A); reads[0].inTime('loaded'); await a;
         assert.equal(await known.whenKnown(A, 10), 'loaded');
+        // AT ONCE, not when the bound runs out: unchecked and stale answer before a wait far longer than this test.
+        const b = known.read(B); reads[1].inTime('failed'); await b;
+        const c = known.read(A); reads[2].inTime('failed'); await c;
+        /** @type {string[]} */ const answers = [];
+        known.whenKnown(B, 2000).then(s => answers.push(s));
+        known.whenKnown(A, 2000).then(s => answers.push(s));
+        await tick();
+        assert.deepEqual(answers, ['unchecked', 'stale']);
+    });
+
+    test('a read that never settles ends the wait at its bound, still checking', async () => {
+        const { load } = standInLoad();
+        const known = createAllowanceKnowledge({ load });
+        known.read(A);
+        const answer = await Promise.race([known.whenKnown(A, 20), realDelay(1500, 'never answered', { ref: false })]);
+        assert.equal(answer, 'checking');
     });
 
     test('two reads out: one failing does not end the wait while the other is still out', async () => {
@@ -147,8 +182,9 @@ describe('waiting for a read still out (a save asks this)', () => {
         await tick();
         assert.equal(answer, '', 'still waiting for the second');
         reads[1].late('loaded');
+        await tick();
+        assert.equal(answer, 'loaded', 'answered as the last read settles, not when the bound runs out');
         await waiting;
-        assert.equal(answer, 'loaded');
     });
 });
 
