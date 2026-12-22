@@ -1078,6 +1078,11 @@ label.field-eyebrow { display: block; }
         body[class*="satin"] .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
         body[class*="satin"] .tips-lb-glossary:hover, body[class*="satin"] #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         body.satinnav .nav-panel-close:hover { background: var(--nav-raised-strong); }
+        /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.
+           `background-color`: Admin's chevron is an image. */
+        body[class*="satin"] .collapse-chevron:hover, body[class*="satin"] .card-header-toggle:hover .collapse-chevron { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body[class*="satin"] .sp-sub .fieldpick:hover:not(:disabled) { background-color: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+        body.satinpage #monthJumpCard select:hover { background-color: color-mix(in oklab, var(--primary-blue) 4%, white); }
     }
     /* ── WINDOWS HIGH CONTRAST on the card pages (audit, 22 Dec 2026): the ☰'s three bars are a background and its shadows, so the
        theme left Admin, Settings, Pay, Operations, New CEA Link and the Link Designer a blank circle; a Save was a loose word.

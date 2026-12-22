@@ -967,7 +967,7 @@
     body.satinteam .team-table thead .tv-today-col { border: 2px solid Highlight; }
     body.satinteam .team-table tbody td.tv-today-col::before, body.satinteam .team-table tbody td.tv-today-col::after { forced-color-adjust: none; background: Highlight; }
     body.satinday #dayDetailContent, body.satinal #alLightboxContent, body.satinpage #monthJumpCard { border: 1px solid CanvasText; }
-    body.satinpage :is(.calendar-pending-retry, .tv-week-nav, .calendar-header button#prevMonth, .calendar-header button#nextMonth, .al-lb-yearbtn, .al-lb-actions > .al-lb-link) { border: 1px solid ButtonText; }
+    body.satinpage :is(.calendar-pending-retry, .tv-week-nav, .calendar-header button#prevMonth, .calendar-header button#nextMonth, .al-lb-yearbtn, .al-lb-actions > .al-lb-link, .sp-sub .fieldpick) { border: 1px solid ButtonText; }
     body.satinday .day-detail-shift { border: 1px solid CanvasText; }
     body.satinday .day-detail-pay-btn, body.satinday .day-detail-leave-btn, body.satinday .day-detail-absence-btn, body.satinday .day-detail-team-btn { border: 1px solid ButtonText; }
     body.satinpage .calendar-day.other-month { forced-color-adjust: none; border-color: transparent; }

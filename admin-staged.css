@@ -201,13 +201,19 @@
         body.satinadmin .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
         body.satinadmin .btn-show-all-overrides:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         body.satinadmin .btn-bulk-delete:hover:not(:disabled) { background: var(--error-banner); }
+        /* The pickers that are only words take a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
+        body.satinadmin :is(#weekNavLabel, #bulkBarToggle, .overrides-month-filter):hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
+        /* A day in the leave and absence pickers: its kind's own tint deeper, a plain one the quiet tint; today keeps its disc. */
+        body.satinadmin .rp-day[data-kind]:not([data-kind="rest"]):not([data-kind="unknown"]):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):hover { background: color-mix(in oklab, var(--k) 28%, white); }
+        body.satinadmin .rp-day:is([data-kind="rest"], [data-kind="unknown"], :not([data-kind])):not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-today):not(.rp-filler):hover { background: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
+        body.satinadmin .rp-day.rp-today:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-preview):not(.rp-filler):hover { border-radius: 7px; background-color: color-mix(in oklab, var(--primary-blue) 6%, transparent); }
     }
     /* WINDOWS HIGH CONTRAST (audit, 22 Dec 2026): the theme drops every fill and shadow, and those were these controls' only edge.
        1px, so a chosen pill's 2px Highlight ring (shared-base.css) still reads as the choice. Theme colours only
        (native-surface-parity contract 14); e2e/forced-colors.spec.js → "Admin and Settings". */
     @media (forced-colors: active) {
         body.satinadmin :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides,
-            .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn) { border: 1px solid ButtonText; }
+            .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
         body.satinadmin :is(.day-row, .day-row.has-override.prefilled-existing, .override-card) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
     }
 }

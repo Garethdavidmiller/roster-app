@@ -305,6 +305,13 @@ body.selector-year-active .selector-marker-key { display: none; }
         body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="true"] { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1); }
         body.satinsel .sp-selbar--inpage button:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     }
+    /* A MOUSE GETS HOVER (22 Dec 2026), as on the other pages (SATIN_DESIGN_LANGUAGE.md §7.1); a pressed view keeps its look, and
+       the bar at the foot of a phone is shared-cards.css's. The line picker's tile answers for the words inside it. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinsel .sp-choice > .control-group--stacked:has(.fieldpick:hover:not(:disabled)) { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        body.satinsel .selector-onward:hover, body.satinsel .sp-selbar--inpage button.sp-start:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body.satinsel .sp-selbar--inpage .selector-view-btn[aria-pressed="false"]:hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+    }
     body.satinsel .selector-year .calendar-header { margin-bottom: 14px; }
     body.satinsel .sel-total .sp-n { font-size: var(--type-large); }
     body.satinsel .sel-total .sp-l { margin-top: 1px; line-height: 1.2; }
@@ -418,6 +425,7 @@ body.selector-year-active .selector-marker-key { display: none; }
  * lose: which column is the new link and which is your own roster, and where today is. A Year day's kind stays
  * in its label, read out, and in the month it opens; the reader's own day before the link starts is written in words. */
 @media (forced-colors: active) {
+    body.satinsel :is(.sp-choice > .control-group--stacked, .selector-onward, .sp-selbar--inpage button.sp-start) { border: 1px solid ButtonText; }
     body.satinsel .cmp-table thead th.cmp-chosen { outline: 2px solid CanvasText; outline-offset: -2px; }
     body.satinsel .cmp-table thead th.cmp-mine { outline: 2px dashed CanvasText; outline-offset: -2px; }
     body.satinsel .cmp-table tbody th.cmp-today { border-left: 3px solid CanvasText; }

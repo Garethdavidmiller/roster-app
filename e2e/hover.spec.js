@@ -10,6 +10,8 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedCalendarMember, seedMember, seedMemberSession, seedSession, isTouchProject } from './helpers.js';
+import { openReturning } from './paycalc-helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { hoverFaults, still } from './hover-faults.js';
 
 test.beforeEach(async ({ page }, info) => {
@@ -53,7 +55,16 @@ test('Admin: every act answers the pointer, the Unsaved bar\'s two among them, a
         '#stagedSaveBtn', '#stagedDiscardBtn',                                        // the bar: white and glass, on navy
         '.day-row[data-date="2026-12-10"] .pill-shift', '.day-row[data-date="2026-12-10"] .pill-rdw',
         '#showAllOverridesBtn', '.override-card .btn-edit', '.override-card .btn-delete', '#alBookedBody .btn-period-delete',
+        '#weekNavLabel', '#fieldMemberTrigger', '#bulkBarToggle', '#overridesMonthFilterTrigger', '#alChevron',
+        // The leave picker: a day of a kind, a rest day, and today, whose disc stays.
+        '#alRpGrid .rp-day[data-kind="early"]:not(.rp-today)', '#alRpGrid .rp-day[data-kind="rest"]', '#alRpGrid .rp-day.rp-today',
     ], ['.day-row[data-date="2026-12-10"] .pill-annual_leave.active']);
+
+    // A chosen range is not repainted.
+    const day = (/** @type {number} */ n) => page.locator('#alRpGrid .rp-day:not(.rp-filler)').nth(n - 1);
+    await day(15).click();
+    await day(18).click();
+    await expectHovers(page, [], ['#alRpGrid .rp-from', '#alRpGrid .rp-in-range', '#alRpGrid .rp-to']);
 
     // The two-tap "Delete?" and "Delete selected" are red: they deepen in red.
     await page.locator('.override-selectall input').check({ force: true });
@@ -93,6 +104,7 @@ test.describe('the Calendar', () => {
     test('the leave panel, the month jump, About and a notice', async ({ page }) => {
         await page.goto('/');
         await expect(page.locator('.calendar-day.today')).toBeVisible();
+        await expectHovers(page, ['#teamMemberSelectTrigger']);
 
         await page.locator('#alBtn').click();
         await expect(page.locator('#alLightbox.open')).toBeVisible();
@@ -102,7 +114,7 @@ test.describe('the Calendar', () => {
 
         await page.locator('.month-year').click();
         await expect(page.locator('#monthJumpOverlay.open')).toBeVisible();
-        await expectHovers(page, ['#monthJumpConfirm', '#monthJumpCancel']);
+        await expectHovers(page, ['#monthJumpMonth', '#monthJumpYear', '#monthJumpConfirm', '#monthJumpCancel']);
         await page.locator('#monthJumpCancel').click();
         await expect(page.locator('#monthJumpOverlay')).toBeHidden();
 
@@ -147,4 +159,25 @@ test('New CEA Link: the three names, the files, the tiles and the tabs answer th
     await expect(page.locator('.nl-back:visible').first()).toBeVisible();
     await expectHovers(page, ['.nl-name:not(.nl-name--won)', '.nl-name--won', '.nl-file', '.nl-tile[aria-pressed="false"]', '.nl-tab[aria-pressed="false"]', '.nl-back:visible'],
         ['.nl-tile[aria-pressed="true"]', '.nl-tab[aria-pressed="true"]']);
+});
+
+test('Pay: the payslip picker, the words that act and a card\'s arrow answer the pointer; the chosen year keeps its look', async ({ page }) => {
+    await openReturning(page, { width: 1366, height: 900 });
+    await expectHovers(page, ['#periodSelectTrigger', '#prevBtn', '#clearBtn', '#netYtdNudgeBtn', '#disclaimerToggleLabel', '#settingsChevron'], ['.ty-tab.active']);
+    await page.locator('#otH').fill('2');
+    await page.locator('#clearBtn').click();
+    await expect(page.locator('#clearBtn.confirming')).toBeVisible();
+    await expectHovers(page, ['#clearBtn.confirming']);
+});
+
+test('the Links Selector: the line picker, the way to New CEA Link, the start and the views answer the pointer; the view on show keeps its look', async ({ page }) => {
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_SEEN);
+    await seedSession(page);
+    await page.goto('/links-selector.html');
+    await expect(page.locator('#selectorViewYear')).toBeVisible();
+    await expect(page.locator('#nextMonth')).toBeVisible();
+    await expectHovers(page, ['.sp-choice > .control-group--stacked', '#selectorOnward', '#selectorStartBtn', '#selectorViewYear', '#nextMonth'], ['#selectorViewMonth']);
+    // Narrower, the views are a bar at the foot, white words on navy.
+    await page.setViewportSize({ width: 800, height: 900 });
+    await expectHovers(page, ['#selectorOnward', '#selectorStartBtn', '#selectorViewYear'], ['#selectorViewMonth']);
 });

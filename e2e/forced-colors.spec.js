@@ -40,6 +40,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
+import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CONFIG } from '../roster-data.js';
 import { openInvented, savedPayslips } from './paycalc-helpers.js';
 import zlib from 'node:zlib';
@@ -838,7 +839,18 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
             '.day-row:not(.active):not(.has-override)', '.day-row[data-date="2026-12-08"]', '.day-row.active', '.day-row[data-date="2026-12-10"] .type-pill-btn:not(.active)', '.day-row[data-date="2026-12-10"] .other-flavour-btn',
             '#alRpFrom', '#alRpPrev', '#alBookedBody .btn-period-delete', '.override-card', '.btn-edit', '.btn-delete', '#showAllOverridesBtn']);
         await page.locator('.override-selectall input').check({ force: true });
-        await expectEdges(page, ['.btn-bulk-delete']);
+        await expectEdges(page, ['.btn-bulk-delete', '#fieldMemberTrigger']);
+        // A CHOSEN RANGE: its fill is dropped, and every day of it is outlined in the theme's own choice colour (shared-base.css).
+        const day = (/** @type {number} */ n) => page.locator('#alRpGrid .rp-day:not(.rp-filler)').nth(n - 1);
+        await day(15).click();
+        await day(18).click();
+        await stillPage(page);
+        for (const [n, chosen] of /** @type {[number, boolean][]} */ ([[14, false], [15, true], [16, true], [18, true], [19, false]])) {
+            await day(n).evaluate(el => el.setAttribute('data-fc-probe', ''));
+            const px = await drawnBy(page, day(n), '[data-fc-probe]:not(#_):not(#_) { outline-style: none !important; }');
+            await day(n).evaluate(el => el.removeAttribute('data-fc-probe'));
+            expect(px > 40, `day ${n} ${chosen ? 'is chosen and has no ring' : 'is not chosen and has one'} (${px} px)`).toBe(chosen);
+        }
     });
 
     test('Settings: the ☰, and a navy act and a quiet one', async ({ page }) => {
@@ -849,6 +861,19 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
         await expectBurger(page);
         await openCards(page);
         await expectEdges(page, ['#workEmailSaveBtn', 'a.btn-action.btn-secondary']);
+    });
+
+    test('the Calendar\'s name picker, and the Links Selector\'s line picker, start and way to New CEA Link', async ({ page }) => {
+        await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_SEEN);
+        await seedCalendarMember(page);
+        await page.goto('/index.html');
+        await expect(page.locator('#teamMemberSelectTrigger')).toBeVisible();
+        await expectForced(page);
+        await expectEdges(page, ['#teamMemberSelectTrigger']);
+        await seedSession(page);
+        await page.goto('/links-selector.html');
+        await expect(page.locator('#selectorViewYear')).toBeVisible();
+        await expectEdges(page, ['.sp-choice > .control-group--stacked', '#selectorOnward', '#selectorStartBtn']);
     });
 
     test('New CEA Link: a name, an unchosen tile and tab, and the way back', async ({ page }) => {

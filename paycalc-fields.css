@@ -621,6 +621,10 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
         body.satinpay #prevBtn:hover:not(:disabled), body.satinpay #nextBtn:hover:not(:disabled) { background: var(--primary-blue-dark); }
         body.satinpay :is(.hpp-mode-opt, .bp-mode-opt):not(:has(input:checked)):not(:has(input:disabled)):hover { background: var(--surface-sunken); }
         body.satinpay :is(.guide-footer-link a, .roster-view-link):hover { background: var(--surface-sunken); }
+        /* The payslip picker is only words: it takes a quiet tint, its 5px of air at each side a shadow so nothing moves. `background-color`: the chevron is an image. */
+        body.satinpay #periodSelectTrigger:hover:not(:disabled) { --tint: color-mix(in oklab, var(--primary-blue) 6%, transparent); border-radius: var(--radius-sm); background-color: var(--tint); box-shadow: -5px 0 var(--tint), 5px 0 var(--tint); }
+        body.satinpay :is(.clear-btn:not(.confirming), .net-ytd-btn):hover, body.satinpay #disclaimerToggle:hover #disclaimerToggleLabel { text-decoration-thickness: 2px; }   /* words with an underline: the app's links' own answer */
+        body.satinpay .clear-btn.confirming:hover { background: color-mix(in oklab, var(--error-red) 14%, white); }
     }
     /* …and a press answers too (the base `:active`s lost the same way): the quiet acts a shade deeper again. */
     body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):active:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 16%, white); }

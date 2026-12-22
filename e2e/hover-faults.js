@@ -8,7 +8,7 @@
  * the design before it (a gold Save on a navy bar, a white arrow on a white tile). Both are cascades, and every rule is
  * there to be read in the file, so no test of the stylesheet's text saw either.
  *
- * Shared by hover.spec.js (Admin, Settings, the Calendar, New CEA Link and the pop-ups), operations-drawing.spec.js and
+ * Shared by hover.spec.js (Admin, Settings, the Calendar, Pay, the Links Selector, New CEA Link and the pop-ups), operations-drawing.spec.js and
  * link-designer.spec.js. Chromium with a fine pointer only: skip it on a touch project (`isTouchProject`).
  */
 import { expect } from './fixtures.js';
@@ -35,7 +35,7 @@ const look = loc => loc.evaluate(el => {
     // What a see-through control stands on: the first solid fill behind it (a row on an orange tile deepens in orange).
     let ground = null;
     for (let up = el.parentElement; up && !ground; up = up.parentElement) { const f = lab(getComputedStyle(up).backgroundColor); if (f.alpha > 0.99) ground = f; }
-    return { painted: `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow}`, fill: lab(cs.backgroundColor), ground, ink: lab(cs.color) };
+    return { painted: `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow} | ${cs.textDecorationThickness}`, fill: lab(cs.backgroundColor), ground, ink: lab(cs.color) };
 });
 
 /** The angle between two hues, 0–180. @param {number} a @param {number} b */
