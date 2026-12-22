@@ -4,7 +4,6 @@
  * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
-import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject } from './helpers.js';
@@ -526,34 +525,11 @@ const submits = (page) => page.evaluate(() => /** @type {any} */ (window).__subm
 /** THE RECORD A CHANGED PASSWORD LEAVES (test audit, 22 Dec 2026): `passwordStatus/<the member's own name>`, which the
  *  next sign-in reads to stop asking for a new password — so "Password updated" on screen is half the claim. Read from
  *  what the Firebase stand-in was GIVEN. @param {import('@playwright/test').Page} page */
-/**
- * WHICH PASSWORD WAS SENT, AND FOR WHOSE ACCOUNT (test audit, 22 Dec 2026). The Firebase stand-in answers its two
- * password calls without looking at what it is handed, so a card that sent the NEW password to be checked and set the
- * OLD one again passed every browser test here. Until the stand-in records them itself, this serves the page the same
- * stand-in with both calls writing down what they were given (`__E2E.reauths`, `__E2E.passwordsSet`): a source patch,
- * LOUD if an anchor moves. Call before the page opens. @param {import('@playwright/test').Page} page
- */
-async function recordPasswordCalls(page) {
-    let body = readFileSync(new URL('../test-fixtures/e2e-firebase-stub.js', import.meta.url), 'utf8');
-    for (const [anchor, recorded] of [
-        ['export const updatePassword = () => {',
-            'export const updatePassword = (/** @type {any} */ user, /** @type {any} */ password) => {\n'
-            + '  (G.__E2E.passwordsSet || (G.__E2E.passwordsSet = [])).push({ account: user && user.email, password });'],
-        ['export const reauthenticateWithCredential = () => {',
-            'export const reauthenticateWithCredential = (/** @type {any} */ user, /** @type {any} */ credential) => {\n'
-            + '  (G.__E2E.reauths || (G.__E2E.reauths = [])).push({ account: user && user.email, credential: credential && credential.__stub });'],
-    ]) {
-        if (!body.includes(anchor)) throw new Error(`e2e-firebase-stub.js: the anchor "${anchor}" moved — update recordPasswordCalls`);
-        body = body.replace(anchor, recorded);
-    }
-    await page.route('https://www.gstatic.com/firebasejs/**', route => route.fulfill({ contentType: 'text/javascript', body }));
-}
 const passwordStamps = (page) => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
     .filter((/** @type {any} */ w) => /^passwordStatus\//.test(w.path))
     .map((/** @type {any} */ w) => ({ path: w.path, fields: Object.keys(w.data || {}).sort(), merge: w.merge })));
 
 test('settings: the password card is a real form under the member\'s name — Next moves on, Done saves, and only then is it submitted', async ({ page }) => {
-    await recordPasswordCalls(page);
     // A signed-in Firebase user with the member's own address, so re-authentication and the write can
     // SUCCEED under the stub (window.__E2E.authUser / authUserEmail).
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
@@ -921,7 +897,6 @@ test('forced password overlay: a real form under the member\'s name — a submit
 
 test('forced password overlay: a CONFIRMED save is submitted once, and only then does the overlay close', async ({ page }) => {
     await forcePasswordSet(page);
-    await recordPasswordCalls(page);
     // A signed-in Firebase user on the member's own account, so the write can SUCCEED under the stub
     // (window.__E2E.authUser / authUserEmail — own-password.js refuses any other account).
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,

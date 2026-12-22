@@ -717,7 +717,11 @@ export const browserSessionPersistence = marker('session');
 // state in a browser: the deadline passes, the UI must say it could not confirm, and then the
 // original call settles late — which must never be reported as a flat failure.
 // window.__E2E.updateFailCode makes the password WRITE refuse with that code at once: a failure AFTER re-authentication, which must never read as a wrong current password.
-export const updatePassword = () => {
+// Both password calls WRITE DOWN what they were handed (`__E2E.passwordsSet`, `__E2E.reauths`: the account and the
+// password), so a spec can tell a card that checks the NEW password and sets the OLD one from one that works.
+export const updatePassword = (/** @type {any} */ user, /** @type {any} */ password) => {
+  const rec = G.__E2E || (G.__E2E = {});
+  (rec.passwordsSet = rec.passwordsSet || []).push({ account: user && user.email, password });
   const failCode = (G.__E2E || {}).updateFailCode;
   if (failCode) return Promise.reject(Object.assign(new Error('e2e update refused'), { code: failCode }));
   if (!(G.__E2E || {}).hangPasswordWrite) return Promise.resolve();
@@ -730,8 +734,9 @@ export const updatePassword = () => {
 // window.__E2E.reauthFailCode makes re-authentication REFUSE with that code:
 // the only way to reach "Current password incorrect" on a page under the stub.
 // window.__E2E.reauthDelayMs holds its answer back N ms, so a spec can act while it is out.
-export const reauthenticateWithCredential = () => {
-  const e2e = G.__E2E || {};
+export const reauthenticateWithCredential = (/** @type {any} */ user, /** @type {any} */ credential) => {
+  const e2e = G.__E2E || (G.__E2E = {});
+  (e2e.reauths = e2e.reauths || []).push({ account: user && user.email, credential: credential && credential.__stub });
   const answer = () => (e2e.reauthFailCode
     ? Promise.reject(Object.assign(new Error('e2e reauth refused'), { code: e2e.reauthFailCode }))
     : Promise.resolve({ user: { uid: 'test' } }));
