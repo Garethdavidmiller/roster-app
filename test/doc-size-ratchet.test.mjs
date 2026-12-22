@@ -93,6 +93,7 @@ const CAPS = {
     'docs/ARCHITECTURE.md':                  19_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/AUTH_AND_SESSIONS.md':             62_000,
     'docs/BRASS_PLAN.md':                    14_000,
+    'docs/LINK_DESIGNER_MOVE_PLAN.md':       20_500,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
     'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
     'docs/DECISIONS.md':                    40_500,   // 22 Dec 2026: RAISED 39,900 -> 40,500 for the five "Fill from calendar" behaviours the owner kept. 22 Dec 2026: comments stripped at publish, and why that is not the build step. 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
