@@ -68,6 +68,10 @@ const CLASSES = new Set(['National', 'Local', 'Tip', 'Fact', 'Contact', 'Draft',
 const PROVISIONAL = { Draft: PROVISIONAL_MARKERS.draft, Conflict: PROVISIONAL_MARKERS.conflict };
 const COLS = ['ID', 'Guide', 'Section', 'Class', 'Reviewed', 'Next', 'Source'];
 
+/** Table lines under "## Register" that are not the header, the separator or a seven-cell row: read by nothing.
+ *  @type {string[]} */
+const MALFORMED = [];
+
 /**
  * Parse the register table under the "## Register" heading into row objects.
  * Only rows with the full 7-column shape are returned; the header and the
@@ -87,7 +91,10 @@ function parseRegister() {
         const cells = line.split('|').slice(1, -1).map(c => c.trim());
         if (cells[0] === 'ID') { sawHeader = true; continue; }   // header row
         if (/^-+$/.test(cells[0].replace(/[:\s]/g, '') || '-')) continue; // separator row
-        if (cells.length !== COLS.length) continue;      // not a register data row
+        if (cells.length !== COLS.length) {              // not a register data row: named, and failed below
+            MALFORMED.push(`line ${i + 1}, ${cells.length} cells: ${line.slice(0, 90)}`);
+            continue;
+        }
         const row = {};
         COLS.forEach((c, idx) => { row[c] = cells[idx]; });
         rows.push(row);
@@ -102,6 +109,17 @@ test('register has a meaningful number of high-risk entries', () => {
     // Guards against the table being gutted to a stub. The audit named at least: railcards,
     // GroupSave, FIP allocation, FIP carrier acceptance, contacts, pay/tax.
     assert.ok(rows.length >= 15, `expected >= 15 register entries, found ${rows.length}`);
+});
+
+// A ROW OF THE WRONG SHAPE WAS DROPPED, NOT FAILED (test audit, 22 Dec 2026). The parser skips any table line
+// that is not seven cells, which is how it steps over a stray table — and it stepped over a row whose Source
+// cell had been deleted outright, and one with a stray "|" in its claim, just the same. On a guide whose rows
+// need no block (paycalc) nothing else noticed: the row this file exists to keep sourced left the register
+// and every test passed. The Register section holds one table; every line of it is a row.
+test('every table line under Register is a seven-cell row — none is skipped for its shape', () => {
+    assert.deepEqual(MALFORMED, [],
+        'these register lines are not seven cells, so no check in this file reads them. A missing cell, or a "|" ' +
+        'inside a claim (write it another way), drops the row from the register without a word');
 });
 
 test('every row has all seven columns filled', () => {
@@ -186,6 +204,17 @@ test('every per-country FIP row cites that country\'s own RDG page, not the land
         'wrong country. (The ids ascend alphabetically, so a browser check is two or three links.)');
 });
 
+// THE PAY AND TAX ROWS ARE HELD BY NAME, BECAUSE NOTHING ELSE HOLDS THEM (test audit, 22 Dec 2026). A row on the
+// Railcard, FIP or Rangers guide cannot leave the register while a block cites it. The Pay Calculator's rows are
+// cited by no block — they vouch for figures in code — so `pay-rates` deleted whole passed every suite: the
+// register's "at least 15 rows" has 137 to spend. Retiring one is a decision; make it here as well.
+test('the pay and tax rows, which no block anchors, are present by name', () => {
+    const required = ['pay-rates', 'pay-income-tax', 'pay-ni', 'pay-student-loan', 'pay-scottish'];
+    const pay = rows.filter(r => r.Guide === 'paycalc').map(r => r.ID);
+    assert.deepEqual(required.filter(id => !pay.includes(id)), [], 'a pay or tax row has left the register, and its source with it');
+    assert.deepEqual(pay.filter(id => !required.includes(id)), [], 'a paycalc row this list does not hold — add it, so it cannot leave unseen');
+});
+
 test('the railcard time-rule cards flagged in the audit are present and classified National', () => {
     // These are the exact rows whose wrong/over-absolute wording drove the v17.45 guide score down;
     // keep them in the register so a future edit can't drop their provenance.
@@ -235,7 +264,9 @@ test('the block linkage reads every guide page, and each anchored guide is one o
  * @returns {string[]} referenced register IDs, in document order (dupes preserved)
  */
 function refsInFile(file) {
-    const html = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
+    // Comments are not rendered: a row whose only block was commented out, or whose id is merely mentioned in
+    // one, is anchored by nothing a reader sees — and it counted (test audit, 22 Dec 2026).
+    const html = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
     const ids = [];
     for (const m of html.matchAll(/data-guide-source="([^"]+)"/g)) {
         for (const id of m[1].trim().split(/\s+/)) if (id) ids.push(id);
@@ -290,6 +321,15 @@ test('every anchored guide\'s register row is referenced by at least one guide b
 // value gets a parity guard; this one is user-facing accuracy, so it earns one more than most.
 const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
+// WHAT A READER SEES, NOT WHAT THE FILE HOLDS (test audit, 22 Dec 2026). A test that asks whether a page SAYS
+// something read the file whole, comments and all, and a comment is where an old rule goes when it is replaced:
+// the Railcard panel's "arrive after 10:00" changed to 09:30 with the old line left in a comment passed, as did
+// the checking sequence opening on the Railcard, the Rangers "out of scope, not invalid" rule, its 3-Day warning,
+// the Saver's 18-year-old line and the FIP finder note — six for six. The pages are read with their comments gone.
+/** A page as it renders: its comments removed. @param {string} file */
+const rendered = (file) => readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+const renderedFip = () => rendered('fip-guide.html');
+
 // EACH CARD IS BOUNDED BY ITS OWN ELEMENT (whole-app review, 10 Nov 2026, and again since). This read
 // `data-guide-source="…" … </details>` lazily, which is right for a <details> card and wrong for the
 // two not-FIP <div> cards: Sweden's match ran on to the next </details> and swallowed Finland and the
@@ -340,6 +380,21 @@ test('every rendered "checked" date is the oldest Reviewed date of the rows its 
     for (const [file, min] of Object.entries(MIN)) {
         const dates = renderedCheckedDates(file);
         assert.ok(dates.length >= min, `${file}: found ${dates.length} rendered "checked" dates, expected at least ${min} — the scan is wrong`);
+        // EVERY DATE THE PAGE SHOWS IS ONE THIS READ (test audit, 22 Dec 2026). The floor above has room in it,
+        // and the scan reads one spelling: "Checked · December 2026" over a row reviewed in August — an
+        // over-claim, the worse direction — passed on all three pages, because a date it cannot read is a date
+        // it does not compare. So every mention of "checked" with a year after it must be one the scan read,
+        // and every mark whose job is to give a date (a card's pill, a country card's line) must hold one.
+        const html = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+        const mentions = [...html.matchAll(/[Cc]hecked[^<]{0,40}?\d{4}/g)].map(m => m[0]);
+        assert.equal(mentions.length, dates.length,
+            `${file}: ${mentions.length} places say "checked … <year>" and the scan read ${dates.length} of them — a date written ` +
+            `another way ("Checked · <Mon> <Year>" is the form) is compared with nothing:\n  ${mentions.join('\n  ')}`);
+        const key = html.match(/<div class="key"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? '';
+        const marks = [...html.replace(key, ' ').matchAll(/<(?:span|p) class="[^"]*\b(?:pill-checked|country-reviewed)\b[^"]*">([^<]*)</g)].map(m => m[1]);
+        assert.ok(marks.length >= 10, `${file}: found ${marks.length} date marks (.pill-checked, .country-reviewed) — the scan is wrong`);
+        const undated = marks.filter(t => !/[Cc]hecked(?:&nbsp;|\s)+(?:·(?:&nbsp;|\s)+)?[A-Z][a-z]{2}(?:&nbsp;|\s)+\d{4}\b/.test(t));
+        assert.deepEqual(undated, [], `${file}: a mark that says "checked" gives no date the scan can read`);
         for (const d of dates) {
             assert.ok(d.ids.length, `${file}:${d.line}: "checked ${d.month} ${d.year}" sits in no block that cites a register row`);
             const mi = MONTHS.indexOf(d.month);
@@ -377,10 +432,28 @@ test('every rendered "checked" date is the oldest Reviewed date of the rows its 
 // line, or this fails. Adding a new card means deciding its evidence state, which is the decision
 // that was being skipped.
 test('every FIP country and ferry card states its evidence state', () => {
-    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8');
-    const cards = [...html.matchAll(/<details id="((?:country-|ferry-)[^"]+)"[^>]*>([\s\S]*?)<\/details>/g)];
+    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ');
+    // EVERY CARD, WHICHEVER ELEMENT DRAWS IT (test audit, 22 Dec 2026). This read `<details>` cards alone, and the
+    // countries with no FIP operator are `<div>` cards: Finland's "✓ Checked" line deleted outright passed every
+    // suite. Each card is its own element to its own closing tag, and the cards read are held to the page's
+    // own list of them — the country jump list — so a card drawn a third way cannot go unread either.
+    const cards = [...html.matchAll(/<(details|div) id="((?:country-|ferry-)[^"]+)"[^>]*>/g)].map((open) => {
+        const tags = new RegExp(`<(/?)${open[1]}\\b[^>]*>`, 'g');
+        tags.lastIndex = (open.index ?? 0) + open[0].length;
+        let depth = 1, end = html.length;
+        for (let t = tags.exec(html); t; t = tags.exec(html)) {
+            depth += t[1] ? -1 : 1;
+            if (depth === 0) { end = t.index; break; }
+        }
+        // [the opening tag, the id, the card's own content] — the shape the checks below read.
+        return /** @type {[string, string, string]} */ ([open[0], open[2], html.slice((open.index ?? 0) + open[0].length, end)]);
+    });
     assert.ok(cards.length >= 30,
         `expected the country/ferry cards to be found, got ${cards.length} — has the markup changed?`);
+    const chips = [...(html.match(/<div class="country-jump">([\s\S]*?)<\/div>/)?.[1] ?? '').matchAll(/<a href="#(country-[a-z]+)"/g)].map(m => m[1]);
+    assert.ok(chips.length >= 30, `premise: the country jump list was read (${chips.length} chips)`);
+    assert.deepEqual(chips.filter(id => !cards.some(c => c[1] === id)), [], 'a country in the jump list whose card this test does not read');
+    assert.ok(cards.some(c => c[0].startsWith('<div')), 'premise: the no-FIP-operator cards (<div>) are among the cards read');
     const bare = cards.filter(m => !/class="country-reviewed"/.test(m[2])).map(m => m[1]);
     assert.deepEqual(bare, [],
         `these FIP cards render no evidence line: ${bare.join(', ')}. The country-finder note tells ` +
@@ -389,8 +462,7 @@ test('every FIP country and ferry card states its evidence state', () => {
         `unverified, say so in the card rather than leaving the reader to infer it from silence`);
     // And every card must also cite the register row that backs it — an evidence line with no
     // anchor is a claim about a review nothing records.
-    const unanchored = cards.filter(m => !/data-guide-source=/.test(m[0].slice(0, m[0].indexOf('>'))))
-        .map(m => m[1]);
+    const unanchored = cards.filter(m => !/data-guide-source=/.test(m[0])).map(m => m[1]);
     assert.deepEqual(unanchored, [],
         `these FIP cards show an evidence line but cite no register row: ${unanchored.join(', ')}`);
 });
@@ -421,7 +493,7 @@ test('the FIP country-finder note makes NO page-wide checked claim', () => {
     // verified, and this test guards the absence rather than the value. Per-card parity between
     // the visible date and the register is enforced by its own test above — that is where a date
     // claim belongs, because there it is bounded by the card making it.
-    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8');
+    const html = renderedFip();
     assert.doesNotMatch(html, /country cards were last reviewed/,
         'the page-wide "last reviewed" claim is back — one date cannot speak for every card');
     const note = html.match(/<p class="cf-note">([\s\S]*?)<\/p>/);
@@ -450,7 +522,7 @@ test('the FIP country-finder note makes NO page-wide checked claim', () => {
 // not), and it has now been wrong TWICE in opposite directions. It guards the CONCEPT — a year of
 // continuous service — and the source, not a form of words.
 test('FIP eligibility states the published one-year qualifying period, cited to the RST FAQ', () => {
-    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8');
+    const html = renderedFip();
     const rows = readFileSync(new URL('./docs/GUIDE_SOURCES.md', REPO_ROOT_URL), 'utf8')
         .split('\n').filter(l => l.startsWith('| fip-eligibility '));
     assert.equal(rows.length, 1, 'exactly one fip-eligibility row');
@@ -484,7 +556,7 @@ test('FIP eligibility states the published one-year qualifying period, cited to 
 // the Irish Sea as a crossing a coupon is used on while the Irish Sea card says its allocation is
 // nil. The register ties each block to its source; nothing tied a summary line to the detailed one.
 test('fip: a fact the page states twice is stated the same way both times', () => {
-    const html = readFileSync(new URL('./fip-guide.html', REPO_ROOT_URL), 'utf8');
+    const html = renderedFip();
     const text = (/** @type {string} */ s) => s.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
     const undated = html.match(/data-guide-source="fip-coupon-undated"[\s\S]*?<\/div>/);
@@ -694,7 +766,7 @@ test('a provisional register row is declared on the page it certifies', () => {
     for (const guide of guides) {
         const file = GUIDE_FILES[guide];
         if (!file) continue;           // paycalc renders elsewhere — same exemption as the linkage checks
-        const html = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8');
+        const html = rendered(file);
 
         /** @type {Record<string, Set<string>>} — THIS guide's provisional ids, by class. */
         const idsByClass = {};
@@ -711,13 +783,19 @@ test('a provisional register row is declared on the page it certifies', () => {
         // over a page whose only unsettled rows are Conflicts sends the reader back to re-read a
         // source that has already been read — and one that omits a state entirely is worse than no
         // summary, because it reads as a complete one.
-        const banner = bannerOf(html, file);
+        // ITS WORDS, NOT ITS MARKUP (test audit, 22 Dec 2026). Every banner's title is `class="draft-title"`,
+        // so "draft" was found in the class name on every page: the Railcard banner's one sentence about its
+        // draft line was reworded away and this still passed.
+        const banner = bannerOf(html.replace(/<!--[\s\S]*?-->/g, ' '), file).replace(/^[^>]*>/, ' ').replace(/<[^>]+>/g, ' ');
+        let named = 0;
         for (const [cls, ids] of Object.entries(idsByClass)) {
             if (!ids.size) continue;
+            named++;
             assert.match(banner, cls === 'Conflict' ? /conflict/i : /draft/i,
                 `${file}: the banner does not mention ${cls}, but ${ids.size} ${cls} row(s) are on ` +
                 `this page:\n  ${banner.replace(/\s+/g, ' ').slice(0, 200)}…`);
         }
+        assert.ok(named > 0, `premise: ${file} was reached for a provisional row of its own`);
 
         // Every element carrying a provisional ref must carry THAT CLASS's marker. Matched on the
         // element's own attribute string, so an anchor that lost its marker is named individually
@@ -732,6 +810,18 @@ test('a provisional register row is declared on the page it certifies', () => {
             }
         }
     }
+});
+
+// THE RULE THE LISTS EXIST FOR, HELD (test audit, 22 Dec 2026). "A Draft and a Conflict may never share a marker" was a
+// comment: `rr-unresolved` added to the Draft list passed here and in the search index's own tests, and from then on a
+// Draft row could sit behind the red "the source contradicts itself" callout with every check satisfied.
+test('no provisional marker stands for two states', () => {
+    const states = Object.entries(PROVISIONAL_MARKERS);
+    assert.ok(states.length >= 3 && states.every(([, list]) => list.length > 0), 'premise: each provisional state has a marker');
+    for (const [cls, list] of Object.entries(PROVISIONAL)) assert.ok(list.length > 0, `premise: ${cls} has a marker`);
+    const shared = states.flatMap(([a, list], i) => states.slice(i + 1)
+        .flatMap(([b, other]) => list.filter(mk => other.includes(mk)).map(mk => `${mk}: ${a} and ${b}`)));
+    assert.deepEqual(shared, [], 'a marker that means two things tells the reader neither');
 });
 
 // A CONFLICT ROW MUST SAY WHAT THE CONFLICT IS (v20.10). The class is the cheap part; the value is
@@ -763,7 +853,7 @@ test('every Conflict row describes the disagreement it found', () => {
 // INFERRED FROM THE OTHER. These tests exist to stop that inference creeping back: the failure is
 // silent (a wrong badge renders perfectly), it is the exact defect this pass was commissioned to
 // fix, and the consequence at a barrier is refusing a valid ticket or accepting an invalid one.
-const RR_HTML = readFileSync(new URL('./rangers-guide.html', REPO_ROOT_URL), 'utf8');
+const RR_HTML = rendered('rangers-guide.html');   // comments gone: see `rendered`
 
 /** Every element declaring the validity pair, as `{ id, myb, chiltern, attrs, block }`. */
 function validityCards() {
@@ -815,10 +905,17 @@ test('rangers: the Marylebone answer is never inherited from the Chiltern one', 
 test('rangers: a Marylebone-valid card explains WHAT KIND of validity it is', () => {
     // "MYB ✓" alone is not enough — an All Line Rover and a one-return-journey product would wear
     // the same badge while meaning very different things at a barrier.
-    for (const c of validityCards().filter(c => c.myb === 'yes')) {
-        assert.match(c.block, /class="rr-status-note"/,
-            `${c.id}: claims Marylebone validity with no one-line explanation of its scope`);
-        assert.match(c.block, /myb-status--yes/, `${c.id}: no visible Marylebone-valid badge`);
+    // THE MARYLEBONE ANSWER'S OWN NOTE (test audit, 22 Dec 2026). This looked for a note anywhere on the card, and
+    // the Chiltern answer beside it has one too: All Line's Marylebone note deleted passed. Read in its own cell.
+    const valid = validityCards().filter(c => c.myb === 'yes');
+    assert.ok(valid.length >= 3, `premise: found ${valid.length} Marylebone-valid cards`);
+    for (const c of valid) {
+        const cell = c.block.match(/<div class="rr-status">\s*<span class="rr-status-lbl">Marylebone<\/span>([\s\S]*?)<\/div>/)?.[1];
+        assert.ok(cell, `${c.id}: no Marylebone cell was found in the card's status grid`);
+        assert.match(cell, /myb-status--yes/, `${c.id}: no visible Marylebone-valid badge`);
+        const note = rrText(cell.match(/<span class="rr-status-note">([\s\S]*?)<\/span>/)?.[1] ?? '').trim();
+        assert.ok(note.length >= 10,
+            `${c.id}: claims Marylebone validity with no one-line explanation of its scope (its note reads "${note}")`);
     }
 });
 
@@ -898,12 +995,16 @@ test('rangers: a product nobody can source is never badged as a self-contradicti
     // And the two states must be visually distinguishable, not merely differently named — the
     // whole failure mode is a reader treating one as the other at a glance.
     const css = readFileSync(new URL('./rangers-guide.css', REPO_ROOT_URL), 'utf8');
-    const decl = (cls) => (css.match(new RegExp(`\\.myb-status--${cls}\\s*\\{([^}]*)\\}`)) || [])[1];
-    const [conflict, unconf] = [decl('conflict'), decl('unconfirmed')];
-    assert.ok(conflict && unconf, 'both badge states must be styled in rangers-guide.css');
-    assert.notEqual(conflict.replace(/\s+/g, ' ').trim(), unconf.replace(/\s+/g, ' ').trim(),
-        'the conflict and unconfirmed badges are styled identically — they are different answers ' +
-        'and a reader must be able to tell them apart without reading the word');
+    // BOTH BADGES (test audit, 22 Dec 2026): the Marylebone one alone was read, and the only conflict badge a card
+    // wears today is the Chiltern one — whose unconfirmed style made identical to its conflict style passed.
+    for (const side of ['myb', 'ch']) {
+        const decl = (/** @type {string} */ cls) => (css.match(new RegExp(`\\.${side}-status--${cls}\\s*\\{([^}]*)\\}`)) || [])[1];
+        const [conflict, unconf] = [decl('conflict'), decl('unconfirmed')];
+        assert.ok(conflict && unconf, `both ${side}-status badge states must be styled in rangers-guide.css`);
+        assert.notEqual(conflict.replace(/\s+/g, ' ').trim(), unconf.replace(/\s+/g, ' ').trim(),
+            `the ${side}-status conflict and unconfirmed badges are styled identically — they are different answers ` +
+            'and a reader must be able to tell them apart without reading the word');
+    }
 });
 
 // THE KEY EXPLAINS ONLY WHAT A CARD WEARS (whole-app check, Nov 2026). It taught the amber "⚠ Check" badge — a
@@ -1120,7 +1221,7 @@ test('rangers: absence from the page is never presented as invalidity', () => {
 //
 // They are deliberately semantic, not prose-shaped: wording must stay free to improve. What is
 // pinned is the meaning a reader takes away.
-const RC_HTML = readFileSync(new URL('./railcard-guide.html', REPO_ROOT_URL), 'utf8');
+const RC_HTML = rendered('railcard-guide.html');   // comments gone: see `rendered`
 
 /** The page's visible text, comments stripped — a rule buried in a comment is not guidance. */
 const RC_TEXT = RC_HTML.replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
@@ -1443,7 +1544,7 @@ test('railcard: Jobcentre Plus asserts no time rule its source does not publish'
 
 // THE RANGERS GUIDE STATES ITS RANGE THE SAME WAY (whole-app check, Dec 2026): changing its banner's
 // "August–December" to "July–December" passed, so the one test reads both pages.
-for (const [guide, html] of /** @type {const} */ ([['railcard', RC_HTML], ['rangers', RR_HTML]])) {
+for (const [guide, html, file] of /** @type {const} */ ([['railcard', RC_HTML, 'railcard-guide.html'], ['rangers', RR_HTML, 'rangers-guide.html']])) {
     test(`${guide}: the banner's and footer's checked range is the register's`, () => {
         // "Sources checked July–November 2026" is split by <span class="keep-range">, so the checked-date
         // scanner never reads it. The first re-review of a July row made "July" an over-claim and nothing
@@ -1456,7 +1557,10 @@ for (const [guide, html] of /** @type {const} */ ([['railcard', RC_HTML], ['rang
         const said = [...html.matchAll(/<span class="keep-range">([^<]+)<\/span> (\d{4})/g)].map(m => `${m[1]} ${m[2]}`);
         assert.equal(said.length, 2, `premise: the banner and the footer each state a range (found ${said.length})`);
         for (const s of said) assert.equal(s, `${range} ${first.slice(0, 4)}`, `the page says "Sources checked ${s}"; the ${guide} rows were reviewed ${first} to ${last}`);
-        assert.ok(html.slice(0, 400).includes(`${range} ${first.slice(0, 4)}`), 'the head comment states a different range from the page');
+        // The head comment is the one thing here that IS a comment, so it is read from the file itself.
+        const head = readFileSync(new URL(`./${file}`, REPO_ROOT_URL), 'utf8').slice(0, 400);
+        assert.match(head, /^<!DOCTYPE html>\s*<!--/i, 'premise: the page opens with its head comment');
+        assert.ok(head.includes(`${range} ${first.slice(0, 4)}`), 'the head comment states a different range from the page');
     });
 }
 
