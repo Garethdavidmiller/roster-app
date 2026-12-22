@@ -249,11 +249,8 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 5px;
     margin-bottom: 10px;
     padding: 8px 10px;
-    background: var(--surface-sunken);
-    border-radius: var(--radius-xs);
 }
 .brush-bar-label {
     font-size: var(--type-small);

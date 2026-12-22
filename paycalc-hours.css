@@ -99,9 +99,7 @@
       overflow: hidden; background-color: var(--field-bg); flex-shrink: 0;
     }
     .stepper button {
-      width: 40px; height: 40px; border: none;
-      background: var(--bg-light); color: var(--primary-blue);
-      font-size: 20px; cursor: pointer;
+      cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       touch-action: manipulation; transition: background-color var(--dur-med); flex-shrink: 0;
     }
@@ -125,10 +123,7 @@
     /* Boxing Day banner — `position: relative` makes it a containing block, as `.bd-body`'s is. */
     .boxing-banner {
       position: relative;
-      background: var(--primary-blue); color: white;
-      font-size: var(--type-small); font-weight: 700; line-height: 1.4;   /* the card pages' one reading rhythm: it wraps on a narrow phone, and only shows in a pay period holding 26 December — so the rhythm check (e2e/satin-pages.spec.js) meets it only then */
-      border-radius: var(--radius-sm); text-align: center;
-      text-wrap: balance;   /* centred over two lines, never "… 3× rate / applies" */
+      font-size: var(--type-small); line-height: 1.4;   /* the card pages' one reading rhythm: it wraps on a narrow phone, and only shows in a pay period holding 26 December — so the rhythm check (e2e/satin-pages.spec.js) meets it only then */
       padding: 0; margin-bottom: 0;
       max-height: 0; overflow: hidden; opacity: 0;
       transition: max-height var(--dur-slower) var(--ease-standard), opacity var(--dur-slower) var(--ease-standard), margin-bottom var(--dur-slower) var(--ease-standard), padding var(--dur-slower) var(--ease-standard);
@@ -138,14 +133,11 @@
          animation, and a banner of three lines at 1.5× or four at 2× on a 320px phone lost its last line under it.
          Shown, it is as tall as its words; the reveal is the fade, the padding and the margin. */
       max-height: none; opacity: 1;
-      padding: 8px 12px; margin-bottom: 10px;
+      margin-bottom: 10px;
     }
 
     /* Joiner notice — shown when the member started mid-period */
     .joiner-notice {
-      background: var(--al-confirm-bg); border: 1px solid var(--accent-gold);
-      border-radius: var(--radius-sm); padding: 10px 12px;
-      font-size: var(--type-small); color: var(--primary-blue);
       margin-bottom: 10px;
     }
 
@@ -235,7 +227,7 @@
       background: var(--error-bg); border-color: var(--error-red); color: var(--error-text);
     }
     .adj-sign-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; line-height: 1.45; }
+    .field-hint { font-size: var(--type-small); color: var(--text-light); margin-top: 5px; }
     /* A hint that LEADS its field, above the label (#slEveryPayslip): with no space below, one placed first
        read as the end of the field above. 10px under it and the field gap over it start its own block. */
     .field-hint.field-hint-lead { margin: 0 0 10px; }
@@ -304,11 +296,8 @@
     .check-actual-line.check-near { color: var(--warning-amber); font-weight: 600; }
 
     /* First-run banner */
-    .setup-banner h2 { font-size: var(--type-button); font-weight: 700; color: var(--primary-blue); margin-bottom: 4px; }
-    .setup-banner p  { font-size: var(--type-label); color: var(--text-mid); line-height: 1.5; }
-    /* A second paragraph in the banner — the Restore line (#setupRestore) — takes a gap, or the two
-       run together and read as one block. */
-    .setup-banner p + p { margin-top: 8px; }
+    .setup-banner h2 { font-weight: 700; }
+    .setup-banner p  { font-size: var(--type-label); line-height: 1.5; }
     /* The grade prompt's two answers (paycalc-grade-setting.js → renderGradePrompt): side by side, and
        stacked once a 320px screen or larger text leaves no room for both. */
     .grade-prompt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

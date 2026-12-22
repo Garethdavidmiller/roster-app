@@ -83,10 +83,7 @@
 
     /* ── PERIOD SELECTOR (controls card) ── */
     .period-controls {
-      background: var(--surface); padding: 10px 16px;
-      border-radius: var(--radius-lg); box-shadow: var(--shadow-2);
-      margin-bottom: 16px;
-      display: flex; flex-direction: column; gap: 8px; align-items: center;
+      flex-direction: column; gap: 8px;
     }
 
     /* Period selector: full-width select on top, Prev/Next pair below.
@@ -158,7 +155,7 @@
        Retry against Clear (0px apart at 320 and 375px), and each touch region reaches 6px sideways, so a thumb
        could land on the destructive control. 12px is the two overhangs, and only when the row is full. */
     .save-row {
-      display: flex; justify-content: space-between; align-items: center; column-gap: var(--space-3);
+      justify-content: space-between;
       width: 100%; min-height: 20px;
     }
     .save-status {
@@ -170,10 +167,10 @@
     .save-status.saved   { color: var(--success-text); }
     /* corrupt: saved entries that cannot be read; failed: what is on screen did not reach storage */
     .save-status.corrupt, .save-status.failed { color: var(--warning-amber); font-weight: 600; }
-    /* Retry beside a "not saved" line: the clear button's link look, in the warning's colour, pushed
+    /* Retry beside a "not saved" line: the clear button's link look, pushed
        against the status so the two read as one message, with Clear all entries still at the far end. */
     .save-retry {
-      font-size: var(--type-small); font-weight: 600; color: var(--warning-amber);
+      font-size: var(--type-small); font-weight: 600;
       background: none; border: none; cursor: pointer; margin-right: auto;   /* the row's gap sets it off the status */
       padding: 2px 0; touch-action: manipulation;
       text-decoration: underline; text-underline-offset: 2px;
@@ -181,7 +178,6 @@
     .save-retry[hidden] { display: none; }
     .save-retry:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .clear-btn {
-      font-size: var(--type-small); font-weight: 600; color: var(--text-light);
       background: none; border: none; cursor: pointer;
       white-space: nowrap;   /* the status wraps instead: "Clear all / entries" read as two controls */
       padding: 2px 0; touch-action: manipulation;

@@ -98,10 +98,10 @@ test('4. the month heading row wraps — the net for the longest month name and 
 // The app-wide fallback ring is NAVY, so a control on the Calendar's navy glass with no rule of its own
 // is a Tab stop with no visible indicator: the leave panel's two links were, measured at 1.0–1.8:1
 // (whole-app review, Nov 2026). shared.css's navy controls are focus-ring-parity.test.mjs's; these are
-// the page's. (The day panel's ✕ left the list when its navy glass did: the panel is a white sheet, and its ring is
-// navy, index-loading.css.) This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
+// the page's. (The day panel's ✕ and the prompt strips left the list with their navy: both are white now, and their
+// rings are navy, index-loading.css.) This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
 test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a dark one', () => {
-    const ON_NAVY = ['.title-icon:focus-visible', '.top-prompt-action:focus-visible', '.top-prompt-dismiss:focus-visible',
+    const ON_NAVY = ['.title-icon:focus-visible',
         '#alLightboxClose:focus-visible',
         '#huddleViewerClose:focus-visible', '.day-detail-pay-btn:focus-visible', '.day-detail-leave-btn:focus-visible', '.day-detail-absence-btn:focus-visible', '.day-detail-team-btn:focus-visible',
         '.al-lb-yearbtn:focus-visible', '.al-lb-link:focus-visible'];
@@ -197,13 +197,17 @@ test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never
     assert.deepEqual(borrowed, [], 'a dialog\'s corner on something that is not a panel: a pill is --radius-pill');
 });
 
-// "A TAB is a button … the Calendar's controls" (css-tokens.md → Corners): Team View's Prev/Next kept the
-// 10px the month view's arrows gave up at v25.12, so one pair of arrows had two corners.
-test('9. Team View\'s arrows wear the month view\'s button corner', () => {
-    const corner = (/** @type {string} */ sel) => NESTED.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
-        .map(r => declared(r.body, 'border-radius')).filter(Boolean).pop();
-    assert.equal(corner('.controls button'), 'var(--radius-button)', 'premise: the month view\'s arrows');
-    assert.equal(corner('.tv-week-nav'), corner('.controls button'));
+// One pair of arrows, one shape: Team View's Prev/Next kept a corner the month view's arrows had given up (v25.12).
+// Read where both are drawn, their Satin rules: a navy disc.
+test('9. Team View\'s arrows are the month view\'s arrows', () => {
+    const drawn = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
+        .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel) && !r.at.some(a => /print|forced-colors/.test(a)))
+        .map(r => declared(r.body, prop)).filter(Boolean).pop();
+    const month = 'body.satinpage .calendar-header button#prevMonth', team = 'body.satinteam .tv-week-nav';
+    for (const prop of ['border-radius', 'background', 'color', 'font-weight']) {
+        assert.ok(drawn(month, prop), `premise: the month view's arrows state their ${prop}`);
+        assert.equal(drawn(team, prop), drawn(month, prop), prop);
+    }
 });
 
 // "A TAB is a button" (css-tokens.md → Corners), and the owner's decision (10 Nov 2026) for the two the

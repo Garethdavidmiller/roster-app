@@ -257,7 +257,7 @@
 .gen-obj > .gen-obj-num { grid-column: 2; }
 /* The ring goes on the ROW, the thing chosen, and the box's own is suppressed, so a keyboard user
    sees ONE (focus-ring-parity's NO_INDICATOR_EXEMPT). */
-.gen-obj:has(input:focus-visible) { outline: var(--focus-outline); outline-offset: 2px; }
+.gen-obj:has(input:focus-visible) { outline: var(--focus-outline); }
 .gen-obj input[type="checkbox"] { margin-top: 1px; }
 .gen-obj input[type="checkbox"]:focus-visible { outline: none; box-shadow: none; }
 .gen-obj-hint {

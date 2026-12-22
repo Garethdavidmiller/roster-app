@@ -67,36 +67,17 @@
         }
 
         .header {
-            --hdr-pad-x: 20px;   /* the title's cap reads it: every breakpoint sets the two together */
-            padding: 16px var(--hdr-pad-x);
-            margin-bottom: 8px;
             position: relative;
-            display: flex;
-            align-items: center;
         }
         .header-right { display: flex; justify-content: flex-end; align-items: center; margin-left: auto; }
 
         .header h1 {
-            position: absolute;
             left: 50%;
             top: 50%;
-            transform: translate(-50%, -50%);
             pointer-events: none;
-            /* NEVER OVER THE BURGER: as wide as its words, never wider than the room the burger leaves on
-               BOTH sides (Android's text size grows the words, not the viewport); past the cap they wrap. The
-               reach is the side padding, the burger's 12px padding, 4px air and its 22px glyph in this em.
-               `max-content`, because `left: 50%` leaves an auto width only half the header. */
-            width: max-content;
-            max-width: calc(100% - 2 * (var(--hdr-pad-x) + 16px + 1.25em));
-            text-align: center;
             color: white;
-            font-size: 22px;
             margin: 0;
             font-weight: 700;
-            letter-spacing: -0.5px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
 
         .title-icon {
@@ -166,15 +147,8 @@
         }
 
         .controls {
-            background: var(--surface);
-            padding: 10px 16px;
-            border-radius: var(--radius-lg);
-            box-shadow: var(--shadow-2);
-            margin-bottom: 16px;
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            align-items: center;
         }
 
         .controls-row {
@@ -207,7 +181,6 @@
                the dropdown already ellipsises a long name. `min-width: 0` is the load-bearing half: a
                flex item's default `min-width: auto` floors it at its min-content. */
             flex-shrink: 1;
-            min-width: 0;
         }
         /* THE SELECT MUST FOLLOW THE GROUP, or it overflows both arrows. `align-self: stretch`, NOT `max-width:
            100%` (a percentage against a shrink-to-fit parent resolves as `none` — calendar-controls-parity 3). One
@@ -229,18 +202,12 @@
         }
 
         .controls select, .controls .fieldpick {
-            text-align: center;
             text-align-last: center;
-            background-color: var(--field-bg); /* sunken well; brightens to white on focus */
             -webkit-appearance: none; /* Removes iOS glossy bubble */
             appearance: none;
             background-image: var(--caret-chevron);
             background-repeat: no-repeat;
-            background-position: right 10px center;
             background-size: 1em;
-            padding-right: 30px;
-            font-size: var(--type-medium); /* Prevents iOS Safari auto-zoom on focus */
-            max-width: 200px;
         }
 
         /* text-align on <option> is not supported cross-browser — omitted */
@@ -262,61 +229,40 @@
 
         /* ── The one-off prompt strips: install · notifications ──────────────────────────────────
            The calendar's only dismissable OFFERS, one treatment so the two never look like different things
-           (`install-prompt.js`: only one is ever on screen). The action is gold on navy (`.notice-cta`): a navy
-           fill was the canvas's own colour. A RAISED SURFACE, the on-navy third rung: an offer is content. */
+           (`install-prompt.js`: only one is ever on screen). Its surface and colours are Satin's, index-loading.css. */
         .top-prompt {
             /* ── The one flag JS reads off this rule: these strips are MOBILE-ONLY, and `install-prompt.js`
                must know before `preventDefault()` on `beforeinstallprompt`, or a desktop gets no offer at all.
                One custom property both sides read, not the breakpoint written twice. */
             --prompt-available: 1;
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 10px; padding: 10px 8px 10px 14px; margin-bottom: 16px;
-            background: var(--on-navy-raised);
-            border: 1px solid var(--on-navy-hairline);
-            border-radius: var(--radius-lg);   /* a full-width band, so the CARD corner, not a chip's */
-            /* On the navy body canvas — must use on-navy (light) text, not the card greys. */
-            font-size: var(--type-small); color: rgba(255, 255, 255, 0.88);
+            display: flex; justify-content: space-between;
         }
         /* `min-width: 0` so a long line WRAPS instead of forcing the flex row wider than the page —
            the iOS variant below is two lines and would otherwise push the dismiss off the edge. */
-        .top-prompt-text { flex: 1; min-width: 0; text-wrap: balance; }
-        /* The iOS second line: what to actually tap. Muted, because it is the method and the line
-           above is the offer. `display: block` is what makes it a line of its own, which is exactly
+        .top-prompt-text { min-width: 0; }
+        /* The iOS second line: what to actually tap. `display: block` is what makes it a line of its own, which is exactly
            the trap page-visibility-parity.test.mjs guards — hence the companion `[hidden]` rule. */
-        .top-prompt-steps { display: block; margin-top: 2px; color: var(--on-navy-muted); }
+        .top-prompt-steps { display: block; }
         .top-prompt-steps[hidden] { display: none; }
-        .top-prompt-steps strong { color: rgba(255, 255, 255, 0.92); font-weight: 600; }
         .top-prompt-action {
-            background: var(--accent-gold); color: var(--primary-blue);
-            border: none; border-radius: var(--radius-button); padding: 9px 16px;
-            font-size: var(--type-small); font-weight: 700; cursor: pointer;
+            cursor: pointer;
             touch-action: manipulation; font-family: inherit; flex-shrink: 0;
-            min-height: 44px; transition: transform var(--dur-fast) var(--ease-standard);
+            transition: transform var(--dur-fast) var(--ease-standard);
         }
         .top-prompt-action:active { transform: scale(var(--press-scale)); }
-        /* Gold, like the strip's ✕ and the drawer: at its offset the ring is on the navy strip. */
-        .top-prompt-action:focus-visible {
-            outline: var(--focus-outline-gold);
-            outline-offset: 2px;
-        }
         .top-prompt-dismiss {
-            background: none; border: none; padding: 8px 10px; font-family: inherit;
-            font-size: var(--type-large); color: var(--on-navy-muted); cursor: pointer;
+            border: none; font-family: inherit;
+            cursor: pointer;
             touch-action: manipulation; flex-shrink: 0; line-height: 1;
-            min-height: 44px; align-self: center;
+            min-height: 44px;
         }
         /* The notification strip's "Not now" (owner, 26 Nov 2026): a WORD, not a ✕, because it retires the
-           offer for good and a ✕ reads as "hide this for now". a quiet text button, on the
-           strip's muted ink, with the ✕'s 44px target and gold ring. */
+           offer for good and a ✕ reads as "hide this for now". A quiet text button. */
         .top-prompt-later {
-            background: none; border: none; padding: 8px 6px; font-family: inherit;
-            font-size: var(--type-small); font-weight: 600; color: var(--on-navy-muted); cursor: pointer;
+            font-family: inherit;
+            cursor: pointer;
             touch-action: manipulation; flex-shrink: 0; white-space: nowrap;
-            min-height: 44px; align-self: center;
-        }
-        .top-prompt-dismiss:focus-visible, .top-prompt-later:focus-visible {
-            outline: var(--focus-outline-gold);
-            outline-offset: 2px;
+            align-self: center;
         }
 
         .controls select:focus-visible, .controls .fieldpick:focus-visible, .controls button:focus-visible {

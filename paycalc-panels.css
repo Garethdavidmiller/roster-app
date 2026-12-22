@@ -79,7 +79,7 @@
     .ty-tab:not(.active):hover { background: var(--bg-faint); border-color: var(--primary-blue); }
   }
   /* Admin's 44px under a thumb (they drew 31–40px); AFTER every base rule it raises, or it loses. */
-  @media (pointer: coarse) { .nav-pill, .ty-tab { min-height: 44px; } .nav-pill-today, .stepper button { width: 44px; height: 44px; } }
+  @media (pointer: coarse) { .nav-pill, .ty-tab { min-height: 44px; } .nav-pill-today { width: 44px; height: 44px; } }
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */
   .toggle-row {
@@ -110,7 +110,7 @@
   #stickyTotal {
     display: none;
     position: fixed; bottom: 0; left: 0; right: 0;
-    background: var(--primary-blue); color: white;
+    color: white;
     padding: 10px 20px;
     padding-bottom: calc(10px + env(safe-area-inset-bottom));
     /* and the side insets: iOS ignores the manifest's portrait lock, and in landscape the Dynamic
@@ -118,28 +118,15 @@
     padding-left: max(20px, env(safe-area-inset-left));
     padding-right: max(20px, env(safe-area-inset-right));
     z-index: 200;
-    box-shadow: var(--shadow-up);
     cursor: pointer; touch-action: manipulation;
-    flex-direction: row; align-items: center; justify-content: space-between;
-    gap: 8px;
+    flex-direction: row; justify-content: space-between;
   }
   #stickyTotal.visible { display: flex; }
-  #stickyTotal .sticky-label {
-    font-size: var(--type-small);
-    /* The payday LEADS the label. This ellipsis is the pre-Satin bar's: Satin (paycalc-fields.css) lets the words wrap
-       at larger text instead — "its words wrap, never cut" (SATIN_DESIGN_LANGUAGE.md §6.7) — and wraps the £ under
-       them when a word and the £ cannot share a line. The amount (below) never shrinks. */
-    flex: 1 1 auto; min-width: 0;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  }
   /* Two weights: the payday is the load-bearing half (white semibold), the boilerplate beside it
      muted — one flat weight gave "Paid 31 Jul" no more presence than its descriptor. */
   #stickyTotal .sticky-label .s-pay  { font-weight: 600; }
   #stickyTotal .sticky-label .s-desc { opacity: 0.72; }
   #stickyTotal .sticky-amount {
-    flex: 0 0 auto;
-    font-size: var(--type-large); font-weight: 700; letter-spacing: -0.02em;
-    font-variant-numeric: tabular-nums;
     font-feature-settings: 'tnum' 1;
   }
   /* The ›: the bar is a way to the result (Release 7, "Estimated · 18 Dec payslip · £3,003.16 ›"). Drawn here, not in
@@ -160,12 +147,10 @@
     #stickyTotal {
       left: 50%; right: auto; transform: translateX(-50%);
       width: min(100%, var(--content-max-width));
-      border-radius: var(--radius) var(--radius) 0 0;
-      /* An edge, and the label beside its £ (desktop audit): navy on navy, the bar had no edge, and
+      /* The label beside its £ (desktop audit):
          space-between across 1,100px put the two ~760px apart. */
-      border: 1px solid var(--on-navy-hairline); border-bottom: 0; justify-content: center; gap: 16px;
+      justify-content: center;
     }
-    #stickyTotal .sticky-label { flex: 0 1 auto; }
   }
   /* Space so the disclaimer is never hidden behind the sticky bar — at least the bar's MEASURED height and 10px, which
      paycalc-sticky-total.js writes to `--pc-sticky-h` as the bar resizes: at 2× text it is 146–177px tall, and a fixed
@@ -178,8 +163,6 @@
 
   /* ── GUIDE FOOTER LINK ── */
   .guide-footer-link a {
-    font-size: var(--type-small); color: var(--on-navy-faint);
-    text-decoration: none; font-weight: 600;
     transition: color var(--dur-med);
   }
   .guide-footer-link a:active { color: white; }

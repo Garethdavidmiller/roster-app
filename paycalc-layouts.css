@@ -10,15 +10,12 @@
     @media (min-width: 768px) {
       /* Period selector: pull nav pills onto same line as the dropdown */
       .period-controls {
-        display: grid;
-        grid-template-columns: 1fr auto;
         grid-template-areas:
           "tabs   tabs"
           "select nav"
           "meta   meta"
           "save   save";
         gap: 8px 12px;
-        align-items: center;
       }
       .ty-tabs        { grid-area: tabs; }
       #periodSelect,

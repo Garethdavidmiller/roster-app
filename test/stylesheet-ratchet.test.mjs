@@ -53,8 +53,8 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  */
 const CAPS = {
     // The Calendar: one sheet split in seven at its component borders (3 Dec 2026), every page linking all seven in order.
-    'index.css':          750,   // the Calendar's chrome, controls, prompt strips, month grid and legend
-    'index-layouts.css':  400,   // desktop, tablet, short-window and phone-on-its-side layouts
+    'index.css':          650,   // the Calendar's chrome, controls, prompt strips, month grid and legend
+    'index-layouts.css':  350,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     600,   // Team Week View and its "On with" card
     'index-print.css':    350,   // paper: the month and Team View
     'index-panels.css':   600,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)

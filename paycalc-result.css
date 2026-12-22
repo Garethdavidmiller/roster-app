@@ -28,7 +28,7 @@
     /* On-navy colours are the shared tokens; the 0.85–0.92 near-white emphasis has none between
        `--on-navy-muted` and white (the Calendar shares the tier), so it stays literal for now. */
     .net-period { font-size: var(--type-medium); font-weight: 600; color: rgba(255,255,255,0.88); margin-top: 8px; }
-    .net-hint   { font-size: var(--type-label); color: var(--on-navy-muted); margin-top: 5px; letter-spacing: 0.1px; }
+    .net-hint   { letter-spacing: 0.1px; }
     .net-unpriced { font-size: var(--type-label); color: rgba(255,255,255,0.88); margin: 10px auto 0; max-width: 34em; line-height: 1.45; }
     /* Provenance chips: quiet on-navy labels naming what is inside the £ (the drawer's translucent
        chip language). Gold = money ADDED to the total (back pay, HPP); neutral = how it was worked
@@ -51,8 +51,7 @@
        estimate (`ytdUpdateFrom`). Quiet like the hint below it; the button is white and underlined
        so it reads as the one thing to press, and its padding takes it to 24px tall. */
     .net-ytd {
-      font-size: var(--type-label); line-height: 1.45; color: var(--on-navy-muted);
-      margin: 10px auto 0; max-width: 34em; text-wrap: var(--wrap-prose);
+      max-width: 34em; text-wrap: var(--wrap-prose);
     }
     .net-ytd-btn {
       display: inline-block; padding: 3px 4px; margin: 0 -4px;
@@ -64,8 +63,7 @@
     .net-ytd-btn:focus-visible { outline: var(--focus-outline); outline-offset: 1px; border-radius: var(--radius-xs); }
 
     #payBreakBar {
-      display: none; margin: 12px 16px 4px; height: 10px;
-      border-radius: 5px; overflow: hidden; gap: 1.5px; background: var(--border-light);
+      display: none;
     }
     #payBreakBar.pbb-visible { display: flex; }
     .pbb-seg {
@@ -78,8 +76,7 @@
     .pbb-sl      { background: var(--purple); }
     .pbb-net     { background: var(--green); }
     #payBreakLegend {
-      display: none; margin: 0 16px 10px; gap: 8px 12px; flex-wrap: wrap;
-      font-size: var(--type-micro); color: var(--text-light);
+      display: none; gap: 8px 12px; flex-wrap: wrap;
     }
     #payBreakLegend.pbb-visible { display: flex; }
     .pbl-item { display: flex; align-items: center; gap: 3px; }
@@ -174,9 +171,7 @@
     /* Breakdown */
     .bd-btn {
       width: 100%; padding: 10px 16px;
-      background: var(--bg-faint); border: none; border-top: 1px solid var(--border-light);
-      font-family: inherit; font-size: var(--type-small); font-weight: 600; color: var(--text-light);
-      display: flex; align-items: center; justify-content: center; gap: 0.25em;   /* a space, as "Show days ▾" */
+      font-family: inherit;
       cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
     }
     .bd-btn:active { background: var(--border-light); }
@@ -240,12 +235,8 @@
 
   /* ── SHOW MORE / HOURS EXTRA ── */
     .show-more-btn {
-      display: flex; align-items: center; gap: 6px; justify-content: center;
-      width: 100%; margin-top: 4px; padding: 10px 0;
-      background: none; border: 1.5px dashed var(--border-mid);
-      /* A button, under fields and buttons: their corner (css-tokens.md → Corners). */
-      border-radius: var(--radius-button); color: var(--text-mid);
-      font-size: var(--type-small); font-weight: 700; cursor: pointer;
+      padding: 10px 0;
+      cursor: pointer;
       touch-action: manipulation; font-family: inherit;
       transition: border-color var(--dur-med), color var(--dur-med);
     }

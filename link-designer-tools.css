@@ -19,20 +19,14 @@
     .gen-slot-table-wrap { overflow-x: visible; }
 }
 .gen-slot-table {
-    border-collapse: collapse;
     width: 100%;
     min-width: 380px;
 }
 .gen-slot-table th, .gen-slot-table td {
-    border: 1px solid var(--border-light);
     padding: 4px 6px;
     text-align: center;
 }
 .gen-slot-table thead th {
-    background: var(--surface-sunken);
-    font-size: var(--type-micro);
-    font-weight: 700;
-    color: var(--text-mid);
     padding: 6px;
 }
 /* The table qualifier is load-bearing: the table-wide `th, td { text-align: center }` is (0,1,1) and
@@ -61,9 +55,7 @@
 }
 .gen-remove-btn:active { opacity: 0.6; }
 .gen-remove-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: 2px; }
-.gen-spare-row td { background: color-mix(in oklch, var(--purple) 8%, transparent); }
 .gen-total-row td {
-    background: var(--surface-sunken);
     font-size: var(--type-small);
     font-weight: 700;
     color: var(--text-dark);

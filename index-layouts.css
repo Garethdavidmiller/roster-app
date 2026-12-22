@@ -4,7 +4,6 @@
 
         /* ── Desktop (≥1024px) ─────────────────────────────────────────────── */
         @media (min-width: 1024px) {
-
             /* ── ONE SCREEN WHEN IT FITS, A SCROLLING PAGE WHEN IT DOES NOT. ⚠️ The decisive lines are the
                `flex: 1 0 auto` on the chain (`.container`, `#calendarDisplay`, `.calendar-container`): `min-height:
                0` lets a box shrink below its content and the last week becomes unreachable. Do not put it back;
@@ -21,22 +20,16 @@
                 gap: 10px;
             }
 
-            /* Container gap replaces individual margin-bottoms */
-            .header, .controls, .calendar-container { margin-bottom: 0; }
+            /* Container gap replaces the calendar's own margin-bottom */
+            .calendar-container { margin-bottom: 0; }
             .header, .controls, .legend { flex-shrink: 0; }
 
             /* Controls: one compact row */
             .controls {
                 flex-direction: row;
-                gap: 20px;
-                padding: 10px 24px;
-                align-items: center;
                 justify-content: center;
             }
             .controls-row { width: auto; }
-
-            /* Select: no longer needs iOS font-size workaround on desktop */
-            .controls select, .controls .fieldpick { font-size: var(--type-body); }
 
             /* Calendar display */
             #calendarDisplay {
@@ -170,15 +163,6 @@
                 padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
             }
 
-            .header {
-                --hdr-pad-x: 18px;
-                padding: 14px var(--hdr-pad-x);
-            }
-
-            .header h1 {
-                font-size: 20px;
-            }
-
             .shift-time {
                 font-size: var(--type-badge);
             }
@@ -194,19 +178,12 @@
                 margin-bottom: 4px;
             }
 
-            .controls {
-                padding: 10px;
-                gap: 10px;
-            }
-
             .controls button {
                 padding: 10px 14px;
                 font-size: var(--type-small);
             }
 
             .controls select, .controls .fieldpick {
-                padding: 10px 30px 10px 10px;
-                font-size: var(--type-medium); /* Must stay 16px — iOS Safari zooms viewport if select < 16px */
                 /* PINNED: `normal` measured 17px or 20px on a native select, moving the grid 3px. 20px is the safe
                    direction and lands the select on the 44px floor. UNITLESS (1.25 × 16px): a px line-height
                    does not scale with Android's text size and clipped the name at "Largest". */
@@ -220,23 +197,13 @@
            on its side, which keeps its compact header. `screen`: a printed sheet is this wide too. */
         @media screen and (min-width: 768px) and (min-height: 501px), screen and (min-width: 1024px) {
             body { padding-top: max(20px, env(safe-area-inset-top)); }
-            .header { min-height: 72px; --hdr-pad-x: 20px; }
+            .header { min-height: 72px; }
             .header h1 { font-weight: 700; }
         }
 
         @media (max-width: 480px) {
             body {
                 padding: max(3px, env(safe-area-inset-top)) max(3px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left));
-            }
-
-            .header {
-                --hdr-pad-x: 12px;
-                padding: 10px var(--hdr-pad-x);
-            }
-
-            .controls {
-                padding: 8px 10px;
-                border-radius: var(--radius-md);
             }
 
             .controls button {
@@ -276,9 +243,8 @@
                 width: 100%;        /* consistent width across all badge types */
             }
 
-            /* Tighten the gaps between the three white cards — saves ~18px of
-               navy background showing between header / controls / calendar. */
-            .header, .controls, .calendar-container { margin-bottom: 10px; }
+            /* Tighten the gap beneath the calendar card. */
+            .calendar-container { margin-bottom: 10px; }
         }
         /* EVERY SHIFT TIME FITS ITS DAY: "06:20-" is 38.5px at 11px, and at 320–359px it overran every cell.
            Today's 3px border takes 2px a side more than a day's, so Today's padding gives them back (Today's "22:30" read
@@ -287,9 +253,6 @@
         @media (max-width: 399px) { .shift-time { letter-spacing: 0; } }
         @media (max-width: 374px) { .calendar-day { padding-inline: 2px; } .calendar-day.today { padding-inline: 0; } }
         @media (max-width: 359px) { .shift-time { font-size: var(--type-micro); } .calendar-day { padding-inline: 1px; } .calendar-day.today { border-width: 2px; } }
-        /* The header's name is a step larger from 29 Nov 2026 (owner) — 20px on a phone — but at 320px "Marylebone
-           Roster" then took a second line beside the logo, so under 360px it keeps the 18px it had. */
-        @media (max-width: 359px) { .header h1 { font-size: var(--type-large); } }
 
         /* ── Mobile landscape (phones on their side) ─────────────────────── */
         /* max-width: 1023px prevents this firing on a short desktop browser window
@@ -301,21 +264,14 @@
                 padding-left:   max(12px, env(safe-area-inset-left));
                 padding-right:  max(12px, env(safe-area-inset-right));
             }
-            .header { --hdr-pad-x: 14px; padding: 8px var(--hdr-pad-x); margin-bottom: 8px; }
-            .header h1 { font-size: var(--type-medium); }
             .title-icon { width: 26px; height: 26px; }
             .controls {
                 flex-direction: row;
                 flex-wrap: wrap;
-                gap: 6px 10px;
-                padding: 6px 12px;
-                margin-bottom: 8px;
                 justify-content: center;
-                align-items: center;
             }
             .controls-row { width: auto; }
             .controls button { padding: 7px 10px; font-size: var(--type-badge); }
-            .controls select, .controls .fieldpick { padding: 7px 28px 7px 8px; font-size: var(--type-medium); max-width: 180px; } /* 16px preserves iOS auto-zoom protection even in landscape */
             .month-year { font-size: var(--type-medium); }
             .day-number { font-size: var(--type-badge); margin-bottom: 2px; }
             .shift-badge { font-size: 7px; padding: 2px 6px; margin-bottom: 2px; }
