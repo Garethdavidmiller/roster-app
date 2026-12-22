@@ -113,7 +113,40 @@ const ROOT = new URL('./', REPO_ROOT_URL);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8');
 // The app-drawn controls and the OS surfaces below are shared.css's, in its file shared-base.css (STYLESHEET_PARTS,
 // scripts/app-pages.mjs): where this file says "shared.css", the rule is read from there.
-const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s) : s.replace(/\/\*[\s\S]*?\*\//g, '')).replace(/^\s*\/\/.*$/gm, '');
+const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s) : blockCommentsOutsideStrings(s)).replace(/^\s*\/\/.*$/gm, '');
+
+// A SLASH-STAR INSIDE A STRING OPENS NO COMMENT (test audit, 22 Dec 2026). The bare pattern read the glob in
+// `'https://x.invalid/**'` as an opening and dropped everything up to the next comment's close: an `alert(` and a
+// `.title =` written after such a string in a module passed contracts 7 and 1. No module holds one today; the browser
+// specs do, and select-sheet-parity.test.mjs, which carries this same reader, was blind to about 170 of their lines.
+// An opener after an ODD number of one kind of quote on its line is inside a string, and stays. Wrong only in the loud
+// direction: a comment kept by mistake is read as code. (One copy belongs in test/lib/source-scan.mjs.)
+/** @param {string} s @returns {string} */
+function blockCommentsOutsideStrings(s) {
+    /** @type {string[]} */ const out = [];
+    // `line`: what has been KEPT of the current line — so a comment already taken out lends the next one no quote
+    // (`/* the reader's */ .a {} /* next */`), and a stylesheet reads exactly as the bare pattern read it.
+    let i = 0, line = '';
+    const keep = (/** @type {string} */ text) => { out.push(text); const nl = text.lastIndexOf('\n'); line = nl === -1 ? line + text : text.slice(nl + 1); };
+    while (i < s.length) {
+        const at = s.indexOf('/*', i);
+        if (at === -1) { keep(s.slice(i)); break; }
+        keep(s.slice(i, at));
+        if (['\'', '"', '`'].some(q => (line.split(q).length - 1) % 2 === 1)) { keep('/*'); i = at + 2; continue; }
+        const end = s.indexOf('*/', at + 2);
+        if (end === -1) { keep(s.slice(at)); break; }
+        i = end + 2;
+    }
+    return out.join('');
+}
+
+/** Every style rule in a stylesheet (comments already out), as [whole, selector, body] — the INNERMOST rules, so a
+ *  rule is read wherever it sits (test audit, 22 Dec 2026). The body was `[^}]*`, which let it run through an opening
+ *  brace: `@media (max-width: 359px) { .day-cb { width: 30px; }` was read as a rule whose SELECTOR was the at-rule
+ *  and whose body began `.day-cb {`. So the FIRST rule in every `@media`, `@supports` and `@container` block was
+ *  read by no contract here: a checkbox resized there passed contract 3, and a bare `input` skinned there contract 8.
+ *  @param {string} css */
+const rulesOf = css => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
 
 const HTML = readdirSync(ROOT).filter(f => f.endsWith('.html'));
 const CSS  = readdirSync(ROOT).filter(f => f.endsWith('.css'));
@@ -176,7 +209,7 @@ function checkboxHandles() {
  *  @param {string} css @param {Set<string>} own @param {Set<string>} wrap */
 function boxRestatements(css, own, wrap) {
     const offenders = [];
-    for (const m of strip(css).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    for (const m of rulesOf(strip(css))) {
         const body = m[2];
         // `.gen-obj:has(input:checked)` styles the ROW the box sits in — its background is the
         // row's. Only a selector that reaches the input itself is about the box.
@@ -213,13 +246,15 @@ test('the checkbox scan finds the boxes it checks — guard the guard', () => {
     assert.ok(wrap.size >= 5, `only ${wrap.size} wrapping rows derived from the markup — the scan is wrong`);
     assert.equal(boxRestatements('.gen-obj input { width: 18px; }', own, wrap).length, 1, 'a row\'s box resized');
     assert.equal(boxRestatements('.day-cb { accent-color: red; }', own, wrap).length, 1, 'a box recoloured by its own class');
+    assert.equal(boxRestatements('@media (max-width: 359px) { .day-cb { width: 30px; } .other { color: inherit; } }', own, wrap).length, 1,
+        'the FIRST rule inside an @media block is a rule too');
     assert.equal(boxRestatements('.gen-obj:has(input:checked) { background-color: white; }', own, wrap).length, 0,
         'the ROW\'s background is the row\'s');
 });
 
 test('shared.css draws the checkbox and the radio', () => {
     const src = strip(read('shared-base.css'));
-    const rule = [...src.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(m =>
+    const rule = rulesOf(src).find(m =>
         /input\[type="checkbox"\]/.test(m[1]) && /input\[type="radio"\]/.test(m[1])
         && /(^|[\s;])appearance\s*:\s*none/.test(m[2]));
     assert.ok(rule, 'shared.css must carry `appearance: none` for both input[type="checkbox"] and input[type="radio"]');
@@ -271,8 +306,11 @@ test('every forced-colours block uses the theme\'s colours, and shared.css rings
     /** The body of every `@media (forced-colors: active)` block in a stylesheet. @param {string} src */
     const blocks = src => {
         const out = [];
-        for (let at = src.indexOf('@media (forced-colors: active)'); at !== -1; at = src.indexOf('@media (forced-colors: active)', at + 1)) {
-            let i = src.indexOf('{', at), depth = 0;
+        // ANY query that names forced colours (test audit, 22 Dec 2026). Only the exact opening
+        // `@media (forced-colors: active)` was found, so `@media screen and (forced-colors: active)` was a block
+        // nothing here read, and a brand token in it passed.
+        for (const q of src.matchAll(/@media\b[^{};]*\(\s*forced-colors\s*:\s*active\s*\)[^{};]*\{/g)) {
+            let i = q.index + q[0].length - 1, depth = 0;
             for (let j = i; j < src.length; j++) {
                 if (src[j] === '{') depth++;
                 else if (src[j] === '}' && --depth === 0) { out.push(src.slice(i + 1, j)); break; }
@@ -356,7 +394,7 @@ test('every textarea the app ships has a `resize: none` rule that reaches it', (
             handles.push({ where: `${f}: createElement('textarea') — name it in markup, or teach this scan`, id: '', classes: [] });
         }
     }
-    const none = CSS.flatMap(f => [...strip(read(f)).matchAll(/([^{}]+)\{([^}]*)\}/g)]
+    const none = CSS.flatMap(f => rulesOf(strip(read(f)))
         .filter(m => /(^|[\s;])resize\s*:\s*none\b/.test(m[2]))
         .map(m => m[1].trim().replace(/\s+/g, ' ')));
     const reaches = (/** @type {{id: string, classes: string[]}} */ h) => none.some(sel =>
@@ -448,7 +486,7 @@ test('a rule that styles bare `input` by element excludes the checkbox and radio
     const offenders = [];
     for (const f of CSS) {
         if (f.includes('guide')) continue;   // the guides carry no form controls the app draws
-        for (const m of strip(read(f)).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        for (const m of rulesOf(strip(read(f)))) {
             const sel = m[1].trim().replace(/\s+/g, ' ').replace(/:has\([^)]*\)/g, '');
             if (!BARE.test(sel) || !SKIN.test(m[2])) continue;
             if (/input:not\(\[type="checkbox"\]\):not\(\[type="radio"\]\)/.test(sel)) continue;
@@ -464,8 +502,11 @@ test('a rule that styles bare `input` by element excludes the checkbox and radio
 test('the OS password reveal and credentials buttons are suppressed', () => {
     const shared = strip(read('shared-base.css'));
     const missing = [];
+    // SUPPRESSED, not merely named (test audit, 22 Dec 2026): this asked only that each selector appeared in the
+    // file, so the rule could say `display: block` — or anything at all — and the buttons were "suppressed".
+    const rules = rulesOf(shared);
     for (const sel of ['::-ms-reveal', '::-ms-clear', '::-webkit-credentials-auto-fill-button', '::-webkit-contacts-auto-fill-button']) {
-        if (!shared.includes(sel)) missing.push(sel);
+        if (!rules.some(m => m[1].includes(sel) && /(^|[\s;])display\s*:\s*none\b/.test(m[2]))) missing.push(`${sel} — no rule gives it display: none`);
     }
     assert.deepEqual(missing, [],
         'Edge and Safari draw their own button in the corner `.login-pw-toggle` already occupies');

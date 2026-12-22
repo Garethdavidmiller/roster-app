@@ -52,9 +52,11 @@ function fakes({ sheet = true, height = 400 } = {}) {
     /** @type {Record<string, Function[]>} */ const on = {};
     const classes = new Set();
     /** @type {Record<string, string>} */ const props = {};
+    /** Every pointer the handle was asked to capture — recorded, where this once discarded it. @type {number[]} */
+    const captured = [];
     const handle = /** @type {any} */ ({
         addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (on[t] ||= []).push(fn); },
-        setPointerCapture() {},
+        setPointerCapture(/** @type {number} */ id) { captured.push(id); },
     });
     const panel = /** @type {any} */ ({
         offsetHeight: height,
@@ -65,7 +67,7 @@ function fakes({ sheet = true, height = 400 } = {}) {
     /** Every event a handler refused the default of. @type {string[]} */
     const prevented = [];
     const fire = (/** @type {string} */ t, /** @type {any} */ e) => { for (const fn of on[t] || []) fn({ isPrimary: true, pointerId: 1, pointerType: 'touch', button: 0, detail: 1, preventDefault: () => prevented.push(t), ...e }); };
-    return { handle, panel, classes, props, fire, prevented };
+    return { handle, panel, classes, props, fire, prevented, captured };
 }
 /** Play a drag: down at y=100, moves of `step` px every `ms`, then a release `hold` ms after the last. */
 function drag(/** @type {ReturnType<typeof fakes>} */ f, { to, steps = 5, ms = 40, hold = 0 }) {
@@ -83,6 +85,7 @@ describe('wireSheetDrag — the handle', () => {
         wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
         f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
         assert.ok(f.classes.has('is-dragging'), 'the sheet follows the finger with no transition');
+        assert.deepEqual(f.captured, [1], 'the handle keeps the pointer, so a finger that slides off it still drags');
         f.fire('pointermove', { clientY: 260, timeStamp: 400 });
         assert.equal(f.props['--sheet-drag'], '160px', 'the sheet follows the finger down');
         f.fire('pointerup', { clientY: 260, timeStamp: 900 });
@@ -108,6 +111,10 @@ describe('wireSheetDrag — the handle', () => {
         wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
         drag(f, { to: 60, steps: 3, ms: 10, hold: 300 });
         assert.equal(closes, 0);
+        // The speed is the last tenth of a second's, the release included: 60px in 30ms and then still for 85ms
+        // is 0.52px/ms over the whole gesture — a flick — and 0.21 over the tenth of a second before the finger left.
+        drag(f, { to: 60, steps: 3, ms: 10, hold: 85 });
+        assert.equal(closes, 0, 'still for most of the last tenth of a second');
     });
     test('upward does nothing', () => {
         const f = fakes(); let closes = 0;
@@ -131,6 +138,77 @@ describe('wireSheetDrag — the handle', () => {
         assert.equal(closes, 0);
         assert.ok(!f.classes.has('is-dragging'));
     });
+    test('a second finger, or a mouse button other than the left, starts no drag', () => {
+        for (const press of [{ isPrimary: false }, { pointerType: 'mouse', button: 2 }]) {
+            const f = fakes(); let closes = 0;
+            wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+            f.fire('pointerdown', { clientY: 100, timeStamp: 0, ...press });
+            f.fire('pointermove', { clientY: 380, timeStamp: 400 });
+            f.fire('pointerup', { clientY: 380, timeStamp: 900 });
+            assert.ok(!f.classes.has('is-dragging') && !('--sheet-drag' in f.props) && f.captured.length === 0, `${JSON.stringify(press)} dragged the sheet`);
+            assert.equal(closes, 0, `${JSON.stringify(press)} closed the sheet`);
+        }
+    });
+    test('losing the pointer ends the drag as a cancel: however far down, the sheet snaps back', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 380, timeStamp: 500 });
+        f.fire('lostpointercapture', { clientY: 380, timeStamp: 510 });
+        assert.ok(!f.classes.has('is-dragging') && !('--sheet-drag' in f.props), 'the sheet is left hanging where the finger was');
+        assert.equal(closes, 0);
+    });
+    test('another pointer’s release does not end the drag', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 260, timeStamp: 400 });
+        f.fire('pointerup', { pointerId: 2, clientY: 260, timeStamp: 450 });
+        assert.ok(f.classes.has('is-dragging'), 'a second finger lifting ended the first finger’s drag');
+        assert.equal(closes, 0);
+        f.fire('pointerup', { clientY: 260, timeStamp: 900 });
+        assert.equal(closes, 1, 'the dragging finger’s own release decides');
+    });
+    test('each press starts afresh: a tap after a drag is one close, whatever the drag before it did', () => {
+        // After a drag cancelled far down: its travel is not the tap's.
+        let f = fakes(), closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 380, timeStamp: 500 });
+        f.fire('pointercancel', { clientY: 380, timeStamp: 510 });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 2000 });
+        f.fire('pointerup', { clientY: 100, timeStamp: 2050 });
+        f.fire('click', { detail: 1 });
+        assert.equal(closes, 1, 'a tap after a cancelled drag');
+        // After a drag that snapped back and swallowed its click: the tap is a tap.
+        f = fakes(); closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        drag(f, { to: 40, steps: 5, ms: 60, hold: 200 });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 2000 });
+        f.fire('pointerup', { clientY: 100, timeStamp: 2050 });
+        f.fire('click', { detail: 1 });
+        assert.equal(closes, 1, 'a tap after a drag that snapped back');
+        // After a drag whose click never came (a finger sends none), with the panel since turned centred: the
+        // press that starts no drag still clears what the last one left.
+        f = fakes(); closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 140, timeStamp: 300 });
+        f.fire('pointerup', { clientY: 140, timeStamp: 800 });
+        globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: () => '' }));
+        f.fire('pointerdown', { clientY: 100, timeStamp: 2000 });
+        f.fire('click', { detail: 1 });
+        assert.equal(closes, 1, 'a click on the handle of a panel no longer a sheet');
+    });
+    test('a tap that wobbles a pixel or two is still a tap', () => {
+        const f = fakes(); let closes = 0;
+        wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 102, timeStamp: 30 });
+        f.fire('pointerup', { clientY: 102, timeStamp: 60 });
+        f.fire('click', { detail: 1 });
+        assert.equal(closes, 1);
+    });
     test('a press takes no focus: the handle is not in the accessibility tree, so focus must not land on it', () => {
         const f = fakes();
         wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => {} });
@@ -142,7 +220,13 @@ describe('wireSheetDrag — the handle', () => {
         wireSheetDrag({ handle: f.handle, panel: f.panel, close: () => { closes++; } });
         f.fire('click', { detail: 1 });
         assert.equal(closes, 1, 'a tap');
-        drag(f, { to: 40, steps: 5, ms: 60, hold: 200 });   // snapped back; its click swallowed
+        // A drag that snapped back and whose own click has NOT come, so the next click is the one that would be
+        // swallowed. (This played the drag's click first, which spent the swallow: the key press that followed
+        // closed whether or not `detail` was asked about.)
+        f.fire('pointerdown', { clientY: 100, timeStamp: 0 });
+        f.fire('pointermove', { clientY: 140, timeStamp: 300 });
+        f.fire('pointerup', { clientY: 140, timeStamp: 800 });
+        assert.equal(closes, 1, 'premise: the drag itself snapped back');
         f.fire('click', { detail: 0 });
         assert.equal(closes, 2, 'a click no pointer made is always a press');
     });
@@ -190,6 +274,9 @@ describe('wireSheetDrag — two sheets wired at once', () => {
 describe('every sheet is shaped, has its handle, and is wired', () => {
     const root = new URL('../', import.meta.url);
     const read = (/** @type {string} */ f) => readFileSync(new URL(f, root), 'utf8');
+    /** A module's CODE. The wiring was matched in the raw file, so the call commented out (`// wireSheetDrag({ handle: …`)
+     *  still read as wired (test audit, 22 Dec 2026). @param {string} f */
+    const code = f => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^[ \t]*\/\/.*$/gm, '');
     const html = read('index.html');
     /** The Calendar's sheets in its markup: the overlay, its panel's opening, and the module that wires them. */
     const marked = [...html.matchAll(/<div id="(\w+)" class="lb-overlay lb-sheet"[^>]*>\s*<div id="(\w+)" class="lb-content">([\s\S]*?)<\/div>/g)]
@@ -202,14 +289,14 @@ describe('every sheet is shaped, has its handle, and is wired', () => {
         test(`${s.overlay}: a pointer-only handle at its top, wired to the drag`, () => {
             const grab = /<button id="(\w+)" class="lb-sheet-grab" type="button" tabindex="-1" aria-hidden="true"><\/button>/.exec(s.head)?.[1];
             assert.ok(grab, `#${s.panel} has no pointer-only handle (aria-hidden, tabindex -1) at its top`);
-            assert.match(read(WIRER[s.overlay]), new RegExp(`wireSheetDrag\\(\\{ handle: document\\.getElementById\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
+            assert.match(code(WIRER[s.overlay]), new RegExp(`wireSheetDrag\\(\\{ handle: document\\.getElementById\\('${grab}'\\)`), `#${grab} is never handed to wireSheetDrag`);
         });
     }
     // The three built in JS: that the module builds a sheet and wires its handle. Their gestures, end to end, are
     // e2e/picker-sheets.spec.js's (a drag away is a dismissal, focus home, no Back entry left).
     for (const f of ['select-sheet.js', 'date-picker.js', 'travel-sheet.js']) {
         test(`${f}: builds an \`.lb-sheet\` overlay and hands its handle to wireSheetDrag`, () => {
-            const js = read(f);
+            const js = code(f);
             assert.match(js, /lb-overlay [\w-]+ lb-sheet|lb-overlay lb-sheet/, `${f} no longer builds its overlay as an .lb-sheet`);
             assert.match(js, /wireSheetDrag\(\{ handle:/, `${f} never wires its handle`);
         });

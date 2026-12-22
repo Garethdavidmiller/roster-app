@@ -24,19 +24,26 @@ import { domFrom, installDom } from './fake-dom.mjs';
 /** The one lightbox the module built: its options, how often it was closed, and the links it was asked to follow. */
 /** @type {any} */ let built = null;
 let closes = 0;
+/** When the close LANDS (its fade and its Back echo done): at once, unless a test holds it. @type {Promise<void>} */
+let closeLands = Promise.resolve();
 /** @type {any[]} */ const followed = [];
+const confirmDialog = async () => false;
 mock.module('../overlay.js', { namedExports: {
     createLightbox: (/** @type {any} */ opts) => {
-        built = { opts, open: () => opts.onOpen?.(), close: async () => { closes++; } };
+        built = { opts, open: () => opts.onOpen?.(), close: () => { closes++; return closeLands; } };
         return built;
     },
-    confirmDialog: async () => false,
+    confirmDialog,
     followLinkOutOf: (/** @type {any} */ lb, /** @type {any} */ e) => { followed.push({ lb, target: e.target }); },
 } });
 /** @type {string[]} */ const printed = [];
+/** Whether this "device" can print (a home-screen app on iOS cannot), and what the explanation was opened with.
+ *  Both halves of the guard are played: this once took `print` alone and threw `explain` away. */
+let canPrint = true;
+/** @type {any[]} */ const explainedWith = [];
 mock.module('../print-guard.js', { namedExports: {
-    printOrExplain: (/** @type {any} */ { print }) => { printed.push('print'); print(); },
-    explainNoPrint: () => {},
+    printOrExplain: (/** @type {any} */ { print, explain }) => { if (canPrint) { printed.push('print'); print(); } else explain(); },
+    explainNoPrint: (/** @type {any} */ dialog) => { explainedWith.push(dialog); },
 } });
 let pendingUpdate = false;
 mock.module('../sw-register.js', { namedExports: { hasPendingUpdate: () => pendingUpdate } });
@@ -70,6 +77,7 @@ const win = { innerWidth: 412, innerHeight: 915, location: { href: 'start' }, pr
 
 beforeEach(() => {
     built = null; closes = 0; followed.length = 0; printed.length = 0;
+    closeLands = Promise.resolve(); canPrint = true; explainedWith.length = 0;
     pendingUpdate = false; ios = false; standalone = false; online = true;
     getRegistration = async () => null;
     win.location.href = 'start'; win.printed = 0;
@@ -122,10 +130,13 @@ test('a page with no About panel gets nothing, and nothing is built', () => {
 test('the panel is the page\'s own: its overlay, content and ✕ are handed to createLightbox, and the version is written', () => {
     const $ = page(ABOUT_HTML);
     const lb = initAboutLightbox();
-    assert.equal(lb, built, 'the page stores what initAboutLightbox returns — it must be the lightbox');
-    assert.equal(built.opts.overlay, $('iconLightbox'));
-    assert.equal(built.opts.content, $('iconLightboxContent'));
-    assert.equal(built.opts.closeBtn, $('iconLightboxClose'));
+    // Identity as a BOOLEAN (test audit, 22 Dec 2026): `assert.equal` on two different elements of this DOM does
+    // not fail, it hangs — the failure message walks the whole document (measured: still going after 170 s). So a
+    // wrong element here was a suite that never ends, not a red test.
+    assert.ok(lb === built, 'the page stores what initAboutLightbox returns — it must be the lightbox');
+    assert.ok(built.opts.overlay === $('iconLightbox'), 'the overlay handed to createLightbox is not #iconLightbox');
+    assert.ok(built.opts.content === $('iconLightboxContent'), 'the panel handed to createLightbox is not #iconLightboxContent — the Tab trap would hold the wrong box');
+    assert.ok(built.opts.closeBtn === $('iconLightboxClose'), 'the ✕ handed to createLightbox is not #iconLightboxClose');
     assert.equal($('lightboxVersion').textContent, APP_VERSION);
 });
 
@@ -236,8 +247,8 @@ test('a link in the panel is followed through followLinkOutOf, with the panel an
     const guide = $('iconLightboxContent').querySelector('a[href="./paycalc-guide.html"]');
     guide.dispatchEvent(new Event('click', { bubbles: true, cancelable: true }));
     assert.equal(followed.length, 1, 'a page link stacked the page on the panel\'s history entry');
-    assert.equal(followed[0].lb, lb);
-    assert.equal(followed[0].target, guide);
+    assert.ok(followed[0].lb === lb, 'the link was followed out of some other lightbox');
+    assert.ok(followed[0].target === guide, 'the click handed on is not the link\'s own');
 });
 
 test('Print closes the panel first, then prints ONCE — a second tap before it lands queues nothing; opening again re-arms it', async () => {
@@ -245,9 +256,16 @@ test('Print closes the panel first, then prints ONCE — a second tap before it 
     let pageprints = 0;
     initAboutLightbox({ printFn: () => { pageprints++; } });
     built.open();
+    // The close is HELD, as its fade and its Back echo hold it: with a close that landed at once, "after the
+    // close" and "a moment later" were the same thing, and a print that never waited for it passed.
+    /** @type {() => void} */ let land = () => {};
+    closeLands = new Promise(r => { land = r; });
     $('lightboxPrintBtn').dispatchEvent(new Event('click'));
     $('lightboxPrintBtn').dispatchEvent(new Event('click'));
+    await turns();
+    assert.equal(closes, 1, 'premise: the panel was asked to close, once');
     assert.equal(printed.length, 0, 'it printed before the panel had closed — the panel would be in the print');
+    land();
     await turns();
     assert.equal(closes, 1);
     assert.equal(pageprints, 1, 'two taps queued two prints');
@@ -256,6 +274,19 @@ test('Print closes the panel first, then prints ONCE — a second tap before it 
     await turns();
     assert.equal(pageprints, 2, 'the button stayed dead after the panel was opened again');
     assert.equal(win.printed, 0, 'the page\'s own print was passed over for window.print');
+});
+
+test('where printing is not available, the tap explains instead — in the app\'s own dialog, once the close has landed', async () => {
+    const $ = page(ABOUT_HTML);
+    let pageprints = 0;
+    canPrint = false;   // a home-screen app on an iPhone: window.print() does nothing there
+    initAboutLightbox({ printFn: () => { pageprints++; } });
+    built.open();
+    $('lightboxPrintBtn').dispatchEvent(new Event('click'));
+    await turns();
+    assert.equal(explainedWith.length, 1, 'the tap did nothing at all: no print, and no word why');
+    assert.ok(explainedWith[0] === confirmDialog, 'the explanation was not opened with overlay.js\'s confirmDialog');
+    assert.equal(pageprints + win.printed, 0);
 });
 
 test('with no page print of its own, Print is the browser\'s', async () => {

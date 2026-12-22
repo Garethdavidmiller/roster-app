@@ -598,6 +598,19 @@ describe('Reset app clears THIS app, and still clears it', () => {
         assert.equal(gone.length, 1);
     });
 
+    test('at the app\'s own address, the root, OUR worker is /service-worker.js — the folder is read from where the page is', async () => {
+        // Every case above stands on the Pages mirror's `/roster-app/`. The address staff are sent to serves the
+        // app from the root, where the script this app registers is `/service-worker.js`: with the mirror's folder
+        // written into the filter, Reset there unregistered nothing and every test here passed (test audit, 22 Dec 2026).
+        for (const path of ['/', '/index.html']) {
+            const gone = await reset({ path, regs: [
+                { scope: '/', script: '/service-worker.js' },
+                { scope: '/roster-app/', script: '/roster-app/service-worker.js' },
+            ] });
+            assert.deepEqual(gone, ['/@/service-worker.js'], `at ${path}`);
+        }
+    });
+
     test('it is found wherever it sits in the lifecycle', async () => {
         // A registration mid-update has its new worker in `waiting` or `installing` and nothing in
         // `active`. Consulting only `active` would leave the broken registration in place on the

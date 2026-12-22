@@ -17,6 +17,10 @@ test('nothing of the Satin flag is asked: the emoji are the platform\'s question
     for (const f of ['guide-print.js', 'satin-common.js']) {
         const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
         assert.match(s, /import \{ emojiOnWindows \} from '\.\/windows-emoji\.js'/, `${f} takes the emoji from windows-emoji.js`);
+        // …and ASKS (test audit, 22 Dec 2026): the import alone was read, so the call could go — from every guide,
+        // or from every app page — and a Windows computer kept Segoe's emoji with this file green. Code, not comments.
+        const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+        assert.match(code, /(?<![\w$.])emojiOnWindows\(/, `${f} imports emojiOnWindows and never calls it`);
     }
     assert.doesNotMatch(readFileSync(new URL('../guide-print.js', import.meta.url), 'utf8'), /satin-flag/, 'the guides no longer need satin-flag.js');
 });
@@ -60,6 +64,10 @@ test('on Windows the whole emoji set is fetched once the page is idle, so it dra
     const named = [...css.matchAll(/url\('(fonts\/noto-emoji\/noto-emoji-\d+\.woff2)'\)/g)].map(m => m[1]);
     assert.deepEqual(asked.map(u => u.slice(u.indexOf('fonts/'))), named, 'the same pieces as the @font-face rules, in order');
     for (const f of named) assert.ok(existsSync(new URL(`../${f}`, import.meta.url)), `${f} is served`);
+    // The guides load none of the app's stylesheets and carry the set's rules themselves (guide-shell.css): the same
+    // pieces, or a guide on Windows asks for a file nobody serves and falls back to Segoe for that range.
+    const guides = [...readFileSync(new URL('../guide-shell.css', import.meta.url), 'utf8').matchAll(/url\('(fonts\/noto-emoji\/noto-emoji-\d+\.woff2)'\)/g)].map(m => m[1]);
+    assert.deepEqual(guides, named, 'guide-shell.css names the same pieces as the app\'s stylesheet');
     // A failed fetch is the same as not warming: never an unhandled rejection.
     warmEmojiFont({ onLine: true }, cb => cb(), () => Promise.reject(new Error('offline after all')));
     await new Promise(r => setTimeout(r, 0));

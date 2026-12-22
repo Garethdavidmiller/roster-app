@@ -68,9 +68,34 @@ const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8')
  *  DISCUSS `<select>` in prose, and prose is not shipped markup. Leaving HTML comments in was the
  *  first cut, and it reported two selects in link-designer.html that are two sentences about a select that
  *  no longer exists. */
-const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s) : s.replace(/\/\*[\s\S]*?\*\//g, ''))
+const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s) : blockCommentsOutsideStrings(s))
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/^[ \t]*\/\/.*$/gm, '');
+
+// A SLASH-STAR INSIDE A STRING OPENS NO COMMENT (test audit, 22 Dec 2026). The bare pattern took the glob in
+// `page.route('https://identitytoolkit.googleapis.com/**', …)` for an opening, and everything from it to the next
+// comment's close went unread: about 170 lines across six specs, where a `toBeVisible()` on an enhanced select and a
+// `toHaveText` on a trigger each passed contracts 9 and 10 (proved by putting one after the glob in auth.spec.js). So
+// an opener with an ODD number of one kind of quote before it on its line is inside a string, and stays. Wrong only in
+// the loud direction: a comment kept by mistake (an apostrophe earlier on its line) is read as code, never the reverse.
+/** @param {string} s @returns {string} */
+function blockCommentsOutsideStrings(s) {
+    /** @type {string[]} */ const out = [];
+    // `line`: what has been KEPT of the current line — so a comment already taken out lends the next one no quote
+    // (`/* the reader's */ .a {} /* next */`), and a stylesheet reads exactly as the bare pattern read it.
+    let i = 0, line = '';
+    const keep = (/** @type {string} */ text) => { out.push(text); const nl = text.lastIndexOf('\n'); line = nl === -1 ? line + text : text.slice(nl + 1); };
+    while (i < s.length) {
+        const at = s.indexOf('/*', i);
+        if (at === -1) { keep(s.slice(i)); break; }
+        keep(s.slice(i, at));
+        if (['\'', '"', '`'].some(q => (line.split(q).length - 1) % 2 === 1)) { keep('/*'); i = at + 2; continue; }
+        const end = s.indexOf('*/', at + 2);
+        if (end === -1) { keep(s.slice(at)); break; }
+        i = end + 2;
+    }
+    return out.join('');
+}
 
 // The guide and redirect families come from scripts/app-pages.mjs (v24.52); the app pages are still
 // enumerated from disk, so a page that exists is checked whether or not anybody listed it.
@@ -88,6 +113,11 @@ const MODULES = readdirSync(ROOT)
     .filter(f => f.endsWith('.js') && f !== 'select-sheet.js' && f !== 'service-worker.js'
         && f !== 'eslint.config.js')
     .sort();
+
+/** The browser suite's sources for contracts 9 and 10: every spec AND the helpers the specs share (test audit, 22 Dec
+ *  2026). Only `*.spec.js` was read, and the helpers assert too (helpers.js, admin-helpers.js, calendar-helpers.js):
+ *  a `toBeVisible()` on an enhanced select written into helpers.js passed contract 10. */
+const E2E_SOURCES = readdirSync(new URL('e2e/', ROOT)).filter(n => n.endsWith('.js')).sort();
 
 /** shared.css and every app page's stylesheet, from scripts/app-pages.mjs — ONE list for contracts 4,
  *  12 and 13 (test audit, 7 Nov 2026). They each held their own, hand-written, and the three
@@ -357,6 +387,7 @@ test('a page whose enhanced selects carry no class of their own names .fieldpick
     const { ids } = findEnhanced();
     const PAGE_CSS = pageStylesheets();   // scripts/app-pages.mjs (v24.52)
     const missing = /** @type {string[]} */ ([]);
+    let checked = 0;
     for (const [page, css] of Object.entries(PAGE_CSS)) {
         const markup = strip(read(page));
         const classless = [...markup.matchAll(/<select\b[^>]*>/g)]
@@ -365,10 +396,14 @@ test('a page whose enhanced selects carry no class of their own names .fieldpick
             .filter(id => id && ids.has(id));
         // A page's declared second sheet counts (`alsoCss`): the Links Selector's pickers are the Calendar's, styled by index.css.
         const also = (APP_PAGE_LIST.find(p => p.file === page)?.alsoCss ?? []).flatMap(sheetFiles).map(read).join('\n');
-        if (classless.length && !(sheetFiles(css).map(read).join('\n') + also).includes('.fieldpick')) {
+        // Read with the comments out: a sentence ABOUT `.fieldpick` is not a rule that styles one.
+        if (classless.length) checked++;
+        if (classless.length && !strip(sheetFiles(css).map(read).join('\n') + also).includes('.fieldpick')) {
             missing.push(`${page}: ${classless.join(', ')} carry no class, and ${css} never names .fieldpick`);
         }
     }
+    // Guard the guard: Admin, the Calendar and the Pay Calculator each have a bare `<select id>` that is enhanced.
+    assert.ok(checked >= 3, `only ${checked} pages were found with a classless enhanced select — the scan is reading nothing`);
     assert.deepEqual(missing, [],
         'name .fieldpick beside the page\'s `select` field rules — see admin.css or index.css');
 });
@@ -516,7 +551,8 @@ test('a selection changed in code announces itself, or rebuilds, or disables', (
 // CI after it, which is a whole CI round-trip to learn something a grep can say in a second.
 test('no spec asserts text on a trigger button instead of its face', () => {
     const offenders = [];
-    for (const f of readdirSync(new URL('e2e/', ROOT)).filter(n => n.endsWith('.spec.js'))) {
+    assert.ok(E2E_SOURCES.length > 50 && E2E_SOURCES.includes('helpers.js'), `expected the browser suite, found ${E2E_SOURCES.length} files`);
+    for (const f of E2E_SOURCES) {
         // Per TEST, not per file. `trigger` is the obvious name for this variable and several tests
         // in one spec use it, so a file-wide search paired one test's locator with another test's
         // assertion — contract 6's lesson (resolve from the declaration, never from the name)
@@ -573,7 +609,8 @@ test('no e2e assertion measures or looks at an enhanced select', () => {
     // What a value holder may still be asked. Everything else on this list is about a BOX.
     const BOX = /toBeVisible|toBeHidden|toBeInViewport|boundingBox|toHaveCSS|toHaveScreenshot|scrollIntoView/;
     const offenders = [];
-    for (const f of readdirSync(new URL('e2e/', ROOT)).filter(n => n.endsWith('.spec.js'))) {
+    assert.ok(E2E_SOURCES.length > 50 && E2E_SOURCES.includes('helpers.js'), `expected the browser suite, found ${E2E_SOURCES.length} files`);
+    for (const f of E2E_SOURCES) {
         const src = strip(read(`e2e/${f}`));
         src.split('\n').forEach((line, i) => {
             for (const id of ids) {

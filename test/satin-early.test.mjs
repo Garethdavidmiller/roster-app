@@ -12,7 +12,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 
 /** @type {Map<string, string>} */
@@ -117,6 +117,7 @@ const bootGraph = () => new Set(['satin-flag.js', ...graphOf('satin-flag.js'), '
 
 test('on a Satin device a page that names itself asks for its own starter and its dress, at high priority; otherwise nothing', () => {
     assert.equal(runEarlyOnPage('pay', true).length, 0, 'the suite\'s previous design fetches none of it');
+    assert.equal(runEarlyOnPage('pay', true).classes.size, 0, '…and does not wait behind a loading sheet that only Satin takes down');
     store.set('myb_satin_calendar', '0');   // a device that turned the old switch off: Satin, and its starter, all the same
     assert.ok(runEarlyOnPage('pay').length > 0, 'the old key is not read');
     store.clear();
@@ -178,12 +179,21 @@ test('every waiting page names the page its own app module starts Satin as; the 
     assert.doesNotMatch(cal, /<script\b[^>]*satin-early\.js/, 'the Calendar loads no early script');
     assert.match(readFileSync(new URL('../calendar-app.js', import.meta.url), 'utf8'), /^import \{ startSatinPage \} from '\.\/satin-dress-cards\.js';$/m,
         'its coordinator starts what every page shares, statically');
+    // The list is the pages that LOAD the script, read from the pages (test audit, 22 Dec 2026): a page that
+    // gained the tag was held by nothing below — its name, its app's name, or where the tag sits in its head.
+    const loading = readdirSync(new URL('../', import.meta.url)).filter(f => f.endsWith('.html'))
+        .filter(f => /<script\b[^>]*satin-early\.js/.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))).sort();
+    assert.deepEqual(loading, WAITING_PAGES.map(([h]) => h).sort(), 'the pages that load satin-early.js are not the ones this file checks');
     for (const [html, app] of WAITING_PAGES) {
         const name = readFileSync(new URL(`../${html}`, import.meta.url), 'utf8').match(/<script src="\.\/satin-early\.js" data-satin-wait="([^"]*)"><\/script>/)?.[1];
         const started = readFileSync(new URL(`../${app}`, import.meta.url), 'utf8').match(/startSatinPage\('([^']+)'\)/)?.[1];
         assert.ok(name, `${html} names its page on satin-early.js's tag`);
         assert.equal(name, started, `${html} names "${name}"; ${app} starts Satin as "${started}"`);
+        // …and the starter knows the name: one it does not is a page that waits behind the sheet for its own script
+        // and all of Firebase, the 13–16 seconds the early start exists to remove (dropping 'pay' from BOOT_PAGES passed).
+        assert.ok((/** @type {readonly string[]} */ (BOOT_PAGES)).includes(String(name)), `${html} names "${name}", which satin-boot.js does not start early`);
     }
+    assert.equal(BOOT_PAGES.length, WAITING_PAGES.length, 'satin-boot.js starts a page no waiting page names');
 });
 
 // FIRST IN THE HEAD (measured, 10 Dec 2026). A classic script holds back the page's first paint until it has arrived,

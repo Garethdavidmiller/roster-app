@@ -47,7 +47,7 @@ mock.module('../notif.js', { namedExports: {
     isIOS: () => browser.ios,
     isStandalonePWA: () => browser.standalone,
 } });
-const { installRoute, initInstallPrompt, yieldToInstallNotice, releaseInstallNoticeYield, installNoticeHasTheVisit } = await import('../install-prompt.js');
+const { installRoute, initInstallPrompt, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, installNoticeHasTheVisit } = await import('../install-prompt.js');
 
 /**
  * Fire the browser's install offer at the module, as Chrome does, wiring the strip first if no test
@@ -99,8 +99,13 @@ describe('the strip, once answered, stays answered for the visit (cal-docs-9, wh
     // had just said no was asked again at once, by a fresh button. The header promises the strip
     // "disappears whichever way the member answers".
 
-    /** A page with ONE of each element, kept for the whole test, and a storage that works (or throws). */
-    function stripPage({ storageThrows = false } = {}) {
+    /**
+     * A page with ONE of each element, kept for the whole test, and a storage that works (or throws).
+     * `access` is what the Calendar's access decision says; `promptAvailable` what the stylesheet's
+     * `--prompt-available` reads at this width; `store` a device's storage from an earlier visit.
+     * @param {{ storageThrows?: boolean, access?: string, promptAvailable?: string, store?: Map<string, string> }} [o]
+     */
+    function stripPage({ storageThrows = false, access = 'named', promptAvailable = '1', store = new Map() } = {}) {
         /** @type {Record<string, any>} */ const els = {};
         for (const id of ['installPrompt', 'installPromptAction', 'installPromptDismiss', 'installPromptSteps', 'notifPrompt']) {
             /** @type {Record<string, Function>} */ const on = {};
@@ -108,20 +113,23 @@ describe('the strip, once answered, stays answered for the visit (cal-docs-9, wh
                         addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { on[t] = fn; } };
         }
         globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
-        /** @type {Map<string, string>} */ const store = new Map();
+        globalThis.getComputedStyle = /** @type {any} */ (() => ({ getPropertyValue: () => promptAvailable }));
         globalThis.localStorage = /** @type {any} */ (storageThrows
             ? { getItem() { throw new Error('SecurityError'); }, setItem() { throw new Error('SecurityError'); }, removeItem() {} }
             : { getItem: (/** @type {string} */ k) => store.get(k) ?? null, setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, v); }, removeItem() {} });
-        // A fresh wiring hears the offer alone — earlier tests' handlers are not this page's.
+        // A fresh wiring hears the offer alone — earlier tests' handlers are not this page's. Nor is the offer an
+        // earlier test left held: it is module state, and an iPhone page that inherits one shows nothing.
+        promptInstall();
         delete listeners.beforeinstallprompt;
         delete listeners.appinstalled;
-        initInstallPrompt({ accessReady: Promise.resolve(), getAccessType: () => 'named' });
+        initInstallPrompt({ accessReady: Promise.resolve(), getAccessType: () => access });
         let prompts = 0;
         const offer = async () => {
+            assert.ok(listeners.beforeinstallprompt?.length, 'premise: this page is listening for the browser\'s offer');
             for (const fn of listeners.beforeinstallprompt ?? []) fn({ preventDefault() {}, prompt: async () => { prompts += 1; }, userChoice: Promise.resolve({ outcome: 'dismissed' }) });
             for (let i = 0; i < 4; i++) await Promise.resolve();   // the accessReady hop
         };
-        return { els, store, offer, prompts: () => prompts };
+        return { els, store, offer, prompts: () => prompts };   // `store` is empty where storage throws
     }
     const settleAll = () => new Promise(r => setTimeout(r, 0));
 
@@ -165,7 +173,8 @@ describe('the strip, once answered, stays answered for the visit (cal-docs-9, wh
         const p = stripPage();
         await p.offer();
         assert.equal(p.els.installPrompt.style.display, 'flex', 'premise: the strip is up');
-        p.els.notifPrompt.style.display = 'none';         // the strip outranks the ask (show())
+        // Not set by hand, as it was: the strip coming up is what takes the notification ask down.
+        assert.equal(p.els.notifPrompt.style.display, 'none', 'the strip came up beside the notification ask — two bars over the roster');
         yieldToInstallNotice();
         assert.equal(p.els.installPrompt.style.display, 'none');
         assert.equal(installNoticeHasTheVisit(), true);
@@ -175,6 +184,93 @@ describe('the strip, once answered, stays answered for the visit (cal-docs-9, wh
         assert.equal(installNoticeHasTheVisit(), false, 'the Calendar\'s notification ask may show again');
         releaseInstallNoticeYield();                       // a second call is no change
         assert.equal(p.els.installPrompt.style.display, 'flex');
+    });
+
+    test('the notice takes the notification ask down too, when that is the one on screen — and gives it back', () => {
+        const p = stripPage();                             // no offer: the strip never came up
+        p.els.notifPrompt.style.display = 'flex';         // the Calendar's notification ask is up
+        yieldToInstallNotice();
+        assert.equal(p.els.notifPrompt.style.display, 'none', 'the install notice opened with the notification ask still under it');
+        releaseInstallNoticeYield();
+        assert.equal(p.els.notifPrompt.style.display, 'flex', 'a notice that could not open took the notification ask with it');
+    });
+
+    // ── WHO IS ASKED, AND WHAT THEY ARE SHOWN (test audit, 22 Dec 2026) ───────────────────────────────
+    // Every case above signs a member in by name, on Chromium, at a phone's width, on a device never asked before.
+    // Each guard below could be deleted from install-prompt.js with this file green; the browser suite sees some
+    // of them, on the one engine and width it runs.
+    test('only somebody signed in by name is asked — on Chromium, and on an iPhone', async () => {
+        const chromium = stripPage({ access: 'none' });
+        await chromium.offer();
+        await settleAll();
+        assert.equal(chromium.els.installPrompt.style.display, '', 'the strip was shown with nobody signed in');
+        browser.ios = true;
+        const iphone = stripPage({ access: 'none' });
+        await settleAll();
+        assert.equal(iphone.els.installPrompt.style.display, '', 'an iPhone was shown the steps with nobody signed in');
+    });
+
+    test('an iPhone, where the browser offers nothing, is shown the steps and no button', async () => {
+        browser.ios = true;
+        const p = stripPage();
+        await settleAll();
+        assert.equal(p.els.installPrompt.style.display, 'flex', 'WebKit fires no offer, so the app must decide — and showed nothing');
+        assert.equal(p.els.installPromptAction.hidden, true, 'an Install button with nothing behind it');
+        assert.equal(p.els.installPromptSteps.hidden, false, 'no instructions, and no button either');
+        assert.equal(p.els.notifPrompt.style.display, 'none');
+    });
+
+    test('Chromium\'s offer shows the button, not the steps', async () => {
+        const p = stripPage();
+        p.els.installPromptAction.hidden = true;           // as the iPhone branch, or the markup, may have left them
+        p.els.installPromptSteps.hidden = false;
+        await p.offer();
+        assert.equal(p.els.installPromptAction.hidden, false, 'a real offer with no button to spend it');
+        assert.equal(p.els.installPromptSteps.hidden, true, 'the manual steps beside a button that does it in one tap');
+    });
+
+    test('Install spends the one offer: afterwards the route is the browser\'s menu, never a second prompt', async () => {
+        const p = stripPage();
+        await p.offer();
+        assert.deepEqual(installRoute(), { how: 'prompt' }, 'premise: the offer is held');
+        p.els.installPromptAction.on.click();
+        assert.equal(p.prompts(), 1);
+        assert.deepEqual(installRoute(), { how: 'menu' }, 'a spent offer was kept: the notice\'s Install would open nothing');
+    });
+
+    test('answered on one visit, the device is not asked on the next: nothing is wired, so the browser keeps its own offer', async () => {
+        const first = stripPage();
+        await first.offer();
+        first.els.installPromptDismiss.on.click();
+        assert.equal(first.store.size, 1, 'the answer was not written down for the next visit');
+        stripPage({ store: first.store });                 // the next visit, on the same device
+        assert.equal(listeners.beforeinstallprompt, undefined, 'an answered device was wired again — its offer would be held and the strip put back');
+    });
+
+    test('where the strip cannot be seen at this width — or the width cannot be read — the offer is left with the browser', () => {
+        for (const flag of ['0', '']) {
+            stripPage({ promptAvailable: flag });
+            assert.equal(listeners.beforeinstallprompt, undefined,
+                `--prompt-available "${flag}": the offer would be held for a strip CSS never shows, so nobody offers the install`);
+        }
+    });
+
+    test('inside the installed app nothing is wired', () => {
+        browser.standalone = true;
+        stripPage();
+        assert.equal(listeners.beforeinstallprompt, undefined);
+        assert.equal(listeners.appinstalled, undefined);
+    });
+
+    test('installed from the browser\'s own menu while the page is open: the strip goes, for good, and the offer with it', async () => {
+        const p = stripPage();
+        await p.offer();
+        assert.equal(p.els.installPrompt.style.display, 'flex', 'premise');
+        assert.equal(listeners.appinstalled?.length, 1, 'the page does not hear that the app was installed');
+        listeners.appinstalled[0]();
+        assert.equal(p.els.installPrompt.style.display, 'none', 'the strip went on asking somebody who had just installed');
+        assert.equal(p.store.size, 1, 'and would ask again on the next visit');
+        assert.deepEqual(installRoute(), { how: 'menu' }, 'the offer for an app already installed was kept');
     });
 
     test('a strip the browser offered while the notice held the visit shows once it is given back', async () => {
