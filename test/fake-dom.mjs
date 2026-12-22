@@ -25,7 +25,8 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
 // Filled in once, on linkedom's own prototypes, so every document this file draws has them:
 //   1. a `<select>`'s value can be SET (choosing the first option with that value, or none), and READ as a browser
 //      reads it: the first option when none is marked, '' once set to a value it lacks — linkedom has a getter only,
-//      and answers `undefined`;
+//      and answers `undefined`; `selectedIndex` reads and sets the same choice by position (-1 for none), which
+//      linkedom leaves `undefined`;
 //   2. `focus()` moves `document.activeElement`, and does nothing on a disabled control — linkedom only fires the event;
 //   3. `new Option(text, value, defaultSelected, selected)` — made in the installed document (`installDom`).
 {
@@ -50,6 +51,21 @@ import { parseHTML } from '../test-fixtures/vendor/linkedom-0.18.15.mjs';   // v
                 if (pick) found = true;
             }
             this._fakeDomNone = found ? null : [...this.options].map(o => o.value).join('\n');
+        },
+    });
+    Object.defineProperty(proto('select'), 'selectedIndex', {
+        configurable: true,
+        get() {
+            const options = /** @type {HTMLOptionElement[]} */ ([...this.options]);
+            const marked = options.findIndex(o => o.hasAttribute('selected'));
+            if (marked !== -1) return marked;
+            const none = this._fakeDomNone === options.map(o => o.value).join('\n');
+            return none ? -1 : options.findIndex(o => !o.hasAttribute('disabled'));
+        },
+        set(i) {
+            const options = /** @type {HTMLOptionElement[]} */ ([...this.options]);
+            options.forEach((o, at) => o.toggleAttribute('selected', at === Number(i)));
+            this._fakeDomNone = options[Number(i)] ? null : options.map(o => o.value).join('\n');
         },
     });
     const elementProto = Object.getPrototypeOf(Object.getPrototypeOf(proto('button')));   // HTMLElement

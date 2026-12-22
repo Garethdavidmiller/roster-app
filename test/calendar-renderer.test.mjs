@@ -380,6 +380,24 @@ describe('buildCalendarContainer — "As rostered" is a CLAIM, so it has to be e
             'the panel reads this straight off the cell; which members HAVE a week is weekContext\'s ' +
             'call, and is tested against the real roster table in day-detail-explains.test.mjs');
     });
+
+    test('…and it is the week of the cell\'s OWN day, not the month\'s first', () => {
+        // One week for every date (above) cannot tell which date the cell asked about: with every day of the month
+        // stating the week of the 1st, both Node suites passed and only the browser saw it (test audit, 22 Dec 2026).
+        // Here the week moves on every seven days, as a rotation's does, and each cell must state its own.
+        _resetKnowledge();
+        knowTestMonth();
+        _mockGetBaseShift = () => '06:00-14:00';
+        const weekOn = (/** @type {number} */ day) => 10 + Math.floor((day - 1) / 7);
+        _mockWeekNumber = (/** @type {Date} */ d) => weekOn(d.getDate());
+        const stated = [...buildCalendarContainer(TEST_MONTH.month, TEST_MONTH.year).querySelectorAll('.calendar-day')]
+            .filter(c => c.dataset.detailDay)
+            .map(c => [Number(/ (\d{1,2}) /.exec(c.dataset.detailDay)?.[1]), c.dataset.detailWeek]);
+        assert.ok(stated.length >= 28, `premise: a whole month of days was read (${stated.length})`);
+        assert.ok(new Set(stated.map(([day]) => weekOn(Number(day)))).size > 1, 'premise: the month\'s days fall in different weeks');
+        assert.deepEqual(stated, stated.map(([day]) => [day, `CEA Week ${weekOn(Number(day))}`]),
+            'a cell handed the day panel a week that is not its own day\'s');
+    });
 });
 
 describe('buildCalendarContainer — withheld grid', () => {
@@ -871,6 +889,13 @@ describe('buildCalendarContainer — shift classes', () => {
         _mockGetBaseShift = () => '06:00-14:00';
         const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
         assert.ok(cell?._classes.has('late-shift'), 'a worked day still follows the permanent shift');
+        // And its twin, the same way round: only the branch can put 'early-shift' on a 14:00 turn. The Late half
+        // alone left "a permanent Early member is drawn as Late" green.
+        _member = { name: 'G. Miller', currentWeek: 1, rosterType: 'main', permanentShift: 'early' };
+        _mockGetBaseShift = () => '14:00-22:00';
+        const early = getDayCell(buildCalendarContainer(0, 2026), 2);
+        assert.ok(early?._classes.has('early-shift') && !early._classes.has('late-shift'),
+            `a permanent Early member's 14:00 turn is drawn as: ${[...early?._classes ?? []].join(' ')}`);
     });
 });
 

@@ -342,7 +342,7 @@ async function overridesFor(memberName, date) {
 test('first sign-in: the surname opens the door once, the member must choose their own, and the surname is refused after', async ({ page }) => {
     await page.goto('/');
     await signInFirstTime(page, MEMBER);
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect(liveGrid(page)).toBeVisible();
 
     // The record of the change lands, under the member's own name — the rules accepted the page's
     // write. It is a background write (firebase-client.js → writeWithClaimRetry), so it is waited for.
@@ -355,8 +355,10 @@ test('first sign-in: the surname opens the door once, the member must choose the
     await page.locator('#loginPassword').fill(OWN_PASSWORD);
     await page.locator('#loginSubmit').click();
     await expect(page.locator('#loginOverlay')).toBeHidden();
+    // The grid first: asked the moment the sign-in card closes, "not asked again" was read before the step had decided
+    // (test audit, 22 Dec 2026 — the same shape let a lockout pass in auth.spec.js).
+    await expect(liveGrid(page)).toBeVisible();
     await expect(page.locator('#pwForceOverlay'), 'a migrated member is not asked again').toBeHidden();
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
 });
 
 test('a day of leave: Admin\'s own save passes the rules, survives a reload, and the Calendar draws it', async ({ page }) => {
@@ -386,7 +388,7 @@ test('a colleague\'s day: the rules refuse it from a member\'s own browser, and 
     const day = workingDay(MEMBER);
     await page.goto('/');
     await signInFirstTime(page, MEMBER);
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect(liveGrid(page)).toBeVisible();
 
     // The app's own SDK instance, signed in as this member, and the app's own write builder.
     const attempt = (/** @type {string} */ whose) => page.evaluate(async ({ whose, me, day }) => {
@@ -692,7 +694,7 @@ test('signing out: Back loads the page again with nobody signed in, in the app o
     await expect(page.locator('.day-row').first()).toBeVisible();
     await page.locator('#navMenuBtn').click();
     await page.locator('.nav-panel-pill--calendar').click();
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await expect(liveGrid(page)).toBeVisible();
     await page.locator('#navMenuBtn').click();
     await page.locator('#navSignOutBtn').click();
     await expect(page.locator('#loginOverlay')).toBeVisible();

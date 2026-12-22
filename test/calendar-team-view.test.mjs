@@ -82,6 +82,8 @@ const { formatISO, parseISODate } = await import('../date-format.js');
 const { initTeamView } = await import('../calendar-team-view.js');
 const { applyTeamViewChrome } = await import('../calendar-team-chrome.js');
 const { noteKnowledge, forget } = await import('../calendar-data-state.js');
+const { isChristmasLeaveDay } = await import('../christmas-leave.js');
+const { CHRISTMAS_LEAVE_WORDS } = await import('../shift-words.js');
 
 const monthKey = (/** @type {number} */ y, /** @type {number} */ m) => `${y}-${m}`;
 /** @type {Map<string, any>} */
@@ -117,25 +119,40 @@ const cellOf = (name, dayIndex) => {
 beforeEach(() => { cache = new Map(); store.clear(); focused = null; });
 
 describe('A redraw nobody pressed for keeps the reader\'s place (whole-app audit, 22 Dec 2026)', () => {
-    /** The place, the redraw, and the place and focus afterwards. @param {(tv: any) => void} redraw @param {string} [held] */
-    function after(redraw, held) {
+    // THE DATE IS PINNED (test audit, 22 Dec 2026). The week opened is January 2027's, and with the real clock these
+    // failed from Sunday 27 December 2026 to 31 January 2027: on those days today is IN the week drawn, so the draw
+    // asks for a frame to scroll to today, and until that frame has run the week has no place to keep (`placeHeld`).
+    // The stand-in box was never `isConnected`, so that frame gave up and the week waited for good. Both days are
+    // run now, each on a clock of its own: a day outside the week, and a day inside it with the frame run as a
+    // browser runs it — after the draw, on a box that is in the page.
+    const OUTSIDE_THE_WEEK = new Date(2026, 10, 28, 9, 0);   // Saturday 28 November 2026
+    const IN_THE_WEEK = new Date(2027, 0, 13, 9, 0);         // Wednesday 13 January 2027: Team View opens on its week
+    /** The place, the redraw, and the place and focus afterwards. @param {(tv: any) => void} redraw @param {string} [held] @param {Date} [today] */
+    function after(redraw, held, today = OUTSIDE_THE_WEEK) {
         const realFrame = globalThis.requestAnimationFrame, realGet = document.getElementById;
         const realElement = globalThis.HTMLElement, realContains = display.contains;
-        // The frame runs at once, as the browser's would before anybody could scroll.
-        globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ fn) => { fn(); return 0; });
+        // The frame runs once the draw is done and its box is in the page, as the browser's would before anybody
+        // could scroll.
+        /** @type {Function[]} */ const frames = [];
+        globalThis.requestAnimationFrame = /** @type {any} */ ((/** @type {Function} */ fn) => { frames.push(fn); return 0; });
         globalThis.HTMLElement = /** @type {any} */ (Object);
         display.contains = () => true;
+        mock.timers.enable({ apis: ['Date'], now: today });
         /** @type {string[]} */ const given = [];
         try {
             const tv = openOn(2027, 0);
             document.getElementById = /** @type {any} */ ((/** @type {string} */ id) => (id === 'calendarDisplay' ? display
                 : id === 'tvGone' ? null : { focus: () => given.push(id) }));
             const box = () => display.querySelector('.team-table-wrap');
+            box().isConnected = true;
+            const holdsToday = /tv-today-col/.test(display.innerHTML);
+            for (const fn of frames.splice(0)) fn();
             Object.assign(box(), { scrollLeft: 180, scrollTop: 420 });
             focused = held ?? null;
             redraw(tv);
-            return { left: box().scrollLeft, top: box().scrollTop, given };
+            return { left: box().scrollLeft, top: box().scrollTop, given, holdsToday };
         } finally {
+            mock.timers.reset();
             globalThis.requestAnimationFrame = realFrame; globalThis.HTMLElement = realElement;
             display.contains = realContains; document.getElementById = realGet;
         }
@@ -143,8 +160,13 @@ describe('A redraw nobody pressed for keeps the reader\'s place (whole-app audit
     for (const [what, redraw] of /** @type {Array<[string, (tv: any) => void]>} */ ([
         ['a read landing', tv => tv.refreshFromCache()], ['the re-check, or the return to the app', tv => tv.refetchShownWeek()]])) {
         test(`${what}: across the days, down the names, and the keyboard`, () => {
-            assert.deepEqual(after(redraw, 'tvPrevWeek'), { left: 180, top: 420, given: ['tvPrevWeek'] });
+            assert.deepEqual(after(redraw, 'tvPrevWeek'), { left: 180, top: 420, given: ['tvPrevWeek'], holdsToday: false });
             assert.deepEqual(after(redraw, 'tvGone').given, ['tvNextWeek'], 'the 📍 line gone with the date: › has the keyboard');
+        });
+        test(`${what}, in the week that holds today: the place the reader moved to after the scroll to today is kept`, () => {
+            const got = after(redraw, 'tvPrevWeek', IN_THE_WEEK);
+            assert.equal(got.holdsToday, true, 'premise: the week drawn holds today, so the draw asked for a frame to scroll to it');
+            assert.deepEqual({ left: got.left, top: got.top, given: got.given }, { left: 180, top: 420, given: ['tvPrevWeek'] });
         });
     }
     test('a week the reader chose starts at the top of the names', () => {
@@ -171,6 +193,64 @@ describe('G9 — an override before a member’s start date is not drawn', () =>
         for (let i = 0; i < 6 && weekEnd() < formatISO(start); i++) press('#tvNextWeek');
         assert.match(cellOf(joiner.name, start.getDay()), /tv-al/, 'premise: the record on their first day is drawn');
         assert.doesNotMatch(cellOf(joiner.name, before.getDay()), /tv-al/, 'a record dated before they joined was drawn');
+    });
+});
+
+// ── THE WEEK GRID DRAWS A DAY AS THE MEMBER'S OWN CALENDAR DOES (test audit, 22 Dec 2026) ──────────────────────────
+// The rules are `resolveDayShift`'s and are held where it is tested. What nothing held was THIS surface's call of it
+// (`effectiveDay`): whether the day is a Sunday, whether the pattern had the member due at work at Christmas, and
+// whether the day is one of the two Christmas days are three arguments the grid works out for itself. Measured: with
+// each one in turn handed over as "no", this file, the "On with" card's, the overlap's and Christmas leave's own
+// suite all passed — a colleague's leave record on a Sunday was drawn, Christmas leave was drawn as a day off, and a
+// Spare turn was drawn on Boxing Day — and so did the grid's own browser spec (e2e/calendar-team-view.spec.js, in
+// Chromium) with all three "no" at once. G9 above is the same call's fourth argument (the start date), and the only
+// one that was held.
+describe('a day in the week grid is the day the member\'s own calendar draws', () => {
+    /** Walk the grid to the week that starts on `sunday`. @param {string} sunday ISO */
+    const goTo = (sunday) => {
+        for (let i = 0; i < 60 && weekShown() < sunday; i++) press('#tvNextWeek');
+        for (let i = 0; i < 60 && weekShown() > sunday; i++) press('#tvPrevWeek');
+        assert.equal(weekShown(), sunday, 'premise: the grid is on the week asked for');
+    };
+    const CEAS = teamMembers.filter(m => !m.hidden && m.role === 'CEA' && !m.startDate);
+    const record = (/** @type {string} */ name, /** @type {string} */ date, /** @type {string} */ type, /** @type {string} */ value) =>
+        cache.set(`${name}|${date}`, { type, value, date, memberName: name });
+
+    test('Christmas Day 2026: a member the pattern had due at work is on Christmas leave, and one it had resting is resting', () => {
+        const xmas = new Date(2026, 11, 25);   // a Friday
+        const due = CEAS.find(m => isChristmasLeaveDay(m, xmas)), resting = CEAS.find(m => !isChristmasLeaveDay(m, xmas));
+        assert.ok(due && resting, 'premise: the CEA lines hold one of each on 25 December 2026');
+        openOn(2026, 11);
+        goTo('2026-12-20');
+        const cell = cellOf(due.name, xmas.getDay());
+        assert.match(cell, /tv-al/, 'Christmas leave was drawn as something else');
+        assert.ok(cell.includes(`aria-label="${CHRISTMAS_LEAVE_WORDS}"`), `and it is named as Christmas leave, not as leave that was booked: ${cell}`);
+        assert.match(cellOf(resting.name, xmas.getDay()), /tv-rest/, 'a member resting by the pattern was given Christmas leave');
+    });
+
+    test('a leave record and an Other day saved on a Sunday are not drawn — Sundays are not contracted', () => {
+        const [onLeave, training] = CEAS;
+        // Sunday 8 November 2026 and the Monday after: the same two records on each.
+        for (const date of ['2026-11-08', '2026-11-09']) { record(onLeave.name, date, 'annual_leave', 'AL'); record(training.name, date, 'other', 'TRG'); }
+        openOn(2026, 10);
+        goTo('2026-11-08');
+        assert.match(cellOf(onLeave.name, 1), /tv-al/, 'premise: the Monday\'s leave is drawn');
+        assert.match(cellOf(training.name, 1), /tv-other/, 'premise: the Monday\'s Other day is drawn');
+        assert.doesNotMatch(cellOf(onLeave.name, 0), /tv-al/, 'annual leave was drawn on a Sunday');
+        assert.doesNotMatch(cellOf(training.name, 0), /tv-other/, 'an Other day was drawn on a Sunday');
+    });
+
+    test('a Spare turn saved on Boxing Day is not drawn: the day is what it would be with nothing recorded', () => {
+        const boxing = new Date(2026, 11, 26);   // a Saturday
+        const who = /** @type {typeof CEAS[number]} */ (CEAS.find(m => isChristmasLeaveDay(m, boxing)));
+        assert.ok(who, 'premise: a CEA the pattern had due at work on Boxing Day 2026');
+        for (const date of ['2026-12-23', '2026-12-26']) record(who.name, date, 'spare_shift', 'SPARE');
+        openOn(2026, 11);
+        goTo('2026-12-20');
+        assert.match(cellOf(who.name, 3), /tv-spare/, 'premise: the Wednesday\'s Spare turn is drawn');
+        const cell = cellOf(who.name, boxing.getDay());
+        assert.doesNotMatch(cell, /tv-spare/, 'a Spare turn was drawn on Boxing Day');
+        assert.ok(cell.includes(`aria-label="${CHRISTMAS_LEAVE_WORDS}"`), `the day is the Christmas leave it would have been: ${cell}`);
     });
 });
 

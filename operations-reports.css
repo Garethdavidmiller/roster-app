@@ -556,7 +556,7 @@
     body.satinops .speed-subhead--sub > span[aria-hidden="true"]:first-child { width: auto; height: auto; border-radius: 0; background: none; box-shadow: none; font-size: var(--type-label); }
     body.satinops .speed-subhead--sub.speed-subhead--rule { margin-top: 14px; padding-top: 12px; }
     body.satinops .speed-dim-label { margin: 14px 0 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 700; }
-    body.satinops .speed-note, body.satinops .usage-note, body.satinops .usage-empty { color: var(--text-mid); font-size: var(--type-small); line-height: 1.45; margin: 0 0 8px; }
+    body.satinops .speed-note, body.satinops .usage-note, body.satinops .usage-empty { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; margin: 0 0 8px; }
     body.satinops .speed-note:last-child, body.satinops .usage-note:last-child { margin-bottom: 0; }
     /* The finding in a counting line — "12 opens were left before they were usable" — in the body's ink, as a
        panel's figure is: the note around it explains, the count is what was found (App Speed, 20 Dec 2026). */
@@ -580,7 +580,7 @@
     }
     body.satinops .speed-verdict-figure { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; font-variant-numeric: tabular-nums; }
     body.satinops .speed-verdict-cap { color: var(--ink-k); font-size: var(--type-small); font-weight: 700; }
-    body.satinops .speed-verdict-text { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.35; }
+    body.satinops .speed-verdict-text { color: var(--text-dark); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.satinops .speed-verdict-sub { margin-top: 3px; color: var(--text-mid); font-size: var(--type-small); font-weight: 400; }
     body.satinops .speed-verdict-prior { margin-top: 4px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums; }
     body.satinops .speed-verdict + .speed-bar--overall { position: relative; z-index: 1; width: calc(100% - 28px); height: 8px; margin: -20px 14px 26px; border: 0; background: color-mix(in oklab, var(--text-mid) 14%, white); }

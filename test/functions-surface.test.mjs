@@ -83,8 +83,15 @@ test('every exported endpoint is a defined function value, not undefined wiring'
 // best-effort push catch swallows it. So a handler can ship with the push wired, tested with a mocked
 // transport, and never send one — which is how `resetMemberPassword`'s "your password was reset"
 // notice went out from v23.62 to nobody. The handler that reaches `setupWebPush` is found FROM THE
-// SOURCE (through any same-file helper, to a fixpoint), and the secret is read from the deploy
-// metadata the SDK attaches — the thing `firebase deploy` actually reads.
+// SOURCE (through any helper, IN ANY FILE of functions/, to a fixpoint), and the secret is read from the
+// deploy metadata the SDK attaches — the thing `firebase deploy` actually reads.
+//
+// ACROSS FILES (test audit, 22 Dec 2026): the reach was followed inside one file only, so a handler whose
+// push lives in a module of its own was never found — the pay reminder (pay-reminder.js), the Error Log
+// notification (error-log-notify.js) and ingestHuddle (which calls documents.js's sender). Each could lose
+// its secret with this test green, and two of the three are SCHEDULED, so nothing else would have said.
+// A helper is followed by its bare name, as every one of them is called; two helpers sharing a name in
+// different files would only make this check ask for the secret once too often, never once too seldom.
 test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY secret', async () => {
     const { readFileSync, readdirSync } = await import('node:fs');
     process.env.FUNCTIONS_EMULATOR = 'true';
@@ -93,28 +100,31 @@ test('every handler that reaches setupWebPush declares the VAPID_PRIVATE_KEY sec
     // runs to the next head indented no deeper than itself — so a column-0 helper keeps the
     // statements its own body declares at 4.
     const HEAD = /^( {0,4})(?:exports\.(\w+)\s*=|const (\w+)\s*=|(?:async )?function (\w+)\s*\()/gm;
-    const pushers = [];
+    /** @type {{ name: string, body: string }[]} */ const defs = [];
     for (const f of readdirSync(new URL('./functions/', REPO_ROOT_URL)).filter(n => n.endsWith('.js'))) {
         const src = readFileSync(new URL(`./functions/${f}`, REPO_ROOT_URL), 'utf8')
             .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
         const heads = [...src.matchAll(HEAD)];
-        const defs = heads.map((m, i) => {
+        heads.forEach((m, i) => {
             const end = heads.slice(i + 1).find(n => n[1].length <= m[1].length);
-            return { name: m[2] || m[3] || m[4], body: src.slice(m.index, end ? end.index : src.length) };
+            // push.js's own definition of setupWebPush is the thing reached, not a caller of it.
+            if (!(f === 'push.js' && m[4] === 'setupWebPush')) defs.push({ name: m[2] || m[3] || m[4], body: src.slice(m.index, end ? end.index : src.length) });
         });
-        const reaching = new Set(['setupWebPush']);
-        const calls = (/** @type {string} */ body) => [...reaching].some(n => new RegExp(`(?<![\\w.$])${n}\\(`).test(body));
-        for (let grew = true; grew;) {
-            grew = false;
-            for (const d of defs) if (!reaching.has(d.name) && calls(d.body)) { reaching.add(d.name); grew = true; }
-        }
-        for (const d of defs) {
-            if (/=\s*on(?:Request|Schedule|Document\w+)\(/.test(d.body.slice(0, 120)) && calls(d.body)) pushers.push(d.name);
-        }
     }
-    // Five since the one-off timetable reminder retired (14 Dec 2026): the three documents' triggers and the two password
-    // handlers. Fewer means the scan has stopped finding them, not that they have gone.
-    assert.ok(pushers.length >= 5, `found only ${pushers.length} pushing handlers — the scan is checking nothing: ${pushers}`);
+    const reaching = new Set(['setupWebPush']);
+    const calls = (/** @type {string} */ body) => [...reaching].some(n => new RegExp(`(?<![\\w.$])${n}\\(`).test(body));
+    for (let grew = true; grew;) {
+        grew = false;
+        for (const d of defs) if (!reaching.has(d.name) && calls(d.body)) { reaching.add(d.name); grew = true; }
+    }
+    const pushers = defs.filter(d => /=\s*on(?:Request|Schedule|Document\w+)\(/.test(d.body.slice(0, 120)) && calls(d.body)).map(d => d.name);
+    // THE PREMISE, BY NAME: every handler that sends a push today. A count could be met by the wrong five; a
+    // handler missing from what the scan found means the scan has gone blind to it, not that it stopped pushing.
+    // A NEW pushing handler is found, and checked, without joining this list.
+    for (const name of ['ingestHuddle', 'onHuddleCreated', 'onCircularCreated', 'onNewsletterCreated', 'sendPayReminderNotification',
+        'sendErrorLogNotification', 'resetMemberPassword', 'requestPasswordReset']) {
+        assert.ok(pushers.includes(name), `the scan no longer finds ${name} reaching setupWebPush — it is checking less than it says: ${pushers}`);
+    }
     for (const name of pushers) {
         assert.ok(index[name], `${name} reaches setupWebPush but is not an exported function`);
         const keys = ((index[name].__endpoint || {}).secretEnvironmentVariables || []).map((/** @type {any} */ s) => s.key);
@@ -154,6 +164,13 @@ test('function-url-parity: every function the browser calls by name is in the de
     const unknown = [...called].filter(([name]) => !DEPLOY_SURFACE.includes(name))
         .map(([name, by]) => `${name} (called by ${[...new Set(by)].join(', ')})`);
     assert.deepEqual(unknown, [], `the browser calls functions that are not deployed:\n  ${unknown.join('\n  ')}`);
+    // And in the text AS WRITTEN, comments and all (test audit, 22 Dec 2026): the comment stripper above takes a
+    // slash-star inside a STRING for a comment's opening, and everything up to the next comment's close then goes
+    // unread — a call to an undeployed name sat there unseen. A name that is not deployed has no business in a
+    // comment either.
+    const written = appModules.flatMap(f => [...readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8').matchAll(/(?<![\w.$])functionUrl\(\s*'(\w+)'\s*\)/g)]
+        .filter(m => !DEPLOY_SURFACE.includes(m[1])).map(m => `${m[1]} (${f})`));
+    assert.deepEqual(written, [], `a module names a function that is not deployed: ${written.join(', ')}`);
 });
 
 test('function-url-parity: the address is written once, and names the region the functions deploy to', async () => {

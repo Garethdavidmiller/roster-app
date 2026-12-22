@@ -22,8 +22,9 @@
  *
  * Part of test:hygiene. Run: node scripts/run-tests.mjs test/select-sheet-pick.test.mjs
  */
-import { test, describe, beforeEach } from 'node:test';
+import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { domFrom, installDom } from './fake-dom.mjs';
 
 // ── A FAKE DOCUMENT, just enough for the sheet to build itself and a row to be tapped ─────────────
 function fakeEl(/** @type {string} */ tag) {
@@ -184,12 +185,17 @@ describe('a caller\'s own face and row names reach the control', () => {
     test('without them, nothing changes: the face and the name are the option\'s words', () => {
         const option = { tagName: 'OPTION', value: 'a', textContent: 'A. Haexample', dataset: {}, hidden: false, disabled: false };
         const select = fakeEl('select');
-        Object.assign(select, { children: [option], options: [option], value: 'a', selectedIndex: 0, labels: [], hidden: false, tabIndex: 0, id: 'who' });
+        // Its two labels, as a browser lists them: one that names it by `for`, and one wrapped round it.
+        const named = { htmlFor: 'who' }, wrapping = { htmlFor: '' };
+        Object.assign(select, { children: [option], options: [option], value: 'a', selectedIndex: 0, labels: [named, wrapping], hidden: false, tabIndex: 0, id: 'who' });
         body.appendChild(select);
         mod.enhanceSelect(select, { title: 'Whose?', createLightbox: fakeLightbox });
         const trigger = body.children.find((/** @type {any} */ c) => c.id === 'whoTrigger');
         assert.equal(trigger.children[0].textContent, 'A. Haexample');
         assert.equal(trigger.getAttribute('aria-label'), 'Whose? A. Haexample');
+        // A tap on "Grade" must reach the control a member can see: left on the select, it focused a field out of
+        // sight and iOS opened its own wheel over the sheet. A wrapping label already reaches the trigger.
+        assert.deepEqual([named.htmlFor, wrapping.htmlFor], ['whoTrigger', ''], 'the label still names the select nobody can reach');
         // A title with no stop of its own still takes the full stop that separates it from the choice.
         const option2 = { ...option };
         const select2 = fakeEl('select');
@@ -300,6 +306,33 @@ describe('ONE tap is one pick — a second tap during the fade is not another', 
     });
 });
 
+// ── A ROW THAT CANNOT BE CHOSEN IS NOT A PICK (test audit, 22 Dec 2026) ───────────────────────────
+// No test tapped a disabled row: taking `row.disabled` out of the list's click handler passed all three
+// select-sheet suites. The handler's own check is the last thing between a tap that reaches the list and
+// a value the select does not offer.
+describe('a row that cannot be chosen is not a pick', () => {
+    test('a tap on a disabled row closes nothing and reports nothing, and the list still takes the next tap', async () => {
+        /** @type {string[]} */ const picked = [];
+        /** @type {string[]} */ const previewed = [];
+        const groups = [{ label: '', options: [
+            { value: 'a', label: 'A. Haexample', meta: '', disabled: true },
+            { value: 'b', label: 'G. Miller', meta: '', disabled: false },
+        ] }];
+        mod.openOptionSheet({ title: 't', groups, current: 'b', createLightbox: fakeLightbox,
+            onPick: (/** @type {string} */ v) => picked.push(v), onPreview: (/** @type {string} */ v) => previewed.push(v) });
+        const [off, on] = rows();
+        assert.equal(off.disabled, true, 'premise: the sheet drew the option as a disabled row');
+        tap(off);
+        await microtasks();
+        assert.equal(_closes, 0, 'a tap on a disabled row closed the sheet');
+        assert.deepEqual([previewed, picked], [[], []], 'a disabled row was previewed or picked');
+        tap(on);
+        land();
+        await microtasks();
+        assert.deepEqual(picked, ['b'], 'the list stopped taking taps after one on a disabled row');
+    });
+});
+
 describe('a cancel is not a pick', () => {
     // This test used to call `land()` with nothing closing (test audit, 7 Nov 2026): no close had been
     // asked for, so there was nothing to land, and it passed whatever a close would have done. Each
@@ -345,5 +378,233 @@ describe('a cancel is not a pick', () => {
         assert.equal(select.value, 'b');
         assert.deepEqual(dispatched, []);
         assert.equal(trigger.children[0].textContent, 'G. Miller', 'the face still names the value it holds');
+    });
+});
+
+// ── THE CONTROL ON A REAL PAGE (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────────────
+// Everything above drives the sheet through a hand-built element. What the TRIGGER owes its select — to be there, to be
+// enabled and to be worded exactly when and as the select is, and to tell the page of a pick as a native select would —
+// was held by no Node test: with any one of those lines deleted, the three select-sheet files passed (a browser test
+// held some). Drawn in a real DOM (fake-dom.mjs), so `hidden`, `disabled`, a rebuilt list and an event that bubbles to
+// the page's own listener are the element's own. Its MutationObserver reports no filtered attribute change, so the
+// observers are fired by hand, each only for a change it asked to hear.
+describe('on a real page', () => {
+    /** @type {{ target: any, options: any, cb: () => void }[]} */ let observers = [];
+    /** @type {() => void} */ let restore = () => {};
+    afterEach(() => { restore(); restore = () => {}; });
+
+    /** Tell every observer of `el` that asked to hear it: an attribute changed, or — with none named — its children did. */
+    const changed = (/** @type {any} */ el, /** @type {string} */ attribute = '') => observers
+        .filter(o => o.target === el && (attribute
+            ? o.options.attributes && (!o.options.attributeFilter || o.options.attributeFilter.includes(attribute))
+            : o.options.childList))
+        .forEach(o => o.cb());
+
+    /** Make `html` the page. @param {string} html @returns {any} the document */
+    function draw(html) {
+        const { document, window } = domFrom(html);
+        const put = installDom(document, window);
+        const g = /** @type {any} */ (globalThis), had = Object.getOwnPropertyDescriptor(g, 'MutationObserver');
+        observers = [];
+        g.MutationObserver = class { constructor(/** @type {() => void} */ cb) { this.cb = cb; }
+            observe(/** @type {any} */ target, /** @type {any} */ options) { observers.push({ target, options, cb: this.cb }); } };
+        restore = () => { if (had) Object.defineProperty(g, 'MutationObserver', had); else delete g.MutationObserver; put(); };
+        return document;
+    }
+    /** Draw a page whose `#who` is a select, and enhance it. @param {string} html @param {any} [opts] */
+    function page(html, opts = {}) {
+        const document = draw(html);
+        const select = document.getElementById('who');
+        const refresh = mod.enhanceSelect(select, { createLightbox: fakeLightbox, ...opts });
+        const trigger = document.getElementById('whoTrigger');
+        const row = (/** @type {string} */ value) => document.querySelector(`.picker-opt[data-value="${value}"]`);
+        return { document, select, trigger, refresh, row,
+            face: () => trigger.querySelector('.fieldpick-face').textContent,
+            /** Open the sheet, tap the row holding `value`, and let the close land. */
+            pick: async (/** @type {string} */ value) => { trigger.click(); row(value).click(); land(); await microtasks(); } };
+    }
+    const WHO = `<form id="f"><select id="who" class="satin-field wide" data-sheet-title="Whose roster?">
+        <option value="a">A. Haexample</option><option value="b">G. Miller</option></select></form>`;
+    const withAttr = (/** @type {string} */ attr) => WHO.replace('<select id="who"', `<select id="who" ${attr}`);
+
+    test('the select leaves the layout, the tab order and the accessibility tree, and the trigger takes its place, its classes and its title', () => {
+        const p = page(WHO);
+        assert.deepEqual([p.select.classList.contains('fieldpick-native'), p.select.getAttribute('tabindex'), p.select.getAttribute('aria-hidden')],
+            [true, '-1', 'true'], 'two controls for one value: the select is still on show, in the tab order or read out');
+        assert.ok(p.trigger.nextElementSibling === p.select, 'the trigger is not where the select stood');
+        assert.equal(p.trigger.className, 'satin-field wide fieldpick', 'the trigger lost the page’s own field classes');
+        assert.equal(p.trigger.getAttribute('aria-haspopup'), 'dialog');
+        assert.equal(p.trigger.getAttribute('aria-label'), 'Whose roster? A. Haexample', 'the title the page wrote on the select was not used');
+        assert.equal(p.trigger.querySelector('.fieldpick-sizer').getAttribute('aria-hidden'), 'true', 'the hidden sizer is read out as a second name');
+        mod.enhanceSelect(p.select, { createLightbox: fakeLightbox });
+        assert.equal(p.document.querySelectorAll('.fieldpick').length, 1, 'enhanced twice, the select grew a second trigger');
+    });
+
+    // Admin's retired `#alMember` grew a visible picker that changed the saved member while every other surface stayed on
+    // the old one (select-sheet.js → A HIDDEN SELECT IS A VALUE HOLDER). One browser test held this line; no Node test did.
+    test('a hidden select has a hidden trigger, and the trigger follows when the page shows the field and hides it again', () => {
+        const p = page(withAttr('hidden'));
+        assert.equal(p.trigger.hidden, true, 'a select the page hid grew a picker anybody can press');
+        p.select.hidden = false; changed(p.select, 'hidden');
+        assert.equal(p.trigger.hidden, false, 'the page showed the field and its trigger stayed hidden');
+        p.select.hidden = true; changed(p.select, 'hidden');
+        assert.equal(p.trigger.hidden, true, 'the page hid the field and its trigger stayed on show');
+    });
+
+    test('a disabled select has a trigger that cannot be pressed, until the page enables it', () => {
+        const p = page(withAttr('disabled'));
+        assert.equal(p.trigger.disabled, true, 'a control the page switched off can still be opened');
+        p.select.disabled = false; changed(p.select, 'disabled');
+        assert.equal(p.trigger.disabled, false);
+    });
+
+    test('a select with nothing in it shows its placeholder and cannot be pressed; filled after boot, it shows its value and can', () => {
+        const p = page('<select id="who"></select>', { placeholder: 'Choose your name' });
+        assert.deepEqual([p.trigger.disabled, p.face()], [true, 'Choose your name']);
+        p.select.innerHTML = '<option value="x">S. Faexample</option>'; changed(p.select);
+        assert.deepEqual([p.trigger.disabled, p.face()], [false, 'S. Faexample'], 'the list arrived and the trigger still shows an empty control');
+    });
+
+    // `_setSelectValue` (admin-app.js) and `_setSelectPeriod` (paycalc-periods.js) select by `selectedIndex`, which
+    // changes no attribute and fires nothing, then dispatch `input`. Unheard, the trigger keeps the previous name — the
+    // wrong PERSON or the wrong TAX YEAR, silently.
+    test('a selection made in code shows on the face when the page says so: on `input`, on `change`, and on the refresh a caller was handed', () => {
+        const p = page(WHO);
+        const select = (/** @type {number} */ i, /** @type {string} */ say) => { p.select.selectedIndex = i; if (say) p.select.dispatchEvent(new Event(say, { bubbles: true })); };
+        select(1, '');
+        assert.equal(p.face(), 'A. Haexample', 'premise: nothing has told the trigger yet');
+        select(1, 'input');
+        assert.equal(p.face(), 'G. Miller', 'after `input` the trigger still names the previous choice');
+        select(0, 'change');
+        assert.equal(p.face(), 'A. Haexample', 'after `change` the trigger still names the previous choice');
+        select(1, '');
+        p.refresh();
+        assert.equal(p.face(), 'G. Miller', 'the refresh() handed back repaints nothing');
+    });
+
+    test('a pick tells the page as a native select would — `input` then `change`, heard on the form — and marks its row; the same row again says nothing', async () => {
+        const p = page(WHO);
+        /** @type {string[]} */ const heard = [];
+        for (const type of ['input', 'change']) p.document.getElementById('f').addEventListener(type, (/** @type {any} */ e) => heard.push(`${e.type} from #${e.target.id}`));
+        await p.pick('b');
+        assert.equal(p.select.value, 'b');
+        assert.deepEqual(heard, ['input from #who', 'change from #who'], 'a page that listens on its form, as Pay and Admin do, never heard the pick');
+        p.trigger.click();
+        assert.deepEqual([...p.document.querySelectorAll('.picker-opt')].map(r => [r.dataset.value, r.getAttribute('aria-current'), r.querySelector('.picker-opt-tick').textContent]),
+            [['a', null, ''], ['b', 'true', '✓']], 'the sheet, opened again, holds each option once and marks the one chosen');
+        p.row('b').click(); land(); await microtasks();
+        assert.equal(heard.length, 2, 're-picking the row already chosen told the page of a change that did not happen');
+    });
+
+    test('a row whose option the page removed while the sheet was open still closes the sheet', async () => {
+        const p = page(WHO);
+        p.trigger.click();
+        const row = p.row('b');
+        p.select.innerHTML = '<option value="a">A. Haexample</option>';
+        row.click();
+        assert.equal(_closes, 1, 'the tap threw on an option that had gone, and left the sheet open');
+    });
+
+    test('the field a caller names is focused inside the tap, before the pick lands; a callback that throws costs the focus, never the pick', async (t) => {
+        const p = page(`${WHO}<input id="hours">`, { focusOnPick: (/** @type {string} */ v) => (v === 'b' ? p.document.getElementById('hours') : null) });
+        p.trigger.click();
+        p.row('b').click();
+        assert.equal(p.document.activeElement?.id, 'hours', 'iOS raises its keyboard only for a focus made inside the tap');
+        assert.equal(p.select.value, 'a', 'premise: the pick itself has not landed yet');
+        land(); await microtasks();
+        assert.equal(p.select.value, 'b');
+        const errors = t.mock.method(console, 'error', () => {});
+        /** @type {string[]} */ const picked = [];
+        mod.openOptionSheet({ title: 't', groups: GROUPS, onPick: (/** @type {string} */ v) => picked.push(v), focusOnPick: () => { throw new Error('the field has gone'); } });
+        p.row('a').click(); land(); await microtasks();
+        assert.deepEqual([picked, errors.mock.callCount()], [['a'], 1]);
+    });
+
+    // ── WHAT THE SHEET SAYS ──────────────────────────────────────────────────────────────────────────────────────────
+    const opt = (/** @type {string} */ value, /** @type {string} */ label, meta = '') => ({ value, label, meta, disabled: false });
+    /** The open sheet's parts. @param {any} document */
+    const sheetOf = (document) => {
+        const overlay = document.querySelector('.picker-sheet-overlay');
+        return { overlay, panel: overlay.querySelector('.picker-sheet'), title: overlay.querySelector('.picker-head b').textContent, count: overlay.querySelector('.picker-head span').textContent,
+            search: overlay.querySelector('.picker-search'), box: overlay.querySelector('.picker-search-input'),
+            names: () => [...overlay.querySelectorAll('.picker-opt-name')].map(n => n.textContent), empty: () => overlay.querySelector('.picker-empty')?.textContent ?? null };
+    };
+    /** Open the sheet on a blank page (the first call draws it). @param {any} opts */
+    const openSheet = (opts) => mod.openOptionSheet({ title: 'Which grade?', createLightbox: fakeLightbox, onPick() {}, ...opts });
+
+    test('a short sheet is named, counted and grouped, shows a second line where there is one, and has no search box', () => {
+        const document = draw('');
+        openSheet({ current: 'ces', groups: [{ label: 'Station', options: [opt('cea', 'CEA', 'Customer Experience Assistant'), opt('ces', 'CES')] }, { label: '', options: [opt('none', 'Not listed')] }] });
+        const s = sheetOf(document);
+        assert.deepEqual([s.overlay.getAttribute('role'), s.overlay.getAttribute('aria-modal'), s.overlay.getAttribute('aria-label'), s.title, s.count],
+            ['dialog', 'true', 'Which grade?', 'Which grade?', '3 options']);
+        const [station, loose] = s.overlay.querySelectorAll('.picker-group');
+        assert.deepEqual([station.getAttribute('role'), station.getAttribute('aria-label'), station.querySelector('.picker-group-label').textContent], ['group', 'Station', 'Station']);
+        assert.deepEqual([loose.getAttribute('role'), !!loose.querySelector('.picker-group-label')], [null, false], 'a group with no heading is announced as one');
+        assert.deepEqual([...s.overlay.querySelectorAll('.picker-opt')].map(r => r.querySelector('small')?.textContent ?? null), ['Customer Experience Assistant', null, null]);
+        assert.deepEqual([s.search.hidden, s.overlay.classList.contains('picker-sheet-overlay--search')], [true, false], 'a three-row sheet was given a search box');
+        const grab = s.overlay.querySelector('.lb-sheet-grab');
+        assert.deepEqual([grab.getAttribute('tabindex'), grab.getAttribute('aria-hidden')], ['-1', 'true'], 'the pointer-only handle is a Tab stop, or is read out');
+        // The count line's other three sentences: one option, the caller's own words, and nothing at all.
+        openSheet({ groups: [{ label: '', options: [opt('cea', 'CEA')] }] });
+        assert.equal(sheetOf(document).count, '1 option');
+        openSheet({ subtitle: 'Saved on this device', groups: [{ label: '', options: [opt('cea', 'CEA')] }] });
+        assert.equal(sheetOf(document).count, 'Saved on this device');
+        openSheet({ groups: [] });
+        assert.deepEqual([sheetOf(document).count, sheetOf(document).empty()], ['0 options', 'Nothing to choose from yet.']);
+    });
+
+    test('a long sheet has a search box that filters as it is typed in, says how many it shows, and starts empty at the next opening', () => {
+        const document = draw('');
+        const roster = [{ label: '', options: Array.from({ length: 16 }, (_, i) => opt(`m${i}`, `Member ${String.fromCharCode(65 + i)}`, i === 3 ? 'Dispatcher' : 'CEA')) }];
+        openSheet({ title: 'Whose roster?', groups: roster });
+        const s = sheetOf(document);
+        const type = (/** @type {string} */ text) => { s.box.value = text; s.box.dispatchEvent(new Event('input', { bubbles: true })); };
+        assert.deepEqual([s.search.hidden, s.overlay.classList.contains('picker-sheet-overlay--search'), s.names().length], [false, true, 16], 'sixteen names and no search box');
+        type('dispatch');
+        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [['Member D'], '1 of 16', null]);
+        type('zz');
+        assert.deepEqual([s.names(), sheetOf(document).count, s.empty()], [[], '0 of 16', 'No match for “zz”.'], 'a search that matched nobody must not read as an empty roster');
+        // The same sheet serves every control: the next one opens on its own list, unfiltered.
+        openSheet({ title: 'Whose roster?', groups: roster });
+        assert.deepEqual([s.box.value, s.names().length, sheetOf(document).count], ['', 16, '16 options'], 'the last search was still in the box');
+        openSheet({ groups: [{ label: '', options: [opt('cea', 'CEA')] }] });
+        assert.deepEqual([s.search.hidden, s.overlay.classList.contains('picker-sheet-overlay--search')], [true, false], 'a short list kept the long one’s search box');
+        s.box.value = 'x'; s.box.dispatchEvent(new Event('input', { bubbles: true }));
+        assert.deepEqual(s.names(), ['CEA'], 'a box that is not offered still filtered the list');
+    });
+
+    test('the keyboard’s Search key puts the keyboard away by moving focus to the panel — but not while a character is being composed', () => {
+        const document = draw('');
+        openSheet({ groups: [{ label: '', options: Array.from({ length: 16 }, (_, i) => opt(`m${i}`, `Member ${i}`)) }] });
+        const s = sheetOf(document);
+        const enter = (/** @type {boolean} */ isComposing) => { const e = Object.assign(new Event('keydown', { bubbles: true, cancelable: true }), { key: 'Enter', isComposing }); s.box.dispatchEvent(e); return e.defaultPrevented; };
+        s.box.focus();
+        // (Yes or no, never the element: one in a failed assertion prints the whole page.)
+        assert.deepEqual([enter(true), document.activeElement === s.box], [false, true], 'Enter that commits composed characters took the focus away');
+        assert.deepEqual([enter(false), document.activeElement === s.panel], [true, true], 'the Search key left the keyboard over the matches');
+    });
+
+    test('the sheet opens with the chosen row in the middle of its panel, and at the top when nothing is chosen', () => {
+        const document = draw('');
+        const put = (/** @type {any} */ el, /** @type {Record<string, any>} */ boxes) => { for (const [k, value] of Object.entries(boxes)) Object.defineProperty(el, k, { value, configurable: true }); };
+        /** A lightbox whose open() leaves the boxes a browser would have measured by then: a 400px panel, and the chosen
+         *  row 44px tall, 620px down a group that starts 300px down the panel. */
+        const measured = (/** @type {any} */ o) => {
+            const lb = fakeLightbox(o), open = lb.open;
+            lb.open = () => {
+                open();
+                put(o.content, { clientHeight: 400 });
+                const row = o.content.querySelector('.picker-opt[aria-current]');
+                if (row) { put(row.parentNode, { offsetTop: 300, offsetParent: o.content }); put(row, { offsetTop: 620, offsetHeight: 44, offsetParent: row.parentNode }); }
+            };
+            return lb;
+        };
+        const groups = [{ label: 'Station', options: [opt('cea', 'CEA'), opt('ces', 'CES')] }];
+        openSheet({ groups, current: 'ces', createLightbox: measured });
+        const { panel } = sheetOf(document);
+        assert.equal(panel.scrollTop, 300 + 620 + 22 - 200, 'the row already chosen is not centred in the panel');
+        openSheet({ groups });
+        assert.equal(panel.scrollTop, 0, 'a sheet with nothing chosen opened where the last list was left');
     });
 });

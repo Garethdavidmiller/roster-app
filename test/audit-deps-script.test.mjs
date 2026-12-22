@@ -12,7 +12,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, chmodSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, existsSync, realpathSync, rmSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,21 +29,35 @@ const COUNTS = (/** @type {number} */ critical, /** @type {number} */ high) =>
 
 /**
  * Run the script with `npm` replaced by one that prints `report`; `policy` is AUDIT_UNKNOWN_IS_FAILURE.
- * @param {any} t @param {unknown} report @param {string | null} policy @param {{ brokenJq?: boolean }} [opts]
+ * The fake npm WRITES DOWN what it was asked and where it stood (test audit, 22 Dec 2026): it used to print its report
+ * whatever the question, so the script could audit the wrong folder, or leave the production dependencies out, with
+ * every verdict here unchanged.
+ * @param {any} t @param {unknown} report @param {string | null} policy @param {{ brokenJq?: boolean, brokenNpm?: boolean }} [opts]
  */
-function audit(t, report, policy, { brokenJq = false } = {}) {
+function audit(t, report, policy, { brokenJq = false, brokenNpm = false } = {}) {
     const dir = mkdtempSync(join(tmpdir(), 'audit-deps-script-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     writeFileSync(join(dir, 'report.json'), typeof report === 'string' ? report : JSON.stringify(report));
-    writeFileSync(join(dir, 'npm'), `#!/usr/bin/env bash\nif [ "$1" = "--version" ]; then echo 10.9.0; exit 0; fi\ncat '${join(dir, 'report.json')}'\n`);
+    writeFileSync(join(dir, 'npm'), `#!/usr/bin/env bash\nif [ "$1" = "--version" ]; then ${brokenNpm ? 'exit 127' : 'echo 10.9.0; exit 0'}; fi\n`
+        + `printf '%s\\n' "$*" >> '${join(dir, 'asked')}'\npwd -P >> '${join(dir, 'where')}'\ncat '${join(dir, 'report.json')}'\n`);
     chmodSync(join(dir, 'npm'), 0o755);
     // A jq that is on the PATH and does not run — the case `command -v` would have passed.
     if (brokenJq) { writeFileSync(join(dir, 'jq'), '#!/usr/bin/env bash\nexit 127\n'); chmodSync(join(dir, 'jq'), 0o755); }
     const env = { ...process.env, PATH: `${dir}${delimiter}${process.env.PATH}` };
     if (policy === null) delete env.AUDIT_UNKNOWN_IS_FAILURE; else env.AUDIT_UNKNOWN_IS_FAILURE = policy;
     const r = spawnSync('bash', [SCRIPT], { encoding: 'utf8', env });
-    return { status: r.status, out: r.stdout + r.stderr };
+    const noted = (/** @type {string} */ f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
+    return { status: r.status, out: r.stdout + r.stderr, asked: noted('asked'), where: noted('where') };
 }
+
+test('it asks npm ONE question — the production dependencies, as JSON — standing in functions/', { skip }, (t) => {
+    const clean = { vulnerabilities: {}, metadata: { vulnerabilities: COUNTS(0, 0), dependencies: { prod: 10 } } };
+    const r = audit(t, clean, '1');
+    assert.equal(r.status, 0, r.out);
+    assert.equal(r.asked, 'audit --omit=dev --json\n', 'the dev dependencies are not what the Functions run on, and prod must not be left out');
+    assert.equal(r.where, `${realpathSync(fileURLToPath(new URL('./functions', REPO_ROOT_URL)))}\n`, 'the root package is the app\'s, not the Functions\'');
+    assert.match(r.out, /^audit ran — critical=0 high=0$/m);
+});
 
 test('a clean report passes under both policies', { skip }, (t) => {
     const clean = { vulnerabilities: {}, metadata: { vulnerabilities: COUNTS(0, 0), dependencies: { prod: 10 } } };
@@ -66,6 +80,12 @@ test('an audit that could not run warns for the deploy and fails the weekly run,
     const weekly = audit(t, outage, '1');
     assert.equal(weekly.status, 1);
     assert.match(weekly.out, /::error title=Dependency audit did NOT run/);
+    // …and it says WHY, in npm's own words where npm gave any (test audit, 22 Dec 2026): the reason was read by a line
+    // that could be emptied with this file passing, leaving "did NOT run:: — the production dependencies…".
+    for (const r of [deploy, weekly]) assert.match(r.out, /did NOT run::request to https:\/\/registry\.npmjs\.org failed — the production dependencies were NOT checked\./);
+    const summaryOnly = audit(t, { error: { summary: 'audit endpoint returned 503' } }, '1');
+    assert.match(summaryOnly.out, /did NOT run::audit endpoint returned 503 — the production/);
+    assert.match(audit(t, '', '1').out, /did NOT run::npm audit produced no usable report — the production/, 'and its own words where npm gave none');
 });
 
 test('an empty or non-JSON answer is an audit that did not run, never a clean one', { skip }, (t) => {
@@ -85,6 +105,11 @@ test('a missing or broken tool blames the runner, and stops (exit 2), under both
         const r = audit(t, clean, policy, { brokenJq: true });
         assert.equal(r.status, 2, `policy ${policy}: ${r.out}`);
         assert.match(r.out, /jq is missing or not working/);
+        assert.equal(r.asked, null, 'npm was asked for a report nothing could read');
+        // The same for npm itself: unproved, a broken npm printed nothing and read as an outage — a warning, and a deploy.
+        const noNpm = audit(t, clean, policy, { brokenNpm: true });
+        assert.equal(noNpm.status, 2, `policy ${policy}: ${noNpm.out}`);
+        assert.match(noNpm.out, /npm is missing or not working/);
     }
 });
 

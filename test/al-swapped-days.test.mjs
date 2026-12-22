@@ -256,6 +256,11 @@ describe('restDayLeaveDates — the days the week grid warns about', () => {
             'the leave sheet\'s question is unchanged: a recorded rest day settles it there');
     });
 
+    test('the days come back in date order, each once, however the booking lists them', () => {
+        const ov = new Map([[MON, correction(MON)]]);
+        assert.deepEqual(restDayLeaveDates({ dates: [MON, SAT, MON, SAT], memberObj: fixedCea, ovByDate: ov }), [SAT, MON]);
+    });
+
     test('…and a base rest day with a rest day recorded on it', () => {
         assert.deepEqual(restDayLeaveDates({ dates: [SAT], memberObj: fixedCea, ovByDate: new Map([[SAT, correction(SAT)]]) }), [SAT]);
     });

@@ -78,29 +78,66 @@ test('every word put on the page is escaped: a proposal named with markup draws 
     assert.ok((table.querySelector('caption')?.textContent ?? '').startsWith(named));
 });
 
-test('With mine\'s heading names whose weeks they are; Compare\'s, the plain "Weeks"', () => {
+test('the table\'s heading names whose weeks they are, and a day carries its holiday mark', () => {
     const cols = /** @type {any[]} */ ([{ name: 'Your roster today', kind: 'mine', member, dayAt: (/** @type {Date} */ d) => rosterDayOn(member, d) },
         { name: 'Balanced V6', kind: 'proposal', chosen: true, dayAt: (/** @type {Date} */ d) => dayOn(v6, 2, d) }]);
     const mine = buildSelectorTable(cols, 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: proposalDisplayName(v6) });
     assert.match(/** @type {string} */ (mine.querySelector('.week-info-text')?.textContent), /^Balanced V6 weeks \d/);
-    const compare = buildSelectorTable(cols.slice(1), 2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x' });
-    assert.match(/** @type {string} */ (compare.querySelector('.week-info-text')?.textContent), /^Weeks \d/);
     // a row per day, and the "before" row folded into one in January
     assert.equal(mine.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)').length, 28);
-    const jan = buildSelectorTable(cols, 2, 2027, 0, { today: new Date(2026, 10, 27), caption: 'x' });
+    const jan = buildSelectorTable(cols, 2, 2027, 0, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' });
     assert.equal(jan.querySelectorAll('tr.cmp-before').length, 1);
+    // the month's holiday marks, which no lane read (test audit, 22 Dec 2026): Good Friday and Easter Monday, and Easter Sunday between
+    const march = buildSelectorTable(cols, 2, 2027, 2, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' }).innerHTML;
+    assert.deepEqual([', bank holiday</span>', ', Easter Sunday</span>', ', Christmas Day</span>'].map(mark => march.split(mark).length - 1), [2, 1, 0]);
 });
 
 test('a member\'s fixed early or late is drawn, said and counted as on their Calendar', () => {
     const fixed = { ...member, permanentShift: 'early' };
     const late = (/** @type {Date} */ d) => ({ blank: false, shift: '14:00-22:00', line: 0, christmasLeave: false });
     const table = buildSelectorTable([{ name: 'Your roster today', kind: 'mine', member: fixed, dayAt: late }], 2, 2027, 1,
-        { today: new Date(2026, 10, 27), caption: 'x' });
+        { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' });
     const mon = /** @type {Element} */ (table.querySelectorAll('tbody:not(.cmp-totals) tr:not(.cmp-week)')[0].querySelector('td'));
     assert.ok(mon.classList.contains('tv-early'), 'drawn as an early');
     // February 2027's 24 days that are not Sundays: every one an early, and none a late (a Sunday is counted apart).
     assert.equal(Number(table.querySelector('tr.cmp-total--early td')?.textContent), 24, 'counted as earlies, every one');
     assert.equal(table.querySelector('tr.cmp-total--late td')?.textContent ?? '0', '0', 'and never as a late');
+});
+
+test('a night turn is counted as a night, in a row of its own beside the new link\'s none', () => {
+    // No proposal has a night, so nothing drew this row or counted into it, and a roster that works nights is exactly the
+    // reader With mine is for: turning the count's test round (`kind !== 'night-shift'`) passed every lane (gap check, 22 Dec
+    // 2026). A made-up roster, never a colleague's: February 2027's 20 weekdays each a night, its weekends rest.
+    const nights = (/** @type {Date} */ d) => ({ blank: false, shift: d.getDay() === 0 || d.getDay() === 6 ? 'RD' : '22:30-07:00', line: 0, christmasLeave: false });
+    const table = buildSelectorTable(/** @type {any[]} */ ([{ name: 'Your roster today', kind: 'mine', dayAt: nights },
+        { name: 'Balanced V6', kind: 'proposal', chosen: true, dayAt: (/** @type {Date} */ d) => dayOn(v6, 2, d) }]),
+    2, 2027, 1, { today: new Date(2026, 10, 27), caption: 'x', weeksOf: 'Balanced V6' });
+    const row = (/** @type {string} */ key) => [...table.querySelectorAll(`tr.cmp-total--${key} td`)].map(td => td.textContent);
+    assert.deepEqual(row('night'), ['20', '0'], 'the roster\'s 20 nights, and the new link\'s none, side by side');
+    assert.equal(row('rest')[0], '8', 'its eight weekend days are its rest days');
+    assert.deepEqual([row('early')[0], row('late')[0]], ['0', '0'], 'and a night is neither an early nor a late');
+    assert.equal(table.querySelectorAll('td.tv-night[aria-label^="Your roster today: "]').length, 20, 'each drawn as a night');
+});
+
+test('a tap opens a day of the new link and nothing else: not a weekday\'s name, a neighbouring month\'s day or a day before the start', () => {
+    // The grid's one click listener decides what a tap is on. With its first test turned round (`!cell && …`) a tap on a
+    // weekday's name threw in the listener and a neighbouring month's day was handed to the day panel, and every lane
+    // passed (gap check, 22 Dec 2026). January 2027: fillers before Friday the 1st, 1 to 16 before the start, 17 to 31 the link's.
+    /** @type {Array<string|null>} */
+    const opened = [];
+    const month = buildSelectorMonth(v6, 'Balanced V6', 7, 2027, 0,
+        { today: new Date(2026, 10, 27), mine: member, onDayDetail: (cell) => opened.push(cell.getAttribute('data-detail-day')) });
+    const tap = (/** @type {Element|null|undefined} */ on) => {
+        assert.ok(on, 'premise: the thing tapped is on the page');
+        on.dispatchEvent(new window.Event('click', { bubbles: true }));
+    };
+    tap(month.querySelector('.calendar-grid .day-header'));
+    tap(month.querySelector('.calendar-day.other-month .day-number'));
+    tap(month.querySelector('.calendar-day.selector-blank .day-number'));
+    assert.deepEqual(opened, [], 'none of the three opens the day panel');
+    // …and a tap INSIDE a day of the link opens that day, whatever part of it was touched.
+    tap(month.querySelectorAll('.calendar-day[role="button"]')[0].querySelector('.day-number'));
+    assert.deepEqual(opened, ['Sunday 17 January 2027']);
 });
 
 test('the Year: seven days a row, today marked, a cover week\'s spare day says so, and the days before the start blank', () => {

@@ -47,6 +47,11 @@ describe('printIsBlocked — any page launched from the Home Screen on an iPhone
             });
             onDevice({ userAgent: ua, standalone: false }, () => {
                 assert.equal(printIsBlocked(), false, `the same device in a Safari tab must print: ${ua}`);
+                // And the control DOES print there (test audit, 22 Dec 2026): only the refusal was driven, so taking
+                // the `print()` out of printOrExplain — every Print button dead, on every device — passed this file.
+                let printed = 0, explained = 0;
+                assert.equal(printOrExplain({ print: () => { printed++; }, explain: () => { explained++; } }), true);
+                assert.deepEqual([printed, explained], [1, 0], 'in a Safari tab the control prints once, and explains nothing');
             });
         }
     });

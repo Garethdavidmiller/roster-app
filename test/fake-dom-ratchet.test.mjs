@@ -43,10 +43,17 @@ test('test/fake-dom.mjs: a select reads and sets as a browser\'s, focus moves, a
     const { document } = domFrom('<select id="s"><option value="a">A</option><option value="b">B</option></select><button id="d" disabled></button><input id="i">');
     const s = /** @type {HTMLSelectElement} */ (document.getElementById('s'));
     assert.equal(s.value, 'a', 'nothing marked: the first option, as a browser shows it');
+    assert.equal(s.selectedIndex, 0, 'and its place in the list');
     s.value = 'b';
     assert.equal(s.value, 'b');
+    assert.equal(s.selectedIndex, 1);
     s.value = 'absent';
     assert.equal(s.value, '', 'set to a value it lacks: none');
+    assert.equal(s.selectedIndex, -1, 'none has no place');
+    s.selectedIndex = 0;
+    assert.deepEqual([s.value, s.selectedIndex], ['a', 0], 'set by place, read by value');
+    s.selectedIndex = 7;
+    assert.deepEqual([s.value, s.selectedIndex], ['', -1], 'a place the list lacks: none');
     s.innerHTML = '<option value="c">C</option>';
     assert.equal(s.value, 'c', 'new options: the first again');
     /** @type {HTMLElement} */ (document.getElementById('i')).focus();

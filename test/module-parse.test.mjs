@@ -52,3 +52,13 @@ test('every root JS file parses under its browser goal: module, or classic scrip
     }
     assert.deepEqual(failures, [], `Files with syntax errors:\n  ${failures.join('\n  ')}`);
 });
+
+// THE LANE HANDS NODE THE FLAG, OR THE TEST ABOVE NEVER RUNS (test audit, 22 Dec 2026). Without
+// `--experimental-vm-modules` there is no `vm.SourceTextModule`, the test above SKIPS, and the lane ends
+// "pass 0, skipped 1" with exit 0: taking the flag out of `test:parse` passed every suite, this one
+// included. This test is not skipped, so a lane that lost its flag fails here, by name.
+test('the parse lane runs node with the flag the test above needs, so it is never a lane of one skip', () => {
+    const scripts = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).scripts;
+    assert.match(scripts['test:parse'], /^node (?:--\S+ )*--experimental-vm-modules (?:--\S+ )*scripts\/run-tests\.mjs --lane parse$/,
+        '`npm run test:parse` no longer gives node --experimental-vm-modules: every root file\'s syntax check is skipped, and the lane stays green');
+});

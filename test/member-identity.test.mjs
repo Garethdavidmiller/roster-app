@@ -87,6 +87,12 @@ test('an account whose claims name another member is somebody else\'s; this addr
     }
     assert.equal(claimedByAnotherMember({ email: undefined, customClaims: { name: 'L. Spexample' } }), 'L. Spexample',
         'an account with no address is never assumed to be the claimed member\'s');
+    // `member` is the stamp only the server sets; `name` beside it is read only when there is no stamp. Where the two
+    // disagree the STAMP is who the account belongs to — in both directions.
+    assert.equal(claimedByAnotherMember(at('A. Haexample', { member: 'L. Spexample', name: 'A. Haexample' })), 'L. Spexample',
+        'an account stamped for somebody else was adopted because its display name matched the address');
+    assert.equal(claimedByAnotherMember(at('A. Haexample', { member: 'A. Haexample', name: 'L. Spexample' })), null,
+        'a member\'s own stamped account was refused over the name beside the stamp');
 });
 
 // holdsRole (owner, 21 Dec 2026) — a tier counts only on an account at its roster address. Checked for every REAL
@@ -105,6 +111,12 @@ test('every listed admin, manager and designer holds their tier at their own add
         }
     }
     assert.equal(holdsRole({ admin: true, name: 'Anything', email: nameToEmail('G. Miller') }, 'admin'), true, 'set by hand, naming nobody');
+    // …and THAT token has no `member` for the address to be checked against, so the roster address is the only thing
+    // between a tier and an account anywhere: every case above carried a stamp, and the stamp alone refused it.
+    for (const email of ['someone@example.com', `${nameToEmail('G. Miller')}.example.com`, `x@y@myb-roster.local`, '@myb-roster.local', '', undefined, 42]) {
+        assert.equal(holdsRole(/** @type {any} */ ({ admin: true, name: 'Anything', email }), 'admin'), false, `a hand-set admin at ${email}`);
+    }
+    assert.equal(holdsRole({ admin: true, email: nameToEmail('G. Miller').toUpperCase() }, 'admin'), true, 'an address differing only in case is still the roster\'s');
     assert.equal(holdsRole(null, 'admin'), false);
 });
 

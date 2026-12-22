@@ -267,6 +267,79 @@ describe('wireDrawerDrag — a finger on the open drawer', () => {
         assert.equal(doc.documentElement.classList.contains('drawer-zoomed'), false);
     });
 
+    // ── What the swipe does to the page round it (test audit, 22 Dec 2026): each of these lines could be deleted
+    //    from drawer-drag.js with this file green. ──
+    test('once a move is a drag, the element the finger went down on keeps the pointer — the drawer, or the dim', () => {
+        /** @type {[string, number][]} */ const captured = [];
+        panel.setPointerCapture = (/** @type {number} */ id) => captured.push(['drawer', id]);
+        overlay.setPointerCapture = (/** @type {number} */ id) => captured.push(['dim', id]);
+        fire(pill, 'pointerdown', { t: 0 });                       // down on a pill: the DRAWER holds it, not the pill
+        fire(pill, 'pointermove', { clientX: 295, t: 10 });        // under the slop: nothing is held yet
+        assert.deepEqual(captured, [], 'a tap\'s jitter took the pointer from the pill');
+        fire(pill, 'pointermove', { clientX: 250, t: 20 });
+        fire(pill, 'pointermove', { clientX: 200, t: 40 });
+        assert.deepEqual(captured, [['drawer', 1]], 'held once, when the drag is decided');
+        fire(panel, 'pointercancel', { t: 60 });
+        fire(overlay, 'pointerdown', { t: 100, pointerId: 7 });
+        fire(overlay, 'pointermove', { clientX: 250, t: 120, pointerId: 7 });
+        assert.deepEqual(captured.at(-1), ['dim', 7]);
+        fire(overlay, 'pointercancel', { t: 140, pointerId: 7 });
+    });
+
+    test('a swallowed click goes no further: the drawer\'s own click handling, and the page\'s, never hear it', () => {
+        // The handlers a swipe must not set off are the drawer's delegated ones and the page's, registered after the
+        // swipe. What this stand-in DOM cannot show is the CAPTURE phase (it runs a row's own listener before the
+        // drawer's capturing one — measured), so that the swallow is heard before the row itself is
+        // e2e/nav-drawer-swipe.spec.js's to prove, in a browser.
+        let heard = 0;
+        panel.addEventListener('click', () => { heard++; });
+        doc.addEventListener('click', () => { heard++; });
+        const t = swipe(panel, [290, 280, 270, 260], { step: 200 });
+        assert.equal(click(t + 10), true, 'premise: the drag\'s click is swallowed');
+        assert.equal(heard, 0, 'a swipe\'s click still ran the drawer\'s handlers — a swipe from a row would also press it');
+        assert.equal(click(t + 20), false);
+        assert.equal(heard, 2, 'premise: a click that is not a drag\'s reaches both');
+    });
+
+    test('a mouse that comes back with no button down is not dragging: the drawer is given back, and nothing closes', () => {
+        fire(panel, 'pointerdown', { t: 0, pointerType: 'mouse' });
+        fire(panel, 'pointermove', { clientX: 200, t: 20, pointerType: 'mouse', buttons: 1 });
+        assert.equal(panel.classList.contains('is-dragging'), true, 'premise: a mouse drags');
+        fire(panel, 'pointermove', { clientX: 150, t: 40, pointerType: 'mouse', buttons: 0 });   // released off the window
+        assert.equal(panel.classList.contains('is-dragging'), false, 'the drawer followed a mouse with no button down');
+        assert.equal(panel.style.getPropertyValue('--drawer-drag'), '');
+        fire(panel, 'pointerup', { clientX: 150, t: 60, pointerType: 'mouse' });
+        assert.equal(closes, 0);
+    });
+
+    test('a mouse drag drops the text it had begun to select; a finger selects nothing, so nothing is dropped', () => {
+        let cleared = 0;
+        const had = /** @type {any} */ (globalThis).getSelection;
+        /** @type {any} */ (globalThis).getSelection = () => ({ removeAllRanges: () => { cleared++; } });
+        try {
+            swipe(panel, [290, 250, 200, 150], { end: 'pointercancel' });
+            assert.equal(cleared, 0, 'a finger\'s drag');
+            fire(panel, 'pointerdown', { t: 1000, pointerType: 'mouse' });
+            fire(panel, 'pointermove', { clientX: 250, t: 1020, pointerType: 'mouse' });
+            fire(panel, 'pointermove', { clientX: 200, t: 1040, pointerType: 'mouse' });
+            assert.equal(cleared, 1, 'once, as the drag begins');
+            fire(panel, 'pointercancel', { t: 1060, pointerType: 'mouse' });
+        } finally { /** @type {any} */ (globalThis).getSelection = had; }
+    });
+
+    test('each press is read afresh: a tap after a drag is a tap, and its click is the page\'s', () => {
+        const t = swipe(panel, [290, 280, 270, 260], { step: 200 });   // a drag that snapped back
+        assert.equal(closes, 0, 'premise');
+        fire(panel, 'pointerdown', { t: t + 1000 });
+        fire(panel, 'pointerup', { t: t + 1050 });
+        assert.equal(click(t + 1060), false, 'the tap after a drag was taken for another drag, and its click swallowed');
+        // …and the next press waits for the slop again, as the first did.
+        fire(panel, 'pointerdown', { t: t + 2000 });
+        fire(panel, 'pointermove', { clientX: 295, t: t + 2010 });
+        assert.equal(panel.classList.contains('is-dragging'), false, 'a 5 px jitter was a drag, because the last touch was one');
+        fire(panel, 'pointerup', { clientX: 295, t: t + 2020 });
+    });
+
     test('a drawer or a dim that is not there is not wired, and throws nothing', () => {
         assert.doesNotThrow(() => wireDrawerDrag({ panel: null, overlay, isOpen: () => true, close: () => {} }));
         assert.doesNotThrow(() => wireDrawerDrag({ panel, overlay: null, isOpen: () => true, close: () => {} }));

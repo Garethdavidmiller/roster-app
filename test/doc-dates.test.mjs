@@ -16,7 +16,7 @@ globalThis.localStorage = /** @type {any} */ ({
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 });
 const { recordDocDate, docDate, docDateLabel, checkLatest, noteUploaded, DOC_DATE_KEYS, huddleForDate: huddleForAnyDate, HUDDLE_NEXT_DAY_FROM_HOUR, HUDDLE_FLOW_UPLOADER } = await import('../doc-dates.js');
-const { recordLatestNewsletter, newsletterInMenu, NEWSLETTER_LATEST_KEY } = await import('../newsletter-recency.js');
+const { recordLatestNewsletter, newsletterInMenu, NEWSLETTER_LATEST_KEY, DOC_DATES_CHANGED } = await import('../newsletter-recency.js');
 
 const NOW = new Date(2026, 10, 27, 12);
 /** @type {Array<'huddle'|'circular'|'newsletter'>} */ const KINDS = ['huddle', 'circular', 'newsletter'];
@@ -195,4 +195,33 @@ test('the replace question says who filed the Huddle there, and when it is tomor
     assert.equal(ask(filed(undefined, undefined)), 'A Huddle is already filed for this date. Uploading replaces it with your file.');
     assert.equal(huddleReplaceQuestion(null, '2026-11-27'), null, 'nothing filed: nothing to ask');
     assert.equal(huddleReplaceQuestion({ uploadedBy: 'G. Miller' }, '2026-11-27'), null, 'a record pointing at no file is no Huddle to lose');
+});
+
+// ── THE NEXT PAGE, AND THE OPEN ☰ MENU (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────
+// Every test above reads the page that RECORDED the date, whose own copy answers first. The module's point is the other
+// page: the Calendar hears the date and Operations' drawer shows it. With the read from the device taken out of
+// `docDate` and `huddleOpensAsFile`, this file passed; so it did with the announcement an open drawer redraws on deleted.
+test('a later page reads what this device heard: each date, and whether the Huddle opens as a file', async () => {
+    recordDocDate('huddle', '2026-11-28');
+    recordDocDate('circular', '2026-11-27');
+    recordHuddleForm({ date: '2026-11-28', storageUrl: 'x', fileType: 'pdf' });
+    // A later page: a second copy of the module, with nothing of its own in memory.
+    const nextPage = await import('../doc-dates.js?page=2');
+    assert.equal(nextPage.docDate('huddle'), '2026-11-28');
+    assert.equal(nextPage.docDateLabel('circular', NOW), 'Fri 27 Nov');
+    assert.equal(nextPage.huddleOpensAsFile(), true);
+    store.clear();
+    assert.deepEqual([nextPage.docDate('huddle'), nextPage.docDate('circular'), nextPage.huddleOpensAsFile()], ['', '', false],
+        'a device that has heard nothing was given a date');
+});
+
+test('a recorded date is announced to the page, under the name the drawer listens for', () => {
+    /** @type {string[]} */ const heard = [];
+    /** @type {any} */ (globalThis).window = { dispatchEvent: (/** @type {Event} */ e) => { heard.push(e.type); return true; } };
+    try {
+        for (const kind of KINDS) recordDocDate(kind, '2026-11-27');
+        assert.deepEqual(heard, [DOC_DATES_CHANGED, DOC_DATES_CHANGED, DOC_DATES_CHANGED], 'one announcement for each kind recorded');
+    } finally {
+        delete (/** @type {any} */ (globalThis)).window;
+    }
 });

@@ -53,6 +53,11 @@ body {
 /* A number in the text that you can tap to call stays on one line: split at a space, it reads as two
    numbers (10 Nov 2026). Inline links only — the classed call button wraps its words as a button must. */
 a[href^="tel:"]:not([class]) { white-space: nowrap; }
+/* …AND A NUMBER IN A LINE IS STILL SOMETHING A THUMB DIALS (test audit, 22 Dec 2026): as plain words it was 16px tall. The
+   reach is an empty box above and below the number, which takes no room, so no line moves and the keyboard's ring stays
+   round the digits. Positioned, so the line beneath does not take the tap back. */
+a[href^="tel:"]:not([class]) { position: relative; }
+a[href^="tel:"]:not([class])::after { content: ''; position: absolute; inset: -14px 0; }
 
 /* ── Section label ───────────────────────── */
 /* Its look is guide-shell.css's — one heading on all five guides (v25.84). Only the spacing is this page's. */

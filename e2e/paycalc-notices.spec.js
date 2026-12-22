@@ -281,9 +281,12 @@ test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and it
     await page.locator('#hppCardToggle .collapse-chevron').click();
     await expect(page.locator('#hppCardBody')).toHaveCSS('visibility', 'visible');
     await page.locator('#hppModeYtd').check();
-    const amount = page.locator('#hppAmount');
-    await expect(amount).toHaveText(/^£\d/);
-    const figure = /** @type {string} */ (await amount.textContent());
+    // THE FIGURE, by hand (`/^£\d/` took £0.00): a CEA's 2025/26 on 140 hours is 7 payslips at £20.06 and 6 at £20.74,
+    // £37,080.40; London Allowance 7 × £267.08 + 6 × £276.16 = £3,526.52; pension 4 × £160.78 + £156.29 + 8 × £154.77 =
+    // £2,037.57; and the October back pay's basic and London share, (5/28 + 6) × (140 × £0.68 + £9.08) = £644.30. That
+    // leaves £45,000 − £39,213.65 = £5,786.35 of premium pay, and 4/52 of it is £445.10.
+    const figure = '£445.10';
+    await expect(page.locator('#hppAmount')).toHaveText(figure);
     // And it says what it cannot take out: last January's premium is inside that Taxable Pay too.
     await expect(page.locator('#hppBasis')).toContainText('Holiday Pay Premium on your 16 January 2026 payslip');
 

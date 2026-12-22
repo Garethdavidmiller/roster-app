@@ -447,6 +447,36 @@ describe('recordRangeOverrides — the payload, not the summary', () => {
     });
 });
 
+// ── THE PAGE'S COPY FOLLOWS THE BOOKING: what it replaced is gone from the cache too (test audit, 22 Dec 2026) ──
+// A booking lands on the day's fixed id and DELETES whatever held the day before at another id — an imported
+// shift, or a manual record from before fixed ids. The server half was held; the page's was not: with the line
+// that takes those ids out of the cache deleted (`res.delIds.forEach(…)`, admin-overrides.js), every suite stayed
+// green — and the page then lists a Saved Change that no longer exists, and counts a re-booked day of leave twice
+// in taken and booked until it is reloaded.
+describe('recordRangeOverrides — the page’s cache drops what the booking replaced', () => {
+    const DAY = '2026-06-16', FIXED = 'm_2026-06-16_G.%20Miller';
+    const onTheDay = () => getAllOverrides().filter(o => o.memberName === 'G. Miller' && o.date === DAY).map(o => `${o.id} ${o.type}`);
+    const book = async () => {
+        auth.currentUser = /** @type {any} */ ({ uid: 'admin' });
+        try { await recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: 'G. Miller', dates: [DAY], changedBy: 'G. Miller' }); }
+        finally { auth.currentUser = null; }
+    };
+
+    test('over an IMPORTED shift: one record for the day, the leave — the import is not left listed beside it', async () => {
+        setAllOverrides([{ id: 'import-9', memberName: 'G. Miller', date: DAY, type: 'shift', value: '09:00-17:00', source: 'roster_import' }]);
+        await book();
+        assert.equal(_server.has('import-9'), false, 'premise: the server deleted the import the leave replaced');
+        assert.deepEqual(onTheDay(), [`${FIXED} annual_leave`]);
+    });
+
+    test('over leave saved at an OLD id: the day is one day of leave on the page, not two', async () => {
+        setAllOverrides([{ id: 'old-random-id', memberName: 'G. Miller', date: DAY, type: 'annual_leave', value: 'AL', source: 'manual' }]);
+        await book();
+        assert.equal(_server.has('old-random-id'), false, 'premise: the server deleted the older copy');
+        assert.deepEqual(onTheDay(), [`${FIXED} annual_leave`]);
+    });
+});
+
 // ── A REST DAY IN A LEAVE RANGE IS SKIPPED, even one holding an absence ───────────────────────────────────────
 // `recordRangeOverrides` filtered by `isWorkingDate`, which is VALUE-based — an absence's 'SICK' is not a rest
 // value, so a rest day holding an absence counted as working, and AL was written over it. The range skips every
@@ -593,6 +623,17 @@ describe('the leave-year choice — what is written', () => {
         // The record must still BE there (test audit, 7 Nov 2026): `?? {}` passed a deleted day too.
         assert.ok(_server.get(FIXED), 'moving the year removed the leave itself');
         assert.ok(!('leaveYear' in _server.get(FIXED)));
+    });
+
+    // WHO MOVED IT IS NOT WHOSE DAY IT IS (test audit, 22 Dec 2026): every call here passed the member as `changedBy`,
+    // so a manager's move recorded as the member's own left this file green (only admin-leave-booking.spec.js saw it).
+    test('a manager moving a colleague\'s day is the `changedBy` on the written payload', async () => {
+        seed([leave()]);
+        await setLeaveYear({ memberName: MEMBER, date: DAY, leaveYear: 2026, changedBy: 'Y. Recorder' });
+        const w = _batchWrites.at(-1);
+        assert.equal(w.memberName, MEMBER);
+        assert.equal(w.changedBy, 'Y. Recorder');
+        assert.equal(_server.get(FIXED)?.changedBy, 'Y. Recorder', 'and it is what the server holds');
     });
 
     test('what the leave replaced travels with it — a swapped-in day still costs after it moves', async () => {
@@ -2018,5 +2059,65 @@ describe('the week grid records who made the change, not whom it is for', () => 
         const written = _batchWrites.slice(before).find(w => w.memberName === MEMBER && w.date === DAY);
         assert.ok(written, 'the save wrote nothing — the assertion below would prove nothing');
         assert.equal(written.changedBy, RECORDER, 'the editor, not the member, made this change');
+    });
+});
+
+// ── SIGNED OUT AT THE MOMENT OF THE SAVE (test audit, 22 Dec 2026) ───────────────────────────────
+// Both saves stop before they build a write when Firebase has no user — the week grid with a line that says so, the
+// range card by rejecting with `auth/session-expired`. No test reached either stop: with either deleted every suite
+// stayed green (the rules would still refuse; unprotected was the member being TOLD, and nothing being attempted).
+describe('a save with no signed-in user writes nothing and says so', () => {
+    const MEMBER = 'G. Miller', DAY = '2026-06-18';
+    /** @type {string[]} */ const errors = [];
+    /** @type {string[]} */ const successes = [];
+
+    beforeEach(async () => {
+        const { initOverrides } = await import('../admin-overrides.js');
+        const bare = global.document;
+        global.document = /** @type {any} */ ({ ...bare, addEventListener: () => {}, removeEventListener: () => {},
+            querySelector: () => null, querySelectorAll: () => [] });
+        try {
+            initOverrides({ currentUser: MEMBER, currentIsAdmin: false, currentIsManager: false,
+                showSuccess: (/** @type {string} */ m) => { successes.push(m); }, showError: (/** @type {string} */ m) => { errors.push(m); },
+                onAfterSave: () => {}, markChanged: () => {}, onEditRow: () => {} });
+        } finally { global.document = bare; }
+        errors.length = 0; successes.length = 0;
+        setAllOverrides([]);
+        _failNextCommits = 0;
+        _batchWrites.length = 0;
+        mockAuth.currentUser = null;
+    });
+
+    test('the week grid: "You’ve been signed out", no write, and no success line', async () => {
+        await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
+        assert.deepEqual(errors, ['You’ve been signed out — please sign in again.']);
+        assert.deepEqual(successes, []);
+        assert.deepEqual(_batchWrites, []);
+        assert.equal(getAllOverrides().length, 0, 'and the page does not draw the day as saved');
+    });
+
+    test('CONTROL: signed in, the same save lands and says so — the refusal above is the missing user\'s', async () => {
+        mockAuth.currentUser = /** @type {any} */ ({ uid: 'gm', getIdToken: async () => {} });
+        await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
+        assert.deepEqual(errors, []);
+        assert.equal(successes.length, 1);
+        assert.match(successes[0], /^1 change saved for G\. Miller/);
+        assert.deepEqual(_batchWrites.map(w => `${w.date} ${w.type}`), [`${DAY} shift`]);
+    });
+
+    test('a week save the server REFUSES says so in the failure line — never the success line — and the day is not drawn as saved', async () => {
+        mockAuth.currentUser = /** @type {any} */ ({ uid: 'gm', getIdToken: async () => {} });
+        _failNextCommits = 2;   // the first attempt and its one retry
+        await executeSave([{ memberName: MEMBER, date: DAY, type: 'shift', value: '07:00-15:00', note: '' }]);
+        assert.deepEqual(errors, ['Couldn’t save — you may have been signed out. Please sign in again.']);
+        assert.deepEqual(successes, []);
+        assert.equal(getAllOverrides().length, 0);
+    });
+
+    test('the range card: rejects with auth/session-expired before anything is written', async () => {
+        await assert.rejects(recordRangeOverrides({ type: 'annual_leave', value: 'AL', memberName: MEMBER, dates: ['2026-06-15'], changedBy: MEMBER }),
+            /auth\/session-expired/);
+        assert.deepEqual(_batchWrites, []);
+        assert.equal(getAllOverrides().length, 0);
     });
 });

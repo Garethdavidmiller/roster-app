@@ -122,7 +122,9 @@ const TY26 = TAX_YEARS[1]; // 2026/27
 
 describe('constants', () => {
   test('P_YR is 13', () => { assert.equal(P_YR, 13); });
-  test('HPP_FRACTION is 4/52', () => { approx(HPP_FRACTION, 4 / 52, 'HPP_FRACTION'); });
+  // Four weeks' leave in fifty-two: 0.076923…, the "7.69%" on the payslip line's row in paycalc.md. To a millionth —
+  // within a penny, as `approx` reads by default, 4/53 and 0.08 both passed.
+  test('HPP_FRACTION is 4/52', () => { approx(HPP_FRACTION, 0.076923, 'HPP_FRACTION', 1e-6); });
 
   test('GRADES.cea has correct rate and contracted hours', () => {
     assert.equal(GRADES.cea.rate, 21.49); // current (2026/27) settled rate — 3.6% award from 28 Aug 2026
@@ -326,6 +328,17 @@ describe('computeNI', () => {
   test('below PT, or exactly at it → 0', () => {
     assert.equal(computeNI(900, ni), 0, 'below PT');
     assert.equal(computeNI(ni.pt, ni), 0, 'exactly at PT');
+  });
+
+  // THE FIRST POUND OVER THE PRIMARY THRESHOLD PAYS ITS 8% (test audit, 22 Dec 2026). The cases either side were £900
+  // and £1,500, so a threshold read a pound high — `sacGross <= ni.pt + 1` — left every pay suite green. Worked from
+  // the reference's £968 a period: 50p over is 4p, £1 over is 8p, and the first penny over is 0.08p, which the
+  // regulation's rounding disregards.
+  test('the first pound over PT pays 8% of what is over it', () => {
+    assert.equal(computeNI(968.50, ni), 0.04, '50p over the threshold');
+    assert.equal(computeNI(969, ni), 0.08, '£1 over the threshold');
+    assert.equal(computeNI(968.01, ni), 0, 'a penny over: 0.08p, under a halfpenny, disregarded');
+    assert.equal(computeNI(969, T26.ni), 0.08, 'and in 2026/27, on the same threshold');
   });
 
   test('between PT and UEL → 8% on excess over PT', () => {
@@ -835,6 +848,23 @@ describe("calculate()'s own lines — a joiner's payslip, and the rows a payslip
     approx(jan.gBhOt, 3 * RATE * 1.25, 'Bank Holiday Overtime hours are priced at 1.25×');
   });
 
+  // PEER TRAINING AND THE OTHER ADJUSTMENT REACH THE GROSS (test audit, 22 Dec 2026). Every case above hands
+  // payslipGross `peerDays: 0, otherAdj: 0`, so the two figures it passes on to computeGross could each be replaced
+  // by 0 there with every pay suite green — two days of Peer Training, or a typed adjustment, gone from the take-home.
+  // The figures are the reference's: a Peer Training day pays 2 hours at the basic rate, and the adjustment is added
+  // as typed, a deduction included.
+  test('Peer Training days and the other payslip adjustment are handed on to the gross', () => {
+    const lookups = { rate: 21.49, hours: () => 0, hasBankHoliday: () => false, hasBoxingDay: () => false,
+      getProRateFactor: () => 1, getEffectiveContr: () => 140 };
+    const plain = payslipGross(DEC18, TY2627, { ...lookups, peerDays: 0, otherAdj: 0 });
+    approx(plain.gross, 140 * 21.49 + 286.10, 'premise: basic pay and the London Allowance alone — £3,294.70');
+    const peer = payslipGross(DEC18, TY2627, { ...lookups, peerDays: 2, otherAdj: 0 });
+    approx(peer.gPeer, 85.96, '2 days × 2 hours × £21.49');
+    approx(peer.gross, 3294.70 + 85.96, 'and it is in the gross');
+    approx(payslipGross(DEC18, TY2627, { ...lookups, peerDays: 0, otherAdj: -25 }).gross, 3294.70 - 25, 'a deduction typed as the adjustment');
+    approx(payslipGross(DEC18, TY2627, { ...lookups, peerDays: 2, otherAdj: 12.5 }).gross, 3294.70 + 85.96 + 12.5, 'both together');
+  });
+
   test('calculate() hands payslipGross the page\'s own lookups', () => {
     // The page's half of the rules above, which no unit test can call: the lookups it passes are the
     // real ones, by name, so a stand-in (a factor of 1, a full 140 hours, a check that always says
@@ -1136,16 +1166,33 @@ describe('computeTax', () => {
     approx(tax, expected, 'cumulative tax');
   });
 
+  // The same two figures with NO period number are not a year so far: the cumulative sum scales the allowance and
+  // the bands by it. The guard that says so could be deleted with every pay suite green (test audit, 22 Dec 2026).
+  test('Year to Date figures with no period number price the payslip on its own', () => {
+    const r = computeTax(1200, '1257L', T25, { ytdPay: 4800, ytdTax: 185.80 });
+    assert.equal(r.usingCumulative, false);
+    assert.equal(r.tax, 46.60, '£1,200 less the £966.92 allowance is £233 in whole pounds, at 20%');
+    assert.deepEqual(computeTax(1200, '1257L', T25, { ytdPay: 4800, ytdTax: 185.80, periodN: null }), r);
+  });
+
   test('cumulative PAYE: a mistyped (too small) Tax Paid can never take more than the period pays', () => {
     // Before the 50% cap became K-code-only it bounded this for every code; the period's pay is the bound now.
-    const { tax } = computeTax(2600, '1257L', T25, { ytdPay: 60000, ytdTax: 0, periodN: 8 });
-    assert.ok(tax <= 2600, `tax ${tax} exceeds the period's pay`);
+    // ON THE YEAR'S FIRST PAYSLIP, the only one with nothing before it to compare. This case sat at period 8, where
+    // a Tax Paid this far under the code has not been used at all since 21 Nov 2026: the payslip was taxed on its
+    // own, "tax <= 2600" held of any figure, and the bound could be deleted with this test green (test audit,
+    // 22 Dec 2026).
+    const r = computeTax(2600, '1257L', T25, { ytdPay: 60000, ytdTax: 0, periodN: 1 });
+    assert.equal(r.usingCumulative, true, 'premise: the figures were used');
+    assert.equal(r.tax, 2600, 'the year asks for five figures; the payslip can give what it pays, and no more');
+    assert.equal(r.payLimited, true, 'and the summary is told the pay set it');
   });
 
   test('cumulative PAYE: ytdTax overpaid → clamps to 0 not negative', () => {
-    // ytdTax intentionally very large — result must not go negative
-    const { tax } = computeTax(500, '1257L', T25, { ytdPay: 500, ytdTax: 9999, periodN: 2 });
-    assert.ok(tax >= 0, 'tax should never be negative');
+    // ytdTax intentionally very large — result must not go negative. On the year's first payslip, as above: at
+    // period 2 these figures are £9,999 over the code, so they were not used and nothing was clamped.
+    const r = computeTax(500, '1257L', T25, { ytdPay: 500, ytdTax: 9999, periodN: 1 });
+    assert.equal(r.usingCumulative, true, 'premise: the figures were used');
+    assert.equal(r.tax, 0, 'tax should never be negative');
   });
 
   // THE £0 IS NOT THE WHOLE ANSWER. Real cumulative PAYE REFUNDS an over-collected
@@ -1177,8 +1224,12 @@ describe('computeTax', () => {
   });
 
   test('no refund is reported where none can be known — owing, or the non-cumulative method', () => {
-    assert.equal(computeTax(1200, '1257L', T25, { ytdPay: 4800, ytdTax: 180, periodN: 5 }).refund, 0,
-      'a year that still owes tax has no refund');
+    // Tax Paid as 1257L takes it by period 4 (£185.80), so the pair FITS and the cumulative method is what answers.
+    // It was £180, which is £5.80 under the code: not used since 21 Nov 2026, so the refund read here was the
+    // standard method's constant 0, and an owing year reported as a refund left this file green.
+    const owing = computeTax(1200, '1257L', T25, { ytdPay: 4800, ytdTax: dueBy('1257L', T25, 4800, 4), periodN: 5 });
+    assert.deepEqual([owing.usingCumulative, owing.tax], [true, 46.4], 'premise: the cumulative method ran, and tax is owed');
+    assert.equal(owing.refund, 0, 'a year that still owes tax has no refund');
     assert.equal(computeTax(1200, '1257L', T25).refund, 0, 'the standard method knows nothing of the year');
     assert.equal(computeTax(3000, '1257LW1', T25, { ytdPay: 9000, ytdTax: 1800, periodN: 4 }).refund, 0,
       'a week-1/month-1 code is non-cumulative and never refunds the year');
@@ -1243,6 +1294,23 @@ describe('computeTax', () => {
     approx(k.tax, 3142.84 * 0.5, 'the K-code overriding limit');
     assert.equal(k.payLimited, false);
     assert.equal(computeTax(3142.84, '1257L', T2627).payLimited, false, 'the standard method is never pay-limited');
+  });
+
+  // EXACTLY what the pay leaves is not "more than the pay leaves". `payLimited` puts "Your Year to Date figures ask
+  // for more tax than this payslip pays … check Taxable Pay and Tax Paid" under the Income Tax row, so at equality
+  // it would send a member to check figures that are right — and `due > payLeft` could read `>=` with every pay
+  // suite green (gap-closing, 22 Dec 2026). By hand, on 0T (no tax-free pay, so whole pounds at 20%): £1,000 by
+  // payslip 1 is £200 Tax Paid, which fits the code; £1,000 more makes the year £2,000 and £400, so this payslip
+  // owes £200.
+  test('cumulative PAYE: tax that is exactly what the pay leaves was not limited by the pay', () => {
+    const year = { ytdPay: 1000, ytdTax: 200, periodN: 2 };
+    const exact = computeTax(1000, '0T', T25, { ...year, otherDeductions: 800 });   // £1,000 − £800 leaves £200
+    assert.deepEqual([exact.usingCumulative, exact.tax, exact.payLimited], [true, 200, false]);
+    const short = computeTax(1000, '0T', T25, { ...year, otherDeductions: 801 });   // one pound less: the pay sets it
+    assert.deepEqual([short.tax, short.payLimited], [199, true], 'the control: a pound short IS limited');
+    // The same equality at nothing: a payslip that pays £0 and is owed no more tax (the year stays at £1,000).
+    const nothing = computeTax(0, '0T', T25, year);
+    assert.deepEqual([nothing.usingCumulative, nothing.tax, nothing.payLimited], [true, 0, false]);
   });
 
   // ── THE HALF-FILLED YEAR TO DATE PAIR ────────────────────────────────────────────────────────

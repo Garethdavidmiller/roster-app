@@ -206,6 +206,22 @@ describe('the day in lieu — earned by working a Boxing Day you were due to wor
         assert.equal(boxingDayLieuDays(CEA, 2027, [ov(CEA, '2026-12-26', 'shift', '06:20-14:20')]), 1);
     });
 
+    // NOBODY, OR NO YEAR, IS NO DAY AND NO LIST — AN ANSWER, NOT A THROW (test audit, 22 Dec 2026). Nothing asked
+    // either function about a name the roster does not resolve. Measured: with the member half of
+    // `christmasLeaveDates`' opening guard gone, it threw (`member.name` of nothing) inside whichever page asked, and
+    // every test passed. The other three rows are answered the same with or without their guard today (the rules
+    // further in refuse nobody and a date that is not one), so they hold the ANSWER, whichever line gives it.
+    test('nobody, or a year that is not one: no day in lieu and no Christmas leave dates, and nothing thrown', () => {
+        const none = /** @type {any} */ (null);
+        assert.equal(boxingDayLieuDays(none, 2027, worked()), 0);
+        assert.equal(boxingDayLieuDays(CEA, 'next year', worked()), 0);
+        assert.deepEqual(christmasLeaveDates({ member: none, year: 2026, overrides: worked() }), []);
+        assert.deepEqual(christmasLeaveDates({ member: CEA, year: 'this year', overrides: worked() }), []);
+        // Premise: the same calls with a member and a year answer something, so the rows above are the guard's doing.
+        assert.equal(boxingDayLieuDays(CEA, '2027', worked()), 1, 'a year read from a field is a string, and counts');
+        assert.deepEqual(christmasLeaveDates({ member: CEA, year: '2026', overrides: [] }), ['2026-12-25', '2026-12-26']);
+    });
+
     // …BUT A RECORD THE CALENDAR DOES NOT DRAW EARNS NOTHING (owner decision). Boxing Day cannot be an Other day, so
     // one saved before Save refused it is drawn as Christmas leave (`isOverrideDisplaySuppressed`); it earned the day in
     // lieu all the same, so the member saw leave and was given a day for working.
@@ -426,6 +442,7 @@ describe('a day shown wrongly — what each surface draws', () => {
         // The calendar asks `resolveDayShift` with each day's winning document; so does the list.
         const overrides = [ov(CEA, '2026-12-26', 'rdw', '06:00-14:00')];
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides: [] }), ['2026-12-25', '2026-12-26']);
+        assert.deepEqual(christmasLeaveDates({ member: null, year: 2026, overrides: [] }), [], 'nobody resolved: nothing, and no throw');
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides }), ['2026-12-25'],
             'a worked Boxing Day is work, not leave');
         assert.deepEqual(christmasLeaveDates({ member: CEA, year: 2026, overrides: [ov(CEA, '2026-12-25', 'correction', 'RD')] }),
@@ -647,6 +664,14 @@ describe('what counts as due at work on 25 and 26 December — the pattern\'s va
     test('a rest day, a bilingual OFF and a spare day are not due at work; a timed turn is', () => {
         for (const p of ['RD', 'OFF', 'SPARE']) assert.equal(isChristmasDueByPattern(xmas, p), false, p);
         assert.equal(isChristmasDueByPattern(xmas, '06:00-14:00'), true);
+    });
+    // The rule's own first line (test audit, 22 Dec 2026). Both callers ask it only of 25 and 26 December, so its own
+    // check of the date could be turned round — every working day answering "Christmas leave" — with every test green.
+    // It is exported for a page that draws a pattern nobody is on yet, and must answer for whatever date it is handed.
+    test('asked of any other day, a timed turn is not Christmas leave — nor is no date at all', () => {
+        for (const day of [24, 27]) assert.equal(isChristmasDueByPattern(new Date(2026, 11, day), '06:00-14:00'), false, `${day} December`);
+        assert.equal(isChristmasDueByPattern(new Date(2026, 5, 25), '06:00-14:00'), false, '25 June');
+        assert.equal(isChristmasDueByPattern(/** @type {any} */ (null), '06:00-14:00'), false);
     });
 });
 

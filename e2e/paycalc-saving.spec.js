@@ -519,6 +519,31 @@ test('paycalc: a setting whose read of the payslip fails says "Not saved", and R
     expect((await stored(page)).pension, 'the payslip’s own figure lies dormant behind the lock').toBe(50);
 });
 
+// THE SAME RETRY, WITH SOMETHING TO STORE (test audit, 22 Dec 2026). The opt-out above carries nothing into the payslip
+// (its pension lies dormant, the same 50 before and after), so a Retry that ended the line and wrote nothing passed it.
+// "No loan" clears the payslip's loan skip, and that IS a write to the payslip: storage is read before and after.
+test('paycalc: a setting whose read of the payslip fails is stored in the payslip by Retry, not just called saved', async ({ page }) => {
+    await page.clock.setFixedTime(DAY);
+    await openOctober(page, { satH: 3, satM: 0, slSkip: true });
+    await chooseLoan(page, 'plan2');
+    expect(await loanSkipTicked(page), 'premise: the payslip’s loan skip is ticked').toBe(true);
+    await page.evaluate((k) => {   // reads of the payslip fail until storage recovers
+        const w = /** @type {any} */ (window), get = Storage.prototype.getItem;
+        w.__refuseRead = true;
+        Storage.prototype.getItem = function (key) {
+            if (key === k && w.__refuseRead) throw new DOMException('busy', 'UnknownError');
+            return get.call(this, key);
+        };
+    }, KEY);
+    await chooseLoan(page, 'none');                             // no loan: the skip is cleared, and belongs in the payslip
+    await expect(page.locator('#saveStatus')).toHaveText('⚠ Not saved — try again');
+    await page.evaluate(() => { /** @type {any} */ (window).__refuseRead = false; });
+    expect((await stored(page)).slSkip, 'premise: the cleared skip did not reach storage').toBe(true);
+    await page.locator('#saveRetryBtn').click();
+    await expect(page.locator('#saveStatus')).toHaveText(ENTRIES_SAVED);
+    expect(await stored(page), 'Retry stored the setting, and kept the hours beside it').toMatchObject({ slSkip: false, satH: 3 });
+});
+
 // The Retry found nothing stored to carry the setting into (`write: null`), so nothing ended the line
 // and "Not saved" stayed up for good over a payslip with nothing left to save.
 test('paycalc: a setting\'s Retry on a payslip with no saved entries ends "Not saved"', async ({ page }) => {
@@ -606,11 +631,18 @@ test('paycalc: a tax code changed in another tab is read here, and this tab\'s n
     await expect(page.locator('#taxCode')).not.toHaveValue('');
     const before = await page.locator('#taxCode').inputValue();
     const changed = before === '1100L' ? '1150L' : '1100L';
+    const netBefore = await page.locator('#netDisplay').textContent();
     const type = (/** @type {import('@playwright/test').Page} */ tab, /** @type {string} */ id, /** @type {string} */ v) =>
         tab.locator(`#${id}`).evaluate((el, val) => { /** @type {HTMLInputElement} */ (el).value = val; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
     await type(b, 'taxCode', changed);                               // tab B changes the tax code (the card is shut)
     await expect.poll(() => b.evaluate(() => localStorage.getItem('myb_pc_gmiller_code'))).toBe(changed);
     await expect(page.locator('#taxCode'), 'tab A reads it, rather than keeping its old one').toHaveValue(changed);
+    // …AND PRICES FROM IT. The box alone is not the estimate: with the re-price taken out of the re-read, tab A showed
+    // the new code above a take-home still worked out on the old one, and nothing here failed (test audit, 22 Dec 2026).
+    // Both tabs hold the same payslip, so tab B's take-home is the one the new code gives.
+    await expect(b.locator('#netDisplay'), 'premise: the new code moves the take-home').not.toHaveText(netBefore ?? '');
+    await expect(page.locator('#netDisplay'), 'tab A’s take-home is worked out on the new code, before anything is touched here')
+        .toHaveText(await b.locator('#netDisplay').textContent() ?? '');
     await type(page, 'ytdPay', '12345');                             // any setting in tab A now
     await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_pc_gmiller_code')),
         { message: 'tab A’s save wrote its old tax code back' }).toBe(changed);
@@ -690,11 +722,17 @@ test('paycalc: a loan stop cleared in another tab is cleared here, and this tab\
     const b = await appTab(page.context());
     await openOctober(b, null);
     await expect(page.locator('#slPaidOffFrom'), 'premise: tab A shows the stop').toHaveValue('55');
+    const netStopped = await page.locator('#netDisplay').textContent();
     await b.locator('#slPaidOffFrom').evaluate((el) => {       // tab B: "No — still deducted" (the card is shut)
         /** @type {HTMLSelectElement} */ (el).value = ''; el.dispatchEvent(new Event('change', { bubbles: true }));
     });
     await expect.poll(() => b.evaluate(() => localStorage.getItem('myb_pc_gmiller_sl_paid_off'))).toBe('');
     await expect(page.locator('#slPaidOffFrom'), 'tab A still shows the old stop — and prices from it').toHaveValue('');
+    // THE PRICING HALF, which the title's "cleared here" had never read: the loan comes off this payslip again, in the
+    // take-home tab A shows, before anything is touched in tab A. Tab B holds the same payslip and has just priced it.
+    await expect(b.locator('#netDisplay'), 'premise: with the stop cleared the loan is deducted, so the take-home falls')
+        .not.toHaveText(netStopped ?? '');
+    await expect(page.locator('#netDisplay'), 'tab A deducts the loan again').toHaveText(await b.locator('#netDisplay').textContent() ?? '');
     await page.locator('#taxCode').evaluate((el) => {          // any setting in tab A now
         el.dispatchEvent(new Event('input', { bubbles: true }));
     });

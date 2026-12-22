@@ -33,10 +33,13 @@
  * Survey the screen as it stands.
  * @param {import('@playwright/test').Page} page
  * @param {{ root?: string }} [opts] only boxes inside this element
- * @returns {Promise<Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band', detail: string, above: number, below: number }>>}
+ * @returns {Promise<Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band', detail: string, above: number, below: number }> & { surveyed: number }>}
+ *   the faults found — and, on the list itself, `surveyed`: how many painted boxes had their content MEASURED. An empty
+ *   list from a screen with no box on it (not drawn yet, or a `root` that is not there) reads the same as a clean one
+ *   (test audit, 22 Dec 2026), so a caller that expects none says how many it expects to have been measured.
  */
-export function deadSpace(page, opts = {}) {
-    return page.evaluate(({ root }) => {
+export async function deadSpace(page, opts = {}) {
+    const { found, surveyed } = await page.evaluate(({ root }) => {
         const vw = innerWidth;
         /** @param {Element} el */
         const shown = el => {
@@ -132,9 +135,10 @@ export function deadSpace(page, opts = {}) {
             return out;
         };
         const scope = root ? document.querySelector(root) : document.body;
-        if (!scope) return [];
+        if (!scope) return { found: [], surveyed: 0 };
         /** @type {Array<{ box: string, kind: 'unbalanced'|'padded'|'empty band', detail: string, above: number, below: number }>} */
         const found = [];
+        let surveyed = 0;
         for (const box of [scope, ...scope.querySelectorAll('*')]) {
             if (box === document.body || box === document.documentElement || !shown(box) || !isBox(box)) continue;
             // A grid's cell puts its date or its words at the top by design (the Calendar's day, a table's cell): its
@@ -146,6 +150,7 @@ export function deadSpace(page, opts = {}) {
             const inner = { top: b.top + parseFloat(cs.borderTopWidth), bottom: b.bottom - parseFloat(cs.borderBottomWidth) };
             const rects = drawn(box).filter(r => r.bottom > inner.top && r.top < inner.bottom);
             if (!rects.length) continue;
+            surveyed++;
             const top = Math.min(...rects.map(r => r.top)), bottom = Math.max(...rects.map(r => r.bottom));
             const above = Math.round(top - inner.top), below = Math.round(inner.bottom - bottom);
             const label = name(box);
@@ -166,6 +171,7 @@ export function deadSpace(page, opts = {}) {
                 if (r.bottom >= reach) { reach = r.bottom; last = r.of; }
             }
         }
-        return found;
+        return { found, surveyed };
     }, { root: opts.root ?? null });
+    return Object.assign(found, { surveyed });
 }

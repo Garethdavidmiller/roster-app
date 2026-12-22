@@ -18,9 +18,11 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const R = new URL('./', REPO_ROOT_URL).href;
 const defer = () => { let res; const p = new Promise(r => { res = r; }); return { p, res }; };
 let peek = async () => 'off-default'; let enable = async () => 'on'; let disable = async () => 'off-default'; let mirror = false;
+/** Who the boot restore answers with: an account, or null for a session whose account has gone. Each call is recorded with its wait. */
+let bootUser = async (/** @type {number|undefined} */ _wait) => /** @type {any} */ ({ uid: 'u' });
 mock.module(R + 'firebase-client.js', { namedExports: {
     getLatestCircular: async () => null, getLatestNewsletter: async () => null, getLatestHuddle: async () => null, isSafeStorageUrl: () => true,
-    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: async () => ({ uid: 'u' }) } });
+    resolveDocumentOpenUrl: () => null, fetchSignedDocumentUrl: async () => null, currentUserAfterBoot: (/** @type {number|undefined} */ wait) => bootUser(wait) } });
 mock.module(R + 'notif.js', { namedExports: { notifSupported: () => true, peekNotifState: () => peek(),
     enableNotifications: () => enable(), disableNotifications: () => disable(), releaseDevicePush: async () => {}, onPagesMirror: () => mirror } });
 mock.module(R + 'overlay.js', { namedExports: { lockBodyScroll() {}, unlockBodyScroll() {}, suppressNextPop() {}, pinCloseButton() {},
@@ -39,9 +41,14 @@ globalThis.window = { addEventListener() {}, removeEventListener() {}, matchMedi
 globalThis.location = location; globalThis.history = { pushState() {}, back() {}, state: null };
 const { initNavPanel } = await import(R + 'nav-panel.js');
 const tick = () => new Promise(r => setTimeout(r, 0));
-test('a drawer-open refresh that answers after the tap repaints over it', async () => {
-    initNavPanel({ currentPage: 'admin', memberName: 'A. Test', onSignOut() {} });
-    const burger = document.getElementById('navMenuBtn'), bell = document.getElementById('navNotifBell'), close = document.getElementById('navPanelClose');
+// THE DRAWER IS BUILT ONCE, HERE, NOT IN THE FIRST TEST (test audit, 22 Dec 2026): the second test read the first one's
+// drawer, so run by itself it had no burger to press. Its bell is held too — later tests put bells of their own under
+// the same id.
+initNavPanel({ currentPage: 'admin', memberName: 'A. Test', onSignOut() {} });
+const drawer = { burger: document.getElementById('navMenuBtn'), bell: document.getElementById('navNotifBell'), close: document.getElementById('navPanelClose') };
+// Named for what it holds (it was titled with the fault: "…repaints over it").
+test('a drawer-open refresh that answers after the tap paints nothing over the tap\'s answer', async () => {
+    const { burger, bell, close } = drawer;
     burger.on.click(); await tick(); await tick();
     assert.equal(bell.dataset.notifState, 'off-default');
     close.on.click();
@@ -55,7 +62,7 @@ test('a drawer-open refresh that answers after the tap repaints over it', async 
 });
 
 test('the toggle says its state once; checking and blocked are not on/off', async () => {
-    const bell = document.getElementById('navNotifBell'), burger = document.getElementById('navMenuBtn'), close = document.getElementById('navPanelClose');
+    const { burger, bell, close } = drawer;
     for (const [state, pressed, label] of [['on', 'true', 'Notifications'], ['off-default', 'false', 'Notifications'],
         ['denied', null, 'Notifications blocked — how to allow them']]) {
         close.on.click(); peek = async () => state;
@@ -225,4 +232,80 @@ test('a drawer closed during the import of the panel\'s words: no panel, on the 
             assert.equal(bell.disabled, false, `${path}: the bell is left usable`);
         } finally { mirror = false; enable = async () => 'on'; }
     }
+});
+
+// ── THE TAPS THAT MUST DO NOTHING, AND THE BELL WITH NO ACCOUNT BEHIND IT (test audit, 22 Dec 2026) ─────────────
+// Four lines of nav-bell.js could each be deleted with this file and nav-panel.test.mjs green: the second tap during
+// a toggle (two subscriptions asked for at once), the tap on a bell still checking (a device already subscribed is
+// subscribed again), the button disabled while its toggle is out, and the bell hidden while the session's account
+// is gone — where a tap subscribed, the rules refused the save, and the bell fell back to off with nothing said.
+test('a second tap while a toggle is in flight asks for nothing more, and the bell is disabled until it answers', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openComingSoon() {} });
+    peek = async () => 'off-default';
+    await refresh();
+    const E = defer(); let enables = 0; enable = () => { enables++; return E.p; };
+    try {
+        const first = bell.on.click();
+        assert.equal(bell.disabled, true, 'the bell can be pressed again while its toggle is out');
+        const second = bell.on.click();           // this fake takes a click while disabled, so the handler's own guard is asked
+        E.res('on'); await first; await second;
+        assert.equal(enables, 1, 'two taps asked the browser for two subscriptions');
+        assert.equal(bell.disabled, false, 'the bell is left dead after its answer');
+        assert.equal(bell.dataset.notifState, 'on');
+    } finally { enable = async () => 'on'; }
+});
+
+test('a tap on a bell still checking does nothing: no toggle either way', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+    wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openComingSoon() {} });
+    bell.dataset.notifState = 'loading';          // as nav-panel-markup.js draws it, before the first read answers
+    let asked = 0; enable = async () => { asked++; return 'on'; }; disable = async () => { asked++; return 'off-default'; };
+    try {
+        await bell.on.click();
+        assert.equal(asked, 0, 'a device that may already be subscribed was toggled before its state was known');
+        assert.equal(bell.dataset.notifState, 'loading');
+    } finally { enable = async () => 'on'; disable = async () => 'off-default'; }
+});
+
+test('no account behind the session: the bell is hidden and unread, and comes back when the restore lands', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+    const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {}, _openComingSoon() {} });
+    let peeks = 0; peek = async () => { peeks++; return 'on'; };
+    const late = defer();
+    /** @type {Array<number|undefined>} */ const waits = [];
+    bootUser = async (wait) => { waits.push(wait); return wait === undefined ? late.p : null; };
+    try {
+        await refresh();
+        assert.equal(bell.hidden, true, 'a bell was offered whose subscription the rules would refuse');
+        assert.equal(peeks, 0, 'the state was read for an account that is not there');
+        assert.deepEqual(waits, [3000, undefined], 'premise: three seconds for the restore, then a wait with no limit for a slow one');
+        bootUser = async () => ({ uid: 'u' });
+        late.res({ uid: 'u' }); await tick(); await tick();
+        assert.equal(bell.hidden, false, 'a restore that landed late left the bell hidden until the next open');
+        assert.equal(bell.dataset.notifState, 'on', 'and unpainted');
+    } finally { bootUser = async () => ({ uid: 'u' }); peek = async () => 'off-default'; }
+});
+
+// A toggle in flight is covered twice (the bell reads "checking" while it is out, and that tap does nothing); the
+// mirror's explaining tap changes no state, so the busy flag alone stops its second tap opening a second panel.
+test('on the Pages mirror a second tap while the panel\'s words are being fetched opens no second panel', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    mirror = true;
+    try {
+        const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+        /** @type {any[]} */ const calls = [];
+        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly: () => calls.push('visual close'),
+            _openComingSoon: () => calls.push('panel') });
+        peek = async () => 'off-default';
+        await refresh();
+        const first = bell.on.click(), second = bell.on.click();
+        await first; await second;
+        assert.deepEqual(calls, ['visual close', 'panel'], 'two taps, two panels on the drawer\'s one history entry');
+        await bell.on.click();
+        assert.equal(calls.length, 4, 'and the bell is not left busy: the next tap explains again');
+    } finally { mirror = false; }
 });

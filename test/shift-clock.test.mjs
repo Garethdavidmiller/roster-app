@@ -20,10 +20,12 @@ const SHIFT = fileURLToPath(new URL('./scripts/shift-clock.mjs', REPO_ROOT_URL))
 /**
  * Run `code` in a child Node under the shifted clock; return its exit and output. The parent's
  * NODE_OPTIONS (which may already import the shift) is left out, so only this TEST_NOW applies.
+ * The child runs in UTC: the probe reads the LOCAL year and day, and at 10:00Z a zone fourteen hours
+ * ahead (the Line Islands) is already on the next day, where "Tue Mar 04" failed (test audit, 22 Dec 2026).
  * @param {string|undefined} testNow @param {string} code
  */
 function runShifted(testNow, code) {
-    const env = { ...process.env };
+    const env = { ...process.env, TZ: 'UTC' };
     delete env.NODE_OPTIONS;
     delete env.TEST_NOW;
     if (testNow !== undefined) env.TEST_NOW = testNow;

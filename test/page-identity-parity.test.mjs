@@ -119,6 +119,13 @@ function declared(/** @type {string} */ css, /** @type {string} */ selector, /**
     return m ? m[1].trim() : undefined;
 }
 
+// EVERY "for each card page" BELOW IS ONLY AS GOOD AS THE LIST. An empty list passes all of them, so it is counted once.
+test('premise: the card pages are read, and the one worn differently is among them', () => {
+    assert.ok(CARD_PAGES.length >= 6, `expected the app's card pages, found ${CARD_PAGES.length}`);
+    assert.ok(CARD_PAGES.includes(WORN_DIFFERENTLY), `${WORN_DIFFERENTLY} is excused from the pill check and is no longer a card page`);
+    for (const page of CARD_PAGES) assert.ok(SHEETS[page], `${page} has no stylesheet of its own to declare a colour in`);
+});
+
 test('shared.css declares the page-identity defaults, and they are the Calendar\'s gold', () => {
     const base = declaredTrio(read('shared.css'));
     assert.deepEqual(Object.keys(base).sort(), [...TRIO].sort(),
@@ -197,6 +204,42 @@ test('the colour a page declares is the colour of the drawer pill that takes you
             `${page}: the drawer pill's text and the page's --page-accent-ink must match`);
     }
 });
+
+// THE PILL A MEMBER SEES TODAY. Every page's body carries `satinnav`, whose rule draws the pill with no fill of its own
+// and puts the page's colour on its TILE instead, through `--k` — so the fills compared above are no longer what is on
+// screen, and a tile in the wrong colour passed this file (test audit, 22 Dec 2026). The tile is held to the page here.
+test('…and of the TILE on that pill, which is where the drawer shows a page\'s colour today', () => {
+    /** @type {Record<string, string>} */
+    const pillFor = Object.fromEntries(NAV_PAGES.map(p => [pageFileOf(p.url), p.colorClass]));
+    const shared = readSheet('shared.css');
+    const all = rules(shared);
+    /** The tile colour a Satin pill rule hands down, or undefined. @param {string} pill */
+    /** A stylesheet rule's declarations, found by its selector — a rule list, not a hand-built page (fake-dom-ratchet
+     *  counts the other spelling of this comparison). @param {string} wanted */
+    const bodyOf = (wanted) => all.find(r => wanted === r.selector)?.body ?? '';
+    const tileOf = (pill) => /(?:^|[;\s])--k\s*:\s*([^;]+);/.exec(bodyOf(`body.satinnav .${pill}`))?.[1].trim();
+    const plain = bodyOf('body.satinnav .nav-panel-pill');
+    assert.match(plain, /background:\s*none/, 'premise: the pill itself has no fill, so its tile is what carries the colour');
+    for (const p of [...CARD_PAGES, 'index.html']) assert.ok(bodyWearsSatinNav(p), `premise: ${p} does not wear the Satin drawer`);
+
+    const base = declaredTrio(shared);
+    const pages = Object.keys(SHEETS).filter(p => p !== WORN_DIFFERENTLY);
+    assert.ok(pages.length >= 7, `expected every page with a stylesheet, found ${pages.length}`);
+    for (const page of pages) {
+        const pill = pillFor[page];
+        assert.ok(pill, `${page} has no drawer pill in nav-destinations.js's NAV_PAGES`);
+        const accent = page === 'index.html' ? base['--page-accent'] : declaredTrio(readSheet(SHEETS[page]))['--page-accent'];
+        assert.ok(accent, `${page} declares no --page-accent to compare`);
+        assert.equal(tileOf(pill), accent, `${page}: the tile on its drawer pill (.${pill}) is not the page's colour`);
+    }
+    // Admin, by decision: navy in the drawer, gold on the page (the header above).
+    assert.equal(tileOf(pillFor[WORN_DIFFERENTLY]), 'var(--primary-blue)', 'Admin\'s tile is navy, by decision');
+});
+
+/** Does this page's `<body>` carry the class the Satin drawer's rules hang from? @param {string} page */
+function bodyWearsSatinNav(page) {
+    return /<body\b[^>]*\bclass="[^"]*\bsatinnav\b/.test(read(page));
+}
 
 // A page's badges carry its drawer pill's emoji, and its About badge the pill's whole label (css-tokens.md → "A page
 // is one colour and one emoji wherever it is named"; desktop audit, Nov 2026). Compared here until 3 Dec 2026; now
@@ -440,6 +483,8 @@ test('Operations\' type pills wear Admin\'s type colours, type by type — idle 
     assert.ok(adminTypes.length >= 6, `found only ${adminTypes.length} of Admin's type colours — the pattern has stopped matching`);
     for (const [, type, fill] of adminTypes) {
         const idle = new RegExp(`\\.pill-${type}\\s*\\{\\s*color:\\s*(var\\(--[\\w-]+\\))`).exec(admin)?.[1];
+        // premise: two colours that both failed to be read are "equal" below, and would say nothing
+        assert.ok(idle, `Admin's idle ${type} pill colour is no longer read — the pattern has stopped matching`);
         const opsFill = new RegExp(`\\.roster-entry-pill\\.is-on\\[data-entry-type="${type}"\\]\\s*\\{\\s*background:\\s*(var\\(--[\\w-]+\\))`).exec(ops)?.[1];
         const opsIdle = new RegExp(`\\.roster-entry-pill\\[data-entry-type="${type}"\\]\\s*\\{\\s*color:\\s*(var\\(--[\\w-]+\\))`).exec(ops)?.[1];
         assert.equal(opsFill, fill, `a chosen ${type} pill is ${fill} on Admin and ${opsFill ?? 'not coloured'} in Operations' hand entry`);

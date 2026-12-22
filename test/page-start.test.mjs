@@ -24,16 +24,22 @@ let policy = (m) => (m ? 'allow' : 'login');
 const sessionReady = { then(/** @type {Function} */ cb) { readyCbs.push(cb); return this; } };
 const ready = () => { const cbs = readyCbs; readyCbs = []; cbs.forEach(cb => cb(true)); };
 
+/** WHAT EACH STEP WAS HANDED, kept as well as logged: the order says a step ran, and only the argument says it ran on
+ *  the Firebase session being established rather than on nothing. @type {Promise<boolean>|null} */
+let establishing = null;
+/** @type {any} */ let resolvedWith = null;
+/** @type {any} */ let guardOpts = null;
+/** @type {any} */ let pwForceOpts = null;
 mock.module('../session.js', { namedExports: {
     getSession: () => session,
-    ensureNamedSession: (/** @type {string} */ n) => { log.push(`ensure:${n}`); return Promise.resolve(true); },
-    resolveSession: (/** @type {any} */ v) => log.push(v === false ? 'resolve:false' : 'resolve'),
+    ensureNamedSession: (/** @type {string} */ n) => { log.push(`ensure:${n}`); establishing = Promise.resolve(true); return establishing; },
+    resolveSession: (/** @type {any} */ v) => { resolvedWith = v; log.push(v === false ? 'resolve:false' : 'resolve'); },
     sessionReady,
 } });
 mock.module('../page-session.js', { namedExports: {
     reloadIfRestoredForSomeoneElse: () => log.push('backGuard'),
     rebaseRestoreGuard: () => log.push('rebase'),
-    guardNamedSession: (/** @type {any} */ o) => log.push(`guard:${o.page}:${o.member}${o.about ? ':about' : ''}`),
+    guardNamedSession: (/** @type {any} */ o) => { guardOpts = o; log.push(`guard:${o.page}:${o.member}${o.about ? ':about' : ''}`); },
 } });
 mock.module('../auth-policy.js', { namedExports: {
     requirePage: (/** @type {any} */ snap, /** @type {string} */ page) => {
@@ -45,7 +51,7 @@ mock.module('../login-overlay.js', { namedExports: {
     initLoginOverlay: (/** @type {any} */ o) => { card = o; log.push(`card:${o.pageLabel}`); },
     dismissLoginOverlay: () => log.push('dismiss'),
 } });
-mock.module('../password-force.js', { namedExports: { initPasswordForce: (/** @type {string} */ n) => { log.push(`pwForce:${n}`); return Promise.resolve(false); } } });
+mock.module('../password-force.js', { namedExports: { initPasswordForce: (/** @type {string} */ n, /** @type {any} */ o) => { pwForceOpts = o; log.push(`pwForce:${n}`); return Promise.resolve(false); } } });
 mock.module('../error-reporter.js', { namedExports: { initErrorReporter: () => log.push('errorReporter') } });
 mock.module('../usage-reporter.js', { namedExports: { recordUsage: (/** @type {string} */ p, /** @type {string} */ n) => log.push(`usage:${p}:${n}`) } });
 // markPageDrawn (the moment Satin's loading sheet may lift) is counted apart from `log`, whose order the tests compare.
@@ -67,7 +73,7 @@ const spec = (over = {}) => ({
 /** Sign in on the card that is up: the card has saved the session, then calls its onSuccess. @param {string|null} name */
 const signInAs = (name) => { session = name ? { name } : null; log = []; card.onSuccess(name); };
 
-beforeEach(() => { log = []; session = null; card = null; readyCbs = []; policy = (m) => (m ? 'allow' : 'login'); });
+beforeEach(() => { log = []; session = null; card = null; readyCbs = []; establishing = null; resolvedWith = null; guardOpts = null; pwForceOpts = null; policy = (m) => (m ? 'allow' : 'login'); });
 
 describe('startPage — at load', () => {
     test('allowed: the Back guard FIRST, then the decision, the session step, and only then the page', () => {
@@ -75,6 +81,15 @@ describe('startPage — at load', () => {
         startPage(spec());
         assert.deepEqual(log, ['backGuard', 'decide:admin:named:A. Member', 'dismiss',
             'ensure:A. Member', 'resolve', 'guard:admin:A. Member', 'pwForce:A. Member', 'run:A. Member']);
+        // EACH STEP WAITS ON THE SESSION BEING ESTABLISHED, not on a value that is ready at once. `sessionReady` fulfilled
+        // early starts every write before Firebase knows the member; a guard handed nothing decides while the auth
+        // store is still settling and puts the sign-in over a good session; and the set-password step without its
+        // barrier asks Firestore before there is an account to ask as.
+        assert.ok(establishing, 'premise: the member\'s Firebase session was asked for');
+        assert.equal(resolvedWith, establishing, 'sessionReady was fulfilled with something other than the session being established');
+        assert.equal(guardOpts.established, establishing, 'the session guard does not wait for the session it guards');
+        assert.equal(guardOpts.pageLabel, 'Admin', 'the lost-session card is not titled as the page\'s own card is');
+        assert.equal(pwForceOpts?.ready, sessionReady, 'the forced set-password step has no session barrier');
         log = []; ready();
         assert.deepEqual(log, ['errorReporter', 'usage:admin:A. Member', 'latency:admin:A. Member'],
             'the reporter and the counts wait for the session — never bare (AUTH_AND_SESSIONS 13)');
@@ -119,6 +134,24 @@ describe('startPage — at load', () => {
         startPage(spec({ decide: (/** @type {any} */ s, /** @type {() => any} */ byPolicy) => { seen.push(s.name); return byPolicy(); } }));
         assert.deepEqual(seen, ['A. Member']);
         assert.ok(log.includes('run:A. Member'));
+    });
+
+    // THE PAGE'S ANSWER IS THE ONE ACTED ON. The policy here allows every signed-in member; a page whose own decision is
+    // narrower (Operations for a login with no claim to it) or softer (the Pay Calculator's unconfirmed member) must get
+    // what IT said — a start-up that asked the page and then acted on the policy runs the page for a login it refused.
+    test('…and what the page decides is what happens, whatever the policy alone would have said', () => {
+        session = { name: 'O. Staff' };
+        startPage(spec({ decide: () => ({ decision: 'forbidden', reason: 'the page\'s own' }) }));
+        assert.ok(!log.some(e => e.startsWith('run:')), 'the page ran for a login its own decision refused');
+        assert.deepEqual(log.slice(-2), ['resolve:false', 'refuse:forbidden:O. Staff']);
+        log = [];
+        session = null;
+        startPage(spec({ decide: () => ({ decision: 'login', reason: 'the page\'s own' }) }));
+        assert.deepEqual(log, ['backGuard', 'card:Admin'], 'the page asked for a sign-in and did not get the card');
+        log = [];
+        session = { name: 'A. Member' };
+        startPage(spec({ establish: false, decide: () => ({ decision: 'soft-allow', reason: 'unconfirmed' }) }));
+        assert.deepEqual(log, ['backGuard', 'dismiss', 'run:A. Member'], 'a soft allow — the Pay Calculator\'s unconfirmed member — did not run the page');
     });
 
     test('the lost-session card is told what the page is', () => {

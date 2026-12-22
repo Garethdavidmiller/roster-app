@@ -8,8 +8,13 @@
  * the design before it (a gold Save on a navy bar, a white arrow on a white tile). Both are cascades, and every rule is
  * there to be read in the file, so no test of the stylesheet's text saw either.
  *
- * Shared by hover.spec.js (Admin, Settings, the Calendar, Pay, the Links Selector, New CEA Link and the pop-ups), operations-drawing.spec.js and
- * link-designer.spec.js. Chromium with a fine pointer only: skip it on a touch project (`isTouchProject`).
+ * Shared by hover.spec.js (Admin, Settings, the Calendar, Pay, the Links Selector, New CEA Link and the pop-ups), operations-drawing.spec.js,
+ * link-designer.spec.js, guides.spec.js and satin-pages.spec.js. Chromium with a fine pointer only: skip it on a touch project (`isTouchProject`).
+ *
+ * WHAT IT CANNOT SEE: a mark that is not drawn in the control's own `color` — a child's (an SVG's stroke, a tile inside the
+ * button) or a pseudo-element's (Pay's ‹ ›, whose own words are transparent). Those are compared with nothing here; a test
+ * of such a control measures the mark itself (satin-pages.spec.js, "the arrows are quiet"). Nor a ground that is a picture
+ * or a gradient: the ground is the first SOLID fill behind the control.
  */
 import { expect } from './fixtures.js';
 
@@ -23,9 +28,10 @@ export const still = page => page.addStyleTag({ content: '*, *::before, *::after
 const look = loc => loc.evaluate(el => {
     const cs = getComputedStyle(el);
     const ctx = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }));
-    /** @param {string} colour */
-    const lab = colour => {
-        ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = colour; ctx.fillRect(0, 0, 1, 1);
+    /** One colour — or several laid one over the next, the first at the bottom — as it is painted. @param {...string} colours */
+    const lab = (...colours) => {
+        ctx.clearRect(0, 0, 1, 1);
+        for (const colour of colours) { ctx.fillStyle = colour; ctx.fillRect(0, 0, 1, 1); }
         const [r, g, b, alpha] = ctx.getImageData(0, 0, 1, 1).data;
         const [R, G, B] = [r, g, b].map(v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
         const [l, m, s] = [0.4122 * R + 0.5363 * G + 0.0515 * B, 0.2119 * R + 0.6807 * G + 0.1074 * B, 0.0883 * R + 0.2817 * G + 0.63 * B].map(Math.cbrt);
@@ -33,10 +39,17 @@ const look = loc => loc.evaluate(el => {
         return { alpha: alpha / 255, light: 0.2105 * l + 0.7936 * m - 0.0041 * s, chroma: Math.hypot(A, Z), hue: Math.atan2(Z, A) * 180 / Math.PI };
     };
     // What a see-through control stands on: the first solid fill behind it (a row on an orange tile deepens in orange).
-    let ground = null;
-    for (let up = el.parentElement; up && !ground; up = up.parentElement) { const f = lab(getComputedStyle(up).backgroundColor); if (f.alpha > 0.99) ground = f; }
-    return { painted: `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow} | ${cs.textDecorationThickness}`, fill: lab(cs.backgroundColor), ground, ink: lab(cs.color) };
+    let ground = null, groundColour = '';
+    for (let up = el.parentElement; up && !ground; up = up.parentElement) { groundColour = getComputedStyle(up).backgroundColor; const f = lab(groundColour); if (f.alpha > 0.99) ground = f; }
+    // What the control's WORDS are read against: its own fill laid over that ground — which is the fill itself when it is
+    // solid, the ground tinted when it is see-through (a row, a chip on navy), and the ground alone when it has none (a link).
+    const behind = ground ? lab(groundColour, cs.backgroundColor) : null;
+    return { painted: `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow} | ${cs.textDecorationThickness}`, fill: lab(cs.backgroundColor), ground, behind, ink: lab(cs.color) };
 });
+
+/** Are a look's words too near what is behind them to read? Unknown (nothing solid behind) is not "unreadable".
+ *  @param {{ ink: { alpha: number, light: number }, behind: { light: number }|null }} l */
+const unreadable = l => l.ink.alpha > 0.5 && !!l.behind && Math.abs(l.ink.light - l.behind.light) < 0.3;
 
 /** The angle between two hues, 0–180. @param {number} a @param {number} b */
 const apart = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
@@ -69,6 +82,11 @@ export async function hoverFaults(page, answers, chosen = []) {
         else if (before.fill.alpha > 0.99 && after.fill.light > before.fill.light + 0.004) faults.push(`${sel}: paler under the pointer, not deeper ${moved}`);
         // ITS WORDS STAY READABLE: navy deepened under a navy mark is a blank disc (Admin's week arrows, once their fill went pale).
         if (after.ink.alpha > 0.5 && after.fill.alpha > 0.99 && Math.abs(after.ink.light - after.fill.light) < 0.3) faults.push(`${sel}: its words are lost under the pointer ${moved}`);
+        // …AND THROUGH A SEE-THROUGH FILL, OR NONE. The line above asks only of a solid fill, so a link whose words took the
+        // page's colour, or a row whose tint went dark under dark words, passed. Asked against what is behind the words
+        // (`behind`), and only where they could be read at rest: a control whose own colour is not what it draws with (a
+        // mark on a child's disc) is no nearer its ground under the pointer than away from it.
+        else if (after.fill.alpha <= 0.99 && unreadable(after) && !unreadable(before)) faults.push(`${sel}: its words are lost under the pointer, against what is behind them ${moved}`);
         // NEVER A NEW COLOUR. The hover's hue is the fill's own (or what it stands on), or the ink's where that has none (a white
         // button in navy words).
         const under = before.fill.alpha > 0.5 ? before.fill : before.ground;

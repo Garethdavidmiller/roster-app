@@ -104,13 +104,14 @@ describe('openCardNamedByHash — the deep link that opens a collapsed card', ()
         assert.equal(ro.disconnected, true, 'a gesture stops the watch');
         ro.cb();
         assert.equal(card.scrolls.length, 3, 'and nobody reading is yanked back up');
-        for (const type of ['wheel', 'touchstart', 'keydown']) {
+        for (const type of ['pointerdown', 'wheel', 'touchstart', 'keydown']) {
             assert.equal(winListeners.get(type)?.size ?? 0, 0, `the ${type} listener is removed with it`);
         }
     });
 
-    test('a touch or a key counts as a gesture too', () => {
-        for (const type of ['touchstart', 'keydown']) {
+    test('a press, a touch or a key counts as a gesture too', () => {
+        // A mouse or pen press is the station PC's gesture: with 'pointerdown' out of the list this stayed green.
+        for (const type of ['pointerdown', 'touchstart', 'keydown']) {
             winListeners.clear();
             observers = [];
             mountCard();

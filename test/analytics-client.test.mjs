@@ -27,6 +27,7 @@ function harness(opts = {}) {
     const updates = [];
     const docs = new Map(Object.entries(opts.docs || {}));
     const gated = [];
+    const attempts = [];   // every setDoc ASKED for, refused or not
     class FieldPath { constructor(...segs) { this.segs = segs; } }
     const fs = {
         doc: (_db, c, id) => ({ path: `${c}/${id}` }),
@@ -47,7 +48,7 @@ function harness(opts = {}) {
             return { docs: (opts.queryResults?.(q) || []).slice(0, lim).map(r => ({ id: r.id, data: () => r })),
                 metadata: { fromCache: !!opts.fromCache?.(q) } };
         },
-        setDoc: async (ref, data, o) => { if (opts.setDocRejects) throw Object.assign(new Error('denied'), { code: opts.setDocCode }); writes.push({ path: ref.path, data, merge: !!o?.merge }); },
+        setDoc: async (ref, data, o) => { attempts.push(ref.path); if (opts.setDocRejects) throw Object.assign(new Error('denied'), { code: opts.setDocCode }); writes.push({ path: ref.path, data, merge: !!o?.merge }); },
         addDoc: async (col, data) => { if (opts.addDocRejects) throw new Error('denied'); writes.push({ path: col.path, data }); },
         deleteDoc: async (ref) => { deletes.push(ref.path); },
         updateDoc: (ref, field, value) => {
@@ -67,7 +68,7 @@ function harness(opts = {}) {
         appVersion: '24.64',
         trustedNow: 'trustedNow' in opts ? opts.trustedNow : async () => Date.now(),
     });
-    return { client, writes, deletes, updates, gated };
+    return { client, writes, deletes, updates, gated, attempts };
 }
 
 describe('telemetry never affects the app', () => {
@@ -77,11 +78,22 @@ describe('telemetry never affects the app', () => {
         await new Promise(r => setTimeout(r, 0));   // an unhandled rejection would fail the run here
     });
 
-    test('refused counter writes are swallowed too', async () => {
-        const { client } = harness({ setDocRejects: true });
-        client.recordPageView('calendar');
-        client.recordActiveAccount({ month: '2026-10' });
-        await new Promise(r => setTimeout(r, 0));
+    test('refused counter writes are swallowed too', async (t) => {
+        // The speed batcher arms a one-second timer; held here, so the file does not wait a second on it.
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        // All THREE counters, each on its own write. A swallow that is missing surfaces as an unhandled
+        // rejection, which node:test fails this test for; the attempts are counted so that a counter which
+        // stopped writing at all cannot pass as "nothing was thrown".
+        const { client, attempts } = harness({ setDocRejects: true });
+        assert.doesNotThrow(() => client.recordPageView('calendar'));
+        const account = client.recordActiveAccount({ month: '2026-10' });
+        // `flush` sends the speed sample now; without it the batch waits a second and outlives the test.
+        assert.doesNotThrow(() => client.recordPerfSample({ page: 'calendar', metric: 'ready', bucket: 'lt1s', mode: 'browser', device: '4g', flush: true }));
+        assert.equal(await account, true, 'a refusal with no code is not the rules\' refusal, and never a rejection');
+        await new Promise(r => setImmediate(r));   // an unhandled rejection would fail the run here
+        assert.equal(attempts.filter(p => /^analytics\/pv_/.test(p)).length, 1, 'the page view was attempted');
+        assert.equal(attempts.filter(p => p === 'analytics/activeAccounts').length, 1, 'the active account was attempted');
+        assert.equal(attempts.filter(p => /^analytics\/perf_/.test(p)).length, 1, 'the speed sample was attempted');
     });
 
     test('a deduped counter tells its caller whether the rules REFUSED it — and only that', async () => {

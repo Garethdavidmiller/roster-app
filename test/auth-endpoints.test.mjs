@@ -74,6 +74,7 @@ import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { createRequire } from 'node:module';
 import { withInventedOnRoster } from '../test-fixtures/invented-members.mjs';
 
@@ -109,6 +110,16 @@ const DESIGNER = 'M. Roexample';        // NOT an admin; a link designer only in
 const SERVER_ROSTER = withInventedOnRoster(JSON.parse(readFileSync(new URL('functions/roster-members.json', REPO_ROOT_URL), 'utf8')),
     { cea: [MEMBER, MEMBER2, DESIGNER], manager: [MANAGER] });
 const ADMIN_UID = 'uid_admin_gm';
+/** The push key pair every build hands the endpoints, so a test can ask WHICH keys a send was set up with. */
+const VAPID_SECRET = { value: () => 'private' };
+const VAPID_PUBLIC = 'public';
+/** What index.js hands buildAuthEndpoints, less the answer floor. */
+const ENDPOINT_DEPS = {
+    VAPID_PRIVATE_KEY: VAPID_SECRET,
+    VAPID_PUBLIC_KEY: VAPID_PUBLIC,
+    STAFF_SITE_URL: 'https://myb-roster.web.app',
+    ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
+};
 const emailFor = (n) => `${n[0].toLowerCase()}.${n.split('. ')[1].toLowerCase()}@myb-roster.local`;
 const uidFor   = (n) => `uid_${n.replace(/\W/g, '')}`;
 
@@ -145,9 +156,13 @@ function makeDb(seed = {}) {
     const versions = new Map();
     const version = (k) => versions.get(k) || 0;
     const bump = (name, id) => { for (const k of [`${name}/${id}`, name]) versions.set(k, version(k) + 1); };
-    const merge = (name, id, data) => {
+    // A set() WITHOUT `{ merge: true }` REPLACES the document, as Firestore's does. The fake merged every
+    // write, so both `{ merge: true }`s these endpoints depend on could be deleted with the suite green —
+    // the request row's count would start again at 1 every time, and a reset's stamp would wipe the rest
+    // of the member's passwordStatus record (test audit, 22 Dec 2026).
+    const merge = (name, id, data, { replace = false } = {}) => {
         const store = col(name);
-        const prev = store.get(id) || {};
+        const prev = replace ? {} : (store.get(id) || {});
         const next = { ...prev };
         for (const [k, v] of Object.entries(data)) {
             if (v === FIELD_DELETE) { delete next[k]; continue; }
@@ -172,7 +187,7 @@ function makeDb(seed = {}) {
             return {
                 doc: (id) => ({ id, _col: name,
                     get: async () => snapOf(name, id),
-                    set: async (data) => { merge(name, id, data); return { writeTime: writeTimeOf(name, id) }; },
+                    set: async (data, opts) => { merge(name, id, data, { replace: !(opts && opts.merge) }); return { writeTime: writeTimeOf(name, id) }; },
                     // Firestore's update() refuses a document that is not there (NOT_FOUND) — the
                     // property a late write relies on to not re-create a row somebody cleared — and,
                     // given a `lastUpdateTime`, one written since that time (FAILED_PRECONDITION, 9).
@@ -196,7 +211,7 @@ function makeDb(seed = {}) {
         async runTransaction(fn, opts) {
             for (let attempt = 0; attempt < (opts?.maxAttempts ?? 5); attempt++) {
                 const reads = new Map();
-                /** @type {Array<{ ref: any, data: any, update: boolean }>} */
+                /** @type {Array<{ ref: any, data: any, update: boolean, replace?: boolean }>} */
                 const writes = [];
                 const result = await fn({
                     get: async (ref) => {
@@ -204,12 +219,12 @@ function makeDb(seed = {}) {
                         reads.set(k, version(k));
                         return ref._query ? querySnap(ref._query) : snapOf(ref._col, ref.id);
                     },
-                    set: (ref, data) => { writes.push({ ref, data, update: false }); },
+                    set: (ref, data, opts) => { writes.push({ ref, data, update: false, replace: !(opts && opts.merge) }); },
                     update: (ref, data) => { writes.push({ ref, data, update: true }); },
                 });
                 if ([...reads].some(([k, v]) => version(k) !== v)) continue;
                 if (writes.some((w) => w.update && !col(w.ref._col).has(w.ref.id))) throw notFound();
-                for (const w of writes) merge(w.ref._col, w.ref.id, w.data);
+                for (const w of writes) merge(w.ref._col, w.ref.id, w.data, { replace: !!w.replace });
                 return result;
             }
             throw Object.assign(new Error('ABORTED'), { code: 10 });
@@ -240,11 +255,14 @@ function makeDb(seed = {}) {
  *                                  rejects with — ABORTED (10), NOT_FOUND (5), or anything else
  * @param {number}  o.claimConflicts how many CLAIM attempts in a row find another request's write
  *                                  landing on the rows they read, so the transaction has to run again
+ * @param {number}  o.recordTxFail   the error code the reset request's OWN transaction (its first) rejects
+ *                                  with: the row could not be written at all
  * @param {boolean} o.vapidFail      the push keys will not load: `setupWebPush` throws
  * @param {boolean} o.pushHangs      the push service never answers — the case the reset request's
  *                                  10-second limit exists for
  * @param {object}  o.seed           starting Firestore contents, by collection
- * @param {object}  o.authFail       force one Auth call to throw, e.g. { setCustomUserClaims: 'boom' }
+ * @param {object}  o.authFail       force one Auth call to throw, e.g. { setCustomUserClaims: 'boom' };
+ *                                  `getUserByEmail` and `createUser` take the ONE address that fails
  * @param {object}  o.token          what verifyIdToken resolves to (null → it throws, i.e. no token)
  * @param {boolean} o.tokenRevoked  the admin's access has been pulled but their cached token is
  *                                  still inside its hour. It verifies perfectly by SIGNATURE and
@@ -271,6 +289,7 @@ function build({
     pushHangs = false,
     pushDeferred = false,
     claimTxFail = null,
+    recordTxFail = null,
     claimConflicts = 0,
     vapidFail = false,
     seed = {},
@@ -292,6 +311,8 @@ function build({
     answerFloorMs = 0,
 } = {}) {
     const sends = [];
+    /** Every `setupWebPush` call's arguments: which key pair a send was set up with, if any. */
+    const keySetups = [];
     /** Every `releasePushForOwner` call — the leaver's push records leaving with the account (H4). */
     const released = [];
     /** How many Auth calls had been made at each release, so a test can ask what came first. */
@@ -309,6 +330,13 @@ function build({
         let n = 0;
         db.runTransaction = (fn, opts) => (++n === 2
             ? Promise.reject(Object.assign(new Error('claim transaction failed'), { code: claimTxFail }))
+            : plainTx(fn, opts));
+    }
+    if (recordTxFail !== null) {
+        const plainTx = db.runTransaction.bind(db);
+        let n = 0;
+        db.runTransaction = (fn, opts) => (++n === 1
+            ? Promise.reject(Object.assign(new Error('record transaction failed'), { code: recordTxFail }))
             : plainTx(fn, opts));
     }
     if (claimConflicts > 0) {
@@ -386,6 +414,7 @@ function build({
         },
         createUser: async ({ email, password, displayName }) => {
             authOps.push({ op: 'createUser', email, password, displayName });
+            if (authFail.createUser === email) { const e = new Error('unavailable'); e.code = 'auth/internal-error'; throw e; }
             if (users.has(email)) { const e = new Error('exists'); e.code = 'auth/email-already-exists'; throw e; }
             const u = { uid: uidFor(displayName || email), email };
             users.set(email, u);
@@ -430,7 +459,7 @@ function build({
     /** The `pushDeferred` sends still waiting: the push service answers only when the test says so. */
     const held = [];
     require.cache[pushPath]  = { id: pushPath, filename: pushPath, loaded: true, exports: {
-        setupWebPush: () => { if (vapidFail) throw new Error('VAPID private key will not load'); },
+        setupWebPush: (...keys) => { keySetups.push(keys); if (vapidFail) throw new Error('VAPID private key will not load'); },
         sendTargetedPush: async (payload, uids, tag, opts) => {
             sends.push({ payload, uids, tag, opts });
             // Injectable failure, the same seam `authFail` gives the Auth calls. The reset endpoint
@@ -465,13 +494,10 @@ function build({
     delete require.cache[require.resolve('./functions/auth-endpoints.js')];
     const { buildAuthEndpoints } = require('./functions/auth-endpoints.js');
     const eps = buildAuthEndpoints({
-        VAPID_PRIVATE_KEY: { value: () => 'private' },
-        VAPID_PUBLIC_KEY: 'public',
-        STAFF_SITE_URL: 'https://myb-roster.web.app',
-        ADMIN_FUNCTION_ORIGINS: ['https://myb-roster.web.app'],
+        ...ENDPOINT_DEPS,
         ...(answerFloorMs === null ? {} : { resetRequestAnswerFloorMs: answerFloorMs }),
     });
-    return { eps, sends, db, authOps, users, released, releasedAt, stamps, restores,
+    return { eps, sends, keySetups, db, authOps, users, released, releasedAt, stamps, restores,
         /** Every held send answers, each accepted by `n` subscriptions. */
         acceptPush: (n) => { for (const resolve of held.splice(0)) resolve(n); } };
 }
@@ -516,7 +542,7 @@ async function call(ep, req) {
 describe('the reset request tells the ADMIN, and only the admin', () => {
     // @guards reset-request-names-asker, reset-request-uids
     test('the push is addressed to the admin uid — never to everyone', async () => {
-        const { eps, sends, authOps, stamps, db } = build();
+        const { eps, sends, keySetups, authOps, stamps, db } = build();
         const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
 
         assert.equal(out.code, 200);
@@ -524,6 +550,17 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         assert.deepEqual(sends[0].uids, [ADMIN_UID], 'the resolved admin uid, and nothing else');
         // The body names the member who asked — which is precisely why it must not be broadcast.
         assert.match(String(sends[0].payload.body), new RegExp(MEMBER));
+        // WHAT IS SENT AND WRITTEN, WHOLE (test audit, 22 Dec 2026). Sent as the password-reset feature (the
+        // member's own notice, with its tag), opening another page, set up with the wrong key, or with the
+        // row missing the name and the time the throttle reads — each left every test in the lane green.
+        assert.deepEqual(sends[0].payload, { title: '🙋 Reset requests — 1 waiting', body: `${MEMBER} asked for a password reset.`,
+            tag: 'reset-request', url: 'https://myb-roster.web.app/operations.html#reset-requests' });
+        assert.deepEqual(keySetups, [[VAPID_SECRET, VAPID_PUBLIC]], 'the push keys are set up with this project\'s pair');
+        const { requestedAt, notifiedAt, ...row } = db._dump('resetRequests')[MEMBER];
+        assert.deepEqual(row, { memberName: MEMBER, count: 1, provisioned: true, disabled: false },
+            'the row holds the roster name, a count and the account\'s state — and no text a caller chose');
+        assert.equal(typeof requestedAt.toMillis, 'function', 'the time the throttle reads is on the row');
+        assert.equal(typeof notifiedAt.toMillis, 'function');
         // The ONE public, unauthenticated endpoint RECORDS a request and resets NOTHING (CLAUDE.md): no
         // password, claim, session or account is touched, no reset is stamped, and the row is all it writes.
         assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [], 'a reset REQUEST changed an account');
@@ -700,6 +737,89 @@ describe('the reset request tells the ADMIN, and only the admin', () => {
         await call(eps.requestPasswordReset, reqFor(MEMBER));
         const t = sends[0].opts && sends[0].opts.timeoutMs;
         assert.ok(Number.isFinite(t) && t > 0 && t <= 5_000, `the admin push went out bounded by ${t} ms`);
+    });
+});
+
+// ── THE DOOR ITSELF: ITS METHOD, ITS THROTTLE, ITS TWO WINDOWS (test audit, 22 Dec 2026) ───────
+//
+// Every throttle and coalescing case above SEEDS the stamp it then finds, at "just now". So nothing
+// asked whether the endpoint writes the time its own throttle reads (with `requestedAt` left off the
+// row, no repeat was ever absorbed and every test passed), how long either window is (one second
+// passed as well as ten minutes and five), whether the count adds up across requests, or whether the
+// app's one public endpoint answers a GET — each survived a mutation with the whole Functions lane green.
+describe('the reset request: its method, its throttle and its two windows', () => {
+    const minutesAgo = (m) => ({ toMillis: () => NOW - m * 60_000 });
+
+    test('a GET is refused and records nothing — the same request as a POST is recorded', async () => {
+        const asGet = build();
+        const refused = await call(asGet.eps.requestPasswordReset, { ...reqFor(MEMBER), method: 'GET', query: { member: MEMBER } });
+        assert.equal(refused.code, 405);
+        assert.deepEqual(asGet.db._dump('resetRequests'), {}, 'a link or a prefetch filed a reset request');
+        assert.deepEqual(asGet.sends, [], 'and rang the admin');
+        const asPost = build();
+        assert.equal((await call(asPost.eps.requestPasswordReset, reqFor(MEMBER))).code, 200, 'the control: only the method differs');
+        assert.deepEqual(Object.keys(asPost.db._dump('resetRequests')), [MEMBER]);
+    });
+
+    test('a second request straight after the first is absorbed — one row, counted once, one push', async () => {
+        // Nothing seeded: the repeat is throttled by the stamp the FIRST request wrote.
+        const { eps, sends, db } = build();
+        assert.equal((await call(eps.requestPasswordReset, reqFor(MEMBER))).code, 200);
+        assert.equal((await call(eps.requestPasswordReset, reqFor(MEMBER))).code, 200);
+        assert.equal(db._dump('resetRequests')[MEMBER].count, 1, 'the repeat was counted — the throttle found no stamp to read');
+        assert.equal(sends.length, 1, 'and rang the admin a second time');
+    });
+
+    test('the throttle is ten minutes: a repeat at nine is absorbed, at eleven it is recorded and counted on top', async () => {
+        for (const [mins, count, pushes] of [[9, 3, 0], [11, 4, 1]]) {
+            const kept = minutesAgo(600);
+            const { eps, sends, db } = build({ seed: { resetRequests: { [MEMBER]: {
+                memberName: MEMBER, count: 3, requestedAt: minutesAgo(mins), notifiedAt: kept } } } });
+            assert.equal((await call(eps.requestPasswordReset, reqFor(MEMBER))).code, 200);
+            const row = db._dump('resetRequests')[MEMBER];
+            assert.equal(row.count, count, `a repeat ${mins} minutes after the last: the count the admin reads as "how stuck"`);
+            assert.equal(sends.length, pushes, `a repeat ${mins} minutes after the last`);
+            if (pushes === 0) assert.equal(row.notifiedAt, kept, 'an absorbed repeat leaves the row as it was');
+        }
+    });
+
+    test('one admin push per five minutes: four minutes after the last another member is covered, six minutes after rings', async () => {
+        for (const [mins, pushes] of [[4, 0], [6, 1]]) {
+            const { eps, sends, db } = build({ seed: { resetRequests: { [MEMBER2]: {
+                memberName: MEMBER2, count: 1, requestedAt: minutesAgo(mins), notifiedAt: minutesAgo(mins) } } } });
+            assert.equal((await call(eps.requestPasswordReset, reqFor(MEMBER))).code, 200);
+            assert.equal(db._dump('resetRequests')[MEMBER].count, 1, 'recorded either way');
+            assert.equal(sends.length, pushes, `the admin was last told ${mins} minutes ago`);
+            if (pushes) assert.equal(sends[0].payload.title, '🙋 Reset requests — 2 waiting', 'and the push counts the whole queue');
+        }
+    });
+
+    test('a name with stray spaces around it is the same member', async () => {
+        const { eps, db } = build();
+        const out = await call(eps.requestPasswordReset, reqFor(`  ${MEMBER} `));
+        assert.equal(out.code, 200, JSON.stringify(out.body));
+        assert.deepEqual(Object.keys(db._dump('resetRequests')), [MEMBER]);
+    });
+
+    test('a body that names nobody is a 400, and nothing is written or sent', async () => {
+        for (const body of [{}, { member: '   ' }, { member: 7 }, undefined]) {
+            const { eps, db, sends } = build();
+            const out = await call(eps.requestPasswordReset, reqWith(body));
+            assert.equal(out.code, 400, JSON.stringify(body));
+            assert.deepEqual(db._dump('resetRequests'), {});
+            assert.deepEqual(sends, []);
+        }
+    });
+
+    test('a request that could not be written is a 500 — never the ok a recorded one gets — and rings nobody', async () => {
+        // The member reads "ok" as "the admin has been asked". Answered ok here, they would wait for a
+        // reset nobody knows they need.
+        const { eps, db, sends } = build({ recordTxFail: 14 });   // UNAVAILABLE
+        const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
+        assert.equal(out.code, 500);
+        assert.deepEqual(out.body, { error: 'Could not record the request' });
+        assert.deepEqual(db._dump('resetRequests'), {});
+        assert.deepEqual(sends, []);
     });
 });
 
@@ -1001,6 +1121,18 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
     const passwordWrites = (authOps) =>
         authOps.filter((o) => o.op === 'updateUser' && o.patch && 'password' in o.patch);
 
+    // The method check had no test (test audit, Dec 2026): deleted, all 173 here passed. A reset is a change,
+    // and a change is never something a GET — a link, a prefetch — may carry out, whoever's token rides on it.
+    test('a GET is refused, with the admin\'s own token and the member named — and the same request as a POST resets', async () => {
+        const asGet = build();
+        const refused = await call(asGet.eps.resetMemberPassword, { ...asAdmin({ member: MEMBER }), method: 'GET', query: { member: MEMBER } });
+        assert.equal(refused.code, 405);
+        assert.deepEqual(asGet.authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [], 'nothing was changed on the way to the refusal');
+        const asPost = build();
+        assert.equal((await call(asPost.eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 200, 'the control: only the method differs');
+        assert.equal(passwordWrites(asPost.authOps).length, 1);
+    });
+
     // @guards reset-requires-admin, require-admin-claim
     test('a non-admin token is refused, and no password is rewritten', async () => {
         const { eps, authOps } = build({ token: { name: MEMBER } });   // signed in, not an admin
@@ -1030,6 +1162,48 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
         assert.equal(out.code, 401);
         assert.deepEqual(passwordWrites(authOps), []);
+    });
+
+    // THREE REFUSALS NOTHING DROVE (test audit, 22 Dec 2026). The 404 names the remedy the admin acts on;
+    // with it gone the same case answered the generic 500. And the generic failure answered `200 { ok: true }`
+    // with every test green — an "ok" for a reset that changed nothing.
+    test('a member with no account at all is a 404 naming the remedy, and nothing is stamped or changed', async () => {
+        const { eps, authOps, stamps, sends } = build({ adminResolves: false });
+        const out = await call(eps.resetMemberPassword, asAdmin({ member: ADMIN }));
+        assert.equal(out.code, 404);
+        assert.match(String(out.body && out.body.error), /No Firebase account for "G\. Miller"[\s\S]*Set up accounts/);
+        assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), []);
+        assert.deepEqual(stamps, [], 'a reset that found no account was stamped all the same');
+        assert.deepEqual(sends, []);
+    });
+
+    test('an account look-up that fails is a 500 — never an ok — and nothing is stamped, changed or sent', async () => {
+        const { eps, authOps, stamps, sends } = build({ authFail: { getUserByEmail: emailFor(MEMBER) } });
+        const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
+        assert.equal(out.code, 500);
+        assert.deepEqual(out.body, { error: 'Reset failed' });
+        assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), []);
+        assert.deepEqual(stamps, []);
+        assert.deepEqual(sends, []);
+    });
+
+    test('a body that names nobody is a 400, and nothing is stamped or changed', async () => {
+        for (const body of [{}, { member: '   ' }, { member: 7 }]) {
+            const { eps, authOps, stamps } = build();
+            const out = await call(eps.resetMemberPassword, asAdmin(body));
+            assert.equal(out.code, 400, JSON.stringify(body));
+            assert.deepEqual(authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), []);
+            assert.deepEqual(stamps, []);
+        }
+    });
+
+    test('a name with stray spaces around it is the same member — their account, under their roster name', async () => {
+        const { eps, authOps, stamps } = build();
+        const out = await call(eps.resetMemberPassword, asAdmin({ member: `  ${MEMBER} ` }));
+        assert.equal(out.code, 200, JSON.stringify(out.body));
+        assert.equal(out.body.member, MEMBER);
+        assert.deepEqual(passwordWrites(authOps).map((o) => o.uid), [`uid_${emailFor(MEMBER).split('@')[0]}`]);
+        assert.deepEqual(stamps.map((s) => s.member), [MEMBER], 'the stamp is on the roster name, not the typed one');
     });
 
     // The REVOCATION check used to be tested here, on this endpoint alone. It now runs as a loop
@@ -1278,6 +1452,32 @@ describe('setupRosterAuth stamps claims from the SERVER roster, never the reques
         assert.deepEqual(authOps.filter((o) => o.op !== 'verifyIdToken'), [],
             'the refusal happens before any account work');
     });
+
+    // The method check had no test (test audit, 22 Dec 2026): switched off, the whole Functions lane passed.
+    // This is the endpoint that makes accounts, stamps tiers and disables leavers; none of that is a GET's to do.
+    test('a GET is refused with the admin\'s own token and provisions nobody — the same request as a POST does', async () => {
+        const leaver = { uid: 'uid_leaver', email: 'x.gone@myb-roster.local', disabled: false };
+        const sweep = { removeOrphans: true, confirmOrphanRemoval: true };
+        const asGet = build({ existingUsers: [leaver] });
+        const refused = await call(asGet.eps.setupRosterAuth, { ...asAdmin(sweep), method: 'GET', query: sweep });
+        assert.equal(refused.code, 405);
+        assert.deepEqual(asGet.authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [], 'an account was made, stamped or disabled by a GET');
+        assert.deepEqual(asGet.stamps, []);
+        const asPost = build({ existingUsers: [leaver] });
+        const done = await call(asPost.eps.setupRosterAuth, asAdmin(sweep));
+        assert.equal(done.code, 200, 'the control: only the method differs');
+        assert.equal(done.body.created.length, expectedAccounts());
+        assert.equal(done.body.disabled.length, 1);
+    });
+
+    // The password a new account is made with was asserted nowhere: any other string passed, and the member
+    // the admin tells "your password is your surname" could not sign in.
+    test('a new account is made on the member\'s surname default, under the roster\'s name', async () => {
+        const { eps, authOps } = build();
+        await call(eps.setupRosterAuth, asAdmin({}));
+        assert.deepEqual(authOps.find((o) => o.op === 'createUser' && o.email === emailFor(MEMBER)),
+            { op: 'createUser', email: emailFor(MEMBER), password: 'spexample', displayName: MEMBER });
+    });
 });
 
 // ── THE MEMBER CLAIM, AND TAKING BACK AN ACCOUNT THE SERVER NEVER MADE (v24.24) ─────────────────
@@ -1328,6 +1528,7 @@ describe('setupRosterAuth stamps `member`, and takes back an account it never st
         const reset = ops.find((o) => o.op === 'updateUser');
         assert.equal(reset.patch.password, 'spexample', 'the password the member would have been given');
         assert.equal(reset.patch.displayName, MEMBER, 'and the roster\'s display name, not the outsider\'s');
+        assert.equal(reset.patch.disabled, false, 'and ENABLED: it is about to carry the member\'s claims, and is theirs to sign in to');
         assert.ok(i('revokeRefreshTokens') > i('updateUser'), 'every session on it is revoked after the reset');
         assert.deepEqual(reset.patch.providersToUnlink, ['google.com'], 'the outsider\'s other way in goes');
         assert.ok(i('setCustomUserClaims') > i('revokeRefreshTokens'), 'and only THEN are the claims stamped');
@@ -1543,6 +1744,17 @@ describe('a new account\'s first claim stamp is retried once', () => {
         const out = await call(eps.setupRosterAuth, asAdmin({}));
         assert.equal(out.body.failed.filter((f) => /claim-failed/.test(f)).length, 1);
     });
+
+    test('an account that already existed is stamped once — the retry is the new account\'s alone', async () => {
+        const kept = { uid: uidFor(MEMBER), email: emailFor(MEMBER), displayName: MEMBER, disabled: false,
+            customClaims: { name: MEMBER, member: MEMBER } };
+        const { eps, authOps } = build({ existingUsers: [kept], authFail: { setCustomUserClaims: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.equal(authOps.filter((o) => o.op === 'setCustomUserClaims' && o.uid === uidFor(MEMBER)).length, 1);
+        assert.equal(authOps.filter((o) => o.op === 'setCustomUserClaims' && o.uid === uidFor(MEMBER2)).length, 2,
+            'fixture check: a just-created account was tried twice');
+        assert.ok(out.body.failed.some((f) => f.startsWith(`${MEMBER} (claim-failed`)), out.body.failed.join(' | '));
+    });
 });
 
 // ── A TIER TAKEN AWAY STOPS AT ONCE (sign-in audit D3, Nov 2026) ────────────────────────────────
@@ -1692,6 +1904,38 @@ describe('setupRosterAuth previews leavers before it disables them', () => {
         assert.ok(out.body.disabled.some((l) => l.includes('x.gone')));
         assert.ok(authOps.some((o) => o.op === 'updateUser' && o.uid === leaver.uid && o.patch.disabled === true));
         assert.ok(authOps.some((o) => o.op === 'revokeRefreshTokens' && o.uid === leaver.uid));
+        assert.ok(!('orphanDryRun' in out.body) && !('orphansToDisable' in out.body),
+            'a confirmed run was answered as a preview — the page would say these accounts WOULD be disabled');
+    });
+
+    // WHAT THE SWEEP SAYS WHEN A STEP OF IT FAILS (test audit, 22 Dec 2026): none of the three was driven, and
+    // each report line could be deleted, or the best-effort sign-out made fatal, with every test green.
+    test('a sign-out that fails still leaves the leaver disabled, reported as disabled, and off the broadcasts', async () => {
+        const { eps, authOps, released } = build({ existingUsers: [leaver], authFail: { revokeRefreshTokens: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        assert.ok(authOps.some((o) => o.op === 'revokeRefreshTokens' && o.uid === leaver.uid), 'premise: the sign-out was tried');
+        assert.ok(out.body.disabled.some((l) => l.includes('x.gone')), JSON.stringify(out.body));
+        assert.ok(!out.body.failed.some((l) => l.includes('x.gone')), 'the account IS disabled — it is not a failure');
+        assert.deepEqual(released, [leaver.uid], 'and its push records still go');
+    });
+
+    test('a leaver who could not be disabled is reported as failed — never as disabled', async () => {
+        const { eps, released } = build({ existingUsers: [leaver], authFail: { updateUser: 'unavailable' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        assert.equal(out.code, 200);
+        assert.ok(out.body.failed.some((l) => l.includes('x.gone')), `the admin is not told the leaver can still sign in: ${JSON.stringify(out.body)}`);
+        assert.deepEqual(out.body.disabled, []);
+        assert.deepEqual(released, [], 'an account still enabled keeps its records');
+    });
+
+    test('an account list that cannot be read disables nobody and SAYS the sweep failed — the accounts made before it are still reported', async () => {
+        const { eps, authOps } = build({ existingUsers: [leaver], authFail: { listUsers: 'quota' } });
+        const out = await call(eps.setupRosterAuth, asAdmin({ removeOrphans: true, confirmOrphanRemoval: true }));
+        assert.equal(out.code, 200, 'a 500 here would throw away the report of what WAS provisioned');
+        assert.equal(out.body.orphanSweepFailed, true, 'without it the answer reads as "no leavers found"');
+        assert.equal(out.body.created.length, expectedAccounts());
+        assert.deepEqual(out.body.disabled, []);
+        assert.ok(!authOps.some((o) => o.op === 'updateUser' && o.patch && o.patch.disabled === true));
     });
 
     // Whole-app review, H4. A leaver who never ran Sign out keeps an owner-stamped push record, and
@@ -2009,6 +2253,31 @@ describe('setupRosterAuth refuses a second roster entry that derives the same lo
     });
 });
 
+// THE REPORT OF WHO WAS NOT PROVISIONED (test audit, 22 Dec 2026). `failed` is the only place the admin learns
+// that a name on the roster has no usable account; three of the lines that fill it had no test.
+describe('setupRosterAuth reports the names it could not provision, and carries on with the rest', () => {
+    test('roster entries that are not names are reported, and hold nobody else up', async () => {
+        const { eps, authOps } = build({ rosterJson: {
+            activeMembers: [ADMIN, 42, 'Mononym', '   ', MEMBER], roles: { admin: [ADMIN], manager: [], designer: [] } } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.equal(out.code, 200, JSON.stringify(out.body));
+        assert.deepEqual(out.body.created, [ADMIN, MEMBER]);
+        assert.equal(out.body.failed.length, 3, out.body.failed.join(' | '));
+        assert.ok(out.body.failed.includes('42') && out.body.failed.includes('   '), out.body.failed.join(' | '));
+        assert.ok(out.body.failed.some((f) => f.startsWith('Mononym (invalid: ')), out.body.failed.join(' | '));
+        assert.deepEqual(authOps.filter((o) => o.op === 'createUser').map((o) => o.email), [emailFor(ADMIN), emailFor(MEMBER)]);
+    });
+
+    test('an account that cannot be created is reported with the reason and gets no claims — the others are made', async () => {
+        const { eps, authOps } = build({ authFail: { createUser: emailFor(MEMBER) } });
+        const out = await call(eps.setupRosterAuth, asAdmin({}));
+        assert.ok(out.body.failed.includes(`${MEMBER} (auth/internal-error)`), out.body.failed.join(' | '));
+        assert.ok(!out.body.created.includes(MEMBER));
+        assert.equal(out.body.created.length, expectedAccounts() - 1);
+        assert.ok(!authOps.some((o) => o.op === 'setCustomUserClaims' && o.claims.name === MEMBER), 'claims were stamped on an account that was never made');
+    });
+});
+
 test('the module never reaches for a broadcast sender', () => {
     // A static twin of the first case. The handler could acquire the broadcast sender in a refactor
     // that no behavioural test happens to exercise — an error path, a "no targets" fallback — and
@@ -2135,18 +2404,22 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
     });
 
     describe('and it is admin-only, because this one carries names', () => {
+        // "Nothing is read" is the account list not being asked for (test audit, 22 Dec 2026): with the
+        // list read BEFORE the gate, both cases passed on the absent body alone.
         test('no token → 401, and nothing is read', async () => {
-            const { eps } = build({ token: null, existingUsers: fullyProvisioned() });
+            const { eps, authOps } = build({ token: null, existingUsers: fullyProvisioned() });
             const out = await call(eps.getAccountSetupGaps, getReq({}));
             assert.equal(out.code, 401);
             assert.equal(out.body.setUp, undefined);
+            assert.equal(authOps.filter((o) => o.op === 'listUsers').length, 0, 'refused before it reads');
         });
 
-        test('a member token → 403', async () => {
-            const { eps } = build({ token: { name: MEMBER }, existingUsers: fullyProvisioned() });
+        test('a member token → 403, and no account is listed', async () => {
+            const { eps, authOps } = build({ token: { name: MEMBER }, existingUsers: fullyProvisioned() });
             const out = await call(eps.getAccountSetupGaps, getReq());
             assert.equal(out.code, 403);
             assert.equal(out.body.setUp, undefined);
+            assert.equal(authOps.filter((o) => o.op === 'listUsers').length, 0);
         });
 
         test('a MANAGER token → 403 as well', async () => {
@@ -2161,6 +2434,15 @@ describe('getAccountSetupGaps — the provisioning audit', () => {
             const out = await call(eps.getAccountSetupGaps, asAdmin({}));
             assert.equal(out.code, 405);
         });
+    });
+
+    test('a failure reading accounts is a 500 — never “no gaps”', async () => {
+        // The clean answer is `{ setUp: [], leavers: [] }`, so an error swallowed into it tells the admin
+        // every account is in order at the moment nothing could be read.
+        const { eps } = build({ existingUsers: fullyProvisioned(), authFail: { listUsers: 'quota' } });
+        const out = await call(eps.getAccountSetupGaps, getReq());
+        assert.equal(out.code, 500);
+        assert.deepEqual(out.body, { error: 'Could not read account setup state' });
     });
 
     test('“we could not tell” survives the trip as a refusal, not as “no gaps”', async () => {
@@ -2373,11 +2655,12 @@ describe('resetMemberPassword tells the member, and only the member', () => {
 
     // @guards reset-tells-the-member
     test('it pushes to the member\'s OWN uid — not the admin, and never everyone', async () => {
-        const { eps, sends } = build();
+        const { eps, sends, keySetups } = build();
         const out = await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }));
 
         assert.equal(out.code, 200);
         assert.equal(sends.length, 1, 'exactly one send');
+        assert.deepEqual(keySetups, [[VAPID_SECRET, VAPID_PUBLIC]], 'set up with this project\'s key pair');
         // An exact list: the account being reset and nothing else — so neither the admin, about their
         // own action, nor a broadcast, which would put "your password was reset" on fifty lock screens.
         assert.deepEqual(sends[0].uids, [memberUid], 'the account being reset, and nothing else');
@@ -2399,7 +2682,8 @@ describe('resetMemberPassword tells the member, and only the member', () => {
         assert.equal(tag, 'password-reset', 'one stable tag, so a repeat replaces rather than stacks');
         assert.ok(title.length <= 40, `title within the truncation budget (${title.length})`);
         assert.doesNotMatch(`${title} ${body}`, /!/, 'calm and factual — no exclamation marks');
-        assert.match(url, /\/settings\.html$/, 'lands on Settings, where the Password card lives');
+        // The whole address: `/settings\.html$/` passed with the notice opening another origin's page.
+        assert.equal(url, 'https://myb-roster.web.app/settings.html', 'lands on Settings, where the Password card lives');
     });
 
     test('a push that THROWS does not report the reset as failed', async () => {
@@ -2605,5 +2889,31 @@ describe('the reset-request kill switch closes the door on the server (whole-app
         assert.equal(out.code, 503);
         assert.equal(sends.length, 0, 'nobody is told');
         assert.equal((await db.collection('resetRequests').doc(MEMBER).get()).exists, false, 'nothing is recorded');
+    });
+
+    // THE SWITCH ITSELF (test audit, 22 Dec 2026). The test above hands the endpoint `enabled: false` itself.
+    // The break-glass instruction is to flip RESET_REQUESTS_ENABLED in auth-endpoints.js and deploy — and with
+    // `enabled: true` written where that constant is handed over, the flip closed nothing and every suite passed.
+    // So this loads auth-endpoints.js with that ONE line flipped, exactly as the incident edit would leave it.
+    test('flipping RESET_REQUESTS_ENABLED in auth-endpoints.js closes the door, and only that door', async () => {
+        const { sends, db } = build();
+        const path = require.resolve('./functions/auth-endpoints.js');
+        const src = readFileSync(path, 'utf8');
+        const ON = 'const RESET_REQUESTS_ENABLED = true;';
+        assert.equal(src.split(ON).length - 1, 1, 'fixture check: the switch is where the break-glass notes say it is, and on');
+        const Module = require('node:module');
+        const flipped = new Module(path, null);
+        flipped.filename = path;
+        flipped.paths = Module._nodeModulePaths(dirname(path));
+        delete require.cache[require.resolve('./functions/reset-request.js')];
+        flipped._compile(src.replace(ON, 'const RESET_REQUESTS_ENABLED = false;'), path);
+        const eps = flipped.exports.buildAuthEndpoints({ ...ENDPOINT_DEPS, resetRequestAnswerFloorMs: 0 });
+
+        const out = await call(eps.requestPasswordReset, reqFor(MEMBER));
+        assert.equal(out.code, 503);
+        assert.deepEqual(sends, [], 'nobody is told');
+        assert.deepEqual(db._dump('resetRequests'), {}, 'nothing is recorded');
+        // The admin's own reset is the way through while the door is shut: it must still work.
+        assert.equal((await call(eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 200);
     });
 });

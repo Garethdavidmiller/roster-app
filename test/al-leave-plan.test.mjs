@@ -761,6 +761,13 @@ describe('the Save button and the "after" figures', () => {
         const plans = [{ name: 'Q. Example', writes: [w('add'), w('add'), w('add'), w('add-swapped'), w('add-over-absence'), w('add-over-absence'),
             w('add-over-shift'), w('add-over-shift'), w('add-over-shift'), w('add-over-shift'), w('swap')] }, { name: 'P. Example', writes: [] }];
         assert.deepEqual(saveTotals(/** @type {any} */ (plans)), { days: 11, people: 1, added: 3, swapped: 1, overAbsence: 2, overShift: 4, rewritten: 1, removed: 0, allowances: 0 });
+        // An allowance the Save sets is named on the button too: for a person with days, and for one with none —
+        // who is then one of the people the Save is for, though no day of theirs is written.
+        const figure = { year: YEAR, old: null, next: 30 };
+        const withAllowances = [{ ...plans[0], allowance: figure }, plans[1], { name: 'R. Example', writes: [], allowance: figure },
+            { name: 'S. Example', writes: [], allowance: null }];
+        assert.deepEqual(saveTotals(/** @type {any} */ (withAllowances)),
+            { days: 11, people: 2, added: 3, swapped: 1, overAbsence: 2, overShift: 4, rewritten: 1, removed: 0, allowances: 2 });
     });
 
     test('recordsAfter: a removal takes only its leave rows — a record at its fixed id that is not leave stays, as it does in the Save (audit, 16 Dec 2026)', () => {
@@ -1027,6 +1034,10 @@ describe('the log is built from what the app holds after the Save', () => {
         const lists = logLists({ after, plans: [p], recordsByName: new Map([[CEA.name, read], [CES.name, [other]]]), savedBy: ADMIN, uploadId: UP });
         assert.deepEqual(lists.inLine, [dayKey(CEA.name, WORK), dayKey(CEA.name, REST), dayKey(CES.name, other.date)].sort());
         assert.deepEqual(lists.added, [dayKey(CEA.name, WORK)]);
+        // A day the Save added is in line whatever the comparison after it said: the rules refuse a log whose
+        // `added` holds a day its `inLine` does not, and a Save with no log has no Undo.
+        const bare = logLists({ after: [], plans: [p], recordsByName: new Map([[CEA.name, read]]), savedBy: ADMIN, uploadId: UP });
+        assert.deepEqual([bare.added, bare.inLine], [[dayKey(CEA.name, WORK)], [dayKey(CEA.name, WORK)]]);
     });
 
     test('a rewrite of a stored day is never "added": an undo cannot honestly put the old record back', () => {
@@ -1054,6 +1065,10 @@ describe('the log is built from what the app holds after the Save', () => {
         assert.deepEqual([...landed()], [[CEA.name, [WORK]]]);
         read[2].replacedType = at.get(REST)?.fields.replacedType;
         assert.deepEqual(landed().get(CEA.name)?.slice().sort(), [WORK, REST].sort(), 'the swap answer is part of what was written');
+        // …and so is being a manual record: one a roster upload wrote is not the Save's, mark or no mark.
+        read[0] = { ...read[0], source: 'roster_import' };
+        assert.deepEqual([...landed()], [[CEA.name, [REST]]]);
+        read[0] = { ...read[0], source: 'manual' };
         assert.equal(landedWrites({ plans: [p], recordsByName: new Map(), savedBy: ADMIN, uploadId: UP }).size, 0, 'nothing read, nothing landed');
         // A rewrite (the stored day answered "swapped") landed is saved, though an Undo never takes it back.
         const stored = AL(CEA, REST2, { id: manualOverrideId(CEA.name, REST2) });
@@ -1123,8 +1138,18 @@ describe('the log is built from what the app holds after the Save', () => {
         for (const startedAt of [null, new Date(NaN), /** @type {any} */ ('2026-12-01')]) {
             assert.equal('startedAt' in /** @type {any} */ (logFields({ file, inLine: ['x|2026-01-02'], added: [], savedBy: ADMIN, appVersion: '27.77', startedAt })), false);
         }
+        // Who last saved the workbook is true, false or not known (null) — the only three the rules take.
+        for (const [given, want] of /** @type {Array<[any, boolean|null]>} */ ([[true, true], [false, false], [undefined, null], ['yes', null]])) {
+            assert.equal(logFields({ file: { ...file, source: { ...file.source, lastSavedByClerk: given } }, inLine: ['x|2026-01-02'], added: [],
+                savedBy: ADMIN, appVersion: '27.77' })?.lastSavedByClerk, want, JSON.stringify(given));
+        }
         const many = Array.from({ length: LOG_MAX_DAYS + 1 }, (_, i) => `x|${i}`);
         assert.equal(logFields({ file, inLine: many, added: [], savedBy: ADMIN, appVersion: '26.12' }), null);
+        const figures = Array.from({ length: LOG_MAX_ALLOWANCES + 1 }, (_, i) => `x${i}|2026||30`);
+        assert.equal(logFields({ file, inLine: ['x|2026-01-02'], added: [], allowances: figures, savedBy: ADMIN, appVersion: '27.77' }), null,
+            'nor one setting more allowances than the rules let a log hold');
+        assert.equal(logFields({ file, inLine: ['x|2026-01-02'], added: [], allowances: figures.slice(1), savedBy: ADMIN, appVersion: '27.77' })?.allowances.length,
+            LOG_MAX_ALLOWANCES, 'exactly the cap is a log');
         assert.equal(logFields({ file, inLine: ['x|2026-01-02'], added: [], removed: many, savedBy: ADMIN, appVersion: '26.12' }), null,
             'nor one removing more days than the rules let a log hold');
         assert.equal(logFields({ file: { ...file, source: { ...file.source, clerksLastSaved: null } }, inLine: ['x|2026-01-02'],
@@ -1197,6 +1222,15 @@ describe('what an Undo may take back', () => {
             const records = [own(WORK, { uploadId: id }), own(WORK2, { uploadId: id })];
             const none = planUndo({ log: { ...log, id }, recordsByName: new Map([[CEA.name, records]]) });
             assert.deepEqual(none.remove, [], `a log with no id (${JSON.stringify(id)}) matches no record, unmarked ones least of all`);
+        }
+    });
+
+    test('a marked record is the Save’s own only as the Save wrote it: by the log’s author, and manual', () => {
+        const log = marked([dayKey(CEA.name, WORK)]);
+        assert.deepEqual(planUndo({ log, recordsByName: new Map([[CEA.name, [own(WORK)]]]) }).remove.map(r => r.date), [WORK], 'premise: as written, it goes');
+        for (const o of [{ changedBy: 'C. Manager' }, { source: 'roster_import' }]) {
+            const u = planUndo({ log, recordsByName: new Map([[CEA.name, [own(WORK, o)]]]) });
+            assert.deepEqual([u.remove, u.kept], [[], [dayKey(CEA.name, WORK)]], JSON.stringify(o));
         }
     });
 
@@ -1424,8 +1458,12 @@ describe('answers kept across a new check (30 Nov 2026): only for the same quest
     const shiftAt = (/** @type {string} */ d, value = '06:20-14:20') => rec(CEA, d, 'shift', value, { id: manualOverrideId(CEA.name, d) });
 
     test('each question carries its kind — and a shift its value', () => {
-        const person = compare(CEA, [leave(CEA, WORK), leave(CEA, WORK2), leave(CEA, REST)], [absentAt(WORK), shiftAt(WORK2)]);
-        assert.deepEqual([...questionKinds(person)].sort(), [[REST, 'swap'], [WORK, 'absence'], [WORK2, 'shift|06:20-14:20']].sort());
+        // WORK3 is a day the app is simply missing: added, never asked about, so it has no kind.
+        const WORK3 = find(CEA, plus(WORK2, 1), timed);
+        const person = compare(CEA, [leave(CEA, WORK), leave(CEA, WORK2), leave(CEA, REST), leave(CEA, WORK3)], [absentAt(WORK), shiftAt(WORK2)]);
+        assert.deepEqual([stateOf(person, WORK3), questionsFor(person).includes(WORK3)], ['not-in-app', false], 'premise: a sheet day with no question');
+        assert.deepEqual([...questionKinds(person)].sort(), [[REST, 'swap'], [WORK, 'absence'], [WORK2, 'shift|06:20-14:20']].sort(),
+            'a day with no question has no kind, so no answer can be carried to it');
         assert.deepEqual(Object.keys(ANSWERS_BY_KIND).sort(), ['absence', 'replaced', 'shift', 'swap']);
     });
 

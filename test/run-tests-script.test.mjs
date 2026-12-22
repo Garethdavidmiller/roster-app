@@ -15,7 +15,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -93,6 +93,16 @@ describe('the wrapper\'s verdicts', () => {
         assert.equal(runWrapped(t, HEAD + "test('right', () => { assert.equal(1, 1); });\n").status, 0);
     });
 
+    // A RUNNER THAT WAS KILLED IS NOT A RUNNER THAT PASSED (test audit, 22 Dec 2026). A runner stopped by a signal — a
+    // CI step's time limit, the machine out of memory — ends with no exit code at all, and the wrapper's last line
+    // decides what that means. With `?? 1` turned to `?? 0` this file passed: a lane cut off part-way read as green.
+    test('a runner killed part-way fails the run — no exit code is never a pass', (t) => {
+        // The test file kills its own parent, which is the `node --test` the wrapper started.
+        const r = runWrapped(t, HEAD + "process.kill(process.ppid, 'SIGKILL');\ntest('never reported', () => {});\n");
+        assert.equal(r.rawStatus, null, 'premise: the runner itself ended by a signal, with no exit code');
+        assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+
     test('the outer node\'s flags reach the runner — module mocking is not silently off', (t) => {
         const body = HEAD + "test('mock.module exists', () => { assert.equal(typeof mock.module, 'function'); });\n";
         assert.equal(runWrapped(t, body, ['--experimental-test-module-mocks']).status, 0,
@@ -119,6 +129,19 @@ describe('--lane', () => {
         const r = spawnSync(process.execPath, [WRAPPER, '--lane', 'no-such-lane'], { encoding: 'utf8' });
         assert.equal(r.status, 1);
         assert.match(r.stderr, /no test lane "no-such-lane" — the lanes are hygiene, unit/);
+    });
+
+    // "A lane that resolved to nothing would run nothing and pass, so the wrapper refuses it" — said above, and asked
+    // nowhere (test audit, 22 Dec 2026): every real lane has files, so the refusal could go with this file passing.
+    test('a lane that exists but holds no file is refused — it would run nothing and pass', async (t) => {
+        const { filesInLane } = await import('../scripts/test-lanes.mjs');
+        const root = mkdtempSync(join(tmpdir(), 'run-tests-lane-'));
+        t.after(() => rmSync(root, { recursive: true, force: true }));
+        mkdirSync(join(root, 'test'));
+        writeFileSync(join(root, 'test', 'one.test.mjs'), '// @lane hygiene\n');
+        writeFileSync(join(root, 'test', 'notes.mjs'), '// @lane unit\n');   // not a test file: it does not count
+        assert.deepEqual(filesInLane(root, 'hygiene'), ['test/one.test.mjs'], 'premise: the scratch tree is read');
+        assert.throws(() => filesInLane(root, 'unit'), /test lane "unit" has no test file/);
     });
 
     test('a real lane resolves to its files, and only them', async () => {

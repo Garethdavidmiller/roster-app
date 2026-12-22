@@ -33,6 +33,12 @@ const SWAP_ANSWERS = new Map([['2026-12-08', 'shift']]);
 /** What the rest-gap and shift-length rules answer, and what they were asked. @type {string[]} */ let ruleErrors = [];
 /** @type {any[][]} */ let ruleCalls = [];
 /** What the rows collect. @type {any[]} */ let collected;
+/** The saved records the rows ask to REMOVE, and what the rows refuse. Both were fixed at "none" until the test audit
+ *  (22 Dec 2026), so nothing here could see a removal dropped on its way to the rules, the planner or the commit. */
+/** @type {string[]} */ let collectedDeletes = [];
+/** @type {string[]} */ let collectedErrors = [];
+/** The rest days the planner says nobody has answered for. @type {string[]} */ let unanswered = [];
+/** The member chosen at the top of the page. */ let chosen = '';
 /** Days the planner says changed under the page. @type {string[]} */ let changedUnder = [];
 /** What the planner answers beyond the batch: the days it leaves alone, those still holding leave, and an overage.
  *  @type {{ toSave?: any[], skipped: string[], keptLeave: string[], overage: any }} */ let plan;
@@ -70,13 +76,13 @@ mock.module('../admin-override-store.js', {
 mock.module('../admin-week-row-state.js', { namedExports: { _syncAlSwap: () => {} } });
 mock.module('../admin-week-collect.js', {
     namedExports: {
-        collectWeekRows: () => ({ toSave: collected, toDelete: [], errors: [], swapAnswers: SWAP_ANSWERS }),
+        collectWeekRows: () => ({ toSave: collected, toDelete: collectedDeletes, errors: collectedErrors, swapAnswers: SWAP_ANSWERS }),
         restDayRefusal: (/** @type {string} */ d) => `refused ${d}`,
     },
 });
 mock.module('../admin-al-week-save.js', {
     namedExports: {
-        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, ...plan, unanswered: [], changedUnder }),
+        planAlWeekSave: (/** @type {any} */ a) => (planned.push(a), { toSave: a.toSave, ...plan, unanswered, changedUnder }),
     },
 });
 
@@ -89,7 +95,7 @@ function build() {
     const weekGrid = /** @type {any} */ ({ querySelectorAll: () => [], querySelector: () => null });
     const save = createWeekSave({
         doc: /** @type {any} */ ({ querySelector: () => null }), weekGrid,
-        fieldMember: /** @type {any} */ ({ value: WHO }),
+        fieldMember: /** @type {any} */ ({ get value() { return chosen; } }),
         showError: (m) => { errors.push(m); }, hideFeedback: () => {}, askOverAllowance: (o) => { order.push('asked'); asked.push(o); },
     });
     return { save, errors };
@@ -100,6 +106,7 @@ beforeEach(() => {
     ruleErrors = []; ruleCalls = []; changedUnder = []; plan = { skipped: [], keptLeave: [], overage: null }; asked = [];
     collected = [{ memberName: WHO, date: '2026-12-08', type: 'annual_leave', value: 'AL' }];
     page.inFlight = false; page.weekHeld = false;
+    collectedDeletes = []; collectedErrors = []; unanswered = []; chosen = WHO;
 });
 
 describe('Save holds the week still from the press', () => {
@@ -248,5 +255,59 @@ describe('the days the plan leaves alone are handed to the commit and to the ove
         assert.equal(committed.length, 0, 'nothing written while the bar asks');
         assert.equal(asked.length, 1);
         assert.deepEqual(asked[0].batch, { toSave: collected, toDelete: [], skipped: ['2026-12-25'], kept: [] });
+    });
+});
+
+// ── WHAT THE HARNESS COULD NOT SEE (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────────
+// The collector here always answered "nothing to remove, nothing refused", the planner "every rest day answered", and
+// a member was always chosen — so the removal could be dropped from the rules' call, the planner's and the commit's,
+// and four refusals deleted, with this file green. The browser lane reaches most; these hold them in a second.
+describe('a saved record the rows ask to remove travels the whole way', () => {
+    it('reaches the rules, the planner and the commit — with nothing to write beside it', async () => {
+        collected = []; collectedDeletes = ['m_2026-12-08_Q.%20Tester'];
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build();
+        await save();
+        assert.deepEqual(errors, [], 'a removal alone is a change: never "No changes to save"');
+        assert.deepEqual(ruleCalls[0]?.[2], ['m_2026-12-08_Q.%20Tester'], 'the rest-gap rules must not measure against a shift being removed');
+        assert.deepEqual(planned[0]?.toDelete, ['m_2026-12-08_Q.%20Tester'], 'the planner gives back the leave day a removed booking frees');
+        assert.deepEqual(committed, [[[], ['m_2026-12-08_Q.%20Tester'], [], []]]);
+    });
+});
+
+describe('Save refuses, says why, and writes nothing', () => {
+    /** One press, to its end. @returns {Promise<string[]>} */
+    const press = async () => {
+        figures.release('loaded'); figState = 'loaded';
+        const { save, errors } = build();
+        await save();
+        return errors;
+    };
+
+    it('what a row refuses is said under "Can’t save", every row’s line, before anything is read', async () => {
+        collectedErrors = ['day A: fill in both times', 'day B: start and end times are the same'];
+        assert.deepEqual(await press(), ['Can’t save — day A: fill in both times · day B: start and end times are the same']);
+        assert.equal(committed.length, 0);
+        assert.deepEqual(order, ['released'], 'refused before the waits');
+    });
+
+    it('nothing staged at all: "No changes to save"', async () => {
+        collected = [];
+        assert.deepEqual(await press(), ['No changes to save.']);
+        assert.equal(committed.length, 0);
+        assert.equal(planned.length, 0);
+    });
+
+    it('no member chosen: asked to choose one, and nothing is written', async () => {
+        chosen = '';
+        assert.deepEqual(await press(), ['Select a staff member at the top first.']);
+        assert.equal(committed.length, 0);
+    });
+
+    it('a rest day nobody has answered for is refused by its date, not written as free or as a leave day', async () => {
+        unanswered = ['2026-12-12'];
+        assert.deepEqual(await press(), ['refused 2026-12-12']);
+        assert.equal(committed.length, 0, 'the batch was written past an open question');
+        assert.equal(asked.length, 0);
     });
 });

@@ -126,7 +126,11 @@ test('admin: a range with no rest days asks nothing at all', async ({ page }) =>
             if (m.hidden || m.managerOnly) continue;
             for (let i = 1; i <= 120; i++) {
                 const a = new Date(today); a.setDate(a.getDate() + i);
-                if (a.getDay() === 0 || ou.isRestShift(rd.getBaseShift(m, a))) continue;
+                // A NAMED SHIFT, NOT A SPARE DAY (test audit, 22 Dec 2026), as the other finders here ask. A Spare day
+                // has rules of its own (what it costs, its note), and this finder landed on one on 186 of 800 days:
+                // with the clock on 26 Dec 2026 the test failed for a fault in what a Spare day costs, and not today.
+                const base = rd.getBaseShift(m, a);
+                if (a.getDay() === 0 || ou.isRestShift(base) || base === 'SPARE') continue;
                 return { name: m.name, work: iso(a),
                          monthsAhead: (a.getFullYear() - today.getFullYear()) * 12 + (a.getMonth() - today.getMonth()) };
             }

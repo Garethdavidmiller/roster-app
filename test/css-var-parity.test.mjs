@@ -50,6 +50,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { sheetFiles } from '../scripts/app-pages.mjs';
+import { IS_PAGE, pageBlockComments } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -57,7 +58,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 /** The whole shared sheet: shared.css and its parts, joined in cascade order (STYLESHEET_PARTS, scripts/app-pages.mjs). */
 const readShared = () => sheetFiles('shared.css').map(read).join('\n');
-const stripCss  = (/** @type {string} */ s) => s.replace(/\/\*[\s\S]*?\*\//g, ' ');
+const stripCss  = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s, () => ' ') : s.replace(/\/\*[\s\S]*?\*\//g, ' '));
 const stripHtml = (/** @type {string} */ s) => s.replace(/<!--[\s\S]*?-->/g, ' ');
 const rootFiles = (/** @type {string} */ ext) =>
     readdirSync(new URL('.', REPO_ROOT_URL)).filter((f) => f.endsWith(ext)).sort();
@@ -174,6 +175,12 @@ test('the extraction sees declarations, uses, fallbacks, JS-set tokens and the s
         'shared.css no longer reads --lb-scroll-y; update this sentinel');
 
     // The v23.09 defect, replayed: a page whose only stylesheet reads the guide palette's names.
+    // A page is read past its CSP line, whatever comment follows (the note above `pageBlockComments`).
+    assert.deepEqual(unresolvedOnPage({
+        html: '<!DOCTYPE html><meta content="connect-src https://*.googleapis.com"><p style="color: var(--gone)">x</p><style>/* a note */</style>',
+        sheets: {}, jsTokens: new Set(),
+    }), ['--gone (inline)'], 'the inline styles between a page\'s CSP line and its first comment went unread');
+
     const replay = unresolvedOnPage({
         html: '<link rel="stylesheet" href="admin.css">',
         sheets: { 'admin.css': '.al-year-chip.is-active{background:var(--navy);color:var(--gold, #fc0)}' },

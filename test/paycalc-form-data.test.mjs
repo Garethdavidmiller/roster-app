@@ -78,8 +78,8 @@ describe('the saved-period schema', () => {
         const d = readFormData();
         assert.equal(d.pension, null, 'blank pension must be null, never 0');
         assert.equal(d.actualNet, null, 'blank actual-net must be null, never 0');
-        assert.equal(d.otherAdj, 0);
-        assert.equal(d.satH, 0);
+        // EVERY field, not a sample of four: the schema plus the one key it deliberately leaves out.
+        assert.deepEqual(d, { ...emptyPeriodData(), pension: null });
     });
 });
 
@@ -94,6 +94,31 @@ describe('round trip — what is written must read back unchanged', () => {
         for (const k of Object.keys(saved)) {
             assert.equal(out[k], saved[k], `field "${k}" did not survive the round trip`);
         }
+    });
+
+    test('a payslip written over another leaves nothing of the first behind', () => {
+        // The form is ONE set of boxes, and every payslip is written into it in turn. A field
+        // writeFormData skipped when the incoming value was empty would keep the LAST payslip's
+        // figure on screen — and the next autosave stores it under this payslip's key, as this
+        // payslip's hours. Every test above writes into a blank form, where a skipped write cannot show.
+        const first = {
+            satH: 7, satM: 30, bhH: 8, bhM: 5, bhOtH: 1, bhOtM: 15, otH: 2, otM: 45,
+            rdwH: 9, rdwM: 5, sunH: 6, sunM: 20, boxH: 3, boxM: 40,
+            peer: 4, slSkip: true, otherAdj: -12.34, noSpecialHours: false, pension: 99.99,
+            actualNet: 1234.56, actualGross: 2345.67, actualTax: 345.67, actualNi: 123.45, actualPension: 99.99,
+        };
+        const held = roundTrip(first);
+        // Premise: the first payslip really is in the form — every field, or "nothing left" proves nothing.
+        assert.deepEqual(held, first, 'premise: the first payslip did not fill the form');
+        const { adjNegative } = writeFormData(emptyPeriodData());
+        assert.equal(adjNegative, false, 'the ± button would still read "minus" over an empty adjustment');
+        const after = readFormData({ adjNegative });
+        // The PENSION box is the one field left as it was, by design: the schema carries no pension
+        // key, writeFormData restores it only when the payslip has a figure of its own, and the caller
+        // (loadPeriodData, clearPeriod) paints the period default over it. So it is set aside here.
+        const { pension: _leftForTheCaller, ...rest } = after;
+        assert.equal(_leftForTheCaller, 99.99, 'premise: writeFormData leaves the pension box to its caller');
+        assert.deepEqual(rest, emptyPeriodData(), 'the earlier payslip is still in the form');
     });
 
     test('every key the schema defines is produced by a read', () => {

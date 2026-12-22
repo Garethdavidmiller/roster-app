@@ -311,6 +311,23 @@ describe('saving the setting from the Grade box', () => {
         assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 58 });
     });
 
+    // THE FALLBACK ITSELF. The test above never reaches it: a first choice REBUILDS the box with a payslip
+    // chosen, so its "nothing chosen" is gone before the save reads it — and its payslip on screen, 58, is
+    // also the one being earned on 13 November, so "the payslip on screen" and "today's" could not be told
+    // apart. Here the page has no such box at all (markup cached from before it existed) and an older
+    // payslip is on screen.
+    test('a page with no "from which payslip?" box dates a first choice from the payslip on screen — never today\'s', (t) => {
+        load(STEADY_CES, { grade: 'roster' }, t, NOV_13);
+        assert.notEqual(P.todaysPeriodNum(), 56, 'premise: the payslip on screen is not the one being earned today');
+        const byId = /** @type {any} */ (globalThis).document.getElementById;
+        /** @type {any} */ (globalThis).document.getElementById = (/** @type {string} */ id) => (id === 'gradeFrom' ? null : byId(id));
+        page.periodSelect = { value: '56' };
+        page.gradeSelect.value = 'cea';
+        assert.equal(G.saveGradeSetting(56), true);
+        assert.equal(_ls.get(SK.gradeFrom), '56', 'the grade was dated from today\'s payslip, leaving the one on screen at the old rate');
+        assert.deepEqual(G.getGradeSetting(), { grade: 'cea', from: 56 });
+    });
+
     // THE PAYSLIP ON SCREEN, NOT TODAY'S (17 Nov 2026). Settings load before the payslip selector
     // exists, so the hidden "from which payslip?" is built with the payslip being earned today. A
     // member viewing an older payslip who then chose CES had it dated from today's: the payslip in front

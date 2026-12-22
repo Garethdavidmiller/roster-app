@@ -1006,6 +1006,21 @@ describe('11. the toolbar starts again with every render', () => {
 describe('12. a refused delete is not blamed on the connection', () => {
     const REFUSED = () => Object.assign(new Error('Missing or insufficient permissions.'), { code: 'permission-denied' });
 
+    // The bulk delete's signed-out stop is block 0's; ONE ROW's has its own line (`_deleteRow`), and with it deleted
+    // every suite stayed green (test audit, 22 Dec 2026). The premise is the control: signed in, the press deletes.
+    test('the row ✕ with nobody signed in says "signed out" and sends nothing', async () => {
+        let commits = 0;
+        _rows = [change('G. Miller', '2026-09-01')];
+        _commit = async () => { commits++; };
+        await rowDelete('G. Miller-2026-09-01');
+        assert.equal(commits, 1, 'premise: signed in, this press deletes');
+        _rows = [change('G. Miller', '2026-09-01')];
+        _mockAuth.currentUser = null;
+        await rowDelete('G. Miller-2026-09-01');
+        assert.equal(commits, 1, 'a delete was sent with nobody signed in');
+        assert.match(el('listFeedback').textContent, /You’ve been signed out — please sign in again\./);
+    });
+
     test('the row ✕', async () => {
         _rows = [change('G. Miller', '2026-09-01')];
         _commit = async () => { throw REFUSED(); };

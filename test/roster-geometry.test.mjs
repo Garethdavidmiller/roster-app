@@ -243,6 +243,16 @@ describe('rulesFromOperatorList — the drawn rules', () => {
         const unknown = rulesFromOperatorList(ops(path(M, 10, 10, L, 10, 300, 9, 1, 2), seg(154.8, 100, 154.8, 700)), OPS);
         assert.deepEqual(unknown.vx, [154.8]);
         assert.deepEqual(rulesFromOperatorList(ops(path(M, 10, 10, L, 10)), OPS), { vx: [], hy: [] });
+        // Dropped WHOLE (test audit, 22 Dec 2026): the case above reads nothing either way, because a missing
+        // number compares false. A real rule in front of the short tail is what shows the path was not read.
+        assert.deepEqual(rulesFromOperatorList(ops(path(M, 154.8, 100, L, 154.8, 700, L, 10)), OPS), { vx: [], hy: [] },
+            'a path that runs short was read up to the point it ran out');
+    });
+
+    test('a close puts the pen back at the start of its subpath, so a line drawn on from it is measured from there', () => {
+        // m 100 100 · l 200 300 · h · l 100 700. From the start, (100,100), the last line is the vertical at
+        // x 100; from where the pen was before the close, (200,300), it is a diagonal and no rule at all.
+        assert.deepEqual(rulesFromOperatorList(ops(path(M, 100, 100, L, 200, 300, Z, L, 100, 700)), OPS), { vx: [100], hy: [] });
     });
 
     test('the v4 encoding reads no rule and never throws — the page fails open as `no-grid`', () => {
@@ -268,6 +278,8 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
     test('the label and the date are two runs on one line, as the real sheet prints them', () => {
         assert.deepEqual(weekEndingsOnPage([run('A Roster Title', 25, 543.7), run('Week Ending:', 635, 544.7), run('05/09/2026', 712, 544.7)]),
             [{ printed: '05/09/2026', iso: '2026-09-05' }]);
+        // The page's order, not the order the runs arrive in: pdfjs hands them over as the file drew them.
+        assert.deepEqual(weekEndingsOnPage([run('05/09/2026', 712, 544.7), run('Week Ending:', 635, 544.7)]).map(h => h.iso), ['2026-09-05']);
     });
 
     test('one run carrying both, in any case or spacing, reads the same', () => {
@@ -277,7 +289,7 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
     });
 
     test('the footer\'s print date is never the week, and no other form is guessed at', () => {
-        for (const s of ['Print Date: 27/08/2026', 'Week Ending: 05.09.2026', 'Week Ending: 05/09/26', '05/09/2026']) {
+        for (const s of ['Print Date: 27/08/2026', 'Week Ending: 05.09.2026', 'Week Ending: 05/09/26', '05/09/2026', 'Week Ending: 05/09/20267']) {
             assert.deepEqual(weekEndingsOnPage([run(s, 30, 40)]), [], s);
         }
         assert.deepEqual(weekEndingsOnPage([run('Week Ending:', 635, 544), run('05/09/2026', 712, 520)]), [],
@@ -307,6 +319,8 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
     test('a date that is not a real Saturday is read, and marked unusable', () => {
         assert.deepEqual(weekEndingsOnPage([run('Week Ending: 04/09/2026', 600, 540), run('Week Ending: 31/02/2026', 600, 500)]),
             [{ printed: '04/09/2026', iso: null }, { printed: '31/02/2026', iso: null }]);
+        // 31 April is no date — and rolled forward it is Saturday 1 May 2027, so only the calendar check refuses it.
+        assert.deepEqual(weekEndingsOnPage([run('Week Ending: 31/04/2027', 600, 540)]), [{ printed: '31/04/2027', iso: null }]);
     });
 
     test('the week chosen passes; another week refuses, naming both in the app\'s date style', () => {
@@ -320,6 +334,8 @@ describe('the sheet\'s own week — read from its printed heading, never guessed
         const two = checkSheetWeek(geo('2026-09-05', '2026-09-12'), '2026-09-12');
         assert.equal(two.status, 'mismatch', 'a PDF holding two weeks is refused, even when one is the week chosen');
         assert.match(two.message ?? '', /more than one week — the weeks ending Saturday 5 September 2026 and Saturday 12 September 2026/);
+        // A sheet that prints its heading on every page holds ONE week, and is told so in the one-week words.
+        assert.equal(checkSheetWeek(geo('2026-09-05', '2026-09-05'), '2026-09-12').message, c.message);
     });
 
     test('no heading read is NOT a refusal: the read goes on, and the log says why', () => {
@@ -364,7 +380,11 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
     test('two lines in one cell join top-down with the separator the corpus uses', () => {
         const page = pageFrom([['A. Person', '', '', '', '', '', '', '']]);
         const y = 700 - 25;
-        page.items.push({ str: '06:20-14:20', x: COL_X[2], y: y + 6 }, { str: 'CEA 1', x: COL_X[2], y: y - 6 });
+        // Handed over in the WRONG order on purpose (test audit, 22 Dec 2026): the lower line first, and the upper
+        // line as two runs, right-hand one first, a point apart in height. Given top line first and one run a
+        // line, the cell read the same with both sorts and the line grouping deleted.
+        page.items.push({ str: 'CEA 1', x: COL_X[2], y: y - 6 },
+            { str: '-14:20', x: COL_X[2] + 22, y: y + 7.4 }, { str: '06:20', x: COL_X[2], y: y + 6 });
         const [row] = assignRunsToGrid(page);
         assert.equal(row.cells[2], '06:20-14:20 | CEA 1');
         assert.equal(row.occupancy[2], true);
@@ -383,6 +403,27 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
         assert.deepEqual(rows.map(r => r.name), ['G. Miller']);
     });
 
+    test('the table\'s own furniture is not a member whatever its cells hold, and nor is a row with no name', () => {
+        // Each of these carries a shift in its Monday cell and no "Page N of M", so only its NAME can drop it
+        // (test audit, 22 Dec 2026: the footer above is caught twice over, and the name list could be emptied).
+        const rows = assignRunsToGrid(pageFrom([
+            ['G. Miller', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD'],
+            ['Sunday', '', '06:00-14:00', '', '', '', '', ''],
+            ['Week Ending: 05/09/2026', '', '06:00-14:00', '', '', '', '', ''],
+            ['MARYLEBONE', '', '06:00-14:00', '', '', '', '', ''],
+            ['Print Date: 27/08/2026', '', '06:00-14:00', '', '', '', '', ''],
+            ['', '', '06:00-14:00', '', '', '', '', ''],
+        ]));
+        assert.deepEqual(rows.map(r => r.name), ['G. Miller']);
+    });
+
+    test('a name printed a fraction left of the first rule is still the name', () => {
+        // The one-point allowance is the FIRST column's alone: anywhere else the column to the left claims the run.
+        const page = pageFrom([['', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
+        page.items.push({ str: 'G. Miller', x: VX[0] - 0.5, y: 675 });
+        assert.deepEqual(assignRunsToGrid(page).map(r => r.name), ['G. Miller']);
+    });
+
     test('"Vacant" rows are kept — they are real rows, and the MATCHER is what refuses to pick one', () => {
         const rows = assignRunsToGrid(pageFrom([
             ['Vacant', '', '06:00-14:00', '', '', '', '', ''],
@@ -398,7 +439,9 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
         assert.equal(assignRunsToGrid({ ...page, hy: [700] }), null, 'no row bands');
     });
 
-    test('a run outside every column or row band is dropped, not forced into a neighbour', () => {
+    // Above the top rule and left of the first column only. A run BELOW the bottom rule is not dropped today (it joins
+    // a last, open band), and nothing here says which is wanted — so this title no longer claims it (test audit, 22 Dec 2026).
+    test('a run above the top rule, or left of the first column, is dropped, not forced into a neighbour', () => {
         const page = pageFrom([['G. Miller', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
         page.items.push({ str: 'stray', x: 5, y: 675 }, { str: 'stray', x: NAME_X, y: 900 });
         const [row] = assignRunsToGrid(page);
@@ -446,6 +489,18 @@ describe('matchGeometryRow — one row, or none', () => {
         assert.equal(got && got.name, 'S. Faexample', 'the empty placeholder must not blind the real row');
     });
 
+    // THE SAME TIE, ONE TIER DOWN (test audit, 22 Dec 2026). Where the sheet prints the first name in full, the member's
+    // "S. Faexample" matches neither row letter for letter, and both by surname and initial: the placeholder and the
+    // real row tie in tier 2. With the tie-break taken out of that tier, every test here stayed green.
+    test('the placeholder tie is broken in the surname-and-initial tier too, and two rows that both say something still are not', () => {
+        const got = matchGeometryRow('S. Faexample',
+            [row('Vacancy', EMPTY), row('Faexample Sam', EMPTY), row('Faexample Sam', WORKED)]);
+        assert.equal(got && got.occupancy, WORKED, 'the empty placeholder blinded the real row');
+        assert.equal(matchGeometryRow('S. Faexample', [row('Faexample Sam', WORKED), row('Faexample Sara', WORKED)]), null,
+            'two different people answered for one member');
+        assert.equal(matchGeometryRow('S. Faexample', [row('Faexample Sam', EMPTY), row('Faexample Sara', EMPTY)]), null);
+    });
+
     test('no match: two tied rows that both say something, or neither; a lone wrong name; an unmatched member', () => {
         for (const [name, candidates, why] of /** @type {[string, any[], string][]} */ ([
             ['S. Faexample', [row('S Faexample', WORKED), row('S. Faexample', WORKED)], 'NOT broken when both tied rows carry content — that sheet really is ambiguous'],
@@ -453,6 +508,7 @@ describe('matchGeometryRow — one row, or none', () => {
             ['S. Faexample', [row('T. Nowak', WORKED)], 'it can never PROMOTE a non-match: a lone wrong name stays unmatched however full it is'],
             ['S. Siexample', rows('G. Miller', 'M. Roexample'), 'an unmatched member is null, never the nearest row'],
             ['', rows('G. Miller'), 'an empty name matches nothing'],
+            ['', [row('27/08/2026 09:52', WORKED)], 'not even a row whose name has no letters in it, which reads as the same nothing'],
         ])) assert.equal(matchGeometryRow(name, candidates), null, why);
     });
 });
@@ -554,6 +610,11 @@ describe('applyGeometryWitness — refused, not weighed', () => {
             assert.equal(s.status, 'unavailable'); assert.deepEqual(s.refused, []);
             assert.equal(e.shifts[DATES[0]], '06:00-14:00');
         }
+        // A grid, and a week that is not seven dates: the witness does not run on the days it was given.
+        const e = honest(); e.shifts[DATES[0]] = '06:00-14:00';
+        const s = applyGeometryWitness([e], geo(MILLER), DATES.slice(0, 6));
+        assert.deepEqual([s.status, s.ran, s.refused], ['unavailable', false, []]);
+        assert.equal(e.shifts[DATES[0]], '06:00-14:00');
     });
 
     // Two same-named rows that BOTH say something is the case the real sheet actually produces:
@@ -664,6 +725,10 @@ describe('a printed dash, the day header, and a row two members share', () => {
         // A Sunday label printed left of its rule lands in the NAME column: the header still reads.
         const spilled = readGridPage(pageFrom([['Sunday', '', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], member]));
         assert.deepEqual([spilled?.headers, spilled?.misordered], [1, 0]);
+        // A cell naming TWO days names none, so it is the one unread cell — taken for its first day, this
+        // header would say Saturday stands first and the page would be refused as out of order.
+        const twoDays = readGridPage(pageFrom([['', 'Sat Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], member]));
+        assert.deepEqual([twoDays?.headers, twoDays?.misordered], [1, 0]);
         // With two unread, a swap of those two could hide — so it is not taken for the header at all.
         const five = readGridPage(pageFrom([['', '', '', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], member]));
         assert.deepEqual([five?.headers, five?.misordered], [0, 0]);

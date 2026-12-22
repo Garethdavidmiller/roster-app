@@ -107,7 +107,9 @@ export const writeBatch = () => {
     /** @type {any[]} */ const landing = [];   // writesLand: applied at commit, as the server would
     return {
         set: (/** @type {any} */ _ref, /** @type {any} */ data) => { e2e.batchWrites.push(data); landing.push([_ref && _ref.path, data, 'set']); },
-        update: noop,
+        // RECORDED, like set and delete (test audit, 22 Dec 2026): nothing in the app updates through a batch today, and
+        // a no-op here would have let the first code that does pass every browser test while writing nothing.
+        update: (/** @type {any} */ ref, /** @type {any} */ data) => { (e2e.batchUpdates = e2e.batchUpdates || []).push({ path: String(ref?.path || ''), data }); landing.push([ref && ref.path, data, 'update']); },
         // RECORDED, not discarded: the roster re-import defect was a DELETE, and a
         // harness that drops deletes cannot see one happen.
         delete: (/** @type {any} */ ref) => { (e2e.batchDeletes = e2e.batchDeletes || []).push(String(ref?.path || '')); landing.push([ref && ref.path, null, 'delete']); },
@@ -258,6 +260,11 @@ export const getDocs = (/** @type {any} */ ref) => {
   // screen could tell you it had happened. Incremented before the failGetDocs branch, so a read
   // that was ATTEMPTED and rejected still counts.
   e2e.docReads = (e2e.docReads || 0) + 1;
+  // …and WHICH read (test audit, 22 Dec 2026): the collection asked and the filters it was asked with. `whereCalls`
+  // says a filter was BUILT; only this says every read that ran carried one — Admin's "boot reads one member" passed
+  // with a whole-collection read made beside the filtered one.
+  (e2e.docReadLog = e2e.docReadLog || []).push({ collection: String((ref && (ref.queryOf || ref.path)) || ''),
+    wheres: ((ref && ref.wheres) || []).map((/** @type {any} */ w) => [w.field, w.op, w.value]) });
   G.__E2E = e2e;
   // And SETTLED reads are counted as well. docReads moves when a read
   // STARTS, so a spec that had to let a slow read land before asserting what it did had only a sleep
@@ -710,7 +717,11 @@ export const browserSessionPersistence = marker('session');
 // state in a browser: the deadline passes, the UI must say it could not confirm, and then the
 // original call settles late — which must never be reported as a flat failure.
 // window.__E2E.updateFailCode makes the password WRITE refuse with that code at once: a failure AFTER re-authentication, which must never read as a wrong current password.
-export const updatePassword = () => {
+// Both password calls WRITE DOWN what they were handed (`__E2E.passwordsSet`, `__E2E.reauths`: the account and the
+// password), so a spec can tell a card that checks the NEW password and sets the OLD one from one that works.
+export const updatePassword = (/** @type {any} */ user, /** @type {any} */ password) => {
+  const rec = G.__E2E || (G.__E2E = {});
+  (rec.passwordsSet = rec.passwordsSet || []).push({ account: user && user.email, password });
   const failCode = (G.__E2E || {}).updateFailCode;
   if (failCode) return Promise.reject(Object.assign(new Error('e2e update refused'), { code: failCode }));
   if (!(G.__E2E || {}).hangPasswordWrite) return Promise.resolve();
@@ -723,8 +734,9 @@ export const updatePassword = () => {
 // window.__E2E.reauthFailCode makes re-authentication REFUSE with that code:
 // the only way to reach "Current password incorrect" on a page under the stub.
 // window.__E2E.reauthDelayMs holds its answer back N ms, so a spec can act while it is out.
-export const reauthenticateWithCredential = () => {
-  const e2e = G.__E2E || {};
+export const reauthenticateWithCredential = (/** @type {any} */ user, /** @type {any} */ credential) => {
+  const e2e = G.__E2E || (G.__E2E = {});
+  (e2e.reauths = e2e.reauths || []).push({ account: user && user.email, credential: credential && credential.__stub });
   const answer = () => (e2e.reauthFailCode
     ? Promise.reject(Object.assign(new Error('e2e reauth refused'), { code: e2e.reauthFailCode }))
     : Promise.resolve({ user: { uid: 'test' } }));

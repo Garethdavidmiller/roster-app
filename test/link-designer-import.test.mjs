@@ -25,6 +25,8 @@ import { MAX_DESIGN_NAME } from '../link-designer-design-naming.js';
 /** A full seven-column row as a tab-separated line. */
 const line = (...cells) => cells.join('\t');
 const week = (v) => line(v, v, v, v, v, v, v);
+/** A paste the importer must REFUSE: its sentence, once `ok` is seen to be false — a refusal read only by its words passed with `ok: true` (test audit, 22 Dec 2026). */
+const refused = (/** @type {string} */ text) => { const r = parseDesignImport(text); assert.equal(r.ok, false, `accepted: ${text.slice(0, 60)}`); return String(/** @type {any} */ (r).error); };
 
 describe('one cell — where a proposal loses a duty', () => {
     test('a time is accepted in every shape a person or a spreadsheet writes it', () => {
@@ -291,12 +293,14 @@ describe('the app\'s own JSON', () => {
         const r = parseDesignImport('{"nope":1}');
         assert.equal(r.ok, false);
         assert.match(String(r.error), /no “patterns”/);
-        assert.match(String(parseDesignImport('{oops').error), /not valid/);
+        assert.match(refused('{oops'), /not valid/);
     });
 
     test('a line key that is not a line number, or is out of range, is refused', () => {
-        assert.match(String(parseDesignImport('{"patterns":{"x":{}}}').error), /not a line number/);
-        assert.match(String(parseDesignImport('{"patterns":{"999":{}}}').error), /outside the/);
+        assert.match(refused('{"patterns":{"x":{}}}'), /not a line number/);
+        assert.match(refused('{"patterns":{"999":{}}}'), /outside the/);
+        assert.match(refused('{"patterns":{"1":7}}'), /Line 1 is not a week/);
+        assert.match(refused('   '), /Paste a design first/);
     });
 
     test('a MISSING or null day is refused by name, never read as a rest day', () => {
@@ -308,7 +312,7 @@ describe('the app\'s own JSON', () => {
         assert.equal(r.ok, false);
         assert.match(String(r.error), /Line 1, FRI/);
         const nulled = { patterns: { 1: { ...good.patterns[1], mon: null } } };
-        assert.match(String(parseDesignImport(JSON.stringify(nulled)).error), /Line 1, MON/);
+        assert.match(refused(JSON.stringify(nulled)), /Line 1, MON/);
     });
 
     test('a zero-padded line key lands on the line it names, and two spellings of one line are refused', () => {
@@ -329,7 +333,7 @@ describe('the app\'s own JSON', () => {
     test('an unreadable cell inside JSON is refused too', () => {
         // The JSON path is not a trusted path. It is the same claim in a different notation.
         const bad = { patterns: { 1: { ...good.patterns[1], sat: 'maybe' } } };
-        assert.match(String(parseDesignImport(JSON.stringify(bad)).error), /Line 1, SAT/);
+        assert.match(refused(JSON.stringify(bad)), /Line 1, SAT/);
     });
 
     test('a grid keeps its trailing empty cells through THIS entry point too', () => {

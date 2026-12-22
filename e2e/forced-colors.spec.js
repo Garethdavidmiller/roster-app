@@ -39,7 +39,7 @@
  * the pair whose fill is identical by design.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, stubPerfReads, stubUsageReads, openRosterReview, isTouchProject } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { CONFIG } from '../roster-data.js';
 import { openInvented, savedPayslips } from './paycalc-helpers.js';
@@ -241,7 +241,7 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
         ]);
     });
 
-    test('New link: a way-of-working tile and a design tab', async ({ page }) => {
+    test('New link: a way-of-working tile and a design tab', async ({ page }, info) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         const tiles = page.locator('#nlPersonaChips .nl-tile');
@@ -252,6 +252,9 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
         // The design tabs exist on a phone only — a desktop shows the other two designs side by side —
         // so the mobile project is the one that reaches them. They are in the folded record.
         await page.locator('#nlDifferChevron').click();
+        // …so there they MUST be reached: asked only "if visible", the tab's ring went unmeasured on every project the
+        // day the tabs stopped showing, and the test still passed on its tile (test audit, 22 Dec 2026).
+        if (isTouchProject(info)) await expect(page.locator('#nlWeeksTabs'), 'premise: a phone shows the design tabs').toBeVisible();
         if (await page.locator('#nlWeeksTabs').isVisible()) {
             pairs.push(['a design tab', page.locator('.nl-tab[aria-pressed="true"]').first(), page.locator('.nl-tab[aria-pressed="false"]').first()]);
         }

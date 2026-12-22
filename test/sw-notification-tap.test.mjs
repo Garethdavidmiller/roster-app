@@ -20,6 +20,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -29,9 +30,13 @@ const ROOT = fileURLToPath(REPO_ROOT_URL);
 const SW_SRC = readFileSync(join(ROOT, 'service-worker.js'), 'utf8');
 const ORIGIN = 'https://myb-roster.web.app';
 const SCOPE = `${ORIGIN}/`;
-/** Real time, deliberately. Sped up, the worker's 500 ms wait became 25 ms and lost the race to a
- *  port reply delayed by a loaded machine — a false red in the full suite. Only one case waits. */
-const SPEED = 1;
+// THE WORKER'S WAIT FOR AN ANSWER IS HELD, NOT RACED (test audit, Dec 2026). The worker asks the page "busy?" over a
+// port and gives up after a wait. Run in real time, that wait raced the port's reply: sped up to 25 ms it lost on a
+// loaded machine (an earlier false red), and at its full 500 ms it still lost when the machine was loaded harder —
+// "a BUSY page is left where it is" failed on the unchanged worker in the audit's runs. So the timer the worker arms
+// straight after its question is caught here and fired by the test: never for a page that answers, and at once, when
+// the question has been asked, for the page that stays silent. How long the worker asked to wait is recorded, and the
+// silent case holds it to a real wait.
 
 /**
  * Boot the worker and tap one notification.
@@ -41,6 +46,9 @@ async function tap(o) {
     /** @type {Record<string, Function>} */
     const listeners = {};
     const opened = /** @type {string[]} */ ([]);
+    /** The worker's wait for the page's answer, once armed. @type {{ fn: Function, ms: number }|null} */
+    let busyWait = null;
+    let nextTimerIsTheWait = false;   // the worker arms it in the same turn as its question (askIfBusy)
     const wins = o.windows.map(w => {
         const rec = { navigated: /** @type {string[]} */ ([]), messages: /** @type {any[]} */ ([]) };
         const client = {
@@ -49,7 +57,9 @@ async function tap(o) {
             navigate: async (/** @type {string} */ u) => { rec.navigated.push(u); return client; },
             postMessage(/** @type {any} */ msg, /** @type {any[]} */ ports) {
                 rec.messages.push(msg);
-                if (msg.type === 'myb-busy?' && w.answer !== 'silent') ports[0].postMessage({ busy: w.answer === 'busy' });
+                if (msg.type !== 'myb-busy?') return;
+                nextTimerIsTheWait = true;
+                if (w.answer !== 'silent') ports[0].postMessage({ busy: w.answer === 'busy' });
             },
         };
         return { client, rec };
@@ -69,7 +79,12 @@ async function tap(o) {
         clients,
         caches: { open: async () => ({ match: async () => undefined, put: async () => {}, keys: async () => [] }), keys: async () => [], match: async () => undefined },
         fetch: async () => new Response('ok'),
-        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => setTimeout(fn, (ms || 0) / SPEED),
+        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => {
+            if (!nextTimerIsTheWait) return setTimeout(fn, ms || 0);
+            nextTimerIsTheWait = false;
+            busyWait = { fn, ms };
+            return 0;
+        },
         clearTimeout,
         console: { log() {}, warn() {}, error() {} },
         Request, Response, Headers, URL, AbortController, Promise, MessageChannel,
@@ -83,10 +98,16 @@ async function tap(o) {
         notification: { close() {}, data: { url: o.url } },
         waitUntil: (/** @type {Promise<any>} */ p) => { waited = p; },
     });
+    if (o.windows.some(w => w.answer === 'silent')) {
+        // Nobody will answer: wait until the question HAS been asked and its wait armed, then let the wait run out.
+        for (let i = 0; i < 5000 && !busyWait; i++) await new Promise(r => setTimeout(r, 1));
+        assert.ok(busyWait, 'the worker asked a page that never answers, and armed no wait: the tap would hang');
+        /** @type {{ fn: Function }} */ (busyWait).fn();
+    }
     await waited;
     // A port's message is delivered on a later turn; let any stragglers land before reading.
     await new Promise(r => setTimeout(r, 10));
-    return { opened, wins: wins.map(w => w.rec) };
+    return { opened, wins: wins.map(w => w.rec), waitMs: /** @type {{ ms: number }|null} */ (busyWait)?.ms };
 }
 
 describe('a notification tap never takes away unsaved work', () => {
@@ -107,8 +128,90 @@ describe('a notification tap never takes away unsaved work', () => {
     });
 
     test('a page that never answers (an older release) is still navigated after the wait', async () => {
-        const { wins } = await tap({ windows: [{ answer: 'silent' }], url: 'https://myb-roster.web.app/#huddle' });
+        const { wins, waitMs } = await tap({ windows: [{ answer: 'silent' }], url: 'https://myb-roster.web.app/#huddle' });
         assert.deepEqual(wins[0].navigated, [`${SCOPE}#huddle`]);
+        // The wait itself: long enough for a page to answer (a reply crosses a port, on a phone that is busy
+        // drawing), short enough that a tap on an older release is not dead. The figure is the worker's to choose.
+        assert.ok(typeof waitMs === 'number' && waitMs >= 250 && waitMs <= 2000, `the worker waits ${waitMs} ms for the page's answer`);
+    });
+});
+
+// ── THE PUSH ITSELF (test audit, Dec 2026) ───────────────────────────────────────────────────────
+// Nothing ran the worker's `push` listener: the payload had its tests (push-notices.test.mjs), the tap had the ones
+// above, and the step between them — what a payload is SHOWN as — had a reading of the source for two image paths
+// (sw-asset-check.test.mjs) and nothing else. The tag could stop being the payload's, `renotify` could go, and every
+// lane stayed green. So: the payload the SERVER's own builder makes, handed to the real listener, and what the
+// worker asks the browser to show.
+const require = createRequire(REPO_ROOT_URL);
+const { buildPushPayload, NOTIFICATION_FEATURES } = require('./functions/push-notices.js');
+
+/**
+ * Boot the worker and deliver one push. `data` is the event's data (`undefined`: a push with none).
+ * @param {{ json: () => any }} [data]
+ * @returns {Promise<Array<{ title: string, options: any }>>} every notification the worker asked for
+ */
+async function push(data) {
+    /** @type {Record<string, Function>} */
+    const listeners = {};
+    /** @type {Array<{ title: string, options: any }>} */
+    const shown = [];
+    const clients = { matchAll: async () => [], openWindow: async () => null, claim: async () => {} };
+    const ctx = {
+        self: {
+            registration: { scope: SCOPE, navigationPreload: null,
+                showNotification: async (/** @type {string} */ title, /** @type {any} */ options) => { shown.push({ title, options }); } },
+            location: { origin: ORIGIN },
+            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
+            skipWaiting() {}, clients,
+        },
+        clients,
+        // The warm-up this empty cache starts never settles and arms no timer (as in sw-internals.test.mjs).
+        caches: { open: async () => ({ match: async () => undefined, put: async () => {}, keys: async () => [] }), keys: async () => [], match: async () => undefined },
+        fetch: () => new Promise(() => {}), setTimeout: () => 0, clearTimeout() {},
+        console: { log() {}, warn() {}, error() {} },
+        Request, Response, Headers, URL, AbortController, Promise, MessageChannel,
+    };
+    vm.createContext(ctx);
+    vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
+    assert.equal(typeof listeners.push, 'function', 'the worker registers a push listener');
+    /** @type {Promise<any>|null} */
+    let waited = null;
+    listeners.push({ data, waitUntil: (/** @type {Promise<any>} */ p) => { waited = p; } });
+    assert.ok(waited, 'the worker must hold the event open until the notification is shown');
+    await waited;
+    return shown;
+}
+
+describe('a push is shown as the server built it', () => {
+    const BASE = 'https://myb-roster.web.app';
+
+    test('every feature\'s payload: its own title, words and tag, the app\'s two images, and a repeat still alerts', async () => {
+        for (const feature of Object.keys(NOTIFICATION_FEATURES)) {
+            const payload = buildPushPayload({ feature, body: 'Words for the notice.', baseUrl: BASE,
+                headline: 'A headline', url: `${BASE}/operations.html#reset-requests` });
+            const shown = await push({ json: () => payload });
+            assert.equal(shown.length, 1, `${feature}: one notification per push`);
+            const [{ title, options }] = shown;
+            assert.equal(title, payload.title, `${feature}: the title`);
+            assert.equal(options.body, payload.body, `${feature}: the words`);
+            assert.equal(options.tag, NOTIFICATION_FEATURES[feature].tag, `${feature}: the feature's own tag, so a repeat replaces its own kind only`);
+            assert.equal(options.renotify, true, `${feature}: a replacement must still alert (notifications.md)`);
+            assert.equal(options.icon, `${SCOPE}icon-v2-192.png`);
+            assert.equal(options.badge, `${SCOPE}icon-v2-badge.png`, 'the monochrome badge, never the app icon');
+            assert.equal(options.data.url, payload.url, `${feature}: the tap is told where the payload goes`);
+        }
+    });
+
+    test('a push with no data, or data that cannot be read, still shows a notice — and never as a Huddle', async () => {
+        for (const [what, data] of /** @type {Array<[string, any]>} */ ([['no data', undefined], ['unreadable data', { json: () => { throw new SyntaxError('not JSON'); } }]])) {
+            const shown = await push(data);
+            assert.equal(shown.length, 1, `${what}: a push that shows nothing is counted against the app by the browser`);
+            assert.equal(shown[0].title, 'Marylebone Roster', what);
+            assert.ok(shown[0].options.body, `${what}: it has words`);
+            assert.ok(!Object.values(NOTIFICATION_FEATURES).some(f => f.tag === shown[0].options.tag),
+                `${what}: tagged "${shown[0].options.tag}", which would replace a real notice of that kind`);
+            assert.equal(shown[0].options.data.url, './', `${what}: its tap opens the app`);
+        }
     });
 });
 

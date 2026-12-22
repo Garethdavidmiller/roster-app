@@ -11,7 +11,7 @@
  * half-built.
  */
 const SDK = /^https:\/\/www\.gstatic\.com\/firebasejs\/[\d.]+\/(firebase-[a-z]+)\.js$/;
-const PROVIDED = new Set(['firebase-app', 'firebase-auth', 'firebase-firestore']);
+const PROVIDED = new Set(['firebase-app', 'firebase-auth', 'firebase-firestore', 'firebase-storage']);
 
 /** @type {import('node:module').ResolveHook} */
 export async function resolve(specifier, context, next) {

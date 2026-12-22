@@ -365,6 +365,48 @@ describe('lsMove — the source is confirmed gone, or the move is not finished',
         assert.equal(mod.lsMove('old', 'new', 'v'), true);
         assert.deepEqual(store._map(), { new: 'v' });
     });
+
+    // THE INVARIANT THE FUNCTION IS FOR (test audit, 22 Dec 2026): "never delete source data until the destination
+    // has been read back". Only the removal half above was asked, so the line that keeps the source when the
+    // destination will not take the value could be deleted with this file passing — and the only copy with it.
+    test('a destination that will not take the value keeps the SOURCE, and answers false', async () => {
+        const store = fakeStorage({ old: 'v' });
+        const set = store.setItem.bind(store);
+        store.setItem = (/** @type {string} */ k, /** @type {string} */ v) => { if (k !== 'new') set(k, v); };   // a full quota: dropped
+        const { mod } = await load({ store, persistImpl: () => Promise.resolve(true) });
+        assert.equal(mod.lsMove('old', 'new', 'v'), false);
+        assert.deepEqual(store._map(), { old: 'v' }, 'the only copy was deleted on the strength of a write that did not land');
+    });
+
+    test('with no value given, it moves what the source holds — and a source holding nothing moves nothing', async () => {
+        const store = fakeStorage({ old: 'kept-here' });
+        const { mod } = await load({ store, persistImpl: () => Promise.resolve(true) });
+        assert.equal(mod.lsMove('old', 'new'), true);
+        assert.deepEqual(store._map(), { new: 'kept-here' });
+        assert.equal(mod.lsMove('absent', 'elsewhere'), false, 'nothing to move is not a finished move');
+        assert.equal(mod.lsMove('absent', 'elsewhere', null), false);
+        assert.deepEqual(store._map(), { new: 'kept-here' }, 'and it writes nothing');
+    });
+
+    test('a verified write of a number is read back as the text storage keeps', async () => {
+        const store = fakeStorage({});
+        const { mod } = await load({ store, persistImpl: () => Promise.resolve(true) });
+        assert.equal(mod.lsSetVerified('n', 5), true, 'storage keeps "5": comparing it with the number 5 fails every such write');
+        assert.equal(store._map().n, '5');
+    });
+});
+
+describe('storage that will not answer is said once, not on every read', () => {
+    test('a page of failing reads and writes warns ONE time', async (t) => {
+        const warn = t.mock.method(console, 'warn', () => {});
+        const { mod } = await load({ store: fakeStorage({}, { throwOnAccess: true }), persistImpl: undefined });
+        assert.equal(mod.lsGet('a'), null);
+        mod.lsSet('a', '1');
+        mod.lsDel('a');
+        assert.deepEqual(mod.lsKeys(), []);
+        assert.equal(warn.mock.callCount(), 1, 'one line names the cause; a line per call buries the console');
+        assert.match(String(warn.mock.calls[0].arguments[0]), /localStorage unavailable/);
+    });
 });
 
 // ── CHECKED READS: "could not read" is never "absent" ───────────────────────────────────────────

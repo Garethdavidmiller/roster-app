@@ -21,7 +21,7 @@ import {
     answeredNoWords, removalNote, ROSTER_WEEK_ASKED,
     SAVE_WORDS, questionWords, confirmWords, afterWords, stillDiffersWords, unansweredWords, saveButtonWords, savingWords,
     refusalWords, receiptWords, lastSaveWords, undoConfirmWords, undoneWords, leftFreeWords, absenceQuestionWords, keptAbsenceWords,
-    saveReceipt,
+    saveReceipt, allowanceSetWords, savedCounts,
 } from '../al-leave-words.js';
 import { FOUND_IN, NOT_IMPORTED_REASONS } from '../al-leave-file.js';
 import { DAY_STATES, NEEDS_A_LOOK, COUNT_KEYS, REMOVAL_VERDICTS } from '../al-leave-compare.js';
@@ -109,6 +109,8 @@ test('the swap question is asked exactly where Admin asks it, and nowhere else',
     // settled (over a correction, RDW, an Other day or a Spare turn), where Admin never asks.
     assert.match(appWords(day({ state: 'free-in-app', swapQuestion: true }), 2026, true), /on a rest day on their pattern.*Was it a swapped working day\?$/);
     assert.equal(appWords(day({ state: 'free-in-app', swapQuestion: false, pattern: 'RD' }), 2026), 'In the app, but recorded over a rest day, so it costs nothing there');
+    assert.equal(appWords(day({ state: 'free-in-app', swapQuestion: false, pattern: 'OFF' }), 2026), 'In the app, but recorded over a rest day, so it costs nothing there',
+        'an OFF day is a rest day too: never "their pattern has a rest day that day"');
     // Over a rest day the PATTERN does not have, it names the pattern's shift, or it reads as a contradiction
     // beside Admin, whose row shows the pattern (owner, 30 Nov 2026).
     assert.equal(appWords(day({ state: 'free-in-app', swapQuestion: false, pattern: '06:20-13:45' }), 2026),
@@ -142,6 +144,9 @@ test('DAYS ANSWERED NO, with nothing left to confirm, are named before the Save 
     assert.equal(answeredNoWords({ leftFree: [a, b], keptAbsence: [c], keptShift: [d], keptReplaced: ['2026-04-07'] }),
         `As answered, nothing will be written for these days: ${dayLabel(a)}, ${dayLabel(b)} stay rest days; ${dayLabel(c)} stays an absence; `
         + `${dayLabel(d)} stays a shift; the leave on ${dayLabel('2026-04-07')} stays.`);
+    assert.equal(answeredNoWords({ keptShift: [a], keptReplaced: [b] }),
+        `As answered, nothing will be written for these days: ${dayLabel(a)} stays a shift; the leave on ${dayLabel(b)} stays.`, 'every kind is counted');
+    assert.equal(answeredNoWords({ keptReplaced: [b] }), `As answered, nothing will be written for this day: the leave on ${dayLabel(b)} stays.`);
     assert.equal(saveButtonWords({ days: 0, people: 0 }, true), 'Nothing to save: every day asked about is kept as answered');
     assert.equal(saveButtonWords({ days: 0, people: 0 }, false), SAVE_WORDS.confirmFirst);
     assert.equal(saveButtonWords({ days: 2, people: 1 }, true), 'Save 2 days for 1 person', 'a day to save is always said');
@@ -209,6 +214,9 @@ test('a corrected sheet figure says which way each day moved it — a counted Su
         'Corrected, the sheet says 2 left, not 1 left: its over-quota column counts 1 day the grid already counts, so that day is taken off twice.');
     // A typed figure the grid agrees with moves nothing, and says nothing.
     assert.deepEqual(personNotes(person({ sheet: { ...person().sheet, typedUsed: { typed: 5, counted: 5 } } }), 2026), []);
+    // …nor beside another reason that does move it.
+    assert.equal(ruled({ typedUsed: { typed: 5, counted: 5 }, countedTwice: 1 }, 1, 2),
+        'Corrected, the sheet says 2 left, not 1 left: its over-quota column counts 1 day the grid already counts, so that day is taken off twice.');
     // One of each cancels out: the figure does not move, so there is nothing to explain.
     assert.deepEqual(personNotes(person({ days: [day({ foundIn: 'grid-misspelt', kind: 'leave' }), day({ foundIn: 'grid', kind: 'sunday-counted', state: 'sunday' })] }), 2026), []);
 });
@@ -259,6 +267,8 @@ test('the other notes: undated days, a gap nothing explains, a second row', () =
     assert.deepEqual(personNotes(person({ otherRows: 1, otherCarry: [2] }), 2026), ['The sheet lists them on 2 rows; this uses the one with their days. '
         + 'The other carries 2 days forward from 2025, and this one 0: only the clerks can say which is right.']);
     assert.match(personNotes(person({ otherRows: 2, otherCarry: [1] }), 2026)[0], / Another carries 1 day forward from 2025, and this one 0/);
+    assert.match(personNotes(person({ otherRows: 1, otherCarry: [0], carried: 3, sheet: { ...person().sheet, carriedForward: 3 } }), 2026)[1],
+        / The other carries 0 days forward from 2025, and this one 3: /, 'this row’s own carry is the sheet’s figure');
 });
 
 test('a chip for every reason a person needs a look — a closed row in that list always says why', () => {
@@ -334,6 +344,8 @@ test('the age line: today, yesterday, days ago, old only PAST the limit, and unk
     assert.deepEqual([unknown.old, unknown.unknown], [false, true]);
     assert.match(unknown.line, /does not say when/);
     assert.equal(ageWords({ saved: '2026-11-06T09:12:00Z', ageDays: 15, maxAge: 14 }).unknown, false);
+    // A save time the card could not turn into an age is unknown too: never "(null days ago)".
+    assert.deepEqual(ageWords({ saved: '2026-11-06T09:12:00Z', ageDays: null, maxAge: 14 }), { line: unknown.line, old: false, unknown: true });
     assert.doesNotMatch(CARD_WORDS.ageUnknown, /\d+ days old/);
 });
 
@@ -502,6 +514,93 @@ test('the rest of the receipt: a stop after something was sent, a Save read back
     assert.deepEqual(saveReceipt({ plans: [planned({ writes: [], allowance })], saved: new Map(), setNames: ['Q. Example'], refused: new Map(),
         allowancesRefused: [], stopped: null, partial: false, readBack: true, sentNothing: false }).lines,
     ['Set Q. Example’s 2026 allowance to 30, the sheet’s figure (the app had 32).']);
+});
+
+test('WHAT STOPS A SAVE IS SAID UNLESS THE READ AFTER IT SHOWS IT WHOLE: every day landed, and the allowance set or refused', () => {
+    const DAY1 = '2026-03-03', DAY2 = '2026-03-04';
+    const landed = new Map([['Q. Example', [DAY1]]]);
+    // Not read back: what the Save saw confirmed is not the server's word, so the stop is still said — and as a
+    // connection LOST, since something was sent.
+    assert.deepEqual(receipt({ stopped: 'offline', readBack: false, saved: landed }),
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' });
+    // Read back with one of two days landed: it did stop part way.
+    const two = planned({ writes: [{ kind: 'add', date: DAY1 }, { kind: 'add', date: DAY2 }] });
+    assert.deepEqual(receipt({ plans: [two], stopped: 'failed', partial: true, saved: landed }),
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.failed], tone: 'err' });
+    // Read back with nothing landed: "Nothing was saved" is the server's word now, not a guess.
+    assert.deepEqual(receipt({ stopped: 'failed', partial: true }).lines, ['Nothing was saved.', SAVE_WORDS.failed]);
+    // A person refused is finished with: read back, the refusal is the whole story and no stop follows it.
+    const refused = new Map([['Q. Example', [DAY1]]]);
+    assert.deepEqual(receipt({ stopped: 'failed', refused }), { tone: 'err',
+        lines: [`Nothing was saved for Q. Example: ${dayLabel(DAY1)} changed after the check. Their answers are kept; look at them again below.`] });
+    // …and where the read shows some of a refused person's days landed all the same, the receipt says so.
+    assert.deepEqual(receipt({ plans: [two], refused: new Map([['Q. Example', [DAY2]]]), saved: landed }).lines, ['Saved 1 day for 1 person.',
+        `Some of Q. Example’s days were saved, but ${dayLabel(DAY2)} changed after the check and was left as it is. Look at them again below.`]);
+    // An allowance is part of "whole": the days landed but the figure neither set nor refused is a Save that stopped.
+    const allowance = { year: 2026, old: null, next: 30, app: 32, reason: 'other', lieu: 0, fileDigest: 'x', setBy: 'A. Clerkson' };
+    const withFigure = planned({ allowance });
+    assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed }),
+        { lines: ['Saved 1 day for 1 person.', SAVE_WORDS.lost], tone: 'err' }, 'the figure is not said to be set');
+    assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed, setNames: ['Q. Example'] }),
+        { lines: ['Saved 1 day for 1 person.', 'Set Q. Example’s 2026 allowance to 30, the sheet’s figure (the app had 32).'], tone: 'ok' });
+    // Refused, it is settled too — and a refusal alone is never a calm receipt.
+    assert.deepEqual(receipt({ plans: [withFigure], stopped: 'offline', partial: true, saved: landed, allowancesRefused: ['Q. Example'] }),
+        { lines: ['Saved 1 day for 1 person.', 'Q. Example’s allowance wasn’t set: it changed after the check. Look at it again below.'], tone: 'err' });
+});
+
+test('the counts are each PERSON’S own: a removal is counted for the person whose plan removes that day', () => {
+    const plans = [planned({ name: 'Q. Example', writes: [{ kind: 'add', date: '2026-03-03' }] }),
+        planned({ name: 'R. Example', writes: [{ kind: 'remove', date: '2026-03-03' }, { kind: 'add', date: '2026-03-05' }] })];
+    const saved = new Map([['Q. Example', ['2026-03-03']], ['R. Example', ['2026-03-03', '2026-03-05']]]);
+    assert.deepEqual(savedCounts({ plans, saved }), { days: 3, people: 2, removed: 1 });
+    assert.deepEqual(receipt({ plans, saved }).lines, ['Saved 3 days for 2 people, 1 of them removed.']);
+});
+
+test('an allowance set from the sheet (owner, 30 Nov 2026): what is offered and why, the confirmation, the button, the receipt, the last Save and its Undo', () => {
+    /** @type {any} */ const set = { year: 2026, sheet: 24, app: 22, stored: null, reason: 'lieu', lieu: 2, blocked: null };
+    const said = 'The sheet’s 2026 allowance is 24 (22 and 2 days in lieu for bank holidays worked), and the app’s 22.';
+    assert.equal(allowanceSetWords(set), `${said} When you confirm below, the Save sets the app’s figure to the sheet’s.`);
+    assert.equal(allowanceSetWords(set, { checkOnly: true }), `${said} A Save would set the app’s to the sheet’s, but this copy can’t be saved.`);
+    assert.equal(allowanceSetWords({ ...set, sheet: 23, lieu: 1 }),
+        'The sheet’s 2026 allowance is 23 (22 and 1 day in lieu for bank holidays worked), and the app’s 22. When you confirm below, the Save sets the app’s figure to the sheet’s.');
+    assert.equal(allowanceSetWords({ ...set, sheet: 11, app: 9, reason: 'joiner', lieu: 0 }),
+        'The sheet’s 2026 allowance is 11 (for starting part way through the year), and the app’s 9. When you confirm below, the Save sets the app’s figure to the sheet’s.');
+    assert.equal(allowanceSetWords({ ...set, sheet: 30, app: 32, reason: 'other', lieu: 0 }),
+        'The sheet’s 2026 allowance is 30, and the app’s 32. When you confirm below, the Save sets the app’s figure to the sheet’s.');
+    // Never offered where the Save would not set it — on a copy that can be saved or not.
+    for (const checkOnly of [false, true]) {
+        assert.equal(allowanceSetWords({ ...set, blocked: 'boxing-day' }, { checkOnly }), `${said} A Save won’t set it: the app adds a day in lieu for working Boxing Day `
+            + 'to this allowance itself, and the sheet’s figure may already hold it. Ask the clerks which it is.');
+        assert.equal(allowanceSetWords({ ...set, sheet: 61, reason: 'other', lieu: 0, blocked: 'range' }, { checkOnly }),
+            'The sheet’s 2026 allowance is 61, and the app’s 22. A Save won’t set it: the app can’t hold that figure for 2026.');
+    }
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 0, swap: 0, allowance: { next: 24, app: 22 } }), 'Set the allowance to 24 (the app has 22) for C. Specimen');
+    assert.equal(confirmWords({ name: 'C. Specimen', add: 1, swap: 0, remove: 2, allowance: { next: 24, app: 22 } }),
+        'Add 1 day of leave, remove 2 days of leave the sheet doesn’t have, and set the allowance to 24 (the app has 22) for C. Specimen');
+    assert.equal(saveButtonWords({ days: 0, people: 1, allowances: 1 }), 'Save 1 allowance for 1 person');
+    assert.equal(saveButtonWords({ days: 3, people: 2, allowances: 2 }), 'Save 3 days and 2 allowances for 2 people');
+    assert.deepEqual(receiptWords({ days: 0, people: 0, refused: new Map(), allowances: { set: [{ name: 'C. Specimen', year: 2026, next: 24, app: 22 }], refused: ['D. Placeholder'] } }),
+        ['Set C. Specimen’s 2026 allowance to 24, the sheet’s figure (the app had 22).',
+            'D. Placeholder’s allowance wasn’t set: it changed after the check. Look at it again below.']);
+    assert.equal(lastSaveWords({ savedAt: null, savedBy: 'A. Clerkson', added: 0, allowances: 1 }), 'This sheet was last saved here by A. Clerkson, setting 1 allowance.');
+    assert.equal(lastSaveWords({ savedAt: null, savedBy: 'A. Clerkson', added: 1, allowances: 2 }),
+        'This sheet was last saved here by A. Clerkson, adding 1 day of leave and setting 2 allowances.');
+    assert.equal(undoConfirmWords(0, 0, 0, 0, 1), 'This puts back the 1 allowance the Save set to what it was — except any that somebody has changed since.');
+    assert.equal(undoConfirmWords(1, 0, 0, 0, 2),
+        'This takes back the 1 day of leave the Save added, and puts back the 2 allowances it set to what they were — except any that somebody has changed since.');
+    // The Undo: a figure put back to a number, or to the app's own where the Save set the first; one set since, kept.
+    // A Save that changed no day is never said to have taken no day back.
+    assert.deepEqual(undoneWords({ removed: [], kept: [], gone: [], did: 'allowances', allowancesBack: [{ name: 'C. Specimen', year: 2026, old: null },
+        { name: 'D. Placeholder', year: 2026, old: 23 }], allowancesKept: [{ name: 'E. Example', year: 2026 }] }),
+    ['Put C. Specimen’s 2026 allowance back to the app’s own figure.', 'Put D. Placeholder’s 2026 allowance back to 23.',
+        'E. Example’s 2026 allowance was kept, because it has changed since.']);
+    assert.deepEqual(undoneWords({ removed: [], kept: ['C. Specimen|2026-03-03'], gone: [], allowancesBack: [{ name: 'C. Specimen', year: 2026, old: 23 }] }),
+        ['Put C. Specimen’s 2026 allowance back to 23.', SAVE_WORDS.undoNothing, `1 day was kept, because it has changed since: C. Specimen, ${dayLabel('2026-03-03')}.`],
+        'with days of its own that all changed, the days’ line is still said');
+    for (const line of [allowanceSetWords(set), allowanceSetWords({ ...set, blocked: 'boxing-day' }), allowanceSetWords({ ...set, blocked: 'range' }),
+        allowanceSetWords(set, { checkOnly: true }), confirmWords({ name: 'C. Specimen', add: 0, swap: 0, allowance: { next: 24, app: 22 } })]) {
+        assert.doesNotMatch(line, /!|'|\bthe admin\b|\boverride\b/i, line);
+    }
 });
 
 test('a day answered "Rest day — nothing recorded" is named in the receipt: a Save never does nothing silently', () => {

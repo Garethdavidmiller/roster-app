@@ -116,6 +116,7 @@ function boot(o) {
     // stalled at 80 fetches with nothing aborted, every run.
     const held = /** @type {any[]} */ ([]);
     let skipped = false;
+    let claims = 0;
     // A worker resolves a relative URL against its own location; Node's Request has no base.
     const Req = class extends Request {
         constructor(/** @type {any} */ input, /** @type {any} */ init) {
@@ -128,7 +129,7 @@ function boot(o) {
             location: { origin: ORIGIN },
             addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
             skipWaiting() { skipped = true; },
-            clients: { claim: async () => {} },
+            clients: { claim: async () => { claims++; } },
         },
         caches: api,
         fetch: (/** @type {any} */ req) => {
@@ -146,6 +147,8 @@ function boot(o) {
     vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
     return {
         listeners, stores, fetched, skippedWaiting: () => skipped,
+        /** How many times the worker has claimed the open pages. */
+        claimed: () => claims,
         /** Is a warm-up still running? Read from the worker's own state, not guessed from fetches. */
         warming: () => vm.runInContext('_warmupInFlight !== null', ctx),
     };
@@ -188,6 +191,10 @@ describe('service worker — install and activate never wait for the precache (v
         await new Promise(r => setTimeout(r, 20));
         const r = await fire(w.listeners.activate);
         assert.ok(r.waits > 0, 'premise: activate waits for the claim');
+        // The claim itself, not only that something was waited for (test audit, Dec 2026): with the claim
+        // removed this test passed, and no open page would ever have been handed the new worker — the
+        // `controllerchange` every update reload waits for (sw-register.js) never fires.
+        assert.equal(w.claimed(), 1, 'activate did not claim the open pages');
         assert.equal(r.settled, true, 'every fetch of the reloaded page would wait until the warm-up finished');
     });
 
@@ -278,6 +285,60 @@ describe('service worker — a PARTIAL warm-up keeps the fallback and retries (v
         await warmupDone(w);
         assert.equal(w.stores.has(OLD_CACHE), false, 'a complete warm-up sweeps the superseded cache');
         assert.equal(w.stores.get(CACHE)?.has(MARKER), true);
+    });
+});
+
+// ── WHAT THE WARM-UP WILL NOT FETCH, AND WILL NOT KEEP (test audit, Dec 2026) ────────────────────
+// Two lines of the precache had no test that ran them. "A cached file is never re-fetched" (CLAUDE.md, pwa.md) was
+// held on the FETCH path only (sw-fetch-doc.test.mjs): the warm-up could fetch every file again on each wake and
+// overwrite what the release had stored. And the content-type guard was tested as a helper (`ctSafe`,
+// sw-internals.test.mjs) but not where the warm-up calls it: a Wi-Fi sign-in page answering 200 for a script could be
+// stored as that script, in the cache a later open is served from.
+describe('service worker — the warm-up keeps what the release holds, and refuses a page where a file should be', () => {
+    test('a file this release already holds is not fetched again, and is left as it was', async () => {
+        const w = boot({ seed: { [CACHE]: { './admin.html': 'held since the first open' } }, network: () => Promise.resolve(okAsset()) });
+        await warmupDone(w);
+        assert.ok(w.fetched.some(u => u.endsWith('/paycalc.html')), 'premise: the warm-up ran, and fetched what was missing');
+        assert.deepEqual(w.fetched.filter(u => u.endsWith('/admin.html')), [], 'the warm-up fetched a file the release already held');
+        assert.equal(await w.stores.get(CACHE)?.get(`${ORIGIN}/admin.html`)?.clone().text(), 'held since the first open');
+    });
+
+    test('a 200 that is a web page where a script should be is not stored, and the warm-up is not called complete', async () => {
+        const portal = (/** @type {string} */ url) => Promise.resolve(url.endsWith('/session.js')
+            ? new Response('<html>Sign in to this Wi-Fi</html>', { status: 200, headers: { 'content-type': 'text/html' } })
+            : okAsset());
+        const w = boot({ seed: { [CACHE]: {}, [OLD_CACHE]: { './index.html': 'old release' } }, network: portal });
+        await warmupDone(w);
+        assert.ok(w.fetched.some(u => u.endsWith('/session.js')), 'premise: the script was asked for');
+        assert.ok(w.stores.get(CACHE)?.has(`${ORIGIN}/paycalc.html`), 'premise: the files that came back as themselves were stored');
+        assert.equal(w.stores.get(CACHE)?.has(`${ORIGIN}/session.js`), false, 'a sign-in page was stored as session.js');
+        assert.ok(w.stores.has(OLD_CACHE), 'the old release is still the fallback for the file that was refused');
+        assert.equal(w.stores.get(CACHE)?.has(MARKER), false, 'a marker now would stop the next wake fetching it again');
+    });
+});
+
+// The SDK's sweep is its own (test audit, Dec 2026): `sdkOk` could be dropped from it with every test green, and a
+// warm-up whose SDK never arrived then deleted the only copy of the SDK the device held.
+describe('service worker — the old SDK goes only once the new one has arrived', () => {
+    const OLD_SDK = 'myb-roster-sdk-v1.0.0';
+    const seed = () => ({ [CACHE]: {}, [OLD_CACHE]: { './index.html': 'old release' },
+        [OLD_SDK]: { 'https://www.gstatic.com/firebasejs/1.0.0/firebase-app.js': 'the old SDK' } });
+    const isSdk = (/** @type {string} */ url) => url.startsWith('https://www.gstatic.com/firebasejs/');
+
+    test('the SDK does not arrive: its old cache is KEPT, the app\'s own old cache still goes, and the warm-up will retry', async () => {
+        const w = boot({ seed: seed(), network: url => Promise.resolve(isSdk(url) ? new Response('', { status: 503 }) : okAsset()) });
+        await warmupDone(w);
+        assert.ok(w.fetched.some(isSdk), 'premise: the SDK was asked for');
+        assert.ok(w.stores.has(OLD_SDK), 'the only SDK the device holds was deleted');
+        assert.equal(w.stores.has(OLD_CACHE), false, 'the CDN must not hold the app\'s own sweep hostage');
+        assert.equal(w.stores.get(CACHE)?.has(MARKER), false, 'a marker now would stop the next wake fetching the SDK');
+    });
+
+    test('CONTROL: the SDK arrives — its old cache goes with the app\'s', async () => {
+        const w = boot({ seed: seed(), network: () => Promise.resolve(okAsset()) });
+        await warmupDone(w);
+        assert.equal(w.stores.has(OLD_SDK), false);
+        assert.equal(w.stores.has(OLD_CACHE), false);
     });
 });
 

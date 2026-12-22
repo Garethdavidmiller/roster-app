@@ -15,11 +15,15 @@ import { sheetFiles } from '../scripts/app-pages.mjs';
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 test('a fixed type prints nothing — its value only repeats the badge', () => {
+    /** @type {string[]} */ const checked = [];
     for (const [type, meta] of Object.entries(TYPES)) {
         if (!meta.fixed) continue;
+        checked.push(type);
         assert.equal(rowValueText(type, meta.fixedValue), '',
             `${type} carries a derivable value and must not print it twice`);
     }
+    // Guard the guard: a table with no fixed type left (the flag renamed, say) would check nothing above.
+    for (const type of ['annual_leave', 'sick', 'correction', 'spare_shift']) assert.ok(checked.includes(type), `${type} was not checked: it is no longer read as a fixed type`);
 });
 
 test('SICK never reaches the screen', () => {
@@ -60,11 +64,15 @@ test('a missing value is empty text, never "undefined" on screen', () => {
 test('the rule is the `fixed` flag, so a type added later needs no edit here', () => {
     // If this ever fails, a fixed type has been given a value that is not its fixedValue — which
     // would mean the table itself disagrees about what the type means.
+    /** @type {string[]} */ const checked = [];
     for (const type of PILL_TYPES) {
         const meta = TYPES[type];
         if (!meta?.fixed) continue;
+        checked.push(type);
         assert.ok(meta.fixedValue, `${type} is fixed but declares no fixedValue`);
     }
+    // Guard the guard: the pills that write a value nobody types are these three, and each was looked at.
+    for (const type of ['annual_leave', 'sick', 'correction']) assert.ok(checked.includes(type), `${type} was not checked: the pill row no longer holds it as a fixed type`);
 });
 
 // ── EACH TYPE PILL IS NAMED IN FULL, AND KEEPS ITS SHORT LABEL (review, Nov 2026) ───────────────────

@@ -8,7 +8,7 @@
  *
  * Covers storage.rules' one document block, folder by folder (huddles, circulars, newsletters):
  *   read: admin only; create/update: admin + ≤20 MB (inclusive) + PDF or DOCX;
- *   delete: admin only (no request.resource check)
+ *   delete: admin only (no request.resource check); the admin claim counts at a roster address only
  *   catch-all — everything else, a look-alike folder included: allow read, write: if false
  *
  * The 20 MB cap is proved by BEHAVIOUR, at its boundary in each folder (exactly 20 MiB stored, one
@@ -97,6 +97,17 @@ function viewerStorage() {
 function adminStorage() {
     return testEnv.authenticatedContext('uid_admin', { admin: true, email: 'g.miller@myb-roster.local' }).storage();
 }
+/**
+ * The admin claim on an account whose address has LEFT the roster domain (AUTH_AND_SESSIONS 26): no reset,
+ * change of tier or leaver step finds that account, so its claim counts for nothing here either.
+ */
+function movedAdminStorage() {
+    return testEnv.authenticatedContext('uid_moved_admin', { admin: true, email: 'g.miller@example.com' }).storage();
+}
+/** The admin claim on a token with no address at all. */
+function addresslessAdminStorage() {
+    return testEnv.authenticatedContext('uid_bare_admin', { admin: true }).storage();
+}
 
 // ── Unique upload paths (avoid cross-test write interference) ─────────────────
 
@@ -122,6 +133,10 @@ async function seedFile(path) {
 describe('huddles / circulars / newsletters', () => {
     const OTHERS = /** @type {const} */ ([['a claimless session (anonymous sign-in, self-registered account)', staffStorage],
         ['a named member', memberStorage], ['a manager', managerStorage], ['the shared calendar viewer', viewerStorage],
+        // The address half of `isAdmin()`: until the test audit of Dec 2026 only its TEXT was held
+        // (storage-rules-static.test.mjs), and deleting the clause left every case in this file green.
+        ['an admin claim at an address outside the roster domain', movedAdminStorage],
+        ['an admin claim with no address', addresslessAdminStorage],
         ['no session', anonStorage]]);
     const pdf = (/** @type {any} */ storage, /** @type {string} */ p) => uploadBytes(ref(storage, p), PDF_BYTES, { contentType: 'application/pdf' });
 
@@ -177,6 +192,15 @@ describe('catch-all', () => {
         await assertFails(
             uploadBytes(ref(adminStorage(), 'other/new.pdf'), PDF_BYTES, { contentType: 'application/pdf' })
         );
+    });
+
+    test('admin cannot delete from an arbitrary path', async () => {
+        // The delete rule's own `isDocFolder`: the read and the write had a case here and the delete had
+        // none, so dropping the folder check from it left this file green (test audit, Dec 2026).
+        for (const p of ['other/delete-me.pdf', 'huddles-old/delete-me.pdf']) {
+            await seedFile(p);
+            await assertFails(deleteObject(ref(adminStorage(), p)), p);
+        }
     });
 
     test('unauthenticated cannot write to an arbitrary path', async () => {

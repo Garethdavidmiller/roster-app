@@ -93,6 +93,15 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         assert.equal(twoTap(b, 'Delete?', '✕'), true, 'and its answer still takes');
     });
 
+    it('armed for a selection and then asked with none named, it re-arms once — and the next considered tap confirms', () => {
+        const b = button('Delete selected');
+        twoTap(b, 'Delete 2?', 'Delete selected', undefined, 'a|b');
+        advance(TWO_TAP_MIN_MS);
+        assert.equal(twoTap(b, 'Delete?', 'Delete selected'), false, 'a different question re-arms');
+        advance(TWO_TAP_MIN_MS);
+        assert.equal(twoTap(b, 'Delete?', 'Delete selected'), true, 'the old selection was still remembered, so it re-armed for ever');
+    });
+
     for (const [how, leave] of /** @type {Array<[string, (d: any, b: any) => void]>} */ ([
         ['a press anywhere else', d => d.fire('click', { target: {} })],
         ['focus on another control', d => d.fire('focusin', { target: {} })],

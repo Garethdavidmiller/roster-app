@@ -16,7 +16,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, seedSession, isTouchProject } from './helpers.js';
-import { openInvented, variedPayslips } from './paycalc-helpers.js';
+import { openInvented, variedPayslips, summaryPounds } from './paycalc-helpers.js';
 
 /** The 18 Dec 2026 payslip, in hand, its figure drawn — for a returning member, whose settings are confirmed, so the
  *  payslip band heads the work column (no setup banner, no first-visit note). @param {import('@playwright/test').Page} page */
@@ -42,6 +42,13 @@ test('paycalc: the payslip check sits under the take-home tile and its share bar
     expect(order.slice(0, 7), 'tile, share bar, its legend, the lumps\' green notes, the check, then the ledger').toEqual(
         ['result-net', 'payBreakBar', 'payBreakLegend', 'bpActiveBanner', 'hppActiveBanner', 'checkActualWrap', 'summary']);
     expect(order.indexOf('bdBtn'), 'and the breakdown after the ledger').toBeGreaterThan(order.indexOf('summary'));
+    // THE BAR'S SHARES ARE THE LEDGER'S OWN FIGURES (gap-closing, 22 Dec 2026). calculate() hands them to the bar by name,
+    // and with Tax and National Insurance swapped there the legend said each other's share with every test green.
+    const [total, pension, tax, ni, net] = await Promise.all(['sum-total', 'sum-pension', 'sum-tax', 'sum-ni', 'sum-net'].map(k => summaryPounds(page, k)));
+    const share = (/** @type {number} */ v) => `${(v / total * 100).toFixed(0)}%`;
+    expect(share(tax), 'premise: two shares a swap would show').not.toBe(share(ni));
+    expect(await page.locator('#payBreakLegend .pbl-item').allTextContents(), 'each part of the bar is its ledger row over Total pay')
+        .toEqual([`Pension ${share(pension)}`, `Tax ${share(tax)}`, `National Insurance ${share(ni)}`, `Take-home ${share(net)}`]);
     // And drawn in that order: the check below the share bar's legend, the ledger's first row below the check.
     const y = await page.evaluate(() => {
         const top = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect().top;

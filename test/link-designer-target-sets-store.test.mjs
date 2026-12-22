@@ -138,6 +138,7 @@ describe('writing: consent names a VERSION, not a document', () => {
         const ok = await createTargetSetStore(f.deps).writeIfUnchanged({ id: 'a', updatedAt: ts(10) }, { v: 'new' });
         assert.equal(ok, true);
         assert.deepEqual(f.calls.sets, ['a']);
+        assert.deepEqual(f.peek('a'), { v: 'new' }, 'what landed is the NEW table, not the row the picker showed (test audit, 22 Dec 2026: only the id was read)');
     });
 
     test('an overwrite REFUSES when somebody saved in the confirm dialog’s think-time', async () => {

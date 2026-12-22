@@ -230,6 +230,13 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
     assert.equal(px.get('--type-body'), 14,
         '--type-body did not resolve to its phone size — the scale must be read from :root, not the desktop rail');
 
+    /** A rule body's font-size on a phone, in px; null when it sets none or one this cannot resolve. @param {string} body */
+    const sizeOf = body => {
+        // No closing `;` asked for: a rule's LAST declaration need not carry one, and `{ font-size: 12px }` passed.
+        const raw = body.match(/font-size:\s*([^;]+)/)?.[1].trim() ?? '';
+        const tok = raw.match(/var\((--type-[a-z]+)/);
+        return tok ? (px.get(tok[1]) ?? null) : (/^([0-9.]+)px/.test(raw) ? parseFloat(raw) : null);
+    };
     const offenders = [];
     for (const file of APP_CSS) {
         const css = stripComments(read(file));
@@ -251,22 +258,28 @@ test('no text-entry field is under 16px without a coarse-pointer override', () =
                 else if (below[i] === '}') depth--;
                 i++;
             }
-            for (const r of below.slice(from, i - 1).matchAll(/([^{}]+)\{([^}]*)\}/g)) {
-                if (/font-size/.test(r[2])) for (const sel of r[1].split(',')) coarse.add(sel.trim());
+            // RAISED means raised (test audit, 22 Dec 2026): any `font-size` in a coarse block counted, so
+            // `.pt-paste { font-size: 12px; }` there excused the 12px rule above it. An override that resolves
+            // under 16px excuses nothing; one this cannot resolve (a `max()`, an `em`) is still taken at its word.
+            for (const r of below.slice(from, i - 1).matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+                const to = sizeOf(r[2]);
+                if (/font-size/.test(r[2]) && !(to != null && to < 16)) for (const sel of r[1].split(',')) coarse.add(sel.trim());
             }
         }
-        for (const rule of css.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+        // The body holds no brace, so each rule is read by itself wherever it sits. It was `[^}]*`, which read
+        // `@media (max-width: 359px) { .x textarea { font-size: 12px; }` as ONE rule whose selector was the
+        // at-rule: the first rule of every `@media` block was never looked at (test audit, 22 Dec 2026).
+        for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
             const sel = rule[1].trim().replace(/\s+/g, ' ');
             // Text-entry only: an element/class naming an input or textarea, never a pseudo-element,
             // and never the checkbox/radio family, which cannot receive typed text.
             if (!namesTextField(sel)) continue;
             if (/::(before|after|placeholder|-webkit-)/.test(sel)) continue;
             if (/checkbox|radio/i.test(sel)) continue;
-            const fs = rule[2].match(/font-size:\s*([^;]+);/);
+            const fs = rule[2].match(/font-size:\s*([^;]+)/);
             if (!fs) continue;
             const raw = fs[1].trim();
-            const tok = raw.match(/var\((--type-[a-z]+)/);
-            const size = tok ? px.get(tok[1]) : (/^([0-9.]+)px/.test(raw) ? parseFloat(raw) : null);
+            const size = sizeOf(rule[2]);
             if (size == null || size >= 16) continue;
             if (sel.split(',').some(s => coarse.has(s.trim()))) continue;   // raised on touch
             offenders.push(`${file}  ${sel.slice(0, 64)}  →  ${raw} = ${size}px`);

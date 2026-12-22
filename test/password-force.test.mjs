@@ -241,11 +241,14 @@ describe('runPasswordSave', () => {
 
     test('the WRITE is counted while it runs — the promise the change returned, not a copy', async () => {
         /** @type {any} */ let release;
-        const change = () => new Promise(r => { release = r; });
+        /** @type {Promise<any>|null} */ let write = null;
+        const change = () => { write = new Promise(r => { release = r; }); return write; };
         const h = harness({ change });
         const p = runPasswordSave({ member: 'G. Miller', current: 'miller', next: 'new-pass-9', ...h.deps, ms: 1000 });
         await new Promise(r => setImmediate(r));
         assert.equal(h.tracked.length, 1, 'the change was never handed to `track`, so writesInFlight cannot see it');
+        assert.ok(write, 'premise: the change was started');
+        assert.equal(h.tracked[0], write, 'what was counted is not the write itself, so the count ends before the write does');
         release({ stamp: Promise.resolve(true) });
         assert.equal((await p).status, 'ok');
     });

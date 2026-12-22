@@ -107,3 +107,38 @@ describe('a Custom… time ARMS, never toggles (rule 6)', () => {
         assert.equal(b.armed(), null);
     });
 });
+
+// ── WHEN THE BAR IS ON SCREEN, AND WHAT IT SAYS OF ITSELF AS DRAWN (gap check, 22 Dec 2026) ─────────────────────────
+// No lane read either: the bar left up beside a comparison (where a painted cell would be an edit nobody can see land),
+// and the Custom… chip drawn as pressed with nothing armed, each passed every test, the browser's included.
+describe('the bar is on screen only over a design being edited, and is drawn with no chip pressed', () => {
+    /** Wire a bar that keeps what it is told. @param {{ design: any, comparing: boolean }} o */
+    async function wireShown({ design, comparing }) {
+        const { createBrushBar } = await import('../link-designer-brush-bar.js');
+        const bar = { hidden: false, html: '', style: {},
+            set innerHTML(/** @type {string} */ h) { this.html = h; },
+            querySelectorAll: () => [], querySelector: () => null };
+        /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => (id === 'brushBar' ? bar : null) };
+        createBrushBar({ getDesign: () => design, isComparing: () => comparing, askCustomShift: async () => null, customPrompt: '' }).render();
+        return bar;
+    }
+    const DESIGN = { patterns: { 1: { mon: '06:20-14:20' } } };
+
+    test('over a design: shown, a chip for rest, spare, each of its times and Custom…, none of them pressed', async () => {
+        const bar = await wireShown({ design: DESIGN, comparing: false });
+        assert.equal(bar.hidden, false);
+        const chips = [...bar.html.matchAll(/<button class="brush-chip[^>]*>/g)].map(m => m[0]);
+        assert.deepEqual(chips.map(c => /data-shift="([^"]*)"/.exec(c)?.[1]), ['RD', 'SPARE', '06:20-14:20', '__custom__']);
+        assert.deepEqual(chips.map(c => /aria-pressed="([^"]*)"/.exec(c)?.[1]), ['false', 'false', 'false', 'false']);
+    });
+
+    test('beside a comparison: hidden, and nothing drawn', async () => {
+        const bar = await wireShown({ design: DESIGN, comparing: true });
+        assert.deepEqual([bar.hidden, bar.html], [true, '']);
+    });
+
+    test('with no design open: hidden, and nothing drawn', async () => {
+        const bar = await wireShown({ design: null, comparing: false });
+        assert.deepEqual([bar.hidden, bar.html], [true, '']);
+    });
+});

@@ -344,6 +344,9 @@ describe('sessionPredatesReset', () => {
     test('a session older than the reset is refused; a newer one is not', () => {
         assert.equal(sessionPredatesReset(1000, 2000), true);
         assert.equal(sessionPredatesReset(3000, 2000), false);
+        // The edge: a session that began in the reset's own millisecond is not OLDER than it (test audit, Dec 2026 —
+        // `<` could become `<=` with this file green).
+        assert.equal(sessionPredatesReset(2000, 2000), false);
     });
     test('an unknown reset time fails CLOSED', () => {
         assert.equal(sessionPredatesReset(3000, null), true);

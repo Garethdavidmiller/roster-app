@@ -29,6 +29,8 @@ const env = {
     peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0,
     /** when set, enableNotifications waits on this before answering @type {Promise<void>|null} */ enableHold: null,
     /** when true, enableNotifications never settles (Chrome's quiet prompt) */ enableHangs: false,
+    /** how a turn-on that does not work ends: answering 'off-lapsed', as the real one does, or throwing @type {null|'answers'|'throws'} */ enableFails: null,
+    /** each peek waits on the next of these before it answers — with the state as it was when the peek STARTED @type {Promise<void>[]} */ peekHolds: [],
 };
 const announce = (/** @type {string} */ state) => { globalThis.document.dispatchEvent(new CustomEvent('myb:notif-changed', { detail: { state } })); return state; };
 mock.module('../notif.js', { namedExports: {
@@ -36,7 +38,7 @@ mock.module('../notif.js', { namedExports: {
     isIOS: () => env.ios,
     isStandalonePWA: () => env.standalone,
     notifOffByChoice: () => env.offByChoice,
-    peekNotifState: async () => { env.peeks++; return env.state; },
+    peekNotifState: async () => { env.peeks++; const state = env.state; const hold = env.peekHolds.shift(); if (hold) await hold; return state; },
     getNotifState: async () => { env.gets++; return env.state; },
     // Like the real one: the permission request (counted in `enables`) is made before anything is
     // awaited, and `beforeSubscribe` is awaited only after it, before the subscribe (`subscribes`).
@@ -46,6 +48,8 @@ mock.module('../notif.js', { namedExports: {
         if (beforeSubscribe) await beforeSubscribe();
         env.subscribes++;
         if (env.enableHold) await env.enableHold;
+        if (env.enableFails === 'throws') throw new Error('subscribe failed');
+        if (env.enableFails === 'answers') return announce('off-lapsed');
         env.state = 'on'; env.offByChoice = false;
         return announce('on');
     },
@@ -76,7 +80,7 @@ function installDom() {
     docListeners = {}; winListeners = {}; permListeners = [];
     els = {
         notifStatusMsg: el('notifStatusMsg'), notifEnableBtn: el('notifEnableBtn', { hidden: true }), notifDisableBtn: el('notifDisableBtn', { hidden: true }),
-        notifDeniedMsg: el('notifDeniedMsg'), notifHintPay: el('notifHintPay', { hidden: true }),
+        notifDeniedMsg: el('notifDeniedMsg', { hidden: true }), notifHintPay: el('notifHintPay', { hidden: true }),
         notifKinds: el('notifKinds'), notifKindsLead: el('notifKindsLead', { textContent: 'You’ll get:' }),
         notifKindPay: el('notifKindPay', { hidden: true, textContent: 'Pay reminder ·' }),
         notifKindResetRequests: el('notifKindResetRequests', { hidden: true, textContent: 'Reset requests ·' }),
@@ -111,7 +115,7 @@ function installDom() {
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
 
 const { initNotificationsCard } = await import('../notif-card.js');
-const { STILL_ASKING_LINE } = await import('../notif-card-core.js');
+const { STILL_ASKING_LINE, ENABLE_FAILED_LINE } = await import('../notif-card-core.js');
 
 /** @type {Array<[string, string, string|undefined]>} */ let reports;
 /** @param {Partial<Parameters<typeof initNotificationsCard>[0]>} [o] */
@@ -126,7 +130,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
     Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
-        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false });
+        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false, enableFails: null, peekHolds: [] });
     kinds = installDom();
 });
 
@@ -155,6 +159,41 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
         await settle();
         assert.ok(env.peeks > before, 'the card re-read on the event');
         assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
+    });
+    // The stand-in only ever SUCCEEDED (test audit, 22 Dec 2026), so the line a failed turn-on leaves could be
+    // deleted, and a turn-on that threw could be reported as on, with this file green.
+    for (const how of /** @type {const} */ (['answers', 'throws'])) {
+        test(`a turn-on that fails (${how}) says so, and gives the button back`, async () => {
+            env.enableFails = how;
+            await openCard();
+            await els.notifEnableBtn.click();
+            await settle();
+            assert.equal(env.enables, 1, 'premise: the turn-on was tried');
+            assert.equal(els.notifStatusMsg.textContent, ENABLE_FAILED_LINE, 'the card was left exactly as it was, as if the tap had not landed');
+            assert.deepEqual([shown(els.notifEnableBtn), els.notifEnableBtn.disabled, els.notifEnableBtn.textContent], [true, false, 'Turn on notifications']);
+            assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
+        });
+    }
+    test('blocked: the steps for THIS device are shown — an Android tab\'s as text, a computer\'s with its route kept whole', async () => {
+        env.state = 'denied';
+        await openCard();
+        assert.equal(els.notifDeniedMsg.hidden, false, 'the steps stayed hidden');
+        assert.equal(els.notifDeniedMsg.textContent,
+            'On Android: tap the icon at the left of the address bar (a padlock or two sliders) → Site settings → Notifications → Allow. Then come back to this page — it updates by itself.');
+        assert.ok(!shown(els.notifEnableBtn) && !shown(els.notifDisableBtn), 'a blocked device is offered no button');
+        installDom();
+        /** @type {any} */ (globalThis.navigator).userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)';
+        await openCard();
+        const [lead, route, tail] = els.notifDeniedMsg.children;
+        assert.match(lead, /^In Chrome: /);
+        assert.deepEqual([route.className, route.textContent], ['nav-path', 'Site settings → Notifications → Allow']);
+        assert.match(tail, /^\. In another browser, /);
+    });
+    test('markup missing: the card reports that it could not check, rather than saying nothing', async () => {
+        // Silence here froze the Settings summary on "Checking your settings…" (the card's own comment).
+        delete els.notifDeniedMsg;
+        await openCard();
+        assert.deepEqual(reports, [['error', 'Couldn’t check', undefined]]);
     });
 });
 
@@ -199,6 +238,30 @@ describe('it re-reads when the answer may have changed outside the page', () => 
         /** @type {any} */ (globalThis.navigator).permissions = undefined;
         await openCard();
         assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
+    });
+    test('a Permissions API that refuses the question — by throwing or by rejecting — costs the card nothing', async () => {
+        for (const query of [() => { throw new TypeError('not a permission name'); }, () => Promise.reject(new TypeError('not a permission name'))]) {
+            installDom();
+            /** @type {any} */ (globalThis.navigator).permissions = { query };
+            await openCard();
+            assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
+        }
+    });
+    test('an older read that lands late is not painted over a newer one', async () => {
+        // The first read is slow and saw "blocked"; the member comes back having allowed notifications, and the
+        // second read answers first. The slow one must not put "Blocked" back.
+        /** @type {() => void} */ let release = () => {};
+        env.state = 'denied';
+        env.peekHolds.push(new Promise(r => { release = () => r(); }));
+        await openCard({ sessionReady: Promise.resolve(false) });
+        assert.deepEqual(reports, [], 'premise: the first read has not answered');
+        env.state = 'on';
+        for (const fn of docListeners.visibilitychange ?? []) fn();
+        await settle();
+        assert.deepEqual(lastReport(), ['ok', '✓ On', undefined], 'premise: the newer read is painted');
+        release();
+        await settle();
+        assert.deepEqual(reports, [['ok', '✓ On', undefined]], 'the older read was painted when it landed');
     });
 });
 
@@ -318,7 +381,8 @@ describe('a re-read that lands while Enable is in flight does not repaint the bu
     });
 });
 
-// ── FOCUS IS NOT DROPPED, AND THE MIRROR SENDS THE MEMBER ON (owner, 26 Nov 2026) ────────────────────
+// ── FOCUS IS NOT DROPPED (owner, 26 Nov 2026) ─────────────────────────────────────────────────────────
+// (The mirror's line went with the mirror: Settings never opens there now, and the bell's is nav-bell.test.mjs's.)
 describe('after Turn on or Turn off, focus goes to the button the card now shows', () => {
     test('focus that fell to the page goes to Turn off, then back to Turn on', async () => {
         await openCard();
@@ -345,6 +409,14 @@ describe('what the card lists', () => {
         await openCard();
         assert.equal(kinds[2].textContent, 'Marylebone Newsletter ·');
         assert.equal(kinds[4].textContent, 'Password reset', 'the last kind shown carries no "·"');
+    });
+    test('the pay reminder is listed, in the subtitle and in the list, only to a member who is sent it', async () => {
+        await openCard();
+        assert.deepEqual([els.notifHintPay.hidden, els.notifKindPay.hidden], [true, true], 'listed to a member who is never sent it');
+        kinds = installDom();
+        await openCard({ payReminders: true });
+        assert.deepEqual([els.notifHintPay.hidden, els.notifKindPay.hidden], [false, false]);
+        assert.deepEqual(kinds.filter(k => !k.hidden).map(k => k.textContent).slice(-2), ['Pay reminder ·', 'Password reset']);
     });
     test('the admin-only kinds are listed to the admin alone, and the list still ends on a kind', async () => {
         await openCard();

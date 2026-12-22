@@ -30,11 +30,15 @@ let statusReads = 0;
 /** What the password change answers. @type {() => Promise<any>} */
 let changeImpl = async () => ({ stamp: Promise.resolve(true) });
 /** @type {{ member: string, next: string }[]} */ const changes = [];
-/** @type {string[]} */ const reauths = [];
+/** WHOSE account each re-authentication was for, and WHICH password it was handed — kept, because a re-authentication
+ *  handed the new password (or another box's) is refused as "Current password incorrect" for a password that is right.
+ *  @type {{ member: string, current: string }[]} */ const reauths = [];
+/** What the re-authentication answers. @type {() => Promise<void>} */
+let reauthImpl = async () => {};
 mock.module('../firebase-client.js', { namedExports: {
     getPasswordStatus: async () => { statusReads++; return statusImpl(); },
     changeOwnPassword: async (/** @type {string} */ member, /** @type {string} */ next) => { changes.push({ member, next }); return changeImpl(); },
-    reauthenticateWithPassword: async (/** @type {string} */ _m, /** @type {string} */ current) => { reauths.push(current); },
+    reauthenticateWithPassword: async (/** @type {string} */ member, /** @type {string} */ current) => { reauths.push({ member, current }); return reauthImpl(); },
 } });
 let authStatus = 'named';
 mock.module('../auth-state.js', { namedExports: { getAuthSnapshot: () => ({ status: authStatus }) } });
@@ -51,7 +55,17 @@ const MARKER = PW_FORCE_PENDING_PREFIX + MEMBER;
 /** @type {any} */ let doc;
 /** @type {string[]} */ const told = [];
 /** Forms the password manager was shown (`requestSubmit`, which linkedom lacks). @type {string[]} */ const filed = [];
+/** Every password a test typed into a box, and everything the page said to the console while it ran: A PASSWORD IS
+ *  NEVER LOGGED AND NEVER STORED, on any path — checked after every test below (`afterEach`), because the path that
+ *  would leak one is whichever nobody thought to look at. */
+/** @type {Set<string>} */ const typed = new Set();
+/** @type {string[]} */ const said = [];
+const CONSOLE = /** @type {const} */ (['log', 'info', 'debug', 'warn', 'error']);
+/** @type {Record<string, any>} */ const realConsole = {};
+const sayable = (/** @type {any} */ a) => { try { return a instanceof Error ? `${a.message} ${a.stack}` : typeof a === 'string' ? a : JSON.stringify(a); } catch { return String(a); } };
 beforeEach(() => {
+    typed.clear(); said.length = 0; reauthImpl = async () => {};
+    for (const m of CONSOLE) { realConsole[m] = console[m]; console[m] = (/** @type {any[]} */ ...a) => { said.push(a.map(sayable).join(' ')); realConsole[m](...a); }; }
     const { document, window } = domFrom('<div id="loginOverlay"></div>');
     restoreDom = installDom(document, window);
     doc = document;
@@ -64,7 +78,17 @@ beforeEach(() => {
     store.clear();
     store.set(MARKER, '1');   // a sign-in just happened
 });
-afterEach(() => { mock.timers.reset(); restoreDom?.(); restoreDom = null; });
+afterEach(() => {
+    for (const m of CONSOLE) console[m] = realConsole[m];
+    for (const id of ['pwfNew', 'pwfConfirm', 'pwfCurrent']) { const v = doc.getElementById(id)?.value; if (v) typed.add(v); typed.add(String(v ?? '').trim()); }
+    typed.delete('');
+    const kept = [...store.entries()].map(([k, v]) => `${k}=${v}`);
+    for (const pw of typed) {
+        assert.deepEqual(said.filter(line => line.includes(pw)), [], 'a password the member typed was written to the console');
+        assert.deepEqual(kept.filter(entry => entry.includes(pw)), [], 'a password the member typed was kept in this device\'s storage');
+    }
+    mock.timers.reset(); restoreDom?.(); restoreDom = null;
+});
 
 const $ = (/** @type {string} */ id) => /** @type {any} */ (doc.getElementById(id));
 /** Let promise jobs and `setImmediate` turns run (a mocked setTimeout cannot hold it). */
@@ -73,11 +97,12 @@ const turns = async (n = 30) => { for (let i = 0; i < n; i++) await new Promise(
 async function open(member = MEMBER) {
     const done = initPasswordForce(member);
     await turns();
-    assert.equal(doc.activeElement, $('pwfNew'), 'premise: the overlay is up, with the caret in New password');
+    assert.equal(doc.activeElement?.id, 'pwfNew', 'premise: the overlay is up, with the caret in New password');
     return { done };
 }
 /** Type a new password twice and press Save, then let it answer. @param {string} [pw] */
 async function save(pw = 'a-real-password-9') {
+    typed.add(pw);
     $('pwfNew').value = pw; $('pwfConfirm').value = pw;
     $('pwfSave').dispatchEvent(new Event('click'));
     await turns();
@@ -99,7 +124,7 @@ test('it opens as a modal dialog over the page, hides the sign-in card from a sc
     assert.equal(o.getAttribute('aria-modal'), 'true');
     assert.equal(o.getAttribute('aria-label'), 'Set your own password');
     assert.equal(o.classList.contains('visible'), true, 'the overlay was built but never shown');
-    assert.equal(o.parentNode, doc.body);
+    assert.equal(o.parentNode?.tagName, 'BODY', 'the overlay was not put on the page');
     assert.equal($('loginOverlay').getAttribute('aria-hidden'), 'true', 'the sign-in card behind was still read out');
     assert.equal($('pwfUsername').value, MEMBER, 'the password manager would file the new password under nobody');
     assert.equal(locks, 1);
@@ -125,11 +150,11 @@ test('a password the rules refuse is said, the caret goes to the box it is about
     $('pwfSave').dispatchEvent(new Event('click'));
     assert.match($('pwfError').textContent, /^Your new password must be at least \d+ characters\.$/);
     assert.equal($('pwfError').classList.contains('visible'), true, 'the message was written into a box that stays hidden');
-    assert.equal(doc.activeElement, $('pwfNew'));
+    assert.equal(doc.activeElement?.id, 'pwfNew');
     $('pwfNew').value = 'a-real-password-9'; $('pwfConfirm').value = 'a-real-password-8';
     $('pwfSave').dispatchEvent(new Event('click'));
     assert.equal($('pwfError').textContent, 'The two new passwords don’t match.');
-    assert.equal(doc.activeElement, $('pwfConfirm'));
+    assert.equal(doc.activeElement?.id, 'pwfConfirm');
     await turns();
     assert.deepEqual(changes, [], 'a password the rules refuse was sent');
 });
@@ -143,8 +168,10 @@ test('while a save is out the button says so and the three boxes are held; a ref
     assert.equal($('pwfSave').disabled, true, 'a second save could race the first');
     assert.deepEqual(['pwfNew', 'pwfConfirm', 'pwfCurrent'].map(id => $(id).readOnly), [true, true, true],
         'a correction typed during the save would be filed by the password manager as one the account never had');
+    $('pwfSave').focus();   // as a tap on Save leaves it
     refuse(Object.assign(new Error('weak'), { code: 'auth/weak-password' }));
     await turns();
+    assert.equal(doc.activeElement?.id, 'pwfNew', 'a refusal about the new password left the caret on Save');
     assert.equal($('pwfSave').textContent, 'Set password →');
     assert.equal($('pwfSave').disabled, false);
     assert.deepEqual(['pwfNew', 'pwfConfirm', 'pwfCurrent'].map(id => $(id).readOnly), [false, false, false], 'the boxes stayed held after the save');
@@ -168,8 +195,74 @@ test('a sign-in not recent enough asks for the current password, and puts the ca
     await save();
     assert.equal($('pwfCurrentWrap').hidden, false);
     assert.equal($('pwfError').textContent, 'For your security, confirm your current password as well.');
-    assert.equal(doc.activeElement, $('pwfCurrent'));
+    assert.equal(doc.activeElement?.id, 'pwfCurrent');
     assert.equal(escapeShown(), false, 'a refusal the member can type past offered the way out at once');
+});
+
+// WHICH ACCOUNT AND WHICH PASSWORD EACH CALL IS HANDED. The three boxes sit together and two of them hold a password
+// the account does not have yet; the re-authentication is the member's CURRENT one, for their own account, and the
+// new one goes only to the change.
+test('the current password it asked for is what re-authenticates — for this member — and the new one goes only to the change', async () => {
+    let attempts = 0;
+    changeImpl = async () => { if (++attempts === 1) throw Object.assign(new Error('stale'), { code: 'auth/requires-recent-login' }); return { stamp: Promise.resolve(true) }; };
+    const { done } = await open();
+    await save('a-real-password-9');
+    assert.equal($('pwfCurrentWrap').hidden, false, 'premise: the current password was asked for');
+    assert.deepEqual(reauths, [], 'premise: straight after a sign-in the first attempt re-authenticates nothing');
+    $('pwfCurrent').value = 'what-it-was-7';
+    $('pwfSave').dispatchEvent(new Event('click'));
+    await turns();
+    assert.deepEqual(reauths, [{ member: MEMBER, current: 'what-it-was-7' }]);
+    assert.deepEqual(changes, [{ member: MEMBER, next: 'a-real-password-9' }, { member: MEMBER, next: 'a-real-password-9' }]);
+    assert.equal(await done, true, 'the change that followed the re-authentication did not finish the step');
+});
+
+test('a wrong current password is said as that, the caret goes to that box, and nothing is changed', async () => {
+    store.delete(MARKER);   // an ordinary open: the current password is asked for from the start
+    reauthImpl = async () => { throw Object.assign(new Error('no'), { code: 'auth/wrong-password' }); };
+    await open();
+    assert.equal($('pwfCurrentWrap').hidden, false, 'premise: asked for from the start');
+    $('pwfCurrent').value = 'not-it-at-all';
+    await save();
+    assert.equal($('pwfError').textContent, 'Current password incorrect — try again, or ask the admin to reset it.');
+    assert.equal(doc.activeElement?.id, 'pwfCurrent');
+    assert.deepEqual(changes, [], 'the password was changed behind a refused re-authentication');
+});
+
+test('a refusal with no box to point at and no way out yet leaves the caret on Save — never on a hidden button', async () => {
+    changeImpl = async () => { throw Object.assign(new Error('refused'), { code: 'auth/internal-error' }); };
+    await open();
+    await save();
+    assert.equal($('pwfError').textContent, 'Your password wasn’t updated — try again shortly.');
+    assert.equal(escapeShown(), false, 'premise: one failure a retry can get past offers no way out');
+    assert.equal(doc.activeElement?.id, 'pwfSave');
+});
+
+test('a space pasted after the new password is not part of it: the two boxes still match, and the change is handed it trimmed', async () => {
+    const { done } = await open();
+    typed.add('a-real-password-9');
+    $('pwfNew').value = 'a-real-password-9 '; $('pwfConfirm').value = 'a-real-password-9';
+    $('pwfSave').dispatchEvent(new Event('click'));
+    await turns();
+    assert.equal($('pwfError').textContent, '', 'a pasted trailing space read as two passwords that do not match');
+    assert.deepEqual(changes, [{ member: MEMBER, next: 'a-real-password-9' }]);
+    assert.equal(await done, true);
+});
+
+// THE KEY DOES WHAT THE KEYBOARD LABELS IT: New password's is "next", so it moves on; it never saves a password the
+// member has not yet confirmed by eye.
+test('Enter in New password moves to Confirm and saves nothing; Enter in Confirm saves', async () => {
+    const { done } = await open();
+    typed.add('a-real-password-9');
+    $('pwfNew').value = 'a-real-password-9'; $('pwfConfirm').value = 'a-real-password-9';
+    assert.equal(key('Enter', $('pwfNew')), true);
+    await turns();
+    assert.equal(doc.activeElement?.id, 'pwfConfirm');
+    assert.deepEqual(changes, [], 'Enter in the first box saved the password');
+    assert.equal(key('Enter', $('pwfConfirm')), true);
+    await turns();
+    assert.deepEqual(changes, [{ member: MEMBER, next: 'a-real-password-9' }]);
+    assert.equal(await done, true);
 });
 
 test('three failures of any kind offer the way out — not two', async () => {
@@ -244,9 +337,9 @@ test('Tab is held inside: past the last control to the first, Shift+Tab from the
     // As opened after a sign-in: New, Show, Confirm and Save are the stops; the hidden username, the hidden
     // current-password box and the hidden way out are not.
     assert.equal(key('Tab', $('pwfSave')), true, 'Tab from Save left the overlay');
-    assert.equal(doc.activeElement, $('pwfNew'));
+    assert.equal(doc.activeElement?.id, 'pwfNew');
     assert.equal(key('Tab', $('pwfNew'), true), true, 'Shift+Tab from New password left the overlay');
-    assert.equal(doc.activeElement, $('pwfSave'), 'Shift+Tab did not wrap to the last control');
+    assert.equal(doc.activeElement?.id, 'pwfSave', 'Shift+Tab did not wrap to the last control');
     assert.equal(key('Tab', $('pwfConfirm')), false, 'a Tab between two controls was taken from the browser');
     assert.equal(key('Tab', $('pwfConfirm'), true), false);
 });
@@ -258,14 +351,14 @@ test('…and once the way out appears, it is the last stop', async () => {
     assert.equal(escapeShown(), true, 'premise');
     assert.equal(key('Tab', $('pwfSave')), false, 'Save is no longer the last stop');
     assert.equal(key('Tab', $('pwfEscape')), true);
-    assert.equal(doc.activeElement, $('pwfNew'));
+    assert.equal(doc.activeElement?.id, 'pwfNew');
 });
 
 test('no member: nothing is read and nothing opens', async () => {
     assert.equal(await initPasswordForce(''), false);
     assert.equal(await initPasswordForce(null), false);
     assert.equal(statusReads, 0);
-    assert.equal($('pwForceOverlay'), null);
+    assert.equal(!!$('pwForceOverlay'), false, 'the overlay was drawn');
 });
 
 test('the page\'s barrier is waited for before the identity is judged', async () => {
@@ -275,10 +368,10 @@ test('the page\'s barrier is waited for before the identity is judged', async ()
     const ready = new Promise(r => { settle = () => { authStatus = 'named'; r(undefined); }; });
     const done = initPasswordForce(MEMBER, { ready });
     await turns();
-    assert.equal($('pwForceOverlay'), null, 'premise: nothing yet');
+    assert.equal(!!$('pwForceOverlay'), false, 'premise: nothing yet');
     settle();
     await turns();
-    assert.equal(doc.activeElement, $('pwfNew'), 'the identity was judged before the session had settled, and the member never asked');
+    assert.equal(doc.activeElement?.id, 'pwfNew', 'the identity was judged before the session had settled, and the member never asked');
     $('pwfEscape').hidden = false; $('pwfEscape').dispatchEvent(new Event('click'));
     assert.equal(await done, true);
 });
@@ -299,7 +392,7 @@ test('a barrier that never settles, or a status read that never answers, gives u
     mock.timers.tick(4000);
     await turns();
     assert.equal(result, false, 'a status read that never answered held the page');
-    assert.equal($('pwForceOverlay'), null);
+    assert.equal(!!$('pwForceOverlay'), false, 'the overlay was drawn');
 });
 
 test('an overlay that cannot be drawn fails open, rather than throwing into the page', async () => {

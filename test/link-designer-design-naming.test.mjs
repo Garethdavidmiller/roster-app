@@ -83,9 +83,8 @@ describe('the two bounds that were already enforced stay enforced', () => {
 
     test('over the Firestore rule\'s 100-character bound', () => {
         const r = checkName('x'.repeat(MAX_DESIGN_NAME + 1), { existing: [] });
-        assert.equal(r.reason, 'too-long',
-            'the rule rejects it server-side; unchecked it lands in a silent catch and the create '
-            + 'appears to do nothing at all');
+        assert.deepEqual([r.ok, r.reason], [false, 'too-long'],   // `ok` too (test audit, 22 Dec 2026): callers go by it, and only the reason was read
+            'the rule rejects it server-side; unchecked it lands in a silent catch and the create appears to do nothing at all');
         assert.equal(checkName('x'.repeat(MAX_DESIGN_NAME), { existing: [] }).ok, true, 'exactly 100 is legal');
     });
 

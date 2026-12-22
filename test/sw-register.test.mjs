@@ -29,7 +29,7 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 const { registerServiceWorker, reloadWhileHidden, reloadWhenNotBusy, reloadForUpdate, lazyImport, hasPendingUpdate, _resetForTest } = await import('../sw-register.js');
 const { trackBackgroundWrite, backgroundWritesInFlight } = await import('../claim-retry.js');
 import { readFileSync } from 'node:fs';
-import { domFrom } from './fake-dom.mjs';
+import { domFrom, installDom } from './fake-dom.mjs';
 import { overlayHtml } from '../login-markup.js';
 
 const _realSetInterval   = globalThis.setInterval;
@@ -49,10 +49,12 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
     const swListeners = {};
     const posted = /** @type {any[]} */ ([]);
     const state = { reloads: 0, updates: 0, /** @type {Record<string, any>} */ cards: {} };
+    /** The registration's own listeners (`updatefound`), kept so a test can fire them. @type {Record<string, Function[]>} */
+    const regListeners = {};
     const registration = {
         waiting: waiting ? { postMessage: (/** @type {any} */ m) => posted.push(m) } : null,
-        installing: null,
-        addEventListener: () => {},
+        installing: /** @type {any} */ (null),
+        addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (regListeners[type] = regListeners[type] || []).push(fn); },
         update: () => { state.updates++; return Promise.resolve(); },
     };
     /** @type {(() => void)|null} */
@@ -116,6 +118,15 @@ function makeHarness({ controlled = false, waiting = false, hasRegistration = co
         swListeners,
         store,
         fireControllerChange() { (swListeners['controllerchange'] || []).forEach(fn => fn()); },
+        /** A new worker found WHILE the page is open: it installs, and its messages land in `posted`. */
+        findUpdate() {
+            /** @type {Function[]} */ const onState = [];
+            const worker = { state: 'installing', postMessage: (/** @type {any} */ m) => posted.push(m),
+                addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { if (t === 'statechange') onState.push(fn); } };
+            registration.installing = worker;
+            (regListeners['updatefound'] || []).forEach(fn => fn());
+            return { become(/** @type {string} */ s) { worker.state = s; onState.forEach(fn => fn()); } };
+        },
         docListeners,
         winListeners,
         /** Background/foreground the fake page, firing visibilitychange like a browser does. */
@@ -246,15 +257,46 @@ test('waiting SW: SKIP_WAITING posted only when a controller already exists', as
     } finally { freshH.restore(); }
 });
 
+// The update found WHILE the page is open (test audit, Dec 2026). The harness threw the registration's listeners
+// away, so nothing ran this path: the whole `updatefound` handler could be deleted with every test green.
+test('an update found while the page is open: told to take over once it has INSTALLED — and only on a controlled page', async () => {
+    const h = makeHarness({ controlled: true });
+    try {
+        registerServiceWorker();
+        await h.flush();
+        const update = h.findUpdate();
+        assert.deepEqual(h.posted, [], 'nothing is asked of a worker that is still installing');
+        update.become('installed');
+        assert.deepEqual(h.posted, [{ type: 'SKIP_WAITING' }]);
+        update.become('activating');
+        assert.equal(h.posted.length, 1, 'asked once, at "installed" — not at every later state');
+    } finally { h.restore(); }
+    const first = makeHarness({ controlled: false });
+    try {
+        registerServiceWorker();
+        await first.flush();
+        first.findUpdate().become('installed');
+        assert.deepEqual(first.posted, [], 'a first install has no old worker to take over from');
+    } finally { first.restore(); }
+});
+
 test('once-per-page-life: a second call (re-invoked init) does not stack handlers', async () => {
     const h = makeHarness({ controlled: true });
     try {
         registerServiceWorker();
         await h.flush();
+        const wakeListeners = (h.docListeners['visibilitychange'] || []).length;
+        assert.ok(wakeListeners > 0, 'premise: a registration listens for the page coming back, to check for an update');
         registerServiceWorker();                        // in-place sign-in re-invokes init()
         await h.flush();
         assert.equal((h.swListeners['controllerchange'] || []).length, 1,
             'second registration must be a no-op — one controllerchange handler only');
+        // The rest of what a registration sets up (test audit, Dec 2026). `controllerchange` has a latch of its own,
+        // so the count above stayed 1 with the once-guard deleted — while the update check on every return to the
+        // page, the hourly check and the new worker's "take over" each doubled.
+        assert.equal((h.docListeners['visibilitychange'] || []).length, wakeListeners, 'a second update check on every return to the page');
+        h.findUpdate().become('installed');
+        assert.deepEqual(h.posted, [{ type: 'SKIP_WAITING' }], 'the new worker was told to take over twice');
     } finally { h.restore(); }
 });
 
@@ -573,8 +615,11 @@ describe('reloadWhenNotBusy — a release waits for the work, and asks again whe
             assert.equal(h.state.reloads, 0, 'a save on its way is never reloaded under');
             h.setVisibility('hidden');
             assert.equal(h.state.reloads, 0, 'still busy when hidden: the Operations {once:true} defect would have reloaded here');
-            h.setVisibility('visible');
             busy = false;
+            h.setVisibility('visible');
+            // Coming BACK with the work done is not the moment either (test audit, Dec 2026: the hidden half of
+            // the check could be deleted with this test green, because `busy` only cleared after the return).
+            assert.equal(h.state.reloads, 0, 'the page reloaded in front of the member as they came back to it');
             h.setVisibility('hidden');
             assert.equal(h.state.reloads, 1, 'the next hide with the work done');
             h.setVisibility('visible'); h.setVisibility('hidden');
@@ -771,7 +816,101 @@ describe('the page takes a notification\'s "open later" offer', () => {
             await h.flush();
             (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-open-later', url: 'https://evil.example/#x' } }));
             assert.equal(loc.href, 'https://myb-roster.web.app/admin.html');
+            // The address that needs no question on this origin — the same path, a new #hash — must not be the way
+            // through on another one (test audit, Dec 2026: with the origin check deleted the case above still
+            // passed, because its address reached a question this harness cannot answer).
+            (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-open-later', url: 'https://evil.example/admin.html#x' } }));
+            assert.equal(loc.href, 'https://myb-roster.web.app/admin.html', 'the page was sent to another origin, unasked');
         } finally { globalThis.location = prev; h.restore(); }
+    });
+
+    // THE QUESTION ITSELF, with the real dialog (test audit, Dec 2026). The one test of it anywhere pressed "Reload"
+    // (e2e/admin-unsaved-work.spec.js); nothing pressed "Stay here", so the line that makes that answer mean
+    // something could be deleted and the member's unsaved week went the moment they declined.
+    describe('another page, with work on screen: the member is asked, and the answer is kept', () => {
+        const HERE = 'https://myb-roster.web.app/admin.html';
+        const THERE = 'https://myb-roster.web.app/operations.html#reset-requests';
+        // overlay.js listens for `popstate` ONCE, on the window of the first dialog it opens; each test here has a
+        // window of its own, so the listeners are kept across them for the fake Back to reach.
+        /** @type {Function[]} */ const popstate = [];
+
+        /** Offer `url` to a busy Admin page and return the question's two buttons. @param {string} url */
+        async function offer(url) {
+            const h = makeHarness({ controlled: true });
+            const g = /** @type {any} */ (globalThis);
+            const before = { location: g.location, history: g.history, raf: g.requestAnimationFrame, gcs: g.getComputedStyle };
+            const loc = { origin: 'https://myb-roster.web.app', href: HERE, pathname: '/admin.html', search: '', hash: '', reloads: 0, reload() { loc.reloads++; } };
+            g.location = loc;
+            registerServiceWorker({ isBusy: () => true });
+            await h.flush();
+            // The dialog needs a real document; the worker's messages and the window's listeners stay the harness's.
+            const { document: page, window: win } = domFrom('<main>Admin</main>');
+            const uninstall = installDom(page);
+            win.Element.prototype.getClientRects = () => [{}];   // the layer rule asks what is on screen; the fake DOM lays nothing out
+            /** @type {string[]} */ const announced = [];
+            const listen = g.window.addEventListener;
+            Object.assign(g.window, { matchMedia: () => ({ matches: true }), scrollY: 0, scrollTo() {}, removeEventListener() {},
+                addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { if (t === 'popstate') popstate.push(fn); listen(t, fn); },
+                dispatchEvent: (/** @type {Event} */ e) => { announced.push(e.type); return true; } });
+            g.history = { state: null, pushState() {}, replaceState() {}, back() { popstate.slice().forEach(fn => fn({})); } };
+            g.requestAnimationFrame = (/** @type {Function} */ fn) => fn();
+            g.getComputedStyle = () => ({ zIndex: 'auto' });
+            (h.swListeners.message || []).forEach(fn => fn({ data: { type: 'myb-open-later', url } }));
+            /** @type {any} */ let dialog = null;
+            for (let i = 0; i < 400 && !dialog; i++) { await new Promise(r => setTimeout(r, 5)); dialog = page.querySelector('[role="alertdialog"]'); }
+            assert.ok(dialog, 'the page asked nothing');
+            const button = (/** @type {string} */ label) => [...dialog.querySelectorAll('button')].find(b => b.textContent === label);
+            return {
+                loc, announced, dialog, button,
+                /** Wait for the question to close, then for whatever its answer starts. */
+                async settle() {
+                    for (let i = 0; i < 400 && dialog.isConnected; i++) await new Promise(r => setTimeout(r, 5));
+                    assert.equal(dialog.isConnected, false, 'the question never closed');
+                    for (let i = 0; i < 3; i++) await new Promise(r => setTimeout(r, 0));
+                },
+                restore() {
+                    delete win.Element.prototype.getClientRects;
+                    uninstall();
+                    Object.assign(g, { location: before.location, history: before.history, requestAnimationFrame: before.raf, getComputedStyle: before.gcs });
+                    h.restore();
+                },
+            };
+        }
+
+        test('"Stay here" leaves the page, and its work, exactly where they were', async () => {
+            const q = await offer(THERE);
+            try {
+                assert.match(q.dialog.textContent, /Open the notification\?/);
+                assert.match(q.dialog.textContent, /unsaved changes/);
+                assert.equal(q.loc.href, HERE, 'nothing moves before the answer');
+                q.button('Stay here').click();
+                await q.settle();
+                assert.equal(q.loc.href, HERE, 'the member said stay, and the page left anyway');
+                assert.equal(q.loc.reloads, 0);
+                assert.deepEqual(q.announced, [], 'a leave was announced that the member declined');
+            } finally { q.restore(); }
+        });
+
+        test('"Open it" goes where the notification pointed, and announces the leave as answered', async () => {
+            const q = await offer(THERE);
+            try {
+                q.button('Open it').click();
+                await q.settle();
+                assert.equal(q.loc.href, THERE);
+                assert.deepEqual(q.announced, ['myb-leave-answered'], 'page-session.js must be told, or the browser asks a second time');
+            } finally { q.restore(); }
+        });
+
+        test('the address the page is already on is offered as "Reload", and is a real reload', async () => {
+            const q = await offer(HERE);
+            try {
+                assert.equal(q.button('Open it'), undefined);
+                q.button('Reload').click();
+                await q.settle();
+                assert.equal(q.loc.reloads, 1, 'assigning the address the page is on reloads nothing');
+                assert.equal(q.loc.href, HERE);
+            } finally { q.restore(); }
+        });
     });
 });
 

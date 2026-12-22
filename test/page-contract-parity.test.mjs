@@ -37,6 +37,16 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 
+// WHAT A SCAN READS IS WHAT RUNS (test audit, 22 Dec 2026). Several checks below looked for a tag, a list entry or a
+// visit in a file's raw text, and each was satisfied by one that had been COMMENTED OUT: a page with its boot shim,
+// its dark-mode opt-out, a guide's back script or a stub's redirect inside `<!-- -->` passed, as did a suite whose
+// visit to a page was behind `//` (each proved by doing it and seeing this file stay green).
+/** A served page as the browser parses it: without its HTML comments. @param {string} f */
+const pageMarkup = (f) => read(f).replace(/<!--[\s\S]*?-->/g, ' ');
+/** A test suite without its comment LINES. By line, never a block-comment pattern: the browser suites route by glob
+ *  (a string holding slash-star-star), and a pattern would take one for a comment's opening. @param {string} f */
+const suiteCode = (f) => read(f).split('\n').filter(l => !/^\s*(\/\/|\/\*|\*)/.test(l)).join('\n');
+
 // THE PAGE LIST IS scripts/app-pages.mjs (v24.52, external technical-debt review). The three families —
 // app pages, the printable guides, the redirect stubs — are declared there, once, and the suites that
 // used to keep their own copy now read it. Two things stay HERE: the check that the list matches the
@@ -91,7 +101,7 @@ test('the page list matches the HTML files on disk — in BOTH directions', () =
 test('each app page\'s declared stylesheet, coordinator and boot shim are real and in use', () => {
     // The list's own facts, verified against the files — or every derived suite inherits a wrong one.
     for (const p of APP_PAGE_ENTRIES) {
-        const html = read(`./${p.file}`);
+        const html = pageMarkup(`./${p.file}`);
         assert.ok(existsSync(new URL(p.css, REPO_ROOT_URL)), `${p.file}: ${p.css} does not exist`);
         assert.ok(existsSync(new URL(p.coordinator, REPO_ROOT_URL)), `${p.file}: ${p.coordinator} does not exist`);
         if (p.boot) {
@@ -150,9 +160,10 @@ test('every page with a Tips panel is checked by tips-content', () => {
     // tips-content FINDS every `*-tips.js` at the root and reads `<name>-tips.js` against `<name>.html` (28 Nov 2026), so
     // a page is checked when its tips module is there by that name, or when the suite names the page itself (its
     // WHERE_BUTTONS_ARE, for a module whose buttons are drawn elsewhere).
-    const suite = read('./test/tips-content.test.mjs');
+    const suite = suiteCode('./test/tips-content.test.mjs');
     assert.match(suite, /readdirSync\(REPO_ROOT_URL\)\.filter\(f => \/-tips\\\.js\$\/\.test\(f\)\)/, 'tips-content no longer finds its modules from the repository');
-    const withTips = APP_PAGES.filter(p => read(`./${p}`).includes('btn-card-tips'));
+    const withTips = APP_PAGES.filter(p => pageMarkup(`./${p}`).includes('btn-card-tips'));
+    assert.ok(withTips.length >= 5, `only ${withTips.length} pages were found with a Tips button — this check is reading almost nothing`);
     const missing = withTips.filter(p => !existsSync(new URL(p.replace(/\.html$/, '-tips.js'), REPO_ROOT_URL)) && !suite.includes(`'${p}'`));
     assert.deepEqual(missing, [], 'pages with Tips panels that tips-content does not check: give each a <page>-tips.js');
 });
@@ -160,7 +171,7 @@ test('every page with a Tips panel is checked by tips-content', () => {
 test('every app page is scanned by the accessibility gate', () => {
     // axe.spec.js also carries a hand-written page list, and a page missing from it is a page with
     // no a11y gate at all — which no other check would notice.
-    const suite = read('./e2e/axe.spec.js');
+    const suite = suiteCode('./e2e/axe.spec.js');
     // The calendar is reached at the app ROOT (`goto('/')`), not by filename — every other page is
     // visited by name.
     const missing = APP_PAGES.filter(p => p !== 'index.html' && !suite.includes(`/${p}'`));
@@ -227,7 +238,7 @@ test('every app page has at least one visual-regression baseline', () => {
     // to every other suite, because they check that tokens are USED, never that the right one was
     // chosen. Deliberately "at least one": coverage here is per SURFACE, not per page, so the
     // count is a judgement — but zero never is.
-    const suite = read('./e2e/visual.spec.js');
+    const suite = suiteCode('./e2e/visual.spec.js');
     const missing = APP_PAGES.filter(p => (p === 'index.html'
         ? !/goto\('\/(index\.html)?'\)/.test(suite)
         : !suite.includes(`/${p}'`)));
@@ -245,7 +256,8 @@ test('every guide has a visual-regression baseline too', () => {
     // The guide visits in e2e/visual.spec.js are written out one by one, deliberately: each has its own
     // width, its own ready selector and a committed baseline named after it. So the list is checked from
     // here rather than replaced by a loop.
-    const suite = read('./e2e/visual.spec.js');
+    const suite = suiteCode('./e2e/visual.spec.js');
+    assert.ok(GUIDE_PAGES.length >= 5, 'premise: the guides are listed');
     const missing = GUIDE_PAGES.map(p => p.file).filter(f => !suite.includes(`goto('/${f}')`));
     assert.deepEqual(missing, [], 'guides with no baseline in e2e/visual.spec.js');
 });
@@ -255,7 +267,7 @@ test('each guide\'s declared shape is true of its page, and the guide suites rea
     // is, so the browser suites loop over it instead of spelling the guides out. A field nobody checks is
     // a list that can be wrong without failing, so each is read against the page here.
     for (const { file, documentStyle, column } of GUIDE_PAGES) {
-        const html = read(`./${file}`);
+        const html = pageMarkup(`./${file}`);
         assert.equal(html.includes('href="./guide-doc.css"'), documentStyle,
             `${file}: declared ${documentStyle ? '' : 'not '}document-style, and ${documentStyle ? 'does not load' : 'loads'} guide-doc.css`);
         assert.equal((html.match(/class="guide-back-link"/g) || []).length, documentStyle ? 0 : 1,
@@ -274,7 +286,7 @@ test('every app page and every guide opts out of algorithmic dark mode', () => {
     // The app has no dark theme; a force-dark browser inverts the off-white cards and leaves the
     // navy, which is a real staff report rather than a hypothetical. The guides have none either, and
     // their navy header and gold chips are exactly what a forced inversion turns to mud.
-    const missing = [...APP_PAGES, ...GUIDES].filter(p => !/name="color-scheme"[^>]*only light/.test(read(`./${p}`)));
+    const missing = [...APP_PAGES, ...GUIDES].filter(p => !/name="color-scheme"[^>]*only light/.test(pageMarkup(`./${p}`)));
     assert.deepEqual(missing, [], 'pages without `color-scheme: only light`');
 });
 
@@ -356,8 +368,9 @@ test('every app page boots through a shim rather than an inline module', () => {
     // CSP `script-src 'self'` blocks inline module scripts outright, so an inline `init()` does not
     // degrade — the page simply never starts. index.html is the exception: it loads its coordinator
     // directly plus the classic splash watchdog.
+    assert.ok(CARD_PAGES.length >= 6, `premise: the card pages are listed, found ${CARD_PAGES.length}`);
     for (const page of CARD_PAGES) {
-        const html = read(`./${page}`);
+        const html = pageMarkup(`./${page}`);
         assert.match(html, /<script type="module" src="\.\/[a-z-]+-boot\.js"><\/script>/,
             `${page} has no *-boot.js bootstrap`);
         assert.equal(/<script type="module">/.test(html), false,
@@ -368,11 +381,17 @@ test('every app page boots through a shim rather than an inline module', () => {
 test('every app page and its assets are registered in the service worker', () => {
     // An unregistered page is not merely un-cached: the offline fallback chain routes by filename,
     // so it would fall through to the calendar's HTML while asking for its own.
-    const sw = read('./service-worker.js');
+    // THE PRECACHE LIST ITSELF, each entry a line of its own (test audit, 22 Dec 2026). Read anywhere in the file, a
+    // page was "registered" by being named in SAFE_NOTIFICATION_PAGES or in a comment: settings.html taken out of
+    // the precache, and settings.css commented out of it, both passed.
+    const list = (read('./service-worker.js').match(/^const APP_FILES = \[\n([\s\S]*?)^\];/m) || [])[1];
+    assert.ok(list, 'service-worker.js: APP_FILES is not found');
+    const precached = new Set(list.split('\n').map(l => /^\s*'([^']+)',/.exec(l)?.[1]).filter(Boolean));
+    assert.ok(precached.size > 100, `APP_FILES parsed as ${precached.size} entries — the shape changed and this reads nothing`);
     for (const page of APP_PAGES) {
-        assert.ok(sw.includes(`'${page}'`) || sw.includes(`"./${page}"`), `${page} is not in the SW asset lists`);
+        assert.ok(precached.has(page), `${page} is not in the SW asset lists`);
         const css = page.replace(/\.html$/, '.css');
-        assert.ok(sw.includes(`'${css}'`) || sw.includes(`"./${css}"`), `${css} is not in the SW asset lists`);
+        assert.ok(precached.has(css), `${css} is not in the SW asset lists`);
     }
 });
 
@@ -638,9 +657,11 @@ test('every app page records its own usage under an id the rules allow', () => {
     const rules = read('./firestore.rules');
     const allow = rules.match(/function pvCountIds\(\) \{\s*return \[([\s\S]*?)\];/);
     assert.ok(allow, 'analytics counts allowlist not found');
+    // Without its comments: an id commented out of the list is an id the rules refuse.
+    const ids = allow[1].replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
     for (const page of APP_PAGES) {
         const id = pageIdOf(page);
-        assert.ok(allow[1].includes(`'${id}'`), `analytics id '${id}' is not allowed by firestore.rules`);
+        assert.ok(ids.includes(`'${id}'`), `analytics id '${id}' is not allowed by firestore.rules`);
     }
 });
 
@@ -864,8 +885,9 @@ test('every guide has a chip bar, driven by the one shared script, whose chips a
      * of the scrollspy and its click does nothing, so a mistyped id ships as a dead button.
      */
     const PAGE_SCRIPT = { 'fip-guide.html': './fip-guide.js' };
+    assert.ok(GUIDE_PAGES.length >= 5, 'premise: the guides are listed');
     for (const { file } of GUIDE_PAGES) {
-        const html = read(`./${file}`);
+        const html = pageMarkup(`./${file}`);
         const bar = html.match(/<nav class="chip-bar" aria-label="Jump to section">([\s\S]*?)<\/nav>/);
         assert.ok(bar, `${file} has no "Jump to section" chip bar`);
 
@@ -947,7 +969,7 @@ test('a legacy redirect page is a redirect, and points somewhere real', () => {
     assert.ok(LEGACY_REDIRECTS.size > 0, 'no legacy redirects declared — drop the category too');
 
     for (const page of LEGACY_REDIRECTS) {
-        const html = read(`./${page}`);
+        const html = pageMarkup(`./${page}`);
 
         const refresh = html.match(/<meta\s+http-equiv="refresh"\s+content="0;\s*url=([^"]+)"/i);
         assert.ok(refresh, `${page} has no <meta http-equiv="refresh"> — on the Pages mirror, which `

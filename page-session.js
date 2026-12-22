@@ -22,7 +22,7 @@
  * one (on every page: `replace` only removes THIS one), and a page left open in another tab when that session
  * changes. `rebaseRestoreGuard()` marks a page rebuilt in place for the new member (called by `startPage`'s
  * continuation, page-start.js, which installs this guard first).
- * `guardNamedSession({ page, member, established, signIn })` — once Firebase settles: an unconfirmed own
+ * `guardNamedSession({ page, pageLabel, member, established, about })` — once Firebase settles: an unconfirmed own
  * session signs in again at once, and one that goes LATER gets the same sign-in. Both release the push
  * record, clear the session and tear down the drawer first (it carries the old member's name, pills and
  * notices). A session that could not be DECIDED (policy `pending`: a stalled start-up or transient failure)
