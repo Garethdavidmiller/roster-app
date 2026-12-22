@@ -124,6 +124,26 @@ describe('summarisePerf', () => {
         const upd = summariseUpdateOpens({ [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|constructor|browser|4g`]: 9,
             [`${UPDATE_OPENS_FROM.replace('.', '_')}|calendar|readyUpdate|1-3s|browser|4g`]: 4 }, { page: 'calendar' });
         assert.equal(upd.rows[0].total, 4);
+        // …the breakdown, whose rows must still add up to its total (audit, 22 Dec 2026: with its own test of
+        // the bucket gone, the nine bogus opens were counted in the total and landed in no row)…
+        const by = summarisePerfBy(s, { page: 'calendar', dimension: 'mode' });
+        assert.equal(by.total, 3, 'the breakdown counts a bogus bucket in no total');
+        assert.equal(by.rows.reduce((n, row) => n + row.total, 0), by.total, 'and its rows add up to it');
+        // …and the share of opens the stored copy was shown on, bogus on either side of the division.
+        const at = (/** @type {string} */ metric, /** @type {string} */ bucket) => `${EARLY_ROSTER_FROM.replace('.', '_')}|calendar|${metric}|${bucket}|browser|4g`;
+        assert.equal(earlyRosterShareLabel({ [at('ready', 'lt500ms')]: 40, [at('rosterSnapshot', 'lt500ms')]: 10,
+            [at('rosterSnapshot', 'constructor')]: 10 }, { page: 'calendar' }), '25%', 'a bogus copy is no copy shown');
+        assert.equal(earlyRosterShareLabel({ [at('ready', 'lt500ms')]: 40, [at('rosterSnapshot', 'lt500ms')]: 10,
+            [at('ready', 'constructor')]: 60 }, { page: 'calendar' }), '25%', 'a bogus open is no open counted');
+    });
+
+    test('pages with the same count keep one order, by name, whatever order their keys were written in', () => {
+        // The per-page rows are sorted by count, and a month's keys come back in whatever order Firestore holds
+        // them: without the tie-break two pages level on opens swapped places between one read and the next.
+        const rows = /** @type {[string, string, string, number][]} */ ([['paycalc', 'domReady', 'lt500ms', 5], ['admin', 'domReady', '1-3s', 5]]);
+        for (const order of [rows, [...rows].reverse()]) {
+            assert.deepEqual(summarisePerf(samplesFrom(order)).byPage.map(p => p.page), ['admin', 'paycalc']);
+        }
     });
 });
 
@@ -132,7 +152,10 @@ describe('summarisePerf', () => {
 function dimSamples(rows) {
     /** @type {Record<string, number>} */ const s = {};
     for (const [page, bucket, mode, conn, count, version = '20.19'] of rows) {
-        s[perfSampleKey({ version, page, metric: 'domReady', bucket, mode, conn })] = count;
+        // The fourth column goes in the key's last slot, where an older client wrote its connection class and a
+        // newer one writes the device. `perfSampleKey` takes it as `device`: passed as `conn` (its name until 19
+        // Dec 2026) it was dropped, and every key here ended in the text "undefined" (audit, 22 Dec 2026).
+        s[perfSampleKey({ version, page, metric: 'domReady', bucket, mode, device: conn })] = count;
     }
     return s;
 }
@@ -650,9 +673,6 @@ describe('the three percentages always add to 100 (largest remainder)', () => {
         const r = bands(0, 0, 0);
         assert.deepEqual([r.total, r.pctQuick, r.pctOk, r.pctSlow], [0, 0, 0, 0]);
     });
-});
-
-describe('the share over a second is the complement of the quick share shown', () => {
 });
 
 describe('compactPct — a share never rounds to a lie', () => {
