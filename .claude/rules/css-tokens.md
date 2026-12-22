@@ -146,7 +146,7 @@ including inputs inside modals, where keyboard users most need it. Measured: `e2
 "every focusable field wears the field ring when focused" reads every field's computed shadow on every
 app page, cards open; the drawer's guide search is its one exemption, by name. **One field cannot wear
 it on an iPhone, by engine:** WebKit draws no `box-shadow` on a `<select>` that keeps the platform's
-face, as the Link Designer generator's time boxes do on touch by decision (`link-designer.css`, "THE CLOSED FACE IS THE
+face, as the Link Designer generator's time boxes do on touch by decision (`link-designer-tools.css`, "THE CLOSED FACE IS THE
 APP'S"); there the OUTLINE is the indicator (`e2e/link-designer.spec.js` → "the generator's boxes and the
 Import fields wear the app's field recipe"). The sweep cannot meet it: it runs on a fine pointer.
 
@@ -606,8 +606,7 @@ Centred text is fine for a line or two and works against the reader beyond that 
 a different x. **A one-time notice is left-aligned throughout** — badge, title, date and body
 (`.notice-head { align-items: flex-start }`, `shared.css`; the new-notice skill's template says the same).
 The About panel and the drawer's App Notices panel keep a CENTRED masthead over their own short rows: a
-different family. (`.lightbox-privacy` stays centred: its one use is a one-line note in the Pay Calculator's About panel, so
-it lives in paycalc.css.)
+different family. (`.lightbox-privacy`, the note in the Pay Calculator's About panel, is left-aligned with it: paycalc-fields.css.)
 
 **A link in prose** — an explainer or a Tips panel — is navy at 600 with a 2px underline offset
 (`#tipsLightboxContent a, .card-explainer a`, in `shared.css`), as the guides' links are — never the

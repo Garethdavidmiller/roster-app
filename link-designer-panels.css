@@ -154,7 +154,7 @@
     .link-designer-grid-wrapper { overflow: visible; margin: 0; padding: 0; }
     .link-designer-grid { min-width: 0; }
     .link-designer-grid tr { break-inside: avoid; }
-    /* The row height that fits the whole rotation on ONE sheet is Satin's (its print block, the end of this file). */
+    /* The row height that fits the whole rotation on ONE sheet is Satin's (its print block, link-designer-satin.css). */
     .shift-cell-btn { font-size: 8px; line-height: 1.15; padding: 0 2px; }
     /* Sticky positioning confuses print pagination — flatten it */
     .link-designer-grid thead th,
@@ -562,7 +562,7 @@
 .compare-an-more[open] summary { margin-bottom: 4px; }
 
 /* ═══ THE ROW-OF-BUTTONS FAMILIES GET A THUMB-SIZED TARGET TOO ═══ (the setup buttons were 25px, Delete
-   among them). Satin draws them 36px with a `::before` that reaches 44 (the end of this file); here only the
+   among them). Satin draws them 36px with a `::before` that reaches 44 (link-designer-satin.css); here only the
    centring of their words. */
 @media (pointer: coarse) {
     .btn-set {

@@ -444,8 +444,8 @@
             padding-left: 10px;
             touch-action: manipulation;
         }
-        /* The corner cell sticks both ways, above both bands (its `top`, `left` and navy come from
-           the two rules above). */
+        /* The corner cell sticks both ways, above both bands (its `top` and `left` come from
+           the two rules above, its white from Satin). */
         .team-table thead th.tv-name-col {
             position: sticky;
             z-index: 4;

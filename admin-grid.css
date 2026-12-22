@@ -389,7 +389,7 @@
             background: var(--green);
         }
 
-        /* Today's row — gold day-name + a subtle background tint (no left border; the base
+        /* Today's row — a navy day-name + a subtle background tint (no left border; the base
            card border is enough to frame it). */
         .day-row.today .col-day .day-name { color: var(--primary-blue); font-weight: 700; }
         .day-row.today .col-day .day-date { color: var(--primary-blue); }

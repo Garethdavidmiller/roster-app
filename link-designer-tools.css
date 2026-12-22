@@ -198,7 +198,7 @@
     .btn-set--danger:hover:not(:disabled):not([aria-pressed="true"]) { color: var(--error-text); border-color: var(--error-red); }
 }
 .btn-set:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* Disabled: Satin's quiet face (the end of this file), and no pointer. A disabled Use setup drops its navy lead there,
+/* Disabled: Satin's quiet face (link-designer-satin.css), and no pointer. A disabled Use setup drops its navy lead there,
    or the one button you cannot press would be the one the row points at. */
 .btn-set:disabled { cursor: default; }
 /* Provenance: a caution under the hours row, because that figure is the one in question. */
@@ -274,7 +274,7 @@
 }
 /* A desktop has the room the cap was written without. */
 @media (min-width: 1024px) { .design-chip-name { max-width: 320px; } }
-/* The chosen chip (the page's colour) and the hover (a shade deeper) are Satin's, at the end of this file. */
+/* The chosen chip (the page's colour) and the hover (a shade deeper) are Satin's, in link-designer-satin.css. */
 
 /* =====================================================================================
    THE DESIGN MASTHEAD — which design, whose, saved? — then Save and ··· More. The four rules:
@@ -339,7 +339,7 @@
 .dm-who-text { display: grid; line-height: 1.2; min-width: 0; }
 .dm-who-name { font-weight: 700; color: var(--text-dark); font-size: var(--type-small); white-space: nowrap; }
 .dm-who-role { display: none; font-size: var(--type-badge); color: var(--text-light); white-space: nowrap; }
-/* The status: Satin's one pill (its state's tint, edge and ink: the end of this file), the short words on a phone and the
+/* The status: Satin's one pill (its state's tint, edge and ink: link-designer-satin.css), the short words on a phone and the
    full sentence from 760px. Its dot shows only while a save is in flight. */
 .dm-status { display: inline-flex; align-items: center; gap: 6px; font-size: var(--type-badge); font-weight: 600; color: var(--text-mid); min-width: 0; overflow: hidden; white-space: nowrap; border-radius: var(--radius-pill); transition: background var(--dur-base) var(--ease-standard), color var(--dur-base) var(--ease-standard); }
 .dm-status[hidden] { display: none !important; }
@@ -358,7 +358,7 @@
 /* `.btn-save` is width:100% by default; in the masthead it is a compact primary. */
 .design-masthead .btn-save.dm-save { width: auto; flex: none; padding: 0 14px; min-height: 36px; font-size: var(--type-body); }
 /* The sticky row's Save wears the SAME quiet "nothing to save" state (owner, 26 Sep 2026): Satin's one disabled face,
-   on both (the end of this file). Here only the pointer, which is not "not allowed": there is nothing to save. A fill
+   on both (link-designer-satin.css). Here only the pointer, which is not "not allowed": there is nothing to save. A fill
    here out-ranked Satin's on the masthead's Save alone, so the two wore different greys. */
 .design-masthead .btn-save.dm-save:disabled,
 #linksSaveBtn:disabled { cursor: default; }
@@ -495,7 +495,7 @@
 .bin-status.ok  { color: var(--success-green); }
 .bin-status.err { color: var(--error-text); }
 
-/* Compare picker row (compare mode only, under the masthead). Its face and its chips are Satin's (the end of this file). */
+/* Compare picker row (compare mode only, under the masthead). Its face and its chips are Satin's (link-designer-satin.css). */
 .compare-picker-row {
     display: flex;
     align-items: center;

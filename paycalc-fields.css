@@ -120,9 +120,8 @@
     left: 4px;
     color: var(--accent-gold);
 }
-/* A plain block, NOT a flex row: .btn-action is width:100% so a flex row would wrap to a
-   stack anyway — and its `gap` would then stack on top of the shared
-   `.btn-action + .btn-action { margin-top: 8px }`, double-spacing the buttons. */
+/* Its buttons are a wrapping row in Satin (below, `#payTransferCard .pt-actions`), which clears the shared
+   `.btn-action + .btn-action { margin-top: 8px }` so the row's gap is the only space between them. */
 .pt-actions { margin-bottom: 12px; }
 /* The card's two halves are divided by their `.sec-hd` eyebrows alone — a rule as well would be two
    dividers doing one job. They need more air above than the Hours card's: here a heading follows
@@ -148,7 +147,7 @@
     border-radius: var(--radius-field);
     padding: 8px 12px;
     margin-bottom: 12px;
-    resize: none;            /* see .li-paste in link-designer.css for the reasoning */
+    resize: none;            /* see .li-paste in link-designer-panels.css for the reasoning */
     field-sizing: content;
     min-height: 3lh;
     max-height: 40vh;
@@ -651,7 +650,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
  * experiments/print/ holds the capture spec that drew every sheet before and after). OUTSIDE the `@media screen` above,
- * as the Link Designer's paper is (the end of link-designer.css). Every rule is `@media print`. It changes HOW a printout
+ * as the Link Designer's paper is (the end of link-designer-satin.css). Every rule is `@media print`. It changes HOW a printout
  * looks, never WHAT prints: the page's own print rules (paycalc-layouts.css) still decide what is hidden, the breaks and
  * the paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */

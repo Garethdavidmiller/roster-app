@@ -180,9 +180,9 @@
             padding: 14px 28px;
             cursor: pointer;
             touch-action: manipulation;
-            transition: background var(--dur-med) var(--ease-standard), opacity var(--dur-med) var(--ease-standard);
+            transition: background var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
         }
-        .huddle-open-btn:active { opacity: 0.8; }
+        .huddle-open-btn:active { transform: scale(var(--press-scale)); }   /* one press for both viewers' buttons (.doc-open-btn) */
         @media (hover: hover) and (pointer: fine) {
             .huddle-open-btn:hover { background: var(--primary-blue-dark); }
         }

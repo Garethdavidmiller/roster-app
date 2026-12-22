@@ -401,8 +401,7 @@ body {
 }
 /* THE WAY TO THE LINKS SELECTOR (newlink-render.js → selectorRow): a file row's recipe, so it reads as the page's own
    pressable row — under the three names on the top card, and under each proposal's weeks — led by that page's own tile
-   (Satin, below). It never prints: paper cannot follow it. */
-
+   (Satin, below, `.nl-onward`). It never prints: paper cannot follow it. */
 
 /* ── Desktop ──────────────────────────────────────────────────────────────────────────────────── */
 /* Every card the full band, and the band FILLED (css-tokens.md → "make the content fill it"): the two lists of sentences
@@ -789,7 +788,7 @@ body {
 /* New CEA Link on Satin's paper (ordinary Print).
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack).
- * OUTSIDE the sheet's `@media screen`, as the Link Designer's paper is (the end of link-designer.css). It changes HOW a
+ * OUTSIDE the sheet's `@media screen`, as the Link Designer's paper is (the end of link-designer-satin.css). It changes HOW a
  * printout looks, never WHAT prints: the print rules above still decide what is hidden, the breaks and the paper. The
  * conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */

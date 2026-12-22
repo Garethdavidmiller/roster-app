@@ -4,7 +4,7 @@
 
 /* ══ THE NEW DESIGN (Satin) — the Link Designer's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.6, 14 Dec 2026) ══
  * What was link-designer-satin.css, joined from design/satin/link-designer/ (screen.css and print.css), now this page's own
- * rules, in the same order and so the same cascade: it loaded straight after this file. The `body.satinlinks` and
+ * rules, in the same order and so the same cascade: it loaded straight after the parts before it. The `body.satinlinks` and
  * `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's markup carries the classes, and the
  * card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it stayed when the shared layer moved (step 10).
  * Screen first; then the Link Designer on Satin's paper, which changes how a sheet looks, never what prints.

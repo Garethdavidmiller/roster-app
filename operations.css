@@ -50,7 +50,7 @@ body.auth-ready .container { display: grid; }
    summary's (owner, 29 Nov 2026) — holding, when something is wrong, one 44px row a thing to do, each
    with the same count chip as the card it opens. Satin draws the rows (the end of operations-reports.css);
    here only the press and the ring. No author `display:` here: the module toggles `hidden`. */
-.attn-item { transition: transform 0.1s; }
+.attn-item { transition: transform var(--dur-fast) var(--ease-standard); }
 .attn-item:active { transform: scale(var(--press-scale)); }
 /* The navy ring: the pills sit on the strip's light band, where gold would be ~1.5:1. */
 .attn-item:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }

@@ -78,7 +78,7 @@ body:not(.auth-ready) .app-header { display: none; }
     gap: 7px;
     flex-shrink: 0;
 }
-@media (max-width: 768px) {
+@media (max-width: 767px) {
     .header-end { gap: 5px; }
 }
 
@@ -108,7 +108,7 @@ body:not(.auth-ready) .app-header { display: none; }
 /* "N-line" is one word, and the browser breaks after any hyphen (measured at 320 and 390px). A span,
    not U+2011, because the number is stamped at runtime and stays nobody's literal. */
 .link-designer-nowrap { white-space: nowrap; }
-/* The analysis placeholders state the dependency and stop: Satin's quiet note (the end of this file) draws them. */
+/* The analysis placeholders state the dependency and stop: Satin's quiet note (link-designer-satin.css) draws them. */
 .link-designer-empty-panel .link-designer-empty-icon { line-height: 1; }
 .link-designer-desc {
     font-size: var(--type-label);
@@ -127,7 +127,7 @@ body:not(.auth-ready) .app-header { display: none; }
     padding: 26px 16px 30px;
     text-align: center;
 }
-.link-designer-empty-state .link-designer-empty-icon { line-height: 1; }   /* its tile is Satin's, at the end of this file */
+.link-designer-empty-state .link-designer-empty-icon { line-height: 1; }   /* its tile is Satin's, in link-designer-satin.css */
 .link-designer-empty-state .link-designer-empty-msg { max-width: 46ch; }
 /* The empty state's own status line. Empty, it leaves the column rather than hiding: `display: none` would drop the
    live region from the accessibility tree, where a later line may go unannounced. */

@@ -398,10 +398,7 @@
             transition: color var(--dur-fast) var(--ease-standard),
                         background var(--dur-fast) var(--ease-standard);
         }
-        /* DESTRUCTIVE READS AS DESTRUCTIVE. This was `--absence`, which on this app is a deliberate
-           neutral GREY (the 🪑 rule — absence must not read as illness), so the "Confirm?" state
-           rendered as a dark grey pill: the one moment the control most needs to look dangerous,
-           it looked like a disabled button. The error palette is the danger palette here. */
+        /* The danger palette, never `--absence`, whose grey reads as a disabled button. */
         @media (hover: hover) and (pointer: fine) {
             .btn-period-delete:hover { color: var(--error-text); background: var(--error-bg); }
         }
@@ -507,4 +504,3 @@
 
         /* Absence preview — reuses al-preview layout */
         .sick-preview.ready { background: var(--absence-light); color: var(--absence-text); }
-        /* Absence period count in the booked-dates list */

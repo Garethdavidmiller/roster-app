@@ -300,7 +300,7 @@
 }
 
 /* ══ THE NEW DESIGN (Satin) — Operations' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.5, 13 Dec 2026) ══
- * What was operations-satin.css, joined from operations-reports.css, now this page's own rules. They are
+ * What was operations-satin.css, joined from design/satin/operations/, now this page's own rules. They are
  * here, at the end of the page's LAST part, in the same order and so the same cascade: that sheet loaded straight after
  * this one. The `body.satinops` and `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's
  * markup carries the classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the same way, as it
@@ -397,7 +397,7 @@
     body.satinops .error-stack-details { margin: 0; padding-left: 48px; }
     body.satinops .error-stack-details > summary { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; list-style: none; color: var(--primary-blue); font-size: var(--type-label); font-weight: 600; }
     body.satinops .error-stack-details > summary::-webkit-details-marker { display: none; }
-    body.satinops .error-stack-details > summary::before { content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: var(--type-large); line-height: 1; transition: transform 160ms ease; }
+    body.satinops .error-stack-details > summary::before { content: '›'; content: '›' / ''; display: inline-block; width: 10px; font-size: var(--type-large); line-height: 1; transition: transform var(--dur-med) var(--ease-standard); }
     body.satinops .error-stack-details[open] > summary::before { transform: rotate(90deg); }
     body.satinops .error-stack-details > summary::after { content: ''; position: absolute; inset: -8px -6px; }
     @media (prefers-reduced-motion: reduce) {

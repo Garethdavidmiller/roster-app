@@ -133,7 +133,7 @@
         }
 
         /* Today cell pulse — animated gold glow only. No transform: scale —
-           the enlarged cell visually overlapped its grid neighbours mid-animation,
+           an enlarged cell overlapped its grid neighbours mid-animation,
            which read as jitter on mobile. The glow alone conveys "this is today". */
         @keyframes todayPulse {
             0%   { --today-glow-alpha: 0; }
@@ -553,8 +553,7 @@
             color: var(--primary-blue);
         }
 
-        /* Today lifts like every other day: the rule above, later at equal specificity, had replaced
-           the hover's lift with its scale. */
+        /* Satin's hover deepens the edge and lifts nothing (shared-cards.css); this lift and the one above are what it overrides. */
         @media (hover: hover) and (pointer: fine) {
             .calendar-day.today:hover {
                 transform: translateY(-2px) scale(var(--today-scale));

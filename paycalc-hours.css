@@ -489,7 +489,7 @@
     .bp-mode-opt:has(input:focus-visible), .hpp-mode-opt:has(input:focus-visible) {
       outline: var(--focus-outline); outline-offset: 2px;
     }
-    /* The ring is on the ROW (above); the box's own is suppressed — see .gen-obj in link-designer.css. */
+    /* The ring is on the ROW (above); the box's own is suppressed — see .gen-obj in link-designer-panels.css. */
     .bp-mode-opt input[type="radio"]:focus-visible, .hpp-mode-opt input[type="radio"]:focus-visible { outline: none; box-shadow: none; }
     /* Manual entry is disabled while the paid-in payslip is still in the future — there is no printed
        figure to copy until it exists. calcBackPay owns the state. Only the RADIO is faded (an inactive

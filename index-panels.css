@@ -515,7 +515,7 @@
             line-height: 1; cursor: pointer; transition: color var(--dur-med), background var(--dur-med);
         }
         .al-lb-yearbtn[aria-disabled="true"] { opacity: 0.25; cursor: default; }
-        /* Gold, not `--focus-outline`: that is navy, and these sit on the navy glass (as the ✕). */
+        /* Satin draws these on a white tile and rings them in navy (index-loading.css → `.al-lb-yearbtn`). */
         .al-lb-yearbtn:focus-visible { outline: var(--focus-outline-gold); outline-offset: -2px; }
         @media (hover: hover) and (pointer: fine) {
             .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: var(--primary-blue-dark); }

@@ -288,7 +288,7 @@ body {
     /* ── SETTINGS IN SATIN (owner, 6 Dec 2026: "do a highly polished coherent satin prototype of settings") ─────────
        Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it wears the card recipe
        (Satin's shared block, the end of shared-cards.css — the masthead, the one sheet, sections divided by hairlines, the folded headers with the
-       title at 18px, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
+       title, the quiet line, the datum as a pill on it, the ? and the open/close as quiet circles) and the
        shared pop-ups (the same block), under body.satinadmin. A build makes those rules every card page's.
        This file is only what Settings has and Admin does not:
          · THE PAGE'S TILE in the masthead: ⚙️, ringed in gold — where you are, as Admin's 📝 is.
@@ -555,8 +555,8 @@ body {
        as the next field's. Now 6px under its own, and each field's name 16px under the line before it. */
     body.satinsettings #pwForm .pw-tile .contact-email-input { margin: 0; }
     body.satinsettings #pwForm .pw-tile > .contact-label { margin-top: 16px; }
-    /* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — the field's
-       size, regular weight, in the quiet ink — not a 600-weight label at 12px beside a 16px address. */
+    /* The email's "@chilternrailways.co.uk" is the address's own other half, so it is set as the address is — regular weight,
+       in the quiet ink, the field's own size on a computer and a step under it on a phone — not a 600-weight label at 12px. */
     @container email-row (width >= 24.75em) {
       body.satinsettings .contact-email-row > .contact-email-domain { font-size: var(--type-body); font-weight: 400; }
     }

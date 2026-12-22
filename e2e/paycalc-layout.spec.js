@@ -1181,3 +1181,19 @@ test('paycalc: on a wide screen the take-home bar starts and ends where the page
         for (const k of [0, 1]) expect(Math.abs(bar[k] - app[k]), `at ${width}px the bar is ${bar}, the page ${app}`).toBeLessThanOrEqual(2);
     }
 });
+
+// ONE RECEIPT ON EVERY PAGE (the stylesheet audit, 22 Dec 2026): the line under a pressed button had Satin's 10px corner and hairline on
+// Admin and Settings, and the older plain box here.
+test('paycalc: a saved or failed line under a button is the same box as Admin\'s', async ({ page }) => {
+    await openReturning(page, { width: 375, height: 812 });
+    const looks = await page.evaluate(() => ['settings-save-feedback is-ok', 'settings-save-feedback is-warn', 'pt-status pt-status--ok', 'pt-status pt-status--warn', 'feedback success', 'feedback error'].map(c => {
+        const p = document.createElement('p'); p.className = c; p.textContent = 'Saved'; document.body.append(p);
+        const s = getComputedStyle(p); const out = { radius: s.borderRadius, edge: s.boxShadow }; p.remove(); return out;
+    }));
+    const [ok, warn, ptOk, ptWarn, success, error] = looks;
+    expect(success.radius, 'premise: the shared box').toBe('10px');
+    expect(success.edge).toContain('inset');
+    expect([ok, ptOk]).toEqual([success, success]);
+    expect([warn, ptWarn]).toEqual([error, error]);
+    expect(error.edge, 'and good news is not edged as bad').not.toBe(success.edge);
+});

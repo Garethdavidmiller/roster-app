@@ -196,8 +196,7 @@
 .ops-right-column { display: contents; }
 
 /* Group labels (shared.css `.group-label`, as Settings'): with every card collapsed, the page was
-   near-identical bars with no hierarchy. Here the grid's 12px gap spaces it, so the margin below is
-   pulled in to leave the label the same 8px from its card as Settings'. */
+   near-identical bars with no hierarchy. Their spacing on screen is Satin's: the sheet has no gaps to answer. */
 .container .group-label { margin-bottom: -4px; }
 /* The first label in each column shouldn't add space above the column's first card. */
 .ops-left-column > .group-label:first-child,
@@ -240,8 +239,7 @@
     }
     .ops-left-column  { grid-column: 1; }
     .ops-right-column { grid-column: 2; }
-    /* The flex `gap: 16px` already spaces the label off the card above it; cancel the extra
-       margin so the label sits tight to the card it introduces, not midway between the two. */
+    /* From when the columns had a 16px gap; Satin's sheet has none, and sets the label's margins itself. */
     .container .group-label { margin: 0 0 -8px 2px; }
 
     /* NO width cap on `.huddle-upload-btn`: a button short of the row it submits leaves a gutter on
