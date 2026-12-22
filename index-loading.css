@@ -365,12 +365,10 @@
            off the button, where every card in this family leaves 14–24px. */
         #calLockWhy, #calNoConnWhy { margin: 0 0 18px; }
 
-        /* The lock card is not part of a printed roster, nor does a locked page head its sheet with the member
-           last chosen on this device. `calendar-unlocked` is the grant's (calendar-access.js), so this holds before
-           the first grant, after a re-lock, and on an engine that prints without `beforeprint`. */
+        /* The lock card is not part of a printed roster. (Nor is the member last chosen on this device: a locked
+           page's masthead names nobody — satin-common.js, printDocument.) */
         @media print {
             .cal-lock { display: none !important; }
-            body:not(.calendar-unlocked) .header::after { content: none; }
         }
 
         /* ── The workspace gate has to BEAT the author display rules ─────────────────────────────

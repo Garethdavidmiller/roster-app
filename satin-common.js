@@ -319,7 +319,10 @@ function printDocument(doc = document) {
             const parts = words(doc.querySelector('.tv-print-header')).split('·').map(s => s.trim()).filter(Boolean);
             return { tool: 'Team week', title: parts[2] || 'Team week', sub: parts[1] || '', printed };
         }
-        return { tool: 'Roster', title: header?.getAttribute('data-member-name') || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
+        // A LOCKED page heads its sheet with nobody: the header carries the member last chosen on this device
+        // (calendar-app.js, stampPrintDate), and `calendar-unlocked` is the grant's (calendar-access.js).
+        const member = b.classList.contains('calendar-unlocked') ? header?.getAttribute('data-member-name') : '';
+        return { tool: 'Roster', title: member || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
     }
     // Admin, Settings and Operations print a note, not the page (`.print-notice`; the end of shared-cards.css): the masthead
     // names the page, and the note says the rest.

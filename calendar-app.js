@@ -644,8 +644,8 @@ function stampPrintDate() {
     header.setAttribute('data-print-date', printedStamp(now, formatClock(now)));
     // First run: don't stamp a default member onto the print header — this also runs on `beforeprint`, and
     // would re-add the name showFirstRunPrompt() cleared. (H1)
-    // A LOCKED page keeps the attribute and prints no line: `body:not(.calendar-unlocked) .header::after` (index-loading.css)
-    // takes it down, pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
+    // A LOCKED page keeps the attribute and prints no name: the masthead reads it only on an unlocked page
+    // (satin-common.js, printDocument), pinned by e2e/print.spec.js → "a locked Calendar is not headed with a member's name".
     if (isFirstRun()) { header.removeAttribute('data-member-name'); return; }
     header.setAttribute('data-member-name', (/** @type {any} */ (getCurrentMember())).name);
 }

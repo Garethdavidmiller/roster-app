@@ -56,7 +56,7 @@ const CAPS = {
     'index.css':          750,   // the Calendar's chrome, controls, prompt strips, month grid and legend
     'index-layouts.css':  400,   // desktop, tablet, short-window and phone-on-its-side layouts
     'index-team.css':     600,   // Team Week View and its "On with" card
-    'index-print.css':    450,   // paper: the month and Team View
+    'index-print.css':    350,   // paper: the month and Team View
     'index-panels.css':   720,   // the splash, About's Tips, the day panel and the leave panel (the Travel sheet moved to shared-nav.css, 21 Dec 2026)
     'index-viewers.css':  450,   // the Huddle viewer, the Circular/Newsletter viewer and the month jump
     'index-loading.css':  1173,  // loading, withheld and stored-copy states, lock cards, boot skeleton, workspace gate; then Satin's rules
