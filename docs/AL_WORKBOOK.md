@@ -92,6 +92,10 @@ file-to-file, and every carried answer came back as a question.
 | `Marylebone Block` | ⚠️ barely examined | A per-person Week 1–4 grid, same four-state legend. Purpose still not established [unknown] — but it names each person's LINE in the column beside them (`Surname . I` → `MYB CSA`) [measured, 14 Sep 2026], and it carries the same duplicate rows the totals sheet does. |
 | Every other location's sheets | ❌ no | Other depots. |
 
+**Each year is a NEW FILE with the same sheet names** [measured, 22 Dec 2026, the first 2027 workbook, saved
+that day]. Its `New Marylebone Calendar` runs 1 Jan to 31 Dec 2027, and the 2021 sheets are still in it, now
+hidden. It was made by COPYING the year before, so some figures in it can be last year's: §8 defect 14.
+
 ---
 
 ## 3 · How one person's figure is built
@@ -275,9 +279,7 @@ date(s)**. The comment count matches the value in every case checked. [measured]
 > text matches, including the multi-date and reply cases. So a one-liner scan is enough to FIND the
 > dates, and §6's XML route is the cross-check rather than the only way in.
 >
-> The original claim ("returns only the placeholder") is what produced a confident, wrong "there is
-> no explanation anywhere in the workbook" on 8 Sep. Keep the lesson, drop the mechanism: **the
-> danger was answering without looking, not the library.**
+> **The danger was answering without looking, not the library.**
 
 **Worked example — one member, 2026.** Their comment reads `24/12`, and the grid says why: on
 Thu 24 Dec 2026 all four CEA slots (C–F) already hold a name. The member is booked 22 and 23 Dec,
@@ -393,6 +395,14 @@ them as exceptions, and none of them is one.
 > beside its start date (`STARTED 05/10, A/L 24/12`) may be naming a day of leave, so the leave script
 > stops on it and names the row rather than guess (14 Nov 2026). None does today: every joiner's other
 > dates are replies of their own.
+
+**A slot marked `N/A` can carry a comment NAMING somebody** [measured, 22 Dec 2026]. All 40 `N/A` slots on the
+2027 calendar do. Most read `<name> RD`: a rest day inside that person's block, not leave, nothing to count. Some
+name a person and nothing else, or say `AL`, on a day the pattern has them AT WORK, and the sheet's Used does not
+count those days (three people, nine days, all 1–9 January). Leave charged to the old year would look exactly
+like this (§9, carry-forward), but nothing in the file says so [unknown, §10 question 18]. **The leave script does
+not read calendar comments**, so list these by hand on every new copy. A comment can also give another reason for
+being away: that is not leave, and the reason is never repeated.
 
 **Nothing in the grid marks an over-quota day.** It is only in column E and its comment. Do not go
 hunting for a fifth name on a date — there isn't one.
@@ -654,11 +664,8 @@ Every one of these is silent, and every one has been seen. [measured]
    (one of them a joiner whose allowance is pro-rated in column D). §10 question 10 still governs how
    any of them is described.
 3. **A person in the workbook who is not on the app roster**, with real 2026 bookings and a
-   matching name on the 2021 sheet. See §10 — a leaver (owner, 14 Nov 2026). [Re-measured 14 Nov
-   2026: five CES grid days in one June week, with a Sunday tag beside them. **Corrected the same
-   day:** this first said there was no 2026 totals row. There is one: **row 48, relabelled
-   `Vacancy`** in column B. Its COUNTIF still names the leaver, so the sheet counts all five days.
-   See defect 12.]
+   matching name on the 2021 sheet. See §10 — a leaver (owner, 14 Nov 2026). [14 Nov 2026: five CES grid days in one June
+   week. Their row is **row 48, relabelled `Vacancy`**, and its COUNTIF still names them: defect 12.]
 4. **An off-by-one COUNTIF range.** Two rows count `G2:H367` where their neighbours count
    `G2:H368`. Harmless today — the excluded row is 2 Jan 2027 and is `Closed` — but it is the sort
    of thing that becomes wrong when the sheet is extended.
@@ -682,22 +689,15 @@ Every one of these is silent, and every one has been seen. [measured]
 6. **Carry-forward is used on EXACTLY ONE live row — and finding it exposed a worse bug.**
    [corrected TWICE on 14 Sep 2026] Row 6 carries **c/f = 2**; every other row on
    `New Marylebone Totals` is blank. Twelve more c/f values, up to 13 days, sit on the **2021**
-   sheet (defect 8).
+   sheet (defect 8). The app holds a carried day per DAY, not as a figure (§9).
 
-   **The two wrong versions of this line are worth keeping, because the second was a code bug.**
-   It first said "barely used, one row, and it looks stale". It was then "corrected" to "empty for
-   every one of its 47 rows" — which was wrong, and wrong because **the check keyed a dictionary
-   by member NAME**. Row 6's person appears twice (rows 6 and 56), so row 56 silently overwrote row 6
-   and took its carry-forward with it. The same bug undercounted the sheet: it has **50** named
-   rows, not 47.
+   It was twice reported wrongly, the second time because a check keyed a dictionary by member NAME: that
+   person's second row silently overwrote the first and took the carry-forward with it.
 
    > **NEVER KEY ANYTHING BY MEMBER NAME IN THIS WORKBOOK.** Three names are duplicated (defect 1),
    > so a name-keyed dict, set or lookup drops rows silently and the total still looks plausible.
    > Key by ROW.
 
-   §9's question stands and is sharper than either version made it look: the depot has tracked
-   carry-forward historically, the current register has all but stopped, and **the app has no
-   concept of it at all**.
 7. **An over-quota comment with no value beside it.** [measured, 14 Sep 2026] Row 17 carries the
    comment `10/04` on E17, but **E17 itself is empty**. Excel reads the blank as zero, so
    `=F17-(G17+E17)` computes 32 − (32 + 0) = **0 remaining** and nothing errors — where the comment
@@ -779,16 +779,14 @@ Every one of these is silent, and every one has been seen. [measured]
    `Vacancy`, but its COUNTIF still names the leaver, so the sheet counts the three days (Used 3).
    Defect 3's leaver is the same at row 48.
 
-   This entry first said "no 2026 totals row", because the first reading looked for the name in
-   column B. **Read the COUNTIF's criterion, never column B: the criterion is what the row counts.**
+   **Read the COUNTIF's criterion, never column B: the criterion is what the row counts.**
    A sweep of column B also mistakes both leavers for defect 10's case, which is genuinely different:
    that person has no row at all, so no criterion names them. That case is still true on the 6 Nov
    copy (22 days).
 
    **A third `Vacancy` row, row 25 (CEA), counts nothing.** Its criterion has been overtyped with
    what reads as part of a formula, so it matches no cell. Used is 0, and the allowance (24) belongs
-   to nobody. Harmless today, but a row that counts nothing looks exactly like a person who has
-   booked nothing. The script leaves it out, with a note.
+   to nobody. The script leaves it out, with a note.
 13. **One person in two slots of the same block on the same date** [measured, 29 Nov 2026, file saved
    27 Nov]. Fri 4 Dec 2026 holds one CES member's name in BOTH CES slots (G and H). `COUNTIF` counts
    each cell, so that row's Used counts one day twice and its Remaining is one day low. The script
@@ -796,6 +794,18 @@ Every one of these is silent, and every one has been seen. [measured]
    before trusting a Used figure.
    **Owner's ruling [29 Nov 2026]: the second slot should read `Available`** — one day of leave, not
    two, and nobody else's day missing. The sheet still counts two until the clerks correct it.
+14. **A new year's file still holds LAST year's figures** [measured, 22 Dec 2026, the 2027 file]. Row 6 (hidden)
+   keeps its c/f, its column E and a comment written in October 2025, whose first date the owner had already confirmed
+   as January 2026 (§5): read as 2027's, it invents leave. Use the person's other row. The three Dispatcher rows at
+   24 are the same figure for the same people as in 2026, so their two days in lieu may be last year's too (§10 question 19).
+   **In a new year's file, date every comment by its `dT` before believing it.**
+15. **A Total typed over its formula** [measured, 22 Dec 2026]. Row 54 has a carry-forward of 3 and an allowance of
+   34, and its Total is a typed 34, so the carried days are never added and Remaining is 3 low. The script refuses the
+   file (the row does not add up). The working copy (§6) put the column's own sum back.
+16. **New starters' rows with a typed Total and a BLANK allowance** [measured, 22 Dec 2026]. Rows 78 and 79
+   (Dispatchers) hold 22 in column F and nothing in D, and row 77 is a spacer counting `VACANT`. The script refuses all
+   three; the working copy put each row's own Total in D. Their COUNTIF ranges, and row 76's, also start one to four
+   rows LOW (`I3` to `I6`), so leave booked there in the first days of January is not counted (defect 4, grown).
 
 
 ---
@@ -941,10 +951,8 @@ Answer any of these and strike it from this list rather than answering it again 
 when the workbook is next uploaded, rather than waiting to be volunteered an answer. Several of
 them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 
-1. ~~**The person in the workbook who is not on the app roster** (§8 defect 3).~~ **Answered [owner,
-   14 Nov 2026]: somebody who has left** — nothing to add to the app.
-2. ~~**The initial mismatches** in §7~~ **Answered [owner, 14 Sep and 29 Nov 2026]** for rows 9/18,
-   50 and 71: the same people.
+1. ~~The person not on the app roster (§8 defect 3)~~ **[owner, 14 Nov 2026]: a leaver.**
+2. ~~The initial mismatches (§7)~~ **[owner, 14 Sep and 29 Nov 2026]: the same people.**
 3. **Duplicate rows** — is one of each pair authoritative, or is that just untidiness to be ignored?
 4. ~~**Dispatcher allowance** — does the workbook figure already include lieu days for bank holidays
    worked, or is it the base only?~~ **Answered [owner, 29 Nov 2026]: it includes them** — the clerks
@@ -1001,17 +1009,6 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 15. **Do the clerks know about §8 defects 9–11?** A misspelt block of nine days, a person with no
    totals row, and an unexplained column-E value each make that person's Remaining wrong, silently.
 
-*(Superseded: question 4 answered 29 Nov 2026.)*
-
-Toward question 4 [measured, 8 Nov 2026]: three of the eleven Dispatcher rows carry an allowance of
-**24** and the rest **22** — consistent with lieu days being included for some, and not proof of it.
-
-**And against the app** [measured, 14 Nov 2026]: the app's own figure (`entitlementFor`, run from the
-pattern with no overrides) is HIGHER than the sheet's on every one of the ten Dispatcher rows it can
-be compared on, by one to six days — the bank holidays each pattern works. If the sheet's figure is
-the base alone, every Dispatcher's app balance reads that many days above the sheet all year, and a
-reconciliation that does not expect it reports ten discrepancies that are this one question.
-
 16. ~~**A CEA starter row with nobody on the app roster**~~ **Answered [owner, 14 Nov 2026]: a CEA in
    training** — question 14's case; the app carries a trainee once the owner asks (`/new-starter`).
 17. **How does the grid record a Spare week off?** The owner's rule [21 Nov 2026] charges a whole
@@ -1025,6 +1022,10 @@ reconciliation that does not expect it reports ten discrepancies that are this o
    the app's cap of four agrees with nine of those weeks and is one day below the sheet in six. Whether
    the five-day weeks are a rule the clerks apply (five, Monday to Friday) or weeks the published
    roster changed is the question that remains.
+18. **An `N/A` slot whose comment names somebody due at work** (§5, 22 Dec 2026): is that leave taken from the OLD
+   year's allowance, or something else?
+19. **Are the 2027 Dispatcher figures of 24 really for 2027**, or copied from the 2026 file (§8 defect 14)? Until it
+   is answered, do not confirm them on the Annual Leave sheet card: a Save stores them as the 2027 allowance.
 
 ---
 
@@ -1037,7 +1038,7 @@ confirms, one at a time, it adds the leave the app lacks and, since 29 Nov 2026,
 holds that the sheet lacks where the sheet could have held it (the sheet is the highest authority;
 `al-leave-compare.js` → "App-only leave"). It never writes a Sunday or Christmas, and never puts back
 leave cancelled in the app since. Every Save is
-recorded so it can be undone. The plan's answer to each condition below:
+recorded so it can be undone. What had to be true first, and how each is answered:
 
 - **The identity join:** the name map is carried in the leave file, and a name that does not match
   is asked about, never guessed.
@@ -1045,23 +1046,6 @@ recorded so it can be undone. The plan's answer to each condition below:
 - **What an import does:** adds missing leave, and removes leave the sheet lacks, person by person,
   for the people the admin confirms; a rest day on the sheet is asked about in Admin's own words, never assumed (`al-leave-plan.js`'s
   header).
-
-The conditions as first written, kept because the plan is measured against them:
-
-Not committed to, and deliberately not designed here. Three things would have to be true first, and
-none of them is true today:
-
-- **A stable identity join.** §7's exceptions are hand-knowledge. An importer that silently fails to
-  match a name would under-report somebody's leave, which is exactly the class of silent error this
-  repo treats as the dangerous one.
-- **The over-quota column readable without a human.** Its dates are in free-text comments in two
-  different formats (`24/12`, `19.08`, and a prose lump). A parser that cannot read one must refuse
-  the row by name, never default it — the `validateBackup` / `parseDesignImport` posture.
-- **A decision about what an import would DO.** Reconcile-and-report is a very different feature
-  from write-overrides-into-Firestore, and only the first is obviously safe: the workbook is a quota
-  allocation, and a day in it is not always a day the app should record.
-
-Until then this is a session-time analysis, and this document is what makes that repeatable.
 
 ---
 
@@ -1096,3 +1080,4 @@ belongs above instead, where every reader gets it, and it goes in without a name
 | 3 Dec 2026 | A typed Used is counted from the grid (owner). A first-name tag's answer lives only in the leave file's `nameMap`, so a lost leave file means asking again: keep the leave file with the workbook. |
 | 3 Dec 2026 | The script answers both rulings as questions and carries them in the leave file (version 2); it settles an early-January date by its comment's `dT` (§6). A lost leave file means asking the rulings again too. |
 | 12 Dec 2026 | A `--previous` file older than version 2 carries no rulings: answer the re-asked two from the rulings. Column E can rise between copies with no dated days behind it (11 Dec copy: two rows, one with no comment); ask the clerks, never place them (§0, §10). |
+| 22 Dec 2026 | The first 2027 file. A new year's workbook is a copy of the old one and carries stale figures (§8 defect 14); `N/A` slots can name people in comments (§5); a typed Total and a blank allowance each stop the script (§8 defects 15 and 16). |
