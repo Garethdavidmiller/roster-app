@@ -19,9 +19,15 @@ async function why(page, c, at) {
     const now = () => c.evaluate(e => { const deep = (/** @type {string} */ s) => { const d = [...document.querySelectorAll(s)].at(-1); return d ? `${d.tagName.toLowerCase()}#${d.id}` : 'none'; };
         return `active ${e.matches(':active')} (deepest ${deep(':active')}), hover ${e.matches(':hover')} (deepest ${deep(':hover')}), opacity ${getComputedStyle(e).opacity}`; });
     const first = await now();
-    await c.evaluate(e => e.classList.add('e2e-restyle')); const restyled = await now(); await c.evaluate(e => e.classList.remove('e2e-restyle'));
-    await page.mouse.up(); await atRest(page); await page.mouse.move(at.x, at.y); await page.mouse.down();
-    return `held: ${first}; restyled: ${restyled}; pressed again: ${await now()}`;
+    // Which part of the shared press rule the browser does not take: each piece alone sets its own mark.
+    const W = ':where(button, a[href], summary, [role="button"], [role="option"], [role="gridcell"][tabindex], .calendar-day, .month-year)', N = ':not(:disabled, [aria-disabled="true"], .other-month)';
+    const pieces = { a: 'button:active', b: ':where(button):active', c: 'body :where(button):active', d: 'body[class*="satin"] button:active', e: `body[class*="satin"] :where(button, a[href]):not(:disabled):active`, f: `body[class*="satin"] ${W}:active`, g: `body[class*="satin"] :where(button)${N}:active`, h: `body[class*="satin"] ${W}${N}:active`, i: `body[class*="satin"] ${W}:active${N}`, j: `body[class*="satin"] ${W}${N}` };
+    await page.mouse.up();
+    await page.addStyleTag({ content: Object.entries(pieces).map(([k, q]) => `${q} { --e2e-${k}: 1; }`).join('\n') });
+    await atRest(page); await page.mouse.move(at.x, at.y); await page.mouse.down();
+    const took = await c.evaluate((e, ps) => { const st = getComputedStyle(e); return Object.entries(ps).map(([k, q]) => `${k} ${e.matches(q) ? 'm' : '-'}${st.getPropertyValue(`--e2e-${k}`).trim() || '0'}`).join(' ') + ` opacity ${st.opacity}`; }, pieces);
+    const rules = await c.evaluate(e => { /** @type {string[]} */ const out = []; const walk = (/** @type {any} */ rs) => { for (const r of rs) { if (r.style?.opacity && r.selectorText && e.matches(r.selectorText)) out.push(`${r.selectorText.slice(0, 90)} { ${r.style.opacity} }`); else if (r.cssRules?.length) walk(r.cssRules); } }; for (const sh of document.styleSheets) try { walk(sh.cssRules); } catch { /* another origin */ } return out.join(' ; '); });
+    return `held: ${first}; pieces: ${took}; rules: ${rules}`;
 }
 
 /** Hold each distinct control on the screen and read whether anything about it changed. A control is one LOOK: tag, first
@@ -45,7 +51,7 @@ async function pressEach(page) {
         }
         return n;
     });
-    /** @type {string[]} */ const silent = []; let held = 0;
+    /** @type {string[]} */ const silent = []; let held = 0; /** @type {string[]} */ const unfaded = [];
     for (let i = 0; i < count; i++) {
         const c = page.locator(`[data-press="${i}"]:not([inert])`).first();   // the Calendar copies a month's heading to swipe it
         if (!await c.count()) continue;
@@ -65,16 +71,18 @@ async function pressEach(page) {
             });
             if (!at) break;
             await page.mouse.move(at.x, at.y);
+            await atRest(page);   // a hover still fading in would read as the press's answer
             const before = await look();
             await page.mouse.down();
             // A press may fade in (a control's own `transition`), so it is given a moment before it is called silent.
             const answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
             reached = await c.evaluate(e => e.contains(/** @type {any} */ (window).__pressed));
-            if (reached) { held++; if (!answered) silent.push(`${name} — stayed ${before}; ${await why(page, c, at)}`); }
+            if (reached) { held++; const now = await look(); if (now.split('|')[0] === before.split('|')[0]) unfaded.push(`${name} ${before} → ${now}`); if (!answered) silent.push(`${name} — stayed ${before}; ${await why(page, c, at)}`); }
             else if (tries === 3) silent.push(`${name} — no press ever reached it`);
             await page.mouse.up();
         }
     }
+    if (silent.length) silent.push(`UNFADED: ${unfaded.join('\n    ')}`);
     return { held, silent };
 }
 
