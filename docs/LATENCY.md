@@ -28,6 +28,10 @@ Pages open from the device's own copy in about a second on any signal; the slow 
 sooner. **A `:has()` never styles a bare `*`** (`css-scale-parity.test.mjs`, block 7). Rules that start `body:has(` were
 suspected first and cost nothing. The other `:has()` rules still cost Pay 10–60ms a tap at 4× slower CPU.
 
+**Downloads.** A first visit took 8–10 seconds on slow 4G and 2–3 on average 4G, two thirds of the app's own bytes being
+comments; they are stripped as the site is published (`DECISIONS.md`), measured at about 3 seconds off
+the first and 0.5–0.7 off the second.
+
 ## First reading — 22 Aug 2026
 
 In the archive. What it established still holds: a session restore slow enough to miss the boot's access

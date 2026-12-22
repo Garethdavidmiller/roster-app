@@ -675,6 +675,10 @@ jobs:
         with:
           browser: chromium
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run smoke tests
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --workers=4
         env:
@@ -901,6 +905,10 @@ jobs:
         with:
           browser: webkit
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run the smoke suite under WebKit
         timeout-minutes: 25
         run: npm run test:webkit -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
@@ -1022,6 +1030,10 @@ jobs:
         with:
           browser: chromium
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run deployed-CSP proof
         run: npm run test:csp
         env:
@@ -1108,6 +1120,10 @@ jobs:
         uses: ./.github/actions/install-browser-deps
         with:
           browser: webkit
+
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
 
       - name: Run the signed-in journeys on both phone engines
         timeout-minutes: 15
@@ -1206,6 +1222,10 @@ jobs:
         uses: ./.github/actions/install-browser-deps
         with:
           browser: webkit
+
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
 
       - name: Compare against the committed WebKit baselines
         id: compare
@@ -1438,6 +1458,10 @@ jobs:
       # only affects this report-only job, so a bad day for the mirror cannot fail a gate.
       - name: Install poppler (rasterises the printed sheet)
         run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
 
       # `|| true` as well as continue-on-error: the step's own exit code is what decides whether
       # the upload below runs, and a diff we cannot see is the one thing this job must not produce.

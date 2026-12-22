@@ -175,6 +175,20 @@ down** (`doc-parity.test.mjs`): every written figure once understated it.
 The Calendar's cold parse-and-execute cost (`LATENCY.md` → Phase 3) is a measured input, deliberately NOT a
 trigger: the assets are cached and the cost is once per version.
 
+## Comments are stripped as the site is published (owner, 22 Dec 2026)
+
+**Status:** Standing. About two thirds of the app's own download was comments: about 550KB of the 1.1MB a first visit
+fetched, and some three of its ten seconds on a slow 4G signal. The Hosting deploy now takes them out of its own
+throwaway checkout (`scripts/strip-comments.mjs`), and every browser job in CI does the same first, so the bytes tested
+are the bytes published.
+
+**It is not the build step above, and does not reopen it.** The repository still runs as it stands, file for file: no
+bundling, renaming, minifying or source maps, and leaving the step out changes only the size. Each script is parsed
+before and after and must be the same program, or the release stops. **Weighed and not taken:** a minifier (code nobody could
+read in an error report) and moving the reasoning out of the code, which is where an editor needs it. **An Error Log line
+number is the PUBLISHED file's**: `node scripts/strip-comments.mjs --line calendar-app.js:120` shows it, run on that
+release. The closed Pages mirror still publishes the files whole.
+
 ## Version bumping and merging — the incidents behind the rules (moved from CLAUDE.md, 7 Nov 2026)
 
 `CLAUDE.md` → *Version bumping* states each rule with its reason; the incident behind each (v22.29 shipped

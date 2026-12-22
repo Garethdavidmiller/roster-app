@@ -85,6 +85,10 @@ jobs:
         with:
           browser: webkit
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run the smoke suite under WebKit (desktop, and the iPhone's Link Designer project)
         timeout-minutes: 25
         run: npm run test:webkit -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}

@@ -61,6 +61,10 @@ jobs:
         with:
           browser: chromium
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run offline service-worker check
         run: npm run test:offline
         env:

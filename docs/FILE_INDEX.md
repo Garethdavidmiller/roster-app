@@ -731,6 +731,7 @@ roster-app/
 │   ├── sw-register.test.mjs    ← the service-worker registration and update reloads
 │   ├── status-text.test.mjs ← the decorative-glyph rule from both sides
 │   ├── status-glyph-parity.test.mjs ← the decorative-glyph rule across the tree
+│   ├── strip-comments.test.mjs ← only comments leave the published files, and every browser job tests the published form
 │   ├── storage-key-parity.test.mjs ← a cross-file storage key has ONE spelling
 │   ├── settings-status.test.mjs ← the Settings summary: never false reassurance, never a false alarm
 │   ├── roster-cell-rules.test.mjs ← the guards between "the PDF said X" and "we wrote Y"
@@ -1090,6 +1091,7 @@ roster-app/
 │   ├── test-lanes.mjs            ← which lane each Node suite runs in, read from its own `// @lane` line; `run-tests.mjs --lane` and `test-nodeps.mjs` ask it
 │   ├── shift-clock.mjs           ← with `TEST_NOW`, Node runs as if at a later date (`date-ahead.yml`); what it does not move: its header
 │   ├── test-nodeps.mjs           ← `npm run test:nodeps` — every suite that needs nothing installed; its exclusions are the `functions` and `rules` lanes
+│   ├── strip-comments.mjs       ← takes the comments out of what Hosting publishes, and out of what every browser job tests first; each script proved the same program (`--line file.js:n` reads an Error Log line)
 │   ├── hosting-upload-check.mjs  ← refuses to publish anything to Hosting that git does not track (run by deploy-hosting.yml)
 │   ├── make-leave-file.mjs       ← STAGE 1 of the leave uploader, run in a session on the clerks' workbook (DECISIONS.md → The annual leave uploader). Never run on a real workbook in CI
 │   ├── xlsx-read.mjs             ← just enough .xlsx reading for that script; the workbook is untrusted

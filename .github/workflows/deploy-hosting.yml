@@ -305,6 +305,10 @@ jobs:
         with:
           browser: chromium
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run smoke tests
         run: npm run test:e2e -- --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }} --workers=4
         env:
@@ -358,6 +362,10 @@ jobs:
         uses: ./.github/actions/install-browser-deps
         with:
           browser: chromium
+
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
 
       # Deployed-CSP proof (added after the v18.55 review's deployment-assurance gap). The smoke
       # suite runs against a header-less http-server, so it can NOT catch a Content-Security-
@@ -448,6 +456,10 @@ jobs:
         with:
           browser: chromium
 
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
+
       - name: Run the signed-in journeys on Android Chrome
         timeout-minutes: 15
         run: npm run test:signed-in -- --project=mobile-chrome
@@ -537,6 +549,10 @@ jobs:
         uses: ./.github/actions/install-browser-deps
         with:
           browser: webkit
+
+      # The files as Hosting will publish them, so what is tested is what staff get (scripts/strip-comments.mjs).
+      - name: Take the comments out, as the release does
+        run: node scripts/strip-comments.mjs --write
 
       - name: Every page opens on the iPhone's engine
         timeout-minutes: 10
@@ -639,6 +655,13 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
+
+      # THE COMMENTS STAY HERE, NOT ON STAFF PHONES: two thirds of the app's own download was its reasoning
+      # (scripts/strip-comments.mjs says why this is not a build step, and why it is safe). In this job's own
+      # throwaway checkout, before it can sign in to anything; a file whose code would change stops the deploy.
+      # Every browser job runs the same command first, so these are the bytes that were tested.
+      - name: Take the comments out of what is published
+        run: node scripts/strip-comments.mjs --write
 
       # Authenticate to Google Cloud via Workload Identity Federation — no long-lived key.
       # GitHub's per-run OIDC token is exchanged for short-lived credentials for the
