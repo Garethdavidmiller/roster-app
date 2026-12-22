@@ -477,6 +477,21 @@ describe('a panel\'s ways out', () => {
         settleWaiters.shift()?.();
         assert.deepEqual(jumps, [{ to: payday, closedBefore: ['dayDetailLightbox'], waitersLeft: 0 }]);
     });
+
+    // WHICH PAYSLIP (test audit, 22 Dec 2026): a cut-off's button goes to the payday it feeds. With the cut-off's own
+    // date handed on instead — no payslip at all — every Node and browser test stayed green.
+    test('Pay estimate on a CUT-OFF day opens the payday that cut-off feeds, never the cut-off\'s own date', () => {
+        const { paydays, cutoffs } = getPaydaysAndCutoffs(THIS_YEAR);
+        const payday = formatISO(paydays[3]), cutoff = formatISO(cutoffs[3]);
+        assert.notEqual(cutoff, payday, 'premise: a cut-off is not its own payday');
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', cutoffIso: cutoff }));
+        const pay = byId('dayDetailPayBtn');
+        assert.equal(pay.hidden, false, 'premise: the reader\'s own cut-off day offers the jump');
+        closes = []; settleWaiters = []; jumps.length = 0;
+        pay.onclick();
+        settleWaiters.shift()?.();
+        assert.deepEqual(jumps.map(j => j.to), [payday]);
+    });
 });
 
 // ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner decision) ─────────────────

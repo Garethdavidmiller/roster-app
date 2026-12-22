@@ -334,6 +334,19 @@ describe('rule 7 — the box reports what it held, with its selection, before ea
         assert.equal(settleClockBox(c), '01:30');
     });
 
+    it('an UNFINISHED edit of a time is still that edit: 13:05, Backspace, a 4 over the 0 → 13:4, never 01:34', () => {
+        // What the box held before the 4 was "13:0" — three digits, so no longer a time. Only the box's memory that it
+        // was an edit of one keeps the 4 from being read as a new short time (rule 7's "or an unfinished edit of one"),
+        // and only the browser's property test held that line (test audit, 22 Dec 2026).
+        const b = box(); typeIn(b, '1305');
+        assert.equal(b.value, '13:05');
+        del(b);
+        assert.equal(b.value, '13:0');
+        b.setSelectionRange(3, 4); put(b, '4');
+        assert.equal(b.value, '13:4');
+        assert.equal(settleClockBox(b), '13:4');
+    });
+
     it('Delete steps over the colon it took, so the next Delete takes a digit', () => {
         const b = box('22:30'); b.setSelectionRange(2, 2);
         del(b, true);
