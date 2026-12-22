@@ -4,6 +4,8 @@
  * Split out of pages.spec.js on 3 Nov 2026, test for test and unchanged: the tests that span
  * pages, and the shared drawer, dialogs and sheets, stay there.
  */
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { test, expect, forcePasswordSet, withOtherStaff, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession, seedMemberSession, signInThroughOverlay, isTouchProject } from './helpers.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
@@ -334,8 +336,8 @@ test('settings: a correction typed while a save is out stays in the box, and the
     await page.locator('#workEmailInput').fill('g.miller');
     await page.locator('#workEmailSaveBtn').click();
     await expect(page.locator('#contactFeedback')).toContainText('✓ Saved');
-    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)).map((/** @type {any} */ w) => w.data.workEmail));
-    expect(written).toEqual(['g.millr@chilternrailways.co.uk', 'g.miller@chilternrailways.co.uk']);
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || []).filter((/** @type {any} */ w) => /staffContact/.test(w.path)).map((/** @type {any} */ w) => [w.path, w.data.workEmail]));
+    expect(written).toEqual([['staffContact/G. Miller', 'g.millr@chilternrailways.co.uk'], ['staffContact/G. Miller', 'g.miller@chilternrailways.co.uk']]);
 });
 
 // …AND AN ADDRESS TYPED WHILE A REMOVAL IS OUT IS KEPT TOO (an outside review, 12 Dec 2026): the removal's answer used to
@@ -439,11 +441,10 @@ for (const [label, configured, stripTone, chipTone, chips] of [
     ['nothing to do',     true,  'all-set', 'ok',     [['contactStatusChip', '✓ Saved'],   ['passwordStatusChip', '✓ Password set']]],
     ['a thing to finish', false, 'todo',    'action', [['contactStatusChip', 'Not saved'], ['passwordStatusChip', 'Using surname']]],
 ]) {
-    test(`settings: a chip with ${label} wears the summary strip's own colour`, async ({ page }) => {
-        // v25.14. A chip is coloured by the state that wrote its words, through the SAME
-        // declarations as the summary strip — so the strip and a chip can never say one thing in
-        // two colours. Compared with the strip's COMPUTED colours rather than restated values: what
-        // is pinned is that the two match, which is the property, not what the colours are today.
+    test(`settings: a chip with ${label} is written in the summary strip's own ink, on a tint of its own`, async ({ page }) => {
+        // v25.14. A chip is coloured by the state that wrote its words, so the strip and a chip can never say one thing
+        // in two colours. Compared with the strip's COMPUTED ink, not a restated value. (Until the test audit, 22 Dec
+        // 2026, nothing was compared with the strip since Satin: a green "✓ Saved" chip in the to-do's orange passed.)
         await openSettings(page, { configured, payKeys: 3, noPush: true });
         await expect(page.locator('#settingsSummary')).toHaveAttribute('data-tone', stripTone);
         const strip = { ...(await paintOf(page, '#settingsSummary')), text: (await paintOf(page, '#settingsSummaryLine')).text };
@@ -456,7 +457,9 @@ for (const [label, configured, stripTone, chipTone, chips] of [
             await expect(page.locator(`#${id}`)).toHaveAttribute('data-tone', chipTone);
             // Satin (Settings' only design since 2.1) tints the strip as a tile and a chip as a pill: the same meaning,
             // the same hue family, not the same paint. satin-pages.spec.js → "the colour register" holds the hues.
-            expect((await paintOf(page, `#${id}`)).bg, `${id}: a chip with news is coloured, not the plain chip`).not.toBe((await paintOf(page, '#payDataStatusChip')).bg);
+            const chip = await paintOf(page, `#${id}`);
+            expect(chip.bg, `${id}: a chip with news is coloured, not the plain chip`).not.toBe((await paintOf(page, '#payDataStatusChip')).bg);
+            expect(chip.text, `${id}: the chip's words are in the strip's ink`).toBe(strip.text);
         }
     });
 }
@@ -520,8 +523,37 @@ const recordSubmits = (page) => page.evaluate(() => {
     document.addEventListener('submit', e => /** @type {any} */ (window).__submits.push(e.defaultPrevented));
 });
 const submits = (page) => page.evaluate(() => /** @type {any} */ (window).__submits);
+/** THE RECORD A CHANGED PASSWORD LEAVES (test audit, 22 Dec 2026): `passwordStatus/<the member's own name>`, which the
+ *  next sign-in reads to stop asking for a new password — so "Password updated" on screen is half the claim. Read from
+ *  what the Firebase stand-in was GIVEN. @param {import('@playwright/test').Page} page */
+/**
+ * WHICH PASSWORD WAS SENT, AND FOR WHOSE ACCOUNT (test audit, 22 Dec 2026). The Firebase stand-in answers its two
+ * password calls without looking at what it is handed, so a card that sent the NEW password to be checked and set the
+ * OLD one again passed every browser test here. Until the stand-in records them itself, this serves the page the same
+ * stand-in with both calls writing down what they were given (`__E2E.reauths`, `__E2E.passwordsSet`): a source patch,
+ * LOUD if an anchor moves. Call before the page opens. @param {import('@playwright/test').Page} page
+ */
+async function recordPasswordCalls(page) {
+    let body = readFileSync(new URL('../test-fixtures/e2e-firebase-stub.js', import.meta.url), 'utf8');
+    for (const [anchor, recorded] of [
+        ['export const updatePassword = () => {',
+            'export const updatePassword = (/** @type {any} */ user, /** @type {any} */ password) => {\n'
+            + '  (G.__E2E.passwordsSet || (G.__E2E.passwordsSet = [])).push({ account: user && user.email, password });'],
+        ['export const reauthenticateWithCredential = () => {',
+            'export const reauthenticateWithCredential = (/** @type {any} */ user, /** @type {any} */ credential) => {\n'
+            + '  (G.__E2E.reauths || (G.__E2E.reauths = [])).push({ account: user && user.email, credential: credential && credential.__stub });'],
+    ]) {
+        if (!body.includes(anchor)) throw new Error(`e2e-firebase-stub.js: the anchor "${anchor}" moved — update recordPasswordCalls`);
+        body = body.replace(anchor, recorded);
+    }
+    await page.route('https://www.gstatic.com/firebasejs/**', route => route.fulfill({ contentType: 'text/javascript', body }));
+}
+const passwordStamps = (page) => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
+    .filter((/** @type {any} */ w) => /^passwordStatus\//.test(w.path))
+    .map((/** @type {any} */ w) => ({ path: w.path, fields: Object.keys(w.data || {}).sort(), merge: w.merge })));
 
 test('settings: the password card is a real form under the member\'s name — Next moves on, Done saves, and only then is it submitted', async ({ page }) => {
+    await recordPasswordCalls(page);
     // A signed-in Firebase user with the member's own address, so re-authentication and the write can
     // SUCCEED under the stub (window.__E2E.authUser / authUserEmail).
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
@@ -556,6 +588,15 @@ test('settings: the password card is a real form under the member\'s name — Ne
     await expect(page.locator('#pwFeedback')).toContainText('Password updated');
     expect(await submits(page), 'exactly one submit, once the write was confirmed, and it was cancelled').toEqual([true]);
     expect(new URL(page.url()).pathname, 'the form never goes anywhere').toBe('/settings.html');
+    // WHAT WAS SENT: the CURRENT password checked against the member's own account, then the NEW one set on it, once each.
+    expect(await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return { reauths: e.reauths, passwordsSet: e.passwordsSet }; }),
+        'the card sent the wrong password, or to the wrong account').toEqual({
+        reauths: [{ account: 'g.miller@myb-roster.local', credential: 'cred:g.miller@myb-roster.local:miller' }],
+        passwordsSet: [{ account: 'g.miller@myb-roster.local', password: 'a-real-password-9' }],
+    });
+    // …and the change is RECORDED, once, on the member's own document — never the words on screen alone.
+    await expect.poll(() => passwordStamps(page), { message: 'the change was not recorded under the member\'s own name' })
+        .toEqual([{ path: 'passwordStatus/G. Miller', fields: ['passwordSetAt'], merge: true }]);
 });
 
 // ── THE FIRST SAVE KEEPS THE KEYBOARD'S PLACE (Nov 2026 review) ─────────────────────────────────
@@ -579,7 +620,11 @@ for (const [how, save] of /** @type {const} */ ([['Done on the keyboard', 'enter
 }
 
 test('settings: a password change the SERVER refuses is never submitted to the password manager', async ({ page }) => {
-    // No Firebase user: the stub refuses the re-authentication, as a wrong current password would.
+    // The member's own account, and a SERVER that refuses the current password (`reauthFailCode`). Until the test audit
+    // (22 Dec 2026) neither was set: the card refused the save itself ("signed in to another account") before anything
+    // was sent, and a card that handed a server-refused password to the password manager passed here.
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', reauthFailCode: 'auth/invalid-credential' }; });
     await openSettings(page, { configured: false, noPush: true });
     await expect(page.locator('#pwCurrent')).toBeVisible();
     await recordSubmits(page);
@@ -587,10 +632,10 @@ test('settings: a password change the SERVER refuses is never submitted to the p
     await page.locator('#pwNew').fill('a-real-password-9');
     await page.locator('#pwConfirm').fill('a-real-password-9');
     await page.locator('#pwSaveBtn').click();
-    await expect(page.locator('#pwFeedback')).not.toBeEmpty();
-    await expect(page.locator('#pwFeedback')).not.toContainText('Password updated');
+    await expect(page.locator('#pwFeedback'), 'premise: the refusal is the server\'s, of the current password').toContainText('Current password incorrect');
     await expect(page.locator('#pwSaveBtn')).toBeEnabled();                   // the attempt is over
     expect(await submits(page), 'a refused password reached the password manager').toEqual([]);
+    expect(await passwordStamps(page), 'a refused change was recorded as a password set').toEqual([]);
 });
 
 test('settings: a refusal puts the caret where its message points, and the next save starts with a clean line (sign-in check, 11 Nov 2026)', async ({ page }) => {
@@ -626,7 +671,7 @@ test('settings: a refusal puts the caret where its message points, and the next 
 // had focus yanked back to the password card when the refusal landed.
 test('settings: a refusal that lands after the member has moved on leaves their caret where they put it', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
-        authUser: true, authUserEmail: 'g.miller@myb-roster.local', reauthFailCode: 'auth/invalid-credential', reauthDelayMs: 1500 }; });
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', reauthFailCode: 'auth/invalid-credential', reauthDelayMs: 3000 }; });
     await openSettings(page, { configured: false, noPush: true });
     await page.locator('#pwCurrent').fill('not-my-password');
     await page.locator('#pwNew').fill('a-real-password-9');
@@ -635,6 +680,9 @@ test('settings: a refusal that lands after the member has moved on leaves their 
     await expect(page.locator('#pwSaveBtn')).toHaveText('Saving…');
     await page.locator('#navMenuBtn').focus();                          // the member reaches for the menu while it is out
     await expect(page.locator('#navMenuBtn')).toBeFocused();            // premise: the caret did move
+    // …WHILE THE SAVE WAS OUT (test audit, 22 Dec 2026): the refusal is on a timer in the stand-in, so on a slow runner
+    // it could land first and the test passed having tested nothing. Read at once; the window is 3s, where it was 1.5s.
+    expect(await page.locator('#pwSaveBtn').textContent(), 'premise: the refusal had not landed when the caret moved').toBe('Saving…');
     await expect(page.locator('#pwFeedback')).toContainText('Current password incorrect');
     await expect(page.locator('#navMenuBtn')).toBeFocused();
 });
@@ -788,7 +836,9 @@ test('settings: while a password CHANGE is on its way, a tap waits and signing o
 
 test('settings: while the current password is being checked, before anything is written, the page is held too', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
-        authUser: true, authUserEmail: 'g.miller@myb-roster.local', reauthDelayMs: 4000 }; });
+        // 7s, under the 8s at which the app gives up on the check (SAVE_TIMEOUT_MS): the test never waits for it to end,
+        // and at 4s a loaded runner reached the sign-out question below after the save had finished (test audit, 22 Dec 2026).
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', reauthDelayMs: 7000 }; });
     await openSettings(page, { configured: false, noPush: true });
     await startPasswordSave(page);
     expect(await tapIsHeld(page), 'between Set password and the change, a tap or an update could take the page away').toBe(true);
@@ -828,6 +878,10 @@ test('forced password overlay: the new password\'s Next key moves to Confirm —
 
 test('forced password overlay: a real form under the member\'s name — a submit never closes it, and Tab stays inside', async ({ page }) => {
     await forcePasswordSet(page);
+    // The member's own account, and a SERVER that refuses the change (`updateFailCode`), for the refused write below:
+    // with neither set (until the test audit, 22 Dec 2026) the "refusal" was the app's own "Not signed in", nothing sent.
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
+        authUser: true, authUserEmail: 'g.miller@myb-roster.local', updateFailCode: 'auth/internal-error' }; });
     await page.goto('/settings.html');
     await signInThroughOverlay(page, 'G. Miller');
     const overlay = page.locator('#pwForceOverlay');
@@ -850,8 +904,10 @@ test('forced password overlay: a real form under the member\'s name — a submit
     await page.locator('#pwfNew').fill('a-real-password-9');
     await page.locator('#pwfConfirm').fill('a-real-password-9');
     await page.locator('#pwfConfirm').press('Enter');
-    await expect(page.locator('#pwfError')).toBeVisible();          // the stub refuses the write — the save ran
+    await expect(page.locator('#pwfError'), 'premise: the save ran, and the server refused the write')
+        .toHaveText('Your password wasn’t updated — try again shortly.');
     expect(await submits(page), 'a refused write was submitted to the password manager').toEqual([true]);
+    expect(await passwordStamps(page), 'a refused change was recorded as a password set').toEqual([]);
     await expect(overlay).toBeVisible();
     expect(new URL(page.url()).pathname).toBe('/settings.html');
 
@@ -865,6 +921,7 @@ test('forced password overlay: a real form under the member\'s name — a submit
 
 test('forced password overlay: a CONFIRMED save is submitted once, and only then does the overlay close', async ({ page }) => {
     await forcePasswordSet(page);
+    await recordPasswordCalls(page);
     // A signed-in Firebase user on the member's own account, so the write can SUCCEED under the stub
     // (window.__E2E.authUser / authUserEmail — own-password.js refuses any other account).
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
@@ -880,6 +937,14 @@ test('forced password overlay: a CONFIRMED save is submitted once, and only then
     await expect(overlay).toBeHidden();
     expect(await submits(page), 'one submit, once the write was confirmed, and it was cancelled').toEqual([true]);
     expect(new URL(page.url()).pathname, 'the form never goes anywhere').toBe('/settings.html');
+    // The page behind hears of it (`myb:password-set`): its Password card read "Using surname" before the overlay ran.
+    await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
+    // WHAT WAS SENT: the password typed, set once on the member's own account, with no second check straight after a sign-in.
+    expect(await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return { reauths: e.reauths ?? [], passwordsSet: e.passwordsSet }; }))
+        .toEqual({ reauths: [], passwordsSet: [{ account: 'g.miller@myb-roster.local', password: 'a-real-password-9' }] });
+    // …and the change is RECORDED on the member's own document: it is what stops the next sign-in compelling it again.
+    await expect.poll(() => passwordStamps(page), { message: 'the forced change was not recorded under the member\'s own name' })
+        .toEqual([{ path: 'passwordStatus/G. Miller', fields: ['passwordSetAt'], merge: true }]);
 });
 
 // ── THE ENTER THAT ACCEPTS AN INPUT METHOD'S SUGGESTION IS LEFT TO IT (sign-in audit E4, 13 Nov 2026) ───────────
@@ -1114,6 +1179,34 @@ test('settings: a work email saved and then removed — what is written, what th
     expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'the record itself was deleted').toContain('staffContact/G. Miller');
 });
 
+// …AND WHEN THE SERVER REFUSES (test audit, 22 Dec 2026): each was tested only where it succeeds, so "✓ Saved" over a
+// refused save passed every test. The refusal is SET here (`failSetCode`, `failDeleteCode`), never a default answer.
+test('settings: a work email the server refuses to save is not called saved', async ({ page }) => {
+    await page.addInitScript(() => { (globalThis.__E2E || (globalThis.__E2E = {})).failSetCode = 'unavailable'; });
+    await openSettings(page, { configured: false, noPush: true });
+    await page.locator('#workEmailInput').fill('g.miller');
+    await page.locator('#workEmailSaveBtn').click();
+    await expect(page.locator('#contactFeedback')).toHaveText('Couldn’t save — check your connection and try again.');
+    await expect(page.locator('#contactStatusChip')).toHaveText('Not saved');
+    await expect(page.locator('#workEmailRemoveBtn'), 'nothing is saved, so there is nothing to remove').toBeHidden();
+    await expect(page.locator('#settingsSummaryItems'), 'the to-do stands').toContainText('Save your work email');
+    await expect(page.locator('#workEmailInput'), 'what was typed is kept for the retry').toHaveValue('g.miller');
+    await expect(page.locator('#workEmailSaveBtn'), 'and the retry can be made').toBeEnabled();
+});
+test('settings: a work email the server refuses to remove is still shown as saved', async ({ page }) => {
+    await page.addInitScript(() => { (globalThis.__E2E || (globalThis.__E2E = {})).failDeleteCode = 'unavailable'; });
+    await openSettings(page, { configured: true, noPush: true });
+    await page.locator('#contactChevron').click();
+    await page.locator('#workEmailRemoveBtn').click();
+    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).click();
+    await expect(page.locator('#contactFeedback')).toHaveText('Couldn’t remove — check your connection and try again.');
+    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths), 'premise: the removal was sent').toEqual(['staffContact/G. Miller']);
+    await expect(page.locator('#contactStatusChip')).toHaveText('✓ Saved');
+    await expect(page.locator('#contactHint'), 'the card still names the address on record').toHaveText('g.miller@chilternrailways.co.uk');
+    await expect(page.locator('#workEmailRemoveBtn'), 'and it can be tried again').toBeEnabled();
+    await expect(page.locator('#settingsSummaryItems')).not.toContainText('work email');
+});
+
 // A token minted before the member's `name` claim is refused until it refreshes. Operations' reads of
 // these collections refresh it once and retry (withClaimRetry); Settings' did not, and both cards read
 // "Couldn't check" for a member whose email and password were both in order (settings review, Nov 2026).
@@ -1329,18 +1422,8 @@ test('settings: the Tips panel\'s ✕ clears the text contrast floor on its pane
 // collapses its cards" above, whose record is exactly that; the UN-migrated chip is the "a thing to finish" chip test.
 // Both had a test of their own here until the test audit, 21 Dec 2026.)
 
-test('settings: the forced overlay\'s success updates the chip without a reload', async ({ page }) => {
-    // password-force.js dispatches `myb:password-set` when it succeeds, which the card listens for
-    // (v18.94). That path paints migrated OPTIMISTICALLY — the serverTimestamp has not resolved —
-    // so the chip must move on the event alone.
-    await seedSession(page, 'G. Miller');
-    await page.goto('/settings.html');
-    await expect(page.locator('#passwordStatusChip')).toHaveText(/using surname/i);
-
-    await page.evaluate(() => document.dispatchEvent(new CustomEvent('myb:password-set')));
-    await expect(page.locator('#passwordStatusChip')).toHaveText(/password set/i);
-});
-
+// ("The forced overlay's success updates the chip" left in the test audit, 22 Dec 2026: it sent the overlay's signal by
+// hand. "A CONFIRMED save", above, has the overlay send it and reads the same chip.)
 // A LATE FIRST READ CANNOT UNDO A CHANGE (settings review, Nov 2026). The page's first passwordStatus
 // read can be the slow one, and the read after a successful change is answered at once. Painted as they
 // landed, the first — arriving last, and still saying "surname" — took "✓ Password set" away again.
@@ -1496,6 +1579,55 @@ for (const [grade, gets] of /** @type {const} */ ([['CEA', true], ['CES', true],
         await expect(page.locator('#notifStatusMsg')).toHaveText('Select “Turn on notifications” to get the ones listed above.');
     });
 }
+
+// ── TURNING ON ENDS IN A RECORD, AND TURNING OFF REMOVES IT (test audit, 22 Dec 2026) ───────────────────────────
+// No browser test turned notifications on and had it WORK (the test browser runs no service worker), so "✓ On" with
+// nothing saved — a device never sent a notice — passed every test. The worker's push manager is stood in for here, an
+// INVENTED endpoint and keys; the rest is the app's own, and what is asserted is what was WRITTEN, and to which document.
+test('settings: Turn on notifications saves this device\'s subscription under the signed-in account, and Turn off removes it', async ({ page }) => {
+    const ENDPOINT = 'https://push.example.invalid/e2e-device-1';
+    const docPath = `pushSubscriptions/${createHash('sha256').update(ENDPOINT).digest('hex').slice(0, 20)}`;
+    await page.addInitScript((endpoint) => {
+        const w = /** @type {any} */ (window);
+        /** @type {any} */ let live = null;
+        const subscription = () => ({
+            endpoint,
+            getKey: (/** @type {string} */ k) => new Uint8Array(k === 'p256dh' ? [1, 2, 3] : [4, 5, 6]).buffer,
+            unsubscribe: async () => { live = null; w.__pushUnsubscribes = (w.__pushUnsubscribes || 0) + 1; return true; },
+        });
+        const registration = { pushManager: {
+            getSubscription: async () => live,
+            subscribe: async (/** @type {any} */ o) => {
+                (w.__pushSubscribes = w.__pushSubscribes || []).push({ userVisibleOnly: o.userVisibleOnly, keyBytes: o.applicationServerKey.length });
+                return (live = subscription());
+            },
+        } };
+        if (navigator.serviceWorker) Object.defineProperty(navigator.serviceWorker, 'ready', { configurable: true, get: () => Promise.resolve(registration) });
+    }, ENDPOINT);
+    await settingsWithPush(page, /** @type {string} */ (aMemberOf('CEA')), { permission: 'granted' });
+    const pushWrites = () => page.evaluate(() => (/** @type {any} */ (window).__E2E.setWrites || [])
+        .filter((/** @type {any} */ w) => /^pushSubscriptions\//.test(w.path))
+        .map((/** @type {any} */ w) => ({ path: w.path, merge: w.merge, endpoint: w.data.endpoint, keys: w.data.keys, owner: w.data.owner,
+            fields: Object.keys(w.data).sort() })));
+    await expect(page.locator('#notifStatusChip')).toHaveText('Off');
+    expect(await pushWrites(), 'premise: nothing is saved before the member asks').toEqual([]);
+    await page.locator('#notifEnableBtn').click();
+    await expect(page.locator('#notifStatusChip')).toHaveText('✓ On');
+    await expect(page.locator('#notifDisableBtn')).toBeVisible();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__pushSubscribes), 'one subscription, visible notices only, under the app\'s 65-byte key')
+        .toEqual([{ userVisibleOnly: true, keyBytes: 65 }]);
+    // The stand-in's signed-in account has the uid 'test'; the keys are 1,2,3 and 4,5,6 in base64.
+    expect(await pushWrites(), 'the record the server sends to: this device\'s endpoint and keys, owned by the signed-in account').toEqual([{
+        path: docPath, merge: false, endpoint: ENDPOINT, keys: { p256dh: 'AQID', auth: 'BAUG' }, owner: 'test',
+        fields: ['endpoint', 'keys', 'owner', 'subscribedAt'],
+    }]);
+    await page.locator('#notifDisableBtn').click();
+    await expect(page.locator('#notifStatusChip')).toHaveText('Off');
+    await expect(page.locator('#notifEnableBtn')).toBeVisible();
+    expect(await page.evaluate(() => /** @type {any} */ (window).__pushUnsubscribes), 'the browser\'s own subscription is ended').toBe(1);
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.deletedPaths || []),
+        { message: 'the server\'s record of this device was not removed' }).toEqual([docPath]);
+});
 
 // ── THE ADMIN'S OWN NOTIFICATIONS ARE LISTED TO THE ADMIN ALONE (owner, 26 Nov 2026) ─────────────────
 // Password reset is everybody's; Reset requests and the Error Log go to the admin's devices only
