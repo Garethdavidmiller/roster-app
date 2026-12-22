@@ -777,7 +777,7 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
     body.satinadmin .card-header, body.satinadmin .card-header-toggle { background: none; border-bottom: 0; padding: 16px 16px 6px; }
     body.satinadmin .card-header-toggle { padding-bottom: 16px; }
-    body.satinadmin .card-header h2 { font-size: var(--type-section); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
+    body.satinadmin .card-header h2 { font-size: var(--type-body); letter-spacing: -0.01em; line-height: 1.25; color: var(--primary-blue); }
     body.satinadmin .card-header .hint { color: var(--text-mid); margin-top: 2px; }
     body.satinadmin .card-body { padding: 4px 16px 18px; }
     body.satinadmin .btn-card-tips { width: 28px; height: 28px; border: 0; border-radius: 50%; font-size: var(--type-body); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); font-weight: 700; }

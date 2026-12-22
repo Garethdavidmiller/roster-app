@@ -1880,11 +1880,11 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
 // width rather than breaking early), every section's title (14px bold), every heading INSIDE a section under it, and
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
-test('satin pages: every card page opens the same way — its name in one place, 18px; 15px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
+test('satin pages: every card page opens the same way — its name in one place, 18px; 14px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
-    // What sits inside a section, page by page: never above the section's 15px.
+    // What sits inside a section, page by page: never above the section's 14px.
     /** @type {Map<string, number>} where each page's name stands under the masthead */
     const offsets = new Map();
     const INSIDE = { '/admin.html': '.bulk-bar-label', '/settings.html': '.settings-summary .status-strip-line',
@@ -1932,11 +1932,11 @@ test('satin pages: every card page opens the same way — its name in one place,
         expect(m.lastLine, `${url}: no word alone on the line's last line`).toBeGreaterThanOrEqual(2);
         const sections = await page.locator('.card-header h2').filter({ visible: true }).evaluateAll(hs => hs.map(h => getComputedStyle(h).fontSize + '/' + getComputedStyle(h).fontWeight));
         expect(sections.length, `${url}: has sections`).toBeGreaterThan(0);
-        expect([...new Set(sections)], `${url}: every section's title`).toEqual(['15px/700']);
+        expect([...new Set(sections)], `${url}: every section's title`).toEqual(['14px/700']);
         if (INSIDE[url]) {
             const inside = await page.locator(INSIDE[url]).filter({ visible: true }).evaluateAll(es => es.map(e => parseFloat(getComputedStyle(e).fontSize)));
             expect(inside.length, `${url}: the headings inside its sections are on the page`).toBeGreaterThan(0);
-            expect(Math.max(...inside), `${url}: no heading inside a section is bigger than the section's title`).toBeLessThanOrEqual(15);
+            expect(Math.max(...inside), `${url}: no heading inside a section is bigger than the section's title`).toBeLessThanOrEqual(14);
         }
         const helpers = () => page.locator('.card-header .btn-card-tips, .card-header .collapse-chevron').filter({ visible: true }).evaluateAll(bs => [...new Set(bs.map(b => {
             const cs = getComputedStyle(b); const reach = getComputedStyle(b, b.classList.contains('collapse-chevron') ? '::after' : '::before');
@@ -2467,7 +2467,7 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     await expect(mast).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('.dm-rule')).toBeHidden();
     await expect(page.locator('.dm-face-name')).toHaveCSS('font-size', '14px');
-    await expect(page.locator('.card-header h2').filter({ visible: true }).first()).toHaveCSS('font-size', '15px');
+    await expect(page.locator('.card-header h2').filter({ visible: true }).first()).toHaveCSS('font-size', '14px');
     // A cell wears its kind: an early and a late are tinted, and not alike; Rest is paper.
     const fill = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(c => getComputedStyle(c).backgroundColor);
     const early = await fill('.shift-cell-btn.type-early'), late = await fill('.shift-cell-btn.type-late');
@@ -3676,5 +3676,5 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
         if (title) titles.push(await page.locator(title).first().evaluate(e => getComputedStyle(e).fontSize));
     }
     titles.push(await page.locator('.content-card .card-header h2').first().evaluate(e => getComputedStyle(e).fontSize));
-    expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['18px', '18px', '15px']);
+    expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['18px', '18px', '14px']);
 });

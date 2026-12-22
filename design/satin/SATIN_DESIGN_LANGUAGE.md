@@ -66,7 +66,7 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 |---|---|---|
 | A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy |
 | A card page's name | the page's own markup (`.sp-page-head`) | `--type-large` 18px / 700 |
-| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-section` 15px / 700, navy |
+| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy |
 | A heading inside a section | a box's own title | 13px / 700 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 |
 | The quiet line under a sheet's title ("G. Miller · CEA Week 6") | the sheet's own sub-line. **A dialog has none**: what it asks is its message | 13px / 600, `--text-mid` |
@@ -611,8 +611,8 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **20px** / 700 (`--type-title`) | the Calendar's month (and the Selector's), the door's "Sign in" |
 | **18px** / 700 (`--type-large`) | **what a card page is about**: its name, Admin's week, Pay's payslip, a guide's name. Also a sheet's title and the masthead name, so a page's name is never louder than the app's |
 | **16px** / 700 | the menu's own name (at 18 it takes two lines in the 288px menu); the masthead name on a phone under 360px wide |
-| **15px** / 700 (`--type-section`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **15px** / 600 | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
+| **14px** / 700 (`--type-body`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **14px** / 700 | a long name on a row (a saved change's date); a card's own title inside a section ("This tax year so far") |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked); a pop-up's act |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message |
@@ -626,9 +626,9 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 - **Nothing under 11px**, on a phone too (the Link Designer lifts `--type-micro` to 11px for itself).
 - **Nothing inside a section is bigger than the section's title.** Held by `e2e/satin-pages.spec.js` → "every card page opens the
   same way".
-- **A card page has three title sizes, and no others: 18, 15, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
+- **A card page has three title sizes, and no others: 18, 14, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
   inside one. The first was 20 for a day, and the owner called the page headers too big: at 20 a page's name out-sized the app's own in
-  the masthead. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
+  the masthead. The second was 15 on a phone for the same day; the owner put it back to 14. A guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
 - **Titles** carry `letter-spacing: -0.02em` (a section's title, -0.01em). Sentence case everywhere; **shift badge codes keep
   their capitals** (owner).
 - **One reading rhythm: words that run to a second line run at 1.4** (owner, 10 Dec 2026) — a section's opening line, a hint, a
@@ -760,7 +760,7 @@ measures them all together:
 | **The head** | the sheet opens on its name, because the masthead carries none: the page's tile at 40px, the name at 18px, one quiet line, a hairline under it. The head is the sheet's first thing, with nothing above it; tile and name share a top, so every page's name stands **14px** under the masthead |
 | **An act in the head** | beside the name, 36px with a 44px reach, centred on the name's line: it never moves the name |
 | **Signed out** | the head waits: the sign-in door has a head of its own that names the page (§6.1) |
-| **An open section** | its title **15px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
+| **An open section** | its title **14px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
 | **A folded section** | **one row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron. 52px; the pill drops under every name on the page where one would not fit. Folded sections together share 14px corners and a hairline between, under their group's quiet label. What it is for, and its **?**, come when it opens — and a caution shows then, before the button it is about. **The exception: `keeps-line`**, a section that teaches a colleague what they are owed (Holiday Pay Premium, Pay Rise Back Pay), which keeps its line folded, because nothing else tells them it exists |
 | **Inside a section** | headings **13px**; the ? and open/close **28px helper keys**, which overhang the title row rather than set its height |
 

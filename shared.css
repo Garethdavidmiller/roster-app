@@ -369,7 +369,6 @@
     --type-body:   14px;
     --type-button: 15px;   /* primary action buttons */
     --type-medium: 16px;
-    --type-section: 15px;  /* a section's title (Satin 1.1: a card page's three title sizes — 18, 15, 13) */
     --type-large:  18px;
     --type-title:  20px;   /* the Calendar's month, the door's "Sign in" (a card page's name, a week, a payslip: --type-large) */
     --type-xl:     24px;
@@ -518,7 +517,7 @@
    the heading steps stay. A token, so it stays with the tokens since the shared layer moved to Satin only (2.10). */
 @media (min-width: 1200px) {
     body.sp-rail:has(> #navPanel) {
-        --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px; --type-section: 16px;
+        --type-micro: 12px; --type-badge: 13px; --type-small: 14px; --type-label: 15px; --type-body: 16px; --type-button: 16px;
     }
 }
 
