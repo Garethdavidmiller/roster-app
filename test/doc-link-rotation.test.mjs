@@ -188,6 +188,9 @@ function world({ files, records, created = {}, failSet, failGet, failTx, onTxGet
             },
             update: (/** @type {{ path: string }} */ ref, /** @type {any} */ data) => { staged.push([ref.path, data]); },
         });
+        // Firestore refuses to update a document that is not there; the fake used to create it, so a run
+        // that wrote to a record deleted under it left a record behind here and nothing said so.
+        for (const [p] of staged) if (!store.has(p)) throw Object.assign(new Error('NOT_FOUND'), { code: 5 });
         for (const [p, d] of staged) {
             store.set(p, { ...store.get(p), ...d });
             log.push({ kind: 'update', path: p, value: d.storageUrl });
@@ -244,6 +247,8 @@ describe('the link the app stores is the link this code reads', () => {
             `https://evil.example/v0/b/${BUCKET}/o/${p}?alt=media&token=k`,
             `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/huddles/a.pdf?alt=media&token=k`,
             `https://storage.googleapis.com/${BUCKET}/huddles/a.pdf`,
+            // A path that cannot be decoded: read as "not ours", never thrown — a throw here fails the whole check.
+            `https://firebasestorage.googleapis.com/v0/b/${BUCKET}/o/huddles%2F%E0%A4%A.pdf?alt=media&token=k`,
             'not a url', '', null, undefined, 42,
         ]) assert.equal(pathOfDownloadUrl(url, BUCKET), null, String(url));
     });
@@ -456,12 +461,65 @@ describe('a write nobody asked for', () => {
         assert.deepEqual(w.log, []);
     });
 
-    test('a record whose file is missing is counted and left alone', async () => {
+    test('a record whose file is missing is counted and left alone — each record, when two name the one file', async () => {
         const rec = { storageUrl: link('huddles/2026-11-11-zz.pdf', 'k') };
-        const w = world({ files: {}, records: { 'huddles/2026-11-11': { ...rec } } });
+        const w = world({ files: {}, records: { 'huddles/2026-11-11': { ...rec }, 'huddles/2026-11-12': { ...rec } } });
         const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
-        assert.equal(r.recordsMissingFile, 1);
+        assert.equal(r.recordsMissingFile, 2, 'the count is of RECORDS that will not open, not of files');
         assert.deepEqual(w.store.get('huddles/2026-11-11'), rec);
+        assert.deepEqual(w.store.get('huddles/2026-11-12'), rec);
+        assert.deepEqual(w.log, []);
+    });
+
+    // FOUR WRITES NOBODY ASKED FOR THAT NOTHING DROVE (test audit, 22 Dec 2026). Each survived a mutation of the
+    // line that prevents it, in this file and in the endpoint's own tests.
+    test('a file outside the three document folders is never counted, read or written — a folder that merely starts the same included', async () => {
+        const outside = { 'huddles-archive/2025-01-01.pdf': ['arch'], 'circularsold.pdf': ['c'], 'roster/2026-11-12.pdf': ['r'] };
+        const w = world({ files: { ...outside }, records: {} });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        assert.equal(r.files, 0, 'the listing asked for "huddles", not "huddles/"');
+        for (const [p, keys] of Object.entries(outside)) assert.deepEqual(w.keysNow(p), keys, `${p} lost its key`);
+        assert.deepEqual(w.log, []);
+    });
+
+    test('a record DELETED mid-run is not written back, and its file is left as it stands', async () => {
+        const FP = 'huddles/2026-11-12-a1.pdf';
+        const REC = 'huddles/2026-11-12';
+        const w = world({ files: { [FP]: ['old-h'] }, records: { [REC]: { storageUrl: link(FP, 'old-h') } },
+            // Retention removes the record between the listing and the record's transaction.
+            onTxGet: (p, store) => { if (p === REC) store.delete(p); } });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        assert.ok(!w.store.has(REC), 'a deleted record came back, holding only a link');
+        assert.deepEqual({ rotated: r.rotated, changedDuringRun: r.changedDuringRun, failed: r.failed },
+            { rotated: 0, changedDuringRun: 1, failed: [] }, 'a change, not a failure');
+        assert.ok(w.keysNow(FP).includes('old-h'), 'contracted under a record that had gone');
+    });
+
+    test('ONE record of two moved by an upload mid-run: the other still moves, and the old key still dies', async () => {
+        // Leaving the file un-contracted here is the quiet failure: the run reports a change, and the
+        // forwarded old link goes on opening a file a record still names.
+        const shared = 'circulars/2026-11-06-b2.docx';
+        const moved = link('circulars/2026-11-07-NEW.docx', 'upload-key');
+        const w = world({ files: { [shared]: ['old'] }, records: {
+            'circulars/2026-11-06': { storageUrl: link(shared, 'old') },
+            'circulars/2026-11-07': { storageUrl: link(shared, 'old') },
+        }, onTxGet: (p, store) => { if (p === 'circulars/2026-11-07') store.set(p, { storageUrl: moved }); } });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        assert.deepEqual({ rotated: r.rotated, changedDuringRun: r.changedDuringRun, failed: r.failed },
+            { rotated: 1, changedDuringRun: 0, failed: [] });
+        assert.equal(w.store.get('circulars/2026-11-07').storageUrl, moved, 'the upload\'s own link was overwritten');
+        const stays = keyOfLink(w.store.get('circulars/2026-11-06').storageUrl);
+        assert.notEqual(stays, 'old');
+        assert.deepEqual(w.keysNow(shared), [stays], 'the old link still opens the file');
+        assert.deepEqual(w.breaches, []);
+    });
+
+    test('a stored link that is not a URL, whose key cannot even be decoded, still HOLDS the file carrying that text', async () => {
+        const FP = 'huddles/2026-11-12-a1.pdf';
+        const w = world({ files: { [FP]: ['odd%ZZkey'] }, records: { 'huddles/2026-11-12': { storageUrl: 'see the share: ?alt=media&token=odd%ZZkey' } } });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        assert.equal(r.held, 1);
+        assert.deepEqual(w.keysNow(FP), ['odd%ZZkey']);
         assert.deepEqual(w.log, []);
     });
 });
@@ -512,16 +570,19 @@ describe('every write is a compare-and-set: an upload landing mid-run is never o
         assert.deepEqual(w.breaches, []);
     });
 
-    test('a file deleted mid-run (a re-upload replaced it) is a change, not a failure', async () => {
-        const w = world({ ...ORDINARY(), failSet: (p) => {
-            if (p !== FP) return false;
-            throw Object.assign(new Error('No such object'), { code: 404 });
-        } });
-        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
-        assert.equal(r.changedDuringRun, 1);
-        assert.deepEqual(r.failed, []);
-        assert.equal(r.rotated, 2);
-    });
+    // Both shapes a refusal arrives in: the storage library's `code`, and a bare HTTP `status`.
+    for (const field of ['code', 'status']) {
+        test(`a file deleted mid-run (a re-upload replaced it) is a change, not a failure — the refusal's ${field}`, async () => {
+            const w = world({ ...ORDINARY(), failSet: (p) => {
+                if (p !== FP) return false;
+                throw Object.assign(new Error('No such object'), { [field]: 404 });
+            } });
+            const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+            assert.equal(r.changedDuringRun, 1);
+            assert.deepEqual(r.failed, []);
+            assert.equal(r.rotated, 2);
+        });
+    }
 
     test('an unused file given a new upload before it is cleared keeps the upload\'s key', async () => {
         const ORPHAN = 'huddles/2026-08-01-old.pdf';
@@ -533,6 +594,36 @@ describe('every write is a compare-and-set: an upload landing mid-run is never o
         assert.equal(r.cleared, 0);
         assert.equal(r.changedDuringRun, 1);
         assert.deepEqual(w.keysNow(ORPHAN), ['fresh']);
+    });
+});
+
+describe('an unused file is cleared only as the object that was counted, and a failed clear is said', () => {
+    const ORPHAN = 'huddles/2026-08-01-old.pdf';
+
+    // The test above replaces the file INSIDE the write, where any guard still sees the old object. Replaced
+    // a moment earlier — after the keys were counted, before the write began — a clear guarded on a fresh
+    // read took the new upload's only key, and every test passed (test audit, 22 Dec 2026).
+    test('a file replaced between being counted and being cleared keeps the new upload\'s key, so its record opens it', async () => {
+        /** @type {ReturnType<typeof world>} */
+        let w;
+        w = world({ files: { [ORPHAN]: ['old-x'] }, records: {},
+            onRecordsRead: (name, nth) => { if (name === 'huddles' && nth === 2) w.reupload(ORPHAN, 'fresh'); } });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        // The uploader's record lands after the run, with the key its file was given.
+        w.store.set('huddles/2026-08-01', { storagePath: ORPHAN, storageUrl: link(ORPHAN, 'fresh') });
+        assert.deepEqual(w.keysNow(ORPHAN), ['fresh'], 'the new record holds a dead link');
+        assert.deepEqual({ cleared: r.cleared, changedDuringRun: r.changedDuringRun, failed: r.failed },
+            { cleared: 0, changedDuringRun: 1, failed: [] });
+    });
+
+    test('a clear that fails is reported at its step, the key still on the file — and the files in use still rotate', async () => {
+        const w = world({ files: { ...ORDINARY().files, [ORPHAN]: ['old-x'] }, records: ORDINARY().records,
+            failSet: (p, v) => p === ORPHAN && v === null });
+        const r = await rotateDocumentLinks({ bucket: w.bucket, db: w.db, newKey: w.newKey, rotate: true });
+        assert.deepEqual(r.failed, [{ path: ORPHAN, step: 'clear' }], 'the admin is told every unused link was switched off');
+        assert.deepEqual({ cleared: r.cleared, changedDuringRun: r.changedDuringRun, rotated: r.rotated },
+            { cleared: 0, changedDuringRun: 0, rotated: 3 });
+        assert.deepEqual(w.keysNow(ORPHAN), ['old-x']);
     });
 });
 
