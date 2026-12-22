@@ -439,7 +439,9 @@ describe('assignRunsToGrid — every run lands in its physical cell', () => {
         assert.equal(assignRunsToGrid({ ...page, hy: [700] }), null, 'no row bands');
     });
 
-    test('a run outside every column or row band is dropped, not forced into a neighbour', () => {
+    // Above the top rule and left of the first column only. A run BELOW the bottom rule is not dropped today (it joins
+    // a last, open band), and nothing here says which is wanted — so this title no longer claims it (test audit, 22 Dec 2026).
+    test('a run above the top rule, or left of the first column, is dropped, not forced into a neighbour', () => {
         const page = pageFrom([['G. Miller', '', 'RD', 'RD', 'RD', 'RD', 'RD', 'RD']]);
         page.items.push({ str: 'stray', x: 5, y: 675 }, { str: 'stray', x: NAME_X, y: 900 });
         const [row] = assignRunsToGrid(page);
@@ -485,6 +487,18 @@ describe('matchGeometryRow — one row, or none', () => {
         const got = matchGeometryRow('S. Faexample',
             [row('Vacancy', EMPTY), row('S Faexample', EMPTY), row('S. Faexample', WORKED)]);
         assert.equal(got && got.name, 'S. Faexample', 'the empty placeholder must not blind the real row');
+    });
+
+    // THE SAME TIE, ONE TIER DOWN (test audit, 22 Dec 2026). Where the sheet prints the first name in full, the member's
+    // "S. Faexample" matches neither row letter for letter, and both by surname and initial: the placeholder and the
+    // real row tie in tier 2. With the tie-break taken out of that tier, every test here stayed green.
+    test('the placeholder tie is broken in the surname-and-initial tier too, and two rows that both say something still are not', () => {
+        const got = matchGeometryRow('S. Faexample',
+            [row('Vacancy', EMPTY), row('Faexample Sam', EMPTY), row('Faexample Sam', WORKED)]);
+        assert.equal(got && got.occupancy, WORKED, 'the empty placeholder blinded the real row');
+        assert.equal(matchGeometryRow('S. Faexample', [row('Faexample Sam', WORKED), row('Faexample Sara', WORKED)]), null,
+            'two different people answered for one member');
+        assert.equal(matchGeometryRow('S. Faexample', [row('Faexample Sam', EMPTY), row('Faexample Sara', EMPTY)]), null);
     });
 
     test('no match: two tied rows that both say something, or neither; a lone wrong name; an unmatched member', () => {
