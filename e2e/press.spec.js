@@ -12,6 +12,18 @@ import { test, expect } from './fixtures.js';
 import { atRest, seedCalendarMember, seedMemberSession, suppressCalendarNotices } from './helpers.js';
 import { openReturning } from './paycalc-helpers.js';
 
+/** What the browser makes of a held control that shows nothing: is it `:active` and `:hover`, does a forced restyle draw it,
+ *  and does a second press, with no scroll before it, draw it? Said in the failure, since iPhone's engine runs only on CI.
+ *  @param {import('@playwright/test').Page} page @param {import('@playwright/test').Locator} c @param {{ x: number, y: number }} at */
+async function why(page, c, at) {
+    const now = () => c.evaluate(e => { const deep = (/** @type {string} */ s) => { const d = [...document.querySelectorAll(s)].at(-1); return d ? `${d.tagName.toLowerCase()}#${d.id}` : 'none'; };
+        return `active ${e.matches(':active')} (deepest ${deep(':active')}), hover ${e.matches(':hover')} (deepest ${deep(':hover')}), opacity ${getComputedStyle(e).opacity}`; });
+    const first = await now();
+    await c.evaluate(e => e.classList.add('e2e-restyle')); const restyled = await now(); await c.evaluate(e => e.classList.remove('e2e-restyle'));
+    await page.mouse.up(); await atRest(page); await page.mouse.move(at.x, at.y); await page.mouse.down();
+    return `held: ${first}; restyled: ${restyled}; pressed again: ${await now()}`;
+}
+
 /** Hold each distinct control on the screen and read whether anything about it changed. A control is one LOOK: tag, first
  *  class and height. @param {import('@playwright/test').Page} page @returns {Promise<{ held: number, silent: string[] }>} */
 async function pressEach(page) {
@@ -58,7 +70,7 @@ async function pressEach(page) {
             // A press may fade in (a control's own `transition`), so it is given a moment before it is called silent.
             const answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
             reached = await c.evaluate(e => e.contains(/** @type {any} */ (window).__pressed));
-            if (reached) { held++; if (!answered) silent.push(`${name} — stayed ${before}`); }
+            if (reached) { held++; if (!answered) silent.push(`${name} — stayed ${before}; ${await why(page, c, at)}`); }
             else if (tries === 3) silent.push(`${name} — no press ever reached it`);
             await page.mouse.up();
         }
