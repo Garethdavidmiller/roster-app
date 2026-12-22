@@ -14,9 +14,11 @@ import assert from 'node:assert/strict';
 
 /** A localStorage stand-in — ls.js reads the global. @type {Map<string, string>} */
 const store = new Map();
+/** How many times anything was stored: the same bytes written again leave `store` looking untouched. */
+let writes = 0;
 globalThis.localStorage = /** @type {any} */ ({
     getItem: (/** @type {string} */ k) => store.has(k) ? store.get(k) : null,
-    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { store.set(k, String(v)); },
+    setItem: (/** @type {string} */ k, /** @type {string} */ v) => { writes++; store.set(k, String(v)); },
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
     get length() { return store.size; },
     key: (/** @type {number} */ i) => [...store.keys()][i] ?? null,
@@ -85,10 +87,25 @@ describe('writing the copy', () => {
     test('an unchanged month is not rewritten on every render, but is re-stamped after a day', () => {
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW);
         const first = store.get(CALENDAR_SNAPSHOT);
+        const before = writes;
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW + 1000);
         assert.equal(store.get(CALENDAR_SNAPSHOT), first);
+        assert.equal(writes, before, 'the same copy was stored again — a write on every render of the Calendar');
         snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW + 2 * DAY);
         assert.equal(stored().months['2026-10'].savedAt, NOW + 2 * DAY, 'so it does not age out while used');
+    });
+
+    test('a month that has left the window is dropped from the stored copy by the next write, with nothing else changed', () => {
+        // The one write that changes nothing but the NUMBER of months held. Read back, the month is refused
+        // anyway (`inWindow`), so only the stored copy itself shows whether it was let go.
+        const lastDay = new Date(2026, 10, 30, 22).getTime();   // 30 Nov — October is last month, still kept
+        const months = { '2026-10': [rec('G. Miller', '2026-10-06')], '2026-11': [rec('G. Miller', '2026-11-03')] };
+        snap.saveSnapshotMonths('G. Miller', months, lastDay);
+        assert.deepEqual(Object.keys(stored().months), ['2026-10', '2026-11'], 'premise: both months are held');
+        const nextMorning = new Date(2026, 11, 1, 7).getTime(); // 1 Dec — October is two months back
+        snap.saveSnapshotMonths('G. Miller', { '2026-11': months['2026-11'] }, nextMorning);
+        assert.deepEqual(Object.keys(stored().months), ['2026-11'], 'October was still in the stored copy');
+        assert.equal(stored().months['2026-11'].savedAt, lastDay, 'premise: November itself was not re-stamped');
     });
 
     // D4: the page hands in when the SERVER answered each month, and that is what
@@ -126,6 +143,13 @@ describe('reading the copy — each refusal', () => {
     });
 
     test('older than 14 days it is gone', () => {
+        // To the millisecond: fourteen days old is still shown, and one millisecond more is not.
+        assert.equal(snap.snapshotMonth('G. Miller', 2026, 9, NOW + snap.MAX_AGE_MS)?.get('2026-10-06')?.value, 'AL',
+            'a copy exactly 14 days old was refused');
+        assert.ok(store.has(CALENDAR_SNAPSHOT), 'and it is still held');
+        assert.equal(snap.readSnapshot('G. Miller', NOW + snap.MAX_AGE_MS + 1), null, 'a millisecond past 14 days');
+        store.clear();
+        snap.saveSnapshotMonths('G. Miller', { '2026-10': [rec('G. Miller', '2026-10-06')] }, NOW);
         assert.equal(snap.readSnapshot('G. Miller', NOW + 15 * DAY), null);
         assert.equal(store.has(CALENDAR_SNAPSHOT), false);
         assert.equal(snap.MAX_AGE_MS, 14 * DAY);
@@ -154,9 +178,15 @@ describe('reading the copy — each refusal', () => {
     });
 
     test('an unreadable or old-shape copy is deleted, never trusted', () => {
-        for (const bad of ['{not json', JSON.stringify({ v: 0, member: 'G. Miller', months: {} }), JSON.stringify({ member: 'G. Miller' })]) {
+        // The copy this describe saved, good in every way but one: only the thing named can be what refuses it.
+        // (A copy with NO months is deleted for being empty, so `{ v: 0, months: {} }` never reached the version.)
+        const good = stored();
+        assert.ok(good.v >= 1 && good.months['2026-10'], 'premise: a current copy holding a month');
+        const but = (/** @type {Record<string, any>} */ change) => JSON.stringify({ ...good, ...change });
+        for (const bad of ['{not json', but({ v: good.v - 1 }), but({ v: good.v + 1 }), but({ months: null }),
+            JSON.stringify({ v: 0, member: 'G. Miller', months: {} }), JSON.stringify({ member: 'G. Miller' })]) {
             store.set(CALENDAR_SNAPSHOT, bad);
-            assert.equal(snap.readSnapshot('G. Miller', NOW), null);
+            assert.equal(snap.readSnapshot('G. Miller', NOW), null, bad);
             assert.equal(store.has(CALENDAR_SNAPSHOT), false, bad);
         }
     });

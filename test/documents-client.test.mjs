@@ -551,6 +551,20 @@ describe('the file is checked before anything is written', () => {
         await assert.rejects(() => assertFileSignature(fakeFile(PDF_BYTES), 'docx'), /SIGNATURE_MISMATCH/);
         await assert.rejects(() => assertFileSignature(fakeFile(DOCX_BYTES, 'x.docx'), 'pdf'), /SIGNATURE_MISMATCH/);
     });
+
+    test('EVERY byte of the signature counts: one wrong byte, anywhere in it, refuses the file', async () => {
+        // Each file is genuine but for one byte, so only that byte's own comparison can refuse it. Without
+        // this, "%PDF" followed by anything — or anything at all with a hyphen fifth — passed as a PDF.
+        for (const [good, type, name, length] of /** @type {Array<[Uint8Array, 'pdf'|'docx', string, number]>} */ ([[PDF_BYTES, 'pdf', 'x.pdf', 5], [DOCX_BYTES, 'docx', 'x.docx', 4]])) {
+            assert.ok(good.length >= length, 'premise: the fixture holds the whole signature');
+            for (let i = 0; i < length; i++) {
+                const bytes = Uint8Array.from(good);
+                bytes[i] ^= 0xFF;
+                await assert.rejects(() => assertFileSignature(fakeFile(bytes, name), type), /SIGNATURE_MISMATCH/,
+                    `a ${type} whose byte ${i + 1} is wrong was accepted`);
+            }
+        }
+    });
 });
 
 describe('what the three collections do differently', () => {

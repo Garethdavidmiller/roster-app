@@ -31,10 +31,13 @@
 /**
  * Survey the screen as it stands.
  * @param {import('@playwright/test').Page} page
- * @returns {Promise<Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink'|'legacy act', detail: string }>>}
+ * @returns {Promise<Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink'|'legacy act', detail: string }> & { surveyed: number }>}
+ *   the marks found — and, on the list itself, `surveyed`: how many boxes on the screen were READ. "Nothing found" on a
+ *   page that has not drawn, or that every reading skipped, is the same empty list as a clean page (test audit, 22 Dec
+ *   2026); a caller that expects none says how many it expects to have been looked at.
  */
-export function legacyResidue(page) {
-    return page.evaluate(() => {
+export async function legacyResidue(page) {
+    const { out, surveyed } = await page.evaluate(() => {
         const vw = innerWidth;
         // Today's colours, resolved from :root — a page may RE-POINT a token on its body (Operations points the cream
         // at the warning's tint), so the root's value is today's, and a fill that still matches it is today's.
@@ -75,6 +78,7 @@ export function legacyResidue(page) {
             const [r, g, b] = cx.getImageData(0, 0, 1, 1).data; return Math.max(r, g, b) - Math.min(r, g, b) < 24; };
         /** @type {Array<{ box: string, kind: 'drawn box'|'accent stripe'|'legacy fill'|'legacy ink'|'legacy act', detail: string }>} */
         const out = [];
+        let surveyed = 0;
         for (const e of document.body.querySelectorAll('*')) {
             if (!(e instanceof HTMLElement)) continue;
             if (e.closest(FOREIGN)) continue;
@@ -82,6 +86,7 @@ export function legacyResidue(page) {
             if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
             const r = e.getBoundingClientRect();
             if (r.width < 4 || r.height < 4 || r.right <= 0 || r.left >= vw) continue;
+            surveyed++;
             const c = getComputedStyle(e);
             const sides = ['Top', 'Right', 'Bottom', 'Left'].map(s => {
                 const w = parseFloat(c.getPropertyValue(`border-${s.toLowerCase()}-width`));
@@ -105,6 +110,7 @@ export function legacyResidue(page) {
                 out.push({ box: name(e), kind: 'legacy act', detail: `--accent-gold fill (y=${Math.round(r.top + scrollY)})` });
             if (hasOwnText && c.color === amber) out.push({ box: name(e), kind: 'legacy ink', detail: `--warning-amber (y=${Math.round(r.top + scrollY)})` });
         }
-        return out;
+        return { out, surveyed };
     });
+    return Object.assign(out, { surveyed });
 }

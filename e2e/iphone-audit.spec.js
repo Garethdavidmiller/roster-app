@@ -14,7 +14,7 @@
  * the controls behind it are opened: the drawer on every page, and the page's own sheet or picker where it has one.
  * On each, what an iPhone shows badly and a test can see:
  *   · the page pushed sideways (a horizontal scroll a thumb finds by accident);
- *   · words cut off by their own box (clipped, with no ellipsis to say so);
+ *   · words cut off by their own box (clipped sideways with no ellipsis to say so, or clipped below);
  *   · a control too small to hit — under 24px both ways, the WCAG 2.2 minimum, unless it is a link inside a sentence;
  *   · a field whose text is under 16px, which makes Safari zoom the page on focus and leave it zoomed;
  *   · an opened sheet that runs off the screen, or whose close is out of reach.
@@ -99,6 +99,12 @@ function readFindings(scope) {
         const cs = getComputedStyle(e);
         const clips = /hidden|clip/.test(cs.overflowX) || /hidden|clip/.test(cs.overflow);
         if (clips && cs.textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth + 1 && !scroller(e)) out.push(`words cut off: ${name(e)} (${e.scrollWidth} in ${e.clientWidth}px)`);
+        // …AND CUT OFF BELOW (test audit, gaps closed 22 Dec 2026). The rule above reads only sideways, and an ellipsis excuses
+        // it: a one-line face held to a height shorter than its words (the picker's `.fieldpick-face` at 8px) showed the top
+        // half of a name on every phone and passed. A box that clips downwards must hold its own words; a line clamp says
+        // so with its own ellipsis and is left alone.
+        const clamped = cs.webkitLineClamp && cs.webkitLineClamp !== 'none';
+        if (/hidden|clip/.test(cs.overflowY) && !clamped && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1) out.push(`words cut off below: ${name(e)} (${e.scrollHeight} in ${e.clientHeight}px high)`);
     }
     for (const e of root.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=link]')) {
         if (!shown(e) || /** @type {HTMLButtonElement} */ (e).disabled) continue;

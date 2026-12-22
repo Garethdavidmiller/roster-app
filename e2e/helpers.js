@@ -1067,3 +1067,49 @@ export async function openCardTips(page, key) {
     if (await card.count()) await card.locator('.collapse-chevron').first().click();
     await q.click();
 }
+
+// ── COLOURS AS THEY ARE PAINTED (test audit, gaps closed 22 Dec 2026) ───────────────────────────────────────────────
+// A computed colour is not always `rgb(r, g, b)`: Chromium hands back `oklch(0.931 0 0)`, `oklab(…)` or `color(srgb …)` for
+// anything written that way, and a test that reads the NUMBERS out of that text measures nothing (a hairline set to its
+// ground's own lightness once "measured" 2.4:1). Five tests each carried their own canvas and their own contrast sum to
+// get round it; they share these two.
+
+/**
+ * CSS colours laid one over the next on white paper — the first at the bottom — as the sRGB the screen is given. Through a
+ * 1px canvas in the page, so any notation is read as it is DRAWN, and a see-through colour is mixed with what is under it.
+ * A colour the browser cannot paint THROWS: a canvas keeps its last colour when handed one it cannot read, which would
+ * measure the layer before it and pass.
+ * @param {import('@playwright/test').Page} page
+ * @param {string[]} layers  computed CSS colours, bottom first (`getComputedStyle(el).backgroundColor`, …)
+ * @returns {Promise<number[]>} [r, g, b], each 0–255
+ */
+export function paintedColour(page, layers) {
+    return page.evaluate((colours) => {
+        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        const SENTINEL = '#010203';
+        cx.fillStyle = 'white'; cx.fillRect(0, 0, 1, 1);
+        for (const colour of colours) {
+            cx.fillStyle = SENTINEL; cx.fillStyle = colour;
+            if (cx.fillStyle === SENTINEL && !/^\s*(#010203|rgb\(\s*1,?\s*2,?\s*3\s*\))\s*$/i.test(colour)) throw new Error(`paintedColour: not a colour this browser can paint: ${JSON.stringify(colour)}`);
+            cx.fillRect(0, 0, 1, 1);
+        }
+        return [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    }, layers);
+}
+
+/**
+ * The WCAG contrast ratio (1 to 21) of two colours as painted: each a list of layers for `paintedColour`. A rule drawn ON
+ * a ground is `[ground, rule]` against `[ground]`; words on a fill, `[fill, ink]` against `[fill]`.
+ * @param {import('@playwright/test').Page} page
+ * @param {string[]} one @param {string[]} other
+ * @returns {Promise<number>}
+ */
+export async function paintedContrast(page, one, other) {
+    /** Relative luminance, WCAG 2. @param {number[]} rgb */
+    const luminance = rgb => {
+        const [r, g, b] = rgb.map(v => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [hi, lo] = [luminance(await paintedColour(page, one)), luminance(await paintedColour(page, other))].sort((a, b) => b - a);
+    return (hi + 0.05) / (lo + 0.05);
+}

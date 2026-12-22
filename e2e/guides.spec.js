@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, isTouchProject, openGuideLink, scaleText, seedMemberSession, seedSession } from './helpers.js';
+import { collectFatalErrors, isTouchProject, openGuideLink, paintedColour, paintedContrast, scaleText, seedMemberSession, seedSession } from './helpers.js';
 import { GUIDE_PAGES, cardGuides } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
 import { hoverFaults, still } from './hover-faults.js';
@@ -746,29 +746,18 @@ test('guides: every guide draws its section headings the same way', async ({ pag
                 document.body.append(probe);
                 const navy = getComputedStyle(probe).color;
                 probe.remove();
-                // THE COLOURS THROUGH A CANVAS (test audit, 22 Dec 2026). The contrast was worked out from the NUMBERS in the computed
+                // THE COLOURS AS PAINTED (test audit, 22 Dec 2026). The contrast was worked out from the NUMBERS in the computed
                 // colour, as though they were 0–255 channels. Satin's hairline computes as `oklch(0.931 0 0)` on `oklch(0.98 0.004 250)`:
                 // read that way the rule is black and the ground a dark blue, 2.4:1 whatever the two really are — so with the rule set
-                // to the ground's own lightness (`oklch(97.9% 0 0)`, 1.00:1 on the page) this test stayed green. A 1px canvas turns
-                // any notation into the sRGB the screen is given, and a see-through rule is mixed with the ground under it. Measured
-                // so: 1.16:1 on screen, 1.38:1 on paper.
-                const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-                /** A CSS colour as sRGB channels (0–255) and its alpha (0–1), whatever notation it is computed in. @param {string} c */
-                const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
-                /** @param {number[]} c */
-                const luminance = c => {
-                    const lin = c.slice(0, 3).map(v => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
-                    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
-                };
+                // to the ground's own lightness (`oklch(97.9% 0 0)`, 1.00:1 on the page) this test stayed green. The two colours go
+                // back as computed, and `paintedContrast` (helpers.js) reads them as drawn. Measured so: 1.16:1 on screen, 1.38:1 on paper.
+                /** Has this element a fill of its own? Asked of the computed colour's own alpha, in whichever notation. @param {Element} e */
+                const filled = e => { const c = getComputedStyle(e).backgroundColor; return c !== 'transparent' && !/(^rgba\(0, 0, 0, 0\)$)|(\/ 0\)$)/.test(c); };
                 let groundEl = /** @type {HTMLElement | null} */ (h);
-                while (groundEl && rgba(getComputedStyle(groundEl).backgroundColor)[3] === 0) groundEl = groundEl.parentElement;
+                while (groundEl && !filled(groundEl)) groundEl = groundEl.parentElement;
                 const ground = groundEl ? getComputedStyle(groundEl).backgroundColor : 'rgb(255, 255, 255)';
-                // The rule that is DRAWN: on screen the heading's own top border, on paper the hairline after its words —
-                // and as drawn, so a see-through rule is mixed with the ground it lies on.
+                // The rule that is DRAWN: on screen the heading's own top border, on paper the hairline after its words.
                 const ruleBox = m === 'screen' ? s : after;
-                const [under, over] = [rgba(ground), rgba(ruleBox.borderTopColor)];
-                const drawn = [0, 1, 2].map(k => over[k] * over[3] + under[k] * (1 - over[3]));
-                const [hi, lo] = [luminance(drawn), luminance(under)].sort((a, b) => b - a);
                 return {
                     media: m, file: f, size: s.fontSize, weight: s.fontWeight, tracking: s.letterSpacing, caps: s.textTransform,
                     navyWords: s.color === navy,
@@ -776,7 +765,7 @@ test('guides: every guide draws its section headings the same way', async ({ pag
                     hairlineAfter: after.display === 'none' ? 'none' : `${after.borderTopWidth} ${after.borderTopStyle}`,
                     topRule: `${s.borderTopWidth} ${s.borderTopStyle}`,
                     // Not compared across guides: the guides' grounds differ by a shade.
-                    ruleContrast: (hi + 0.05) / (lo + 0.05), ruleColour: ruleBox.borderTopColor, ground,
+                    ruleColour: ruleBox.borderTopColor, ground,
                 };
             }, [file, media]));
         }
@@ -792,10 +781,11 @@ test('guides: every guide draws its section headings the same way', async ({ pag
             expect(look.dash, `${where}: the navy dash before the words on paper`).toBe('3px solid navy');
             expect(look.hairlineAfter, `${where}: a hairline after them on paper`).toBe('1px solid');
         }
-        expect(look.ruleContrast, `${where}: the rule ${look.ruleColour} shows on the ground it sits on (${look.ground})`)
+        // As drawn: the rule lies ON its ground, so a see-through rule is mixed with it.
+        expect(await paintedContrast(page, [look.ground, look.ruleColour], [look.ground]), `${where}: the rule ${look.ruleColour} shows on the ground it sits on (${look.ground})`)
             .toBeGreaterThan(1.1);
-        const { file, ruleContrast: _c, ground: _g, ruleColour: _r, ...rest } = look;
-        const { file: first, ruleContrast: _c0, ground: _g0, ruleColour: _r0, ...want } = /** @type {Record<string, unknown>} */ (
+        const { file, ground: _g, ruleColour: _r, ...rest } = look;
+        const { file: first, ground: _g0, ruleColour: _r0, ...want } = /** @type {Record<string, unknown>} */ (
             seen.find(x => x.media === look.media));
         // The paper SIZE is each page's own (the document guides print at 10px, the card guides at 11px), so only the
         // drawing is compared on paper.
@@ -837,13 +827,7 @@ test('rangers: a whole-card conflict keeps its time tint and adds a ring of its 
     /** @param {string} sel */
     const read = (sel) => page.locator(sel).evaluate(e => {
         const s = getComputedStyle(e);
-        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        /** @param {string} c */
-        const lum = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1); cx.fillStyle = c; cx.fillRect(0, 0, 1, 1);
-            const [r, g, b] = [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-        const [hi, lo] = [lum(s.outlineColor), lum(s.backgroundColor)].sort((a, b) => b - a);
-        return { cls: e.className, fill: s.backgroundColor, ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}`, ringOnCard: (hi + 0.05) / (lo + 0.05) };
+        return { cls: e.className, fill: s.backgroundColor, ring: `${s.outlineStyle} ${s.outlineWidth} ${s.outlineOffset}`, ringColour: s.outlineColor };
     });
     const plain = await read('#rr-heart');
     const conflict = await read('#rr-thames');
@@ -855,7 +839,8 @@ test('rangers: a whole-card conflict keeps its time tint and adds a ring of its 
     // …AND IT SHOWS (test audit, 22 Dec 2026). The ring is inside the card, so it is drawn ON the card's own fill; with
     // its colour set to that fill, every line above stayed green over a ring nobody could see. It is the mark that says
     // "do not rely on this card", a graphic that carries meaning: WCAG's 3:1 (1.4.11). Measured: 3.28:1.
-    expect(conflict.ringOnCard, `the ring against the card it is drawn on is ${conflict.ringOnCard.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    const ringOnCard = await paintedContrast(page, [conflict.fill, conflict.ringColour], [conflict.fill]);
+    expect(ringOnCard, `the ring against the card it is drawn on is ${ringOnCard.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 });
 
 // THE FIP GUIDE'S CONTROLS ARE THE APP'S (v25.84). Its country finder was a white box on a 1px hairline; the app's
@@ -869,7 +854,14 @@ test('fip: the finder is the app\'s field, the chips under it are the bar\'s, an
     /** @param {import('@playwright/test').Locator} l */
     const field = l => l.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished.catch(() => {}))).then(() => {
         const s = getComputedStyle(el);
-        return { edge: s.borderTopWidth, corner: s.borderTopLeftRadius, fill: s.backgroundColor, ring: s.boxShadow };
+        // What the ring is drawn on: it is OUTSIDE the field, so the first fill behind the field.
+        let ground = 'rgb(255, 255, 255)';
+        for (let up = el.parentElement; up; up = up.parentElement) {
+            const c = getComputedStyle(up).backgroundColor;
+            if (c !== 'transparent' && !/(^rgba\(0, 0, 0, 0\)$)|(\/ 0\)$)/.test(c)) { ground = c; break; }
+        }
+        return { edge: s.borderTopWidth, corner: s.borderTopLeftRadius, fill: s.backgroundColor, ring: s.boxShadow, ground,
+            ringColour: (s.boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? [ground])[0] };
     }));
     const rest = await field(input);
     expect(rest.edge, 'the app field\'s 2px edge').toBe('2px');
@@ -879,6 +871,11 @@ test('fip: the finder is the app\'s field, the chips under it are the bar\'s, an
     const inside = await field(input);
     expect(inside.fill, 'white while you are in it').toBe('rgb(255, 255, 255)');
     expect(inside.ring, 'with the soft ring round it').not.toBe('none');
+    // …A RING THAT SHOWS (test audit, gaps closed 22 Dec 2026): "not none" passed a ring in the page's own colour. It is a
+    // soft one by design — the navy edge is the sharp mark — so it is asked only to be SEEN on the ground round the field.
+    // Measured: 1.46:1.
+    const ringSeen = await paintedContrast(page, [inside.ground, inside.ringColour], [inside.ground]);
+    expect(ringSeen, `the ring (${inside.ringColour}) on the page (${inside.ground}) is ${ringSeen.toFixed(2)}:1`).toBeGreaterThan(1.2);
 
     const chips = await page.evaluate(async () => {
         // The bar's last chip, which nothing has chosen on the way in — and read once any fade has settled.
@@ -1894,12 +1891,11 @@ test('staff guide: "Tap a day" names every button the day panel can show', async
 // ring on both sides, so it is read off the box-shadow, never a border Satin does not draw.
 test('pay guide: each rate wears the colours of its row\'s badge on the Pay page', async ({ page }) => {
     const KINDS = ['sat', 'sun', 'bh', 'ot', 'rdw', 'box', 'peer'];
-    /** @param {string} css */
-    const rgb = (css) => page.evaluate((c) => {
-        const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1);
-        return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
-    }, css);
+    // AS PAINTED (test audit, gaps closed 22 Dec 2026): each colour was read off a canvas with its alpha thrown away, so a
+    // rate whose ink had faded to an eighth (`#8f300020`) matched the Pay page's solid ink and passed. The fill is read on
+    // white paper, and the ink and the edge on the fill they are drawn on (helpers.js → paintedColour).
+    /** @param {{ fill: string, ink: string, edge: string }} look @param {'fill'|'ink'|'edge'} part */
+    const painted = (look, part) => paintedColour(page, part === 'fill' ? [look.fill] : [look.fill, look[part]]);
     await page.goto('/paycalc.html');
     const app = await page.evaluate((kinds) => kinds.map(k => {
         const el = document.createElement('span');
@@ -1917,8 +1913,10 @@ test('pay guide: each rate wears the colours of its row\'s badge on the Pay page
             const c = getComputedStyle(el);
             return { fill: c.backgroundColor, ink: c.color, edge: (c.boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? ['none'])[0] };
         });
+        expect(guide.edge, `${k}: premise: the guide's rate has an edge to read`).not.toBe('none');
+        expect(app[i].edge, `${k}: premise: the Pay page's badge has an edge to read`).not.toBe('none');
         for (const part of /** @type {const} */ (['fill', 'ink', 'edge'])) {
-            const [g, a] = [await rgb(guide[part]), await rgb(app[i][part])];
+            const [g, a] = [await painted(guide, part), await painted(app[i], part)];
             const off = Math.max(...g.map((v, j) => Math.abs(v - a[j])));
             expect(off, `${k}: the guide's ${part} ${g} — the Pay page's ${a}`).toBeLessThanOrEqual(24);
         }
@@ -1932,15 +1930,9 @@ test('pay guide: each rate wears the colours of its row\'s badge on the Pay page
 test('staff guide: the badge key draws each kind as a tile, Rest outlined and empty', async ({ page }) => {
     const look = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(el => {
         const c = getComputedStyle(el);
-        const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-        /** @param {string} css */
-        const lum = css => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#fff'; cx.fillRect(0, 0, 1, 1); cx.fillStyle = css; cx.fillRect(0, 0, 1, 1);
-            const [r, g, b] = [...cx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
         // The inset ring's colour is the shadow's first token; with no ring, the fill against itself: 1.
         const ring = (c.boxShadow.match(/^(?:oklab|oklch|rgba?|color)\([^)]*\)/) ?? [c.backgroundColor])[0];
-        const [hi, lo] = [lum(ring), lum(c.backgroundColor)].sort((a, b) => b - a);
-        return { fill: c.backgroundColor, ink: c.color, border: c.borderTopStyle, edge: c.boxShadow, edgeOnFill: (hi + 0.05) / (lo + 0.05) };
+        return { fill: c.backgroundColor, ink: c.color, border: c.borderTopStyle, edge: c.boxShadow, ring };
     });
     await page.goto('/staff-guide.html');
     const night = await look('.badge-grid .sb-night');
@@ -1954,7 +1946,8 @@ test('staff guide: the badge key draws each kind as a tile, Rest outlined and em
     // at all — a white box on the white page, which passed. Its edge is the inset ring the tiles wear, and it has to show
     // against the badge's own white: "visible at all", as a section's hairline is held (1.61:1 measured).
     expect(rest.edge, 'Rest\'s outline is an inset ring').toMatch(/inset/);
-    expect(rest.edgeOnFill, `Rest's outline against its white is ${rest.edgeOnFill.toFixed(2)}:1`).toBeGreaterThan(1.3);
+    const edgeOnFill = await paintedContrast(page, [rest.fill, rest.ring], [rest.fill]);
+    expect(edgeOnFill, `Rest's outline against its white is ${edgeOnFill.toFixed(2)}:1`).toBeGreaterThan(1.3);
     // …and it stays the size of the filled badges beside it: its padding gives back the edge.
     const heights = await page.locator('.badge-grid .sb').evaluateAll(els => els.map(e => Math.round(e.getBoundingClientRect().height)));
     expect(new Set(heights).size, `the key's badges are one height: ${heights}`).toBe(1);
@@ -2384,19 +2377,16 @@ test('guides: the footer back link answers a mouse the same way on every guide',
         // a hover that turns the words white on the guide's near-white page: one shared rule, so all three agree. The
         // link has no fill (hover-faults.js judges a fill), so its words are held to AA against the first ground behind
         // them, read while the mouse is still over it.
-        const readable = await link.evaluate(a => {
-            const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-            /** @param {string} c */
-            const rgba = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const d = cx.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
-            /** @param {number[]} c */
-            const lum = c => { const [r, g, b] = c.slice(0, 3).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
-            let ground = [255, 255, 255, 1];
-            for (let up = /** @type {Element|null} */ (a); up; up = up.parentElement) { const f = rgba(getComputedStyle(up).backgroundColor); if (f[3] > 0.99) { ground = f; break; } }
-            const ink = rgba(getComputedStyle(a).color);
-            const words = [0, 1, 2].map(k => ink[k] * ink[3] + ground[k] * (1 - ink[3]));
-            const [hi, lo] = [lum(words), lum(ground)].sort((x, y) => y - x);
-            return (hi + 0.05) / (lo + 0.05);
+        const { ink, ground } = await link.evaluate(a => {
+            // The first fill behind the words: the link has none of its own, so its parents are asked, and the page is white.
+            let ground = 'rgb(255, 255, 255)';
+            for (let up = /** @type {Element|null} */ (a); up; up = up.parentElement) {
+                const c = getComputedStyle(up).backgroundColor;
+                if (c !== 'transparent' && !/(^rgba\(0, 0, 0, 0\)$)|(\/ 0\)$)/.test(c)) { ground = c; break; }
+            }
+            return { ink: getComputedStyle(a).color, ground };
         });
+        const readable = await paintedContrast(page, [ground, ink], [ground]);
         expect(readable, `${guide}: under a mouse the link's words are ${readable.toFixed(2)}:1 on the page`).toBeGreaterThanOrEqual(4.5);
         seen.push(`${rest} → ${hovered}`);
     }
@@ -2612,9 +2602,15 @@ test('fip: a focused country row shows its whole ring, inside the card that clip
     await page.keyboard.press('Tab');
     const m = await row.evaluate(s => {
         const cs = getComputedStyle(s), card = getComputedStyle(/** @type {Element} */ (s.parentElement));
+        // What the ring is drawn on: it sits inside the row, so the row's own fill, or the first one behind it.
+        let ground = 'rgb(255, 255, 255)';
+        for (let up = /** @type {Element|null} */ (s); up; up = up.parentElement) {
+            const c = getComputedStyle(up).backgroundColor;
+            if (c !== 'transparent' && !/(^rgba\(0, 0, 0, 0\)$)|(\/ 0\)$)/.test(c)) { ground = c; break; }
+        }
         return { keyboard: s.matches(':focus-visible'), style: cs.outlineStyle, width: parseFloat(cs.outlineWidth),
             offset: parseFloat(cs.outlineOffset), corner: cs.borderTopLeftRadius, cardCorner: card.borderTopLeftRadius,
-            clips: card.overflow };
+            clips: card.overflow, colour: cs.outlineColor, ground };
     });
     expect(m.keyboard).toBe(true);
     expect(m.clips, 'the card clips its row — why the ring must sit inside it').toBe('hidden');
@@ -2622,6 +2618,10 @@ test('fip: a focused country row shows its whole ring, inside the card that clip
     expect(m.width).toBeGreaterThanOrEqual(2);
     expect(m.offset + m.width, 'the ring is drawn inside the row').toBeLessThanOrEqual(0);
     expect(m.corner, 'the ringed row takes the card\'s corner, so the ring\'s own corners are not cut').toBe(m.cardCorner);
+    // …AND IT CAN BE SEEN (test audit, gaps closed 22 Dec 2026): every line above is the ring's shape, and a ring in the
+    // row's own white passed them all. A focus ring is a graphic that carries meaning: 3:1 on what it is drawn on (WCAG 1.4.11).
+    const seen = await paintedContrast(page, [m.ground, m.colour], [m.ground]);
+    expect(seen, `the ring (${m.colour}) on the row (${m.ground}) is ${seen.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
 });
 
 test('fip: the text link centres under its buttons, the no-match box keeps the column, and the note tag prints in colour', async ({ page }) => {
@@ -2999,6 +2999,38 @@ for (const { file } of GUIDE_PAGES) {
         await expect(page.locator('.sp-gdoor .sp-gq')).toBeVisible();
         const door = await page.locator('.sp-gdoor').evaluate(d => getComputedStyle(d).display);
         expect(door, 'the door is laid out by Satin\'s rules, not left as a plain block').toBe('grid');
+    });
+}
+
+// …AND A DEEP LINK STILL LANDS BELOW THE HEADER (test audit, gaps closed 22 Dec 2026). Every other landing test lets the
+// page's script measure the header and write the margin, so the stylesheets' own were held by nothing a reader sees:
+// guide-shell.css's 136px under 360px, the FIP guide's 100px (fip-guide.css) and the Railcard guide's 110px
+// (railcard-guide.css) could each be set to nought with every test passing. With no script it is the only margin there
+// is, and the header still sticks — at nought a search result opens with its heading under the navy bar.
+// [the guide and its target, the widths] — the narrow width is the one guide-shell.css has a second figure for.
+for (const [target, widths] of /** @type {Array<[string, number[]]>} */ ([
+    ['staff-guide.html#sg-sundays', [375, 340]],
+    ['fip-guide.html#sec-booking', [375]],
+    ['railcard-guide.html#rc-disabled', [375]],
+])) {
+    test(`guides: with every script refused, a deep link to ${target} lands below the sticky header`, async ({ page }) => {
+        await page.route('**/*.js', route => route.abort());
+        for (const width of widths) {
+            await page.setViewportSize({ width, height: 740 });
+            await page.goto('about:blank');
+            await page.goto(`/${target}`);
+            await page.waitForFunction(() => document.readyState === 'complete' && document.fonts.status === 'loaded');
+            await settleFrames(page);
+            const at = await page.evaluate((id) => {
+                const header = /** @type {HTMLElement} */ (document.querySelector('.page-header')).getBoundingClientRect();
+                return { scrolled: Math.round(scrollY), headerTop: Math.round(header.top), headerBottom: Math.round(header.bottom),
+                    top: Math.round(/** @type {HTMLElement} */ (document.getElementById(id)).getBoundingClientRect().top), tall: innerHeight };
+            }, target.split('#')[1]);
+            expect(at.scrolled, `${width}px: premise: the link took the reader down the page`).toBeGreaterThan(at.tall);
+            expect(at.headerTop, `${width}px: premise: the header is stuck to the top of the screen`).toBe(0);
+            expect(at.top, `${width}px: the target starts at ${at.top}px, the header ends at ${at.headerBottom}px`).toBeGreaterThanOrEqual(at.headerBottom);
+            expect(at.top, `${width}px: …and it is on the screen`).toBeLessThan(at.tall);
+        }
     });
 }
 });

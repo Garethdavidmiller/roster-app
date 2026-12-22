@@ -22,7 +22,7 @@ import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest, paintedColour, paintedContrast } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
@@ -37,6 +37,22 @@ const atRest = async page => {
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
 };
+/** THE HUE a colour is painted in on white paper, 0–360° round the wheel (red 0, orange about 30, green about 120, navy
+ *  about 210): a tint keeps its kind's hue however pale it is mixed, so "the warning's orange" can be asked for by what it
+ *  IS. "Not the same as the green beside it" passed a cost tile in blue and a status in purple (test audit, gaps closed 22
+ *  Dec 2026). A grey has no hue and returns NaN, which is inside no band.
+ *  @param {import('@playwright/test').Page} page @param {string} css a computed colour */
+const hueOf = async (page, css) => {
+    const [r, g, b] = (await paintedColour(page, [css])).map(v => v / 255);
+    const hi = Math.max(r, g, b), spread = hi - Math.min(r, g, b);
+    if (spread < 0.02) return NaN;
+    const turn = hi === r ? ((g - b) / spread) % 6 : hi === g ? (b - r) / spread + 2 : (r - g) / spread + 4;
+    return Math.round((turn * 60 + 360) % 360);
+};
+/** The bands: Satin's orange (`--orange`, measured 28–29° as a tint) and its green (`--green`, 113–116°). */
+const ORANGE = /** @type {const} */ ([15, 50]), GREEN = /** @type {const} */ ([80, 160]);
+/** @param {number} hue @param {readonly [number, number]} band */
+const within = (hue, [from, to]) => hue >= from && hue <= to;
 /** Was this module downloaded on this page? @param {import('@playwright/test').Page} page @param {string} file */
 const loaded = (page, file) => page.evaluate(f => performance.getEntriesByType('resource').some(e => e.name.endsWith(`/${f}`)), file);
 
@@ -230,7 +246,10 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     await expect(page.locator('#calendarDisplay .role-card')).toBeVisible();
     await expect(page.locator('#calendarDisplay .role-card .sp-door-head')).toHaveCount(1);
-    await page.waitForTimeout(400);
+    // Where 400ms guessed (test audit, gaps closed 22 Dec 2026): the dress runs on every change to the page, and once more
+    // as the page says it is drawn (satin-common.js → watch). That, and nothing still moving, is the last run a refusal
+    // causes; the round trips that ask for it bring every console line written before them.
+    await drawn(page);
     expect(failed, 'a dress failure on the refusal').toEqual([]);
 });
 
@@ -1115,6 +1134,9 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     // The costs: a warning's orange quiet tint (the green beside it good news).
     const tint = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
     expect(await tint('.nl-side--cost'), 'costs are not the gains\' green').not.toBe(await tint('.nl-side--gain'));
+    const [costHue, gainHue] = [await hueOf(page, await tint('.nl-side--cost')), await hueOf(page, await tint('.nl-side--gain'))];
+    expect(within(costHue, ORANGE), `the costs' tint is the warning's orange (its hue is ${costHue}°)`).toBe(true);
+    expect(within(gainHue, GREEN), `the gains' tint is the good news' green (its hue is ${gainHue}°)`).toBe(true);
     // A chosen tile is raised PAPER, not the page's teal; the grid's label carries no ⚠️ and no red.
     await page.locator('#nlPersonaChips button').nth(1).click();
     const chosen = page.locator('#nlPersonaChips button[aria-pressed="true"]');
@@ -1197,7 +1219,7 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await page.locator('#nlPersonaChips button').nth(1).click();
     await page.locator('#nlDifferChevron').click();   // the record of the shortlist, folded as the page opens
-    /** @type {string[]} */ const bare = [];
+    /** @type {string[]} */ const bare = [], faint = [];
     const seen = new Set();
     await page.locator('#nlStatusCard .btn-card-tips').focus();
     for (let i = 0; i < 80; i++) {
@@ -1212,15 +1234,29 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
             // The control itself is marked, not its words: the one-page sheet is linked twice, in the same words.
             const again = el.dataset.walked === '1';
             el.dataset.walked = '1';
-            return { id, ring, again };
+            // WHAT THE RING IS, AND WHAT IT IS DRAWN ON, for the colour check below: an outline's own colour, or a shadow
+            // ring's; on the control's own fill when it is drawn inside it (a negative offset), else on what is behind.
+            const outlined = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) >= 2;
+            const colour = outlined ? cs.outlineColor : (cs.boxShadow.match(/(?:oklab|oklch|rgba?|color)\([^)]*\)(?= -?\d+px -?\d+px 0px (?:[2-9]|\d\d)px)/) ?? [''])[0];
+            let ground = 'rgb(255, 255, 255)';
+            for (let up = /** @type {Element|null} */ (outlined && parseFloat(cs.outlineOffset) < 0 ? el : el.parentElement); up; up = up.parentElement) {
+                const c = getComputedStyle(up).backgroundColor;
+                if (c !== 'transparent' && !/(^rgba\(0, 0, 0, 0\)$)|(\/ 0\)$)/.test(c)) { ground = c; break; }
+            }
+            return { id, ring, again, outlined, colour, ground };
         });
         if (!hit) continue;
         if (hit.again) break;
         seen.add(`${seen.size}:${hit.id}`);
-        if (!hit.ring) bare.push(hit.id);
+        if (!hit.ring) { bare.push(hit.id); continue; }
+        // …A RING THAT CAN BE SEEN (test audit, gaps closed 22 Dec 2026): "2px or more" passed a white ring inside a white
+        // row. A focus ring carries meaning, so 3:1 on what it is drawn on (WCAG 1.4.11); every stop measures 15:1 or more.
+        const shows = hit.colour ? await paintedContrast(page, [hit.ground, hit.colour], [hit.ground]) : 0;
+        if (shows < 3) faint.push(`${hit.id}: ${hit.colour} on ${hit.ground} is ${shows.toFixed(2)}:1`);
     }
     expect(seen.size, 'premise: the walk reached the page\'s controls').toBeGreaterThanOrEqual(30);
     expect(bare, 'a Tab stop with no visible focus ring').toEqual([]);
+    expect(faint, 'a Tab stop whose ring is under 3:1 on what it is drawn on').toEqual([]);
     for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(1).click(),
         async () => {
             await page.locator('#nlPackList .nl-file').first().click();
@@ -2267,7 +2303,11 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     const survey = async (/** @type {string} */ where) => {
         await atRest(page);
         await page.evaluate(() => scrollTo(0, 0));
-        for (const f of await deadSpace(page)) found.push(`${where}: ${f.kind} ${f.box} — ${f.detail}`);
+        const space = await deadSpace(page);
+        // "Nothing found" is only an answer where something was measured: a screen read before it had a box on it has no
+        // dead space either (test audit, 22 Dec 2026).
+        expect(space.surveyed, `${where}: premise: painted boxes were measured`).toBeGreaterThan(0);
+        for (const f of space) found.push(`${where}: ${f.kind} ${f.box} — ${f.detail}`);
     };
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
@@ -2377,6 +2417,11 @@ test('satin pages: Operations\' sign-in names the page, and its review says "dec
     expect(tint, 'premise: the conflict has a tint at all').not.toBe('rgba(0, 0, 0, 0)');
     expect(unreadable, 'a conflict and an unreadable day: one decision colour').toBe(tint);
     expect(warn).not.toBe('');
+    // …AND ITS TAG THE WARNING'S INK (test audit, gaps closed 22 Dec 2026): the ink was read and never compared with the tag
+    // it is said to colour, so a tag in navy passed. As painted, the two are one colour.
+    const tag = conflict.locator('.act-choice').first();
+    await expect(tag, 'premise: the day needing a decision carries its tag').toBeVisible();
+    expect(await paintedColour(page, [await tag.evaluate(e => getComputedStyle(e).color)]), 'the tag\'s words are the warning\'s ink').toEqual(await paintedColour(page, [warn]));
     // The answer chosen is raised paper on a sunken track, never a green fill — and Skip, chosen, is raised the same.
     const chosen = conflict.locator('.roster-choice-btn.is-chosen').first();
     await expect(chosen).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -2444,6 +2489,9 @@ test('satin pages: nothing on a Satin page is still drawn today\'s way', async (
         if (!/guide/.test(url)) expect(opened, `${url}: premise: folded sections were opened to be read`).toBeGreaterThan(0);
         await steady(page);   // open, their contents in, where 600ms guessed
         const found = await legacyResidue(page);
+        // A page the reading saw nothing of has nothing of today's on it either (test audit, 22 Dec 2026): the least any of
+        // these pages puts on a phone's screen is its header, its heading and a section, far over twenty boxes.
+        expect(found.surveyed, `${url}: premise: the page's boxes were read`).toBeGreaterThan(20);
         expect(found.map(f => `${f.kind} ${f.box}`), `${url}: drawn today's way`).toEqual([]);
     }
 });
@@ -2494,7 +2542,9 @@ test('satin pages: the states the sweep found — notes, second acts, locked fie
         }, html);
         const ids = [...html.matchAll(/id="(sweep\w+)"/g)].map(m => m[1]).concat(url === '/paycalc.html' ? ['pensionAmt'] : []);
         for (const id of ids) await expect(page.locator(`#${id}`), `${url}: premise — #${id} is on screen`).toBeVisible();
-        const found = (await legacyResidue(page)).filter(f => ids.some(id => f.box.includes(`#${id}`)));
+        const read = await legacyResidue(page);
+        expect(read.surveyed, `${url}: premise: the reading looked at the page, the states put on it among them`).toBeGreaterThan(ids.length);
+        const found = read.filter(f => ids.some(id => f.box.includes(`#${id}`)));
         expect(found.map(f => `${f.kind} ${f.box} — ${f.detail}`), `${url}: drawn today's way`).toEqual([]);
         // The kinds of Other narrow the answer as Admin's do — a hairline above them, not today's 2px rule down their side,
         // which is under the reading's 3px stripe and so asked for by name.
@@ -2572,11 +2622,15 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     // Nothing drawn today's way — every section open, then compare.
     await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
     await atRest(page);
-    expect((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`), 'the page, every section open').toEqual([]);
+    const openPage = await legacyResidue(page);
+    expect(openPage.surveyed, 'premise: the page, every section open, was read').toBeGreaterThan(20);
+    expect(openPage.map(f => `${f.kind} ${f.box}`), 'the page, every section open').toEqual([]);
     await sheetAction(page, 'compareBtn');
     await expect(page.locator('#compareSummary')).toBeVisible();
     await atRest(page);
-    expect((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`), 'compare').toEqual([]);
+    const comparing = await legacyResidue(page);
+    expect(comparing.surveyed, 'premise: compare was read').toBeGreaterThan(20);
+    expect(comparing.map(f => `${f.kind} ${f.box}`), 'compare').toEqual([]);
     await expect(page.locator('#compareHeadB'), 'design B\'s name is a tile, not an underlined label').toHaveCSS('border-bottom-width', '0px');
     expect(errors).toEqual([]);
 });
@@ -2648,7 +2702,10 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
         for (const id of ids) {
             await page.evaluate(i => { const o = /** @type {HTMLElement} */ (document.getElementById(i)); o.classList.add('visible', 'open'); document.body.classList.add('lb-open'); }, id);
             await atRest(page);   // its fade and scale have run, where 250ms guessed (an endless spinner inside one is left out)
-            for (const f of await legacyResidue(page)) if (!before.has(`${f.kind} ${f.box}`)) found.push(`${url} #${id}: ${f.kind} ${f.box} — ${f.detail}`);
+            const shown = await legacyResidue(page);
+            // Opened over the page, a pop-up ADDS boxes to what is read; none read at all is a reading that saw nothing.
+            if (!shown.surveyed) found.push(`${url} #${id}: premise: the reading looked at nothing`);
+            for (const f of shown) if (!before.has(`${f.kind} ${f.box}`)) found.push(`${url} #${id}: ${f.kind} ${f.box} — ${f.detail}`);
             // THE ✕ IS THE PANEL'S CORNER (the coverage review, 10 Dec 2026): 14px in, whatever the panel lays its rows out
             // in — About's and the leave sheet's grids had put theirs 32 and 34px in.
             const inset = await page.evaluate(i => {
@@ -3280,11 +3337,13 @@ test('the Admin week does not jump when it loads: the many-days panel holds its 
 test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the splash lifts on it, in Satin, heading and days', async ({ page, browserName }, info) => {
     test.skip(browserName !== 'chromium', 'only Chromium can run at a phone\'s speed (see above)');
     onPhone(info);
-    const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     await seedSession(page, ADMIN);
-    // Their own copy of this month, and an identity that takes a while to confirm, so the copy stays up.
-    await page.addInitScript(([m, mk]) => {
+    // Their own copy of this month, and an identity that takes a while to confirm, so the copy stays up. WHICH month is
+    // read from the PAGE's clock, the one the Calendar opens on: read from Node's, the two disagreed whenever the runner's
+    // clock or time zone put it in another month than the browser's (test audit, gaps closed 22 Dec 2026).
+    await page.addInitScript((m) => {
+        const now = new Date();
+        const mk = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         if (!sessionStorage.getItem('__e2e_snap')) {
             sessionStorage.setItem('__e2e_snap', '1');
             localStorage.setItem('myb_cal_snapshot', JSON.stringify({ v: 1, member: m, months: { [mk]: { savedAt: Date.now(), days: {} } } }));
@@ -3318,7 +3377,7 @@ test('satin pages: the Calendar\'s instant copy is seen on a Satin phone — the
                 }, 0);
             }
         }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-satin-page'] });
-    }, [ADMIN, month]);
+    }, ADMIN);
     await phoneCpu(page);
     await page.goto('/');
     await expect(page.locator('#calendarSnapshot'), 'premise: the copy is drawn').toBeAttached();
@@ -3490,10 +3549,12 @@ test('satin pages: every Pay section leads with its tile, Year to Date\'s in its
     await expect(page.locator('#ytdStatusChip')).toHaveText(/not in use/);
     const orange = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
     expect(orange, 'a status the chip calls "not in use" is not the navy of a section with none').not.toBe(navy);
+    expect(within(await hueOf(page, orange), ORANGE), `"not in use" is the warning's orange (its hue is ${await hueOf(page, orange)}°)`).toBe(true);
     await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById('ytdStatusChip')); c.textContent = '✓ in use'; c.classList.add('ytd-status-chip--live'); });
     const green = await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor);
     expect(green, '"in use" is a third colour, the good-news green').not.toBe(orange);
     expect(green).not.toBe(navy);
+    expect(within(await hueOf(page, green), GREEN), `"in use" is the good news' green (its hue is ${await hueOf(page, green)}°)`).toBe(true);
     // The payslip the figures came from points on (owner's call 12): neither colour, as nothing is wrong or used here.
     await page.evaluate(() => { const c = /** @type {HTMLElement} */ (document.getElementById('ytdStatusChip')); c.textContent = '→ your 20 Nov payslip'; c.classList.remove('ytd-status-chip--live'); c.classList.add('ytd-status-chip--plain'); });
     expect(await tile('payslipCard').evaluate(e => getComputedStyle(e).backgroundColor), 'the pointer leaves the tile navy').toBe(navy);
@@ -3773,31 +3834,24 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
         await page.goto(url);
         const btns = page.locator(arrows);
         await expect(btns.first()).toBeVisible();
-        // How light each is on white paper: a tint is near white, whichever way the page mixes it; navy is near nought.
-        const light = await btns.evaluateAll(bs => bs.map(b => {
-            const ctx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
-            /** A colour as it shows on white paper. @param {string} c */
-            const onWhite = c => { ctx.fillStyle = 'white'; ctx.fillRect(0, 0, 1, 1); ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-            /** @param {number[]} c */
-            const lum = c => { const [r, g, bl] = c.map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * bl; };
-            const cs = getComputedStyle(b), fill = onWhite(cs.backgroundColor);
+        const marks = await btns.evaluateAll(bs => bs.map(b => {
+            const cs = getComputedStyle(b);
             // THE MARK: the button's own ‹ in its own ink (the Calendar, Admin), or — where its words are hidden for the
             // drawn one (Pay: `font-size: 0`, its ‹ the ::after's) — that pseudo-element's ink.
             const own = parseFloat(cs.fontSize) > 0 && (b.textContent ?? '').trim();
             const after = getComputedStyle(b, '::after');
-            const drawnMark = own ? 'its own words' : /[‹›]/.test(after.content) ? '::after' : '';
-            const ink = lum(onWhite(own ? cs.color : after.color));
-            const [hi, lo] = [ink, lum(fill)].sort((x, y) => y - x);
-            return { id: b.id, light: Math.min(...fill), mark: drawnMark, markOnFill: (hi + 0.05) / (lo + 0.05) };
+            return { id: b.id, fill: cs.backgroundColor, mark: own ? 'its own words' : /[‹›]/.test(after.content) ? '::after' : '', ink: own ? cs.color : after.color };
         }));
-        expect(light.length, `${url}: premise: both arrows`).toBe(2);
-        for (const b of light) {
-            expect(b.light, `${url} ${b.id}: a tint, not the act's navy`).toBeGreaterThan(215);
+        expect(marks.length, `${url}: premise: both arrows`).toBe(2);
+        for (const b of marks) {
+            // How light it is on white paper: a tint is near white, whichever way the page mixes it; navy is near nought.
+            expect(Math.min(...await paintedColour(page, [b.fill])), `${url} ${b.id}: a tint, not the act's navy`).toBeGreaterThan(215);
             // …WITH A MARK YOU CAN SEE (test audit, 22 Dec 2026). "A pale tint with a navy mark" asked only for the tint: Pay's
             // ‹ and › are drawn by a pseudo-element, which no contrast scan reads, and painted white they left two blank
             // discs and a green test. A glyph is text: AA's 4.5:1 against its own fill.
             expect(b.mark, `${url} ${b.id}: premise: where its mark is drawn`).not.toBe('');
-            expect(b.markOnFill, `${url} ${b.id}: its mark (${b.mark}) is ${b.markOnFill.toFixed(2)}:1 on its tint`).toBeGreaterThanOrEqual(4.5);
+            const markOnFill = await paintedContrast(page, [b.fill, b.ink], [b.fill]);
+            expect(markOnFill, `${url} ${b.id}: its mark (${b.mark}) is ${markOnFill.toFixed(2)}:1 on its tint`).toBeGreaterThanOrEqual(4.5);
         }
         if (title) titles.push(await page.locator(title).first().evaluate(e => getComputedStyle(e).fontSize));
     }

@@ -53,7 +53,7 @@ globalThis.fetch = async (url, init = {}) => { fetches.push({ url: String(url), 
 
 const fc = await import('../firebase-client.js');
 // The same module instance firebase-client.js imports, so its write gate is the one read here.
-const { hasUnconfirmedWrite, _resetUnconfirmedWrites } = await import('../claim-retry.js');
+const { hasUnconfirmedWrite, _resetUnconfirmedWrites, SIGNED_OUT_CODE, UNCONFIRMED_CODE } = await import('../claim-retry.js');
 
 const MEMBER = 'L. Spexample';
 beforeEach(() => {
@@ -286,6 +286,78 @@ describe('a retry is never sent as an account that signed in during the token re
             _resetUnconfirmedWrites();
         }
     });
+});
+
+// ── THE ACCOUNT GOES WHILE A WRITE IS OUT — RUN, NOT READ (test audit, gaps closed 22 Dec 2026) ──────────────
+// Two lines of firebase-client.js were held only by claim-retry.test.mjs READING them: `writeWithClaimRetry` going
+// through the write gate, and the push record's save being bounded by its account. With either removed every test
+// that RAN the module passed. These run them: a write held open by the fake SDK, and the account taken away.
+describe('the account goes while a write is still out', () => {
+    /** The account changes under the page, as the SDK reports it: `user` is current, and every listener is told. */
+    const accountBecomes = (/** @type {any} */ user) => { state.currentUser = user; for (const told of [...state.authListeners]) told(user); };
+    /** How `p` stands once everything already due has run: 'waiting', 'answered', or the code it rejected with. */
+    const standing = async (/** @type {Promise<unknown>} */ p) => {
+        let s = 'waiting';
+        p.then(() => { s = 'answered'; }, (e) => { s = e?.code ?? String(e); });
+        await new Promise((r) => setTimeout(r, 0));
+        return s;
+    };
+    /** Wait until the fake SDK has been SENT a write under `prefix` (a save may hash or read first). */
+    const sent = async (/** @type {string} */ prefix) => {
+        for (let i = 0; i < 200 && !writes(prefix).length; i++) await new Promise((r) => setTimeout(r, 0));
+        assert.equal(writes(prefix).length, 1, `premise: one write under ${prefix} was sent and is waiting for its answer`);
+    };
+
+    test('a save left unanswered is reported as signed out — and every later write on the page is refused UNSENT', async () => {
+        _resetUnconfirmedWrites();
+        let acknowledge = () => {};
+        try {
+            signIn({ uid: 'uid_first' });
+            state.holdNext.set('staffContact/', new Promise((r) => { acknowledge = () => r(undefined); }));
+            const saving = fc.saveStaffContact(MEMBER, 'a@chilternrailways.co.uk');
+            await sent('staffContact/');
+            assert.equal(await standing(saving), 'waiting', 'premise: the server has not answered');
+            accountBecomes(null);
+            assert.equal(await standing(saving), SIGNED_OUT_CODE, 'the save went on waiting for an account that has gone');
+            assert.equal(hasUnconfirmedWrite(), true, 'a write that may still send was not counted — the next one can land beside it');
+            // The same member signs back in on the same page: the held write may now send, so nothing new may.
+            signIn({ uid: 'uid_first' });
+            for (const [what, write] of /** @type {Array<[string, () => Promise<unknown>]>} */ ([
+                ['a work email', () => fc.saveStaffContact(MEMBER, 'b@chilternrailways.co.uk')],
+                ['a work email removed', () => fc.deleteStaffContact(MEMBER)],
+                ['the password stamp', () => fc.savePasswordSetAt(MEMBER)],
+                ['a reset request cleared', () => fc.clearResetRequest(MEMBER)],
+                ['a page\'s own write', () => fc.writeWithClaimRetry(async () => { state.ops.push({ op: 'set', path: 'overrides/x' }); })],
+            ])) {
+                assert.equal(await standing(write()), UNCONFIRMED_CODE, `${what} was let through after an unconfirmed write`);
+            }
+            assert.deepEqual(state.ops.map((o) => o.path), [`staffContact/${MEMBER}`], 'only the first save was ever sent');
+        } finally {
+            acknowledge();
+            _resetUnconfirmedWrites();
+        }
+    });
+
+    for (const [how, next] of /** @type {Array<[string, any]>} */ ([
+        ['signs out', null],
+        ['is replaced by another account', { uid: 'uid_second', email: 'other@myb-roster.local', getIdToken: async () => 'other-token' }],
+    ])) {
+        test(`the push record's save stops waiting when its account ${how} — the bell is not left on "Enabling…"`, async () => {
+            let acknowledge = () => {};
+            try {
+                signIn({ uid: 'uid_first' });
+                state.holdNext.set('pushSubscriptions/', new Promise((r) => { acknowledge = () => r(undefined); }));
+                const saving = fc.savePushSubscription(subscription('https://push.example/abc'));
+                await sent('pushSubscriptions/');
+                assert.equal(writes('pushSubscriptions/')[0].data.owner, 'uid_first', 'premise: stamped with the account it was sent as');
+                assert.equal(await standing(saving), 'waiting', 'premise: the server has not answered');
+                accountBecomes(next);
+                assert.equal(await standing(saving), SIGNED_OUT_CODE, 'the save went on waiting for an account that has gone');
+            } finally {
+                acknowledge();
+            }
+        });
+    }
 });
 
 describe('the password stamp', () => {
