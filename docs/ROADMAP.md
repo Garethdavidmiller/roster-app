@@ -392,15 +392,19 @@ says what the money is, where its figure comes from and which payslip carries it
 decides whether either needs more, so the FIP coupon is the open candidate.
 
 ### Booked leave when a link changes (Balanced V6)
-**Status:** Conditional — built, and used once the moves are in the roster · **Owner:** Gareth · **Trigger:** the new link's start day and each colleague's starting line
+**Status:** Planned, decided · **Owner:** Gareth · **Trigger:** the new link's start day and each colleague's starting line
 
 Leave is booked against today's line, so a new line moves the rest days under it. Measured on the first
 2027 leave sheet over all 26 starting lines: about one booked day in four becomes a rest
-day, and more than half of the holidays gain a working day nobody booked.
+day, and more than half of the holidays gain a working day nobody booked. The second hurts more: the
+Calendar would show a shift mid-holiday.
 
-Operations → Booked leave on a new line puts it right one person at a time (`OPERATIONS_REFERENCE.md` → Booked leave
-on a new line). Decided (owner, 22 Dec 2026): a holiday stays off as a whole at the new line's cost, once Resources
-agree (quota slots); a day that becomes rest comes back; a rest day just outside a holiday is only pointed out.
+Plan: a check for anybody with a `rosterChanges` entry ahead, comparing their booked leave on the old line and the new.
+Per person: days that become rest, working days now inside a holiday, any "swapped" mark from the old line, and
+the allowance either side. The admin confirms one person at a time, with an Undo, and a list for the clerks'
+workbook. The Annual Leave sheet card must not ask "was it swapped?" of a day only the move made a rest day.
+Decided (owner, 22 Dec 2026): a holiday stays off as a whole at the new line's cost, once
+Resources agree (quota slots); a day that becomes rest comes back.
 
 ### Annual Leave uploader — Phase 3, corrections
 **Status:** Conditional — Phases 0–2 built (v26.11 and v26.13): the card checks, and adds the leave the app is missing for each person the admin confirms, with undo, a receipt and a log · **Owner:** Gareth · **Trigger:** the owner has used the Save and decides · **Decisions:** `DECISIONS.md` → The annual leave uploader

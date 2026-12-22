@@ -23,7 +23,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-const state = { al: false, alBusy: false, move: false, moveBusy: false, roster: false, writes: 0, docLinks: false, upload: false, admitted: true };
+const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false, admitted: true };
 /** What each seam was handed. @type {Record<string, any[]>} */
 const seen = {};
 const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { (seen[name] ||= []).push(args); };
@@ -44,8 +44,6 @@ mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUpload
 mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: noop, docLinksRequestInFlight: () => state.docLinks } });
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
-mock.module('../operations-line-move.js', { namedExports: {
-    initLineMoveCard: record('initLineMoveCard'), lineMoveBusy: () => state.moveBusy || state.move, lineMoveUnsaved: () => state.move } });
 mock.module('../operations-accounts.js', { namedExports: {
     initAccountStatus: (/** @type {any[]} */ ...a) => { record('initAccountStatus')(...a); return Promise.resolve({ refresh: noop }); },
     createResetRequests: (/** @type {any[]} */ ...a) => { record('createResetRequests')(...a); return noop; } } });
@@ -98,7 +96,7 @@ init();
 await new Promise(r => setTimeout(r, 0));
 
 /** Reset the page's work to none. */
-const clear = () => Object.assign(state, { al: false, alBusy: false, move: false, moveBusy: false, roster: false, writes: 0, docLinks: false, upload: false });
+const clear = () => Object.assign(state, { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false });
 
 test('workAtRisk answers for a card that reports its own work — the email editor — in every state it reports', () => {
     clear();
@@ -130,8 +128,6 @@ test('every way off the page is handed the one question — sign-out, the logo, 
         assert.equal(isDirty(), true, `${seam} does not ask about roster work`);
         clear(); state.al = true;
         assert.equal(isDirty(), true, `${seam} does not ask about the leave sheet`);
-        clear(); state.move = true;
-        assert.equal(isDirty(), true, `${seam} does not ask about a ticked day on the new-line card`);
         clear();
         assert.equal(isDirty(), false, `${seam} asks with nothing to lose`);
     }
@@ -155,11 +151,6 @@ test('an update reload and a tap wait for roster work, asked of the roster modul
     assert.equal(isBusy(), false, '…but not a tap: only its unsaved answers do');
     clear(); state.al = true;
     assert.equal(isBusy(), true, 'a notification tap navigated unsaved leave answers away');
-    clear(); state.moveBusy = true;
-    assert.equal(beforeReload(), true, 'a new-line check on screen holds an update');
-    assert.equal(isBusy(), false, '…but not a tap');
-    clear(); state.move = true;
-    assert.equal(isBusy(), true, 'a notification tap navigated a ticked day away');
     // A Document links check or run on its way: the only report of what a run did is on this page.
     clear(); state.docLinks = true;
     assert.equal(beforeReload(), true, 'an update reloaded the page under a Document links run');

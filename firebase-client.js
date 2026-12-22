@@ -84,7 +84,6 @@ export const COLLECTIONS = {
     resetRequests:     'resetRequests',
     alUploads:         'alUploads',
     alAllowances:      'alAllowances',
-    leaveMoves:        'leaveMoves',
 };
 
 // isSafeStorageUrl + isDocxUpload live in the pure, import-free storage-utils.js so they are unit-testable

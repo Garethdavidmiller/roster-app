@@ -202,16 +202,9 @@ test('admin — the AL and Absence cards open, longest name (mobile 390)', async
     await expect(page).toHaveScreenshot('admin-cards-open-mobile-390.png');
 });
 
-/** Operations, without the "Booked leave on a new line" card: it is on the page only while somebody on the REAL roster is moving
- *  (operations-line-move.js), so at this suite's fixed day it would come and go with the roster's own changes. @param {import('@playwright/test').Page} page */
-async function gotoOperations(page) {
-    await page.goto('/operations.html');
-    await page.addStyleTag({ content: '#lineMoveCard { display: none; }' });
-}
-
 test('operations — desktop 1280 (signed in)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
-    await gotoOperations(page);
+    await page.goto('/operations.html');
     await settle(page, '#huddleUploadCard');
     await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('operations-desktop-1280.png');
@@ -264,7 +257,7 @@ const USAGE_FIXTURE = usageStats({
 test('operations — Usage card, populated (desktop 1280)', async ({ page }) => {
     await stubUsageReads(page, { usage: USAGE_FIXTURE });
     await prep(page, { width: 1280, height: 1400 });
-    await gotoOperations(page);
+    await page.goto('/operations.html');
     await settle(page, '#usageCard');
     await page.evaluate(() => {
         const b = document.getElementById('usageBody');
@@ -298,7 +291,7 @@ test('operations — Usage card, populated (desktop 1280)', async ({ page }) => 
 test('operations — App Speed card, populated (desktop 1280)', async ({ page }) => {
     await stubPerfReads(page);
     await prep(page, { width: 1280, height: 1800 });
-    await gotoOperations(page);
+    await page.goto('/operations.html');
     await settle(page, '#pageSpeedCard');
     await page.evaluate(() => {
         const b = document.getElementById('pageSpeedBody');
@@ -435,7 +428,7 @@ test('operations — Annual Leave sheet: the review, the Save\'s receipt and its
         w.__E2E = { ...(w.__E2E || {}), docs: [], docsByQuery: { overrides: rows }, writesLand: true };
     }, fx.records);
     await page.route(/getAccountSetupGaps|getSignInStats/, route => route.abort('failed'));   // hermetic
-    await gotoOperations(page);
+    await page.goto('/operations.html');
     await page.locator('#alSheetChevron').click();
     await page.locator('#alSheetFileInput').setInputFiles({ name: 'leave-2026.leave.json', mimeType: 'application/json',
         buffer: Buffer.from(fx.text) });

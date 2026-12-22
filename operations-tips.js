@@ -101,23 +101,6 @@ export const CARD_TIPS = {
             { icon: '🚨', html: 'Use it if a document link has been shared somewhere it shouldn’t be. Running it again is always safe.' },
         ]}],
     },
-    'line-move': {
-        title: 'Booked leave on a new line',
-        sections: [
-            { heading: 'What it does', items: [
-                { icon: '🔁', html: 'Leave is booked for a date, but which dates are rest days depends on the <strong>line</strong> (the row of the roster somebody works). When they move to a new line, this finds the booked leave the move upsets.' },
-                { icon: '↩️', html: '<strong>To give back</strong> — a booked day that is a rest day on the new line. The leave day goes back to them.' },
-                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. It uses a leave day.' },
-                { icon: '❓', html: '<strong>To ask about</strong> — leave recorded over a swapped or changed shift. The app can’t tell whether that swap still stands on the new line, so it stays leave unless you tick it.' },
-                { icon: '💬', html: '<strong>To mention</strong> — a day the card never changes: a rest day right next to a holiday that is now a shift, or a day with something else recorded on it. Tell the person.' },
-            ]},
-            { heading: 'Putting it right', items: [
-                { icon: '👤', html: 'One person at a time: open them, read the days, then press the button that says what it will do. If anything changed since the check, nothing is saved and the card says which day.' },
-                { icon: '↺', html: '<strong>Undo</strong> puts that person’s leave back as it was. A day somebody has changed since is left alone.' },
-                { icon: '📒', html: 'The clerks keep their own sheet. <strong>Copy the list</strong> gives you each day to write in or take off, for everybody you have put right.' },
-            ]},
-        ],
-    },
     'annual-leave-sheet': {
         title: 'Annual Leave sheet',
         sections: [

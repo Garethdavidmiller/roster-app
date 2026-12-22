@@ -46,7 +46,7 @@ export const query = (/** @type {any} */ ref, /** @type {any[]} */ ...cs) => ({ 
 // window.__E2E.writesLand = true makes a committed write LAND where the next read sees it: a
 // set or an update goes into docsByQuery under its collection (the list made if it is not there), a
 // delete takes the row out, and a server timestamp becomes the commit's time in epoch ms. A transaction
-// reads that list too, and a query of it is filtered by its ==, <, >= and in constraints. OFF by default, so
+// reads that list too, and a query of it is filtered by its == and < constraints. OFF by default, so
 // every spec written before it reads only what it seeded. The leave sheet's Save reads its own writes
 // back to write its upload log, and finds its log again on the next check, which is what it is for.
 const _landWrite = (/** @type {any} */ path, /** @type {any} */ data, /** @type {string} */ mode) => {
@@ -65,7 +65,6 @@ const _landWrite = (/** @type {any} */ path, /** @type {any} */ data, /** @type 
 };
 const _matches = (/** @type {any} */ row, /** @type {any[]} */ wheres) => wheres.every(w => (w.op === '==' ? row[w.field] === w.value
   : w.op === '<' ? row[w.field] < w.value
-  : w.op === '>=' ? row[w.field] >= w.value
   : w.op === 'in' ? Array.isArray(w.value) && w.value.includes(row[w.field]) : true));
 // where() RECORDS its constraint, like writeBatch records its writes and doc captures its
 // path. The staged Admin load's whole claim is about WHICH query runs — one member versus the

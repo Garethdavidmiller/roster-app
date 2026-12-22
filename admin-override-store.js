@@ -411,10 +411,6 @@ export function asShown(ids) {
  * sheet's removal passes its rows (al-leave-save.js): logging a colleague's cancellation as its own would let
  * Undo bring that leave back.
  *
- * A SAVE THAT KEEPS ITS OWN RECORD (`record`: the leave-move card's, al-line-move-save.js) writes it in the same
- * transaction, so the record IS the answer to "did this land?": it is read first, and where `landed` says yes
- * nothing is written and `done` is true — after a lost answer as after somebody else's press.
- *
  * An id in `mustBeAbsent` must hold NOTHING on the server whatever the cache now holds — the fixed id of a
  * day shown empty, where a colleague's save lands. A row given for the same id wins. `line` may be a function
  * of the changed DATES.
@@ -429,13 +425,12 @@ export function asShown(ids) {
  *        id's server data (or null) as this attempt read it — called again on every re-run
  * @param {{ mustExist?: Iterable<string>, mustBeAbsent?: Iterable<string>, mustExistFirst?: Iterable<string>,
  *           line?: string|((dates: string[]) => string),
- *           alreadyDone?: ((latest: Map<string, any>, attempt: number) => boolean)|null,
- *           record?: { ref: DocRef, landed: (now: DocData|null) => boolean }|null }} [opts]
+ *           alreadyDone?: ((latest: Map<string, any>, attempt: number) => boolean)|null }} [opts]
  *        `mustExistFirst`: ids that must still exist on the first attempt only (above)
  * @returns {Promise<{ done: boolean, latest: Map<string, any> }>} `done`: nothing written, as nothing
  *          needed to be; `latest`: the server's copies as the attempt that finished read them
  */
-export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAbsent = [], mustExistFirst = [], line = CHANGED_ELSEWHERE_LINE, alreadyDone = null, record = null } = {}) {
+export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAbsent = [], mustExistFirst = [], line = CHANGED_ELSEWHERE_LINE, alreadyDone = null } = {}) {
     const byId = new Map(_allOverrides.map(o => [o.id, o]));
     /** @type {Map<string, any>} the record shown for each id, or null for "nothing shown here" */
     const expected = new Map();
@@ -459,10 +454,9 @@ export async function commitIfUnchanged(items, write, { mustExist = [], mustBeAb
     await runTransaction(db, async (/** @type {import('firebase/firestore').Transaction} */ tx) => {
         attempt++;
         const ids = [...expected.keys()];
-        const [kept, ...snaps] = await Promise.all([record ? tx.get(record.ref) : null, ...ids.map(id => tx.get(doc(db, COLLECTIONS.overrides, id)))]);
+        const snaps = await Promise.all(ids.map(id => tx.get(doc(db, COLLECTIONS.overrides, id))));
         latest = new Map(ids.map((id, i) => [id, snaps[i].exists() ? snaps[i].data() : null]));
-        done = !!record && !!record.landed(kept?.exists() ? kept.data() : null);
-        if (done) return;
+        done = false;
         const changed = ids.filter(id => {
             const now = latest.get(id), was = expected.get(id);
             return was === null ? now !== null

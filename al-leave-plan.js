@@ -320,7 +320,7 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
  * A `remove` verdict's rows carry none (al-leave-compare.js → `removalVerdict`), so it is null there.
  * @param {{ name: string, date: string, mine: any[] }} a @returns {PlannedWrite}
  */
-export function removeFor({ name, date, mine }) {
+function removeFor({ name, date, mine }) {
     const onDay = mine.filter(r => r.date === date);
     const winner = winnersByDate(onDay, name).get(date) ?? null;
     const replacedFrom = winner?.type === LEAVE_TYPE && typeof winner.replacedType === 'string' && winner.replacedType ? winner.replacedType : null;
@@ -335,7 +335,7 @@ export function removeFor({ name, date, mine }) {
  * @param {{ kind: 'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap', name: string, date: string, mine: any[], leaveYear: number|null, changedBy: string }} a
  * @returns {PlannedWrite}
  */
-export function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
+function writeFor({ kind, name, date, mine, leaveYear, changedBy }) {
     const fixedId = manualOverrideId(name, date);
     const onDay = mine.filter(r => r.date === date);
     const winner = winnersByDate(onDay, name).get(date) ?? null;

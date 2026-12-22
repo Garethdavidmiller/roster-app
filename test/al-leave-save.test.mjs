@@ -112,7 +112,7 @@ async function runTx(fn) {
 mock.module('../firebase-client.js', {
     namedExports: {
         db: {},
-        COLLECTIONS: { overrides: 'overrides', alUploads: 'alUploads', alAllowances: 'alAllowances', leaveMoves: 'leaveMoves' },
+        COLLECTIONS: { overrides: 'overrides', alUploads: 'alUploads', alAllowances: 'alAllowances' },
         collection: (/** @type {any} */ _db, /** @type {string} */ col) => ({ col }),
         where: (/** @type {string} */ f, /** @type {string} */ op, /** @type {any} */ v) => ({ f, op, v }),
         orderBy: () => ({}),
@@ -126,7 +126,7 @@ mock.module('../firebase-client.js', {
             reads.push(q);
             const rows = [...server].filter(([k]) => k.startsWith(`${q.col}/`))
                 .map(([k, d]) => ({ id: k.slice(q.col.length + 1), data: d }))
-                .filter(r => (q.wheres ?? []).every((/** @type {any} */ w) => (w.op === '==' ? r.data[w.f] === w.v : w.op === '<' ? r.data[w.f] < w.v : w.op === '>=' ? r.data[w.f] >= w.v
+                .filter(r => q.wheres.every((/** @type {any} */ w) => (w.op === '==' ? r.data[w.f] === w.v : w.op === '<' ? r.data[w.f] < w.v
                     : w.op === 'in' ? w.v.includes(r.data[w.f]) : false)));
             return { metadata: { fromCache: cached },
                 forEach: (/** @type {any} */ fn) => rows.forEach(r => fn({ id: r.id, metadata: { hasPendingWrites: false }, data: () => ({ ...r.data }) })) };
@@ -162,7 +162,6 @@ mock.module('../slow-save.js', { namedExports: { withSlowSaveNotice: (/** @type 
 
 const { saveLeavePlans, readMemberRecords, readUploadLogs, writeUploadLog, newUploadLogId, pruneUploadLogs, undoUpload,
     CACHED_READ, LOG_UNREAD } = await import('../al-leave-save.js');
-const { planMove, saveMove, undoMove, readMoveRecords } = await import('../al-line-move-save.js');
 
 // ── INVENTED PEOPLE, REAL PATTERNS ──────────────────────────────────────────────────────────────
 const YEAR = 2026;
@@ -1201,137 +1200,5 @@ describe('the allowance a Save sets', () => {
         assert.deepEqual(res.allowancesBack, [{ name: CEA.name, year: YEAR, old: 22 }], 'counted as back, not as changed since');
         assert.equal(res.logged, 'written', 'an allowance alone is enough to mark the log');
         assert.deepEqual(server.get(`alUploads/${id}`).undone, []);
-    });
-});
-
-// ── BOOKED LEAVE ON A NEW LINE (al-line-move-save.js) ── The same fake server and the same real checked commit: what one
-// person's confirmation writes, what refuses it, and what its Undo puts back.
-describe('booked leave on a new line: one person, one transaction', () => {
-    const NAME = 'C. Specimen', ADD = '2027-02-10', BACK = '2027-02-12', JAN = '2027-01-20';
-    const at = (/** @type {string} */ d) => server.get(`overrides/${manualOverrideId(NAME, d)}`);
-    const rowsOf = async () => (await readMemberRecords([NAME])).get(NAME) ?? [];
-    const only = async () => (await readMoveRecords('2027-01-01'))[0];
-    /** @type {any} */ const MOVE = { name: NAME, from: '2027-01-17', holidays: [], held: [], beside: [], marked: [BACK], years: [],
-        add: [{ date: ADD, leaveYear: null }], back: [JAN, BACK] };
-    /** The leave as booked: a January day last year pays for, and one recorded over a swapped shift, at an id of its own. */
-    function booked() {
-        seed(CEA, JAN, manualOverrideId(NAME, JAN), { leaveYear: 2026 });
-        seed(CEA, BACK, 'old-id', { replacedType: 'shift' });
-    }
-    const save = async () => saveMove({ move: MOVE, records: await rowsOf(), changedBy: ADMIN });
-
-    test('the leave and its record land together, and the Undo puts back exactly what was there', async () => {
-        booked();
-        assert.deepEqual(await save(), { ok: true, why: null, dates: [], err: null });
-        assert.equal(commits.length, 1, 'one transaction');
-        assert.deepEqual(await readMoveRecords('2027-01-18'), [], 'a move before the ones asked for is not read');
-        const record = await only();
-        assert.deepEqual([at(ADD).type, at(ADD).uploadId, at(ADD).changedBy], ['annual_leave', record.id, ADMIN]);
-        assert.deepEqual([at(JAN), server.has('overrides/old-id')], [undefined, false]);
-        assert.deepEqual([record.memberName, record.moveFrom, record.savedBy], [NAME, '2027-01-17', ADMIN]);
-        assert.deepEqual([record.added, record.removed], [[dayKey(NAME, ADD)], [JAN, BACK].map(d => dayKey(NAME, d))]);
-        assert.deepEqual([record.removedReplaced, record.removedYears], [[`${dayKey(NAME, BACK)}|shift`], [`${dayKey(NAME, JAN)}|2026`]]);
-
-        const back = await undoMove({ record, records: await rowsOf(), undoneBy: ADMIN });
-        assert.deepEqual([back.ok, back.undone, back.restored, back.kept], [true, record.added, [...record.removed].sort(), []]);
-        assert.equal(at(ADD), undefined);
-        assert.deepEqual([at(JAN).leaveYear, at(BACK).replacedType], [2026, 'shift'], 'the year that paid, and the swap');
-        assert.deepEqual([server.get(`leaveMoves/${record.id}`).undoneBy, commits.length], [ADMIN, 2]);
-    });
-
-    test('its fields are exactly the ones the rules accept — the writer pinned to the rule', async () => {
-        booked();
-        await save();
-        const rules = readFileSync(new URL('./firestore.rules', REPO_ROOT_URL), 'utf8');
-        const block = rules.slice(rules.indexOf('match /leaveMoves/'));
-        const allowed = [...(/keys\(\)\.hasOnly\(\[([^\]]+)\]/.exec(block)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
-        const { id, ...fields } = await only();
-        assert.deepEqual(Object.keys(fields).sort(), allowed.sort());
-        await undoMove({ record: { id, ...fields }, records: await rowsOf(), undoneBy: ADMIN });
-        const undo = [...(/affectedKeys\(\)\.hasOnly\(\[([^\]]+)\]/.exec(block)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
-        assert.deepEqual(Object.keys(txUpdates.at(-1)?.data ?? {}).sort(), undo.sort());
-    });
-
-    test('anything changed since the check refuses the whole person, naming the day', async () => {
-        const changes = { 'leave cancelled': () => serverWrite('overrides/old-id', null), 'a shift on the day to add': colleague(CEA, ADD),
-            'leave changed to a shift': colleague(CEA, JAN) };
-        for (const [what, change] of Object.entries(changes)) {
-            server.clear(); versions.clear(); commits = [];
-            booked();
-            const records = await rowsOf();
-            change();
-            const sent = await saveMove({ move: MOVE, records, changedBy: ADMIN });
-            assert.deepEqual([sent.ok, sent.why, sent.dates.length], [false, 'changed', 1], what);
-            assert.deepEqual([commits.length, [...server.keys()].some(k => k.startsWith('leaveMoves/'))], [0, false], `${what}: nothing written, no record`);
-        }
-    });
-
-    test('an answer lost on the way back is one save, not two and not a refusal', async () => {
-        booked();
-        landsUnanswered = 1;
-        assert.equal((await save()).ok, true);
-        assert.equal(commits.length, 1);
-        const record = await only();
-        landsUnanswered = 1;
-        assert.equal((await undoMove({ record, records: await rowsOf(), undoneBy: ADMIN })).ok, true);
-        assert.equal(commits.length, 2);
-    });
-
-    test('an Undo pressed again, from a page that is behind, writes nothing', async () => {
-        booked();
-        await save();
-        const record = await only(), before = await rowsOf();
-        await undoMove({ record, records: before, undoneBy: ADMIN });
-        assert.equal((await undoMove({ record, records: before, undoneBy: 'F. Example' })).ok, true);
-        assert.deepEqual([commits.length, server.get(`leaveMoves/${record.id}`).undoneBy], [2, ADMIN]);
-    });
-
-    test('an Undo leaves a day changed since, and takes back the rest', async () => {
-        booked();
-        await save();
-        resaveInAdmin(CEA, ADD);
-        const out = await undoMove({ record: await only(), records: await rowsOf(), undoneBy: ADMIN });
-        assert.deepEqual([out.undone, out.kept, out.restored.length], [[], [dayKey(NAME, ADD)], 2]);
-        assert.equal(at(ADD).type, 'annual_leave');
-    });
-
-    test('with every day changed since, the Undo claims nothing and writes nothing', async () => {
-        await saveMove({ move: { ...MOVE, back: [] }, records: [], changedBy: ADMIN });
-        resaveInAdmin(CEA, ADD);
-        const record = await only();
-        const out = await undoMove({ record, records: await rowsOf(), undoneBy: ADMIN });
-        assert.deepEqual([out.ok, out.undone, out.kept], [true, [], [dayKey(NAME, ADD)]]);
-        assert.equal('undoneAt' in server.get(`leaveMoves/${record.id}`), false);
-    });
-
-    test('no server, no write: known offline nothing is sent, and a lost server is told from a failure', async () => {
-        booked();
-        const nav = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
-        Object.defineProperty(globalThis, 'navigator', { value: { onLine: false }, configurable: true });
-        try { assert.deepEqual([(await save()).why, txRuns], ['offline', 0]); } finally {
-            if (nav) Object.defineProperty(globalThis, 'navigator', nav);
-        }
-        txFails = Object.assign(new Error('gone'), { code: 'unavailable' });
-        assert.equal((await save()).why, 'offline');
-        txFails = Object.assign(new Error('no'), { code: 'permission-denied' });
-        assert.equal((await save()).why, 'failed');
-        cached = true;
-        await assert.rejects(readMoveRecords('2027-01-01'), (/** @type {any} */ e) => e.code === CACHED_READ);
-    });
-
-    test('a confirmation clears the records of moves over a year old, and no others', async () => {
-        const ago = (/** @type {number} */ n) => plus(new Date().toISOString().slice(0, 10), -n);
-        serverWrite('leaveMoves/old', { moveFrom: ago(400) });
-        serverWrite('leaveMoves/recent', { moveFrom: ago(300) });
-        booked();
-        await save();
-        await new Promise(r => { setTimeout(r, 0); });
-        assert.deepEqual([server.has('leaveMoves/old'), server.has('leaveMoves/recent')], [false, true]);
-    });
-
-    test('the plan is what the check found, and nothing it only named', () => {
-        const { writes, record } = planMove({ move: { ...MOVE, held: ['2027-02-11'], beside: ['2027-02-13'] }, records: [], changedBy: ADMIN });
-        assert.deepEqual(writes.map(w => [w.kind, w.date]), [['remove', JAN], ['remove', BACK], ['add', ADD]]);
-        assert.deepEqual(record.added, [dayKey(NAME, ADD)]);
     });
 });

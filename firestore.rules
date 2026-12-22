@@ -1165,7 +1165,7 @@ service cloud.firestore {
     }
 
     // ── leaveMoves — booked leave put right for a new line, and its Undo (owner, 22 Dec 2026) ──
-    // One document per person confirmed on Operations → Booked leave on a new line: which days that
+    // One document per person confirmed on Operations → Booked leave on a new line (the next release): which days that
     // confirmation added as leave and which it gave back, so its Undo can put both back. Written in the
     // SAME transaction as the leave it describes, so there is never leave changed with no record of it.
     // The admin only, both ways: it names a colleague against their leave. Every field is REQUIRED —
