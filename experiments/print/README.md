@@ -7,7 +7,6 @@ is `design/satin/SATIN_DESIGN_LANGUAGE.md` §6.12, and what CI holds is `e2e/pri
 
 ```
 OUT=/tmp/print/satin npx playwright test --config=experiments/print/playwright.config.mjs capture
-SATIN=0 OUT=/tmp/print/today npx playwright test --config=experiments/print/playwright.config.mjs capture
 ```
 
 Render a sheet with `pdftoppm -png -r 80 <pdf> <prefix>`, and greyscale with `-gray`. Judge pagination from the PDF,

@@ -40,7 +40,7 @@ correct for it — do not shorten the default for assessments.
 
 **Worked-base RDW tick (owner, Jul 2026):** ticking "Pay as Rest Day Working (RDW)" on a day whose base roster is a
 WORKED shift is ALLOWED (the admin may know the roster is wrong) but shows a brief warning line —
-"Originally rostered {base} this day — RDW pays it as rest-day working instead" (`.other-rdw-warn`,
+"Originally rostered {base} this day — RDW pays it as Rest Day Working instead" (`.other-rdw-warn`,
 synced by `_syncOtherRdwWarn` on tick/activate/prefill). Rest-day rows never warn.
 
 ## Phase B — adding a new Other flavour (the precise checklist)
@@ -52,8 +52,8 @@ both Meeting + Union show **no shift time** unless one is entered (`hideBaseTime
 Per new flavour, the touch-list (short because the submenu chips are GENERATED from `OTHER_FLAVOURS`
 and the server uses an explicit alias table, so neither needs hand-edited UI):
 
-1. `other-day.js` — one `OTHER_FLAVOURS` entry (`MEET: {badge:'Meet', full:'Meeting'}` /
-   `UNION: {badge:'Union', full:'Union'}`). `_OTHER_RE` and the "choose the type of Other day" refusal
+1. `other-day.js` — one `OTHER_FLAVOURS` entry (`MEET: {badge:'Meet', full:'Meeting',
+   hideBaseTime: true}`). `_OTHER_RE` and the "choose the type of Other day" refusal
    (`OTHER_DAY_KINDS`) are built from `OTHER_FLAVOURS`, so nothing else in the module names a flavour.
 2. `functions/roster-other-days.js` — one `OTHER_DAY_ALIASES` entry per roster word, and the words in
    `BARE_OTHER_DAY` (the deliberate server-side duplicate, recognition only; its header says why).

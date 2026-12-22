@@ -104,7 +104,7 @@ test('paycalc: a long confirm dialog keeps its own buttons on screen', async ({ 
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_gmiller_p16', '{"satH":7}');
         localStorage.setItem('myb_pc_gmiller_bp_state_2025_26', '{}');
-        localStorage.setItem('myb_pc_gmiller_pension_timeline', '[]');
+        localStorage.setItem('myb_pc_gmiller_pension_timeline', '[{"from":56,"out":true}]');
         localStorage.setItem('myb_pc_gmiller_actuals', '{}');
         localStorage.setItem('myb_pc_gmiller_snap_16', '{}');
     });
@@ -151,7 +151,7 @@ test('paycalc: the card itemises what is here, and the dialog names BOTH sides',
     await page.addInitScript(() => {
         localStorage.setItem('myb_pc_gmiller_p16', '{"satH":7,"satM":30}');
         localStorage.setItem('myb_pc_gmiller_bp_state_2025_26', '{"inc":true}');
-        localStorage.setItem('myb_pc_gmiller_pension_timeline', '[]');
+        localStorage.setItem('myb_pc_gmiller_pension_timeline', '[{"from":56,"out":true}]');
     });
     await page.goto('/paycalc.html#payTransferCard');
     await expect(page.locator('#payTransferBody')).toHaveClass(/open/);

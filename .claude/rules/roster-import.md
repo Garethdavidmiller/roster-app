@@ -6,7 +6,7 @@ paths:
   - "roster-import-save.*"
   - "roster-cell-rules.*"
   - "roster-entry-control.js"
-  - "roster-review-states.js"
+  - "roster-review-*.js"
   - "test/roster-geometry.test.mjs"
   - "test/roster-parse-helpers.test.mjs"
   - "test/roster-prompt-parity.test.mjs"

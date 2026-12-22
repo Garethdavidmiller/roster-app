@@ -26,7 +26,7 @@ in **March** — and the award is backdated to **1 April**. Counted whole, the a
 (£977.69 against £821.68 actually paid). `awardWindowFactor(p, backdatedFrom)` scales that period's
 whole accrual to the days on or after 1 April (4/28 for 2026/27); every later period returns 1. The
 London Allowance proves it — a flat per-period uplift with no hours in it, so it isolates the window:
-4/28 + 4 × £9.94 = £41.18, exactly the arrears inside that payslip's London line. Premiums are scaled
+(4/28 + 4) × £9.94 = £41.18, exactly the arrears inside that payslip's London line. Premiums are scaled
 by the same factor even though payroll paid the part-week's premiums in full: hours are stored per
 PERIOD with nothing finer to apportion, and inventing a weekly split from period totals would look
 more precise and be less true.
@@ -50,7 +50,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   defaults to enter-from-payslip** (`_defaultBpMode`). `applyBpMode()` toggles `#bpComputeFields` /
   `#bpManualWrap`.
 - **The paid-in list is bounded to the award's own tax year**
-  (`buildBackPayPeriodSelect(48+ty.first, 48+ty.last)`), so a cross-year selection cannot survive a
+  (`buildBackPayPeriodSelect(firstPNumOf(ty), lastPNumOf(ty))`), so a cross-year selection cannot survive a
   switch. Default = the **real payment period** for a settled award (the first payday ≥
   `awardFromForYear`), else the **next payday** (`todaysPeriodNum()`, not the selected period).
 - **A DECIDED award sets its paid-in automatically** (owner: "that should be automatic"): with its
@@ -62,8 +62,8 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
   2025/26 award's old rate) leaves its box permanently editable. The "Pay rise %" helper
   (`#bpRisePctField`) shows only for an unconfirmed future award. Manual mode is unaffected.
 - **The rates come from `AWARD_RATES`, never the mutable `GRADES` default**, so confirming a later
-  award can never corrupt an earlier award's "old" rate. `prefillBackPay` fills OLD = `award.pre`, and
-  NEW = `award.rate` for a **settled** year, else the `PENDING_AWARD_PCT` estimate (`applyBpRisePct()`,
+  award can never corrupt an earlier award's "old" rate. For an unconfirmed year `prefillBackPay` fills
+  OLD = `award.pre`, and NEW from the `PENDING_AWARD_PCT` estimate (`applyBpRisePct()`,
   framed by `#bpEstimateNote`). A grade/year with no recorded `pre` leaves the OLD box blank — never
   guessed.
 - **The award-application date is single-sourced** as the year's `londonAllowFrom` (read via
@@ -106,7 +106,7 @@ below are in the comments of `prefillBackPay`, `restoreBpState` and `calcBackPay
    compute (`applyBpMode('compute')`, the persisted state healed by `_saveBpState`). A prior/paid award
    keeps manual enabled and as default.
 
-Voice: the amount-source questions on BOTH cards read "Where should this figure / this year's
+Voice: the amount-source questions read "Where should this figure / the ⟨year⟩
 estimate come from?" with second-person option labels ("your hours", "your payslip") — never
 "we"/"my".
 

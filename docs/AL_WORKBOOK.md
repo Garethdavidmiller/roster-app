@@ -7,7 +7,7 @@
 > ## ⚠️ THIS IS A WORK IN PROGRESS, NOT A SPECIFICATION
 >
 > **Nothing here is a definitive reading of the workbook.** It is what one session worked out by
-> reading the file for an afternoon, and the owner has confirmed almost none of it. Several
+> reading the file for an afternoon, and the owner has confirmed only some of it. Several
 > statements below will turn out to be wrong. Treat every one as a starting point to be checked
 > against the file in front of you, never as a fact you can quote back.
 >
@@ -339,7 +339,7 @@ them as exceptions, and none of them is one.
 > four CEA slots are full. No other explanation fits: every one of the grid days lands on a
 > contracted day, so the app counts them all and cannot be short for any other reason.
 >
-> **The APP is short too, permanently**, because nothing ever writes the over-quota day into it. So:
+> **The APP is short too**, until a leave sheet Save or a hand entry records the over-quota day. So:
 >
 > - **An over-quota day should be RECORDED in the app as annual leave**, not just mentioned in the
 >   answer. Until it is, that member's balance stays one day generous for the rest of the year and
@@ -348,8 +348,8 @@ them as exceptions, and none of them is one.
 >   first thing to check, not the last, and it will usually be the whole difference.
 > - **Every member carrying a column-E value is in this state until somebody enters it** — worth
 >   clearing in one pass rather than one question at a time.
-> - Where the pattern makes the day a REST day, recording it hits the swap question
->   (`al-swapped-days.js`) and the answer is that it was a working day taken as leave.
+> - Where the pattern makes the day a REST day, recording it by hand warns
+>   (`al-swapped-days.js`) and the answer is **Use a leave day**.
 
 > **A COLUMN-E CELL CAN HOLD SEVERAL DATES, AS A COMMENT THREAD** [measured, 14 Sep 2026].
 > One column-E cell holds **3**, and the comment is a thread: the body names one date and two
@@ -580,7 +580,7 @@ initial from the app's with the same surname [measured].
 > **Rows 9/18 (CEA) and row 50 (CES) are owner-confirmed the same person as the app's member with that
 > surname [29 Nov 2026]**, initial-only mismatches both. **A fourth, owner-confirmed the same person [29 Nov 2026]:** the Dispatcher at row 71 of the file saved
 > 27 Nov 2026 (§8 defect 10's typed-Used row). The workbook uses the name the member goes by, the app the legal first
-> name. Two of the four are now confirmed, both the same way, so treat an initial-only mismatch as the
+> name. Every one asked so far was one person, so treat an initial-only mismatch as the
 > same person to CONFIRM with the owner, never as two people and never as a match made silently.
 
 > **One of the three is the SAME PERSON — owner-confirmed, 14 Sep 2026.** Only the INITIAL
@@ -808,7 +808,7 @@ difference is.
 
 | Difference | Direction | Why |
 |---|---|---|
-| **Over-quota days** | app shows **more** remaining | The day is real leave but exists only in column E. The app cannot know about it unless somebody records it in Change a Shift. |
+| **Over-quota days** | app shows **more** remaining | The day is real leave but exists only in column E. The app cannot know about it until it is recorded in the app. |
 | **Sundays inside a block** | agree (both exclude) | Both refuse leave on an uncontracted day. |
 | **Carry-forward** | app shows **less** entitlement | `getALEntitlement` has no c/f input. **This stops being theoretical in January 2027, and the row that will do it is already visible** [owner-confirmed, 14 Sep 2026]: one row has an untouched full allowance that is expected to carry over, so column C on its 2027 row is the c/f value this has been waiting for — at which point the app will state an entitlement lower than the workbook's for as long as the carry-over lasts. Worth deciding BEFORE it appears rather than discovering it as a discrepancy. **CONFIRMED IN USE [owner, 3 Nov 2026]:** some members are being allowed to take a few 2026 days in early January 2027. The owner's direction for the app is **per DAY, not per year**: from 1 January a leave day counts against the new year by default, and until 31 January an admin can charge a January day to the previous year's allowance instead. That is the opposite bookkeeping to this workbook's c/f column, which ADDS the carried days to the new year's allowance and counts the January days in the new year's grid — so once it is built the two will book the carried days to different years. The app counts them as 2026 days used; the workbook leaves them as 2026 remaining, carries them as c/f, and counts them as 2027 days used against a 2027 allowance raised by the same c/f. **2027's REMAINING agrees; 2026's differs by exactly the carried days** — an explained difference, not a disagreement. **BUILT at v25.18, switched ON at v25.19** (3 Nov 2026, once the rules accepting the field were live): a January leave day may carry `leaveYear: <year − 1>` (docs/DATA_MODEL.md), set from the Admin AL card's "Which year's allowance" panel. The owner's final answers (3 Nov 2026) widened the direction above in two places: a member may move their OWN days, and a manager or the admin anyone's; and a moved day stays correctable after January — there is no lock on 31 January. The one limit is **no more than the previous year has left**. So when reconciling 2026 against this workbook from January 2027 on, expect the app's 2026 used to exceed the sheet's by the moved days, and its 2027 used to fall short by the same days. |
 | **Pro-rated joining year** | should agree | The workbook's allowance for a joiner — column D, or D less the undated part of column E where the clerks pro-rate there (§5) — should equal the app's `proRatedAL[2026]`. Check it — this is the cheapest real check in the whole reconciliation. |
@@ -878,17 +878,17 @@ nothing under the AL to say the day was contracted.
 **Those three dates needed no fixing** — the swap was already recorded under them. The recipe below
 is for a swap that was never recorded at all.
 
-**Fixing such a date is ONE re-save of the AL** [v23.75]. Book the AL over the date again: nothing
-on the day says the member was contracted, so the booking ASKS the swap question for it
-(`swapDecisionDates` in `al-swapped-days.js`). Answer **Swapped**, and the write stamps
+**Fixing such a date is ONE re-save of the AL** [v23.75]. Pick AL on the date in Change a Shift: nothing
+on the day says the member was contracted, so the row WARNS (`restDayLeaveDates` in
+`al-swapped-days.js`). Press **Use a leave day** and Save, and the write stamps
 `replacedType: 'shift'` (`replacedTypeForSwap`), which makes the day count:
 
 | State | `replacedType` | Counts? |
 |---|---|---|
 | AL alone, on a rest-day base (what is on record now) | `null` | **no** |
-| …the AL re-saved, answering **Swapped** | `'shift'` | **yes** ✓ |
+| …the AL re-saved with **Use a leave day** | `'shift'` | **yes** ✓ |
 
-Answering "No — rest day, nothing recorded" writes nothing and leaves the day as it was. (Before v23.75: nothing
+Until it is pressed, Save refuses the day; the leave range card skips it (30 Nov 2026). (Before v23.75: nothing
 asked, so it took two writes in order — the swapped-in SHIFT first, then the AL again over it, which
 carried `replacedType: 'shift'` forward. Recording only the AL again changed nothing.)
 
@@ -943,8 +943,8 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 
 1. ~~**The person in the workbook who is not on the app roster** (§8 defect 3).~~ **Answered [owner,
    14 Nov 2026]: somebody who has left** — nothing to add to the app.
-2. **The initial mismatches** in §7 — one is now owner-confirmed as the same person; are the other
-   two first name vs known-as, or workbook errors?
+2. ~~**The initial mismatches** in §7~~ **Answered [owner, 14 Sep and 29 Nov 2026]** for rows 9/18,
+   50 and 71: the same people.
 3. **Duplicate rows** — is one of each pair authoritative, or is that just untidiness to be ignored?
 4. ~~**Dispatcher allowance** — does the workbook figure already include lieu days for bank holidays
    worked, or is it the base only?~~ **Answered [owner, 29 Nov 2026]: it includes them** — the clerks

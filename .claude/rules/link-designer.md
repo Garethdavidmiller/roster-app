@@ -1,7 +1,7 @@
 ---
 paths:
   - "link-designer.html"
-  - "link-designer.css"
+  - "link-designer*.css"
   - "link-designer-*.js"
   - "test/link-designer-*.test.mjs"
 ---
@@ -25,7 +25,7 @@ is used.
 `link-designer.html` is a "paused" note for everyone; the tests switch it back on and keep it working.
 `docs/LINK_DESIGNER_REFERENCE.md` → Paused says what is off and how to bring it back.
 
-**The `paths:` list above uses GLOBS, and must stay that way.** A list of filenames stops covering
+**The `paths:` list uses GLOBS, and must stay that way.** A list of filenames stops covering
 the modules added after it, and nothing says so.
 
 ## Invariants

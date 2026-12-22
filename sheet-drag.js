@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * sheet-drag.js — the app's phone BOTTOM SHEETS: whether a panel is one now, and the drag on its handle that
- * closes it (owner decision): the Calendar's day and leave panels, the month picker, the dropdown lists and the
- * date picker.
+ * closes it (owner decision): the Calendar's day and leave panels, the month picker, the dropdown lists, the
+ * date picker and the Travel sheet.
  *
  * Owns: whether a panel is a sheet NOW (`isSheet`), the drag (`wireSheetDrag`) and the decision it makes as a
  * pure function (`dragOutcome`, for sheet-drag.test.mjs).

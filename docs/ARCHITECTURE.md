@@ -36,7 +36,7 @@ changed once.
 | **Firestore collections** | `docs/DATA_MODEL.md` | What every collection holds and what its fields mean. Access is summarised there and OWNED by `firestore.rules` |
 | **CSS tokens & surfaces** | `.claude/rules/css-tokens.md` | Colour, type, spacing, focus, overlays |
 | **Notifications** | `.claude/rules/notifications.md` | Push payload grammar and the single builder |
-| **Roster data shape** | `.claude/rules/roster-data.md` | Member fields, `rosterChanges`, cycles (the AL entitlement rules stay in `CLAUDE.md`, because Admin, the Calendar and the Pay Calculator all read them) |
+| **Roster data shape** | `.claude/rules/roster-data.md` | Member fields, `rosterChanges`, cycles (the AL entitlement rules stay in `CLAUDE.md`, because Admin, the Calendar and Operations all read them) |
 | **Calendar page** | `.claude/rules/calendar.md` | The Calendar's own area decisions: the month grid, the day panel, Team view, the sync chip |
 | **Admin page** | `.claude/rules/admin.md` | Change a Shift, the type pills, leave on a rest day, the range picker |
 | **Drawer, page chrome & overlays** | `.claude/rules/nav-drawer.md` | The nav drawer, the page header and logo, Android Back and the topmost-overlay rule |

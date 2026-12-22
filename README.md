@@ -6,8 +6,8 @@ Progressive Web App — **vanilla JavaScript with no framework and no build step
 files, with Firebase (Auth, Firestore, Storage, Cloud Functions) behind it.
 
 There is no `dist/`, no bundler and no transpile step: what is in the repository is what runs in the
-browser. That is a deliberate trade, and the conditions under which it would be revisited are
-written down in `CLAUDE.md` → "When a build step earns its keep".
+browser, less its comments. That is a deliberate trade; when it would be revisited is in
+`CLAUDE.md` → "When a build step earns its keep".
 
 ## Reviewing this repository without installing anything
 

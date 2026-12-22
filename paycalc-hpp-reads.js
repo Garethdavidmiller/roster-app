@@ -222,8 +222,8 @@ export function _hoursEstimate(ty, allPeriods) {
 
 /**
  * What an ESTIMATE of a year's premium (`hppEstKey`) is stored as: its 2dp figure, or null when it rounds to
- * nothing — and a null means "store nothing" (`calcHPP` deletes the key; `keepYearFigure` keeps what
- * it has). ONE test for "is there a premium", for every writer — two tests (`> 0` and `Math.round(× 100) > 0`)
+ * nothing — and a null means "store nothing" (what then becomes of an older figure is `keepYearFigure`'s,
+ * paycalc-hpp.js). ONE test for "is there a premium", for every writer — two tests (`> 0` and `Math.round(× 100) > 0`)
  * would store an estimate of £0.004 as "0.00" by one route and not the other. @param {number} hpp @returns {string|null}
  */
 export function estimateToStore(hpp) {

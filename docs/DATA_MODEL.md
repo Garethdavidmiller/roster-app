@@ -139,7 +139,7 @@ passwordSetAt  Firestore server timestamp — the LAST time the member set their
 resetAt        Firestore server timestamp — the last time this member's account was put back on their surname default: an admin reset (resetMemberPassword), or Set up accounts creating a new account, taking back an account registered outside the app or re-enabling a disabled one (setupRosterAuth). Written only by those Cloud Functions (Admin SDK, bypasses rules), and always BEFORE the password changes.
 ```
 "Migrated" (has set their own password) = `passwordSetAt` present AND `passwordSetAt >= resetAt` (a later admin reset re-flags the account as surname-default). No password material is ever stored — only these two timestamps, which drive the Operations **Account status** table and the Settings status chip/nudge.
-Read: owner or admin. Create/update (client): only the owner, only the `passwordSetAt` key, and it must equal `request.time` (so a client can only stamp "I just set my password now" on its own doc). `resetAt` is un-writable by any client. Delete: denied for everyone.
+Read: owner or admin. Create/update (client): only the owner, only the `passwordSetAt` key, and it must equal `request.time` (so a client can only stamp "I just set my password now" on its own doc); an update never from a sign-in older than `resetAt`. No client may write `resetAt`. Delete: denied.
 Written/read by: `savePasswordSetAt` / `getPasswordStatus` (owner) in `firebase-client.js` — the stamp is called by `changeOwnPassword` (`own-password.js`) once the password itself has changed, from Settings' card and the forced change (`password-force.js`) alike; `getAllPasswordStatus` (admin, reads all) from `operations-accounts.js` (Account status card); and the `resetMemberPassword` and `setupRosterAuth` Cloud Functions (write `resetAt`).
 
 **resetRequests** (`AUTH_AND_SESSIONS.md` → "The reset-request queue")
@@ -241,7 +241,7 @@ resolved     boolean — false on create (the rules require it); set to true by 
 resolvedAt   Firestore server timestamp — set when an admin resolves; retention is measured from this, not from `timestamp`
 ```
 Write: a signed-in member or the admin (`isKnownIdentity`); shape-validated by Firestore rules.
-Read/update/delete: admin only (`request.auth.token.admin == true`).
+Read/update/delete: admin only (`isAdmin()`).
 Written by: `logClientError` (built in `analytics-client.js`, re-exported by `firebase-client.js`), called fire-and-forget from `error-reporter.js`.
 Also read by: the admin's Error Log notification (`functions/error-log-notify.js`), every fifteen minutes — the entries after its line (`timestamp >`, ordered, at most 101), for COUNTS only; it never copies a name, page or message anywhere. Its record is **errorLogNotice**, below.
 Read/resolved by: `getClientErrors` / `resolveClientError` (same home), called from the Error Log card (`operations-errors.js`). `getClientErrors` queries unresolved and resolved separately (single-field equality, no composite index, so **no `orderBy`**: above 100 unresolved, the 100 shown are arbitrary, not the newest), and fetches one more than each cap (100, and 200 resolved) so `truncated` / `resolvedTruncated` put up a "showing the first 100" banner rather than hiding the rest silently — its JSDoc has the reasoning. The prune is a third read: records whose `resolvedAt` is past `CLIENT_ERROR_RETENTION_MS` (`client-errors.js`) — a single-field range, auto-indexed — at most 200 per Error Log open, deleted. The cut-off is the server's time as far as the client can prove it (the admin's ID token's issue time), never the device's clock; with no such time nothing is deleted.
@@ -339,7 +339,7 @@ since the Save — a day still holding the log's id — and only a log whose rec
 because no timestamp can tell the Save's own write from the same admin's change made between the Save
 and its log. The entries take the override cache key's form, `memberName|YYYY-MM-DD`.
 **Admin only, both ways** (`firestore.rules` → alUploads), because it names colleagues against their
-leave days. Create: every field and nothing else, `savedAt` the server's clock, `savedBy` the writer's
+leave days. Create: every required field, nothing unknown, `savedAt` the server's clock, `savedBy` the writer's
 own bound name, so the admin must be signed in as themselves. Update: the undo only, once, and nothing
 the Save wrote may move. A create sent again after its answer was lost arrives as an update and is
 refused, so the Save writes its log in a transaction that reads first. Delete: the admin. The rules
@@ -389,7 +389,7 @@ Document  analytics/perf_<YYYY-MM> { month: "YYYY-MM", samples: { "<ver>|<page>|
 ```
 **Page ids and open ids.** `counts` takes one page id per app page and the **document/guide OPEN
 counters** — `huddle`, `circular`, `newsletter`, one `guide-*` id per `NAV_GUIDES` entry and one `train-*` id per
-`NAV_TRAVEL_SITES` link (the Travel websites, counted on the tap in the drawer or the Calendar's Travel sheet: four from 20 Dec 2026, `train-disruptions` and `train-tfl` from 21 Dec), and `travel-sheet`, the Calendar bar's 🚆 opening that sheet (from 21 Dec). The
+`NAV_TRAVEL_SITES` link (the Travel websites, counted on the tap in the Travel sheet: four from 20 Dec 2026, `train-disruptions` and `train-tfl` from 21 Dec), and `travel-sheet`, that sheet opening from the Calendar bar's 🚆 or the drawer (from 21 Dec). The
 authoritative list is `pvCountIds()` in `firestore.rules`, judged against the ids a write adds or
 changes — so an id can come off it as soon as no client writes it (the month's document keeps the old
 key, untouched: older months' `trains`, the Trains page's, retired 20 Dec 2026, stays as history). Extend it when adding a page or a guide: `firestore-contract-parity.test.mjs` checks it
@@ -404,8 +404,8 @@ Same write-time admin exclusion as page views; no dedup — every open counts. *
 `NAV_GUIDES` entry and is stamped onto the link as `data-open-id`** — never matched from the href,
 because `'./paycalc-guide.html'.includes('guide.html')` is TRUE and a substring test would count every
 Pay Calculator Guide open as a Staff Guide open; `firestore-contract-parity.test.mjs` fails if a
-`NAV_GUIDES` entry has no `openId`. The Operations Usage card renders them as a separate "Documents &
-guides — opens" bar group under Page popularity.
+`NAV_GUIDES` entry has no `openId`. The Operations Usage card renders them as a separate "Documents, guides
+& links — opens" bar group under Page popularity.
 
 **Active accounts.** Uniqueness is deduped **client-side** (localStorage flags keyed by member name,
 which never leave the device), so the server stores *how many* accounts were active, never *which*.
@@ -421,7 +421,7 @@ reads Firebase Auth's own records — nothing new is stored and no identity retu
 There is no month-over-month history (only the LATEST date is stored). Both figures are shown, each labelled with what it
 measures. `neverSignedIn` is the actionable number: accounts provisioned by Set up accounts that have never been used.
 Write: a signed-in member or the admin (`isKnownIdentity`) — an ANONYMOUS token is refused, because the anonymous provider is still enabled on the project and anyone holding the public API key could mint one. A `pv_`/`perf_` document is accepted only for the present month or one either side, by the server's UTC clock, so no session can create documents for months nobody is in. Nothing in the app signs in anonymously. The same identity is required to write `clientErrors` and `pushSubscriptions`. Values aren't individually validatable (Firestore can't restrict to increment-only) — App Check is the eventual integrity control; the data is non-sensitive aggregate counts. On UPDATE a non-admin write may not remove an existing key (the anti-wipe guard); the moved count's `-1` is an ordinary write the guard allows, because it removes no key (`firestore.rules.test.mjs` writes the real payload as a member, and is refused it as a leftover PIN session). No client delete.
-Read: admin only (`request.auth.token.admin == true`).
+Read: admin only (`isAdmin()`).
 Written by: `recordPageView` / `recordActiveAccount` in `analytics-client.js`, called from `usage-reporter.js` (`recordUsage`) on every page. Read by: `getUsageStats` in `analytics-client.js`, which also prunes daily buckets older than `DAILY_RETENTION_DAYS` (usage-stats.js) by the same server-proved clock, never the device's, called from the Usage card in `operations-usage.js`. The aggregation maths is the pure `usage-stats.js`.
 The `perf_<YYYY-MM>` doc: `recordPageLatency(page, identity?)` in `perf-reporter.js` records the metrics above and calls `recordPerfSample` (analytics-client.js), batched into one merged write per open; the key dimensions are non-identifying — no member, no raw ms. The Operations "App speed" card (`getPerfStats` → `initPageSpeedCard`, `operations-speed.js`) reads THIS month + LAST month (what it shows: its own header). The maths is the pure `perf-stats.js`: `THIN_SAMPLE` governs the whole card, a value that is not a whole-number count is refused when read (any signed-in session writes the values), and the three percentages always add to 100. Versions roll up into ranges (`v20.10–v20.19`) for the reason in `perf-stats.js`'s header, and no range crosses v24.98, where the way of timing changed.
 

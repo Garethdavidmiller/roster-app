@@ -550,14 +550,13 @@ test('paycalc: recorded changes refused before the sign-in is back are asked for
     await seedSession(page);
     await seedMember(page);
     await page.addInitScript(() => {
-        const e2e = /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), authUser: true, authRestoreDelayMs: 1500,
+        /** @type {any} */ (window).__E2E = { ...(/** @type {any} */ (window).__E2E || {}), authUser: true, authRestoreDelayMs: 5000, failGetDocs: 'permission-denied',
             docs: [{ id: 'o1', memberName: 'G. Miller', date: '2026-07-09', type: 'rdw', value: '08:00-16:00', source: 'manual' }] };
-        const due = Date.now() + 1500;
-        Object.defineProperty(e2e, 'failGetDocs', { get: () => { if (Date.now() >= due) return false; e2e.refused = true; return 'permission-denied'; } });
     });
     await page.goto('/paycalc.html');
+    await expect(page.locator('#rosterStateBadge'), 'premise: the first read was refused').toContainText('Usual pattern only');
+    await page.evaluate(() => { /** @type {any} */ (window).__E2E.failGetDocs = false; });
     await expect(page.locator('#rosterStateBadge')).toContainText('Includes recorded changes', { timeout: 10000 });
-    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.refused), 'premise: the first read was refused').toBe(true);
     await expect(page.locator('#rdwH'), 'and the recorded hours are in the estimate').toHaveValue('8');
 });
 

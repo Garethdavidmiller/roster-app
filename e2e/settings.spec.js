@@ -1010,7 +1010,7 @@ test('settings: a device with no pay data says so, rather than saying nothing', 
 // tax years only: pension history on its own read "None saved", and on an iPhone the Install card hid
 // the step that carries the figures across — from the member who had figures to lose.
 test('settings: pension history alone is saved figures — the card says so, and an iPhone is told to copy it first', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_pension_timeline', '[]'));
+    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_pension_timeline', '[{"from":56,"out":true}]'));
     await openSettings(page, { configured: true, iphone: true });
     await expect(page.locator('#payDataStatusChip')).toHaveText('Saved');
     await expect(page.locator('#payDataInventory')).toHaveText('Pension — saved in this browser on this device');

@@ -349,7 +349,7 @@ Body:
 - **`geometryRefused`** — names whose rows the witness refused (a claim in an empty cell), filtered to
   names on the review. `assessRosterAlignment` starts such a row unticked with its own wording and counts
   it toward the three-member breaker; the refused cells are already `UNKNOWN|…` in `parsed`.
-- **A sheet for another week** — `409 { "error": "This roster is for the week ending Saturday 12 September 2026, but the week chosen is Saturday 5 September 2026. Choose the matching week and upload it again.", "sheetWeekEnding": "2026-09-12" }`,
+- **A sheet for another week** — `409 { "error": "This roster is for the week ending Saturday 12 September 2026, but you chose the week ending Saturday 5 September 2026. Choose the week this roster is for and upload it again.", "sheetWeekEnding": "2026-09-12" }`,
   shown after "Couldn't read the roster:". A PDF printing two different weeks is refused with "Upload one
   week's roster at a time." No heading read (no text layer, another layout, a non-Saturday date) refuses
   nothing; the Functions log says "the sheet's own week was not checked: …".
@@ -654,7 +654,8 @@ failed read of that collection leaves the section off rather than failing the ca
 The same page and message are **one row**, saying how often and by how many people ("Seen 3 times · 2 people"),
 with the devices and, from v28.80, where it ran — the GitHub Pages copy, the previous design, the installed app,
 during start-up (the record's `context`). **Resolve on the row resolves every report of it**; a resolved fault
-that comes back is a new row. Details folds each report's time, person, device and version, and the stack. Copy
+that comes back is a new row. Details folds each report's time, person, device and version, and the stack (line numbers
+are the published file's: `strip-comments.mjs --line`). Copy
 details carries the context and how widespread, never a name. The grouping is `groupClientErrors`
 (`client-errors.js`); the card is `operations-errors.js`.
 
@@ -795,8 +796,8 @@ why if reached another way (owner, 24 Nov 2026).
    `{ name: 'A. Surname', currentWeek: 1, rosterType: 'main', role: 'Other Staff', hidden: true, otherStaff: true }`.
    `currentWeek` and `rosterType` are placeholders — the row is never drawn. Never put the name on a
    `CONFIG` role list: `validateTeamMembers` refuses it, because a role list carries that role's claim.
-2. **`npm run generate:roster-members`** and **`npm run generate:copies`** in the same commit, bump, push,
-   merge. The second writes their name into `otherStaffNames()` in `firestore.rules`: an Other Staff
+2. **`npm run generate:copies`** in the same commit, bump, push,
+   merge. It writes their login, and their name into `otherStaffNames()` in `firestore.rules`: an Other Staff
    login alone may save an email on a domain other than Chiltern's (owner, 12 Dec 2026), and without
    it their own address is refused.
 3. **Once Deploy Firebase Functions has finished,** Operations → Staff Login Accounts → **Set up
@@ -1135,8 +1136,7 @@ Reminders ran themselves before the 13 December 2026 change:
 - **16 November to 12 December** — the Calendar notice `timetable-soon-2026` (`calendar-notices.js`),
   once per signed-in member, retiring itself on the 13th. Until 6 December it comes after the install
   notice (a phone or tablet in a browser) and the New link notice; from Sunday 6 December it goes first
-  (owner, 16 Nov 2026 — DECISIONS.md). Seeing the push and the notice is intended: the push reaches phones
-  with notifications on, the notice everyone who opens the Calendar.
+  (owner, 16 Nov 2026 — DECISIONS.md).
 - **8 to 12 December** — the Calendar notice `timetable-countdown-2026` REPLACES it (owner, 8 Dec 2026): first in
   the queue, its title the day's count ("5 days until the new timetable" … "The new timetable starts tomorrow"),
   and answering it answers `timetable-soon-2026` too, so nobody gets both and the notices behind that one carry on.

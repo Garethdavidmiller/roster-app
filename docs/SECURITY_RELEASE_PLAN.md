@@ -312,9 +312,9 @@ Console step that can be taken now (`firestore.rules` still records it as enable
 > self-heals. The equivalent for READS has not been done. Found by inspection, and E5 must answer
 > both: (1) **no Calendar or Pay Calculator read has a claim retry**, so a stale-claim read just fails
 > — add the retry first, or prove no legitimate reader can hold a stale claim; (2) **the Pay
-> Calculator's soft posture silently loses its calendar assist** — `fetchOverridesForPeriod` reads
-> with a LOCAL session name, and a denied read degrades to "base roster only" invisibly, for exactly
-> the users the soft posture protects; decide deliberately, and say so in the UI if accepted.
+> Calculator's soft posture loses its calendar assist** — `fetchOverridesForPeriod` reads
+> with a LOCAL session name, and a denied read degrades to "⚠ Usual pattern only" with no reason given,
+> for exactly the users the soft posture protects; decide deliberately.
 > **Enumerate every override reader and the identity it holds at read time before writing the
 > rule.** That list does not exist yet.
 
