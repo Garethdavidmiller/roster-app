@@ -1,7 +1,7 @@
 // @lane unit
 /**
  * Unit tests for roster-data.js utility functions.
- * Run with: node scripts/run-tests.mjs test/roster-data.test.mjs
+ * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/roster-data.test.mjs
  *
  * Uses Node's built-in test runner (no dependencies required).
  * Covers: bank holidays, Easter, paydays, cutoffs, AL entitlement, validation, the START-DATE
