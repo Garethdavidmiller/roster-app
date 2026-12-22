@@ -1019,6 +1019,7 @@ roster-app/
 │   ├── operations.spec.js  ← Operations in a real browser
 │   ├── operations-drawing.spec.js ← how Operations is DRAWN: a mouse's hover on every control, larger text on a phone, the fold arrows' names (High Contrast is forced-colors.spec.js's)
 │   ├── hover.spec.js ← a mouse's hover on Admin, Settings, the Calendar, New CEA Link and the pop-ups: a control's own colour a shade deeper, a chosen one never repainted
+│   ├── press.spec.js ← a press answers: every control on the Calendar, Admin, Settings, Pay and a guide held down, each showing it was reached
 │   ├── hover-faults.js ← how a hover is read as painted, for hover.spec.js, operations-drawing.spec.js and link-designer.spec.js (not a spec)
 │   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never typed by name
 │   ├── settings.spec.js    ← Settings in a real browser

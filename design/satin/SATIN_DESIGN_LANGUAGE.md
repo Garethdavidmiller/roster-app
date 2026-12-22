@@ -1033,6 +1033,10 @@ Held by `e2e/print.spec.js` → "satin paper".
 - **Words that act reach 44 without standing 44.** A link or a word-button in a line of text ("Clear all entries") keeps a box no
   taller than its words need (30px) and gets its reach from an invisible area. A 44px box around 13px words stands a band of white
   above and below them.
+- **A press answers, on everything** (22 Dec 2026): while it is held, a control steps back to 72% — a row, an arrow, a day, a word that is a link —
+  and an act also moves in (`--press-scale`). One rule by what a thing is (`shared-cards.css`, `guide-shell.css` → A PRESS ANSWERS), so a new
+  control has it already: never write one a press of its own. The browser's own tap flash is off, so without this a finger is told nothing.
+  Held by `e2e/press.spec.js`.
 - **A mouse gets hover**: the thing's own colour a shade deeper (a quiet act 7 → 12%, §3.3), never a new one.
 - A control against a sheet's edge reaches **away** from the edge (a sheet's ✕ reaches down).
 - An element already positioned (a pinned ✕) needs **no** `position: relative` — adding one unpins it.

@@ -173,7 +173,7 @@
     <!-- WHAT THIS IS, ONCE, in the page's head: the new link by name, the day it starts, and that it is not on your roster yet
          (links-selector-app.js writes the line for the view). The ? opens the panel that explains it all, by itself on a first
          visit. Nothing repeats it below, so the month starts as high as the Calendar's (owner, 22 Dec 2026: the calendar first). -->
-    <div class="sp-door-head sp-page-head selector-head" id="selectorNoteBox"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><p class="sp-door-line" id="selectorNote"></p>
+    <div class="sp-door-head sp-page-head selector-head" id="selectorNoteBox" role="region" aria-label="About this page"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><p class="sp-door-line" id="selectorNote"></p>
         <button type="button" class="btn-card-tips" data-card="selector" aria-label="How to read the Links Selector">?</button>
     </div>
     <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which design or line it shows.
@@ -217,7 +217,7 @@
          🐣 in Easter's month. Rest Day Working, absence, Other and Night are left out: the new link has none. One item is this
          page's own, shown only in a month with blank days: "Before the new link"; and Today shows only in the month that draws
          today's ring, which before the link starts is none of them (links-selector-app.js). -->
-    <div class="legend" id="calendarLegend" role="group" aria-label="Colour legend">
+    <div class="legend" id="calendarLegend" role="region" aria-label="Colour legend">
         <div class="legend-row">
             <div class="legend-item"><div class="legend-color rest"></div><span class="legend-text">Rest</span></div>
             <div class="legend-item"><div class="legend-color early"></div><span class="legend-text">Early</span></div>

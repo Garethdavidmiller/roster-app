@@ -152,7 +152,7 @@ const SURFACES = [
     ['selector-compare', async page => { await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(page, ADMIN); await switchOn(page);
         await page.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await page.locator('#selectorViewCompare').click(); }],
     ['newlink', async page => { await seedMemberSession(page, 'G. Miller'); await switchOn(page); await page.goto('/newlink.html');
-        await page.locator('.nl-name-title').first().waitFor(); }],
+        await page.locator('#nlWeeksCard').first().waitFor(); }],
     ['guide', async page => { await switchOn(page); await page.goto('/railcard-guide.html?from=admin.html'); }],
     // Operations (9 Dec 2026): the page as it opens, every section open, and the roster's review.
     ['ops', async page => { await seedSession(page, ADMIN); await switchOn(page); await page.goto('/operations.html'); await page.locator('.sp-page-head').waitFor(); }],

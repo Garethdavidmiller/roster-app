@@ -14,6 +14,10 @@ import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './windows-emoji.js';
 import { markFoldedRows } from './card-collapse.js';
 
+// Safari on an iPhone draws a press (`:active`) only where the document listens for a touch, so without this no control
+// answered a finger there (shared-cards.css → A PRESS ANSWERS). Passive: it never holds a scroll.
+if (typeof document !== 'undefined') document.addEventListener('touchstart', () => {}, { passive: true });
+
 /** The width at which the menu stands beside the page as a rail (the end of shared-cards.css asks the same). */
 export const RAIL_MIN_WIDTH = 1200;
 

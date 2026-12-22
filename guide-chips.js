@@ -252,6 +252,8 @@
             else { jumpChip = null; updateSpy(); }
         }
     }
+    // Safari draws a press (`:active`, guide-shell.css) only where the document listens for a touch.
+    document.addEventListener('touchstart', function () {}, { passive: true });
     ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach(function (type) {
         window.addEventListener(type, endLanding, { capture: true, passive: true });
     });

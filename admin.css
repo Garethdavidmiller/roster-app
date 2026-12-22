@@ -272,7 +272,6 @@
     body.satinadmin .rp-day.rp-from, body.satinadmin .rp-day.rp-to { color: var(--page-accent-ink); font-weight: 700; }
     body.satinadmin .oc-actions { gap: 8px; }
     body.satinadmin .btn-edit::before, body.satinadmin .btn-delete::before { inset: -4px; }
-    body.satinadmin #alToggleHeader, body.satinadmin #sickToggleHeader, body.satinadmin #overridesToggleHeader { column-gap: 16px; }
     body.satinadmin .overrides-month-filter.fieldpick { width: fit-content; min-width: 0; max-width: none; flex: 0 0 auto; }
     body.satinadmin .type-pill-btn { min-width: 52px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn, body.satinadmin .rp-nav-btn { font-weight: 600; }

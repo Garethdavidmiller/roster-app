@@ -3005,7 +3005,7 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
 // which, and from when.
 test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
     onPhone(info);
-    const decided = 'Balanced V6 is the new CEA link from January 2027.';
+    const decided = 'Balanced V6 is the new link from January 2027.';
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
@@ -3677,4 +3677,39 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
     }
     titles.push(await page.locator('.content-card .card-header h2').first().evaluate(e => getComputedStyle(e).fontSize));
     expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['18px', '18px', '14px']);
+});
+
+// THE COMPARISON OF 22 DEC 2026 (original Satin beside 1.1, every state) found these in 1.1. Each is one relation, measured.
+test('satin pages: a named pop-up opens on its tile, a pill is never stretched, and words keep the panel\'s foot', async ({ page }) => {
+    await seedCardPages(page);
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const show = (/** @type {string} */ id) => page.evaluate(i => { for (const o of document.querySelectorAll('.lb-overlay')) o.classList.remove('open', 'visible'); document.getElementById(i)?.classList.add('visible', 'open'); }, id);
+    await show('navNoticesLightbox');
+    const tile = page.locator('#navNoticesContent .nav-cs-title > .sp-ptile');
+    await expect(tile, 'App Notices led with a bare emoji, its sister pop-ups with a tile').toBeVisible();
+    expect(Math.round((await tile.boundingBox())?.width ?? 0)).toBe(40);
+    await show('iconLightbox');
+    const badge = await page.locator('#iconLightbox .lightbox-badge').boundingBox(), panel = await page.locator('#iconLightboxContent').boundingBox();
+    expect(badge?.width ?? 0, 'About\'s page badge was drawn as a bar the width of the panel').toBeLessThan((panel?.width ?? 0) / 2);
+    // A notice with no button under it: its last line stood 6px off the panel's edge.
+    await seedCalendarMember(page);
+    await suppressCalendarNotices(page);
+    await page.goto('/');
+    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await show('trainSitesNoticeLb');
+    const foot = await page.locator('#trainSitesNoticeContent').evaluate(c => c.getBoundingClientRect().bottom - /** @type {Element} */ ([...c.querySelectorAll('.notice-body')].at(-1)).getBoundingClientRect().bottom);
+    expect(foot, 'the last words\' room below').toBeGreaterThanOrEqual(16);
+});
+
+test('satin pages: Admin\'s folded sections keep each pill beside its name wherever there is room', async ({ page }) => {
+    await seedCardPages(page);
+    for (const width of [360, 412, 1366]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto('/admin.html');
+        await expect(page.locator('.day-row').first()).toBeVisible();
+        await expect(page.locator('#alHeaderBalance')).toBeVisible();
+        const gap = () => page.locator('#alToggleHeader').evaluate(h => Math.abs(/** @type {Element} */ (h.querySelector('h2')).getBoundingClientRect().top - /** @type {Element} */ (h.querySelector('.card-year-chip')).getBoundingClientRect().top));
+        await expect.poll(gap, { message: `${width}px: the pill dropped to a second line beside empty paper` }).toBeLessThan(8);
+    }
 });

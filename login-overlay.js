@@ -163,6 +163,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // A card in the page, not a dialog: the drawer, the guides and the rest of the page are
         // meant to stay reachable around it, and `aria-modal` would tell a screen reader they are not.
         overlay.classList.add('login-overlay--inline');
+        overlay.setAttribute('role', 'main');   // the month's own <main> is hidden while nobody is signed in
     } else {
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-label', `Sign in to ${pageLabel}`);

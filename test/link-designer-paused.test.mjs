@@ -105,9 +105,10 @@ describe('the paused Link Designer, from its boot module', () => {
         }
         assert.ok(!log.includes('ensure:G. Miller'), 'a refusal establishes no session for the page');
         const main = /** @type {HTMLElement} */ (doc.querySelector('main'));
-        assert.equal(main.children.length, 1, 'the card is the page — nothing of the workspace is left under it');
+        assert.deepEqual([...main.children].map(c => c.getAttribute('class')?.split(' ')[0]), ['sp-door-head', 'card'], 'the head and the card are the page — nothing of the workspace is left under them');
+        assert.equal(main.querySelector('.sp-door-title')?.textContent, 'Link Designer', 'it opens on its name, as every page does');
         const card = /** @type {HTMLElement} */ (main.querySelector('#linksPausedCard'));
-        assert.match(card.querySelector('h2')?.textContent ?? '', /The Link Designer is paused/);
+        assert.match(card.querySelector('strong')?.textContent ?? '', /The Link Designer is paused/);
         assert.match(card.textContent ?? '', /nothing has been deleted/);
         assert.equal(card.querySelector('a.role-card-back')?.getAttribute('href'), './', 'its way back is the Calendar');
         assert.equal(doc.getElementById('linksGridCard'), null);
