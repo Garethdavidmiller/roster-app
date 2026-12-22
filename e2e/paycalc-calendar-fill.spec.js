@@ -91,6 +91,13 @@ test('paycalc: a refreshed calendar figure the member saves keeps following the 
 
     await page.locator('#otH').fill('1');   // an edit elsewhere saves the payslip, the gold 16 with it
     await page.locator('#otH').blur();
+    // THE PREMISE OF EVERYTHING BELOW, read from storage: the 16 IS saved. Without it this test passed with the edit
+    // saving the old 8 under the gold 16 — a stored 8 that still equals its snapshot is gold and follows the calendar to
+    // 18 just the same, so "the saved 16" was never looked at (test audit, 22 Dec 2026).
+    await expect.poll(() => page.evaluate(() => {
+        const d = JSON.parse(localStorage.getItem('myb_pc_gmiller_p' + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value) ?? '{}');
+        return [d.otH, d.rdwH];
+    }), 'the edit saved the calendar’s 16 with it, not the 8 saved before').toEqual([1, 16]);
 
     await page.evaluate(() => sessionStorage.setItem('rdwTimes', '06:00-24:00'));
     await page.reload();
@@ -322,14 +329,15 @@ test('paycalc: Fill-the-year fills the empty paid periods, receipts by date, and
     // STORAGE KEYS USE THE INTERNAL PERIOD NUMBER, NOT THE PRINTED ONE: 8 May 2026 is p51 (the 13 Feb
     // 2026 anchor is p48, the range runs p37–p62) and prints as P8. This seeded `p2` until 7 Nov 2026
     // (test audit) — a key no period reads, so "the entered period survived" could not fail.
-    await page.addInitScript(() => {
-        // 'G. Miller' → memberSlug 'gmiller'; the trailing _ is pcPrefix's namespace separator.
-        localStorage.setItem('myb_pc_gmiller_p51', JSON.stringify({
-            satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,
-            rdwH: 0, rdwM: 0, sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0,
-            slSkip: false, otherAdj: 0, actualNet: null,
-        }));
+    const ENTERED = JSON.stringify({
+        satH: 7, satM: 0, bhH: 0, bhM: 0, bhOtH: 0, bhOtM: 0, otH: 0, otM: 0,
+        rdwH: 0, rdwM: 0, sunH: 0, sunM: 0, boxH: 0, boxM: 0, peer: 0,
+        slSkip: false, otherAdj: 0, actualNet: null,
     });
+    await page.addInitScript((entered) => {
+        // 'G. Miller' → memberSlug 'gmiller'; the trailing _ is pcPrefix's namespace separator.
+        localStorage.setItem('myb_pc_gmiller_p51', entered);
+    }, ENTERED);
     await page.goto('/paycalc.html');
     await expect(page.locator('#periodSelect option').first()).toBeAttached();
 
@@ -357,19 +365,38 @@ test('paycalc: Fill-the-year fills the empty paid periods, receipts by date, and
     await page.locator('#periodSelect').selectOption(viewed);
     await expect(page.locator('#backPayTotalAmt')).toHaveText(lumpAfter ?? '');
 
-    // The entered period survived byte-for-byte — rule 1, proven against real storage.
-    const entered = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_pc_gmiller_p51') || 'null'));
-    expect(entered.satH).toBe(7);
+    // The entered period survived byte-for-byte — rule 1, proven against real storage. The whole string, as the
+    // sentence says: one field read back (`satH`) passed a fill that rewrote every other figure beside it.
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p51')), 'not one byte of the entered payslip moved').toBe(ENTERED);
     // …and at least one previously-empty paid period now holds data plus its gold snapshot.
     const filled = await page.evaluate(() => {
         const out = [];
         for (const k of Object.keys(localStorage)) {
             if (/^myb_pc_gmiller_p\d+$/.test(k) && k !== 'myb_pc_gmiller_p51') out.push(k);
         }
-        return out.map(k => ({ k, snap: !!localStorage.getItem(k.replace(/_p(\d+)$/, '_snap_$1')) }));
+        return out.map(k => ({ k, data: JSON.parse(localStorage.getItem(k) ?? '{}'), snap: !!localStorage.getItem(k.replace(/_p(\d+)$/, '_snap_$1')) }));
     });
     expect(filled.length).toBeGreaterThan(0);
     expect(filled.every(f => f.snap), 'every bulk fill must carry its roster-suggested snapshot').toBe(true);
+
+    // THE FIGURES WRITTEN ARE EACH PAYSLIP'S OWN (test audit, 22 Dec 2026). A count of keys and a snapshot beside each
+    // said nothing about WHAT was stored: with the fill pricing every payslip from the year's FIRST payslip's calendar,
+    // all of the above passed. So each filled payslip that holds hours is opened, and its own calendar asked: a stored
+    // figure the calendar agrees with is "saved" with nothing beside it, and one it does not is shown changed, dashed
+    // and counted on the save line. (The unit suite holds the rules; only this holds which payslip the page asked for.)
+    const withHours = filled.filter(f => ['satH', 'sunH', 'bhH', 'bhOtH', 'otH', 'rdwH', 'boxH'].some(h => f.data[h] > 0));
+    expect(withHours.length, 'premise: the fill wrote hours, not only "nothing special" ticks').toBeGreaterThan(1);
+    expect(new Set(withHours.map(f => JSON.stringify(f.data))).size,
+        'premise: the year’s payslips do not all hold one set of hours, so one payslip’s figures in another would show').toBeGreaterThan(1);
+    for (const f of withHours) {
+        const num = /** @type {RegExpMatchArray} */ (f.k.match(/_p(\d+)$/))[1];
+        await page.locator('#periodSelect').selectOption(num);
+        await expect(page.locator('#rosterStateBadge'), `payslip ${num}: its calendar loaded`).toContainText('Includes recorded changes', { timeout: 10000 });
+        await expect(page.locator('#saveStatus'), `payslip ${num}: what the fill stored is what its own calendar gives`)
+            .toHaveText('✓ Entries saved for this payslip');
+        await expect(page.locator('#rosterRows .roster-row--unsaved, #rosterRows .roster-row--differs'), `payslip ${num}: no row disagrees`).toHaveCount(0);
+        expect(await page.evaluate((k) => localStorage.getItem(k), f.k), `payslip ${num}: looking at it wrote nothing`).toBe(JSON.stringify(f.data));
+    }
 
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
@@ -453,6 +480,12 @@ test('paycalc: a payslip with nothing fillable shows no roster card (never an en
 // manually" while the phantom premium hours overstated the estimate. The pair below pins both
 // directions: zero clears WHEN the calendar data is complete, and never when it is not — clearing
 // on base-only counts could wipe real hours whose recorded changes simply failed to load.
+/** The bank holiday hours STORED for the payslip on screen (null when nothing is). @param {import('@playwright/test').Page} page @param {string} name */
+const savedBh = (page, name) => page.evaluate((pre) => {
+    const raw = localStorage.getItem(pre + /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect')).value);
+    return raw === null ? null : JSON.parse(raw).bhH;
+}, `myb_pc_${memberSlug(name)}_p`);
+
 test('paycalc: Replace clears stale hours the calendar no longer shows', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(new Date('2026-07-15T09:00:00Z'));
@@ -471,9 +504,12 @@ test('paycalc: Replace clears stale hours the calendar no longer shows', async (
     await page.locator('#periodSelect').selectOption('56');
     await expect(page.locator('#bhH')).toBeVisible();
     await page.locator('#bhH').fill('7');
+    await expect.poll(() => savedBh(page, 'G. Miller'), 'premise: the stale 7 hours are SAVED, which is where the estimate reads them').toBe(7);
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rosterHintText')).toContainText(/cleared Bank Holiday Rostered/);
     await expect(page.locator('#bhH')).toHaveValue('');
+    // The box is not the payslip: the year so far, the premium and the back pay read STORAGE.
+    expect(await savedBh(page, 'G. Miller'), 'the clear is saved — the 7 hours are out of storage, not only off the screen').toBe(0);
     expect(errors, 'Uncaught JS exceptions clearing stale hours').toHaveLength(0);
 });
 
@@ -497,12 +533,14 @@ test('paycalc: Replace clears stale hours even when the calendar has nothing els
     await page.locator('#periodSelect').selectOption('56');
     await expect(page.locator('#bhH')).toBeVisible();
     await page.locator('#bhH').fill('7');
+    await expect.poll(() => savedBh(page, 'C. Reexample'), 'premise: the stale 7 hours are saved').toBe(7);
     await expect(page.locator('#rosterHintBar'), 'the card must stay on screen while there is something to clear').toBeVisible();
     await expect(page.locator('#rosterRows')).toContainText('no Saturday, Sunday or bank holiday shifts');
     await expect(page.locator('#fillFromRosterBtn')).toHaveText('Replace with calendar values');
     await page.locator('#fillFromRosterBtn').click();
     await expect(page.locator('#rosterHintText')).toContainText(/Cleared Bank Holiday Rostered/);
     await expect(page.locator('#bhH')).toHaveValue('');
+    expect(await savedBh(page, 'C. Reexample'), 'the clear is saved: the estimate, the premium and the year totals read storage').toBe(0);
     expect(errors, 'Uncaught JS exceptions clearing stale hours').toHaveLength(0);
 });
 

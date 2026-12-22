@@ -744,9 +744,11 @@ test('paycalc: each ? opens the white Tips sheet, headed and at its top', async 
     }
 });
 
-// PAY9 — a 3px navy stripe on two notes that sit on the navy canvas: no stripe at all, only a white
-// edge 3px inside every other card's.
-test('paycalc: the notes on the navy canvas carry no navy stripe', async ({ page }) => {
+// PAY9 — a 3px navy stripe down the left of two notes, which on the navy canvas of the design before Satin was no stripe
+// at all, only a white edge 3px inside every other card's. In Satin both notes sit on the page's light sheet (the
+// disclaimer its last row, the privacy note a tinted panel), and the rule that stays is the one asked here: neither
+// has a left stripe. The title said "on the navy canvas" until the test audit of 22 Dec 2026; they no longer sit on one.
+test('paycalc: the disclaimer and the privacy note carry no left stripe', async ({ page }) => {
     await openReturning(page);
     for (const sel of ['.disclaimer', '#privacyNoteTop']) {
         expect(await page.locator(sel).evaluate(el => getComputedStyle(el).borderLeftWidth), sel).toBe('0px');
