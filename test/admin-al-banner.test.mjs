@@ -158,6 +158,14 @@ describe('a read member: the figures are alPosition\'s, for the year on screen',
         assert.deepEqual([warn(ent + 1).hidden, warn(ent + 1).textContent], [false, '1 over allowance']);
     });
 
+    // A joiner whose first year the clerks have not set is at nought, having used nothing (whole-app audit, 22 Dec 2026).
+    test('an allowance of nought is not one "used up"; a day booked against it is still one over', () => {
+        const joiner = { ...MEMBER, proRatedAL: { 2026: 0 } };
+        const warn = (/** @type {number} */ n) => { const b = bannerFor({ member: joiner, overrides: leaveDays(n) }); b.update(); return b.els.get('alBannerWarn').textContent; };
+        assert.equal(warn(0), 'No allowance in 2026');
+        assert.equal(warn(1), '1 over allowance');
+    });
+
     // O2 (admin audit, 16 Dec 2026): "allowance when last checked: N days" names the CLERKS' figure, and the sheet
     // never holds a Boxing Day day in lieu — so N is the allowance without it, one less than the banner's own figure.
     test('the allowance the sheet line names is the clerks\' — without the Boxing Day day in lieu', () => {

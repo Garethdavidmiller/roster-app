@@ -2,8 +2,8 @@
 /**
  * admin-tips.js — CARD_TIPS for admin.html's `?` panels.
  *
- * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins — the split
- * Operations, Link Designer, Overtime and Trains had already made. Content is not coordination, so it left
+ * Data, no DOM, in the shape `tips-lightbox.js` renders and `tips-content.test.mjs` pins, as
+ * every page's tips are. Content is not coordination, so it left
  * `admin-app.js`, which only hands it to `initTipsLightbox`. An item or section marked `adminOnly`
  * shows to the admin and managers (who pick members exactly as the admin does), `staffOnly` to a
  * self-service member. The Huddle, roster and staff-login tips are Operations' (operations-tips.js),
@@ -35,7 +35,7 @@ export const CARD_TIPS = {
             { heading: 'Several days at once', items: [
                 { icon: '1️⃣', html: 'Use <strong>Mon–Fri</strong>, <strong>Working days</strong> or <strong>All 7</strong> — or tick the days you want individually.' },
                 { icon: '2️⃣', html: 'Pick a type, and add a start and end time if it needs one.' },
-                // It names the type's full LABEL (admin-week-editor.js) — this said “AL”, which the button never reads.
+                // It names the type's full LABEL (admin-bulk-bar.js) — this said “AL”, which the button never reads.
                 { icon: '3️⃣', html: 'Select the <strong>Apply</strong> button under the pills — once you have picked a type it names it, so it reads <em>Apply “Annual Leave” to ticked days</em> — then <strong>Save changes</strong>.' },
                 { icon: 'ℹ️', html: 'Until a day is ticked and a type is chosen, <strong>Apply</strong> is greyed out, and the line under it says which is still missing.' },
                 { icon: '🏖️', html: 'For a run of annual leave or absence, use the two cards beside this one (below it on a phone). They record a whole date range in one go, so you do not have to tick days here.' },

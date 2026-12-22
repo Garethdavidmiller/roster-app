@@ -39,7 +39,7 @@ import { loadAllowanceFigures } from './al-allowance-read.js';
 /** @typedef {{ name?: string, years?: number[] }} AllowanceScope */
 
 /** How long a save waits for an allowances read still out before it checks without it. */
-export const ALLOWANCE_SAVE_WAIT_MS = 5000;
+const ALLOWANCE_SAVE_WAIT_MS = 5000;
 
 /** The key one scope's account is kept under. @param {AllowanceScope} scope */
 export const scopeKey = (scope) => scope.name ? `name:${scope.name}` : `years:${[...(scope.years ?? [])].join(',')}`;

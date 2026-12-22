@@ -109,11 +109,7 @@ export function spareShiftNote(spareCount, totalDays, charged = spareCount, week
     if (spare < 1) return '';
     // The cost sentence is the point of the note and is never omitted or softened: it is the
     // question the old wording left open.
-    if (spareCount === 1) {
-        const subject = totalDays === 1 ? 'This is a Spare day' : '1 of these days is a Spare day';
-        return `📋 ${subject} — ${MEANING}. It still uses 1 day of annual leave.`;
-    }
-    return `📋 ${spareCount} of these days are Spare days — ${MEANING}. Each still uses 1 day of annual leave.`;
+    return `📋 ${subject} ${spare === 1 ? 'It' : 'Each'} still uses 1 day of annual leave.`;
 }
 
 /**

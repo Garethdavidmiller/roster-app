@@ -402,7 +402,11 @@ function _initOverridesTable() {
         } catch (err) {
             console.error('[Admin] Bulk delete failed:', err);
             /** @type {string[]} */ let cleared = [];   // the week follows what did land, as on success
-            if (committed.length) { removeFromCache(committed); renderTable(); cleared = _onOwnWrite(committed.map(id => shown.get(id))); }
+            if (committed.length) {
+                removeFromCache(committed); renderTable();
+                cleared = _onOwnWrite(committed.map(id => shown.get(id)));
+                _onAfterSave();   // the leave banner and Recorded dates count what is gone, too
+            }
             const refused = /** @type {{ code?: string }|null|undefined} */ (err)?.code === DELETE_REFUSED, cause = refused ? PART_REFUSED : failureAdvice(err);   // said for where the fix is (claim-retry.js)
             const unsure = unconfirmedWriteLine(err, 'this delete', 'Saved Changes');
             // AN UNKNOWN OUTCOME FIRST (it may still land), then PART DONE (a refusal says "nothing was deleted"),

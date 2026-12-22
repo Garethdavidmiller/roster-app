@@ -131,7 +131,7 @@ export function projectAnnualLeaveOverage({ name, year, existingALDates, newALDa
     return {
         over, projectedTotal,
         headline: `${name} will be ${over} day${over !== 1 ? 's' : ''} over their ${year} annual leave allowance`,
-        detail:   `${projectedTotal} days used of ${entitlement} allowed in ${year}`,
+        detail:   `${projectedTotal} ${projectedTotal === 1 ? 'day' : 'days'} used of ${entitlement} allowed in ${year}`,
     };
 }
 

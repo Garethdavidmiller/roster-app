@@ -139,7 +139,7 @@
      lands — no JS, so it cannot be left behind by a coordinator that failed. -->
 <div id="bootPlaceholder" class="boot-placeholder" role="status">
     <span class="boot-spinner" aria-hidden="true"></span>
-    <span class="boot-placeholder-text">Loading…</span>
+    <span>Loading…</span>
 </div>
 
 <!-- The header is <main>'s sibling, never inside it: inside, it is not the page's banner landmark
@@ -225,7 +225,7 @@
 
             <!-- Bulk bar — shown once member+date are chosen -->
             <div class="bulk-bar sp-folded" id="bulkBar" role="group" aria-label="Apply one type to several days">
-                <!-- Its title folds and opens it: folded on a computer, open on a phone (admin-week-head.js). -->
+                <!-- Its title folds and opens it: folded as the page opens, and a ticked day opens it (admin-week-head.js). -->
                 <button type="button" id="bulkBarToggle" class="bulk-bar-label sp-bulk-toggle" aria-expanded="false">Apply to multiple days at once</button>
                 <!-- Step 1: select days -->
                 <div class="bulk-step">
