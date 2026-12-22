@@ -84,7 +84,7 @@ test('contract 6 — a search EXAMPLE is not an answer', () => {
     // break on index order — with the Staff Guide indexed first — the top hit for `boxing day`
     // became the paragraph that told you to search for it. Nothing was wrong with the index: it was
     // TRUE of the page, which is exactly why contract 1 could not see this.
-    const tip = read('staff-guide.html').match(/<div class="info tip"[^>]*>\s*<strong>Search the guides\./);
+    const tip = read('staff-guide.html').match(/<div class="info"[^>]*>\s*<strong>Search the guides\./);
     assert.ok(tip && tip[0].includes('data-gs-example'),
         'the search tip lost its data-gs-example marker — its example phrases are indexed again');
     const menu = GUIDE_INDEX.find(u => u.id === 'sg-the-menu');
@@ -108,7 +108,7 @@ test('contract 6b — an example that nests its own tag is refused, not half-dro
     assert.throws(() => extractGuideUnits(page('<div data-gs-example><div>try</div> searching zebracorn</div>'), 'x.html'),
         /data-gs-example <div> holds a <div>/);
     // …and the ordinary example still drops whole, nested OTHER tags and all.
-    const [unit] = extractGuideUnits(page('<div class="info tip" data-gs-example><strong>Try</strong> searching zebracorn</div>'), 'x.html');
+    const [unit] = extractGuideUnits(page('<div class="info" data-gs-example><strong>Try</strong> searching zebracorn</div>'), 'x.html');
     assert.ok(!unit.k.split(' ').includes('zebracorn'), 'the example\'s words reached the index');
     assert.ok(unit.k.split(' ').includes('real'), 'premise: the section\'s own words are indexed');
 });

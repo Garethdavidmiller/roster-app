@@ -73,7 +73,7 @@ body {
 .nl-side { --k: var(--border-mid); --ink: var(--text-dark); padding: 10px 12px 12px; border-left: 4px solid; border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 .nl-side .nl-list { padding-left: 18px; }
 .nl-side--gain { --k: var(--green); --ink: var(--success-text); border-color: var(--success-green); background: var(--success-green-bg); }
-.nl-side--gain .nl-list li::marker { color: var(--success-green); }
+.nl-side--gain .nl-list li::marker { color: var(--success-text); }
 .nl-side--cost { --k: var(--orange); --ink: var(--orange-text); border-color: var(--al-warning); background: var(--surface-sunken); }
 .nl-side--cost .nl-list li::marker { color: var(--al-warning); }
 .nl-side-h { margin: 0 0 6px; color: var(--primary-blue); font-size: var(--type-body); font-weight: 700; }

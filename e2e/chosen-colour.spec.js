@@ -82,7 +82,7 @@ test('operations: a chosen shift type wears its own colour, as on Admin, and lea
     // [type, chosen fill, idle words] — Admin's `.pill-<type>` and `.pill-<type>.active` tokens.
     for (const [type, fill, words] of [
         ['annual_leave', '--al', '--al-text'], ['shift', '--ot', '--ot-text'], ['rdw', '--rdw', '--rdw-text'],
-        ['sick', '--absence', '--absence-text'], ['correction', '--orange-deep', '--orange-text'], ['other', '--other', '--other-text'],
+        ['sick', '--absence', '--absence-text'], ['correction', null, '--text-mid'], ['other', '--other', '--other-text'],
     ]) {
         const pill = row.locator(`.roster-entry-pill[data-entry-type="${type}"]`);
         expect((await paint(pill)).fg, `an idle ${type} pill's words are its type's colour`).toBe(await resolve(page, `var(${words})`));
@@ -90,6 +90,11 @@ test('operations: a chosen shift type wears its own colour, as on Admin, and lea
         await expect(pill).toHaveClass(/\bis-on\b/);
         // The pointer is still on the pill: a chosen control keeps its colour under it.
         const on = await paint(pill);
+        if (!fill) {   // a Rest Day has no colour: chosen is raised paper with a navy edge (Satin §3.2)
+            expect([on.bg, on.fg], 'a chosen Rest Day pill is paper with navy words').toEqual([await resolve(page, 'white'), await resolve(page, 'var(--primary-blue)')]);
+            expect(on.shadow, 'and a 2px navy edge').toContain('2px inset');
+            continue;
+        }
         expect(on.bg, `a chosen ${type} pill is filled with its type's colour, not the page's`).toBe(await resolve(page, `var(${fill})`));
         expect(on.fg).toBe(await resolve(page, 'white'));
     }

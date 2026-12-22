@@ -231,7 +231,7 @@ html:has(> body.satinlinks) { scroll-padding-bottom: 150px; }
     gap: 2px;
 }
 .link-designer-save-status { font-size: var(--type-label); color: var(--text-mid); }
-.link-designer-save-status.ok  { color: var(--success-green); }
+.link-designer-save-status.ok  { color: var(--success-text); }
 .link-designer-save-status.err { color: var(--error-text); }
 .link-designer-last-saved  { font-size: var(--type-badge); color: var(--text-light); }
 .link-designer-last-saved-when { white-space: nowrap; }

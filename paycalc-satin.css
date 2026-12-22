@@ -60,7 +60,7 @@
     /* The one reading rhythm, 1.4: the line wraps once it counts the calendar's figures not saved (owner's call 1). */
     body.satinpay .save-status { color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
     body.satinpay .save-status.saved { color: var(--success-text); }
-    body.satinpay .save-status.corrupt, body.satinpay .save-status.failed { color: var(--orange-text); }
+    body.satinpay .save-status.corrupt, body.satinpay .save-status.failed { color: var(--error-text); }   /* it failed: the error's ink, as Your Settings' own "Not saved" */
     body.satinpay .clear-btn { color: var(--error-text); font-size: var(--type-label); font-weight: 600; min-height: 30px; }
     body.satinpay .roster-view-link { color: var(--primary-blue); }
     body.satinpay .roster-card { margin: 4px 0 14px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
@@ -156,7 +156,9 @@
     body.satinpay .net-ytd-btn { color: var(--primary-blue); font-weight: 600; }
     body.satinpay .prov-chips { justify-content: flex-start; margin: 10px 0 0; }
     body.satinpay .prov-chip { border: 0; border-radius: var(--radius-pill); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; padding: 0 7px; line-height: 1.5; }
-    body.satinpay .prov-chip--add { background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: none; color: var(--primary-blue); }
+    /* Money added is yours, so green (§6.7); hours the calendar gave are gold, as their boxes are. Each on paper or its own tint, over the green tile. */
+    body.satinpay .prov-chip--add { background: white; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); color: var(--success-text); }
+    body.satinpay .prov-chip--calendar { background: color-mix(in oklab, var(--accent-gold) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-gold) 46%, white); color: var(--gold-text); }
     body.satinpay #payBreakBar { margin: 14px 0 0; height: 10px; border-radius: var(--radius-pill); overflow: clip; gap: 2px; background: none; }
     body.satinpay .pbb-seg { border-radius: 0; }
     body.satinpay .pbb-tax { background: var(--primary-blue); }
@@ -314,6 +316,9 @@
     body.satinpay .content-card .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; flex: none; width: max(28px, 1.75em); height: max(28px, 1.75em); margin: -6px 8px -6px 0; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
     body.satinpay :is(.card-header-toggle, .card-header--row):has(h2 > span[aria-hidden="true"]) :is(.sp-hintline, :not(.sp-hintline) > .hint, .sp-chip-up .sp-hintline > .hint) { padding-left: calc(max(28px, 2.042em) + 8px); } body.satinpay .card-header-toggle:not(.sp-chip-up) .sp-hintline > .card-year-chip { max-width: 100%; white-space: normal; }   /* a description starts at its title's words; the tile grows with the title: 1.75em of its 14px is 2.042em of this 12px */
     body.satinpay #payslipCard:has(.ytd-status-chip:not(:empty):not(.ytd-status-chip--live):not(.ytd-status-chip--plain)) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    /* Your Settings' tile: checked for this payslip's tax year, or still to check (paintSettingsForYear). */
+    body.satinpay #settingsCard[data-checked="yes"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinpay #settingsCard[data-checked="no"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinpay #payslipCard:has(.ytd-status-chip--live) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinpay .content-card .card-header h2:has(> span[aria-hidden="true"]) { display: flex; align-items: center; column-gap: 0; }
     body.satinpay #payslipCardBody > .field:has(.field-pair) { margin: 0; padding: 12px 12px 10px; border-radius: 14px 14px 0 0; background: color-mix(in oklab, var(--primary-blue) 4%, white); box-shadow: inset 1px 1px 0 0 color-mix(in oklab, var(--primary-blue) 13%, white), inset -1px 0 0 0 color-mix(in oklab, var(--primary-blue) 13%, white); }
@@ -328,7 +333,8 @@
     body.satinpay .roster-day-row { font-size: var(--type-small); }
     body.satinpay .roster-day-date { width: 76px; }
     body.satinpay #pensionAmt:disabled, body.satinpay .field input.bp-rate-locked:not([type="checkbox"]):not([type="radio"]) { background: var(--surface-sunken); }
-    body.satinpay .save-retry, body.satinpay .hours-save-blocked { color: var(--orange-text); }
+    body.satinpay .save-retry { color: var(--error-text); }
+    body.satinpay .hours-save-blocked { color: var(--orange-text); }
 
     /* ── THE DRAWING AUDIT'S FIXES (16 Dec 2026; the owner's calls O1–O3): base rules that mattered and lost to a Satin
        restyle above, or states Satin never drew. Each has a test in e2e/paycalc-layout.spec.js that fails without it. */

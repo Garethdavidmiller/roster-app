@@ -181,8 +181,8 @@ const PILLS = PILL_TYPES.map(t => TYPES[/** @type {keyof typeof TYPES} */ (t)].p
 test('3. the Shift Types table names every Admin type button by its own label, in order', () => {
     const table = GUIDE.match(/<table class="shift-types">([\s\S]*?)<\/table>/)?.[1];
     assert.ok(table, 'the Shift Types table was not found in staff-guide.html');
-    // Each row's first cell is "<strong>EMOJI Label</strong>": drop the emoji, keep the label.
-    const rows = [...table.matchAll(/<tr><td><strong>([^<]+)<\/strong>/g)].map(m => m[1].trim().split(/\s+/).slice(1).join(' '));
+    // Each row's first cell is "<strong class=…>EMOJI Label</strong>", a chip in the kind's colour: drop the emoji, keep the label.
+    const rows = [...table.matchAll(/<tr><td><strong class="sb sb-[a-z]+">([^<]+)<\/strong>/g)].map(m => m[1].trim().split(/\s+/).slice(1).join(' '));
     assert.deepEqual(rows, PILLS, 'the Shift Types table must name the Admin buttons as the buttons do (admin-shift-types.js)');
 });
 

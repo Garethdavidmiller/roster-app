@@ -680,13 +680,13 @@ test('buildProvChips: empty on a normal payslip; one chip per active source', ()
     assert.equal(buildProvChips({ usingCumulative: false }), '', 'normal payslip → no chips at all');
     const cum = buildProvChips({ usingCumulative: true, srcLabel: '6 Jun' });
     assert.match(cum, /✓ Year to Date figures · from your 6 Jun payslip/);
-    assert.ok(!/prov-chip--add/.test(cum), 'method chips are neutral, not gold');
+    assert.ok(!/prov-chip--add/.test(cum), 'method chips are neutral');
     assert.match(buildProvChips({ usingCumulative: true }), /✓ Year to Date figures</, 'no source label → no dangling "from your"');
     const all = buildProvChips({ usingCumulative: true, srcLabel: '18 Dec', bpAmount: 824, hppAmount: 312.5, hoursFromCalendar: true });
     assert.match(all, /\+ £824\.00 back pay/);
     assert.match(all, /\+ £312\.50 Holiday Pay Premium/);
-    assert.match(all, /Hours from calendar/);
-    assert.equal((all.match(/prov-chip--add/g) || []).length, 2, 'the two money adds are the gold chips');
+    assert.match(all, /prov-chip--calendar"[^>]*>.*Hours from calendar/, 'and the hours\' source wears the calendar\'s gold');
+    assert.equal((all.match(/prov-chip--add/g) || []).length, 2, 'the two money adds are the money-added chips');
     assert.equal((all.match(/class="prov-chip/g) || []).length, 4, 'four chips when everything is active');
     assert.equal(buildProvChips({ usingCumulative: false, bpAmount: 0, hppAmount: 0 }), '', 'zero amounts render nothing');
 });

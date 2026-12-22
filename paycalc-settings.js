@@ -650,7 +650,12 @@ export function paintSettingsHint(ty, p) {
   const hintEl = document.getElementById('settingsHint');
   if (!hintEl || !ty || !lsGet(settingsKey(ty))) return;
   setStatus(hintEl, settingsSummary(ty, p));   // no tax code: it wrapped at 390px
+  markSettingsChecked('yes');
 }
+
+/** The Settings tile's status (paycalc-satin.css): 'yes' green, 'no' orange, '' none (a year over and never checked has
+ *  nothing left to do). @param {'yes'|'no'|''} state */
+const markSettingsChecked = state => { const card = document.getElementById('settingsCard'); if (card) card.dataset.checked = state; };
 
 /** Programmatic open/close for the Settings card — keeps aria-expanded in
  *  sync with the classes that initCardCollapse manages on user toggles. */
@@ -707,6 +712,7 @@ export function paintSettingsForYear(ty, p) {
     return;
   }
   hintEl.textContent = _settingsHintDefault;
+  markSettingsChecked(lastPNumOf(ty) < todaysPeriodNum() ? '' : 'no');
   // The welcome names the settings this payslip is priced on (paycalc-welcome.js); its words are the markup's.
   /** @type {HTMLElement} */ (document.getElementById('setupBanner')).classList.remove('hidden');
   paintWelcomeFor(p);

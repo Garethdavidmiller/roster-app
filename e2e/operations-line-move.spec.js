@@ -55,6 +55,7 @@ test('operations new line: one person is put right, the clerks’ list says so, 
     await page.locator('#lineMoveCheckBtn').click();
     await expect(page.locator('.al-sheet-overall')).toHaveText(headline(2, 3));
     await expect(page.locator('#lineMoveCheckBtn')).toHaveText(W.again);
+    await expect(page.locator('#lineMoveCard'), 'the heading\'s tile is orange while somebody is waiting').toHaveAttribute('data-found', 'todo');
     expect(await busy(page), 'an answer on screen holds an update, and nothing is unsaved').toEqual([true, false]);
 
     const a = person(page, NAME);
@@ -65,6 +66,16 @@ test('operations new line: one person is put right, the clerks’ list says so, 
     await expect(tile(added)).toHaveText(KIND_WORDS.add(2));
     await expect(tile(removed)).toHaveText(KIND_WORDS.back(2));
     await expect(tile(both.move.beside)).toHaveText(KIND_WORDS.beside(both.move.beside.length));
+    // Each day wears what it BECOMES (Satin §3.4 rule 3): leave its teal — never the red of a failure — and rest an outline.
+    const tileOf = (/** @type {string} */ key) => a.locator(`.al-sheet-day--${key}`).first().evaluate(e => {
+        const c = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
+        c.fillStyle = getComputedStyle(e).backgroundColor; c.fillRect(0, 0, 1, 1);
+        return [...c.getImageData(0, 0, 1, 1).data];
+    });
+    const [r, g, b, alpha] = await tileOf('to-leave');
+    expect(alpha, 'a day to add is filled').toBe(255);
+    expect(Math.min(g, b) - r, `a day to add is teal (${r}, ${g}, ${b})`).toBeGreaterThan(5);
+    expect((await tileOf('to-rest'))[3], 'a day given back is outlined and empty, as Rest is').toBe(0);
     const holiday = await a.locator('.al-sheet-subhead').textContent();
     const save = a.locator('.line-move-save');
     await expect(save).toHaveText(saveWords(both.move));
@@ -139,7 +150,7 @@ test('operations new line: a day changed since the check stops the save, and the
     await expect(feedback).toHaveClass(/huddle-feedback--err/);
     expect(await records(page, 'leaveMoves')).toEqual([]);
     await a.locator('.al-sheet-person-head').click();
-    await expect(a.locator('.al-sheet-day--app-only .al-sheet-date'), 'the cancelled day has gone from the list')
+    await expect(a.locator('.al-sheet-day--to-rest .al-sheet-date'), 'the cancelled day has gone from the list')
         .toHaveText(tileDates(both.move.back.slice(1), false));
 });
 

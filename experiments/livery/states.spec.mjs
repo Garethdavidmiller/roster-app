@@ -9,15 +9,18 @@
 //
 //   LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --config=experiments/livery/playwright.config.mjs \
 //     --trace off experiments/livery/states.spec.mjs --reporter=line
-import { test } from '../../e2e/fixtures.js';
+import { test, withRosterRows } from '../../e2e/fixtures.js';
+import { lineMoveFixture, MOVE_TODAY } from '../../e2e/line-move-fixture.js';
 import { CONFIG } from '../../roster-data.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview } from '../../e2e/helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, openDesignSheet, asMirrorGate } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
 import { typeCensus } from '../../e2e/satin-type.js';
 import { loneSurvey, loneActs, repeatedTitles, wrappedLabels } from '../../e2e/satin-lone.js';
 import { scaleText } from '../../e2e/helpers.js';
 import { anonymise } from './anonymise.mjs';
+import { colourShare } from './colour-share.mjs';
+import { colourCensus, colourTokens, summarise } from './colour-census.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 // LEGACY=1 photographs the same states in today's design, to set beside Satin's (owner, 10 Dec 2026: "review each satin
@@ -71,6 +74,23 @@ const pay = async (/** @type {Page} */ p) => {
 const selector = async (/** @type {Page} */ p) => { await p.clock.setFixedTime(new Date('2026-11-27T09:00:00Z')); await seedSession(p, ADMIN); await on(p); await p.goto('/links-selector.html?proposal=LC-26-T10&line=7'); await p.locator('.month-year').waitFor(); };
 const newlink = async (/** @type {Page} */ p) => { await seedMemberSession(p, ME); await on(p); await p.goto('/newlink.html'); await p.locator('#nlWeeksCard').first().waitFor(); };
 
+/** Tick a day and give it a type. @type {(p: Page, date: string, type: string) => Promise<void>} */
+const typed = async (p, date, type) => { await p.locator(`#day-cb-${date}`).check({ force: true }); await p.waitForTimeout(200); await p.locator(`.day-row[data-date="${date}"] .pill-${type}`).click(); await p.waitForTimeout(450); };
+/** The Link Designer with one saved design, so its checks have something to say. */
+const designer = async (/** @type {Page} */ p) => {
+    await p.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [{ id: 'd1', name: 'Example link', status: 'draft', createdAt: 1750000000000, createdBy: 'S. Siexample', updatedAt: 1750000000000, updatedBy: 'S. Siexample',
+        patterns: Object.fromEntries(Array.from({ length: 26 }, (_, i) => [i + 1, i % 5 === 4 ? Object.fromEntries(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(d => [d, 'SPARE'])) : { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: '06:20-14:20', thu: '14:00-22:30', fri: '14:00-22:30', sat: 'RD' }])) }] }; });
+    await seedSession(p, ADMIN); await on(p); await p.goto('/link-designer.html'); await p.locator('#designFaceName').waitFor(); await p.waitForTimeout(1200);
+};
+/** "Booked leave on a new line", checked, every fold open: invented people (line-move-fixture.js). */
+const lineMove = async (/** @type {Page} */ p) => {
+    const fx = lineMoveFixture();
+    await p.clock.setFixedTime(new Date(`${MOVE_TODAY}T09:00:00Z`)); await withRosterRows(p, fx.rows);
+    await p.addInitScript(rows => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], writesLand: true, docsByQuery: { overrides: rows, leaveMoves: [] } }; }, fx.records);
+    await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#lineMoveChevron'); await tap(p, '#lineMoveCheckBtn'); await p.waitForTimeout(500);
+    await p.locator('#lineMoveCard details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; }));
+};
+
 /** @type {Record<string, (p: Page) => Promise<void>>} */
 const STATES = {
     // ── The Calendar ──
@@ -87,6 +107,7 @@ const STATES = {
     'calendar-about': async p => { await calendar(p); await tap(p, RAIL ? '#navPanelBrand' : '.title-icon'); },
     'calendar-signin': async p => { await on(p); await p.goto('/'); await p.locator('.cal-lock-card, #loginCard').first().waitFor(); await p.waitForTimeout(400); },
     'calendar-sync-failed': async p => { await calendar(p); await p.evaluate(() => { const h = document.querySelector('.calendar-header'); const c = document.createElement('button'); c.className = 'sync-chip sync-chip-error'; c.textContent = '⚠ Couldn’t update — try again'; h?.appendChild(c); }); },
+    'calendar-travel': async p => { await calendar(p); await tap(p, '#travelBtn'); },
     // Satin on a computer: the menu is the rail, always shown, with no ☰ to tap. Today's design keeps the ☰ at every width.
     'menu': async p => { await calendar(p); if (!RAIL) await tap(p, '#navMenuBtn'); },
     'menu-notices': async p => { await calendar(p); if (!RAIL) await tap(p, '#navMenuBtn'); await tap(p, '.nav-panel-link--notices'); },
@@ -100,10 +121,15 @@ const STATES = {
     'admin-other': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-11"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-other').click(); await p.waitForTimeout(450); },
     'admin-row-error': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true }); await p.waitForTimeout(200); await r.locator('.pill-shift').click(); await p.waitForTimeout(200);
         await r.locator('.day-start').fill('25:00'); await r.locator('.day-end').fill(''); await r.locator('.day-end').blur(); await p.waitForTimeout(400); },
+    'admin-rest': async p => { await admin(p); await typed(p, '2026-12-10', 'correction'); },
+    'admin-remove': async p => { await admin(p); await p.locator('#day-cb-2026-12-08').uncheck({ force: true }).catch(() => {}); await p.locator('.day-row[data-date="2026-12-08"] .type-pill-btn.active').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); },
+    'admin-saved': async p => { await admin(p); await typed(p, '2026-12-10', 'annual_leave'); await p.locator('#saveBtn').click(); await p.waitForTimeout(1200); await p.locator('.save-receipt summary').first().click({ timeout: 2000 }).catch(() => {}); },
+    'admin-bulk': async p => { await admin(p); const u = p.locator('#bulkBar.sp-folded button').first(); if (await u.isVisible().catch(() => false)) await u.click(); await tap(p, '#bulkSelAll'); await tap(p, '#bulkTypePills .pill-annual_leave'); await tap(p, '#bulkApplyBtn'); },
     'admin-signin': async p => { await on(p); await p.goto('/admin.html'); await p.locator('#loginCard').waitFor(); },
     // ── Settings ──
     'settings': settings,
     'settings-all-open': async p => { await settings(p); for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(500); },
+    'settings-password-error': async p => { await settings(p); await openCard(p, 'passwordCard'); await p.waitForTimeout(400); await p.locator('#pwCurrent').fill('Exampleold1'); await p.locator('#pwNew').fill('Trainspotter9'); await p.locator('#pwConfirm').fill('Trainspotter8'); await p.locator('#pwSaveBtn').click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(400); },
     'settings-signin': async p => { await on(p); await p.goto('/settings.html'); await p.locator('#loginCard').waitFor(); },
     // ── Pay ──
     'pay': pay,
@@ -113,10 +139,10 @@ const STATES = {
     'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },
     'pay-all-open': async p => { await pay(p); for (const id of ['settingsCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) await openCard(p, id); await p.waitForTimeout(500); },
     'pay-signin': async p => { await on(p); await p.goto('/paycalc.html'); await p.locator('#loginCard').waitFor(); },
-    // ── Trains ──
     // ── The Links Selector ──
     'selector-month': selector,
-    'selector-compare': async p => { await selector(p); await tap(p, '#selectorViewCompare'); },
+    'selector-year': async p => { await selector(p); await tap(p, '#selectorViewYear'); },
+    'selector-mine': async p => { await selector(p); await tap(p, '#selectorViewMine'); },
     'selector-help': async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn, .btn-card-tips[data-card="selector"]'); },
     // ── New CEA Link ──
     'newlink': newlink,
@@ -125,8 +151,18 @@ const STATES = {
     'ops-all-open': async p => { await seedSession(p, ADMIN); await on(p); await stubPerfReads(p); await stubUsageReads(p); await p.goto('/operations.html'); await p.locator('#rosterUploadCard').waitFor(); await p.waitForTimeout(800);
         for (const id of await p.locator('.card[id]').evaluateAll(cs => cs.map(c => c.id))) await openCard(p, id); await p.waitForTimeout(800); },
     'ops-review': async p => { await seedSession(p, ADMIN); await on(p); await openRosterReview(p); await p.waitForTimeout(800); },   // the helper signs nobody in
+    'ops-line-move': async p => { await lineMove(p); },
+    'ops-line-move-saved': async p => { await lineMove(p); await p.locator('.line-move-save').first().click(); await p.waitForTimeout(800); await p.locator('#lineMoveCard details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; })); },
     'ops-signin': async p => { await on(p); await p.goto('/operations.html'); await p.locator('#loginCard').waitFor(); },
+    // ── The Link Designer ──
+    'designer': designer,
+    'designer-all-open': async p => { await designer(p); await p.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron[aria-expanded="false"]')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); }); await p.waitForTimeout(900); },
+    'designer-sheet': async p => { await designer(p); await openDesignSheet(p); },
     // ── The guides ──
+    'guide-fip': async p => { await on(p); await p.goto('/fip-guide.html'); await p.waitForTimeout(600); },
+    'guide-rangers': async p => { await on(p); await p.goto('/rangers-guide.html'); await p.waitForTimeout(600); },
+    'guide-paycalc': async p => { await on(p); await p.goto('/paycalc-guide.html'); await p.waitForTimeout(600); },
+    'moved': async p => { await asMirrorGate(p); await p.goto('/moved.html'); await p.waitForTimeout(400); },
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
 };
@@ -158,7 +194,13 @@ for (const [state, open] of Object.entries(STATES)) {
         await page.evaluate(() => scrollTo(0, 0));
         await page.waitForTimeout(200);
         await anonymise(page);
-        await page.screenshot({ path: `${OUT}${state}.png`, fullPage: true });
+        const whole = await page.screenshot({ path: `${OUT}${state}.png`, fullPage: true });
+        if (REF) {   // the colour, by number (§0.4 step 6)
+            const c = await colourShare(page, whole);
+            console.log(`COLOUR ${state} — ${c.tint}% tinted, ${c.colour}% strong; ${Object.entries(c.byHue).map(([h, n]) => `${h} ${n}`).join(', ') || 'no hue'}`);
+            // …and everything that repeats, with its words and the Satin colour it wears.
+            writeFileSync(`${OUT}${state}.colours.txt`, summarise(await page.evaluate(colourCensus, colourTokens())).join('\n'));
+        }
         const found = await deadSpace(page);
         writeFileSync(`${OUT}${state}.json`, JSON.stringify(found, null, 1));
         const seen = new Set();

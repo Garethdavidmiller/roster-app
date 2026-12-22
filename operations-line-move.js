@@ -36,7 +36,7 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 /** @typedef {{ member: TeamMember, change: any, from: string, records: any[], ticked: Set<string> }} Mover */
 
 /** The days a tile lists together, and the leave sheet's look each borrows. */
-const KINDS = /** @type {const} */ ([{ of: 'add', key: 'not-in-app' }, { of: 'back', key: 'app-only' }, { of: 'held', key: 'differs' }, { of: 'beside', key: 'differs' }]);
+const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }]);
 
 let _working = false;
 let _shown = false;
@@ -105,6 +105,7 @@ export function initLineMoveCard() {
             result.replaceChildren();
             result.hidden = true;
             _shown = false;
+            delete card?.dataset.found;
             say([code === CACHED_READ ? W.offline : W.readFailed], 'err');
         } finally { lock(false); }
     }
@@ -270,6 +271,8 @@ export function initLineMoveCard() {
         if (text) parts.push(clerks(text));
         result.replaceChildren(...parts);
         result.hidden = false;
+        // The heading's tile says it too (operations-reports.css): orange while somebody is waiting, green when nobody is.
+        if (card) card.dataset.found = look.length ? 'todo' : 'done';
         _shown = true;
         checkBtn.textContent = W.again;
         checkBtn.className = 'roster-cancel-btn';

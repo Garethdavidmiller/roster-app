@@ -156,7 +156,7 @@
     .save-status:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     .save-status.saved   { color: var(--success-text); }
     /* corrupt: saved entries that cannot be read; failed: what is on screen did not reach storage */
-    .save-status.corrupt, .save-status.failed { color: var(--warning-amber); font-weight: 600; }
+    .save-status.corrupt, .save-status.failed { color: var(--error-text); font-weight: 600; }
     /* Retry beside a "not saved" line: the clear button's link look, pushed
        against the status so the two read as one message, with Clear all entries still at the far end. */
     .save-retry {

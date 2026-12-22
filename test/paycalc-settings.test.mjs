@@ -658,7 +658,7 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
     const makeEl = () => {
         /** @type {any} */ const el = {
             value: '', checked: false, textContent: '', innerHTML: '', disabled: false, style: {},
-            classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
+            dataset: {}, classList: { add() {}, remove() {}, toggle() {}, contains: () => false },
             setAttribute() {}, getAttribute: () => null, closest: () => null, appendChild() {},
             querySelector: () => null,
         };
@@ -820,7 +820,7 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
     const watchFolds = () => {
         /** @type {boolean[]} */ const opens = [];
         els.settingsBody = { ...makeEl(), contains: () => false,
-            classList: { add() {}, remove() {}, contains: () => false, toggle: (/** @type {string} */ _c, /** @type {boolean} */ on) => { opens.push(on); } } };
+            dataset: {}, classList: { add() {}, remove() {}, contains: () => false, toggle: (/** @type {string} */ _c, /** @type {boolean} */ on) => { opens.push(on); } } };
         return opens;
     };
     test('a "Not saved" said within 2.5 s of "Settings saved" stays up, and the card stays open', async () => {
@@ -943,7 +943,7 @@ function fakeSelect() {
 /** An <input>: `value` is always a string, as the page's is. */
 const fakeInput = () => {
     let v = '';
-    /** @type {any} */ const el = { checked: false, disabled: false, textContent: '', classList: classes(),
+    /** @type {any} */ const el = { checked: false, disabled: false, textContent: '', dataset: {}, classList: classes(),
         get value() { return v; }, set value(x) { v = String(x); },
         closest: () => null, setAttribute() {}, focus() {}, querySelector: () => null, style: {},
         // What setStatus builds a ⚠/✓ line with (a card that says "Not saved" is one of these too).

@@ -145,9 +145,9 @@ h2:first-of-type { margin-top: 4px; }
     line-height: 1.5;
 }
 .info strong { color: var(--navy); }
-/* Gold "tip" variant */
-.info.tip { background: var(--tip-bg); border-color: var(--tip-border); border-left-color: var(--gold); }
-.info.tip strong { color: var(--tip-strong); }
+/* A warning, never plain advice: orange is "think before you go on" (SATIN_DESIGN_LANGUAGE.md §3.1). */
+.info.warn { background: var(--tip-bg); border-color: var(--tip-border); border-left-color: var(--gold); }
+.info.warn strong { color: var(--tip-strong); }
 
 /* ── Numbered steps ──────────────────────────────────── */
 /* The li is NOT a flex container (v18.80): with `display:flex` on the li, every inline <strong>

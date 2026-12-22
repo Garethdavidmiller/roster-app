@@ -113,7 +113,7 @@
         .oc-member { font-size: var(--type-label); color: var(--text-mid); }
         .oc-detail { display: flex; flex-wrap: wrap; }
         .oc-actions { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
-        .override-state { padding: 16px 4px; text-align: center; color: var(--text-light); font-size: var(--type-label); line-height: 1.4; }
+        .override-state { padding: 16px 4px; text-align: center; color: var(--text-mid); font-size: var(--type-label); line-height: 1.4; }
 
         /* Loading skeleton: three shimmer rows shaped like the override cards they
            stand in for — replaces the bare "Loading…" text. Reduced-motion: static tint. */
@@ -147,7 +147,7 @@
         .lpill-rdw          { background: var(--rdw-light);    color: var(--rdw-text); }
         .lpill-annual_leave { background: var(--al-light);     color: var(--al-deep);  }
         .lpill-sick         { background: var(--absence-light); color: var(--absence); }
-        .lpill-correction   { background: var(--orange-light); color: var(--correction-text); }
+        .lpill-correction   { background: white;               color: var(--text-mid); }
         .lpill-other     { background: var(--other-light);    color: var(--other);      }
         /* Small tag shown on overrides written by the weekly PDF upload */
         .source-pill {

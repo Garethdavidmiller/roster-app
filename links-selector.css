@@ -52,7 +52,7 @@
    drew every proposal side by side until the vote.) */
 .cmp-table { min-width: 0; table-layout: fixed; }
 .cmp-table thead th { white-space: normal; text-wrap: balance; line-height: 1.25; vertical-align: middle; }
-.cmp-table th.tv-name-col { width: 64px; min-width: 0; max-width: none; }
+.cmp-table th.tv-name-col { width: max(72px, 6.6em); min-width: 0; max-width: none; }
 .cmp-table .tv-cell { white-space: normal; line-height: 1.3; padding: 6px 3px; }
 .cmp-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .cmp-table .cmp-day { font-variant-numeric: tabular-nums; }
@@ -126,7 +126,7 @@ body.selector-year-active .selector-marker-key { display: none; }
     color: var(--text-dark); font-size: var(--type-small); font-weight: 600; font-variant-numeric: tabular-nums;
 }
 /* …and under the days side by side, a row per count and a number per column (links-selector-core.js → totalsRows), so a
-   count reads across like a day: "Earlies 7 9 0". On a phone the name column is 64px: the count's emoji would take a line of its own, and the number's fill already says
+   count reads across like a day: "Earlies 7 9 0". On a phone the name column is 72px, what "weekends" needs on one line, and it grows with the text: the count's emoji would take a line of its own, and the number's fill already says
    its kind, so the name stands alone. With the room, the column widens so the name and its emoji sit on one line. */
 @media (max-width: 599px) { .cmp-table .cmp-total-ico { display: none; } }
 @media (min-width: 600px) { .cmp-table th.tv-name-col { width: 136px; } }
@@ -241,8 +241,8 @@ body.selector-year-active .selector-marker-key { display: none; }
     body.satinsel .sel-total--night { --k: var(--night); --ink: var(--night); }
     body.satinsel .sel-total--spare { --k: var(--purple); --ink: var(--purple); }
     body.satinsel .sel-total--christmasLeave { --k: var(--al); --ink: var(--al-text); }
-    body.satinsel .sel-total--rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
-    body.satinsel .sel-total.sel-total--weekendsOff, body.satinsel .sel-total.sel-total--sunday { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinsel .sel-total--sunday { --k: var(--rdw); --ink: var(--rdw-text); }
+    body.satinsel :is(.sel-total--rest, .sel-total--weekendsOff) { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     body.satinsel .sel-total-ico { grid-row: 1; grid-column: 1; font-size: var(--type-label); line-height: 1; }
     body.satinsel .sel-total > .sp-split { display: contents; }
     body.satinsel .sel-total .sp-n { grid-row: 1; grid-column: 2; color: var(--ink); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }

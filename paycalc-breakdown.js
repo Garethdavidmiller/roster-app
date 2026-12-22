@@ -537,7 +537,7 @@ export function buildProvChips(d) {
     if (d.hppAmount && d.hppAmount > 0)
         h += `<span class="prov-chip prov-chip--add">+ ${fmt(d.hppAmount)} Holiday Pay Premium</span>`;
     if (d.hoursFromCalendar)
-        h += `<span class="prov-chip"><span aria-hidden="true">📅</span> Hours from calendar</span>`;
+        h += `<span class="prov-chip prov-chip--calendar"><span aria-hidden="true">📅</span> Hours from calendar</span>`;
     return h;
 }
 
