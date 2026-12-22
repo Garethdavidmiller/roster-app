@@ -151,11 +151,62 @@ describe('the sweep, on a scratch manifest whose verdicts are known', () => {
         assert.match(r.stdout, /0 killed · 0 survived · 1 gave no verdict/);
     });
 
+    // Test audit, 22 Dec 2026. The sweep reads mutate.mjs's verdict out of everything the run printed — the command's
+    // own output included — so the words alone are not a verdict: mutate.mjs must also have ENDED with one (exit 0).
+    // With that half deleted, a test that prints the phrase and then fails to run was counted as a kill, exit 0.
+    test('the verdict words in a command\'s OWN output are not a verdict: a run with none is still an ERROR', (t) => {
+        const { manifest } = scratch(t, (f) => [entry('echo', f, [process.execPath, '-e',
+            "console.log('✓ THE COMMAND FAILED, which is what you want — the guard has teeth.'); process.exit(3)"])]);
+        const r = sweep('--manifest', manifest);
+        assert.equal(r.status, 1, `${r.stdout}\n${r.stderr}`);
+        assert.match(r.stdout, /^ERROR\s+echo\b/m);
+        assert.match(r.stdout, /0 killed · 0 survived · 1 gave no verdict/);
+    });
+
+    test('--only runs the entries it names and no other', (t) => {
+        const ran = (/** @type {string} */ d, /** @type {string} */ id) => [process.execPath, '-e',
+            `require('fs').appendFileSync(${JSON.stringify(join(d, `ran-${id}`))}, '1')`];
+        const { dir, manifest } = scratch(t, (f, d) => [entry('wanted', f, ran(d, 'wanted')), entry('other', f, ran(d, 'other'))]);
+        const r = sweep('--manifest', manifest, '--only', 'wanted');
+        assert.match(r.stdout, /all 1 manifest entry applies/);
+        assert.match(r.stdout, /^SURVIVED\s+wanted\b/m, 'premise: the named entry ran to a verdict');
+        assert.ok(existsSync(join(dir, 'ran-wanted')) && !existsSync(join(dir, 'ran-other')), 'an entry that was not asked for was run');
+        assert.doesNotMatch(r.stdout, /\bother\b/);
+    });
+
+    test('an entry\'s `in` reaches the tool: the same line in another block is not the one broken', (t) => {
+        const { dir, target, manifest } = scratch(t, (f, d) => [{ ...entry('aimed', f, [process.execPath, '-e',
+            `require('fs').copyFileSync(${JSON.stringify(f)}, ${JSON.stringify(join(d, 'seen'))})`], 'keep: 1;'), in: '.second {' }]);
+        const text = '.first {\n  keep: 1;\n}\n.second {\n  keep: 1;\n}\n';
+        writeFileSync(target, text);
+        const r = sweep('--manifest', manifest);
+        assert.match(r.stdout, /^SURVIVED\s+aimed\b/m, `premise: it ran — ${r.stdout}\n${r.stderr}`);
+        assert.equal(readFileSync(join(dir, 'seen'), 'utf8'), '.first {\n  keep: 1;\n}\n.second {\n  gone\n}\n');
+        assert.equal(readFileSync(target, 'utf8'), text);
+    });
+
     test('a malformed entry, or an --only naming nothing, is refused outright', (t) => {
         const { manifest } = scratch(t, (f) => [{ ...entry('typo', f, bites(f)), replcae: 'x' }]);
         const bad = sweep('--manifest', manifest);
         assert.equal(bad.status, 1);
         assert.match(bad.stderr, /unknown key "replcae"/);
+        // Each of the other shape rules, one manifest apiece (test audit, 22 Dec 2026): only the misspelt key was asked,
+        // so an EMPTY manifest — which applies, kills nothing and exits 0 — and a repeated id both passed as well-formed.
+        for (const [why, entries, says] of /** @type {Array<[string, (f: string) => unknown, RegExp]>} */ ([
+            ['an empty manifest', () => [], /MUTATIONS is not a non-empty array/],
+            ['two entries on one id', (f) => [entry('same', f, bites(f)), entry('same', f, bites(f))], /entry 1 \(same\): duplicate id/],
+            ['a file that is not there', (f) => [entry('lost', `${f}.gone`, bites(f))], /entry 0 \(lost\): file .*\.gone does not exist/],
+            ['no find', (f) => [{ ...entry('aimless', f, bites(f)), find: ' ' }], /"find" must be a non-empty string/],
+            ['no command', (f) => [{ ...entry('idle', f, bites(f)), test: [] }], /"test" must be a non-empty array of strings/],
+            ['an empty `in`', (f) => [{ ...entry('wide', f, bites(f)), in: '' }], /"in", when given, must be a non-empty string/],
+        ])) {
+            const made = scratch(t, (f) => /** @type {object[]} */ (entries(f)));
+            const r = sweep('--manifest', made.manifest);
+            assert.equal(r.status, 1, `${why}: ${r.stdout}`);
+            assert.match(r.stderr, says, why);
+            assert.doesNotMatch(r.stdout, /manifest entr/, `${why}: nothing may be checked or run from a malformed manifest`);
+            assert.equal(readFileSync(made.target, 'utf8'), 'alpha GUARD omega\n');
+        }
         const { manifest: fine } = scratch(t, (f) => [entry('real', f, bites(f))]);
         const none = sweep('--manifest', fine, '--only', 'imaginary');
         assert.equal(none.status, 1);

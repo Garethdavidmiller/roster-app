@@ -8,7 +8,7 @@
  * calendar-access.spec.js.
  */
 import { test, expect, withInventedMember, withManagers } from './fixtures.js';
-import { teamMembers, getPatternShift, getBaseShift, isWorkedShift } from '../roster-data.js';
+import { teamMembers, getPatternShift, getBaseShift, getWeekNumberForDate, isWorkedShift, shiftBadgeParts, paydayForCutoff, SHIFT_TIME_REGEX } from '../roster-data.js';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 import { collectFatalErrors, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, scaleText } from './helpers.js';
 
@@ -370,26 +370,40 @@ test('day detail: a Christmas day a record changed from its Christmas leave says
 // monochrome, so the app's shift colour and glyph read as properties of "something happened"
 // rather than of the shift. A plain Late turn and a plain Rest day were one grey card with
 // different words on it.
+// PINNED, AND EACH GLYPH NAMED (test audit, 22 Dec 2026). This asked only that SOME glyph was drawn: the comparison
+// with the cell read `.shift-badge`, which a Satin cell does not have, so it sat behind an `if` that was never true —
+// and it compared one UTF-16 unit, which 🌙, 🏠 and 🏖️ share. A panel that led EVERY day with the Rest house passed.
+// Two unchanged days of one month now, a worked turn and a rest day, each asked for the glyph the roster gives that
+// day (looked up here, in Node, from the pattern), so the glyph must follow the day.
 test('day detail: an UNCHANGED day still leads with its own kind glyph', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-16T09:00:00Z'));
     await seedMember(page);
+    const member = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
+    const days = Array.from({ length: 24 }, (_, i) => new Date(2026, 11, i + 1));   // before Christmas Day
+    const worked = /** @type {Date} */ (days.find(d => SHIFT_TIME_REGEX.test(getBaseShift(member, d))));
+    const rest = /** @type {Date} */ (days.find(d => getBaseShift(member, d) === 'RD'));
+    expect(worked && rest, 'premise: December 2026 holds a worked turn and a rest day').toBeTruthy();
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    // A cell with no override at all — nothing is seeded, so every day is its base roster.
-    const idx = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
-        .findIndex(c => !c.dataset.detailBase && c.dataset.detailShiftValue));
-    expect(idx, 'no unchanged day in view').toBeGreaterThan(-1);
-    await page.locator('.calendar-day:not(.other-month)').nth(idx).click();
-    await expect(page.locator('#dayDetailContent')).toBeVisible();
 
-    await expect(page.locator('#dayDetailChange')).toBeHidden();
-    const glyph = await page.locator('#dayDetailShiftGlyph').textContent();
-    expect(glyph, 'an unchanged day drew no kind glyph — the panel is monochrome again').toBeTruthy();
-    // The SAME glyph the cell wears, from the one badge authority.
-    const cellEmoji = await page.locator('.calendar-day:not(.other-month)').nth(idx)
-        .evaluate(c => (c.querySelector('.shift-badge')?.textContent || '').trim().charAt(0));
-    if (cellEmoji) expect(glyph.startsWith(cellEmoji),
-        `panel "${glyph}" vs cell "${cellEmoji}" — the panel and the cell disagree about the kind`)
-        .toBe(true);
+    /** @type {string[]} */ const glyphs = [];
+    for (const date of [worked, rest]) {
+        const base = getBaseShift(member, date);
+        const cell = page.locator(`.calendar-day[data-detail-iso="2026-12-${String(date.getDate()).padStart(2, '0')}"]`);
+        // Nothing is seeded, so the day is its base roster, with no change to show.
+        await expect(cell, 'premise: the day on screen is the roster\'s').toHaveAttribute('data-detail-shift-value', base);
+        await expect(cell).not.toHaveAttribute('data-detail-base');
+        await cell.click();
+        await expect(page.locator('#dayDetailLightbox')).toHaveClass(/\bopen\b/);
+        await expect(page.locator('#dayDetailChange')).toBeHidden();
+        const glyph = page.locator('#dayDetailShiftGlyph');
+        await expect(glyph, 'an unchanged day drew no kind glyph — the panel is monochrome again').toBeVisible();
+        await expect(glyph, `${base}: the panel leads with another kind's glyph`).toHaveText(shiftBadgeParts(base, member).emoji);
+        glyphs.push((await glyph.textContent()) ?? '');
+        await page.locator('#dayDetailClose').click();
+        await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/\bopen\b/);
+    }
+    expect(glyphs[0], 'premise: a worked turn and a rest day wear different glyphs').not.toBe(glyphs[1]);
 });
 
 // ─── THE DAY PANEL'S TWO NEW LINES, AND THE NARROW-PHONE ACTION ROW (v22.89) ─────────────────────
@@ -414,6 +428,12 @@ test('day detail: states the roster week under the date', async ({ page }) => {
     // The member's OWN words, not a hardcoded "CEA": the seeded member is on the main rotation, and
     // a fixed-line member must get no row at all (weekContext, unit-tested against the real table).
     await expect(week).toHaveText(/^[A-Za-z]+ Week \d+$/);
+    // …and THAT day's week, by number (test audit, 22 Dec 2026): the shape alone passed with every day of the month
+    // stating the week of the 1st, and no other test asked the Calendar for the number.
+    const member = /** @type {any} */ (teamMembers.find(m => m.name === 'G. Miller'));
+    const weekOf = (/** @type {number} */ day) => getWeekNumberForDate(new Date(2026, 8, day), member);
+    expect(weekOf(23), 'premise: the 23rd is in another roster week than the 1st').not.toBe(weekOf(1));
+    await expect(week).toHaveText(new RegExp(`^[A-Za-z]+ Week ${weekOf(1)}$`));
 
     // Under the date, above the shift — it is context FOR the date, not a third headline. Measured once the panel
     // has finished opening (its scale(0.88) → 1, polled as the test above does), and all three in ONE read: three
@@ -423,6 +443,12 @@ test('day detail: states the roster week under the date', async ({ page }) => {
         .map((sel) => { const r = /** @type {Element} */ (document.querySelector(sel)).getBoundingClientRect(); return { y: r.y, height: r.height }; }));
     expect(wk.y, 'the week sits below the date').toBeGreaterThanOrEqual(date.y + date.height - 2);
     expect(shift.y, 'and above the shift').toBeGreaterThanOrEqual(wk.y + wk.height - 2);
+
+    await page.locator('#dayDetailClose').click();
+    await expect(page.locator('#dayDetailLightbox')).not.toHaveClass(/\bopen\b/);
+    await page.locator('.calendar-day[data-detail-iso="2026-09-23"]').click();
+    await expect(page.locator('#dayDetailDate')).toHaveText(/23 September 2026/);
+    await expect(week, 'a later day states the week of another day').toHaveText(new RegExp(`^[A-Za-z]+ Week ${weekOf(23)}$`));
 });
 
 test('day detail: an unchanged day says so, a changed one shows the change instead', async ({ page }) => {
@@ -656,25 +682,37 @@ test('day detail: YOUR OWN pay-marked day still offers the pay estimate', async 
     // would take the pay route away from every member on every payday and leave the suite green.
     // Measured, not assumed: hardcoding the panel's pay branch to refuse passed all twelve
     // day-detail tests. A refusal test can only ever prove the gate CLOSES.
+    //
+    // …AND ON THE PAYSLIP THAT DAY BELONGS TO (test audit, 22 Dec 2026). This asked only that the address carried SOME
+    // date, and took the month's first pay-marked day — the cut-off, which comes first. A cut-off day's button that
+    // opened the calculator on the cut-off's own date, which is no payday, passed here and in every other test. So
+    // both kinds are chosen, each by its own mark, in a pinned month that has one of each (November 2026: the cut-off
+    // on the 14th, its payday the 20th), and the address must name the payday: the day's own, or the cut-off's.
+    await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z'));
     await seedMemberSession(page, 'G. Miller');
-    await page.goto('/');
-    await expect(page.locator('.calendar-day').first()).toBeVisible();
+    for (const kind of /** @type {const} */ (['cutoffIso', 'paydayIso'])) {
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        const marked = await page.evaluate((k) => {
+            const cells = [...document.querySelectorAll('.calendar-day:not(.other-month)')];
+            const at = cells.findIndex(c => /** @type {HTMLElement} */ (c).dataset[k]);
+            return { at, iso: at === -1 ? '' : /** @type {HTMLElement} */ (cells[at]).dataset[k] ?? '' };
+        }, kind);
+        expect(marked.at, `the month has no ${kind} day to check`).toBeGreaterThan(-1);
+        const payday = kind === 'paydayIso' ? marked.iso : paydayForCutoff(marked.iso);
+        expect(payday, `premise: ${marked.iso} has a payday`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        if (kind === 'cutoffIso') expect(payday, 'premise: a cut-off is not its own payday').not.toBe(marked.iso);
+        await page.locator('.calendar-day:not(.other-month)').nth(marked.at).click();
 
-    const payIdx = await page.evaluate(() => [...document.querySelectorAll('.calendar-day:not(.other-month)')]
-        .findIndex(c => c.dataset.paydayIso || c.dataset.cutoffIso));
-    expect(payIdx, 'the month has no pay-marked day to check').toBeGreaterThan(-1);
-    await page.locator('.calendar-day:not(.other-month)').nth(payIdx).click();
-
-    const pay = page.locator('#dayDetailPayBtn');
-    await expect(pay).toBeVisible();
-    // AND IT MUST ARRIVE. Visible is half the promise — the click closes the panel and calls
-    // `navigateToPaycalc`, which is the same gate again and can refuse a second time with nothing
-    // on screen to say so, so the button would simply shut the panel and do nothing.
-    const target = await page.locator('.calendar-day:not(.other-month)').nth(payIdx)
-        .evaluate(el => el.dataset.paydayIso || el.dataset.cutoffIso);
-    expect(target, 'the cell carries no pay date to land on').toBeTruthy();
-    await pay.click();
-    await page.waitForURL(/paycalc\.html\?payday=\d{4}-\d{2}-\d{2}/);
+        const pay = page.locator('#dayDetailPayBtn');
+        await expect(pay, `${kind}: no pay estimate offered`).toBeVisible();
+        // AND IT MUST ARRIVE. Visible is half the promise — the click closes the panel and calls
+        // `navigateToPaycalc`, which is the same gate again and can refuse a second time with nothing
+        // on screen to say so, so the button would simply shut the panel and do nothing.
+        await pay.click();
+        await page.waitForURL(/paycalc\.html\?payday=/);
+        expect(new URL(page.url()).searchParams.get('payday'), `${kind} ${marked.iso}: the calculator opened on another payslip`).toBe(payday);
+    }
 });
 
 test('day detail: a COLLEAGUE’s day offers neither personal action', async ({ page }) => {
@@ -962,6 +1000,33 @@ test('calendar: a refused Enter opens the day panel rather than doing nothing', 
         await expect(page.locator('#dayDetailPayBtn')).toBeHidden();
         await page.locator('#dayDetailClose').click();
         await expect(page.locator('#dayDetailLightbox')).toBeHidden();
+    }
+});
+
+// …AND ON YOUR OWN CALENDAR ENTER GOES STRAIGHT TO THE PAYSLIP THAT DAY BELONGS TO (test audit, 22 Dec 2026). The test
+// above holds the refusal; nothing held the jump itself. A cut-off resolves to its own payday first (calendar-keyboard.js),
+// and with Enter on a cut-off day opening the calculator on the cut-off's own date — no payday at all — the unit suite
+// and every browser test passed. Both kinds, each chosen by its own mark, in a pinned month that has one of each.
+test('calendar: Enter on YOUR OWN payday or cut-off opens the calculator on that payslip', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'Enter on a focused cell is the keyboard route');
+    await page.clock.setFixedTime(new Date('2026-11-16T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    for (const kind of /** @type {const} */ (['cutoffIso', 'paydayIso'])) {
+        await page.goto('/');
+        await expect(page.locator('.calendar-day').first()).toBeVisible();
+        const marked = await page.evaluate((k) => {
+            const cells = [...document.querySelectorAll('.calendar-day:not(.other-month)')];
+            const at = cells.findIndex(c => /** @type {HTMLElement} */ (c).dataset[k]);
+            return { at, iso: at === -1 ? '' : /** @type {HTMLElement} */ (cells[at]).dataset[k] ?? '' };
+        }, kind);
+        expect(marked.at, `the month has no ${kind} day to focus`).toBeGreaterThan(-1);
+        const payday = kind === 'paydayIso' ? marked.iso : paydayForCutoff(marked.iso);
+        expect(payday, `premise: ${marked.iso} has a payday`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+        if (kind === 'cutoffIso') expect(payday, 'premise: a cut-off is not its own payday').not.toBe(marked.iso);
+        await page.locator('.calendar-day:not(.other-month)').nth(marked.at).evaluate(el => /** @type {HTMLElement} */ (el).focus());
+        await page.keyboard.press('Enter');
+        await page.waitForURL(/paycalc\.html\?payday=/);
+        expect(new URL(page.url()).searchParams.get('payday'), `${kind} ${marked.iso}: Enter opened the calculator on another payslip`).toBe(payday);
     }
 });
 

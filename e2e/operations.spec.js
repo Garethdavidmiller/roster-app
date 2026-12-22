@@ -9,7 +9,7 @@ import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
 import AxeBuilder from '@axe-core/playwright';
 import { collectFatalErrors, seedSession, seedMember, openRosterReview, stubPerfReads, stubUsageReads, usageStats, ROSTER_REVIEW_DATES, ROSTER_REVIEW_PARSE, isTouchProject, pastDoubleTap,
     patchAnalyticsClient, openCardTips } from './helpers.js';
-import { teamMembers, getBaseShift, signInMembers } from '../roster-data.js';
+import { CONFIG, teamMembers, getBaseShift, signInMembers } from '../roster-data.js';
 import { LOST_PHONE } from '../operations-reset.js';
 import { alSheetFixture, findDay, isTimed } from './al-sheet-fixture.js';
 import { describeRefusal } from '../al-leave-file.js';
@@ -24,7 +24,7 @@ import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.
 import { writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { parseISODate } from '../date-format.js';
+import { parseISODate, formatDayMonthYear } from '../date-format.js';
 // ── OPERATIONS (operations.html) ──────────────────────────────────────────
 
 test('operations: shows the in-place login when not signed in', async ({ page }) => {
@@ -34,6 +34,24 @@ test('operations: shows the in-place login when not signed in', async ({ page })
     await expect(page).toHaveURL(/operations\.html/);
     await expect(page.locator('#loginOverlay')).toBeVisible();
     expect(errors, 'Uncaught JS exceptions triggering operations redirect').toHaveLength(0);
+});
+
+// ── A MANAGER IS NOT THE ADMIN (audit, 22 Dec 2026) ──────────────────────────────────────────────
+// Operations is the admin's alone (auth-policy.js → PAGE_POLICIES.operations): it resets passwords, lists who has
+// no account by NAME, and writes every grade's roster. The policy's own tests say a manager is refused, and
+// auth.spec.js opens the page as an Other Staff login — but the manager is the tier that is one word away from
+// being let in (`role: ['admin', 'manager']`, as Admin's is), and no browser test opened the page as one.
+test('operations: a manager is sent to Admin, which is theirs, and never sees the page', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const manager = CONFIG.MANAGER_NAMES[0];
+    expect(CONFIG.ADMIN_NAMES, 'premise: a manager who is not also the admin').not.toContain(manager);
+    await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });
+    await seedSession(page, manager);
+    await page.goto('/operations.html');
+    await expect(page).toHaveURL(/\/admin\.html/);
+    await expect(page.locator('#rosterUploadCard'), 'none of the Operations page is here').toHaveCount(0);
+    await expect(page.locator('#adminRoleCard'), 'Admin admits a manager: no refusal card').toBeHidden();
+    expect(errors).toEqual([]);
 });
 
 // ── NOT ADMIN'S SAVED-CHANGES MACHINERY (Nov 2026 review, import-client-11's Operations half) ────
@@ -2097,6 +2115,8 @@ test('operations error log: a Resolve that lands after a re-read leaves the newe
     await page.goto('/operations.html#error-log');
     const chip = page.locator('#errorLogCountChip');
     await expect(chip).toHaveText('3');
+    // The row itself, kept in hand: the re-read below takes it off the page, and its Resolve still finishes ON it.
+    const oldRow = await page.locator('.error-row').first().elementHandle();
     await page.locator('.error-row').first().locator('.error-resolve-btn').click();   // e0 — held
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.length)).toBe(1);
     // A fourth error arrives, and the card reads again (the notification tap's re-read).
@@ -2108,7 +2128,9 @@ test('operations error log: a Resolve that lands after a re-read leaves the newe
     });
     await expect(chip, 'premise: the newer read').toHaveText('4');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.calls[0].res());     // the old list's Resolve lands
-    await page.waitForTimeout(300);
+    // Waited FOR, not slept through (test audit, 22 Dec 2026 — it was a 300 ms sleep): the old row is marked resolved
+    // only AFTER its handler has counted its own list down, so once it is, the overwrite has had its chance.
+    await page.waitForFunction(row => !!row && row.classList.contains('error-row--resolved'), oldRow);
     await expect(chip, 'the older list\'s count overwrote the newer one').toHaveText('4');
     await expect(page.locator('#attentionStrip .attn-item')).toHaveText(/Unresolved errors\s*4/);
 });
@@ -2597,11 +2619,22 @@ for (const [prefix, collection, noun] of /** @type {const} */ ([
         await seedSession(page, 'G. Miller');
         await page.goto('/operations.html');
         await page.evaluate((p) => document.getElementById(p === 'huddle' ? 'huddleBody' : `${p}UploadBody`)?.classList.add('open'), prefix);
-        await setUploadDate(page, prefix, isoDaysAgo(3));
+        const filedFor = isoDaysAgo(3);
+        await setUploadDate(page, prefix, filedFor);
         await page.setInputFiles(`#${prefix}FileInput`, { name: 'doc.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 fixture') });
         await page.locator(`#${prefix}UploadBtn`).click();
-        await expect(page.locator(`#${prefix}Feedback`)).toHaveText(new RegExp(
-            `^${noun} uploaded for \\d{1,2} ${FULL_MONTH} \\d{4} — but staff are shown the newest one, dated \\d{1,2} ${FULL_MONTH} \\d{4}, so they won’t see this one\\.$`));
+        // THE TWO DATES ARE THE FIXTURE'S, each in its place (audit, 22 Dec 2026): any two dates matched before.
+        const said = (/** @type {string} */ iso) => formatDayMonthYear(parseISODate(iso));
+        await expect(page.locator(`#${prefix}Feedback`)).toHaveText(
+            `${noun} uploaded for ${said(filedFor)} — but staff are shown the newest one, dated ${said(newest)}, so they won’t see this one.`);
+        // …AND THE RECORD THE UPLOAD WROTE IS READ, not only its receipt (the same audit). The stand-in keeps no
+        // Storage object, so the record is all a browser test can see of an upload: filed under the date chosen,
+        // and in the name of the admin signed in — the page hands that name to each card (operations-app.js), and
+        // with it dropped every receipt on this page read exactly as before.
+        const filed = await page.evaluate((col) => (/** @type {any} */ (window).__E2E.setWrites || [])
+            .filter((/** @type {any} */ w) => String(w.path).startsWith(`${col}/`))
+            .map((/** @type {any} */ w) => ({ path: w.path, date: w.data.date, uploadedBy: w.data.uploadedBy, fileType: w.data.fileType })), collection);
+        expect(filed).toEqual([{ path: `${collection}/${filedFor}`, date: filedFor, uploadedBy: 'G. Miller', fileType: 'pdf' }]);
     });
 }
 
@@ -3218,9 +3251,12 @@ test('operations: a flagged roster cell can be resolved from the review table', 
     await expect(saveBtn).toHaveText(/Save 4 changes/);
     await saveBtn.click();
     await expect.poll(() => page.evaluate(() => (window.__E2E?.batchWrites || []).length)).toBe(4);
-    const values = await page.evaluate(() => (window.__E2E?.batchWrites || []).map(w => w.value));
-    // Thursday's first reading is RDW|14:30-22:00, which saves as the bare time with type 'rdw'.
-    expect(values, 'the picked reading must be among the values written').toContain('14:30-22:00');
+    // Thursday's first reading is RDW|14:30-22:00, which saves as the bare time with type 'rdw' — and the TYPE is
+    // read, on the day picked (audit, 22 Dec 2026): the value alone matched a pick written as an ordinary shift,
+    // and a rest day worked is paid at another rate.
+    const picked = await page.evaluate(() => (/** @type {any} */ (window).__E2E?.batchWrites || [])
+        .filter((/** @type {any} */ w) => w.date === '2026-08-06').map((/** @type {any} */ w) => [w.type, w.value, w.source]));
+    expect(picked, 'the picked reading is what is written for its day').toEqual([['rdw', '14:30-22:00', 'roster_import']]);
 });
 
 // "Skip all" must skip the row the admin was LEAST sure about (v21.94).
@@ -3990,6 +4026,20 @@ test('operations: a rest day the roster marked as Absent is shown, and writes no
     const pending = await page.locator('.roster-change-row').count()
                   - await page.locator('.roster-change-row.roster-change-guarded').count();
     expect(Number(badge)).toBe(pending);
+
+    // "…and writes nothing" is a claim about the SAVE, so it is pressed (audit, 22 Dec 2026): unanswered,
+    // the row is asked and never defaulted (roster-import.md), and until this the body stopped at the
+    // drawing — `guardedWrites` writing the absence for an unanswered row left it green. The Save button
+    // counts from the same collector as the write, so the count is read first and the write checked
+    // against the DAY, not against the label.
+    const save = page.locator('#rosterApplyBtn');
+    const promised = Number((await save.innerText()).match(/\d+/)?.[0]);
+    expect(promised, 'premise: the other rows of the week are still saved, so a write would be recorded').toBeGreaterThan(0);
+    await save.click();
+    await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —');
+    const written = await page.evaluate(() => (/** @type {any} */ (window).__E2E.batchWrites || []).map((/** @type {any} */ w) => w.date));
+    expect(written.length, 'premise: the Save wrote the rows it promised').toBe(promised);
+    expect(written, 'the unanswered rest-day absence is not written').not.toContain('2026-08-05');
 });
 
 // ── …AND THE ADMIN CAN SAY IT WAS A SWAPPED WORKING DAY, IN PLACE (v24.42, owner) ─────────────
@@ -5278,7 +5328,14 @@ const tapIsHeld = (/** @type {import('@playwright/test').Page} */ page) => page.
 
 test('operations annual leave sheet: each person is checked against their own records, day by day, and nothing is saved', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    const fx = await alSheetFixture();
+    // THE COPY'S AGE IS COUNTED FROM A FIXED NOON (audit, 22 Dec 2026). The fixture saves its copy 48 hours before
+    // "now", and the card counts LONDON days: in the hour after midnight on the two nights after the clocks go
+    // forward, 48 hours back is three London days back, and the "(2 days ago)" below read "(3 days ago)"
+    // (leaveFileAgeDays, worked for 29 and 30 March 2027). From noon it is two days on every day of the year.
+    const noon = new Date();
+    noon.setUTCHours(12, 0, 0, 0);
+    await page.clock.setFixedTime(noon);
+    const fx = await alSheetFixture({ today: noon });
     await openAlSheet(page, fx.records);
     const check = page.locator('#alSheetCheckBtn');
     await expect(check, 'nothing chosen yet').toBeDisabled();

@@ -214,6 +214,20 @@ function problems(file, src) {
     return found;
 }
 
+/**
+ * What is wrong with an exemption list: an entry no flagged rule needs any more, or one with no real reason.
+ * @param {Map<string, string>} exempt @param {Set<string>} flagged the keys `problems` reports
+ * @returns {string[]}
+ */
+function exemptionFaults(exempt, flagged) {
+    const faults = [];
+    for (const [key, why] of exempt) {
+        if (!flagged.has(key)) faults.push(`EXEMPT names "${key}", which no longer needs it — remove the entry`);
+        if (why.trim().length < 25) faults.push(`EXEMPT "${key}" needs a reason a reader can disagree with`);
+    }
+    return faults;
+}
+
 const FILES = ['firestore.rules', 'storage.rules'];
 const source = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
 
@@ -230,10 +244,23 @@ describe('every rule that asks for a session also asks for a claim', () => {
 
     test('every exemption still names a rule that needs it, and says why', () => {
         const flagged = new Set(FILES.flatMap(f => problems(f, source(f)).map(p => p.key)));
-        for (const [key, why] of EXEMPT) {
-            assert.ok(flagged.has(key), `EXEMPT names "${key}", which no longer needs it — remove the entry`);
-            assert.ok(why.trim().length >= 25, `EXEMPT "${key}" needs a reason a reader can disagree with`);
-        }
+        assert.deepEqual(exemptionFaults(EXEMPT, flagged), []);
+    });
+
+    // EXEMPT is empty today, so the check above has nothing to walk: this is the same check over a map
+    // that has entries, so the day an exemption is added it is already known to bite (test audit, Dec 2026).
+    test('the exemption check bites: a stale entry and a reasonless one are each named', () => {
+        const src = `service cloud.firestore { match /databases/{database}/documents {
+            match /things/{id} { allow read: if request.auth != null; }
+        } }`;
+        const flagged = new Set(problems('fixture', src).map(p => p.key));
+        const needed = 'fixture /databases/{database}/documents/things/{id} read';
+        assert.ok(flagged.has(needed), 'the fixture rule is one that needs an exemption');
+        assert.deepEqual(exemptionFaults(new Map([[needed, 'a reason long enough for a reader to disagree with']]), flagged), []);
+        assert.equal(exemptionFaults(new Map([['fixture /gone/{id} read', 'a reason long enough for a reader to disagree with']]), flagged).length, 1,
+            'an entry no rule needs any more was not named');
+        assert.match(exemptionFaults(new Map([['fixture /gone/{id} read', 'a reason long enough for a reader to disagree with']]), flagged)[0], /no longer needs it/);
+        assert.match(exemptionFaults(new Map([[needed, 'because']]), flagged)[0], /needs a reason/);
     });
 });
 

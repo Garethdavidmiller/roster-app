@@ -68,6 +68,30 @@ test('each failed screenshot\'s CI render replaces its baseline, each lane in it
     }
 });
 
+// Test audit, 22 Dec 2026 — the three tests below were the whole file, and each of these could be broken with it green.
+test('a render that came from a RETRY is placed by the project its folder names, not refused', { skip }, (t) => {
+    // CI retries once, and Playwright adds `-retry1` AFTER the project name: without it taken off, the folder names no
+    // visual project, and the one render a flaky screenshot left behind was "not from a visual lane".
+    const r = repo(t);
+    r.put({ 'art/test-results/visual-calendar-desktop-visual-retry1/calendar-actual.png': 'chromium-ci',
+        'art/test-results/visual-webkit-calendar-mobile-safari-repeat2/calendar-actual.png': 'webkit-ci' });
+    const res = r.run(['art']);
+    assert.equal(res.status, 0, res.stdout + res.stderr);
+    assert.equal(r.read('e2e/visual-baselines/calendar.png'), 'chromium-ci');
+    assert.equal(r.read('e2e/visual-baselines/webkit/calendar.png'), 'webkit-ci');
+});
+
+test('baselines that are already changed are refused first: it could not say which changes were its own', { skip }, (t) => {
+    const r = repo(t);
+    r.put({ 'e2e/visual-baselines/webkit/calendar.png': 'somebody-is-part-way-through',
+        'art/test-results/visual-calendar-desktop-visual/calendar-actual.png': 'chromium-ci' });
+    const res = r.run(['art']);
+    assert.equal(res.status, 1, res.stdout + res.stderr);
+    assert.match(res.stderr, /already has uncommitted changes:\n\s+e2e\/visual-baselines\/webkit\/calendar\.png/);
+    assert.equal(r.read('e2e/visual-baselines/calendar.png'), 'chromium-old', 'nothing was copied');
+    assert.equal(r.read('e2e/visual-baselines/webkit/calendar.png'), 'somebody-is-part-way-through');
+});
+
 test('a render it cannot place, two renders for one baseline, or no renders at all: refused, nothing written', { skip }, (t) => {
     /** @type {[string, Record<string, string>, RegExp][]} */
     const cases = [
@@ -97,6 +121,23 @@ test('the local run never says "nothing had drifted" about a lane that did not r
         chmodSync(join(bin, 'npx'), 0o755);
         return { PATH: `${bin}${delimiter}${process.env.PATH}` };
     };
+    // WHAT IT ASKS PLAYWRIGHT FOR is the script's whole reason (test audit, 22 Dec 2026): a BARE `--update-snapshots`,
+    // which rewrites only the baselines that failed — `=all` rewrote 21 for one real change. The fake npx used to do
+    // its `body` whatever it was asked, so `=all`, or the wrong config, passed every test here. It writes its
+    // arguments down now, and a clean run that changes nothing is the one case allowed to say so.
+    const clean = repo(t);
+    const asked = join(clean.dir, 'asked.json');
+    const ok = clean.run([], withNpx(clean, `require('fs').writeFileSync(${JSON.stringify(asked)}, JSON.stringify(process.argv.slice(2)));`));
+    assert.deepEqual(JSON.parse(readFileSync(asked, 'utf8')), ['playwright', 'test', '--config=playwright.visual.mjs', '--update-snapshots']);
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.match(ok.stdout, /No baseline changed — nothing had drifted\./);
+
+    const redrawn = repo(t);
+    const d = redrawn.run([], withNpx(redrawn, "require('fs').writeFileSync('e2e/visual-baselines/calendar.png', 'chromium-local');"));
+    assert.equal(d.status, 0, 'a run that passed and redrew a baseline is a clean refresh');
+    assert.match(d.stdout, /1 baseline updated:\n\n\s+e2e\/visual-baselines\/calendar\.png\n/);
+    assert.doesNotMatch(d.stdout, /The run itself FAILED|may be incomplete|nothing had drifted/);
+
     const failed = repo(t);
     const a = failed.run([], withNpx(failed, 'process.exit(3);'));
     assert.equal(a.status, 3);

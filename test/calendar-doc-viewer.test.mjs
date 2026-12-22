@@ -909,7 +909,6 @@ describe('the guards no test held (calendar audit T3–T5)', () => {
     test('T3 · a close during the SHORT-LIVED URL\'s wait adds no Open button to the closed dialog, and moves no focus', async () => {
         _circularImpl = () => Promise.resolve({ storageUrl: 'https://firebasestorage.googleapis.com/v0/b/x/o/c.pdf', fileType: 'pdf', storagePath: 'circulars/c.pdf' });
         /** @type {(v: any) => void} */ let mint = () => {};
-        _signedImpl = () => new Promise(r => { mint = r; });
         let focused = 0;
         const origCreate = global.document.createElement;
         global.document.createElement = (...a) => { const el = origCreate(...a); el.focus = () => { focused++; }; return el; };

@@ -80,6 +80,12 @@ describe('false reassurance — the silent failure', () => {
         assert.deepEqual(s.cards, ['contactCard', 'passwordCard']);
         assert.deepEqual(summarise({ ...ALL_OK, 'work-email': 'action' }).items, ['Save your work email'],
             'and no such line when every read answered');
+        // Two reads failed: ONE line, and it leads to the first of them in the declared order — not the last, and not
+        // whichever answered first.
+        const two = summarise({ notifications: 'error', install: 'action', 'work-email': 'error', password: 'ok' });
+        assert.deepEqual(two.items, ['Add the roster to your Home Screen', 'Some settings couldn’t be checked.']);
+        assert.deepEqual(two.ids, ['install', 'work-email']);
+        assert.deepEqual(two.cards, ['deviceCard', 'contactCard']);
     });
 
     test('all set is reachable, and says so — the guard must not be a permanent hedge', () => {
@@ -213,12 +219,24 @@ describe('the list itself', () => {
         // The strip's items are links to `#<card>`. A card id renamed in settings.html would leave a
         // to-do that jumps nowhere — the "leads nowhere" defect again, arriving by a different road.
         const html = readFileSync(new URL('./settings.html', REPO_ROOT_URL), 'utf8');
+        // WHICH card, not only "a card on the page": two to-dos with each other's ids both led somewhere, so "Turn on
+        // notifications" could jump to the install card and nothing here noticed. Each card on the page carries its own
+        // subject — the `?` button's `data-card` — so the card a to-do leads to is read for the subject it is about.
+        /** The markup of the card with this element id: from its opening tag to the next card's. @param {string} cardId */
+        const cardMarkup = (cardId) => {
+            const from = html.indexOf(`<div class="card" id="${cardId}"`);
+            if (from < 0) return '';
+            const next = html.indexOf('<div class="card"', from + 1);
+            return html.slice(from, next < 0 ? html.length : next);
+        };
+        assert.equal(CARD_ORDER.length, 4, 'premise: the four cards the summary speaks for');
         for (const [id, state] of CARD_ORDER.flatMap(id => [[id, 'action'], [id, 'blocked']])) {
             const s = summarise({ ...ALL_OK, [id]: state });
-            if (!s.items.length) continue;
+            assert.equal(s.items.length, 1, `${id} (${state}): premise — one outstanding card is one item`);
             assert.deepEqual(s.ids, [id], `${id} (${state}): the item is about its own card`);
             assert.equal(s.cards.length, s.items.length, 'one card per item');
-            assert.ok(s.cards[0] && html.includes(`id="${s.cards[0]}"`), `${id} → #${s.cards[0]} is not in settings.html`);
+            assert.ok(s.cards[0] && cardMarkup(s.cards[0]), `${id} → #${s.cards[0]} is not a card in settings.html`);
+            assert.ok(cardMarkup(s.cards[0]).includes(`data-card="${id}"`), `${id} → #${s.cards[0]}, which is some other setting's card`);
         }
         for (const s of [summarise({}), summarise(ALL_OK), summarise({ ...ALL_OK, password: 'error' })]) {
             assert.deepEqual([s.ids, s.cards], [[], []], `${s.tone}: nothing to lead to`);

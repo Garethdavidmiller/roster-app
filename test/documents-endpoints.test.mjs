@@ -660,10 +660,10 @@ describe('a large .docx Huddle is stored without a conversion whose HTML could n
     /** A file that passes the .docx signature check, of exactly `bytes` bytes. */
     const docxOf = (/** @type {number} */ bytes) => Buffer.concat([Buffer.from([0x50, 0x4B, 0x03, 0x04]), Buffer.alloc(bytes - 4, 0x20)]);
     /** @param {(calls: number[]) => Promise<void>} body */
-    const withMammoth = async (body) => {
+    const withMammoth = async (body, html = '<p>Huddle</p>') => {
         const calls = /** @type {number[]} */ ([]);
         require.cache[mammothPath] = /** @type {any} */ ({ id: mammothPath, filename: mammothPath, loaded: true, exports: {
-            convertToHtml: async (/** @type {{buffer: Buffer}} */ { buffer }) => { calls.push(buffer.length); return { value: '<p>Huddle</p>' }; },
+            convertToHtml: async (/** @type {{buffer: Buffer}} */ { buffer }) => { calls.push(buffer.length); return { value: html }; },
         } });
         try { await body(calls); } finally { delete require.cache[mammothPath]; }
     };
@@ -686,6 +686,26 @@ describe('a large .docx Huddle is stored without a conversion whose HTML could n
             assert.equal(doc.htmlContent, undefined, 'no inline HTML — the viewer offers the file instead');
             assert.equal(b.sends.length, 1, 'and staff are still told it arrived');
         });
+    });
+
+    // The cap on the HTML itself (test audit, Dec 2026): removed, every test here passed. The record is one
+    // Firestore document, so HTML past the cap is a write that fails and a Huddle nobody receives; the file is
+    // in Storage either way, and the viewer offers it.
+    test('a small .docx whose HTML comes out over the cap is stored and announced with NO inline HTML; at the cap it is kept', async () => {
+        const CAP = 200_000;   // MAX_HUDDLE_HTML_CHARS, as `build` passes it
+        for (const [length, kept] of /** @type {Array<[number, boolean]>} */ ([[CAP + 1, false], [CAP, true]])) {
+            await withMammoth(async (calls) => {
+                const b = build();
+                const out = await ingest(b.eps, { filename: 'huddle.docx', body: docxOf(40 * 1024) });
+                assert.equal(out.code, 200);
+                assert.deepEqual(calls, [40 * 1024], 'premise: the file was converted');
+                const doc = b.store.get('huddles/2026-08-30');
+                assert.equal(typeof doc.htmlContent === 'string' ? doc.htmlContent.length : doc.htmlContent, kept ? CAP : undefined,
+                    `${length} characters of HTML`);
+                assert.equal(doc.fileType, 'docx');
+                assert.equal(b.sends.length, 1, 'staff are told it arrived either way');
+            }, 'x'.repeat(length));
+        }
     });
 
     test('an ordinary .docx is still converted for the in-app viewer', async () => {

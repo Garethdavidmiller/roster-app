@@ -37,6 +37,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { REDIRECT_PAGES } from '../scripts/app-pages.mjs';
+import { IS_PAGE, pageBlockComments } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -61,7 +62,7 @@ const RE = new RegExp(`\\bMYB\\s+(?:${PRODUCT_WORDS.map(w => w.replace(/ /g, '\\
  *  a file header explaining the convention is not itself a violation. This file is proof that
  *  matters: every paragraph above names the banned strings. */
 function code(/** @type {string} */ src) {
-    return src.replace(/\/\*[\s\S]*?\*\//g, ' ')
+    return (IS_PAGE.test(src) ? pageBlockComments(src, () => ' ') : src.replace(/\/\*[\s\S]*?\*\//g, ' '))
               .replace(/(^|[^:])\/\/[^\n]*/g, '$1 ')
               .replace(/<!--[\s\S]*?-->/g, ' ')
               // The ONE documented exception, removed STRUCTURALLY — by the attribute, not by a
@@ -194,6 +195,11 @@ describe('"MYB" never names the app', () => {
             assert.equal(RE.test(fine), false, `the pattern wrongly flags the station code: ${fine}`);
         }
         // The scan reaches the notification copy, which is where the next one is likeliest to land.
+        // …and a page is read past its CSP line, whatever comment follows (the note above `pageBlockComments`).
+        const page = '<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<p>Welcome to the MYB Roster app</p>\n<style>/* a note */</style>';
+        assert.equal([...code(page).matchAll(RE)].length, 1, 'the words between a page\'s CSP line and its first comment went unread');
+        assert.equal([...code('<!DOCTYPE html><!-- the MYB Roster --><style>/* the MYB app */</style>').matchAll(RE)].length, 0, 'a page\'s comments are still not copy');
+        for (const f of SERVED.filter(x => x.endsWith('.html'))) assert.match(read('./' + f), IS_PAGE, `${f} does not open with its doctype, so it is not read as a page`);
         assert.ok(SERVED.includes('functions/roster-parse-helpers.js') && SERVED.includes('functions/index.js'),
             'the Cloud Functions write push notifications and must be read');
     });

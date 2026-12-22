@@ -278,6 +278,23 @@ describe('landing on the box — the scroll, and the one that has to be cancelle
         assert.deepEqual(f.log, [], 'a list that stayed hidden kept its landing alive');
     });
 
+    // Test audit, third pass (22 Dec 2026): `settle`'s guard read as "anything is waiting" kept this file green. The
+    // leave list draws FIRST on every refresh, so a link to the absence list would have landed on the leave list, and
+    // the wait for the absence list — the one the link named — would have been spent.
+    test('the OTHER list gaining a height neither scrolls to itself nor spends the landing', () => {
+        const f = fakeWin(['alBookedBox', 'sickBookedBox']);
+        const landing = createDeepLinkLanding(/** @type {any} */ (f.win));
+        landing.arrive({ scrollTo: /** @type {any} */ (f.els.sickBookedBox), settleOn: 'sickBookedBox' });
+        f.flush();
+        f.log.length = 0;
+        landing.settle('alBookedBox');          // the leave list drew, with rows, first
+        f.flush();
+        assert.deepEqual(f.log, [], 'the page was scrolled to the leave list, which the link did not name');
+        landing.settle('sickBookedBox');        // …then the absence list
+        f.flush();
+        assert.deepEqual(f.log, ['win:0,40', 'into:sickBookedBox:start:smooth'], 'the landing the link asked for was already spent');
+    });
+
     test('settle on a box that has since left the DOM is silent, not a throw', () => {
         const f = fakeWin();
         const landing = createDeepLinkLanding(/** @type {any} */ (f.win));

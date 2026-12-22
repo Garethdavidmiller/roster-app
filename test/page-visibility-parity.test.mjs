@@ -283,6 +283,181 @@ test('a markup-hidden element with a display rule also has its [hidden] companio
     assert.deepEqual(broken, [], `\n  ${broken.join('\n  ')}\n`);
 });
 
+// ── THE [hidden] RULE HAS TO WIN, NOT MERELY BE THERE (test audit, 22 Dec 2026) ─────────────────────────────────
+//
+// The two contracts above ask whether the text `<selector>[hidden]` appears in the sheet. That is satisfied by a rule
+// that does not hide (`.login-back[hidden] { opacity: 0 }` passed) and by one too WEAK to beat the display it answers:
+// `.nav-panel-bell[hidden]` loses to `body.satinnav .nav-panel-bell { display: grid }`, which is the header's own trap —
+// an author `display` out-specifying the rule that hides — one layer up, and it passed too. So each hidden ELEMENT is
+// read once more, as the cascade reads it: every rule that shows it must be answered by a rule on that element that
+// declares `display: none` under `[hidden]` and is at least as specific (or `!important`, or the page-wide rule).
+// Per element, not per selector: `.gen-sets-retry[hidden] !important` rightly answers `.btn-set { display }`.
+
+/** A sheet's style rules, flat, each with the at-rules around it — a brace walker, enough for this repo's CSS.
+ *  @param {string} css @param {string} file */
+function styleRules(css, file) {
+    const s = stripCss(css);
+    /** @type {{ selector: string, body: string, at: string, file: string }[]} */ const out = [];
+    /** @type {{ selector: string, start: number }[]} */ const open = [];
+    let prelude = 0;
+    for (let i = 0; i < s.length; i++) {
+        if (s[i] === '{') { open.push({ selector: s.slice(prelude, i).trim(), start: i + 1 }); prelude = i + 1; }
+        else if (s[i] === '}') {
+            const b = open.pop();
+            if (b && !b.selector.startsWith('@')) out.push({ selector: b.selector, body: s.slice(b.start, i), at: open.map(o => o.selector).join(' '), file });
+            prelude = i + 1;
+        } else if (s[i] === ';') prelude = i + 1;
+    }
+    return out;
+}
+
+/** A selector list split at its top-level commas. @param {string} list */
+function selectorParts(list) {
+    const out = []; let depth = 0, cur = '';
+    for (const ch of list) {
+        if (ch === '(') depth++;
+        if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
+    }
+    return [...out, cur.trim()].filter(Boolean);
+}
+
+/** A selector's specificity as one comparable number: ids, then classes/attributes/pseudo-classes, then elements.
+ *  `:where()` adds nothing; `:not()`, `:is()` and `:has()` add what is inside them. @param {string} sel */
+function specificity(sel) {
+    let s = sel.replace(/:where\((?:[^()]|\([^()]*\))*\)/g, '').replace(/:(?:not|is|has)\(/g, ' (');
+    const ids = (s.match(/#[\w-]+/g) ?? []).length;
+    const pseudoEls = (s.match(/::[\w-]+/g) ?? []).length;
+    s = s.replace(/::[\w-]+/g, '');
+    const classes = (s.match(/\.[\w-]+|\[[^\]]*\]|:[\w-]+/g) ?? []).length;
+    const els = (s.replace(/#[\w-]+|\.[\w-]+|\[[^\]]*\]|:[\w-]+(?:\([^)]*\))?/g, ' ').match(/(?:^|[\s>+~(])[a-zA-Z][\w-]*/g) ?? []).length;
+    return ids * 10_000 + classes * 100 + els + pseudoEls;
+}
+
+/**
+ * The rules that would SHOW an element carrying `hidden`, each with nothing on that element strong enough to hide it.
+ * @param {string[]} sels  the element's own id and classes, as selectors
+ * @param {ReturnType<typeof styleRules>} sheetRules  every rule that can reach it
+ * @returns {string[]} one line per unanswered rule; empty when `hidden` hides
+ */
+function shownWhileHidden(sels, sheetRules) {
+    const own = new Set(sels);
+    /** @type {{ part: string, weight: number, important: boolean, at: string, file: string }[]} */ const shows = [], hides = [];
+    let pageWide = false;
+    for (const r of sheetRules) {
+        const d = /(?:^|;)\s*display\s*:\s*([a-z-]+)(\s*!important)?/i.exec(r.body);
+        if (!d) continue;
+        const none = d[1].toLowerCase() === 'none';
+        for (const part of selectorParts(r.selector)) {
+            if (part === '[hidden]' && none && d[2]) { pageWide = true; continue; }
+            // The rule's SUBJECT: its last compound. It is about this element when every id and class it asks for is one
+            // the element is written with (so `a.login-back` is about `.login-back`; `.bar.bar--open` is not about a
+            // `.bar` that is not open) — and not when it styles a pseudo-element drawn ON it.
+            const subject = subjectCompound(part);
+            const positive = subject.replace(/:(?:not|is|has|where)\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, '');
+            const asked = positive.match(/[#.][\w-]+/g) ?? [];
+            if (!asked.length || !asked.every(a => own.has(a)) || /::|:(?:before|after)\b/.test(positive)) continue;
+            const rule = { part, weight: specificity(part), important: !!d[2], at: r.at, file: r.file };
+            // `[hidden]` on the element itself, and not inside a `:not()`, makes it a rule ABOUT being hidden.
+            if (positive.includes('[hidden]')) { if (none) hides.push(rule); continue; }
+            if (none || subject.includes(':not([hidden])')) continue;   // it hides, or it excuses itself from a hidden one
+            shows.push(rule);
+        }
+    }
+    return shows.filter(show => !(pageWide && !show.important) && !hides.some(hide =>
+        // …wherever the show applies: a hide at the top level, in the screen block, or beside the show itself.
+        (hide.at === '' || hide.at === '@media screen' || hide.at === show.at)
+        && ((hide.important && !show.important) || (hide.important === show.important && hide.weight >= show.weight))))
+        .map(show => `"${show.part}" (${show.file}${show.at ? `, ${show.at}` : ''}) sets a display that no [hidden] rule on ${sels.join(' ')} beats`);
+}
+
+/** A selector's last compound — what the rule is ABOUT — cut at the last combinator outside any brackets. @param {string} part */
+function subjectCompound(part) {
+    let depth = 0;
+    for (let i = part.length - 1; i >= 0; i--) {
+        if (part[i] === ')' || part[i] === ']') depth++;
+        else if (part[i] === '(' || part[i] === '[') depth--;
+        else if (depth === 0 && /[\s>+~]/.test(part[i])) return part.slice(i + 1);
+    }
+    return part;
+}
+
+/** The start tags in a piece of markup that carry `hidden` — written plainly, or by a template literal's own condition
+ *  (`${back ? '' : ' hidden'}`, login-markup.js) — each as its id and classes. @param {string} markup */
+function hiddenTags(markup) {
+    /** @type {string[][]} */ const out = [];
+    for (const tag of markup.match(/<[a-z][^<>`]*>/g) || []) {
+        const bare = tag.replace(/="[^"]*"/g, '');   // the ATTRIBUTE, never the word inside a class list
+        if (!/\shidden(\s|>|=)/.test(bare) && !/['"] hidden['"]/.test(bare)) continue;
+        const id = tag.match(/\sid="([\w-]+)"/)?.[1];
+        const classes = tag.match(/\sclass="([\w\s-]+)"/)?.[1].trim().split(/\s+/) ?? [];
+        const sels = [...(id ? [`#${id}`] : []), ...classes.map(c => `.${c}`)];
+        if (sels.length) out.push(sels);
+    }
+    return out;
+}
+
+test('the winning-rule reader has teeth — guard the guard', () => {
+    const shown = (/** @type {string} */ css, sels = ['#bell', '.nav-bell']) => shownWhileHidden(sels, styleRules(css, 'fixture.css')).length;
+    const show = 'body.satin .nav-bell { color: red; display: grid; }';
+    assert.equal(shown(show), 1, 'a display with no [hidden] rule at all');
+    assert.equal(shown(`${show} .nav-bell[hidden] { display: none; }`), 1, 'a [hidden] rule too weak to beat the display it answers');
+    assert.equal(shown(`${show} body.satin .nav-bell[hidden] { opacity: 0; }`), 1, 'a [hidden] rule that does not hide');
+    assert.equal(shown(`${show} body.satin .other[hidden] .nav-bell { display: none; }`), 1, 'a rule about a hidden ANCESTOR, not this element');
+    assert.equal(shown(`${show} @media (min-width: 900px) { body.satin .nav-bell[hidden] { display: none; } }`), 1, 'a [hidden] rule that holds at some widths only');
+    assert.equal(shown(`@media (min-width: 900px) { .nav-bell { display: flex; } }`), 1, 'the FIRST rule inside a media block is read');
+    assert.equal(shown(`${show} body.satin .nav-bell[hidden] { display: none; }`), 0, 'as specific as the display: it hides');
+    assert.equal(shown(`@media screen { ${show} body.satin .nav-bell[hidden] { display: none; } }`), 0, 'both in the screen block');
+    assert.equal(shown(`${show} #bell[hidden] { display: none; }`), 0, 'the element\'s own id answers its class');
+    assert.equal(shown(`${show} .nav-bell[hidden] { display: none !important; }`), 0, '!important beats any weight');
+    assert.equal(shown(`${show} [hidden] { display: none !important; }`), 0, 'the page-wide rule');
+    assert.equal(shown('body.satin .nav-bell:not([hidden]) { display: grid; }'), 0, 'a display that excuses itself from a hidden element');
+    assert.equal(shown('.nav-bell-label { display: block; } .nav-bell span { display: inline; }'), 0, 'another element\'s display');
+    assert.equal(shown('@media (pointer: coarse) { a.nav-bell { display: inline-flex; } } .nav-bell[hidden] { opacity: 0; }'), 1, 'a display on the element by its tag and class');
+    assert.equal(shown('.nav-bell::after { display: block; } .nav-bell.is-open { display: grid; }'), 0, 'a pseudo-element, and a state it is not written in');
+    assert.deepEqual(hiddenTags('<a class="x y"${on ? \'\' : \' hidden\'}> <p id="k" hidden> <i class="hidden z"> <b hidden>'), [['.x', '.y'], ['#k']],
+        'hidden by a template\'s own condition, or plainly — and never by a CLASS called hidden');
+});
+
+test('…and on every hidden element, in markup or by script, the [hidden] rule is the one that wins', () => {
+    /** @type {string[]} */ const broken = [];
+    let elementsRead = 0;
+    for (const page of APP_PAGES) {
+        const sheetRules = stylesheetsFor(page).flatMap(f => styleRules(read(`./${f}`), f));
+        for (const sels of hiddenTags(stripHtml(read(`./${page}`)))) {
+            if (sels.some(sel => PRINT_ONLY.has(sel))) continue;
+            elementsRead++;
+            for (const line of shownWhileHidden(sels, sheetRules)) broken.push(`${page}: ${line}`);
+        }
+    }
+    assert.ok(elementsRead >= 40, `only ${elementsRead} markup-hidden elements were read — the walk has stopped finding them`);
+
+    // What a MODULE writes or hides has no page of its own (the drawer, the sign-in card, the forced-password overlay),
+    // so it is read against every app sheet. First the tags a module writes already hidden — several have a class and
+    // no id, so neither contract above ever read them (the sign-in card's Back link among them).
+    const everyRule = [...new Set(APP_PAGES.flatMap(stylesheetsFor))].flatMap(f => styleRules(read(`./${f}`), f));
+    const modules = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.js'));
+    let written = 0;
+    for (const f of modules) {
+        for (const sels of hiddenTags(read(`./${f}`))) {
+            written++;
+            for (const line of shownWhileHidden(sels, everyRule)) broken.push(`${f}: ${line}`);
+        }
+    }
+    assert.ok(written >= 8, `only ${written} hidden tags were read out of the modules that write markup`);
+
+    const sources = markupSources();
+    for (const [id, files] of runtimeHiddenIds()) {
+        const sels = new Set([`#${id}`]);
+        for (const src of sources) {
+            const cls = src.match(new RegExp(`<[a-z][^>]*\\sid="${id}"[^>]*>`))?.[0].match(/\sclass="([^"]+)"/);
+            if (cls) for (const c of cls[1].trim().split(/\s+/)) sels.add(`.${c}`);
+        }
+        for (const line of shownWhileHidden([...sels], everyRule)) broken.push(`#${id} (hidden by ${[...files].join(', ')}): ${line}`);
+    }
+    assert.deepEqual([...new Set(broken)], [], `\n  ${[...new Set(broken)].join('\n  ')}\n`);
+});
+
 test('the fixes that prompted this guard are still in place', () => {
     // Named individually so that removing one fails HERE, with its history attached, rather than
     // only inside the general sweep above where it would read as an anonymous regression.
@@ -334,8 +509,14 @@ test('the placeholder is removed by CSS, not by a coordinator', () => {
     const shared = stripCss(read('shared-login.css'));   // shared.css's sign-in card file
     assert.ok(/body\.auth-ready\s+\.boot-placeholder\s*\{[^}]*display\s*:\s*none/.test(shared),
         'shared.css no longer hides .boot-placeholder on auth-ready');
-    for (const f of ['admin-app.js', 'operations-app.js', 'link-designer-app.js']) {
-        assert.ok(!/bootPlaceholder/.test(read(f)),
+    // EVERY module, not the three coordinators by name: page-start.js starts all three pages, and a line there that
+    // cleared the placeholder passed a list that did not name it (test audit, 22 Dec 2026).
+    const modules = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.js'));
+    for (const known of ['admin-app.js', 'operations-app.js', 'link-designer-app.js', 'page-start.js']) {
+        assert.ok(modules.includes(known), `premise: ${known} is among the modules read`);
+    }
+    for (const f of modules) {
+        assert.ok(!/bootPlaceholder|boot-placeholder/.test(read(f)),
             `${f} touches #bootPlaceholder — it must be pure CSS in both directions, or a ` +
             `coordinator that never finishes strands it`);
     }

@@ -961,6 +961,23 @@ describe('Case A — a left-shifted row whose empty Saturday arrives as BLANK', 
         assert.equal(safe[0].shifts[DATES[1]], '07:00-15:00', 'nothing else is touched');
     });
 
+    // THE GRID RAN, BUT NEVER FOUND THIS ROW (test audit, 22 Dec 2026). "The witness ran" is a fact about the sheet, not
+    // about this member: a row the grid could not match was looked at by nobody, so its disputed Sunday is a question
+    // exactly as it is with no witness at all. Dropping the `unmatched` test let the row read stand — a worked Sunday the
+    // scan saw as empty, written unasked — and every test here stayed green (proved with scripts/mutate.mjs).
+    // @guards import-disputed-sunday-unmatched
+    test('the grid ran but could not find THIS row: nobody looked at its Sunday, so it goes to review', () => {
+        const safe = read({ ...DRIFTED, Sat: '10:00-18:00' });
+        const disputed = quiet(() => applySundayScanCorrections(safe, { 'X. Test': 'BLANK' }, true, DATES));
+        const elsewhere = { available: true, rows: [{ name: 'Y Other', cells: Array(7).fill('x'), occupancy: Array(7).fill(true) }] };
+        const st = quiet(() => applyGeometryWitness(safe, elsewhere, DATES));
+        assert.equal(st.ran, true, 'premise: the witness ran');
+        assert.deepEqual(st.unmatched, ['X. Test'], 'premise: and did not find this member\'s row');
+        quiet(() => settleDisputedSundays(safe, disputed, st, DATES, { 'X. Test': 'BLANK' }));
+        assert.match(safe[0].shifts[DATES[0]], /^UNKNOWN\|06:00-14:00 was read for Sunday/);
+        assert.equal(safe[0].shifts[DATES[1]], '07:00-15:00', 'nothing else is touched');
+    });
+
     test('when the grid shows the Sunday cell OCCUPIED, the row read stands — the physical fact wins', () => {
         const safe = read({ ...DRIFTED, Sat: '10:00-18:00' });
         const disputed = quiet(() => applySundayScanCorrections(safe, { 'X. Test': 'BLANK' }, true, DATES));

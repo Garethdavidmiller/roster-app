@@ -1107,6 +1107,24 @@ describe('M. the Absence card names a day before the start date and the Christma
         assert.match(html, /Also: 3 days skipped before the start date/);
         assert.doesNotMatch(html, /rest day/);
     });
+
+    // THE LEAVE CARD'S OWN SENTENCE (test audit, 22 Dec 2026). Only the Absence card's was read: with the Leave card's
+    // line taken out, a range across a start date said nothing of the days it left, and every test here stayed green.
+    test('the Leave card says so too: a range across the start date names the days before it, and counts none of them', () => {
+        assert.ok(joiner, 'premise: a member on the roster has a start date');
+        const s = /** @type {Date} */ (/** @type {any} */ (joiner).startDate);
+        const off = (/** @type {number} */ n) => iso10(new Date(s.getFullYear(), s.getMonth(), s.getDate() + n));
+        _allOv = []; _ovMap = new Map();
+        for (const id of ['alFrom', 'alTo', 'alPreview', 'alSaveBtn', 'alFeedback']) el(id);
+        initALSection(/** @type {any} */ ({ alMember: memberSelect(/** @type {any} */ (joiner).name), syncMemberDisplay() {}, populateMemberDropdown() {}, lastMember: null,
+            updateALBanner() {}, updateALBookedBox() {}, updateSickBookedBox() {}, refreshLeaveViews() {}, setALPickerYear() {}, getCurrentUser: () => 'A. Admin',
+            showALConfirm() {}, hideALConfirm() {}, showInChangeAShift() {}, showSuccess() {} }));
+        el('alFrom').value = off(-2); el('alTo').value = off(6);
+        for (const fn of el('alTo')._on.change ?? []) fn();
+        const html = el('alPreview').innerHTML;
+        assert.match(html, /of Annual Leave/, 'premise: the range holds days the card will write');
+        assert.match(html, /2 days skipped before the start date/);
+    });
 });
 
 // N. "SAVE ANYWAY" ANSWERS ONE PRESS, NEVER THE NEXT (review, Nov 2026). The bar's button sets the card's flag and
@@ -1339,6 +1357,18 @@ describe('O. the Absence card names a rest day it leaves as it is, and records n
         const line = `${realFormatDisplay(rest)} — rest day; the Rest Day Working recorded here was left as it is, as an absence on a rest day `
             + 'does not show on the Calendar (to remove it, select RDW on the day in Change a Shift)';
         assert.ok(el('sickFeedback').textContent.includes(line), el('sickFeedback').textContent);
+    });
+
+    // THE COUNT ON THE ABSENCE RECEIPT IS THE DAYS WRITTEN (test audit, 22 Dec 2026). An absence projection has no
+    // leave lists, so `bookingTally`'s `recorded` is null and the receipt uses the writer's count. With that null turned
+    // into arithmetic the count became 0 over a saved day, every suite green: the browser lane asks only for "Recorded".
+    test('the receipt counts the day written — the real card, through the shared tally', async () => {
+        const { m, work, rest } = /** @type {any} */ (found);
+        card(work, rest);
+        _record = async () => ({ workingCount: 1, sundayCount: 0 });
+        for (const fn of el('sickSaveBtn')._on.click ?? []) await fn({});
+        assert.equal(_writes.length, 1, 'premise: the working day was saved');
+        assert.ok(el('sickFeedback').textContent.includes(`Recorded 1 absence day for ${m.name}`), el('sickFeedback').textContent);
     });
 });
 

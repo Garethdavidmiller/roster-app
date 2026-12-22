@@ -520,7 +520,7 @@ for (const k of [1, 1.3, 1.6]) {
         await page.goto('/');
         await expect(page.locator('.calendar-day.payday').first()).toBeVisible();
         if (k !== 1) await scaleText(page, k);
-        const clipped = await page.evaluate(() => [...document.querySelectorAll(
+        const dates = await page.evaluate(() => [...document.querySelectorAll(
             '.calendar-day.payday .day-number, .calendar-day.cutoff .day-number, .calendar-day.bank-holiday .day-number')]
             .map(el => {
                 const cell = /** @type {HTMLElement} */ (el.closest('.calendar-day')).getBoundingClientRect();
@@ -528,9 +528,10 @@ for (const k of [1, 1.3, 1.6]) {
                 range.selectNodeContents(el);
                 const text = range.getBoundingClientRect();
                 return { date: el.textContent, out: Math.max(cell.left - text.left, text.right - cell.right) };
-            })
-            .filter(d => d.out > 0.5));
-        expect(clipped, 'a date runs past its cell').toEqual([]);
+            }));
+        // The dates measured are counted (test audit, 22 Dec 2026): a date that lost its class measured nothing, and passed.
+        expect(dates.length, 'premise: the payday\'s date and the cut-off\'s were both measured').toBeGreaterThanOrEqual(2);
+        expect(dates.filter(d => d.out > 0.5), 'a date runs past its cell').toEqual([]);
     });
 }
 
@@ -564,9 +565,10 @@ for (const width of [320, 333, 344, 360, 375, 390, 414]) {
                 line.style.width = '';
                 const out = Math.max(box.left + parseFloat(cs.borderLeftWidth) - own.left, own.right - (box.right - parseFloat(cs.borderRightWidth)));
                 return { day: cell.dataset.detailIso, words: line.dataset.t, out, over: ink - room };
-            })
-            .filter(t => t.out > 0.5 || t.over > 0.5));
-        expect(cut, 'a shift time runs past its day').toEqual([]);
+            }));
+        // The lines measured are counted (test audit, 22 Dec 2026): July has 31 days, each with a line at least.
+        expect(cut.length, 'premise: every day of the month had its words measured').toBeGreaterThanOrEqual(31);
+        expect(cut.filter(t => t.out > 0.5 || t.over > 0.5), 'a shift time runs past its day').toEqual([]);
     });
 }
 

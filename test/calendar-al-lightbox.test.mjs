@@ -19,7 +19,7 @@
  * The access kind mirrors the real `getAccessType`: 'none' whenever the one access state has shut.
  * The names are invented.
  */
-import { test, describe, mock, beforeEach, after } from 'node:test';
+import { test, describe, mock, beforeEach, afterEach, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -477,6 +477,21 @@ describe('a panel\'s ways out', () => {
         settleWaiters.shift()?.();
         assert.deepEqual(jumps, [{ to: payday, closedBefore: ['dayDetailLightbox'], waitersLeft: 0 }]);
     });
+
+    // WHICH PAYSLIP (test audit, 22 Dec 2026): a cut-off's button goes to the payday it feeds. With the cut-off's own
+    // date handed on instead — no payslip at all — every Node and browser test stayed green.
+    test('Pay estimate on a CUT-OFF day opens the payday that cut-off feeds, never the cut-off\'s own date', () => {
+        const { paydays, cutoffs } = getPaydaysAndCutoffs(THIS_YEAR);
+        const payday = formatISO(paydays[3]), cutoff = formatISO(cutoffs[3]);
+        assert.notEqual(cutoff, payday, 'premise: a cut-off is not its own payday');
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShift: 'Rest day', cutoffIso: cutoff }));
+        const pay = byId('dayDetailPayBtn');
+        assert.equal(pay.hidden, false, 'premise: the reader\'s own cut-off day offers the jump');
+        closes = []; settleWaiters = []; jumps.length = 0;
+        pay.onclick();
+        settleWaiters.shift()?.();
+        assert.deepEqual(jumps.map(j => j.to), [payday]);
+    });
 });
 
 // ── ON A PHONE BOTH PANELS ARE SHEETS, AND EACH HANDLE CLOSES ITS OWN (owner decision) ─────────────────
@@ -815,6 +830,12 @@ describe('panels audit B1–B3: the clerks’ figure never holds the Boxing Day 
         .find(m => isChristmasLeaveDay(m, new Date(YEAR - 1, 11, 26)));
     const boxingRow = (/** @type {any} */ m) => ({ memberName: m.name, date: `${YEAR - 1}-12-26`, type: 'shift', value: '06:00-14:00' });
     const LIEU_WORDS = 'includes 1 day in lieu for working Boxing Day 2026';
+
+    // THE DATE IS PINNED INSIDE 2027 (test audit, 22 Dec 2026). The year is fixed by the Boxing Day it needs, and this
+    // device keeps a leave balance only for the year before, this year and the next (calendar-snapshot.js): with the
+    // real clock the 2027 copy stopped being kept on 1 January 2029, and B1 and B2 failed from that day.
+    beforeEach(() => { mock.timers.enable({ apis: ['Date'], now: new Date(YEAR, 1, 1, 12, 0) }); });
+    afterEach(() => { mock.timers.reset(); });
 
     test('premise: the worker earns 2027 one day in lieu, and the year is one the panel opens', () => {
         assert.ok(worker, 'premise: some week of the main line works Boxing Day 2026');

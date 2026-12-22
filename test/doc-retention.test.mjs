@@ -277,6 +277,37 @@ describe('and it still actually sweeps', () => {
         }
     });
 
+    // A RECORD FROM BEFORE VERSIONED PATHS names no file: the sweep works its path out, from the record's own
+    // file type (test audit, 22 Dec 2026). Every fixture above carries a `storagePath`, so the working-out could be
+    // changed — a Word file's record swept as a PDF's — with this file passing: the record went and its file stayed.
+    test('a record that names no file has its own file removed, by its own type', async () => {
+        const docs = {
+            '2025-01-01': { date: '2025-01-01', fileType: 'docx', uploadedAt: ts('2025-01-01T09:00:00Z') },
+            '2025-02-01': { date: '2025-02-01', uploadedAt: ts('2025-02-01T09:00:00Z') },     // no type either: a PDF
+            [TODAY]: { date: TODAY, storagePath: 'x', uploadedAt: ts('2026-08-27T10:00:00Z') },
+        };
+        const { fs, deleted } = makeFs(docs);
+        const st = makeStorage();
+        await pruneOldDocs(COLL, TODAY, {}, st.refFn, st.deleteObject, fs);
+        assert.deepEqual(deleted.sort(), ['2025-01-01', '2025-02-01']);
+        assert.deepEqual(st.removed.sort(), [`${COLL}/2025-01-01.docx`, `${COLL}/2025-02-01.pdf`]);
+    });
+
+    test('…and one replaced by a file of another type, between the query and the delete, is left alone', async () => {
+        const docs = {
+            '2025-01-01': { date: '2025-01-01', fileType: 'docx', uploadedAt: ts('2025-01-01T09:00:00Z') },
+            [TODAY]: { date: TODAY, storagePath: 'x', uploadedAt: ts('2026-08-27T10:00:00Z') },
+        };
+        const { fs, store, deleted } = makeFs(docs, {
+            onBeforeDelete: (s) => s.set('2025-01-01', { date: '2025-01-01', fileType: 'pdf' }),   // still no path: only its type moved
+        });
+        const st = makeStorage();
+        await pruneOldDocs(COLL, TODAY, {}, st.refFn, st.deleteObject, fs);
+        assert.deepEqual(deleted, [], 'the replacement survives');
+        assert.equal(store.get('2025-01-01').fileType, 'pdf');
+        assert.deepEqual(st.removed, [], 'and no file is removed on the strength of the record that was replaced');
+    });
+
     test('the just-uploaded document is never swept, however old its date', async () => {
         // A historical correction: an admin uploads a file dated eight months ago. It must survive
         // its own prune, or the upload deletes itself.

@@ -840,6 +840,15 @@ describe('6 · a delete compares what it removes with what the page showed, in O
         assert.equal(await store.staleDeleteVerdict([al.id]), store.CHANGED_ELSEWHERE_LINE);
     });
 
+    // "Gone is not a difference" was held for the transaction alone (above). The pre-check has its own line for it
+    // (findChangedSince); with it deleted every suite stayed green, and a long bulk delete listing one row a colleague
+    // had already removed was refused whole (test audit, 22 Dec 2026).
+    test('…and calls a row that has ALREADY GONE no difference, as the transaction does: a long delete is not refused over it', async () => {
+        const store = await seed([al]);
+        assert.equal(_server.has(al.id), false, 'premise: nothing on the server under the listed row\'s id');
+        assert.equal(await store.staleDeleteVerdict([al.id]), null);
+    });
+
     test('an offline-cache answer, or no answer, refuses the pre-check — it could not be made', async () => {
         const store = await seed([al]);
         serverWrite(al.id, { ...al });

@@ -54,6 +54,10 @@ test('everything goes into the page body, the overlay and the drawer first and t
     const ids = [...doc.body.children].map((/** @type {any} */ el) => el.id);
     assert.deepEqual(ids, ['pageHeader', 'navPanelOverlay', 'navPanel', 'navComingSoonLightbox', 'navNoticesLightbox']);
     assert.equal($('#navPanel').getAttribute('role'), 'dialog');
+    // Drawn SHUT (test audit, 22 Dec 2026): until the burger is pressed the drawer is off screen, and without these a
+    // screen reader walks its every row on every page.
+    assert.deepEqual([$('#navPanel').getAttribute('aria-hidden'), $('#navPanelOverlay').getAttribute('aria-hidden')], ['true', 'true'],
+        'the closed drawer is read out with the page');
     assert.match($('#navPanelBrand').getAttribute('aria-label'), new RegExp(`Version ${APP_VERSION.replace('.', '\\.')}`));
     assert.equal($('.nav-panel-version').textContent, `Version ${APP_VERSION}`);
 });
@@ -79,7 +83,10 @@ test('every page a member may open is a pill in menu order, and the page they ar
 test('a pill behind a gate the member has not got is not drawn at all', () => {
     injectNavPanel('calendar', 'Q. Examplar', signOut, { isNotOtherStaff: true });
     const hrefs = $$('.nav-panel-pills a').map(a => a.getAttribute('href'));
-    for (const url of ['./operations.html', './link-designer.html', './newlink.html', './links-selector.html']) {
+    // The gated pages are read from the data, not typed here: a page renamed, or a fifth gated one added, is asked about.
+    const gated = NAV_PAGES.filter(p => p.adminOnly || p.linksDesignerOnly || p.newlinkAudienceOnly || p.selectorAudienceOnly).map(p => p.url);
+    assert.deepEqual(gated, ['./operations.html', './link-designer.html', './newlink.html', './links-selector.html'], 'premise: the four gated pages');
+    for (const url of gated) {
         assert.ok(!hrefs.includes(url), `${url} was offered to a member who may not open it`);
     }
     assert.ok(hrefs.includes('./admin.html'));
@@ -127,7 +134,7 @@ test('Travel: under Latest, ONE row that opens the Travel sheet, naming the firs
     assert.equal(row.getAttribute('aria-haspopup'), 'dialog');
     assert.equal(row.querySelector('.nav-link-title').textContent, 'Live Trains & Tube');
     assert.equal(row.querySelector('.nav-link-sub').textContent, 'Departures, delays, routes');
-    assert.equal(row.querySelector('.nav-link-out'), null, 'no ↗: the row itself does not leave the app');
+    assert.ok(row.querySelector('.nav-link-out') === null, 'no ↗: the row itself does not leave the app');   // a boolean: an element here would hang the failure
     assert.equal($$('#navPanel a[target="_blank"]').length, 0, 'no website is linked from the drawer itself');
 });
 
@@ -158,6 +165,10 @@ test('Reference: every guide with its line, counted for when it is folded — th
         'the Glossary row names the panel it opens, so a reader knows where they have arrived');
     assert.ok(rows.at(-1).querySelector('.nav-panel-link--notices'), 'App Notices is not the last row');
     assert.equal($('#navGuidesToggle').getAttribute('aria-expanded'), 'true', 'Reference starts folded away');
+    // The fold names BOTH things it folds, and each is on the page under that id (nav-guide-fold.js hides the two).
+    const folds = String($('#navGuidesToggle').getAttribute('aria-controls')).split(' ');
+    assert.deepEqual(folds, ['navGuideSearchZone', 'navGuidesList']);
+    assert.deepEqual(folds.map(id => !!doc.getElementById(id)), [true, true], 'the toggle says it controls something that is not there');
 });
 
 test('a member\'s footer: their name and initials badge on its colour, the bell where push works, and Sign out', () => {

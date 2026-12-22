@@ -21,6 +21,48 @@ export const ROOT = new URL('../../', import.meta.url);
 /** A file at a repository-relative path. @param {string} file @returns {string} */
 export const read = (file) => readFileSync(new URL(file, ROOT), 'utf8');
 
+// A PAGE'S BLOCK COMMENTS ARE ONLY INSIDE ITS <style> AND <script> (test audit, 22 Dec 2026). Every page's CSP <meta>
+// names `https://*.googleapis.com`, and a bare block-comment pattern takes that slash-star for an opening: with a
+// comment's close anywhere further down the page, everything between the two went unread. No app page had one, so
+// only the three redirect stubs lost lines; the first inline comment on a page would have hidden most of it from
+// every scan that strips comments before it looks (proved in eight files: a refused line, then a comment after it, and
+// the test stayed green). ONE reader, here, so the ninth scan cannot be written with the bare pattern by copying.
+/** A served page opens with its doctype; a stylesheet or a module does not. */
+export const IS_PAGE = /^\s*<!DOCTYPE html>/i;
+/** A PAGE with the block comments of its `<style>` and `<script>` bodies passed through `blank` (default: removed).
+ *  @param {string} html @param {(c: string) => string} [blank] @returns {string} */
+export const pageBlockComments = (html, blank = () => '') => html
+    .replace(/(<(style|script)\b[^>]*>)([\s\S]*?)(?=<\/\2>)/gi, (_m, open, _tag, body) => open + body.replace(/\/\*[\s\S]*?\*\//g, blank));
+/** Any served source with its block comments passed through `blank`: a page by `pageBlockComments`, anything else whole.
+ *  @param {string} src @param {(c: string) => string} [blank] @returns {string} */
+export const blockCommentsOut = (src, blank = () => '') => (IS_PAGE.test(src) ? pageBlockComments(src, blank) : src.replace(/\/\*[\s\S]*?\*\//g, blank));
+
+// A SLASH-STAR INSIDE A STRING OPENS NO COMMENT (test audit, 22 Dec 2026). The bare pattern takes the glob in
+// `page.route('https://identitytoolkit.googleapis.com/**', …)` for an opening, and everything from it to the next
+// comment's close goes unread: about 170 lines across six browser specs were. An opener with an ODD number of one kind
+// of quote before it on its line is inside a string, and stays. Wrong only in the loud direction: a comment kept by
+// mistake (an apostrophe earlier on its line) is read as code, never the reverse — which is also why `blockCommentsOut`
+// above was not simply switched over: fourteen served modules have such a line, and each scan would need looking at.
+// FOR A SCAN OF THE BROWSER SPECS, THE SCRIPTS OR eslint.config.js, USE THIS ONE: those are the files with globs.
+/** @param {string} s @returns {string} */
+export function blockCommentsOutsideStrings(s) {
+    /** @type {string[]} */ const out = [];
+    // `line`: what has been KEPT of the current line — so a comment already taken out lends the next one no quote
+    // (`/* the reader's */ .a {} /* next */`), and a stylesheet reads exactly as the bare pattern read it.
+    let i = 0, line = '';
+    const keep = (/** @type {string} */ text) => { out.push(text); const nl = text.lastIndexOf('\n'); line = nl === -1 ? line + text : text.slice(nl + 1); };
+    while (i < s.length) {
+        const at = s.indexOf('/*', i);
+        if (at === -1) { keep(s.slice(i)); break; }
+        keep(s.slice(i, at));
+        if (['\'', '"', '`'].some(q => (line.split(q).length - 1) % 2 === 1)) { keep('/*'); i = at + 2; continue; }
+        const end = s.indexOf('*/', at + 2);
+        if (end === -1) { keep(s.slice(at)); break; }
+        i = end + 2;
+    }
+    return out.join('');
+}
+
 /**
  * The served browser modules: every root `.js` but the tool configs. Derived from the directory, so a module is
  * covered the day it lands. @returns {string[]}

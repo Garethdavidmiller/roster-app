@@ -201,6 +201,41 @@ describe('ratchets:update', () => {
         assert.match(r.out, /docs\/new\.md added at 3000/);
     });
 
+    // Every figure in the clean tree sits exactly AT its rule, so "never raises" was only ever asked of a file
+    // OVER its figure (test audit, 22 Dec 2026). A figure a person set tighter than the rule, with its file still
+    // under it, is the other way to raise one: the planner taking the rule's figure whatever the row says.
+    test('a figure set TIGHTER than its rule, with the file still under it, is left exactly as it is', (t) => {
+        const tree = cleanTree(t);
+        tree.put('functions/fn.js', linesOf(960));              // lineCapFor(960) = 1050, over the row's 1000
+        tree.put('e2e/big.spec.js', linesOf(2_100));            // suiteCapFor(2100) = 4000, over the row's 3_000
+        tree.put('notes2.js', '// a comment\n'.repeat(500));    // 1,103 comment lines: commentCapFor = 2000, over 1_500
+        const before = TESTS.map(tree.read);
+        const r = run(tree.root);
+        assert.deepEqual([r.exitCode, r.changes, r.errors], [0, [], []], r.out + r.err);
+        assert.deepEqual(TESTS.map(tree.read), before);
+    });
+
+    test('a table holds exactly what its rule covers: a stale row goes, a missing one is added in its place', (t) => {
+        const tree = cleanTree(t);
+        tree.put('test/any-ratchet.test.mjs', ANY.replace("    'small.js':           2,\n", "    'small.js':           2,\n    'tools/gone.js':      4,\n"));
+        tree.put('test/test-size-ratchet.test.mjs', TESTSIZE.replace(/^ {4}'e2e\/'.*\n/m, "    'old/':  9_000,   // a suite that was folded away\n"));
+        tree.put('test/comment-size-ratchet.test.mjs', COMMENTS.replace(/^ {4}'served code'.*\n/m, "    'old scope': 500,\n"));
+        tree.put('.claude/rules/a.md', charsOf(3_000));         // a new document that sorts FIRST
+        tree.rm('big.js');                                      // a capped module that is gone: its row AND the comment under it
+        const r = run(tree.root);
+        assert.equal(r.exitCode, 0, r.err);
+        assert.equal(tree.read('test/any-ratchet.test.mjs'), ANY, 'a row naming a file that is not a served script is removed');
+        assert.match(r.out, /tools\/gone\.js removed — it is no longer a served script/);
+        assert.equal(tree.read('test/test-size-ratchet.test.mjs'), TESTSIZE.replace(/^( {4}'test\/'.*\n) {4}'e2e\/'.*\n/m, "    'e2e/':  3_000,\n$1"),
+            'the suite that is gone loses its row, and the one with no row is given its cap by the rule, in order');
+        assert.equal(tree.read('test/comment-size-ratchet.test.mjs'), COMMENTS.replace(/^ {4}'served code'.*\n/m, "    'served code': 1500,\n"));
+        assert.equal(tree.read('test/doc-size-ratchet.test.mjs'),
+            DOCS.replace("    '.claude/rules/r.md':", "    '.claude/rules/a.md':                 4_000,\n    '.claude/rules/r.md':"),
+            'a new document is placed where it sorts, not at the end');
+        assert.equal(tree.read('test/coordinator-ratchet.test.mjs'), COORDINATOR.replace(`${BIG_ROW}\n${BIG_CONT}\n`, ''),
+            'a removed row takes the comment that continues under it, and leaves the one above');
+    });
+
     test('it runs to a fixed point: a second run changes nothing', (t) => {
         const tree = cleanTree(t);
         makeEveryChangeDue(tree);
@@ -224,6 +259,13 @@ describe('ratchets:update', () => {
         const cli = spawnSync(process.execPath, [SCRIPT, '--check', '--root', tree.dir], { encoding: 'utf8' });
         assert.equal(cli.status, 1, cli.stderr);
         assert.match(cli.stdout, /would change/);
+        assert.deepEqual(TESTS.map(tree.read), before);
+        // A flag it does not know is refused before anything runs: `--chekc` must not be a WRITING run.
+        for (const args of [['--chekc', '--root', tree.dir], ['--check', '--root']]) {
+            const bad = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+            assert.equal(bad.status, 2, args.join(' '));
+            assert.match(bad.stderr, /^usage: /);
+        }
         assert.deepEqual(TESTS.map(tree.read), before);
     });
 
@@ -261,10 +303,13 @@ describe('ratchets:update', () => {
     test('the write keeps the layout, and refuses a "lowering" that is not lower', () => {
         assert.equal(rewriteFigure("    'a.js':  100,   // why", 99, 'left'), "    'a.js':  99,    // why");
         assert.equal(rewriteFigure("    'a.md':   1_000,", 12_000, 'right'), "    'a.md':  12_000,");
+        assert.equal(rewriteFigure("    'a.md': 1_000,", 12_000, 'right'), "    'a.md': 12_000,", 'the key and the figure never run together');
         // A plan that would RAISE big.js, handed straight to the writer past the planner's own guard.
         const lines = COORDINATOR.split('\n');
         assert.throws(() => applyChanges(lines, TABLES[0], [{ type: 'lower', key: 'big.js', from: 1050, to: 1100, measured: 1100 }]),
             /refusing to write big\.js: 1050 → 1100 is not a lowering/);
+        assert.throws(() => applyChanges(lines, TABLES[0], [{ type: 'lower', key: 'big.js', from: 1050, to: 1050, measured: 1000 }]),
+            /1050 → 1050 is not a lowering/);
         assert.equal(lines.join('\n'), COORDINATOR);
     });
 

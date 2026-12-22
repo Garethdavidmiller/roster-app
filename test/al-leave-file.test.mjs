@@ -81,6 +81,10 @@ describe('the seal', () => {
         const v = { format: 'myb-test', digest: 'ignored', b: [1, 'é', { d: true, c: null }], a: null, z: -0.5 };
         const { digest: _d, ...rest } = v;
         assert.equal(canonicalJson(rest), '{"a":null,"b":[1,"é",{"c":null,"d":true}],"format":"myb-test","z":-0.5}');
+        // A field that is `undefined` is not in the file at all — as `JSON.stringify` writes it — so an object
+        // sealed in memory and the same object read back from its text have one seal.
+        assert.equal(canonicalJson({ b: undefined, a: 1 }), '{"a":1}');
+        assert.equal(await leaveFileDigest({ format: 'myb-test', b: undefined }), await leaveFileDigest(JSON.parse(JSON.stringify({ format: 'myb-test', b: undefined }))));
         // Checked once against `printf '%s' '<that text>' | sha256sum` — the UTF-8 bytes, not the UTF-16.
         assert.equal(await leaveFileDigest(v), 'sha256:a038c38aead79bb16f687cbb74ffb7ffaf44eccc723f594d0e0651ee6f5b2d13');
     });
@@ -164,11 +168,15 @@ describe('reading refuses by name, never by default', () => {
         const f = sample();
         const first = async (/** @type {string} */ t) => { const r = await readLeaveFile(t); return r.ok ? 'ok' : r.refusals[0].code; };
         assert.equal(await first('   '), 'empty');
+        // Nothing at all is refused the same way — never thrown (header: refusals are returned).
+        for (const nothing of [undefined, null, 42]) assert.deepEqual(await readLeaveFile(/** @type {any} */ (nothing)), { ok: false, refusals: [{ code: 'empty' }] });
         assert.equal(await first('x'.repeat(2_000_001)), 'too-large');
         assert.equal(await first('[]'), 'not-a-leave-file');
         assert.equal(await first(JSON.stringify({ ...f, format: 'myb-backup' })), 'not-a-leave-file');
         assert.equal(await first(JSON.stringify({ ...f, version: LEAVE_FILE_VERSION + 1 })), 'newer-version');
         assert.equal(await first(JSON.stringify({ ...f, version: '1' })), 'unknown-version');
+        // "Reload the app to update it" is said only of a version NUMBER above this copy's: text is not one.
+        assert.equal(await first(JSON.stringify({ ...f, version: '9' })), 'unknown-version');
     });
 
     test('a field the format does not have is refused (a file from elsewhere, or added by hand)', () => {
@@ -289,6 +297,11 @@ describe('the sums: the file must agree with the sheet’s own printed figures',
     });
     test('the sheet’s own formula must hold on EVERY row, the unused one too', () => {
         assert.deepEqual(after(f => { f.people[0].sheetRows[1].printed.remaining = 27; }), ['sum-remaining']);
+        // Said once for the person, however many of their rows fail it.
+        assert.deepEqual(after(f => {
+            for (const r of f.people[0].sheetRows) r.printed.remaining = 27;
+            f.people[0].corrected.remaining = 27;
+        }), ['sum-remaining']);
     });
     test('a misspelt day still counts: the corrected figure takes it off and says why', () => {
         const misspelt = { name: 'A. Example', date: '2026-03-03', kind: 'leave', foundIn: 'grid-misspelt', countedBySheet: false };
@@ -307,6 +320,13 @@ describe('the sums: the file must agree with the sheet’s own printed figures',
     test('somebody with no totals row has no figures, and every leave day of theirs says so', () => {
         assert.deepEqual(after(f => { f.days[5].foundIn = 'grid-misspelt'; }), ['sum-no-row']);
         assert.deepEqual(after(f => { f.people[1].corrected = { remaining: 0, because: [] }; }), ['bad-field']);
+        // A Sunday tag is not leave, so theirs needs no totals row to stand…
+        const tag = { name: 'B. Example', date: '2026-06-14', kind: 'sunday-tag', foundIn: 'grid-tag', countedBySheet: false };
+        assert.ok(isSundayIso(tag.date), 'premise: a Sunday');
+        assert.deepEqual(after(f => { f.days.push(tag); }), []);
+        // …and somebody who HAS a totals row cannot hold a day filed as "no totals row".
+        assert.deepEqual(after(f => { f.days.push({ name: 'A. Example', date: '2026-03-03', kind: 'leave', foundIn: 'no-totals-row', countedBySheet: false }); }),
+            ['sum-no-row']);
     });
     test('exactly one row is the used one', () => {
         assert.deepEqual(after(f => { f.people[0].sheetRows[1].used = true; delete f.people[0].sheetRows[1].why; }), ['bad-field']);
@@ -405,6 +425,94 @@ describe('the owner’s rulings on workbook defects (version 2, a person’s `ru
     });
 });
 
+describe('every field is in its one form — refused by the field’s own name, and nothing else rides along', () => {
+    /** @param {(f: any) => void} edit @returns {import('./al-leave-file.js').Refusal[]} */
+    const after = edit => { const f = sample(); edit(f); return validateLeaveFile(f); };
+    const bad = (/** @type {string} */ field) => [{ code: 'bad-field', field }];
+
+    test('what is not a leave file at all, a version this copy does not read, a year no sheet has', () => {
+        // Stage 1 calls the validator itself, before it seals: these are refused here too, never thrown.
+        for (const nothing of [null, undefined, [], 'x', 42]) assert.deepEqual(validateLeaveFile(nothing), [{ code: 'not-a-leave-file' }], String(nothing));
+        assert.deepEqual(after(f => { f.format = 'myb-backup'; }), [{ code: 'not-a-leave-file' }]);
+        assert.deepEqual(after(f => { f.version = 9; }), [{ code: 'unknown-version' }]);
+        for (const year of [2019, 2101, 2026.5, '2026']) assert.deepEqual(after(f => { f.year = year; }), bad('year'), String(year));
+    });
+
+    test('the source: its own fields only, a real hash, a save time that is an instant or null', () => {
+        for (const [why, edit] of /** @type {[string, (f: any) => void][]} */ ([
+            ['a field it does not have', f => { f.source.note = 'x'; }],
+            ['a hash that is not one', f => { f.source.sha256 = 'abc'; }],
+            ['a hash in capitals', f => { f.source.sha256 = 'A'.repeat(64); }],
+            ['a save time in words', f => { f.source.clerksLastSaved = 'yesterday'; }],
+            ['a save time that is only a day', f => { f.source.clerksLastSaved = '2026-11-06'; }],
+            ['who saved it, in words', f => { f.source.lastSavedByClerk = 'yes'; }],
+        ])) assert.deepEqual(after(edit), bad('source'), why);
+        assert.deepEqual(after(f => { f.source.clerksLastSaved = null; f.source.lastSavedByClerk = null; }), [], 'not known is allowed, and said as null');
+    });
+
+    test('how it was made, the name map and the unplaced tags', () => {
+        for (const [why, edit] of /** @type {[string, (f: any) => void][]} */ ([
+            ['a day that is not a date', f => { f.made.on = '2026-02-30'; }],
+            ['a script name too long to be one', f => { f.made.script = 'x'.repeat(65); }],
+            ['a script that is not text', f => { f.made.script = 5; }],
+            ['an app version too long to be one', f => { f.made.appVersion = 'x'.repeat(17); }],
+            ['a field it does not have', f => { f.made.note = 'x'; }],
+        ])) assert.deepEqual(after(edit), bad('made'), why);
+        for (const [why, edit] of /** @type {[string, (f: any) => void][]} */ ([
+            ['a name that is not text', f => { f.nameMap.rows['Example . A'] = 5; }],
+            ['a name with a space at its end', f => { f.nameMap.tags['A Example'] = 'A. Example '; }],
+            ['an empty key', f => { f.nameMap.cells[''] = null; }],
+            ['a key too long to be a spelling', f => { f.nameMap.cells['x'.repeat(121)] = null; }],
+            ['a list where a map belongs', f => { f.nameMap.rows = []; }],
+            ['a map it does not have', f => { f.nameMap.extra = {}; }],
+        ])) assert.deepEqual(after(edit), bad('nameMap'), why);
+        assert.deepEqual(after(f => { f.nameMap.cells['CEA|exampel . a'] = null; }), [], '"not in the app" is null');
+        for (const n of [-1, 1.5, 1001, '0']) assert.deepEqual(after(f => { f.unplacedSundayTags = n; }), bad('unplacedSundayTags'), String(n));
+    });
+
+    test('a person: a name, a grade, rows and figures in the sheet’s own form — refused once, their days not counted against them', () => {
+        const [A, B] = ['people:A. Example', 'people:B. Example'];
+        for (const [why, edit, want] of /** @type {[string, (f: any) => void, string][]} */ ([
+            ['more people than a depot has', f => { f.people = Array.from({ length: 501 }, (_, i) => ({ name: `P. Example${i}` })); }, 'people'],
+            ['an entry that is not a person', f => { f.people.push(null); }, 'people'],
+            ['a name with a space before it', f => { f.people.push({ name: ' E. Example', grade: 'CEA', sheetRows: [], columnE: null, corrected: null }); }, 'people'],
+            ['a grade the sheet does not have, on somebody with no row', f => { f.people[1].grade = 'MGR'; }, B],
+            // Seven rows, each one valid: only the cap refuses them.
+            ['more rows than anybody has', f => { const [used, spare] = f.people[0].sheetRows; f.people[0].sheetRows = [used, ...Array.from({ length: 6 }, () => ({ ...spare }))]; }, A],
+            ['a field a row does not have', f => { f.people[0].sheetRows[1].note = 'x'; }, A],
+            ['a row numbered 0', f => { f.people[0].sheetRows[1].row = 0; }, A],
+            ['a row with no spelling', f => { f.people[0].sheetRows[1].spelt = ''; }, A],
+            ['a printed figure below nothing', f => { f.people[0].sheetRows[1].printed.used = -1; }, A],
+            ['a Remaining that is not a whole number', f => { f.people[0].sheetRows[1].printed.remaining = 27.5; }, A],
+            ['a Remaining no sheet prints', f => { f.people[0].sheetRows[1].printed.remaining = 1001; }, A],
+            ['a column-E part below nothing', f => { f.people[0].columnE.lump = -1; }, A],
+            ['a countedTwice of nothing: it is there only above 0', f => { f.people[0].columnE.countedTwice = 0; }, A],
+            ['a reason the corrected figure does not have', f => { f.people[0].corrected.because = ['made-up']; }, A],
+        ])) assert.deepEqual(after(edit), bad(want), why);
+    });
+
+    test('the days and the two lists of who is not in them', () => {
+        assert.deepEqual(after(f => { f.days = Array.from({ length: 20_001 }, () => ({ ...f.days[0] })); }), bad('days'), 'more days than a year of a depot holds');
+        // A place holds only its own kinds of day: a Sunday tag is never found "in the grid's count".
+        const tagInGrid = { name: 'A. Example', date: '2026-03-01', kind: 'sunday-tag', foundIn: 'grid', countedBySheet: true };
+        assert.ok(isSundayIso(tagInGrid.date), 'premise: a Sunday');
+        assert.deepEqual(after(f => { f.days.push(tagInGrid); }), [{ code: 'bad-day', name: 'A. Example', date: '2026-03-01' }]);
+        // Only LEAVE in next January says which year it comes out of: a Sunday tag there says nothing.
+        const nextJanuaryTag = { name: 'A. Example', date: '2027-01-03', kind: 'sunday-tag', foundIn: 'grid-tag', countedBySheet: false };
+        assert.ok(isSundayIso(nextJanuaryTag.date), 'premise: a Sunday');
+        assert.deepEqual(after(f => { f.source.lastDate = '2027-01-31'; f.days.push(nextJanuaryTag); }), []);
+        assert.deepEqual(after(f => { f.source.lastDate = '2027-01-31'; f.days.push({ ...nextJanuaryTag, leaveYear: 2026 }); }),
+            [{ code: 'bad-leave-year', name: 'A. Example', date: '2027-01-03' }]);
+        for (const [why, edit] of /** @type {[string, (f: any) => void][]} */ ([
+            ['a field it does not have', f => { f.notImported[0].note = 'x'; }],
+            ['a name too long to be one', f => { f.notImported[0].name = 'x'.repeat(81); }],
+            ['a name with a space before it', f => { f.notImported[0].name = ' D. Example'; }],
+        ])) assert.deepEqual(after(edit), bad('notImported'), why);
+        assert.deepEqual(after(f => { f.absentFromWorkbook = [42]; }), bad('absentFromWorkbook'));
+        assert.deepEqual(after(f => { f.absentFromWorkbook = 'C. Example'; }), bad('absentFromWorkbook'));
+    });
+});
+
 test('refusals are capped, and the cap says how many more there were', () => {
     const f = sample();
     for (let i = 0; i < 40; i++) f.days.push({ name: 'Z. Nobody', date: '2026-04-01', kind: 'leave', foundIn: 'grid', countedBySheet: true });
@@ -420,6 +528,9 @@ describe('the age of the clerks’ copy', () => {
         assert.equal(leaveFileAgeDays(f, '2026-11-06'), 0);
         assert.equal(leaveFileAgeDays({ source: { clerksLastSaved: null } }, '2026-11-14'), null);
         assert.equal(leaveFileAgeDays(f, 'today'), null);
+        // A save time that is not an instant — a bare day, or a time no clock shows — is not known: never an age.
+        assert.equal(leaveFileAgeDays({ source: { clerksLastSaved: '2026-11-06' } }, '2026-11-14'), null);
+        assert.equal(leaveFileAgeDays({ source: { clerksLastSaved: '2026-13-45T10:00:00Z' } }, '2026-11-14'), null);
         // The clerks' day is London's: 00:30 on a summer night is 23:30 the day before in UTC (review, 15 Nov 2026).
         const late = (/** @type {string} */ at) => ({ source: { clerksLastSaved: at } });
         assert.equal(leaveFileAgeDays(late('2026-07-20T23:30:00Z'), '2026-07-21'), 0, 'saved at 00:30 on 21 July, so today');

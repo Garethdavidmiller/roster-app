@@ -125,6 +125,28 @@ describe('a money box reads its whole text, or nothing', () => {
             assert.equal(parseSmartFloatOrNull(typed), n, typed);
         }
     });
+    // EVERY MARK THE CLEANING NAMES (test audit, 22 Dec 2026). Only U+2212 and a trailing ’ were ever typed here, so the
+    // cleaning could be cut down to those two with this file passing — and "–5" (an en dash, which a phone's smart
+    // punctuation makes of a minus) or a figure with a straight quote after it then read as nothing: £0 in a pay
+    // box, null in a Year to Date one. Each mark by its code point, so an editor cannot fold two into one.
+    test('each dash the cleaning names is a minus, and each quote is dropped', () => {
+        for (const dash of ['\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2015', '\u2212']) {
+            assert.equal(parseSmartFloat(`${dash}5.50`), -5.5, `U+${/** @type {number} */ (dash.codePointAt(0)).toString(16)} before a figure`);
+            assert.equal(parseSmartFloatOrNull(`${dash}5.50`), -5.5);
+            assert.equal(moneyTextReads(dash), true, 'and alone, it is a figure on its way');
+        }
+        for (const quote of ['\u2018', '\u2019', '\u201c', '\u201d', "'", '"']) {
+            assert.equal(parseSmartFloat(`20.74${quote}`), 20.74, `U+${/** @type {number} */ (quote.codePointAt(0)).toString(16)} after a figure`);
+            assert.equal(parseSmartFloatOrNull(`${quote}20.74${quote}`), 20.74);
+        }
+    });
+    // A THOUSANDS GROUP IS LED BY ONE TO THREE DIGITS. Four digits before a comma and three after is a decimal comma
+    // ("1234,567"); read as a thousands separator it was 1,234,567 — a thousand times the figure typed.
+    test('four digits before a comma make it the decimal point, however many follow', () => {
+        assert.equal(parseSmartFloat('1234,567'), 1234.567);
+        assert.equal(parseSmartFloatOrNull('-1234,567'), -1234.567);
+        assert.equal(parseSmartFloat('999,567'), 999567, 'premise: three digits before it is still a thousands group');
+    });
     test('moneyTextReads: blank, a figure, and the shapes one passes through while typed — nothing else', () => {
         for (const ok of ['', '   ', '£', '-', '.', '12.', '1,234.56', '£ 21,000', '−5', ',5', '20.74’']) assert.equal(moneyTextReads(ok), true, ok);
         for (const bad of ['12abc', '1e6', '1e', 'abc', '12.3.4', '7h30', '1-2']) assert.equal(moneyTextReads(bad), false, bad);

@@ -112,7 +112,7 @@ export function resolveDocumentOpenUrl({ signed, stored, fileType, storagePath }
     // no file — is passed over for this document's own stored url. The server names the file on every
     // signed answer and refuses to sign without one, so a document with no storagePath never
     // matches either.
-    const sameFile = !!s && typeof s.storagePath === 'string' && s.storagePath === storagePath;
+    const sameFile = !!s && typeof s.storagePath === 'string' && s.storagePath !== '' && s.storagePath === storagePath;
     const fresh = sameFile && isSafeStorageUrl(s.url)
         && typeof s.expiresAt === 'number' && now < s.expiresAt - SIGNED_URL_MARGIN_MS;
     const pick = fresh ? { url: /** @type {string} */ (s.url), signed: true, type: s.fileType || fileType }

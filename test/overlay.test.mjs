@@ -232,10 +232,16 @@ describe('lockBodyScroll — the scrollbar\'s room is kept while locked, where i
 // ── trapFocus ─────────────────────────────────────────────────────────────────
 
 describe('trapFocus', () => {
+    // Focus sits ON the last stop (test audit, 22 Dec 2026): with it anywhere else no wrap is due whatever the key,
+    // and the key check could be deleted with this test green.
     test('no-op when key is not Tab', () => {
-        const btn = makeBtn();
-        trapFocus(makeContainer([btn]), { key: 'Enter', shiftKey: false, preventDefault: () => {} });
-        assert.equal(btn.wasFocused, false);
+        const first = makeBtn();
+        const last  = makeBtn();
+        global.document.activeElement = last;
+        let prevented = false;
+        trapFocus(makeContainer([first, last]), { key: 'Enter', shiftKey: false, preventDefault: () => { prevented = true; } });
+        assert.equal(first.wasFocused, false, 'Enter on the last control moved focus as Tab would');
+        assert.equal(prevented, false, 'Enter was swallowed: the button it was pressed on never acts');
     });
 
     test('no-op when container is null', () => {
@@ -286,17 +292,19 @@ describe('trapFocus', () => {
         assert.equal(prevented, true);
     });
 
+    // The disabled control is LAST in the panel (test audit, 22 Dec 2026): in the middle it changes neither end, and
+    // the filter could be deleted with the test green. Counted, it is the trap's end, and Tab from the real last
+    // control walks out of the dialog.
     test('disabled element is excluded from the focusable list', () => {
         const first    = makeBtn();
-        const disabled = makeBtn({ disabled: true });
         const last     = makeBtn();
-        // Without disabled: focusable = [first, last]; Tab from last wraps to first
+        const disabled = makeBtn({ disabled: true });
         global.document.activeElement = last;
         let prevented = false;
-        trapFocus(makeContainer([first, disabled, last]), {
+        trapFocus(makeContainer([first, last, disabled]), {
             key: 'Tab', shiftKey: false, preventDefault: () => { prevented = true; },
         });
-        assert.equal(first.wasFocused, true);
+        assert.equal(first.wasFocused, true, 'a disabled control was taken for the last stop, so Tab was let out of the dialog');
         assert.equal(prevented, true);
     });
 
@@ -331,16 +339,17 @@ describe('trapFocus', () => {
         assert.equal(prevented, true);
     });
 
+    // FIRST in the panel, and Shift+Tab, so the filter decides an end (as the disabled test above).
     test('aria-disabled="true" element is excluded from the focusable list', () => {
-        const first        = makeBtn();
         const ariaDisabled = makeBtn({ ariaDisabled: 'true' });
+        const first        = makeBtn();
         const last         = makeBtn();
-        global.document.activeElement = last;
+        global.document.activeElement = first;
         let prevented = false;
-        trapFocus(makeContainer([first, ariaDisabled, last]), {
-            key: 'Tab', shiftKey: false, preventDefault: () => { prevented = true; },
+        trapFocus(makeContainer([ariaDisabled, first, last]), {
+            key: 'Tab', shiftKey: true, preventDefault: () => { prevented = true; },
         });
-        assert.equal(first.wasFocused, true);
+        assert.equal(last.wasFocused, true, 'an aria-disabled control was taken for the first stop, so Shift+Tab was let out of the dialog');
         assert.equal(prevented, true);
     });
 });
@@ -1187,5 +1196,64 @@ describe('createLightbox — one Escape closes only the topmost overlay', () => 
             under._trigger('transitionend');
             void lbUnder; void lbOver;
         } finally { restore(); }
+    });
+
+    // THE TRAP IS WIRED, AND UNWIRED (test audit, 22 Dec 2026). `trapFocus` is tested above by calling it; the line
+    // in `onKey` that hands it a lightbox's Tab could be deleted with this file green, and so could the removal of
+    // the key listener on close — after which a closed lightbox went on answering Escape and Tab for good.
+    test('Tab in the topmost overlay wraps inside ITS panel; once closed, an overlay listens for no key', () => {
+        try {
+            /** A panel holding two buttons, focus on the last. */
+            const panel = () => {
+                const first = makeBtn(), last = makeBtn();
+                return { content: Object.assign(makeEl({}), { querySelectorAll: () => [first, last] }), first, last };
+            };
+            const below = panel(), above = panel();
+            const under = makeEl({}), over = makeEl({});
+            const lbUnder = createLightbox({ overlay: under, content: below.content, closeBtn: null });
+            const lbOver  = createLightbox({ overlay: over,  content: above.content, closeBtn: null });
+            lbUnder.open(); lbOver.open();
+            global.document.activeElement = above.last;
+            below.first.wasFocused = false; above.first.wasFocused = false;
+            let prevented = 0;
+            keydown.slice().forEach(fn => fn({ key: 'Tab', shiftKey: false, preventDefault() { prevented++; } }));
+            assert.equal(above.first.wasFocused, true, 'Tab from the last control was let out of the open dialog');
+            assert.equal(prevented, 1, 'one overlay answered the key: the topmost');
+            assert.equal(below.first.wasFocused, false, 'the buried overlay\'s trap dragged focus under the dialog on top');
+
+            lbOver.close(); over._trigger('transitionend');
+            assert.equal(keydown.length, 1, 'a closed overlay left its key listener on the document');
+            lbUnder.close(); under._trigger('transitionend');
+            assert.equal(keydown.length, 0);
+        } finally { restore(); }
+    });
+});
+
+// ── WHAT open() IS HANDED, AND A SECOND open() (test audit, 22 Dec 2026) ────────────────────────────────────────────
+// Two lines no test reached: `onOpen` is given open()'s arguments BEFORE the overlay shows (a page fills its panel
+// there, so a late call paints the previous content for a frame), and a second open() on an open lightbox must do
+// nothing — it took a second scroll lock that its one close never gave back.
+describe('createLightbox — onOpen runs first, with open()\'s arguments; open() twice is one opening', () => {
+    beforeEach(() => { _drainLock(); _bodyClasses.clear(); global.document.activeElement = null; });
+
+    test('onOpen is given what open() was, before the overlay is visible', () => {
+        const overlay = makeEl({});
+        /** @type {any[]} */ const seen = [];
+        const lb = createLightbox({ overlay, content: makeEl({}), closeBtn: null,
+            onOpen: (...args) => { seen.push({ args, visible: overlay.classList.contains('visible') }); } });
+        lb.open('2026-12-25', { byKeyboard: true });
+        assert.deepEqual(seen, [{ args: ['2026-12-25', { byKeyboard: true }], visible: false }]);
+        lb.close(); overlay._trigger('transitionend');
+    });
+
+    test('a second open() while open changes nothing: one close still unlocks the page', () => {
+        const overlay = makeEl({});
+        let opens = 0;
+        const lb = createLightbox({ overlay, content: makeEl({}), closeBtn: null, onOpen: () => { opens++; } });
+        lb.open(); lb.open();
+        assert.equal(opens, 1, 'a double tap prepared the panel twice');
+        lb.close(); overlay._trigger('transitionend');
+        assert.equal(overlay.classList.contains('visible'), false, 'premise: it closed');
+        assert.equal(_bodyClasses.has('lb-open'), false, 'the second open took a scroll lock nothing gives back: the page is frozen');
     });
 });

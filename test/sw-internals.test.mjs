@@ -192,8 +192,14 @@ describe('two workers sharing one Cache Storage — the newer cache survives', (
             async put(/** @type {any} */ r, /** @type {any} */ res) { store.set(key(r), res); },
             async keys() { return [...store.keys()]; },
         });
+        // Every store ever opened, by name: a deleted cache's store is still written through its handle, so this is
+        // where a warm-up's completion marker can be seen whatever became of the cache's name.
+        /** @type {Array<{ name: string, store: Map<string, any> }>} */ const everOpened = [];
         const caches = {   // a deleted cache's handle keeps working but is unreachable by name (spec)
-            async open(/** @type {string} */ n) { if (!named.has(n)) named.set(n, new Map()); return makeCache(/** @type {any} */ (named.get(n))); },
+            async open(/** @type {string} */ n) {
+                if (!named.has(n)) { named.set(n, new Map()); everOpened.push({ name: n, store: /** @type {any} */ (named.get(n)) }); }
+                return makeCache(/** @type {any} */ (named.get(n)));
+            },
             async keys() { return [...named.keys()]; },
             async delete(/** @type {string} */ n) { return named.delete(n); },
             async match(/** @type {any} */ r) { for (const st of named.values()) { const v = await makeCache(st).match(r); if (v) return v; } return undefined; },
@@ -219,7 +225,13 @@ describe('two workers sharing one Cache Storage — the newer cache survives', (
         boot(SW, 1);                                   // the old worker wakes with its marker missing
         await new Promise(r => setTimeout(r, 5));
         boot(SW_NEW, 4);                               // the next release installs and opens its cache
-        await new Promise(r => setTimeout(r, 1500));   // both warm-ups run to completion
+        // BOTH warm-ups run to completion: each writes its marker into its own cache as its last act, after its sweep.
+        // Awaited, not slept through (test audit, Dec 2026): this was a fixed 1.5 s, and on a loaded machine the two
+        // warm-ups (some 500 timed fetches each) took longer, so the test failed on the unchanged worker.
+        const MARKER = `${SCOPE}__precache-complete`;
+        const warmed = (/** @type {string} */ v) => everOpened.some(c => c.name === `myb-roster-v${v}` && c.store.has(MARKER));
+        for (let i = 0; i < 12_000 && !(warmed(OLD) && warmed(NEW)); i++) await new Promise(r => setTimeout(r, 5));
+        assert.ok(warmed(OLD) && warmed(NEW), `premise: both warm-ups finished (old ${warmed(OLD)}, new ${warmed(NEW)})`);
         assert.ok(named.has(`myb-roster-v${NEW}`), 'the NEWER cache must still be reachable by name');
         assert.ok(!named.has(`myb-roster-v${OLD}`), 'and the new worker, once complete, sweeps the old');
     });

@@ -429,6 +429,10 @@ describe('the day in lieu reaches the over-entitlement warning (v25.37)', () => 
     test('the fixture is what it says: a 32-day CEA, due at work on Boxing Day', () => {
         assert.ok(cea, 'needs a plain CEA due at work on Boxing Day 2026');
         assert.equal(recorded.length, 32);
+        // …and 32 IS the member's whole 2027 allowance before the Boxing Day work is recorded, which is what
+        // "the 33rd day is over" below rests on (third pass, 22 Dec 2026: the name said so and nothing checked it).
+        assert.equal(entitlementFor(cea, 2027, recorded), 32);
+        assert.equal(countedAlDates({ overrides: recorded, member: cea, year: 2027 }).size, 32, 'and every recorded day counts');
     });
 
     test('without the worked Boxing Day, one more day is over', () => {
@@ -897,6 +901,8 @@ describe('booking a Spare week charges at most four days', () => {
         assert.deepEqual(p.byYear, [{ year: 2026, charged: 1 }, { year: 2027, charged: -1 }]);
         assert.equal(p.spent, 1);
         assert.equal(yearShiftWords(p.byYear), '1 day from 2026, 1 day back to 2027');
+        // The same sentence for more than one day agrees in number (third pass, 22 Dec 2026: "2 day" passed).
+        assert.equal(yearShiftWords([{ year: 2026, charged: 2 }, { year: 2027, charged: -2 }]), '2 days from 2026, 2 days back to 2027');
         // The allowances agree with what is said.
         const ovs = [...saved.values()];
         const after = overridesAfterSave(ovs, { memberName: member.name, writes: p.writes });
@@ -1060,5 +1066,30 @@ describe('rangeSkippedDays — leave already on Christmas Day or Boxing Day is n
         assert.deepEqual(left.christmas, ['2026-12-25', '2026-12-26']);
         assert.deepEqual(left.keptLeave, ['2026-12-26']);
         assert.deepEqual(left.rest, []);
+    });
+});
+
+describe('a range across a member\'s start date — projectAlBooking and rangeSkippedDays', () => {
+    // Test audit, third pass (22 Dec 2026). Three lines about a member's START DATE could change with this file and
+    // the range cards' own (admin-range-booking.test.mjs) green: the booking's own "before the start date" test
+    // (`projectAlBooking`), and both halves of the split that keeps such a day out of "rest days" and names it as
+    // what it is (`rangeSkippedDays`). The Absence card's preview was tested; the leave card's read neither list.
+    test('a range across a start date: the days before it are never written — a record sitting on one included — and are named apart from rest days', () => {
+        // An INVENTED member on the Mon–Fri line who starts on Monday 11 January 2027.
+        //   Thu 7, Fri 8, Sat 9 Jan — before the start date (the Friday holds a shift a roster upload wrote early)
+        //   Mon 11, Tue 12 Jan      — worked: the two days the booking writes and charges
+        //   Sat 16 Jan              — a rest day after the start: skipped as a rest day
+        const starter = { ...fixedCea, name: 'S. Starter', startDate: new Date(2027, 0, 11) };
+        const dates = ['2027-01-07', '2027-01-08', '2027-01-09', '2027-01-11', '2027-01-12', '2027-01-16'];
+        const early = { id: 'imp', memberName: starter.name, date: '2027-01-08', type: 'shift', value: '12:00-19:00', source: 'roster_import' };
+        for (const ovByDate of [NO_OV, new Map([[early.date, early]])]) {
+            const p = projectAlBooking({ member: starter, dates, ovByDate, skipRestDays: true });
+            assert.deepEqual(p.writing, ['2027-01-11', '2027-01-12'], 'leave written on a day before the member started');
+            assert.deepEqual(p.writes.map(w => w.date), ['2027-01-11', '2027-01-12']);
+            assert.deepEqual([p.consuming, p.charged], [['2027-01-11', '2027-01-12'], 2], 'two working days, two days charged');
+            const left = rangeSkippedDays({ projection: p, member: starter, ovByDate });
+            assert.deepEqual(left.beforeStart, ['2027-01-07', '2027-01-08', '2027-01-09']);
+            assert.deepEqual(left.rest, ['2027-01-16'], 'a day before the start date is not a "rest day not counted"');
+        }
     });
 });

@@ -191,4 +191,17 @@ describe('a period delete', () => {
         assert.equal(_planned[1].overrides, overrides, 'against the records the page holds now');
         assert.deepEqual(commits, [], 'a re-check deletes nothing');
     });
+
+    // A period whose rows have all gone from the page since its card was drawn has nothing to delete. With that return
+    // taken out the handler committed an empty list and reported a delete, this suite green (test audit, 22 Dec 2026).
+    it('a period with no rows left on the page deletes nothing and says nothing', async () => {
+        overrides = [];
+        const del = build(), fb = fakeEl(), btn = fakeEl();
+        await del('annual_leave', WHO, '2026-11-02', '2026-11-03', fb, btn, 2, { resume: () => {} });
+        assert.deepEqual(commits, []);
+        assert.deepEqual(order, []);
+        assert.equal(fb.textContent, '');
+        assert.deepEqual(toasts, []);
+        assert.equal(btn.disabled, false);
+    });
 });

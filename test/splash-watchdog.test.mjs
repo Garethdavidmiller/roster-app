@@ -158,7 +158,10 @@ function launch({ hidden = false, page = 'stuck', store = new Map(), world = {} 
     let reloads = 0;
     /** @type {{ fn: Function, ms: number, live: boolean }[]} */ const timers = [];
     /** @type {Function[]} */ let onVis = [];
+    // The splash as index.html draws it: hidden from a screen reader, and holding its own icon.
     const splash = el('div'); splash.id = 'splash';
+    splash.setAttribute('role', 'presentation'); splash.setAttribute('aria-hidden', 'true');
+    splash.appendChild(Object.assign(el('img'), { id: 'splash-icon' }));
     const display = el('div'); display.id = 'calendarDisplay';
     /** @type {any[]} */ const built = [];   // a surface the panel had to build, the splash being gone
     const splashUp = () => state === 'stuck' || state === 'usable-under-splash';
@@ -305,6 +308,8 @@ describe('the watchdog stands down on the RIGHT condition', () => {
             assert.match(textUnder(byId(dlg.attrs['aria-describedby']) ?? el('none')), /took too long/,
                 `${page}: the dialog is not described by its explanation`);
             assert.equal(dlg.attrs['aria-modal'], 'true');
+            assert.equal(dlg.attrs['aria-hidden'], 'false', `${page}: the dialog is still hidden from a screen reader, as the splash was`);
+            assert.equal(allUnder(dlg).some(n => n.id === 'splash-icon'), false, `${page}: the splash's own icon was left under the panel`);
             assert.equal(lastFocused?.textContent, 'Reload', `${page}: focus did not move to the dialog's first action`);
             assert.ok(allUnder(dlg).includes(lastFocused), `${page}: the focused control is not inside the dialog`);
         }
@@ -357,6 +362,19 @@ describe('the watch — only a page that has been SEEN for a whole window is jud
         w.fire();
         assert.equal(w.reloads(), 0, 'reloaded a hidden page because no visibilitychange had said so');
         assert.equal(w.panel(), false);
+        // …and the look back still starts its window: nothing announced the look away, so only the window's own
+        // end knows the page is owed one.
+        w.look('back');
+        assert.deepEqual(w.pending(), [TIMEOUT_MS], 'a page that came back after an unannounced look away was never watched again');
+    });
+
+    test('a page that LOADED hidden and is looked at before its window ends gets a window from that look', () => {
+        // `reloadWhileHidden` again, with the member back inside 20 seconds: the window from load began out of
+        // sight, so its end would judge a page that has been seen for only part of it.
+        const w = launch({ page: 'stuck', hidden: true });
+        w.look('back');
+        assert.equal(w.armed(), 2, 'the window from a hidden load was left to judge a page seen for part of it');
+        assert.deepEqual(w.pending(), [TIMEOUT_MS]);
     });
 
     test('looking again starts a FRESH window from that moment, and a page still stuck at its end is judged', () => {
@@ -432,6 +450,23 @@ describe('the watch — only a page that has been SEEN for a whole window is jud
         second.fire();
         assert.equal(second.reloads(), 0, 'a second automatic reload — the loop the flag exists to stop');
         assert.equal(second.panel(), true, 'a launch still stuck after its reload was left with no way out');
+        // The verdict ends the watch. Left running, a look away and back started a window whose end drew the
+        // panel again from nothing — over a Reset already under way.
+        for (const w of [first, second]) {
+            w.look('away');
+            w.look('back');
+            assert.deepEqual(w.pending(), [], 'a page already judged stuck was put back on watch');
+        }
+    });
+
+    test('the panel\'s Reload button reloads the page', () => {
+        const w = launch({ page: 'stuck', store: new Map([[RELOAD_KEY, '1']]) });
+        w.fire();
+        const button = allUnder(w.panelEl() ?? el('none')).find(n => n.textContent === 'Reload');
+        assert.ok(button, 'the recovery panel has no Reload button');
+        assert.equal(w.reloads(), 0, 'premise: the panel itself reloaded nothing');
+        button.click();
+        assert.equal(w.reloads(), 1, 'the one action the panel offers first does nothing');
     });
 });
 
@@ -453,10 +488,12 @@ describe('Reset app clears THIS app, and still clears it', () => {
      * A stuck launch whose one reload is spent, so the recovery panel is up; then its Reset button,
      * pressed. Reports which registrations were unregistered and which caches deleted, read after the
      * microtask queue has drained — the reset returns nothing, it ends in a reload. Its 4-second
-     * fallback reload is only queued on the fake clock, never run.
-     * @param {{ path?: string, regs?: {scope: string, script?: string|null, slot?: string, url?: string}[], cacheNames?: string[] }} world
+     * fallback reload is only queued on the fake clock; `w.fire()` runs it.
+     * `noWorkers`: a browser with no service workers at all. `cacheKeys`: Cache Storage's own answer, to hold back.
+     * @param {{ path?: string, regs?: {scope: string, script?: string|null, slot?: string, url?: string}[], cacheNames?: string[],
+     *           noWorkers?: boolean, cacheKeys?: () => Promise<string[]> }} world
      */
-    async function pressReset({ path = '/roster-app/index.html', regs = [], cacheNames }) {
+    async function pressReset({ path = '/roster-app/index.html', regs = [], cacheNames, noWorkers = false, cacheKeys }) {
         /** @type {string[]} */ const unregistered = [];
         /** @type {string[]} */ const deleted = [];
         const navigator = {
@@ -474,14 +511,14 @@ describe('Reset app clears THIS app, and still clears it', () => {
                 }),
             },
         };
-        const caches = cacheNames && { keys: async () => [...cacheNames], delete: async (/** @type {string} */ k) => { deleted.push(k); return true; } };
-        const w = launch({ page: 'stuck', store: new Map([[RELOAD_KEY, '1']]), world: { navigator, caches, path } });
+        const caches = cacheNames && { keys: cacheKeys ?? (async () => [...cacheNames]), delete: async (/** @type {string} */ k) => { deleted.push(k); return true; } };
+        const w = launch({ page: 'stuck', store: new Map([[RELOAD_KEY, '1']]), world: { navigator: noWorkers ? {} : navigator, caches, path } });
         w.fire();
         const button = allUnder(w.panelEl() ?? el('none')).find(n => /^Still stuck\?/.test(n.textContent));
         assert.ok(button, 'the recovery panel has no Reset button');
         button.click();
         for (let i = 0; i < 8; i++) await Promise.resolve();
-        return { unregistered, deleted, reloads: w.reloads() };
+        return { unregistered, deleted, reloads: w.reloads(), w, button };
     }
     /** @param {Parameters<typeof pressReset>[0]} world */
     const reset = async (world) => (await pressReset(world)).unregistered;
@@ -501,6 +538,39 @@ describe('Reset app clears THIS app, and still clears it', () => {
         assert.deepEqual(deleted, ours,
             'the reset leaves a cache the SW names in place and appears to do nothing, or takes another app\'s');
         assert.equal(reloads, 1, 'the reset ends in exactly one reload');
+    });
+
+    // ── RESET ALWAYS ENDS IN ONE RELOAD (test audit, 22 Dec 2026) ───────────────────────────────
+    // The state Reset is for is storage that has wedged, and a cache call that never answers is that state:
+    // `Promise.all` then never settles, so only the 4-second timer gets the member out of "Resetting…". With the
+    // timer deleted, or the once-only guard, or the press's own two lines, every test here passed.
+    test('a reset whose cache work never answers still reloads, four seconds on — once, whatever answers later', async () => {
+        /** @type {(names: string[]) => void} */ let answer = () => {};
+        const r = await pressReset({ cacheNames: ['myb-roster-v1.0'], cacheKeys: () => new Promise(res => { answer = res; }) });
+        assert.equal(r.reloads, 0, 'premise: the cache work is still out, so nothing has reloaded yet');
+        assert.equal(r.button.disabled, true, 'Reset can be pressed again while it runs');
+        assert.equal(r.button.textContent, 'Resetting…', 'the button does not say the reset has started');
+        assert.deepEqual(r.w.pending(), [4000], 'no fallback is waiting: a cache call that hangs leaves the button on "Resetting…" for good');
+        r.w.fire();
+        assert.equal(r.w.reloads(), 1, 'the fallback did not reload');
+        assert.equal(r.w.store.has(RELOAD_KEY), false, 'the fresh start came back with its one automatic reload already spent');
+        answer(['myb-roster-v1.0']);
+        for (let i = 0; i < 8; i++) await Promise.resolve();
+        assert.equal(r.w.reloads(), 1, 'the cache work answering late reloaded the page a second time');
+    });
+
+    test('a reset that finishes clears the reload guard, so the fresh start gets its own automatic reload', async () => {
+        const r = await pressReset({ cacheNames: ['myb-roster-v1.0'] });
+        assert.equal(r.reloads, 1, 'premise: the reset finished');
+        assert.equal(r.w.store.has(RELOAD_KEY), false);
+        r.w.fire();   // the fallback, late
+        assert.equal(r.w.reloads(), 1, 'the fallback reloaded a page the reset had already reloaded');
+    });
+
+    test('a browser with no service workers still has its caches cleared, and reloads', async () => {
+        const r = await pressReset({ noWorkers: true, cacheNames: ['myb-roster-v1.0', 'other-app-v3'] });
+        assert.deepEqual(r.deleted, ['myb-roster-v1.0']);
+        assert.equal(r.reloads, 1);
     });
 
     // ── THE SW FILTER IS RUN, NOT READ ──────────────────────────────────────────────────────────
@@ -526,6 +596,19 @@ describe('Reset app clears THIS app, and still clears it', () => {
     test('and OUR worker is still removed — a filter that removes nothing is not a fix', async () => {
         const gone = await reset({ regs: [{ scope: '/roster-app/', script: '/roster-app/service-worker.js' }] });
         assert.equal(gone.length, 1);
+    });
+
+    test('at the app\'s own address, the root, OUR worker is /service-worker.js — the folder is read from where the page is', async () => {
+        // Every case above stands on the Pages mirror's `/roster-app/`. The address staff are sent to serves the
+        // app from the root, where the script this app registers is `/service-worker.js`: with the mirror's folder
+        // written into the filter, Reset there unregistered nothing and every test here passed (test audit, 22 Dec 2026).
+        for (const path of ['/', '/index.html']) {
+            const gone = await reset({ path, regs: [
+                { scope: '/', script: '/service-worker.js' },
+                { scope: '/roster-app/', script: '/roster-app/service-worker.js' },
+            ] });
+            assert.deepEqual(gone, ['/@/service-worker.js'], `at ${path}`);
+        }
     });
 
     test('it is found wherever it sits in the lifecycle', async () => {

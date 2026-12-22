@@ -163,15 +163,15 @@ describe('the over-length notice counts the SURPLUS lines (grid rule 6)', () => 
 
 // ── BUILD THE LINK ────────────────────────────────────────────────────────────────────────────────
 
-/** Wire the press over a design the test can swap. @param {any} first @param {{ applyThrows?: boolean }} [o] */
-function wirePress(first, { applyThrows = false } = {}) {
+/** Wire the press over a design the test can swap. @param {any} first @param {{ applyThrows?: boolean, proposalId?: string|null }} [o] */
+function wirePress(first, { applyThrows = false, proposalId = null } = {}) {
     els = {};
     const page = { open: first, act: 1, applied: /** @type {any[]} */ ([]), status: /** @type {string[]} */ ([]) };
     const table = buildDefaultTargets();
     initBuildButton({
         targets: { getTable: () => table, totals: () => ({ weekday: 0, sat: 0, sun: 0 }) },
         isLoading: () => false, loadFailed: () => false,
-        getDesign: () => page.open, getProposalId: () => null, isDirty: () => false,
+        getDesign: () => page.open, getProposalId: () => proposalId, isDirty: () => false,
         getActivation: () => page.act,
         actionStatus: (/** @type {string} */ m) => page.status.push(m),
         applyBuilt: (/** @type {any} */ p, /** @type {boolean} */ asNew) => {
@@ -198,6 +198,19 @@ describe('the Build press builds onto the design its question named (build-butto
         await press();
         assert.deepEqual(page.applied, [{ onto: 'Option A', asNew: false, lines: ROTATING_LINES }]);
         assert.equal(els.genError.textContent, '');
+    });
+
+    test('a build over a shortlisted proposal opens a NEW design, and so does one with nothing open', async () => {
+        // "A proposal is not yours to overwrite: `_asNew` makes a NEW unsaved design" (the press). Only the saved design's
+        // `asNew: false` was read: built over the proposal's own copy, or onto no design at all, the press passed every
+        // Node test, and the browser's run nightly (gap check, 22 Dec 2026).
+        duringQuestion = () => true;
+        const proposal = wirePress({ name: 'Balanced V6', patterns: {} }, { proposalId: 'proposal-v6' });
+        await proposal.press();
+        assert.deepEqual(proposal.page.applied, [{ onto: 'Balanced V6', asNew: true, lines: ROTATING_LINES }]);
+        const empty = wirePress(null);
+        await empty.press();
+        assert.deepEqual(empty.page.applied, [{ onto: undefined, asNew: true, lines: ROTATING_LINES }]);
     });
 });
 

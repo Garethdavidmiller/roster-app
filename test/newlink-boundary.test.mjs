@@ -4,7 +4,7 @@
  * newlink-boundary.test.mjs — a proposal never reaches a roster surface.
  * Run: node scripts/run-tests.mjs test/newlink-boundary.test.mjs   (part of `npm run test:hygiene`)
  *
- * The new link page shows three PROPOSED rotas to the colleagues who would work one of them. The design's first
+ * The new link page shows a PROPOSED rota (three of them, until the vote) to the colleagues who will work it. The first
  * risk was always confusion: a proposal's week read as somebody's real roster. The page guards its own side — a flag on
  * every grid, week numbers instead of dates (newlink-render.test.mjs). This guards the other side: the surfaces a member
  * reads as THEIR roster — the Calendar, Team Week, the day panel, the Pay Calculator and Admin's Change a Shift — must not

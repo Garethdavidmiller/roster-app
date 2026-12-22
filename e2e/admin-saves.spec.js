@@ -549,6 +549,12 @@ test('admin boot reads ONE member, not the whole overrides collection', async ({
     expect(wheres.length, 'the boot load must filter by memberName').toBeGreaterThan(0);
     expect(wheres[0], 'and by the member the page is actually showing')
         .toEqual(['memberName', '==', selected]);
+    // …and EVERY read of the collection that ran carried that filter (test audit, 22 Dec 2026): a filter that was built
+    // says nothing of a whole-collection read made beside it, which is the read this test's name refuses.
+    const reads = await page.evaluate(() => (window.__E2E?.docReadLog || []).filter((/** @type {any} */ r) => r.collection === 'overrides'));
+    expect(reads.length, 'premise: the boot read the overrides collection').toBeGreaterThan(0);
+    expect(reads.filter((/** @type {any} */ r) => !r.wheres.some((/** @type {any} */ w) => w[0] === 'memberName' && w[2] === selected)),
+        'a read of overrides with no member filter').toEqual([]);
 });
 
 test('admin: switching member fetches THAT member, and their week is not drawn as empty first',
@@ -568,11 +574,19 @@ test('admin: switching member fetches THAT member, and their week is not drawn a
         });
         expect(other, 'the roster needs a second selectable member for this test').not.toBe('');
 
+        // THE READ IS HELD OPEN (test audit, 22 Dec 2026). The title's second half was asserted by nothing: the rows
+        // were only checked once the read had landed, so a week painted as seven base-roster days before the member
+        // was read passed (proved by mutation — the unread-member gate in admin-week-editor.js removed). Held, the
+        // moment between the pick and the answer can be looked at.
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = true; });
         await select.selectOption(other);
         await expect.poll(async () => page.evaluate(() => (window.__E2E?.whereCalls || [])
             .filter(w => w[0] === 'memberName').map(w => w[2])),
         { message: 'selecting a member must fetch that member' }).toContain(other);
+        await expect(page.locator('#weekGrid'), 'unread: the week says so').toContainText('Loading this member’s saved changes');
+        await expect(page.locator('#weekGrid .day-row'), 'and is not drawn as seven days with nothing recorded').toHaveCount(0);
         // And the grid comes back: the loading state is a moment, not a dead end.
+        await page.evaluate(() => { /** @type {any} */ (window).__E2E.docsHeld = false; });
         await expect(page.locator('.day-row').first()).toBeVisible({ timeout: 10000 });
     });
 

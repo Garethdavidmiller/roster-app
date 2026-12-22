@@ -137,6 +137,17 @@ describe('a box remembers whether its digits are what is left of a time', () => 
         assert.equal(isClockTime(settleClockBox(b)), false, 'refused at Save like any unfinished time');
     });
 
+    it('what is left keeps EVERY digit, a 9 included: 19:59 with its last digit deleted stays 19:5', () => {
+        // The reader of "the box as it was left" took digits by range, and no test left a 9 in one (test audit, 22 Dec
+        // 2026): with the range one short, 19:5 was left as "1:5" — two different digits, and no longer the member's.
+        const b = box('19:59');
+        backspace(b);
+        assert.equal(b.value, '19:5');
+        assert.equal(settleClockBox(b), '19:5');
+        const all = box('09:08'); backspace(all);
+        assert.equal(settleClockBox(all), '09:0', 'and a 0, at the other end of the range');
+    });
+
     it('the same when the time was typed in this visit, then edited', () => {
         const b = box();
         for (const d of '2235') key(b, d);
@@ -246,6 +257,27 @@ describe('a box remembers whether its digits are what is left of a time', () => 
         assert.equal(settleClockBox(box('07:00')), '07:00');
         assert.equal(settleClockBox(box('')), '');
     });
+
+    // RULE 5'S OTHER HALF — "digits that could not follow from memory plus the keys typed" (test audit, 22 Dec 2026).
+    // It is what stands when a change arrives with no `beforeinput` reported (rule 7 answers first where one is, which
+    // is every box in the app today, so the browser property spec never reaches it). Every key in this file came with
+    // no `data`, which the rule gives the benefit of the doubt, so its comparison of the digits was run by nothing:
+    // turned round, 4 typed over the 30 of a page-written 22:30 settled as 02:24, a valid time, with this file and
+    // e2e/clock-box-properties.spec.js green.
+    it('rule 5: digits that cannot have followed from what the box last showed are the page\'s writing — 4 over the 30 of a page-written 22:30 is never 02:24', () => {
+        const b = box();
+        for (const d of '13') key(b, d);   // the box's memory: 13
+        b.value = '22:4';                  // the page wrote 22:30 over it, and the member typed 4 over the 30
+        b.value = shapeClockBox(b, { inputType: 'insertText', data: '4' });
+        assert.equal(b.value, '22:4', 'kept as it was left');
+        assert.equal(settleClockBox(b), '22:4', 'and left unfinished, for Save to refuse');
+        // …where the same key into a box whose digits DO follow from its memory is a new time being typed: 1, 3, then 0.
+        const typing = box();
+        for (const d of '13') key(typing, d);
+        typing.value += '0';
+        typing.value = shapeClockBox(typing, { inputType: 'insertText', data: '0' });
+        assert.equal(settleClockBox(typing), '01:30', 'a new time typed short still takes its zero');
+    });
 });
 
 // ── RULE 7: WHAT THE BOX HELD IS ASKED (the review of rules 5 and 6, 25 Nov 2026) ─────────────────
@@ -300,6 +332,19 @@ describe('rule 7 — the box reports what it held, with its selection, before ea
         assert.equal(b.value, '06:30');
         const c = box('22:30'); c.setSelectionRange(0, 5); typeIn(c, '130');
         assert.equal(settleClockBox(c), '01:30');
+    });
+
+    it('an UNFINISHED edit of a time is still that edit: 13:05, Backspace, a 4 over the 0 → 13:4, never 01:34', () => {
+        // What the box held before the 4 was "13:0" — three digits, so no longer a time. Only the box's memory that it
+        // was an edit of one keeps the 4 from being read as a new short time (rule 7's "or an unfinished edit of one"),
+        // and only the browser's property test held that line (test audit, 22 Dec 2026).
+        const b = box(); typeIn(b, '1305');
+        assert.equal(b.value, '13:05');
+        del(b);
+        assert.equal(b.value, '13:0');
+        b.setSelectionRange(3, 4); put(b, '4');
+        assert.equal(b.value, '13:4');
+        assert.equal(settleClockBox(b), '13:4');
     });
 
     it('Delete steps over the colon it took, so the next Delete takes a digit', () => {

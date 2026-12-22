@@ -35,6 +35,15 @@
 // Content shorter than the viewport just leaves deterministic navy below (which also locks the
 // desktop "voids" we care about). Bump a height here if a page grows past its frame.
 //
+// A FRAME ITS PAGE HAS OUTGROWN TESTS NOTHING BELOW IT, AND LOOKS THE SAME AS ONE THAT FITS (test audit, 22 Dec 2026).
+// Only Settings said so with a sentinel. Measured then, with room to spare: Admin (both widths), Operations and the
+// Links Selector (both) — each now asks it with `wholePageInFrame`, as Settings asks it of its last card.
+// AND EIGHT HAVE OUTGROWN THEIRS, which no sentinel can be added for without a taller frame and a regenerated
+// baseline (CI's render, so the owner's to regenerate): Pay at 1440 (3,579px of page in a 2,700px frame) and at 390
+// (4,925 in 4,400); Admin's cards open (2,244 in 1,600 — the whole Absence card body is below it); and the five
+// guides (Railcard 12,152, Rangers 9,874 and FIP 15,969 in 6,200; Staff 5,902 and Pay Calculator 7,003 in 3,600).
+// Until then each of those baselines is its page's TOP, whatever its name says.
+//
 // EXCLUDED — the mobile calendar at 390px: its 7-column month grid has fractional column widths
 // (390/7 = 55.71px), which Chromium rasterised with run-to-run sub-pixel variation (a ~1px
 // whole-grid shift → ~12% diff) that no settle-wait or threshold could stabilise (25-run stress:
@@ -49,6 +58,13 @@ import { ROTATING_LINES } from '../link-designer-design.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
 import { teamMembers } from '../roster-data.js';
 import { SAVE_WORDS, questionWords, confirmWords, saveButtonWords, receiptWords, undoConfirmWords, undoneWords } from '../al-leave-words.js';
+
+/** The sentinel: the page is no taller than the frame about to be captured, so the baseline holds all of it.
+ *  @param {import('@playwright/test').Page} page */
+async function wholePageInFrame(page) {
+    const m = await page.evaluate(() => ({ page: document.documentElement.scrollHeight, frame: innerHeight }));
+    expect(m.page, `the page (${m.page}px) has outgrown its ${m.frame}px frame: what is below it is in no baseline`).toBeLessThanOrEqual(m.frame);
+}
 
 // The determinism levers (clock, session, overlays, settle) live in `visual-harness.js`, shared
 // with print-visual.spec.js and visual-webkit.spec.js. Three copies of a settle recipe is the most
@@ -139,6 +155,7 @@ test('admin — desktop 1280 (signed in)', async ({ page }) => {
     await prep(page, { width: 1280, height: 1200 });
     await page.goto('/admin.html');
     await settle(page, '.card');
+    await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('admin-desktop-1280.png');
 });
 
@@ -151,6 +168,7 @@ test('admin — mobile 390 (signed in)', async ({ page }) => {
     await prep(page, { width: 390, height: 1400 });
     await page.goto('/admin.html');
     await settle(page, '.card');
+    await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('admin-mobile-390.png');
 });
 
@@ -180,6 +198,7 @@ test('operations — desktop 1280 (signed in)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/operations.html');
     await settle(page, '#huddleUploadCard');
+    await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('operations-desktop-1280.png');
 });
 
@@ -1067,7 +1086,7 @@ test('overlay — App Notices (calendar, desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/');
     await settle(page, '.calendar-day');
-    // App Notices sits in the collapsed Reference section since v20.06.
+    // App Notices is under the menu's Reference section, which `openReference` opens where it is folded.
     await openReference(page);
     await page.locator('.nav-panel-link--notices').first().click();
     await expect(page.locator('#navNoticesLightbox')).toHaveClass(/\bopen\b/);
@@ -1084,9 +1103,8 @@ test('overlay — login card (admin, signed out, desktop 1280)', async ({ page }
     await expect(page).toHaveScreenshot('overlay-login-desktop-1280.png');
 });
 
-// Tips is one of the two overlays the v19.04 size consolidation MOVES (360px -> 340px), so it is
-// baselined here on the OLD value first: the next run's expected/actual/diff PNGs are the
-// before/after evidence for that change rather than a claim about it.
+// Tips: one of the two overlays the v19.04 size consolidation moved (360px → 340px), baselined before it so the
+// move was a reviewable diff. It has long since landed; the baseline is the consolidated panel.
 test('overlay — Tips panel (settings, desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 900 });
     await page.goto('/settings.html');
@@ -1146,6 +1164,7 @@ test('links selector — January 2027 (mobile 390)', async ({ page }) => {
     // No choice in the address and none on the device: the page's own opening — the first proposal A to Z, on line 1.
     await page.goto('/links-selector.html');
     await settle(page, '.calendar-grid');
+    await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('links-selector-mobile-390.png');
 });
 
@@ -1155,5 +1174,6 @@ test('links selector — February 2027 (desktop 1280)', async ({ page }) => {
     await settle(page, '.calendar-grid');
     await page.locator('#nextMonth').click();
     await settle(page, '.calendar-day[data-detail-day="Monday 1 February 2027"]');
+    await wholePageInFrame(page);
     await expect(page).toHaveScreenshot('links-selector-desktop-1280.png');
 });

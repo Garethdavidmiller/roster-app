@@ -20,6 +20,15 @@ import { seedMember, seedCalendarMember, seedMemberSession, isTouchProject } fro
 // the station PC's Team View and bug report) went with it. The gate itself is calendar-access.spec.js.
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
+/**
+ * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
+ * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
+ * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
+ * every timer the page had already set for sooner — the redraw's 60ms polls among them — however slow the machine is.
+ * @param {import('@playwright/test').Page} page @param {number} ms
+ */
+const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
+
 // Swipe helper — a real pointer drag across the grid. Left drag = next month, right = previous.
 //
 // It RETRIES until the month heading actually changes, and that is not defensive padding: a
@@ -253,7 +262,7 @@ test('redraw: a month read that lands under a resting finger is drawn only when 
     expect(parked, 'premise: the gesture began — the neighbouring months are parked').toBeGreaterThan(0);
 
     await landTheRead(page);
-    await page.waitForTimeout(300);                                    // five polls of the wait
+    await pageTimePasses(page, 300);                                   // five polls of the wait, each a timer of the page's
     await expect(page.locator(LIVE_MONTH), 'the month was drawn under the finger')
         .toHaveAttribute('data-override-state', 'loading');
     expect(await page.locator(PARKED).count(), 'a draw wiped the panels the swipe is about to animate (v16.23)').toBe(parked);
@@ -276,7 +285,7 @@ test('redraw: a name picked while a finger rests on the grid is applied when it 
 
     const picked = await pickAnotherName(page);
     expect(picked, 'premise: a different name').not.toBe(before);
-    await page.waitForTimeout(300);
+    await pageTimePasses(page, 300);
     expect(await header.getAttribute('data-member-name'), 'the new name was drawn under the finger').toBe(before);
     expect(await page.locator(PARKED).count(), 'a draw wiped the panels the swipe is about to animate').toBe(parked);
 
@@ -305,7 +314,7 @@ test('redraw: a read and a name change held by one gesture are ONE draw when it 
     await touchGrid(page, 'pointercancel');
     await expect(page.locator('.header')).toHaveAttribute('data-member-name', picked);
     await expect(page.locator(LIVE_MONTH)).toHaveAttribute('data-override-state', 'render');
-    await page.waitForTimeout(400);                                    // long enough for a second timer to have fired
+    await pageTimePasses(page, 400);                                   // a second timer, had one been set, has fired
     expect(await page.evaluate(() => /** @type {any} */ (window).__gridsDrawn),
         'the new name\'s month, drawn once — not once per thing that was waiting').toBe(1);
 });
@@ -331,7 +340,7 @@ test('redraw: Next pressed while a finger rests on the grid moves the month once
             el.dispatchEvent(new PointerEvent(t, { pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x, clientY: y }));
         }
     });
-    await page.waitForTimeout(500);   // longer than a swipe's slide
+    await pageTimePasses(page, 500);   // longer than a swipe's slide
     await expect(page.locator(`${LIVE_MONTH} .month-year`), 'one press, one month').toHaveText('October 2026');
     await expect(page).toHaveTitle(/^October 2026/);
     await expect(page.locator(PARKED)).toHaveCount(0);
@@ -360,12 +369,25 @@ test('calendar: the swipe hint is hidden when its fade has run, however long the
     await expect(page.locator('.calendar-day').first()).toBeVisible();
     const hint = page.locator('#swipeHint');
     await expect(hint, 'premise: a first visit shows the hint').toBeVisible();
-    await page.addStyleTag({ content: '.swipe-hint { transition: opacity 2s linear !important; }' });
+    const FADE_MS = 2000;
+    await page.addStyleTag({ content: `.swipe-hint { transition: opacity ${FADE_MS}ms linear !important; }` });
+    // WHEN the press came and WHEN the hint was hidden, noted by the page as each happens. One look a second into the
+    // fade stood here: it passed a hint hidden at a second and a half, and on a stalled run it looked after the fade was
+    // over. The press is timed before the page's own handler runs, so the fade cannot have begun sooner than that.
+    await hint.evaluate(el => {
+        const w = /** @type {any} */ (window);
+        w.__hint = { faded: false };
+        document.addEventListener('click', () => { w.__hint.pressed = performance.now(); }, { capture: true, once: true });
+        new MutationObserver(() => {
+            if (el.classList.contains('fade-out')) w.__hint.faded = true;
+            if (w.__hint.hidden === undefined && /** @type {HTMLElement} */ (el).style.display === 'none') w.__hint.hidden = performance.now();
+        }).observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+    });
     await page.locator('#nextMonth').click();
-    await expect(hint).toHaveClass(/fade-out/);
-    await page.waitForTimeout(1000);
-    expect(await hint.evaluate(el => /** @type {HTMLElement} */ (el).style.display), 'hidden halfway through its fade').not.toBe('none');
-    await expect(hint, 'and hidden once it has run').toBeHidden({ timeout: 5000 });
+    await expect(hint, 'hidden once the fade has run').toBeHidden({ timeout: 10_000 });
+    const when = await page.evaluate(() => /** @type {any} */ (window).__hint);
+    expect(when.faded, 'premise: it faded before it went').toBe(true);
+    expect(when.hidden - when.pressed, 'hidden before its fade had run').toBeGreaterThanOrEqual(FADE_MS);
     expect(await page.evaluate(() => localStorage.getItem('myb_swipe_hint_seen'))).toBe('1');
 });
 

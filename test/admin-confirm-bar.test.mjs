@@ -251,6 +251,22 @@ describe('a question asked on figures the page had not got is asked again when t
         t.bar.recheck();
         assert.equal(t.els.msg.textContent, 'Over', 'a card with no re-check keeps its words');
     });
+
+    // Test audit, third pass (22 Dec 2026): the `try` around the asker's check could go with this file green. The
+    // re-check is called from the page's refresh after every write (admin-app.js) and when the clerks' figures
+    // settle, so a check that throws must not take the refresh down with it — nor leave half an answer on the bar.
+    it('a re-check that THROWS is contained: the caller is not thrown at, the words stay, the batch is still held', async (ctx) => {
+        const logged = ctx.mock.method(console, 'error', () => {});
+        const t = setUp();
+        t.bar.show({ msg: 'Over by 1', sub: '33 of 32', batch: { toSave: [{ date: '2026-11-02' }], toDelete: [] },
+            recheck: () => { throw new Error('the records changed shape'); } });
+        assert.doesNotThrow(() => t.bar.recheck('records'));
+        assert.deepEqual([t.els.msg.textContent, t.els.sub.textContent], ['Over by 1', '33 of 32'], 'the question is as it was asked');
+        assert.ok(visible(t.els), 'and still up');
+        assert.equal(logged.mock.callCount(), 1, 'the failure is logged for the developer, not shown');
+        await t.els.anyway.press();
+        assert.equal(t.saved.length, 1, 'the press still saves the held batch');
+    });
 });
 
 // 4 Dec 2026: the unsaved banner tells a keyboard user that Escape declines every question, and this one

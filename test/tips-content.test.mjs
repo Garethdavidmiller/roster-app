@@ -322,6 +322,16 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     const guide = readFileSync('staff-guide.html', 'utf8').replace(/\s+/g, ' ');
     const server = readFileSync('functions/pay-reminder.js', 'utf8');
     const grades = [...(/PAY_REMINDER_GRADES\s*=\s*Object\.freeze\(\[([^\]]*)\]\)/.exec(server)?.[1] ?? '').matchAll(/'(\w+)'/g)].map(m => m[1].toUpperCase());
+    // The guide's Notifications box, from its heading to the END OF THE BOX and no further (test audit, 22 Dec 2026).
+    // The pattern this replaces (`…(?:<[^>]+>[^<]*)*?Settings`) was meant to stop at the first "Settings" and ran on
+    // for 3,400 characters, into the Admin Guide: with "(CEA and CES)" moved out of the line and into the next
+    // heading, the guide promised the reminder to everybody and both tests below passed.
+    const guideLine = /<strong>Notifications<\/strong>(?:(?!<\/div>).)*/.exec(guide)?.[0] ?? '';
+
+    test('premise: the guide\'s notifications line was found, and is that box alone', () => {
+        assert.match(guideLine, /Settings/, 'the line sends the reader to Settings');
+        assert.doesNotMatch(guideLine, /<h[1-6]\b|<div\b/, 'the line has run on past its own box');
+    });
 
     test('premise: the server still sends it to some grades and not all', () => {
         assert.deepEqual(grades, ['CEA', 'CES']);
@@ -372,9 +382,10 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         assert.ok(pointsAtList > 0, 'premise: the on and off lines point at the list above, rather than naming its kinds');
     });
     test('the Staff Guide, which cannot know who reads it, says whom the reminder is for', () => {
-        const line = /<strong>Notifications<\/strong>[^<]*(?:<[^>]+>[^<]*)*?Settings/.exec(guide)?.[0] ?? '';
-        assert.ok(line, 'premise: the guide\'s notifications line was found');
-        if (/pay reminder/i.test(line)) for (const g of grades) assert.match(line, new RegExp(`\\b${g}\\b`), `the guide promises it without saying it is for ${g}: ${line}`);
+        const line = guideLine;
+        // The line names the reminder (the next test holds it to the card's words for it), so it must say who gets one.
+        assert.match(line, /pay reminder/i, 'premise: the guide\'s line promises the pay reminder');
+        for (const g of grades) assert.match(line, new RegExp(`\\b${g}\\b`), `the guide promises it without saying it is for ${g}: ${line}`);
     });
     // ONE WORDING (owner, 26 Nov 2026): the card, the Calendar's strip and the guide. The guide had drifted from
     // it, and promised "a timetable change" with no end, which Settings stopped listing once its one reminder had gone
@@ -389,7 +400,7 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
         // The subtitle says "new documents" (Satin 1.1: two lines at most); which documents is the card's list.
         const documents = ['Daily Huddle', 'Weekly Retail Circular', 'Marylebone Newsletter'];
         for (const d of documents) assert.ok(settings.includes(`data-kind="${d}"`), `premise: the card lists the ${d}`);
-        const line = (/<strong>Notifications<\/strong>[^<]*(?:<[^>]+>[^<]*)*?Settings/.exec(guide)?.[0] ?? '').replace(/<[^>]+>/g, '');
+        const line = guideLine.replace(/<[^>]+>/g, '');
         for (const said of [...documents, pay]) assert.ok(line.toLowerCase().includes(said.toLowerCase()),
             `the guide's notifications line has drifted from the card's: no "${said}" in: ${line}`);
         assert.doesNotMatch(line, /timetable/i, `the guide promises a timetable change, which Settings lists only until its reminder is sent: ${line}`);
@@ -657,7 +668,9 @@ for (const { js, html, noCardHeading } of PAGES) {
                         return;
                     }
                     sec.items.forEach((item, j) => {
-                        if (typeof item.icon !== 'string' || typeof item.html !== 'string') {
+                        // Present AND not blank, as the Pay Calculator's panels are held above (test audit, 22 Dec
+                        // 2026): an item with `icon: ''` and `html: ''` passed, and draws an empty row in the panel.
+                        if (typeof item.icon !== 'string' || !item.icon.trim() || typeof item.html !== 'string' || !item.html.trim()) {
                             broken.push(`${key}.sections[${i}].items[${j}] is missing icon/html`);
                         }
                     });

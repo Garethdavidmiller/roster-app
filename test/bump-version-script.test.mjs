@@ -152,6 +152,16 @@ test('a number main has already passed is refused, even when this checkout has n
     assert.match(r.out, /main is already at 25\.64/);
     assert.match(r.out, /next free number is 25\.65/);
     assert.deepEqual([r.rd, r.sw], ['25.60', '25.60']);
+    // MAIN'S OWN NUMBER, through the script (test audit, 22 Dec 2026): only a number BELOW main's was asked here, so
+    // "at or below" could become "below" in what the script is handed — and the release that ships main's own
+    // service worker again, to no device, is the one on exactly main's number.
+    const same = bumpIn(dir, '25.64');
+    assert.equal(same.status, 1, same.out);
+    assert.match(same.out, /main is already at 25\.64/);
+    assert.deepEqual([same.rd, same.sw], ['25.60', '25.60']);
+    const above = bumpIn(dir, '25.65');
+    assert.equal(above.status, 0, above.out);
+    assert.deepEqual([above.rd, above.sw], ['25.65', '25.65'], 'one above main is the first number that may be taken');
 });
 
 test('this branch\'s own number is never a clash with itself', (t) => {
@@ -159,6 +169,34 @@ test('this branch\'s own number is never a clash with itself', (t) => {
     // Its own remote copy holds 25.61 — re-reading it must not refuse the next bump of the same branch.
     const r = bumpIn(dir, '25.62');
     assert.equal(r.status, 0, r.out);
+});
+
+// THE CASE THE TEST ABOVE IS NAMED FOR (test audit, 22 Dec 2026). Asking for 25.62 over an own 25.61 passes whether or
+// not the script knows which branch it is on — nobody holds 25.62 — so the script could stop reading its branch's name
+// and that test stayed green. The clash only exists when the number wanted IS the one this branch's pushed copy holds:
+// a branch restarted from main after its pull request merged (CLAUDE.md → Version bumping), bumping again.
+test('…asked for by name: a branch restarted below its own pushed number may take that number, and `next` offers it', (t) => {
+    for (const how of ['25.61', 'next']) {
+        const dir = scratchRepo(t, { here: '25.61', main: '25.60', others: { 'claude/other-session': '25.62' } });
+        for (const [f, line] of [['roster-data.js', 'export const APP_VERSION'], ['service-worker.js', 'const APP_VERSION']]) {
+            writeFileSync(join(dir, f), `${line} = '25.60';\n`);   // this checkout is back at main's number
+        }
+        assert.match(git(dir, 'show', 'origin/mine:roster-data.js'), /'25\.61'/, 'premise: the pushed copy of THIS branch holds 25.61');
+        const r = bumpIn(dir, how);
+        assert.equal(r.status, 0, `${how}: ${r.out}`);
+        assert.deepEqual([r.rd, r.sw], ['25.61', '25.61'], `${how}: its own number is free to it`);
+        // …and a number ANOTHER branch holds is still refused from the same checkout.
+        const clash = bumpIn(dir, '25.62');
+        assert.equal(clash.status, 1, clash.out);
+        assert.match(clash.out, /25\.62 is already held by claude\/other-session/);
+    }
+});
+
+test('two branches on one number are both named', (t) => {
+    const dir = scratchRepo(t, { here: '25.60', main: '25.60', others: { 'claude/one': '25.61', 'claude/two': '25.61' } });
+    const r = bumpIn(dir, '25.61');
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /25\.61 is already held by claude\/one, claude\/two\./);
 });
 
 // ── `npm run bump next` (19 Dec 2026) ──────────────────────────────────────────────────────────────
@@ -171,6 +209,16 @@ test('`next` takes the first number above main and every branch\'s, and writes i
     assert.match(r.out, /next free number is 25\.64/);
     assert.deepEqual([r.rd, r.sw], ['25.64', '25.64'], 'above main, past the held 25.63, into the gap before 25.65');
     assert.equal(r.leftover, '', 'the scratch refs it read the branches into are gone');
+});
+
+test('`next` writes two decimals across a whole number and below .10 — never 26.0 or 26.1', (t) => {
+    // What `next` writes it also has to be able to read: the script refuses a version that is not NN.NN.
+    for (const [here, expected] of [['25.99', '26.00'], ['26.00', '26.01'], ['26.08', '26.09'], ['26.09', '26.10']]) {
+        const dir = scratchRepo(t, { here, main: here, others: {} });
+        const r = bumpIn(dir, 'next');
+        assert.equal(r.status, 0, r.out);
+        assert.deepEqual([r.rd, r.sw], [expected, expected], `after ${here}`);
+    }
 });
 
 test('`next` never guesses: where the branches cannot be read it refuses and writes nothing', (t) => {

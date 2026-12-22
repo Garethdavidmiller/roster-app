@@ -617,6 +617,71 @@ const ENTRIES = [
         replace: '((opts.bpLump) ? opts.bpLump.amount : 0)',
         breaks: 'the back-pay lump is counted on every payslip of the year, not the one it is paid on',
     },
+    // The hours the year so far counts, and what its card hands it (the test audit's gaps, 22 Dec 2026).
+    {
+        id: 'year-bank-holiday-hours',
+        file: 'paycalc-year-summary.js',
+        find: 'satHrs: h.satHrs, bhHrs: h.bhHrs, bhOtHrs: h.bhOtHrs,',
+        replace: 'satHrs: h.satHrs, bhHrs: 0, bhOtHrs: h.bhOtHrs,',
+        breaks: 'the year so far leaves out the quarter on top for hours rostered on a bank holiday',
+    },
+    {
+        id: 'year-bank-holiday-overtime',
+        file: 'paycalc-year-summary.js',
+        find: 'satHrs: h.satHrs, bhHrs: h.bhHrs, bhOtHrs: h.bhOtHrs,',
+        replace: 'satHrs: h.satHrs, bhHrs: h.bhHrs, bhOtHrs: 0,',
+        breaks: 'the year so far leaves out bank-holiday overtime pay',
+    },
+    {
+        id: 'year-boxing-day-hours',
+        file: 'paycalc-year-summary.js',
+        find: 'sHrs: h.sunHrs, bHrs: h.boxHrs,',
+        replace: 'sHrs: h.sunHrs, bHrs: 0,',
+        breaks: 'the year so far leaves out Boxing Day pay',
+    },
+    {
+        id: 'year-card-back-pay',
+        file: 'paycalc-year-card.js',
+        find: 'computeYearSoFar(ty, { taxCode, plan, pgLoan, slPaidOffFromP, bpLump, hppLump })',
+        replace: 'computeYearSoFar(ty, { taxCode, plan, pgLoan, slPaidOffFromP, hppLump })',
+        breaks: 'a back-pay lump ticked into the take-home is missing from the year so far under it',
+    },
+    {
+        id: 'year-card-loan-stop',
+        file: 'paycalc-year-card.js',
+        find: 'computeYearSoFar(ty, { taxCode, plan, pgLoan, slPaidOffFromP, bpLump, hppLump })',
+        replace: 'computeYearSoFar(ty, { taxCode, plan, pgLoan, bpLump, hppLump })',
+        breaks: 'the year so far keeps deducting a loan after the payslip the member said it stopped',
+    },
+    {
+        id: 'year-card-postgrad-loan',
+        file: 'paycalc-year-card.js',
+        find: 'computeYearSoFar(ty, { taxCode, plan, pgLoan, slPaidOffFromP, bpLump, hppLump })',
+        replace: 'computeYearSoFar(ty, { taxCode, plan, pgLoan: false, slPaidOffFromP, bpLump, hppLump })',
+        breaks: 'the year so far leaves a Postgraduate Loan out, and disagrees with the take-home above it',
+    },
+    // The rough Holiday Pay Premium, and a stored premium nobody could read (paycalc-hpp.js).
+    {
+        id: 'premium-negative-adjustment-stays',
+        file: 'paycalc-hpp.js',
+        find: 'if (adj > 0) sum += adj;',
+        replace: 'sum += adj;',
+        breaks: 'a negative payslip adjustment is taken out of the pay that is not premium, adding Holiday Pay Premium nobody earned',
+    },
+    {
+        id: 'premium-short-figure-refused',
+        file: 'paycalc-hpp.js',
+        find: 'below: taxable - nonPremium < -0.005,',
+        replace: 'below: false,',
+        breaks: 'a Taxable Pay figure well under the expected pay is answered "£0.00", as a year with no overtime, instead of refused',
+    },
+    {
+        id: 'premium-unread-figure-kept',
+        file: 'paycalc-hpp.js',
+        find: 'if (!r.ok || r.partial) return;',
+        replace: 'if (r.partial) return;',
+        breaks: 'an estimate is stored beside a confirmed Holiday Pay Premium that storage would not read',
+    },
     {
         id: 'contracted-hours-pro-rated',
         file: 'paycalc-settings.js',
@@ -637,6 +702,48 @@ const ENTRIES = [
         find: 'const untold = !takenBack && !lost && r.notified === false;',
         replace: 'const untold = false;',
         breaks: 'the admin is not told that the member whose password was reset got no notice of it',
+    },
+
+    // ── OPERATIONS: WHO THE PAGE IS BUILT FOR (operations-app.js) ──────────────────────────────
+    // Proved in the test audit of 22 Dec 2026, when the page's start-up mock answered yes to anything.
+    {
+        id: 'operations-refused-start-stops',
+        file: 'operations-app.js',
+        find: "refuse: () => window.location.replace('./admin.html') })) return;",
+        replace: "refuse: () => window.location.replace('./admin.html') })) { /* carry on */ }",
+        breaks: 'a page refused its start-up goes on to read the cards that name colleagues: who has no account, who asked for a reset',
+    },
+
+    // ── SET UP ACCOUNTS IS SENT AS THE ADMIN, ON A TOKEN FORCED FRESH (operations-account-setup.js) ──
+    {
+        id: 'account-setup-fresh-token',
+        file: 'operations-account-setup.js',
+        find: 'try { return await currentUser.getIdTokenResult(/* forceRefresh */ true); }',
+        replace: 'try { return await currentUser.getIdTokenResult(/* forceRefresh */ false); }',
+        breaks: 'Set up accounts runs on a token up to an hour old, so an admin claim taken away since still creates and disables accounts',
+    },
+    {
+        id: 'account-setup-authorization',
+        file: 'operations-account-setup.js',
+        find: "headers: { 'Authorization': `Bearer ${fresh.token}`, 'Content-Type': 'application/json' },",
+        replace: "headers: { 'Content-Type': 'application/json' },",
+        breaks: 'Set up accounts is sent as nobody, and every press is refused with nothing on the card saying why',
+    },
+
+    // ── THE WEEKLY ROSTER IMPORT'S DEFENCES (roster-review-states.js, functions/roster-sunday-repair.js) ──
+    {
+        id: 'import-disputed-sunday-unmatched',
+        file: 'functions/roster-sunday-repair.js',
+        find: 'if (geoStats && geoStats.ran && !unmatched.has(entry.memberName)',
+        replace: 'if (geoStats && geoStats.ran',
+        breaks: 'a disputed Sunday on a row the grid never found stands as a worked Sunday, saved to that colleague unasked',
+    },
+    {
+        id: 'import-blocked-read-unticked',
+        file: 'roster-review-states.js',
+        find: 'chosen:      (drift || alignment.blocked) ? false',
+        replace: 'chosen:      (drift) ? false',
+        breaks: 'on a read the breaker refuses, the rows of everybody the grid passed start ticked, as if they were about to be saved',
     },
 ];
 

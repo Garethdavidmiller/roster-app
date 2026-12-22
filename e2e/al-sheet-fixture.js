@@ -24,11 +24,27 @@ import { teamMembers, getBaseShift, isBankHoliday } from '../roster-data.js';
 import { parseISODate, isSunday } from '../date-format.js';
 import { leaveRecordability } from '../al-leave-compare.js';
 import { entitlementFor } from '../al-entitlement.js';
-import { sealLeaveFile, LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION } from '../al-leave-file.js';
+import { sealLeaveFile, londonDayOf, LEAVE_FILE_FORMAT, LEAVE_FILE_VERSION } from '../al-leave-file.js';
 
 const DAY_MS = 86_400_000;
 /** @param {string} d */
 const nextDay = d => new Date(Date.parse(`${d}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+/** An instant as the file writes one: to the second, in UTC. @param {number} ms */
+const instant = ms => new Date(ms).toISOString().replace(/\.\d{3}Z$/, 'Z');
+/**
+ * The clerks' save, `daysAgo` LONDON DAYS before `today` — the days the card counts (`leaveFileAgeDays`) — and
+ * never after `today`. Midday UTC of that day, which is the same London day in winter and in summer.
+ *
+ * NOT "`daysAgo` × 24 HOURS AGO" (test audit, 22 Dec 2026). The page's today is the London day, and 24 hours is
+ * not a London day across a clock change: from 23:00 UTC on each of the two nights after the clocks go forward,
+ * 48 hours back was THREE London days back, and in the last hour of the day the clocks go back it was ONE —
+ * so every spec that reads the copy's age, or stands a copy just inside its age limit, read a different day count.
+ * @param {Date} today @param {number} daysAgo
+ */
+const savedLondonDaysAgo = (today, daysAgo) => {
+    const day = /** @type {string} */ (londonDayOf(today.toISOString()));
+    return instant(Math.min(Date.parse(`${day}T12:00:00Z`) - daysAgo * DAY_MS, today.getTime()));
+};
 /** @param {string} s */
 export const isTimed = s => /^\d\d:\d\d-\d\d:\d\d$/.test(s);
 /** @param {string} s */
@@ -74,11 +90,12 @@ function person(year, m, used, off = 0, lump = 0) {
  * The file, its text, the records the app holds, and the dates each case landed on.
  * @param {{ savedDaysAgo?: number|null, bAllowanceOff?: number, withLeaver?: boolean, bMissing?: boolean,
  *           bUndatedOnly?: number, today?: Date, year?: number, appOnlyRemovable?: boolean }} [o]
- *        how long before today the clerks last saved the sheet (null: the file does not say), how many
+ *        how many days before today the clerks last saved the sheet (null: the file does not say), how many
  *        days more than the app's figure the sheet allows member B, whether the file holds a member who
  *        has left since it was made, whether B too has a day the app lacks — so a Save can write for
  *        two people, one of whom a colleague's change stops — and, instead of B's days, how many days
  *        over quota the sheet takes off B with no date: leave on the sheet that no day of it shows.
+ *        `savedDaysAgo` is in LONDON days, as the card counts them (`savedLondonDaysAgo`).
  *        `today`: the day the file is made, and its save date counted back from — the real today unless
  *        a test fixes the page's clock (the visual baselines do: a file made on the day the baseline was
  *        drawn would read a day older every day after it)
@@ -105,13 +122,13 @@ export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, with
     const bMatch = findDay(B, `${year}-05-04`, isTimed);
     const bLacks = bMissing ? findDay(B, `${year}-05-04`, isTimed, [bMatch]) : null;
 
-    const saved = savedDaysAgo === null ? null
-        : new Date(today.getTime() - savedDaysAgo * DAY_MS).toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const saved = savedDaysAgo === null ? null : savedLondonDaysAgo(today, savedDaysAgo);
     const file = await sealLeaveFile({
         format: LEAVE_FILE_FORMAT, version: LEAVE_FILE_VERSION, year,
         source: { sha256: 'e'.repeat(64), firstDate: `${year}-01-01`, lastDate: `${year + 1}-01-02`,
                   clerksLastSaved: saved, lastSavedByClerk: true },
-        made: { on: today.toISOString().slice(0, 10), script: 'e2e fixture', appVersion: 'e2e' },
+        // The LONDON day it was made, as the page's own today is: the UTC date is the day before, for an hour a night all summer.
+        made: { on: /** @type {string} */ (londonDayOf(today.toISOString())), script: 'e2e fixture', appVersion: 'e2e' },
         nameMap: { rows: {}, cells: {}, tags: {} },
         // In code-unit order by name, as Stage 1 writes them.
         people: [person(year, A, 3), bUndatedOnly ? person(year, B, 0, bAllowanceOff, bUndatedOnly) : person(year, B, bLacks ? 2 : 1, bAllowanceOff),

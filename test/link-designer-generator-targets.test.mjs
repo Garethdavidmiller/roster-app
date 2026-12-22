@@ -28,9 +28,15 @@ let els = new Map();
 function el(/** @type {string} */ id) {
     if (!els.has(id)) {
         /** @type {Record<string, Function[]>} */ const listeners = {};
+        // The classes KEPT, not discarded: a total over the link's lines is said by a class alone (`gen-total-over`).
+        /** @type {Set<string>} */ const classes = new Set();
+        const put = (/** @type {string} */ name, /** @type {boolean} */ on) => { if (on) classes.add(name); else classes.delete(name); };
         els.set(id, {
             id, value: '', max: '', hidden: false, disabled: false, textContent: '', innerHTML: '', className: '',
-            dataset: {}, listeners, classList: { toggle() {}, add() {}, remove() {} },
+            dataset: {}, listeners,
+            classList: { toggle: (/** @type {string} */ name, /** @type {boolean} */ on = !classes.has(name)) => put(name, on),
+                add: (/** @type {string} */ name) => put(name, true), remove: (/** @type {string} */ name) => put(name, false),
+                contains: (/** @type {string} */ name) => classes.has(name) },
             addEventListener(/** @type {string} */ type, /** @type {Function} */ fn) { (listeners[type] ||= []).push(fn); },
             setAttribute() {}, closest() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; },
         });
@@ -534,6 +540,22 @@ describe('a remembered table is kept, retired or refused', () => {
         assert.deepEqual(panel.getTable().slots, DESIGNED.slots, 'a designer\'s edit is kept whatever its version');
     });
 
+    test('its cover weeks come back as the count stored — and an old per-day count as its largest, so no cover week is lost', async () => {
+        // The count is the link's cover weeks: read back as anything else, every reload of a tuned table changes the link
+        // the next Build makes. Handing back `!t.spareLines` passed every test (gap check, 22 Dec 2026).
+        stored.set('myb_links_gen_d1', JSON.stringify({ ...DESIGNED, source: 'edited', ver: 'old', setName: '', setId: '' }));
+        let panel = await openCard();
+        assert.deepEqual(panel.getTable().slots, DESIGNED.slots, 'premise: this is the remembered table, not the default');
+        assert.equal(panel.getTable().spareLines, 3);
+        assert.equal(el('genSpareLines').value, '3', 'and the box shows it');
+        // the shape stored before there was one count: a count per day, read as the largest of the three
+        stored.set('myb_links_gen_d1', JSON.stringify({ slots: DESIGNED.slots, spare: { weekday: 2, sat: 4, sun: 1 } }));
+        panel = await openCard();
+        assert.deepEqual(panel.getTable().slots, DESIGNED.slots, 'premise: the older shape is still accepted');
+        assert.equal(panel.getTable().spareLines, 4);
+        assert.equal(el('genSpareLines').value, '4');
+    });
+
     test('a NIGHT time refuses the whole memory, as it refuses a saved setup', async () => {
         const night = { ...DESIGNED, slots: [...DESIGNED.slots, { time: '22:00-06:00', weekday: 1, sat: 0, sun: 0 }],
             source: 'edited', ver: 'old', setName: '', setId: '' };
@@ -543,8 +565,59 @@ describe('a remembered table is kept, retired or refused', () => {
     });
 });
 
+// ── A DAY'S TOTAL OVER THE LINK'S LINES IS MARKED (gap check, 22 Dec 2026) ─────────────────────────────
+describe('the totals row', () => {
+    test('marks a day whose people outnumber the link\'s lines, and only that day', async () => {
+        // The mark is a class alone (red, link-designer-tools.css), and this file's elements threw every class away, so
+        // marking the days that FIT instead (`<=`) passed here and in the browser lanes, which never name it.
+        const panel = await openCard();
+        await fire('genSlotRows', 'input', { target: countBox(0, 'weekday', '20') });
+        await fire('genSlotRows', 'input', { target: countBox(1, 'weekday', '20') });
+        /** @type {Record<string, any>} */ const want = { weekday: panel.getTable().spareLines, sat: panel.getTable().spareLines, sun: panel.getTable().spareLines };
+        for (const sl of /** @type {any[]} */ (panel.getTable().slots)) { want.weekday += sl.weekday; want.sat += sl.sat; want.sun += sl.sun; }
+        const drawn = [['weekday', 'genTotWeekday'], ['sat', 'genTotSat'], ['sun', 'genTotSun']].map(([cls, id]) =>
+            ({ cls, text: el(id).textContent, over: el(id).classList.contains('gen-total-over') }));
+        assert.deepEqual(drawn, ['weekday', 'sat', 'sun'].map(cls => ({ cls, text: `${want[cls]} / 26`, over: want[cls] > 26 })));
+        assert.deepEqual(drawn.map(d => d.over), [true, false, false], 'premise: the weekday is over, the weekend is not');
+        // …and typed back to exactly the link's lines, the mark goes: a full day is not an overfull one
+        await fire('genSlotRows', 'input', { target: countBox(1, 'weekday', '1') });
+        const others = want.weekday - 20 - 20 + 1;
+        await fire('genSlotRows', 'input', { target: countBox(0, 'weekday', String(26 - others)) });
+        assert.equal(el('genTotWeekday').textContent, '26 / 26', 'premise: every line is in use that day, and no more');
+        assert.equal(el('genTotWeekday').classList.contains('gen-total-over'), false);
+    });
+});
+
 // ── A FAILED RE-READ KEEPS THE LAST GOOD LIST (whole-app review, Nov 2026) ───────────────────────────
 describe('a failed re-read of the setups', () => {
+    test('Use setup, Save changes and Delete are held against a list that is not known, and released by a good read', async () => {
+        // "A control armed against an unknown list is how a designer overwrites a set the picker never showed them"
+        // (refreshSetControls). No test read a button there: Use setup held only when BOTH the setup and the list were
+        // missing (`!set && !list.usable`) passed every lane (gap check, 22 Dec 2026).
+        await openCard();
+        await pick('S');   // M. Roexample's own, so Save changes and Delete are theirs to press
+        const held = () => ['genSetLoadBtn', 'genSetSaveBtn', 'genSetDeleteBtn'].map(id => el(id).disabled);
+        assert.deepEqual(held(), [false, false, false], 'premise: all three on offer for their own setup, on a good list');
+        server.readFails = true;
+        await fire('genSetRetryBtn', 'click');
+        assert.deepEqual(held(), [true, true, true], 'held while the list is being read again');
+        await settle();
+        assert.deepEqual(held(), [true, true, true], 'and held once that read has failed');
+        assert.equal(el('genSetRetryBtn').hidden, false, 'with the way to try again');
+        assert.equal(el('genSetSaveAsBtn').disabled, false, 'Save as new needs nothing from the list, and is the way to keep the table');
+        server.readFails = false;
+        await fire('genSetRetryBtn', 'click');
+        await settle();
+        assert.deepEqual(held(), [false, false, false], 'a good read gives them back');
+    });
+
+    test('with no setup chosen, Use setup, Save changes and Delete are not on offer', async () => {
+        server.sets = new Map();
+        await openCard();
+        assert.equal(el('genSetSelect').value, '', 'premise: nothing is chosen');
+        assert.deepEqual(['genSetLoadBtn', 'genSetSaveBtn', 'genSetDeleteBtn', 'genSetSaveAsBtn'].map(id => el(id).disabled), [true, true, true, false]);
+    });
+
     test('keeps the list it had, so Save as new still refuses a name already taken', async () => {
         await openCard();
         server.readFails = true;

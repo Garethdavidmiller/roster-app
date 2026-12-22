@@ -197,6 +197,9 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
     await expect(page.locator('#bpBannerTick')).not.toBeChecked();
     await expect(page.locator('#bpBannerText')).toContainText('not added to this estimate');
     await expect(page.locator('#provChips')).not.toContainText('back pay');
+    // The line over the £ names what the figure includes, from the same tick (test audit, 22 Dec 2026: handed £0 for a
+    // lump that WAS in the figure, it went on reading plain "Estimated take-home pay" and nothing failed).
+    await expect(page.locator('#netLabel')).toHaveText('💷 Estimated take-home pay');
     const excluded = poundsOf(await page.locator('#netDisplay').textContent());
     expect(excluded, 'the take-home figure rendered').toBeGreaterThan(0);
 
@@ -205,6 +208,7 @@ test('paycalc: the back-pay lump joins take-home ONLY when the tick is on', asyn
     await expect(page.locator('#bpBannerText')).toContainText('✓ Includes');
     await expect(page.locator('#bpBannerText')).toContainText('back pay lump sum');
     await expect(page.locator('#provChips')).toContainText('back pay');
+    await expect(page.locator('#netLabel'), 'the line over the £ says the lump is in it').toHaveText(/^💷 Estimated take-home pay \(includes .*back pay\)$/);
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()))
         .toBeGreaterThan(excluded);
     const included = poundsOf(await page.locator('#netDisplay').textContent());
@@ -445,6 +449,121 @@ test('paycalc: the Plan 2 and Postgraduate Loan rows are the published threshold
     expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
 });
 
+// "NOT DEDUCTED THIS PERIOD" REACHES THE £, NOT ONLY THE ROW (test audit, 22 Dec 2026). calculate() hands the tick to the
+// loan rows' WORDS (buildLoanLines) and to the PRICING (takeHomeInputs), separately. Handed to the words alone — measured
+// by passing the pricing `slSkip: false` — the row read "marked as not deducted on this payslip · £0.00" over a take-home
+// that still had both loans taken off, and every browser test stayed green: the one suite that ticks the box
+// (paycalc-saving.spec.js) does it for a member with no loan. So the tick is held to the figure: ticked, the take-home is
+// the Taxable Pay shown less tax and National Insurance and nothing else; un-ticked, both loans come off again.
+test('paycalc: "not deducted this period" takes both loans out of the take-home, and un-ticking puts them back', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'L. Loanexample', clock: '2026-10-21T09:00:00Z', payday: '2026-10-23',
+        size: { width: 1366, height: 768 }, seed: { sl: 'plan2', pg_loan: '1' } });
+    const th = getThresholds('2026/27');
+    /** The rows and what they rest on, read in ONE evaluate; a row not drawn reads ''. */
+    const read = () => page.evaluate(() => {
+        const cell = (/** @type {string} */ key, /** @type {string} */ part) => document.querySelector(`#summary [data-row="${key}"] .${part}`)?.textContent ?? '';
+        return { taxable: cell('sum-after-pension', 'val'), sl: cell('sum-sl', 'val'), slWords: cell('sum-sl', 'lbl'), pg: cell('sum-pg', 'val'),
+            net: cell('sum-net', 'val'), code: /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value };
+    });
+    /** Pennies between the take-home shown and the Taxable Pay shown less tax, NI and `loans`. @param {Awaited<ReturnType<typeof read>>} r @param {number} loans */
+    const apart = (r, loans) => {
+        const taxable = poundsOf(r.taxable);
+        return penniesApart(poundsOf(r.net), taxable - computeTax(taxable, r.code, th).tax - computeNI(taxable, th.ni) - loans);
+    };
+    /** Tick or clear the box as its change handler hears it. @param {boolean} on */
+    const setSkip = (on) => page.evaluate((v) => {
+        const t = /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck'));
+        t.checked = v;
+        t.dispatchEvent(new Event('change', { bubbles: true }));
+    }, on);
+    const bothLoansOff = async () => { const r = await read(); return apart(r, poundsOf(r.sl) + poundsOf(r.pg)); };
+
+    // Un-ticked, and polled until the calendar's suggestions have landed: both loans are in the figure.
+    await expect.poll(bothLoansOff, 'premise: the take-home has both loan rows taken off').toBe(0);
+    const before = await read();
+    expect(poundsOf(before.sl), 'premise: Plan 2 deducts on this payslip').toBeGreaterThan(0);
+    expect(poundsOf(before.pg), 'premise: so does the Postgraduate Loan').toBeGreaterThan(0);
+
+    await setSkip(true);
+    await expect(page.locator('#summary [data-row="sum-sl"] .lbl')).toHaveText('Student Loan — marked as not deducted on this payslip');
+    await expect(page.locator('#summary [data-row="sum-sl"] .val')).toHaveText('£0.00');
+    await expect(page.locator('#summary [data-row="sum-pg"]'), 'one row speaks for both loans').toHaveCount(0);
+    await expect.poll(async () => apart(await read(), 0), 'ticked: nothing but tax and National Insurance comes off').toBe(0);
+    expect(poundsOf((await read()).net), 'and so the take-home is higher than with the loans').toBeGreaterThan(poundsOf(before.net));
+
+    await setSkip(false);
+    await expect(page.locator('#summary [data-row="sum-pg"]')).toHaveCount(1);
+    await expect.poll(bothLoansOff, 'un-ticked: both loans come off again').toBe(0);
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
+// THE YEAR SO FAR TAKES THE LOANS OFF TOO (test audit, 22 Dec 2026). calculate() hands the plan, the Postgraduate Loan
+// and the stop to "This tax year so far" (renderYearCard) apart from the payslip's own pricing, and no browser test had a
+// loan AND an entered payslip: handed "no loan", the year's take-home lost both deductions with every lane green
+// (measured). With ONE payslip entered — the one on screen, every box typed — the year so far IS that payslip, so each of
+// its rows is held to the row above it: the Student Loan row is the two loan rows together, and the take-home the take-home.
+test('paycalc: with one payslip entered, "This tax year so far" is that payslip — both loans off, the same take-home', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'L. Loanexample', clock: '2026-10-25T09:00:00Z', payday: '2026-10-23',
+        size: { width: 1366, height: 768 }, seed: { sl: 'plan2', pg_loan: '1' } });
+    // EVERY hours box typed, so the payslip is saved as it is shown: a figure the calendar suggested is counted in the
+    // payslip's £ and kept nowhere (invariant 11), and the year so far reads what is kept.
+    const typed = /** @type {Record<string, number>} */ ({ satH: 8, otH: 2, otM: 30, rdwH: 8 });
+    for (const { hId, mId } of HM_PAIRS) {
+        for (const id of [hId, mId]) if (await page.locator(`#${id}`).isVisible()) await page.locator(`#${id}`).fill(String(typed[id] ?? 0));
+    }
+    await expect(page.locator('input.roster-suggested'), 'no box is left in the calendar’s gold').toHaveCount(0);
+    await expect(page.locator('#ytdYearSoFar')).toContainText('1 of 8 paid payslips entered');
+    /** The payslip's rows and the year's, read in ONE evaluate, in pence. */
+    const read = () => page.evaluate(() => {
+        const pence = (/** @type {string} */ sel) => Math.round(parseFloat((document.querySelector(sel)?.textContent ?? '').replace(/[^0-9.]/g, '')) * 100);
+        const slip = (/** @type {string} */ key) => pence(`#summary [data-row="${key}"] .val`);
+        const year = (/** @type {string} */ key) => pence(`#ytdYearSoFar [data-row="${key}"] .val`);
+        return { payslip: { taxable: slip('sum-after-pension'), tax: slip('sum-tax'), ni: slip('sum-ni'), loans: slip('sum-sl') + slip('sum-pg'), net: slip('sum-net') },
+            year: { taxable: year('yso-taxable'), tax: year('yso-tax'), ni: year('yso-ni'), loans: year('yso-sl'), net: year('yso-net') },
+            sl: slip('sum-sl'), pg: slip('sum-pg') };
+    });
+    // Polled until the page has settled, each look reading both halves in the same moment; then said row for row.
+    await expect.poll(async () => { const r = await read(); return JSON.stringify(r.year) === JSON.stringify(r.payslip); },
+        'the year so far never came to equal the one payslip entered').toBe(true);
+    const r = await read();
+    expect(r.year, 'the year so far is the one payslip entered, row for row').toEqual(r.payslip);
+    expect(r.sl, 'premise: Plan 2 deducts on this payslip').toBeGreaterThan(0);
+    expect(r.pg, 'premise: so does the Postgraduate Loan').toBeGreaterThan(0);
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
+// PEER TRAINING, TO THE £ (test audit, 22 Dec 2026). Each day pays two hours at the basic rate, on top of the contract
+// (payslipGross, unit-tested). The page's half — calculate() reading the stepper and handing the days on — was held
+// only by a pattern match on its source text (paycalc.test.mjs): passed 0 days, every browser test that works the
+// stepper stayed green, because each checks the count or the printed page and none the money. At the settled 2026/27
+// CEA rate, £21.49, on the 23 Oct 2026 payslip (after the award, no bank holiday in its weeks), every hours box typed 0:
+//   Basic 140h × £21.49 = £3,008.60 · Peer Training 2 days × 2h × £21.49 = £85.96 · London Allowance £286.10
+//   Total pay £3,380.66
+test('paycalc: two Peer Training days pay two hours each at the basic rate, on top of the contract', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openInvented(page, { name: 'T. Trainexample', clock: '2026-10-21T09:00:00Z', payday: '2026-10-23',
+        size: { width: 1366, height: 768 } });
+    await typeZeros(page);
+    const row = (/** @type {string} */ key) => page.locator(`[data-row="${key}"] .b-val, #summary [data-row="${key}"] .val`);
+    await expect(row('sum-total'), 'premise: with no days, basic and the London Allowance alone').toHaveText('£3,294.70');
+    await expect(page.locator('[data-row="bd-peer"]'), 'premise: and no Peer Training row').toHaveCount(0);
+
+    await page.locator('#peerPlus').click();
+    await page.locator('#peerPlus').click();
+    await expect(page.locator('#peerVal')).toHaveText('2');
+    await expect(row('bd-peer')).toHaveText('£85.96');
+    await expect(row('bd-basic'), 'on top of the contract, never inside it').toHaveText('£3,008.60');
+    await expect(row('bd-london')).toHaveText('£286.10');
+    await expect(row('sum-total')).toHaveText('£3,380.66');
+
+    await page.locator('#peerMinus').click();
+    await expect(row('bd-peer'), 'one day: two hours').toHaveText('£42.98');
+    await expect(row('sum-total')).toHaveText('£3,337.68');
+    expect(errors, 'Uncaught JS exceptions on the Pay Calculator').toHaveLength(0);
+});
+
 // THE BANK HOLIDAY AND BOXING DAY ROWS, AGAINST FIGURES WORKED BY HAND (test audit, 21 Dec 2026). The 15 Jan 2027 payslip
 // (13 Dec – 9 Jan) holds Christmas, Boxing Day and New Year, so it offers both rows. At the settled 2026/27 CEA rate,
 // £21.49, with London £286.10 after the 28 Aug 2026 award:
@@ -589,6 +708,7 @@ test('paycalc: the Holiday Pay Premium joins take-home ONLY when the tick is on'
     // Confirmed, so not hedged: the figure was copied off this payslip (whole-app check, 10 Nov 2026).
     await expect(page.locator('#hppBannerText')).toContainText('Your Holiday Pay Premium of £1,843.01 is on this payslip');
     await expect(page.locator('#provChips')).not.toContainText('Holiday Pay Premium');
+    await expect(page.locator('#netLabel')).toHaveText('💷 Estimated take-home pay');
     const excluded = poundsOf(await page.locator('#netDisplay').textContent());
     expect(excluded, 'the take-home figure rendered').toBeGreaterThan(0);
 
@@ -596,6 +716,8 @@ test('paycalc: the Holiday Pay Premium joins take-home ONLY when the tick is on'
     await expect(page.locator('#hppBannerText')).toContainText('✓ Includes');
     await expect(page.locator('#hppBannerText')).toContainText('Holiday Pay Premium');
     await expect(page.locator('#provChips')).toContainText('Holiday Pay Premium');
+    // Confirmed, so named plainly: the line over the £ says the premium is in it (test audit, 22 Dec 2026).
+    await expect(page.locator('#netLabel')).toHaveText('💷 Estimated take-home pay (includes Holiday Pay Premium)');
     await expect.poll(async () => poundsOf(await page.locator('#netDisplay').textContent()))
         .toBeGreaterThan(excluded);
     const included = poundsOf(await page.locator('#netDisplay').textContent());

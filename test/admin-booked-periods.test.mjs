@@ -25,9 +25,6 @@ import { TWO_TAP_MIN_MS } from '../two-tap.js';
 import { isRestGap } from '../admin-period-dates.js';
 import { alPosition } from '../al-entitlement.js';
 
-// Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
-const REPO_ROOT_URL = new URL('../', import.meta.url);
-
 // The delete control's "Delete?" disarms itself after 5 s on a REAL timer, and nothing here waits
 // for it — so it held the process open after the last test, 5.1 s of wall for ~100 ms of tests
 // (test audit, 7 Nov 2026). Mocked, it is a fake timer the reset throws away. Not
@@ -141,6 +138,7 @@ describe('splitAtYearEnd — every date in the year it falls in, exactly once', 
 
     it('marks both halves as pieces of one booking, so a lone 1 Jan can say where it came from', () => {
         const segs = splitAtYearEnd(merged, XMAS);
+        assert.equal(segs.length, 2, 'premise: the booking was split, so there are halves to mark');
         assert.ok(segs.every(s => s.splitFrom === '2026-12-28' && s.splitTo === '2027-01-01'));
     });
 
@@ -604,14 +602,29 @@ describe('a January day moved to the year before says so, in both years\' lists 
         const in2027 = renderList({ ...opts, entries, listed, counted, year: '2027' });
         assert.equal(all(in2027.els.body, e => e.className === 'al-period-note' && /allowance/.test(e.textContent)).length, 0,
             'the January row does not say "1 day from 2026’s allowance" of a day that costs nothing');
+        // …AND THE ROW SAYS WHAT IT DOES COST (third pass, 22 Dec 2026): Fri 1 and Mon 4 January are both listed, and
+        // only the Monday is charged — 2 listed − 1 charged = 1 Spare day past the week's four. The pill counts the
+        // 1, and the note says why it is fewer than the days in the row. Until now no Node test read either: the pill
+        // could count every listed day, and the note could go, with this file green.
+        const janRows = all(in2027.els.body, e => e.className === 'al-period-row');
+        assert.equal(janRows.length, 1, 'premise: January 2027 is one row, Fri 1 – Mon 4');
+        assert.match(janRows[0].textContent, /2027-01-01 – 2027-01-04/, 'premise: the row spans both listed days');
+        assert.deepEqual(all(janRows[0], e => e.className === 'al-period-note').map(e => e.textContent),
+            ['1 Spare day not counted — a Spare week uses at most 4']);
+        assert.equal(all(janRows[0], e => e.className === 'al-period-count')[0]?.textContent, '1 days',
+            'the pill counts the day charged, not the two listed');
         const in2026 = renderList({ ...opts, entries, listed, counted, year: '2026' });
         assert.equal(all(in2026.els.body, e => e.className === 'ly-note').length, 0, 'nor does 2026 claim it');
     });
 
     it('a day on its own year, or a leaveYear the rules would refuse, is not marked', () => {
         const refused = [leaveOn('2026-12-14'), leaveOn('2027-01-01', { leaveYear: 2025 }), leaveOn('2027-01-04')];
-        assert.equal(all(renderList({ ...opts, entries: refused, year: '2027' }).els.body, e => e.className === 'al-period-note').length, 0);
-        assert.equal(all(renderList({ ...opts, entries: refused, year: '2026' }).els.body, e => e.className === 'ly-note').length, 0);
+        const in2027 = renderList({ ...opts, entries: refused, year: '2027' }).els.body;
+        assert.equal(all(in2027, e => e.className === 'al-period-row').length, 1, 'premise: the January row is drawn, so "no note" is about a row');
+        assert.equal(all(in2027, e => e.className === 'al-period-note').length, 0);
+        const in2026 = renderList({ ...opts, entries: refused, year: '2026' }).els.body;
+        assert.equal(all(in2026, e => e.className === 'al-period-row').length, 1, 'premise: the December row is drawn');
+        assert.equal(all(in2026, e => e.className === 'ly-note').length, 0);
     });
 });
 

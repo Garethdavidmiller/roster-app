@@ -108,7 +108,9 @@ function build(subs, statusFor = () => undefined, lookupFails = () => false) {
         sendNotification: async (sub, payload, options) => {
             const code = statusFor(sub.endpoint);
             if (code) { const e = new Error(`HTTP ${code}`); e.statusCode = code; throw e; }
-            sent.push({ endpoint: sub.endpoint, payload, options });
+            // The KEYS are recorded with the endpoint (test audit, 22 Dec 2026): a push service cannot be sent to
+            // without them, and a fake that kept only the endpoint could not see them dropped.
+            sent.push({ endpoint: sub.endpoint, keys: sub.keys, payload, options });
         },
     } };
     delete require.cache[pushPath];
@@ -147,6 +149,11 @@ describe('sendTargetedPush fails CLOSED — an addressed notice never widens', (
         assert.equal(await mod.sendTargetedPush(PAYLOAD, ['uid_admin'], '[t]'), 2);
         assert.deepEqual(sent.map((s) => s.endpoint).sort(),
             ['https://fcm.googleapis.com/fcm/send/admin1', 'https://fcm.googleapis.com/fcm/send/admin2']);
+        // WHAT was sent, not only to whom: the whole payload the caller built, with each record's own keys.
+        for (const s of sent) {
+            assert.deepEqual(JSON.parse(s.payload), PAYLOAD, 'the notice that left is not the notice that was built');
+            assert.deepEqual(s.keys, { p256dh: 'p', auth: 'a' });
+        }
     });
 });
 
@@ -242,9 +249,11 @@ describe('dead-subscription cleanup keeps its 410-vs-401 distinction — in BOTH
             [sub('gone', 'uid_a'), sub('badkey', 'uid_b'), sub('fine', 'uid_c')],
             (ep) => (ep.endsWith('/gone') ? 410 : ep.endsWith('/badkey') ? 401 : undefined),
         );
-        await mod.fanOutPush(PAYLOAD, '[f]');
+        const accepted = await mod.fanOutPush(PAYLOAD, '[f]');
         assert.deepEqual(deleted, ['gone'], 'only the 410 is removed');
         assert.equal(sent.length, 1, 'and the healthy device still got it');
+        // The senders log this number, so a broadcast that reached one phone of three must not read as three.
+        assert.equal(accepted, 1, 'a fan-out answers how many ACCEPTED it, as the targeted sender does');
     });
 });
 
@@ -289,8 +298,12 @@ test('fanOutPush reaches EVERY subscription, owner stamp or not', async () => {
     // The contrast that gives the targeted sender its meaning. A document arrival is for everybody,
     // including the legacy devices `sendTargetedPush` deliberately refuses to guess about.
     const { mod, sent } = build([sub('a', 'uid_a'), sub('b', undefined), sub('c', 'uid_c')]);
-    await mod.fanOutPush(PAYLOAD, '[f]');
+    assert.equal(await mod.fanOutPush(PAYLOAD, '[f]'), 3);
     assert.equal(sent.length, 3);
+    for (const s of sent) {
+        assert.deepEqual(JSON.parse(s.payload), PAYLOAD);
+        assert.deepEqual(s.keys, { p256dh: 'p', auth: 'a' });
+    }
 });
 
 // ── ONLY TO A PUSH SERVICE (v24.48, external audit F4) ──────────────────────────────────────────────
@@ -305,9 +318,11 @@ test('both senders skip an endpoint that is not a push service, and keep the rec
     const n = await t.mod.sendTargetedPush(PAYLOAD, ['uid_admin'], '[t]');
     assert.equal(n, 1, 'only the real one counts as accepted');
     assert.deepEqual(t.sent.map(s => s.endpoint), ['https://fcm.googleapis.com/fcm/send/a']);
+    assert.deepEqual(t.deleted, [], 'a refused endpoint was deleted — an unknown host may be a real provider');
     const f = build(hostile);
     await f.mod.fanOutPush(PAYLOAD, '[f]');
     assert.deepEqual(f.sent.map(s => s.endpoint), ['https://fcm.googleapis.com/fcm/send/a']);
+    assert.deepEqual(f.deleted, [], 'a refused endpoint was deleted by the fan-out');
 });
 
 // ── A PUSH SERVICE THAT NEVER ANSWERS MUST NOT HOLD THE HANDLER (Sep 2026 review) ─────────────────

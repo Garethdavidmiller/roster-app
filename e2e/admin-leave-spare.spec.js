@@ -275,4 +275,20 @@ test('admin: the AL and Absence cards carry no member dropdown of their own', as
     // ONE member control on the page, which is the whole point of the top bar.
     await expect(page.locator('.fieldpick:visible').filter({ hasText: 'G. Miller' }))
         .toHaveCount(1);
+
+    // THE MIRROR ITSELF (test audit, 22 Dec 2026). Neither select is enhanced today, so the two triggers above do not
+    // exist and "hidden" was true of nothing: with `btn.hidden = select.hidden` deleted from `enhanceSelect` this
+    // test, and every unit test, stayed green (proved by mutation). So the first half of the regression is replayed
+    // here — each hidden select is handed to the page's own `enhanceSelect`, as the v23.33 list did — and the trigger
+    // it builds must be THERE and hidden, with the top bar still the one member control anybody can see.
+    await page.evaluate(async () => {
+        const { enhanceSelect } = await import('./select-sheet.js');
+        for (const id of ['alMember', 'sickMember']) enhanceSelect(/** @type {HTMLSelectElement} */ (document.getElementById(id)), { title: 'Which member?' });
+    });
+    for (const id of ['alMemberTrigger', 'sickMemberTrigger']) {
+        await expect(page.locator(`#${id}`), `premise: ${id} was built`).toHaveCount(1);
+        await expect(page.locator(`#${id}`), `${id}: a trigger over a hidden select is hidden with it`).toBeHidden();
+    }
+    await expect(page.locator('.fieldpick:visible').filter({ hasText: 'G. Miller' }), 'still one member control')
+        .toHaveCount(1);
 });

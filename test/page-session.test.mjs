@@ -88,11 +88,13 @@ let lastConfirm = '';
 /** The whole of the last question asked — title, buttons and danger as well as the message. @type {any} */
 let lastAsked = null;
 let inFlight = 0;
-mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ o) => { log.push('confirm'); lastConfirm = o.message; lastAsked = o; return confirmAnswer; }, whenHistorySettled: (/** @type {() => void} */ fn) => fn() } });
+mock.module('../overlay.js', { namedExports: { confirmDialog: async (/** @type {any} */ o) => { log.push('confirm'); lastConfirm = o.message; lastAsked = o; return confirmAnswer; }, whenHistorySettled: (/** @type {() => void} */ fn) => { log.push('historySettled'); fn(); } } });
 mock.module('../slow-save.js', { namedExports: { writesInFlight: () => inFlight } });
 /** What the shared sign-in was last opened with — RECORDED, so a test can say what the card was told. @type {any} */
 let lastLoginOpts = null;
-mock.module('../login-overlay.js', { namedExports: { initLoginOverlay: (/** @type {any} */ o) => { lastLoginOpts = o; log.push(`login:${o.pageLabel}`); }, dismissLoginOverlay: () => log.push('dismissLogin') } });
+/** Set to make the sign-in fail to open, as a module that would not load does. */
+let loginBreaks = false;
+mock.module('../login-overlay.js', { namedExports: { initLoginOverlay: (/** @type {any} */ o) => { lastLoginOpts = o; log.push(`login:${o.pageLabel}`); if (loginBreaks) throw new Error('the sign-in would not open'); }, dismissLoginOverlay: () => log.push('dismissLogin') } });
 /** THE SIGN-IN CARD, as login-overlay.js draws it — its own markup (login-markup.js) in a real DOM (fake-dom.mjs), so
  *  this suite's card answers every selector as the phone's does. The hand-built one it replaced answered
  *  `input[type="password"]` whatever the box's type, and passed a reload that threw away a password typed with Show
@@ -152,7 +154,7 @@ const settle = async () => {
     for (let i = 0; i < 100 && !log.some(e => e.startsWith('login:')); i++) await new Promise(r => setTimeout(r, 20));
 };
 
-beforeEach(() => { lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; log = []; session = { name: 'A. Member' }; decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
+beforeEach(() => { loginBreaks = false; lastLoginOpts = null; ss.clear(); ls.clear(); docListeners = {}; /** @type {any} */ (global.document).visibilityState = 'visible'; authCb = null; inFlight = 0; lastConfirm = ''; lastAsked = null; log = []; session = { name: 'A. Member' }; decision = 'allow'; currentUser = { uid: 'u1' }; confirmAnswer = true; watchArgs = null; });
 
 describe('guardNamedSession', () => {
     // @guards relogin-releases-push
@@ -160,14 +162,19 @@ describe('guardNamedSession', () => {
         decision = 'login';
         await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: Promise.resolve() });
         await settle();   // the default sign-in is loaded on demand
-        assert.deepEqual(log, ['requirePage:links', 'releasePush', 'clearSession', 'resetNavPanel', 'login:Link Designer'],
-            'this device\'s push record goes first, as at every other end of a hold (audit A1)');
+        assert.deepEqual(log, ['requirePage:links', 'releasePush', 'clearSession', 'resetNavPanel', 'historySettled', 'login:Link Designer'],
+            'this device\'s push record goes first, as at every other end of a hold (audit A1); and the card waits for the drawer\'s history step, because it pushes an entry of its own');
     });
 
     test('a confirmed session is watched, and its LATER loss runs the same sign-in', async () => {
         await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: true });
         assert.deepEqual(log, ['requirePage:settings', 'watch']);
         assert.equal(watchArgs.uid, 'u1');
+        // WHAT IT WATCHES IS FIREBASE'S OWN SIGNAL: a watch that listened to nothing would never see the loss.
+        const heard = () => {};
+        watchArgs.watch(heard);
+        assert.equal(authCb, heard, 'the watch was not handed to Firebase, so a session lost mid-visit would never be seen');
+        assert.equal(watchArgs.stillLost(), false, 'the account is still here: nothing is lost');
         currentUser = null;
         assert.equal(watchArgs.stillLost(), true, 'no Firebase user, and the page still belongs to this member');
         session = { name: 'Someone Else' };
@@ -176,7 +183,7 @@ describe('guardNamedSession', () => {
         log = [];
         watchArgs.onLost();
         await settle();
-        assert.deepEqual(log, ['releasePush', 'clearSession', 'resetNavPanel', 'login:Settings'],
+        assert.deepEqual(log, ['releasePush', 'clearSession', 'resetNavPanel', 'historySettled', 'login:Settings'],
             'an identity lost mid-visit releases this device\'s push record too (audit A1)');
     });
 
@@ -207,6 +214,42 @@ describe('guardNamedSession', () => {
         log = [];
         fire('online');
         assert.deepEqual(log, [], 'one try per card, not one per online event');
+    });
+
+    // ONCE PER TWO MINUTES, ON ITS OWN ALLOWANCE (page-session.js → `ONLINE_RELOAD`): the reload is a new page load, which
+    // stalls again and listens again, so a signal that keeps dropping would otherwise reload the page at every return.
+    test('…and the page that reload opened, stalled again, does not reload at the next return of the signal', async () => {
+        decision = 'pending';
+        listeners = {};
+        await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
+        await settle();
+        log = [];
+        fire('online');
+        assert.deepEqual(log, ['reload'], 'premise: the first return of the signal reloads');
+        listeners = {};   // the page the reload opened: nothing of the old one is left listening
+        await ps.guardNamedSession({ page: 'links', pageLabel: 'Link Designer', member: 'A. Member', established: false });
+        await settle();
+        assert.equal((listeners.online ?? []).length, 1, 'premise: the new page listens for the signal too');
+        log = [];
+        fire('online');
+        assert.deepEqual(log, [], 'a second reload inside two minutes: a signal that keeps dropping would loop the page');
+    });
+
+    // THE SIGN-IN THAT WILL NOT OPEN: the session is already cleared and the drawer torn down, so a page left as it is
+    // shows somebody's data with no way to sign in. A reload reaches the page's own sign-in at load.
+    test('a sign-in that cannot open reloads the page, rather than leaving it with no way in', async () => {
+        decision = 'login';
+        loginBreaks = true;
+        const realError = console.error;
+        /** @type {any[]} */ const said = [];
+        console.error = (...a) => { said.push(a[0]); };
+        try {
+            await ps.guardNamedSession({ page: 'settings', pageLabel: 'Settings', member: 'A. Member', established: true });
+            await settle();
+            for (let i = 0; i < 100 && !log.includes('reload'); i++) await new Promise(r => setTimeout(r, 5));
+        } finally { console.error = realError; }
+        assert.deepEqual(log.slice(-2), ['login:Settings', 'reload']);
+        assert.equal(said.length, 1, 'and it is said once, to the console');
     });
 
     test('…but never over a password being typed, or a sign-in in flight', async () => {
@@ -445,7 +488,7 @@ describe('guardNamedSession', () => {
             assert.doesNotMatch(src, /guardNamedSession\(/, `${file} guards its session by hand again`);
         }
         const start = readFileSync(new URL('./page-start.js', REPO_ROOT_URL), 'utf8');
-        const call = start.slice(start.indexOf('guardNamedSession({'), start.indexOf('});', start.indexOf('guardNamedSession({')));
+        const call = callArgs(start, 'guardNamedSession');   // its own premise: the call was found
         assert.doesNotMatch(call, /signIn:/, 'the start-up passes a card of its own, which never says "signed in again"');
     });
 
@@ -736,10 +779,20 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
             classList: { contains: () => false },   // never the drawer's Daily Huddle row (e2e/calendar-documents.spec.js has it)
             getAttribute: (/** @type {string} */ n) => (n === 'href' ? href : null),
             closest: (/** @type {string} */ sel) => (sel === 'a[href]' ? link : sel === zone ? {} : null),
-            click: () => log.push(`follow:${href}`),
+            // A REAL LINK'S click() COMES BACK THROUGH THE DOCUMENT, and so through the guard that made it. The first one
+            // only (a guard that asked again would otherwise re-click for ever, and a hung test names nothing).
+            click: () => {
+                log.push(`follow:${href}`);
+                if (reclicks++ > 0) return;
+                const again = event({});
+                fireDoc('click', again);
+                if (again.prevented) log.push(`asked-again:${href}`);
+            },
         };
-        const e = { ...click, target: { closest: (/** @type {string} */ sel) => link.closest(sel) }, prevented: false,
-            preventDefault() { this.prevented = true; }, stopPropagation() {} };
+        let reclicks = 0;
+        const event = (/** @type {Record<string, any>} */ carried) => ({ ...carried, target: { closest: (/** @type {string} */ sel) => link.closest(sel) }, prevented: false, stopped: false,
+            preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } });
+        const e = event(click);
         fireDoc('click', e);
         return e;
     }
@@ -749,14 +802,16 @@ describe('leaving by a drawer or About-panel link (askBeforeLeavingByDrawer)', (
         const fresh = await import('../page-session.js?about-link');
         fresh.askBeforeLeavingByDrawer(() => true);
         confirmAnswer = false;
-        assert.equal(tapOn({ href: './' }).prevented, true, 'held while the question is open');
+        const held = tapOn({ href: './' });
+        assert.equal(held.prevented, true, 'held while the question is open');
+        assert.equal(held.stopped, true, 'and kept from the link\'s own listeners: the drawer\'s would navigate under the question');
         await answered();
         assert.deepEqual(log, ['confirm'], 'Cancel: the page and its work stay');
         assert.deepEqual({ ...lastAsked }, { ...fresh.LEAVE_QUESTION }, 'the one leave question');
         log = []; confirmAnswer = true;
         tapOn({ href: './staff-guide.html?from=admin.html' });
         await answered();
-        assert.deepEqual(log, ['confirm', 'follow:./staff-guide.html?from=admin.html'], 'Leave: the link itself is followed');
+        assert.deepEqual(log, ['confirm', 'follow:./staff-guide.html?from=admin.html'], 'Leave: the link itself is followed — once, and its own click is not asked about again');
     });
 
     test('the drawer\'s links still ask', async () => {
@@ -963,6 +1018,18 @@ describe('onReturnToPage — an installed app is not reloaded when it is reopene
         } finally { Date.now = realNow; }
     });
 
+    test('a page that LOADED hidden — opened in a background tab — counts from its load', async () => {
+        const fresh = await import('../page-session.js?return-loaded-hidden');
+        /** @type {number[]} */ const ran = [];
+        try {
+            at(T0);
+            /** @type {any} */ (global.document).visibilityState = 'hidden';   // no event: it was never visible
+            fresh.onReturnToPage(5 * MIN, (away) => ran.push(away));
+            at(T0 + 6 * MIN); setVisibility('visible');
+            assert.deepEqual(ran, [6 * MIN], 'first looked at six minutes after it loaded: what it read then is stale');
+        } finally { Date.now = realNow; }
+    });
+
     test('a return through the back/forward cache counts — once', async () => {
         const fresh = await import('../page-session.js?return-bfcache');
         listeners = {};
@@ -1125,6 +1192,17 @@ describe('unsaved-draft.js', () => {
             slot.forget();   // a clean hide in the same page life
             assert.ok(ls.has(KEY), 'still unanswered, so a clean hide may not delete it (rule 3)');
             assert.ok(slotFor('A. Member').peek(), 'and the next load asks again');
+        });
+
+        test('work kept OVER an unanswered draft is this page\'s own: once it has saved, a clean hide forgets it (rule 3)', async () => {
+            ls.set(KEY, stored());
+            const slot = slotFor('A. Member');
+            assert.equal(await slot.offer({ ask: ask(null), apply: () => {} }), 'unanswered');
+            slot.forget();
+            assert.ok(ls.has(KEY), 'premise: still unanswered, so a clean hide keeps it');
+            slot.keep({ member: 'A. Member', date: '2026-12-07' }, { rows: [{ date: '2026-12-09', type: 'rdw' }] });   // edited on, then hidden while dirty
+            slot.forget();   // saved, then hidden clean
+            assert.equal(ls.has(KEY), false, 'saved work stayed in the slot, to be offered at the next load as unsaved');
         });
 
         test('a Restore that could not be put back keeps the draft for the next load', async () => {

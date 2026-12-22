@@ -162,8 +162,12 @@ describe('disabledLeaverUids — the leavers the sweep has already disabled', ()
             { uid: 'b', email: 'a.member@myb-roster.local', disabled: true },
             { uid: 'z', email: 'z@myb-roster.local', disabled: true },
             { uid: 'c', email: 'q@example.com', disabled: true },
+            // A LEAVER WHOSE ADDRESS WAS MOVED OFF THE ROSTER DOMAIN is still this app's account, by the claim it was
+            // stamped with — the sweep takes it, so its push records must go too, or that phone hears every broadcast.
+            { uid: 'k', email: 'moved.away@example.com', disabled: true, customClaims: { member: 'K. Gone', name: 'K. Gone' } },
         ];
         const sweepWouldTake = computeOrphanLabels(users.map((u) => ({ ...u, disabled: false })), active).map((o) => o.uid);
+        assert.deepEqual(sweepWouldTake, ['a', 'z', 'k'], 'premise: what the sweep takes, written out — or the two sides below could be wrong together');
         assert.deepEqual(disabledLeaverUids(users, active), sweepWouldTake);
     });
 

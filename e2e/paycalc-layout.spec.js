@@ -744,9 +744,11 @@ test('paycalc: each ? opens the white Tips sheet, headed and at its top', async 
     }
 });
 
-// PAY9 — a 3px navy stripe on two notes that sit on the navy canvas: no stripe at all, only a white
-// edge 3px inside every other card's.
-test('paycalc: the notes on the navy canvas carry no navy stripe', async ({ page }) => {
+// PAY9 — a 3px navy stripe down the left of two notes, which on the navy canvas of the design before Satin was no stripe
+// at all, only a white edge 3px inside every other card's. In Satin both notes sit on the page's light sheet (the
+// disclaimer its last row, the privacy note a tinted panel), and the rule that stays is the one asked here: neither
+// has a left stripe. The title said "on the navy canvas" until the test audit of 22 Dec 2026; they no longer sit on one.
+test('paycalc: the disclaimer and the privacy note carry no left stripe', async ({ page }) => {
     await openReturning(page);
     for (const sel of ['.disclaimer', '#privacyNoteTop']) {
         expect(await page.locator(sel).evaluate(el => getComputedStyle(el).borderLeftWidth), sel).toBe('0px');
@@ -942,11 +944,11 @@ test('paycalc: a figure the calendar suggested is marked gold, apart from one th
     expect(typed.ground, 'a typed figure is the plain field').toBe(await pcGround(page, 'var(--field-bg)'));
     expect(typed.edge).not.toBe(goldEdge);
     // Focused, the suggested box takes the white "filling in" state like any other.
+    // A PREMISE, not a branch: a box that takes typing is `:focus-visible` however it was focused (the standard's own
+    // rule), and inside an `if` a browser that answered otherwise would have skipped the assertion in silence.
     await page.locator('#satH').focus();
-    await page.keyboard.press('Shift');
-    if (await page.locator('#satH').evaluate(e => e.matches(':focus-visible'))) {
-        expect((await look('satH')).ground, 'focused, the box is white').toBe(await pcGround(page, 'white'));
-    }
+    expect(await page.locator('#satH').evaluate(e => e.matches(':focus-visible')), 'premise: the focused box shows its focus').toBe(true);
+    expect((await look('satH')).ground, 'focused, the box is white').toBe(await pcGround(page, 'white'));
 });
 
 test('paycalc: "Usual pattern only" is drawn as a warning, not in the success green', async ({ page }) => {

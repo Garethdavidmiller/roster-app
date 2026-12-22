@@ -5,7 +5,8 @@
  *
  * The markup is pure, so what a reader is OFFERED is tested without a page: which button is pressed,
  * which is refused and why, and that the figures say what `alPosition` says. The wiring — that a tap
- * reaches the save, and the save the right year — is the browser's, in e2e/admin-leave-booking.spec.js.
+ * reaches the save, with the right day and year, and what the line under the panel then says — is driven
+ * here with a stand-in page; the real page's half is the browser's, in e2e/admin-leave-booking.spec.js.
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -146,6 +147,53 @@ describe('the wiring, with a stand-in page', () => {
                 { memberName: 'G. Miller', date: '2027-01-05', leaveYear: null },
             ]);
             assert.match(d.feedback.textContent, /now comes out of 2027’s allowance/);
+        });
+    });
+
+    // Test audit, third pass (22 Dec 2026): each of these three lines of the handler could be deleted with this
+    // file green — the guard on the year already pressed, the page's refresh after a save, and the cleared-days line.
+    test('a tap on the year a day is ALREADY on, or on a disabled button, saves nothing', async () => {
+        await withSwitch(true, async () => {
+            /** @type {any[]} */ const saved = [];
+            const d = deps({ save: async (/** @type {any} */ a) => { saved.push(a); } });
+            initLeaveYearPanel(d).refresh();
+            const tap = (/** @type {any} */ over) => d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false', ...over }) } });
+            await tap({ getAttribute: (/** @type {string} */ k) => (k === 'aria-pressed' ? 'true' : null) });
+            await tap({ disabled: true });
+            assert.deepEqual(saved, [], 'a second write of the year the day is on, or a write the panel had closed');
+            assert.equal(d.feedback.textContent, '', 'and nothing is said about a save that did not happen');
+            // CONTROL: the same tap on an open, unpressed button is the save.
+            await tap({});
+            assert.deepEqual(saved, [{ memberName: 'G. Miller', date: '2027-01-05', leaveYear: 2026 }]);
+        });
+    });
+
+    test('a save that lands tells the page once (the banner and lists redraw); a save that fails does not', async () => {
+        await withSwitch(true, async () => {
+            let told = 0, fail = false;
+            const d = deps({ onSaved: () => { told++; }, save: async () => { if (fail) throw new Error('x'); } });
+            initLeaveYearPanel(d).refresh();
+            const tap = () => d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
+            await tap();
+            assert.equal(told, 1, 'the page was not told the leave on record changed');
+            fail = true;
+            await tap();
+            assert.equal(d.feedback.textContent, 'failed', 'premise: the second save failed');
+            assert.equal(told, 1, 'a failed save changed nothing, so there is nothing to redraw');
+        });
+    });
+
+    test('a save that cleared a change staged on the day in Change a Shift says so, after its own line', async () => {
+        await withSwitch(true, async () => {
+            const d = deps({ save: async () => ['2027-01-05'] });
+            initLeaveYearPanel(d).refresh();
+            await d.body.listeners[0]({ target: { closest: () =>
+                ({ disabled: false, dataset: { date: '2027-01-05', year: '2026' }, getAttribute: () => 'false' }) } });
+            assert.equal(d.feedback.textContent, 'Saved — Tue 5 Jan now comes out of 2026’s allowance. '
+                + 'Your unsaved change to Tue 5 Jan in Change a Shift was cleared, because that day has just changed. Set it again if you still want it.');
+            assert.equal(d.feedback.className, 'feedback success');
         });
     });
 

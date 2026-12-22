@@ -261,8 +261,12 @@ async function run(page, seq) {
             return { left, settled: b.value, log: /** @type {any} */ (window).__clockLog };
         }, { box: BOX, leave: LEAVE });
         const got = out.log.filter(x => x.t === 'before' && x.type === 'insertFromPaste').map(x => x.data);
-        if (got.every((d, i) => d === null || d === pasted[i]) || attempt === 3) {
-            expect(got.every((d, i) => d === null || d === pasted[i]), `premise: each paste carried the text written for it (${JSON.stringify(got)})`).toBe(true);
+        // EVERY paste asked for must have HAPPENED (test audit, 22 Dec 2026): a paste the browser never made reports
+        // nothing, and `every` over nothing is true — so with the clipboard refused, each "paste" was a key that did
+        // nothing, and the block passed having pasted nowhere.
+        const carried = got.length === pasted.length && got.every((d, i) => d === null || d === pasted[i]);
+        if (carried || attempt === 3) {
+            expect(carried, `premise: each paste happened, and carried the text written for it (asked ${JSON.stringify(pasted)}, made ${JSON.stringify(got)})`).toBe(true);
             return { start, ...out };
         }
     }

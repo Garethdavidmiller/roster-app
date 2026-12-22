@@ -2,7 +2,7 @@
 /**
  * state.mjs — the one shared record behind the fake Firebase SDK (firebase-client.test.mjs).
  *
- * The three fake SDK modules and the test all import THIS file, so they see the same object. It is
+ * The fake SDK modules and the test all import THIS file, so they see the same object. It is
  * a recorder first and a store second: every write the client makes lands in `ops` with its full
  * payload, because a harness that discards what it was handed cannot see the defect it exists for
  * (CLAUDE.md, "the rule tested, the wiring not"). The store is only rich enough for the reads the
@@ -47,6 +47,10 @@ export const state = {
     /** writes sent while OFFLINE (`fromCache`), each waiting for `goOnline()` — the real SDK lands them in
      *  this device's cache at once and settles their promise only when the server answers (12 Dec 2026) */
     offlineWaiters: /** @type {Array<() => void>} */ ([]),
+    /** @type {Array<Record<string, any>>} every Storage call, in order (firebase-storage.mjs) */
+    storageOps: [],
+    /** the next `times` Storage uploads are refused with `code`; null = every upload is taken */
+    storageFailNext: /** @type {{ code: string, times: number }|null} */ (null),
 };
 
 /** The connection comes back: every write held offline goes to the server, and its promise settles. */
@@ -61,6 +65,7 @@ export function resetState() {
     state.ops.length = 0; state.reads.length = 0; state.docs.clear(); state.authOps.length = 0;
     state.currentUser = null; state.failNext.clear(); state.holdNext.clear(); state.reauthRejects.clear();
     state.fromCache = false; state.pendingWrites = null; state.queued.clear(); state.cacheReads.length = 0; state.authListeners.clear(); state.tokenIssuedAt = null; state.offlineWaiters.length = 0;
+    state.storageOps.length = 0; state.storageFailNext = null;
 }
 
 /**

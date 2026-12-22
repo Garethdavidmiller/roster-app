@@ -445,7 +445,7 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
             focus() { /** @type {any} */ (global.document).activeElement = e; },
             addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { (listeners[t] ??= []).push(fn); },
             removeEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = (listeners[t] ?? []).filter(f => f !== fn); },
-            fire: (/** @type {string} */ t) => (listeners[t] ?? []).slice().forEach(fn => fn({ target: e, preventDefault() {} })),
+            fire: (/** @type {string} */ t, /** @type {Record<string, any>} */ event = {}) => (listeners[t] ?? []).slice().forEach(fn => fn({ target: e, preventDefault() {}, ...event })),
         });
         return e;
     }
@@ -699,6 +699,112 @@ describe('confirmDialog — a dismissal, a button, and a second tap during the f
         assert.equal(titled.overlay.getAttribute('aria-labelledby'), find(titled.overlay, 'dialog-title').id);
         assert.equal(titled.overlay.getAttribute('aria-describedby'), find(titled.overlay, 'dialog-message').id);
     });
+
+    // ── WHAT THE BUILDER DRAWS, AND THE PROMPT (test audit, 22 Dec 2026) ────────────────────────────────────────────
+    // Every test above asks who is focused and what an answer resolves to. None read the dialog: its role, its words,
+    // which button is the red one and which comes first could each be deleted with this file green. And `promptDialog`
+    // — the Link Designer's every name and custom shift — had no Node test at all, and its browser tests are in a lane
+    // that is paused.
+    test('a question is a modal alertdialog that says what it was given, Cancel before the answer, red only when destructive; each dialog has its own ids', async () => {
+        const d = await open({ title: 'Remove your work email?', danger: true, confirmLabel: 'Remove', cancelLabel: 'Keep it' });
+        assert.deepEqual([d.overlay.getAttribute('role'), d.overlay.getAttribute('aria-modal')], ['alertdialog', 'true']);
+        assert.deepEqual([find(d.overlay, 'dialog-title').textContent, find(d.overlay, 'dialog-message').textContent],
+            ['Remove your work email?', 'Restore your unsaved changes from 14:20?']);
+        assert.deepEqual(find(d.overlay, 'dialog-actions').children.map((/** @type {any} */ b) => b.textContent), ['Keep it', 'Remove'],
+            'the answer is the LAST button, on the right, and each says what the caller wrote');
+        assert.equal(d.confirm.classList.contains('danger'), true, 'a destructive answer is not drawn as one');
+        assert.equal((await open({})).confirm.classList.contains('danger'), false, 'an ordinary answer is drawn in red');
+        // One page's two dialogs (a question asked over a prompt): the second must not be named by the first one's words.
+        const { confirmDialog } = await freshOverlay();
+        confirmDialog({ message: 'Save a copy first?' });
+        confirmDialog({ message: 'Replace the design?' });
+        const [first, second] = /** @type {any} */ (global.document.body).children.slice(-2).map((/** @type {any} */ o) => find(o, 'dialog-message'));
+        assert.notEqual(second.id, first.id, 'two dialogs on one page share an id');
+        assert.equal(second.id, /** @type {any} */ (global.document.body).children.at(-1).getAttribute('aria-labelledby'));
+    });
+
+    // The work an answer starts runs INSIDE the tap. If it throws, the question must still go: left open, the card
+    // stays over the page with its promise unresolved, and nothing behind it can be reached.
+    test('an answer whose work throws still closes the dialog and settles the caller', async () => {
+        const d = await open({ onConfirm: () => { throw new Error('the pop-up was blocked'); } });
+        assert.throws(() => d.confirm.fire('click'), /the pop-up was blocked/);
+        assert.equal(d.overlay.classList.contains('visible'), false, 'the dialog is still on screen');
+        assert.equal(await d.result(), false, 'the caller is still waiting for an answer');
+    });
+
+    // Detached AS the close starts, the node never fades and Safari sends no transitionend for it; never detached,
+    // every question ever asked stays in the page.
+    test('the dialog’s node leaves the page half a second after it closes: not as the fade starts, and not never', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const d = await open({});
+        let removed = 0;
+        d.overlay.remove = () => { removed++; };
+        d.cancel.fire('click');
+        t.mock.timers.tick(499);
+        assert.equal(removed, 0, 'removed before the fade could finish');
+        t.mock.timers.tick(1);
+        assert.equal(removed, 1, 'a closed dialog was left in the page');
+    });
+
+    /** Open the real prompt. @param {any} [opts] */
+    async function openPrompt(opts = {}) {
+        const { promptDialog } = await freshOverlay();
+        /** @type {any} */ (global.window).matchMedia = () => ({ matches: true });
+        let value = /** @type {any} */ ('pending');
+        promptDialog({ message: 'Name for this design:', ...opts }).then((/** @type {any} */ v) => { value = v; });
+        const overlay = /** @type {any} */ (global.document.body).children.at(-1);
+        const field = findBy(overlay, (e) => e.tagName === 'INPUT');
+        return {
+            overlay, field, confirm: find(overlay, 'dialog-btn-confirm'), cancel: find(overlay, 'dialog-btn-cancel'),
+            /** Press a key in the field; answers whether the page stopped the key's own action. */
+            key: (/** @type {string} */ key) => { let stopped = false; field.fire('keydown', { key, preventDefault() { stopped = true; } }); return stopped; },
+            escape: () => keydown.slice().forEach(fn => fn({ key: 'Escape', preventDefault() {} })),
+            result: async () => { await microtasks(); return value; },
+        };
+    }
+
+    test('promptDialog asks in a dialog with one text field: what the caller put in it, named by the title — or the message — and holding the focus', async () => {
+        const d = await openPrompt({ title: 'New design', defaultValue: 'Option A', placeholder: 'e.g. Option A', maxLength: 40, confirmLabel: 'Create' });
+        assert.equal(d.overlay.getAttribute('role'), 'dialog', 'a form is announced as an alert');
+        assert.deepEqual([d.field.type, d.field.value, d.field.placeholder, d.field.maxLength, d.field.getAttribute('aria-label')],
+            ['text', 'Option A', 'e.g. Option A', 40, 'New design']);
+        assert.equal(find(d.overlay, 'dialog-input'), d.field, 'the field is not on the card, or not styled as the dialog’s');
+        assert.equal(/** @type {any} */ (global.document).activeElement, d.field, 'the prompt opened with the focus somewhere other than its field');
+        assert.deepEqual([d.cancel.textContent, d.confirm.textContent], ['Cancel', 'Create']);
+        const bare = await openPrompt();
+        assert.deepEqual([bare.field.value, bare.field.getAttribute('aria-label'), bare.confirm.textContent], ['', 'Name for this design:', 'OK'],
+            'with no title the field is named by the question');
+        assert.deepEqual(['placeholder' in bare.field, 'maxLength' in bare.field], [false, false], 'a limit or a hint nobody asked for');
+    });
+
+    test('promptDialog answers with the text as it stands — on its button, and on Enter in the field, which no other key does', async () => {
+        const typed = await openPrompt({ defaultValue: 'Option A' });
+        typed.field.value = 'Option B';
+        typed.confirm.fire('click');
+        assert.equal(await typed.result(), 'Option B');
+        const entered = await openPrompt();
+        entered.field.value = '06:00-14:00';
+        assert.equal(entered.key('0'), false, 'a key that is not Enter was swallowed');
+        assert.equal(await entered.result(), 'pending', 'a key that is not Enter answered the prompt');
+        assert.equal(entered.key('Enter'), true);
+        assert.equal(await entered.result(), '06:00-14:00', 'Enter in the field did not answer');
+        const empty = await openPrompt();
+        empty.confirm.fire('click');
+        assert.equal(await empty.result(), '', 'an empty answer is the empty text: null means the question was not answered');
+    });
+
+    for (const [how, decline] of /** @type {Array<[string, (d: any) => void]>} */ ([
+        ['Cancel', (d) => d.cancel.fire('click')],
+        ['a tap on the backdrop', (d) => d.overlay.fire('click')],
+        ['Escape', (d) => d.escape()],
+        ['Android Back', () => pressBack()],
+    ])) {
+        test(`promptDialog: ${how} answers null, whatever was typed`, async () => {
+            const d = await openPrompt({ defaultValue: 'Option A' });
+            decline(d);
+            assert.equal(await d.result(), null, `${how} handed back text nobody confirmed`);
+        });
+    }
 });
 
 // ── A LINK OUT OF THE PAGE FROM INSIDE A LIGHTBOX (18 Nov 2026) ─────────────────────────────────────────────────────

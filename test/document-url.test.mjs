@@ -126,6 +126,15 @@ describe('EVERY refusal falls back, because every one of them is ordinary', () =
             assert.equal(await requestSignedDocumentUrl('huddle', token, res(200, body)), null,
                 `${JSON.stringify(body)} was treated as a url`);
         }
+        // …and with EVERYTHING ELSE about the answer good (test audit, Dec 2026). The bodies above carry no expiry
+        // either, so the expiry check refused them all and the url check could be deleted with this test green —
+        // the trap the note on `res` describes, one field along. Here only the url is wrong.
+        const { url: _good, ...noUrl } = LOOKS_FINE;
+        for (const body of [noUrl, { ...LOOKS_FINE, url: null }, { ...LOOKS_FINE, url: '' }, { ...LOOKS_FINE, url: 42 }, { ...LOOKS_FINE, url: {} }]) {
+            assert.equal(await requestSignedDocumentUrl('huddle', token, res(200, body)), null,
+                `${JSON.stringify(body)} was treated as a url`);
+        }
+        assert.notEqual(await requestSignedDocumentUrl('huddle', token, res(200, LOOKS_FINE)), null, 'the control: the same answer with its url is used');
     });
 
     test('a body that will not parse falls back', async () => {

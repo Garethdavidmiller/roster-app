@@ -26,16 +26,16 @@ const SOURCE = readFileSync(new URL('../guide-back.js', import.meta.url), 'utf8'
 /**
  * Run guide-back.js on a guide page drawn in a real DOM (test/fake-dom.mjs), with the referrer, the address and the
  * history it would meet.
- * @param {{ url: string, referrer?: string, backHref: string, footerHref?: string|null, historyLength?: number }} o
+ * @param {{ url: string, referrer?: string, backHref: string, footerHref?: string|null, historyLength?: number, state?: any }} o
  */
-function run({ url, referrer = '', backHref, footerHref = null, historyLength = 2 }) {
+function run({ url, referrer = '', backHref, footerHref = null, historyLength = 2, state = null }) {
     const { document, window } = domFrom(
         `<header class="page-header"><a href="${backHref}" class="btn-back" aria-label="Back to calendar">‹</a></header>`
         + `<main><p>A guide.</p>${footerHref === null ? '' : `<a class="guide-back-link" href="${footerHref}">← Back to calendar</a>`}</main>`);
     Object.defineProperty(document, 'referrer', { value: referrer, configurable: true });
     let backs = 0;
     const history = {
-        length: historyLength, state: /** @type {any} */ (null),
+        length: historyLength, state: /** @type {any} */ (state),
         replaceState(/** @type {any} */ s) { this.state = s; },
         back() { backs++; },
     };
@@ -44,10 +44,11 @@ function run({ url, referrer = '', backHref, footerHref = null, historyLength = 
     const control = (el) => el && {
         get attrs() { return Object.fromEntries([...el.attributes].map(a => [a.name, a.value])); },
         get textContent() { return el.textContent; },
-        /** A plain left click; returns whether the script took it (went back rather than following the link). */
-        click() {
+        /** A plain left click, or one with `how` (a held key, another button); returns whether the script took it
+         *  (went back rather than following the link). @param {Record<string, unknown>} [how] */
+        click(how = {}) {
             const e = new window.Event('click', { bubbles: true, cancelable: true });
-            Object.assign(e, { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false });
+            Object.assign(e, { button: 0, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false }, how);
             el.dispatchEvent(e);
             return e.defaultPrevented;
         },
@@ -105,11 +106,40 @@ test('the href stands where stepping back is not certain', () => {
     // No referrer (a bookmark, a shared link), another origin, or a tab with no history.
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, backHref: './' }).back.click(), false);
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: 'https://garethdavidmiller.github.io/roster-app/', backHref: './' }).back.click(), false);
+    // Another origin at the SAME path (test audit, 22 Dec 2026): the mirror's address above differs in its path too,
+    // so the origin check itself could be deleted with this file passing — and Back would then leave the app for
+    // whichever site had linked the guide.
+    assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: 'https://elsewhere.example/', backHref: './' }).back.click(), false,
+        'a page on another site, at the same path, is not the Calendar');
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: `${ORIGIN}/`, backHref: './', historyLength: 1 }).back.click(), false);
     // A hostile or unknown `from` changes nothing — and the authored href may still be stepped back to.
     const hostile = run({ url: `${ORIGIN}/staff-guide.html?from=https://elsewhere.example/`, referrer: `${ORIGIN}/admin.html`, backHref: './' });
     assert.equal(hostile.back.attrs.href, './', 'a hostile `from` never becomes the arrow');
     assert.equal(hostile.back.click(), false);
+    // …nor does a `from` that names something every object has: looked up without the own-property check,
+    // `constructor` is found, and the arrow's href became the text "undefined" (test audit, 22 Dec 2026).
+    for (const from of ['constructor', '__proto__', 'toString', 'hasOwnProperty']) {
+        const g = run({ url: `${ORIGIN}/railcard-guide.html?from=${from}`, referrer: `${ORIGIN}/admin.html`, backHref: './', footerHref: './' });
+        assert.deepEqual([g.back.attrs.href, g.back.attrs['aria-label'], g.footer?.attrs.href, g.footer?.textContent],
+            ['./', 'Back to calendar', './', '← Back to calendar'], `?from=${from} rewrote the way back`);
+    }
+});
+
+// A CLICK THAT IS NOT A PLAIN ONE IS THE BROWSER'S (test audit, 22 Dec 2026): Ctrl or ⌘ opens the link in a new tab, Shift
+// in a new window, the middle button likewise. With the check deleted the script went back in THIS tab as well, and
+// this file passed.
+test('a click with a key held, or another button, follows the link as the browser means it to', () => {
+    for (const how of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }, { button: 1 }]) {
+        const g = run({ url: `${ORIGIN}/paycalc-guide.html`, referrer: `${ORIGIN}/paycalc.html`, backHref: './paycalc.html' });
+        assert.equal(g.back.click(how), false, `${JSON.stringify(how)}: the script took the click`);
+        assert.equal(g.backs(), 0);
+        assert.equal(g.back.click(), true, 'premise: the same arrow steps back on a plain click');
+    }
+});
+
+test('marking the landing entry keeps what the entry already held', () => {
+    const g = run({ url: `${ORIGIN}/paycalc-guide.html`, referrer: `${ORIGIN}/paycalc.html`, backHref: './paycalc.html', state: { scrollY: 120 } });
+    assert.deepEqual({ ...g.history.state }, { scrollY: 120, mybGuideLanding: true });
 });
 
 test('a move within the guide since it loaded hands the click back to the href', () => {

@@ -31,8 +31,6 @@ describe('shiftSpan: a shift as minutes from its own midnight', () => {
 
 describe('workedTimes: the times of a resolved day, or none', () => {
     // Through the REAL ladder: `workedTimes` is handed `resolveEffectiveShift`'s answer, never a bare value.
-    const other = (/** @type {string} */ value, /** @type {string} */ base) =>
-        resolveEffectiveShift({ type: 'other', value }, base, false, false);
     test('rule 6: the times are the hours slot the Calendar cell prints, for every kind of day', () => {
         const cases = [
             ['shift', '07:00-15:00', 'RD', '07:00-15:00'], ['rdw', '08:00-16:00', 'RD', '08:00-16:00'],

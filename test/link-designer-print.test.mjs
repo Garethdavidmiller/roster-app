@@ -12,14 +12,24 @@ import assert from 'node:assert/strict';
 import { createPrintPrep } from '../link-designer-print.js';
 
 function makePage({ closed = 3, open = 1 } = {}) {
-    /** @type {Record<string, Function[]>} */ const winOn = {}, docOn = {};
+    /** @type {Record<string, Function[]>} */ const docOn = {};
+    // The window's listeners are kept AS A BROWSER KEEPS THEM: one per function and phase, and taken down only by a
+    // removal that names the same phase. Kept by function alone, a removal in the wrong phase — which takes nothing
+    // down in a browser — read as "nothing left listening" (gap check, 22 Dec 2026).
+    /** @type {Record<string, Array<{ f: Function, capture: boolean }>>} */ const winOn = {};
+    const phase = (/** @type {any} */ o) => (typeof o === 'boolean' ? o : !!o?.capture);
     const details = [...Array(closed).fill(false), ...Array(open).fill(true)].map(o => ({ open: o }));
     let printMedia = false;
     const win = /** @type {any} */ ({
         scrollY: 0,
         matchMedia: () => ({ matches: printMedia }),
-        addEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => { (winOn[t] ??= []).push(f); },
-        removeEventListener: (/** @type {string} */ t, /** @type {Function} */ f) => { winOn[t] = (winOn[t] ?? []).filter(x => x !== f); },
+        addEventListener: (/** @type {string} */ t, /** @type {Function} */ f, /** @type {any} */ o) => {
+            const capture = phase(o);
+            if (!(winOn[t] ??= []).some(x => x.f === f && x.capture === capture)) winOn[t].push({ f, capture });
+        },
+        removeEventListener: (/** @type {string} */ t, /** @type {Function} */ f, /** @type {any} */ o) => {
+            winOn[t] = (winOn[t] ?? []).filter(x => !(x.f === f && x.capture === phase(o)));
+        },
     });
     const doc = /** @type {any} */ ({
         visibilityState: 'visible',
@@ -32,10 +42,12 @@ function makePage({ closed = 3, open = 1 } = {}) {
         prep, details, win,
         stamps: () => stamps,
         /** @param {string} type @param {any} [ev] */
-        fire: (type, ev = {}) => { for (const f of [...(winOn[type] ?? [])]) f({ type, ...ev }); },
+        fire: (type, ev = {}) => { for (const { f } of [...(winOn[type] ?? [])]) f({ type, ...ev }); },
         /** @param {string} type */
         fireDoc: (type) => { for (const f of [...(docOn[type] ?? [])]) f({ type }); },
         listening: (/** @type {string} */ type) => (winOn[type] ?? []).length,
+        /** The phase each listener of `type` was added in: true is the capture phase. */
+        phases: (/** @type {string} */ type) => (winOn[type] ?? []).map(x => x.capture),
         setPrintMedia: (/** @type {boolean} */ v) => { printMedia = v; },
     };
 }
@@ -90,6 +102,26 @@ describe('a print is over when the reader is back (rule 4)', () => {
         p.setPrintMedia(false);
         p.fire('scroll');
         assert.equal(p.prep.isPrepared(), false);
+    });
+    test('the net is cast on the way DOWN the page, so a control that keeps its own touches still ends the print', () => {
+        // A scroll inside a panel never bubbles to the window, and a control may stop a touch from bubbling: only the
+        // capture phase hears every one of them.
+        const p = makePage();
+        p.prep.prepare();
+        for (const t of ['pointerdown', 'keydown', 'scroll']) assert.deepEqual(p.phases(t), [true], t);
+    });
+    test('a second print is ended by the reader as the first was', () => {
+        // iOS sends no afterprint, so the reader's touch is the ONLY end a print there has. Left "armed" after the first
+        // print ended, the second cast no net: the page stayed opened out for paper for good (gap check, 22 Dec 2026).
+        const p = makePage();
+        p.prep.prepare();
+        p.fire('pointerdown');
+        assert.equal(p.prep.isPrepared(), false, 'premise: the first print ended');
+        p.prep.prepare();
+        assert.deepEqual(['pointerdown', 'keydown', 'scroll'].map(t => p.listening(t)), [1, 1, 1], 'the net is cast again');
+        p.fire('keydown');
+        assert.equal(p.prep.isPrepared(), false);
+        assert.deepEqual(p.details.map(d => d.open), [false, false, false, true]);
     });
     test('nothing listens before a prepare', () => {
         const p = makePage();

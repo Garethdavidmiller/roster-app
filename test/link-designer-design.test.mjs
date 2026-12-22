@@ -257,6 +257,31 @@ describe('waves', () => {
         assert.equal(built.mode, 'settled');
         assert.equal(built.waves, 2, 'the stranded wave is merged, not left to hold a line of its own');
     });
+
+    test('a late wave that took in a stranded turn still rotates forward: nobody steps back to an earlier start the next day', () => {
+        // generateLink reads a wave's FIRST slot for its kind and walks a late wave latest first, so its weeks rotate
+        // forward (ORR's backward rotation, FF17). A merge that put the later wave's slots first handed it a wave out of
+        // time order: walked earliest first, a 15:15 Friday was followed by the 13:00 Saturday — and every test passed,
+        // because the one merge tested counted the waves and never read the link (gap check, 22 Dec 2026).
+        const slots = [
+            { time: '06:20-14:20', weekday: 6, sat: 4, sun: 3 },
+            { time: '13:00-21:00', weekday: 0, sat: 1, sun: 1 },
+            { time: '15:15-23:55', weekday: 6, sat: 4, sun: 3 },
+        ];
+        assert.equal(groupIntoWaves(slots).length, 3, 'premise: 13:00 starts more than the span from both neighbours');
+        const built = generateLink({ slots, spareLines: 4, lines: 28, requireContract: false });
+        assert.equal(built.mode, 'settled');
+        assert.equal(built.waves, 2, 'premise: it is merged — into the lates, the nearer in time');
+        // Day after day round the wheel: a line's Saturday is followed by the next line's Sunday, and the last line's by the first's.
+        const days = [];
+        for (let w = 1; w <= 28; w++) for (const d of DAYS) days.push({ at: `line ${w} ${d}`, turn: /** @type {any} */ (built.patterns)[String(w)][d] });
+        assert.equal(days.filter(x => x.turn === '13:00-21:00').length, 2, 'premise: the stranded turn is rostered, its Saturday and its Sunday');
+        const back = days.map((x, i) => [x, days[(i + 1) % days.length]])
+            .filter(([a, b]) => startMinutes(a.turn) !== null && startMinutes(b.turn) !== null
+                && /** @type {number} */ (startMinutes(b.turn)) < /** @type {number} */ (startMinutes(a.turn)))
+            .map(([a, b]) => `${a.at}: ${a.turn} then ${b.turn}`);
+        assert.deepEqual(back, []);
+    });
 });
 
 describe('settled weeks', () => {
@@ -1285,6 +1310,22 @@ describe('minimum rest between turns', () => {
             assert.deepEqual(Object.values(patterns).map(r => r[d]).sort(), Object.values(before).map(r => r[d]).sort(),
                 `${d}: a duty moved between days`);
         }
+    });
+
+    test('a timed partner is taken before a rest day, so nobody\'s days at work change when a swap of two turns will do', () => {
+        // "Timed↔timed swaps first (days worked unchanged); timed↔rest only if none fixes it (a line's week shifts by a
+        // day)" — repairShortRest. Both swaps fix line 1 here, and the rest day is met FIRST (line 2): taking it hands a
+        // line with a week off a Monday at work. Trying rest days first passed every test (gap check, 22 Dec 2026).
+        const patterns = {
+            1: rowOf3({ sun: '09:30-18:30', mon: '06:00-14:00' }),   // 11h30 — the breach
+            2: rowOf3({}),                                           // a week at rest: a swap with it moves a day's work
+            3: rowOf3({ mon: '10:00-18:00' }),                       // Sunday off: its Monday can trade places
+        };
+        assert.equal(runDesignChecks(patterns, 3).turnarounds.length, 1, 'premise: one short turnaround');
+        const { repaired, remaining } = repairShortRest(patterns, 3);
+        assert.deepEqual([repaired, remaining], [1, []]);
+        assert.deepEqual(DAY_KEYS3.map(d => patterns['2'][d]), DAY_KEYS3.map(() => 'RD'), 'the line at rest was handed a day at work');
+        assert.deepEqual([patterns['1'].mon, patterns['3'].mon], ['10:00-18:00', '06:00-14:00'], 'the two Mondays traded places');
     });
 
     test('a whole SPARE week is never touched', () => {

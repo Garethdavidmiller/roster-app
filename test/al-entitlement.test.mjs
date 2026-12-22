@@ -20,7 +20,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance } from '../al-entitlement.js';
+import { allowanceSource, countedAlDates, alPosition, consumesEntitlement, dispatcherBreakdown, winningEntriesOfType, leaveYearChoices, entitlementFor, entitlementNote, isWorkingDate, balanceFace, lowersAllowance, spareUnderneath } from '../al-entitlement.js';
 import { teamMembers, getBaseShift, getBankHolidays, CONFIG } from '../roster-data.js';
 import { parseISODate, formatISO, isSunday } from '../date-format.js';
 import { getALEntitlement, dispatcherBaseAL, dispatcherLieuDays, allowanceRole } from '../al-contract.js';
@@ -179,11 +179,12 @@ describe('the position a manager reads', () => {
             assert.equal(got.size, 0, 'and the set builder agrees, because it asks the same predicate');
         }
         // The same record ON the start date is the member's to spend: the guard is the start date, not "a joiner".
-        const from = formatISO(joiner.startDate);
-        if (!isSunday(from)) {
-            assert.equal(consumesEntitlement(joiner, from, new Map([[from, { ...swapped, date: from }]])), true,
-                'from the start date a swapped working day costs a day as usual');
-        }
+        // (The first day that is not a Sunday, so the check is always made: it was skipped whole for a Sunday starter.)
+        let f = joiner.startDate.getTime();
+        while (isSunday(formatISO(new Date(f)))) f += 86_400_000;
+        const from = formatISO(new Date(f));
+        assert.equal(consumesEntitlement(joiner, from, new Map([[from, { ...swapped, date: from }]])), true,
+            'from the start date a swapped working day costs a day as usual');
     });
 
     test('the banner and the cap check now count the SAME days', () => {
@@ -457,7 +458,7 @@ describe('a Dispatcher entitlement splits into the two things it is made of', ()
         const split = dispatcherBreakdown({ member: m, year: 2026, overrides: [] });
         assert.equal(split.base, 12, 'the base is what the pro-rata replaced it with');
         assert.equal(split.proRated, true, 'the caption has to be able to SAY it is pro-rated');
-        assert.ok(split.lieu >= 0, `lieu must never be negative — got ${split.lieu}, the v22.51 defect`);
+        assert.equal(split.lieu, 0, `no days in lieu were credited, so the caption shows none — got ${split.lieu} (negative was the v22.51 defect)`);
     });
 
     test('base + lieu + Boxing Day is ALWAYS the entitlement — the parts cannot drift', () => {
@@ -956,6 +957,12 @@ describe('the grade at the time decides a year\'s allowance', () => {
         assert.equal(getALEntitlement(m, 2025, []), 34, 'a whole year as a CES');
         assert.equal(getALEntitlement(m, 2027, []), null, 'a whole year in Management is still no figure on record');
         assert.equal(entitlementFor(m, 2027, []), null);
+        assert.equal(allowanceRole(m, 2027), 'Management', 'with no graded post in the year, the grade is the one on 31 December');
+        // Two graded posts in the year before Management: the MOST RECENT one decides, not the first.
+        const twice = mk('Management', [{ role: 'CEA', until: until(2026, 3, 31) }, { role: 'CES', until: until(2026, 9, 30) }]);
+        assert.equal(allowanceRole(twice, 2026), 'CES');
+        assert.equal(getALEntitlement(twice, 2026, []), 34, 'a CES last, so 34 — not the 32 of the CEA post before it');
+        assert.equal(getALEntitlement(twice, 2025, []), 32, 'CONTROL: a CEA throughout the year before');
     });
 
     test('promoted between two graded posts: the grade on 31 December decides, both ways', () => {
@@ -967,6 +974,17 @@ describe('the grade at the time decides a year\'s allowance', () => {
         const down = mk('CEA', [{ role: 'CES', until: until(2026, 2, 28) }]);
         assert.equal(getALEntitlement(down, 2026, []), 32);
         assert.equal(getALEntitlement(down, 2025, []), 34);
+    });
+
+    test('a grade that changes at the turn of the year: 31 December is the old grade\'s last day or the new one\'s first', () => {
+        // The boundary itself (test audit, 22 Dec 2026): judging the year by 1 JANUARY NEXT instead left every test green,
+        // and a promotion from New Year's Day would have re-read the whole year before it at the new grade's figure.
+        const fromNewYear = mk('CES', [{ role: 'CEA', until: until(2026, 12, 31) }]);
+        assert.equal(allowanceRole(fromNewYear, 2026), 'CEA', 'a CEA through 31 December 2026');
+        assert.equal(getALEntitlement(fromNewYear, 2026, []), 32);
+        assert.equal(getALEntitlement(fromNewYear, 2027, []), 34, 'a CES from 1 January 2027');
+        const fromNewYearsEve = mk('CES', [{ role: 'CEA', until: until(2026, 12, 30) }]);
+        assert.equal(getALEntitlement(fromNewYearsEve, 2026, []), 34, 'a CES on 31 December 2026 itself');
     });
 
     test('without a roleHistory the grade is `role`, for every year — nothing changes for anyone else', () => {
@@ -1007,6 +1025,23 @@ describe('the grade at the time decides a year\'s allowance', () => {
             assert.equal(entitlementFor(m, 2028, onDuty), getALEntitlement(m, 2028), 'and never in 2028 as well');
         }
     });
+
+    test('a Boxing Day worked in a year with NO allowance is still a day in the next year’s; one carried INTO such a year adds no line', () => {
+        const worked = (/** @type {any} */ m) => [{ memberName: m.name, date: '2028-12-26', type: 'rdw', value: '09:00-16:00', source: 'manual' }];
+        // Management through 2028, a CEA from New Year's Day 2029: 2028 has no figure to run past, so the day is 2029's.
+        const joins = mk('CEA', [{ role: 'Management', until: until(2028, 12, 31) }]);
+        assert.equal(boxingDayLieuDays(joins, 2029, worked(joins)), 1, 'premise: the day is earned');
+        assert.equal(entitlementFor(joins, 2028, worked(joins)), null, 'premise: no allowance on record for 2028');
+        assert.equal(entitlementFor(joins, 2029, worked(joins)), 33, '32 and the day in lieu');
+        assert.equal(entitlementFor(joins, 2029, []), 32, 'CONTROL: not worked, the plain figure');
+        // The other way round — a CEA through 2028, Management from 2029: the day is carried into a year with no
+        // figure, and the line that explains a figure says nothing beside none.
+        const leaves = mk('Management', [{ role: 'CEA', until: until(2028, 12, 31) }]);
+        assert.equal(boxingDayLieuDays(leaves, 2029, worked(leaves)), 1, 'premise: the day is earned');
+        assert.equal(entitlementFor(leaves, 2028, worked(leaves)), 32, 'premise: not spent in 2028, so it is carried');
+        assert.equal(entitlementFor(leaves, 2029, worked(leaves)), null);
+        assert.equal(entitlementNote({ member: leaves, year: 2029, overrides: worked(leaves) }), null);
+    });
 });
 
 // ── A DAY BEFORE THE MEMBER STARTED EARNS NO DAY IN LIEU (review, 16 Nov 2026) ──────────────────
@@ -1020,6 +1055,44 @@ describe('a day before the start date earns no lieu day', () => {
         const worked = [{ memberName: base.name, date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual' }];
         assert.equal(boxingDayLieuDays(base, 2027, worked), 1, 'the control: due at work and worked');
         assert.equal(boxingDayLieuDays({ ...base, startDate: new Date(2026, 11, 28) }, 2027, worked), 0);
+    });
+});
+
+// ── WHICH YEAR THE DAY IN LIEU IS SPENT IN: ONLY LEAVE FROM 27 DECEMBER BRINGS IT BACK (test audit, 22 Dec 2026) ──
+// Over the allowance with leave in December BEFORE Boxing Day is over the allowance: the day in lieu is not valid
+// until 27 December, so it stays in the next year's. Reading "after it" as "any December leave" left every suite
+// green, and would have told a member one over in mid-December that they had a day they have not yet earned.
+describe('a worked Boxing Day’s day in lieu is spent that December only by leave from 27 December on', () => {
+    const line = Array.from({ length: CONFIG.MAIN_ROSTER_WEEKS }, (_, i) => i + 1)
+        .find(w => isChristmasLeaveDay({ name: 'W. Invented', role: 'CEA', rosterType: 'main', currentWeek: w }, new Date(2026, 11, 26)));
+    const P = { name: 'W. Invented', role: 'CEA', rosterType: 'main', currentWeek: /** @type {number} */ (line) };
+    const leave = (/** @type {string} */ date) => ({ memberName: P.name, date, type: 'annual_leave', value: 'AL', source: 'manual' });
+    /** `n` days from `from` on which leave costs a day, outside any Spare week (whose cap is its own block's). */
+    const costing = (/** @type {string} */ from, /** @type {number} */ n) => {
+        const out = [];
+        for (const d = parseISODate(from); out.length < n; d.setDate(d.getDate() + 1)) {
+            if (consumesEntitlement(P, formatISO(d), new Map()) && getBaseShift(P, d) !== 'SPARE') out.push(formatISO(d));
+        }
+        return out;
+    };
+    const worked = { memberName: P.name, date: '2026-12-26', type: 'rdw', value: '06:00-14:00', source: 'manual' };
+
+    test('one over the allowance, all of it before Boxing Day: the day stays in next year’s; with a day after it, it is spent', () => {
+        assert.ok(line, 'premise: some main line is due at work on Boxing Day 2026');
+        const early = costing('2026-02-02', 31), december = costing('2026-12-01', 2), [after] = costing('2026-12-27', 1);
+        assert.ok(early.every(d => d < '2026-12-01') && december.every(d => d >= '2026-12-01' && d < '2026-12-25'),
+            'premise: thirty-one days before December and two in December before Christmas');
+        assert.ok(after >= '2026-12-27' && after <= '2026-12-31', 'premise: a working day between Boxing Day and New Year');
+        const before = [worked, ...[...early, ...december].map(leave)];
+        assert.equal(boxingDayLieuDays(P, 2027, before), 1, 'premise: the day is earned');
+        assert.equal(countedAlDates({ overrides: before, member: P, year: 2026 }).size, 33, 'premise: one over the 32');
+        assert.deepEqual([entitlementFor(P, 2026, before), entitlementFor(P, 2027, before)], [32, 33]);
+        assert.equal(alPosition({ overrides: before, member: P, year: 2026, todayStr: '2026-11-01' }).remaining, -1, 'one over, and shown as over');
+        // The same count with its last day AFTER Boxing Day: the day in lieu is spent on it, in 2026.
+        const withAfter = [worked, ...[...early, december[0], after].map(leave)];
+        assert.equal(countedAlDates({ overrides: withAfter, member: P, year: 2026 }).size, 33, 'premise: still one over the 32');
+        assert.deepEqual([entitlementFor(P, 2026, withAfter), entitlementFor(P, 2027, withAfter)], [33, 32]);
+        assert.equal(alPosition({ overrides: withAfter, member: P, year: 2026, todayStr: '2026-11-01' }).remaining, 0);
     });
 });
 
@@ -1199,6 +1272,27 @@ describe('a Spare week costs at most four days of leave', () => {
             const ovs = spare.map(d => ({ ...al(d, extra), memberName: disp.name }));
             assert.equal(countedAlDates({ overrides: ovs, member: disp, year: 2027 }).size, spare.length, JSON.stringify(extra));
         }
+        // …so the booking preview never calls a Dispatcher's Spare day part of a capped week (`spareUnderneath`).
+        assert.equal(spareUnderneath(disp, spare[0], new Map()), false);
+        assert.equal(spareUnderneath(M, WEEK[0], new Map()), true, 'CONTROL: a CEA’s Spare day is');
+    });
+
+    test('only the days ROSTERED Spare take the four: worked days earlier in a week that turns Spare each cost a day', () => {
+        // A member who moves onto the Spare line on the Friday (`rosterChanges`): Monday to Thursday are rostered
+        // shifts, Friday and Saturday Spare. Four days of leave before the Friday are not four days of a Spare week.
+        const [mon, tue, wed, thu, fri, sat] = WEEK;
+        let mover = null;
+        for (let w = 2; w <= CONFIG.MAIN_ROSTER_WEEKS && !mover; w++) {
+            const m = { name: 'Mid Week Mover', rosterType: 'main', currentWeek: w, role: 'CEA',
+                rosterChanges: [{ from: parseISODate(fri), rosterType: 'main', currentWeek: M.currentWeek }] };
+            const shifts = WEEK.map(d => getBaseShift(m, parseISODate(d)));
+            if (shifts.slice(0, 4).every(v => !isRestShift(v) && v !== 'SPARE') && shifts[4] === 'SPARE' && shifts[5] === 'SPARE') mover = m;
+        }
+        assert.ok(mover, 'premise: a line at work Monday to Thursday, moved onto the Spare week from the Friday');
+        const ovs = WEEK.map(d => ({ ...al(d), memberName: mover.name }));
+        const map = new Map(ovs.map(o => [o.date, o]));
+        assert.deepEqual([mon, tue, wed, thu, fri, sat].map(d => consumesEntitlement(mover, d, map)), [true, true, true, true, true, true]);
+        assert.equal(countedAlDates({ overrides: ovs, member: mover, year: 2027 }).size, 6);
     });
 
     describe('a Spare week over New Year (review, 22 Nov 2026)', () => {

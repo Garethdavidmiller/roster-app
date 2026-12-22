@@ -21,10 +21,14 @@ describe('groupClientErrors: one row a fault', () => {
         assert.deepEqual(g[0].ids, ['a', 'b', 'c'], 'resolving the row resolves every copy');
         assert.equal(g[0].count, 3);
         assert.equal(g[0].people, 2);
+        assert.deepEqual(g[0].entries.map(e => e.id), ['a', 'b', 'c'], 'every copy is carried: the row reads its devices and versions from them');
+        assert.deepEqual(Object.keys(g[0]).sort(), ['count', 'entries', 'first', 'ids', 'people', 'unnamed'], 'and nothing else, the working set of names least of all');
     });
     test('a different message, page or resolved state is a different fault', () => {
         const g = groupClientErrors([rec('a'), rec('b', { message: 'other' }), rec('c', { page: 'paycalc.html' }), rec('d', { resolved: true })]);
         assert.equal(g.length, 4, 'a resolved fault that comes back is a NEW row — "it came back" is the finding');
+        // Two faults whose page and message only RUN TOGETHER to the same text are still two.
+        assert.equal(groupClientErrors([rec('a', { page: 'ab', message: 'c' }), rec('b', { page: 'a', message: 'bc' })]).length, 2);
     });
     test('a record read twice (both queries) counts and resolves once', () => {
         const g = groupClientErrors([rec('a'), rec('a')]);
@@ -65,6 +69,11 @@ describe('errorContext and parseErrorContext: written, then read back', () => {
         assert.ok(text.length <= 120, 'the rule caps it at 120: the longest context still fits whole');
         assert.equal(parseErrorContext(text).midLoad, true);
     });
+    test('whatever it is handed, it never writes more than the 120 the rule allows', () => {
+        // The rule REJECTS a longer context, and a rejected write is an error that never reaches the log.
+        const text = errorContext({ address: 'x'.repeat(200), satin: true, installed: true, early: true, midLoad: true });
+        assert.equal(text.length, 120);
+    });
     test('a record with none (before v28.79) is all unknown, never guessed', () => {
         assert.deepEqual(parseErrorContext(undefined), { address: null, design: null, installed: null, early: false, midLoad: false });
         assert.deepEqual(parseErrorContext('nonsense'), { address: null, design: null, installed: null, early: false, midLoad: false });
@@ -100,7 +109,11 @@ describe('deviceLabel', () => {
         ['Mozilla/5.0 (Linux; Android 14; Pixel 7)', 'Android'],
         ['Mozilla/5.0 (Windows NT 10.0; Win64; x64)', 'Windows'],
         ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 'Mac'],
+        ['Mozilla/5.0 (iPod; CPU OS 12_5 like Mac OS X)', 'iPhone'],
+        ['Mozilla/5.0 (X11; Linux x86_64)', 'Linux'],
+        ['Mozilla/5.0 (X11; CrOS x86_64 14541.0.0)', 'Linux'],
+        ['Mozilla/5.0 (PlayStation; PlayStation 5/2.26)', null],
         ['', null]]) {
-        test(`${label}`, () => assert.equal(deviceLabel(ua), label));
+        test(`${label}: ${ua.slice(13, 40) || '(none)'}`, () => assert.equal(deviceLabel(ua), label));
     }
 });

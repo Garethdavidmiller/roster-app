@@ -319,8 +319,8 @@ function tableCell(day, date, cover, member = null) {
  * roster and the new link.
  * @param {ReadonlyArray<TableColumn>} columns in order
  * @param {number} startLine @param {number} year @param {number} month 0-indexed
- * @param {{ today?: Date, caption: string, weeksOf?: string }} opts  `weeksOf`: whose weeks the heading names, where not
- *   every column runs on them — With mine's ("Balanced V6 weeks 2–4"), since your own roster runs on its own weeks
+ * @param {{ today?: Date, caption: string, weeksOf: string }} opts  `weeksOf`: whose weeks the heading names, since not
+ *   every column runs on them — "Balanced V6 weeks 2–4", your own roster beside it running on its own weeks
  * @returns {HTMLElement}
  */
 export function buildSelectorTable(columns, startLine, year, month, opts) {
@@ -332,7 +332,7 @@ export function buildSelectorTable(columns, startLine, year, month, opts) {
     const lines = monthLines(startLine, year, month);
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    const weekWord = opts.weeksOf ? `${escapeHtml(opts.weeksOf)} week` : 'Week';
+    const weekWord = `${escapeHtml(opts.weeksOf)} week`;
     header.innerHTML = createCalendarHeader(lines?.first ?? '', lines?.last ?? '', lines ? weekWord : '', month, year, ROTATING_LINES);
     container.appendChild(header);
 

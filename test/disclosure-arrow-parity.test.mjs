@@ -24,6 +24,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
+import { pageBlockComments } from './lib/source-scan.mjs';
 
 const REPO_ROOT_URL = new URL('../', import.meta.url);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
@@ -33,7 +34,7 @@ const SERVED = readdirSync(REPO_ROOT_URL).filter(f => /\.(html|js|css)$/.test(f)
 
 /** A file's text with its comments blanked: a comment may NAME an old arrow, as this file's header does. */
 function withoutComments(/** @type {string} */ file, /** @type {string} */ text) {
-    let t = text.replace(/\/\*[\s\S]*?\*\//g, '');
+    let t = file.endsWith('.html') ? pageBlockComments(text) : text.replace(/\/\*[\s\S]*?\*\//g, '');
     if (file.endsWith('.html')) t = t.replace(/<!--[\s\S]*?-->/g, '');
     if (file.endsWith('.js')) t = t.replace(/(^|[^:\\])\/\/.*$/gm, '$1');
     return t;

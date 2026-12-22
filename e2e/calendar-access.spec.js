@@ -87,6 +87,15 @@ test('Escape on the front-door card does NOT leave the page', async ({ page }) =
     await expect(page.locator('#loginPassword')).toHaveValue('abc');
 });
 
+/**
+ * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
+ * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
+ * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
+ * every timer the page had already set for sooner — the boot's own end among them — however slow the machine is.
+ * @param {import('@playwright/test').Page} page @param {number} ms
+ */
+const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
+
 /** Mark this page in memory: a reload loses the mark, so its survival proves none happened. */
 async function markThisPage(page) { await page.evaluate(() => { /** @type {any} */ (window).__samePage = true; }); }
 /** @returns {Promise<boolean>} whether the page marked by `markThisPage` is still the one loaded */
@@ -360,7 +369,7 @@ test('no connection: a cold Circular link is not told to sign in, and opens when
     await page.goto('/index.html#circular');
     await expect(page.locator('#calendarNoConnection')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#docViewerBody')).toContainText('Loading');
-    await page.waitForTimeout(1500);   // the boot has ended; a viewer settled by its end says "Sign in" here
+    await pageTimePasses(page, 1500);   // the boot has ended; a viewer settled by its end says "Sign in" here
     await expect(page.locator('#docViewerBody'), 'a dropped signal told the member to sign in').not.toContainText('Sign in');
     expect(await docReads(page), 'a Calendar with no answer read the Circular').toBe(0);
     await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; e.failSignIn = false; e.signInEstablishes = true; });
@@ -415,7 +424,8 @@ test('locked: a Daily Huddle tap is FINISHED by a sign-in', async ({ page }) => 
 // Calendar asks for it as its documents open. Locked, they are shut: nothing is asked, and the menu offers
 // what this device last knew — tapped, it is answered as the other two are.
 test('locked: the Newsletter check asks nothing, and the menu offers what this device last knew', async ({ page }) => {
-    await withKnownNewsletter(page, isoDaysAgo(3));
+    const known = isoDaysAgo(3);   // worked out once: the date kept is the date looked for, whatever the hour
+    await withKnownNewsletter(page, known);
     await withServerNewsletter(page, isoDaysAgo(60));   // would hide it, were it asked
     await page.goto('/');
     await expect(page.locator('#calendarLock')).toBeVisible();
@@ -424,7 +434,7 @@ test('locked: the Newsletter check asks nothing, and the menu offers what this d
     await expect(row).toBeVisible();
     // ABSOLUTE: a locked Calendar reads nothing at all, so one read here is the check going through the lock.
     expect(await docReads(page), 'the locked Calendar asked for the Newsletter').toBe(0);
-    expect(await page.evaluate((k) => localStorage.getItem(k), NEWSLETTER_LATEST_KEY)).toBe(isoDaysAgo(3));
+    expect(await page.evaluate((k) => localStorage.getItem(k), NEWSLETTER_LATEST_KEY)).toBe(known);
     await row.click();
     await expect(page.locator('#navComingSoonLightbox')).toContainText('Sign in to read the Marylebone Newsletter.');
 });
@@ -700,10 +710,15 @@ test('a re-lock takes the offer strips and the swipe hint down with the rest of 
 // it is hidden with the workspace, and marked itself seen — used up on nothing.
 test('a first visit that begins locked does not use up the swipe hint', async ({ page }, info) => {
     test.skip(!isTouchProject(info), 'the hint is touch-only');
-    test.setTimeout(30_000);
+    // A NAME IS ALREADY PICKED on this phone, and nobody is signed in (test audit, 22 Dec 2026). With no name the hint
+    // waits for one to be picked whatever the lock says, so the fresh browser this test once opened could not fail:
+    // it passed with the wait for access taken out of calendar-swipe-hint.js.
+    await seedMember(page, 'G. Miller');
+    await page.clock.install();   // the 6s is the hint's own timer: run past it, rather than sleep through it
     await page.goto('/index.html');
-    await expect(page.locator('#calendarLock')).toBeVisible();
-    await page.waitForTimeout(6_500);
+    await expect(page.locator('#calendarLock #loginCard')).toBeVisible();
+    await expect(page.locator('#swipeHint'), 'the hint is offered above a sign-in card').toBeHidden();
+    await page.clock.runFor(7_000);
     expect(await page.evaluate(() => localStorage.getItem('myb_swipe_hint_seen'))).toBeNull();
 });
 
@@ -722,6 +737,36 @@ const watchForFlash = (page, selector) => page.addInitScript((sel) => {
 }, selector);
 /** @param {import('@playwright/test').Page} page @param {string} selector */
 const everSeen = (page, selector) => page.evaluate((sel) => !!(/** @type {any} */ (window).__everSeen || {})[sel], selector);
+
+/**
+ * Note WHEN something first stood in the document, or was first shown: milliseconds after the load began, read back
+ * with `firstSeenAt` (null: never). Asked at every change to the document, not once after a sleep, so "nothing until
+ * the identity is confirmed" is held for the whole wait and needs no guess at how long a slow machine takes. The load
+ * begins before any of the page's own scripts run, the sign-in stand-in included, so an `authRestoreDelayMs` of N can
+ * never have landed sooner than N on this count.
+ * @param {import('@playwright/test').Page} page @param {string} selector @param {'present'|'shown'} [how]
+ */
+const timeFirstSeen = (page, selector, how = 'present') => page.addInitScript(([sel, mode]) => {
+    const w = /** @type {any} */ (window);
+    const began = Date.now();
+    const key = `${mode}:${sel}`;
+    w.__firstSeenAt = w.__firstSeenAt || {};
+    // "Shown" as Playwright's own `toBeVisible` counts it: a box with some size, not `visibility: hidden`.
+    const there = () => {
+        const el = document.querySelector(sel);
+        if (!el || mode === 'present') return !!el;
+        const box = el.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && getComputedStyle(el).visibility !== 'hidden';
+    };
+    const check = () => { if (!(key in w.__firstSeenAt) && there()) w.__firstSeenAt[key] = Date.now() - began; };
+    new MutationObserver(check).observe(document, { childList: true, subtree: true, attributes: true });
+    const frame = () => { check(); if (!(key in w.__firstSeenAt)) requestAnimationFrame(frame); };   // a stylesheet can show it too
+    requestAnimationFrame(frame);
+}, [selector, how]);
+/** @param {import('@playwright/test').Page} page @param {string} selector @param {'present'|'shown'} [how]
+ *  @returns {Promise<number|null>} */
+const firstSeenAt = (page, selector, how = 'present') =>
+    page.evaluate((key) => (/** @type {any} */ (window).__firstSeenAt || {})[key] ?? null, `${how}:${selector}`);
 
 // (A test that only asked "no lock card once the grid is up" stood here; this one asks it of every frame, and
 // every-page.spec.js holds the signed-in Calendar to opening with nothing thrown.)
@@ -986,6 +1031,10 @@ test('locked: with the guide search matching nothing, Tab from its box stays in 
 // browser, fail, and flip the bell back to off with no word to say why.
 test('a session whose account has gone keeps its footer — but gets no bell', async ({ page }) => {
     await seedSession(page, 'G. Miller');           // the local session only: no Firebase identity
+    // THE ACCOUNT REFUSES THE SIGN-IN, as a gone account does (test audit, 22 Dec 2026). Left to itself the stand-in
+    // ACCEPTS a sign-in and then holds no user — a state no real account has — so the card this test waited for came
+    // from the stand-in's default, not from a refusal.
+    await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { failSignIn: true }); });
     await page.goto('/index.html');
     await expect(page.locator('#calLockWho')).toContainText('G. Miller');   // the member card: auth has settled
     await openMenu(page);
@@ -1001,15 +1050,27 @@ for (const pageUrl of ['/index.html', '/paycalc.html']) {
         // then is not an account gone — but it read as one, and the bell stayed hidden until the drawer
         // was next opened, on exactly the poor signal where restores run long.
         await seedMemberSession(page, 'G. Miller');
-        await page.addInitScript(() => { window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 5000 }); });
+        await page.addInitScript(() => {
+            window.__E2E = Object.assign(window.__E2E || {}, { authRestoreDelayMs: 5000 });
+            // Every change of the bell's `hidden`, in order, from the moment it is drawn.
+            /** @type {boolean[]} */ const said = (/** @type {any} */ (window).__bellHidden = []);
+            new MutationObserver(() => {
+                const bell = document.getElementById('navNotifBell');
+                if (bell && said.at(-1) !== bell.hidden) said.push(bell.hidden);
+            }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+        });
         await page.goto(pageUrl);
         const pushCapable = await page.evaluate(() => 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window);
         test.skip(!pushCapable, 'no Web Push in this browser, so no bell either way');
-        // Early — the restore is still running. (On a computer Pay's menu is Satin's rail, always open: Satin only since 2.8.)
+        // THE MENU IS LEFT ALONE until the bell is back, so what brings it back is the restore landing and nothing
+        // else: every open of the menu asks again by itself, which is how the fault went unseen. The bell is drawn,
+        // hidden by the check made 3s after the menu is built, and shown again when the restore lands 2s later —
+        // both on the page's own timers, and each change is recorded as it happens. (A 6.5s sleep and one look
+        // stood here: it could not tell a bell that was hidden and came back from one never hidden at all.)
+        await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__bellHidden), { timeout: 20_000,
+            message: 'drawn, hidden while the restore ran, and back when it landed' }).toEqual([false, true, false]);
+        // (On a computer the menu is Satin's rail, always open: Satin only since 2.8.)
         if (await page.locator('#navMenuBtn').isVisible()) await openMenu(page);
-        // Past the bell's 3s check AND the 5s restore. Asserting at once passes on the broken code too:
-        // the bell is drawn before its check runs, and the check is what hid it.
-        await page.waitForTimeout(6500);
         await expect(page.locator('#navNotifBell')).toBeVisible();
     });
 }
@@ -1083,21 +1144,26 @@ test.describe('one-time notices reach a signed-in member', () => {
 // `accounts:lookup` wait. 5s is load-bearing — long enough to observe the wait, and inside
 // `resolveAccess`'s own bound, so this exercises "slow" and not "timed out, then watcher".
 
+const RESTORE_MS = 5000;
+const ROSTER_SHAPED = '.calendar-day, .team-week-text';
 test('a returning member sees NO roster while the identity is confirmed — then the grid, every control live', async ({ page }) => {
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    await page.addInitScript(() => {
-        window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 5000 });
-    });
+    await page.addInitScript((ms) => {
+        window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: ms });
+    }, RESTORE_MS);
+    await timeFirstSeen(page, ROSTER_SHAPED);
+    await timeFirstSeen(page, '#calendarDisplay', 'shown');
     await page.goto('/index.html');
 
-    // Inside the restore: the workspace stays hidden. Before 26 Sep 2026 this window held the paint.
-    await page.waitForTimeout(2000);
-    await expect(page.locator('#calendarDisplay')).toBeHidden();
-    await expect(page.locator('#calLockPin')).toHaveCount(0);
-
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
+    // Inside the restore the workspace stayed hidden and held no day (before 26 Sep 2026 this window held the
+    // paint). Timed over the WHOLE wait: one look two seconds in stood here, and it missed anything drawn after it.
+    expect(await firstSeenAt(page, ROSTER_SHAPED), 'a day stood in the document before the identity was confirmed')
+        .toBeGreaterThanOrEqual(RESTORE_MS);
+    expect(await firstSeenAt(page, '#calendarDisplay', 'shown'), 'the workspace was shown before the identity was confirmed')
+        .toBeGreaterThanOrEqual(RESTORE_MS);
     await expect(page.locator('#teamViewBtn')).toBeEnabled();
     await expect(page.locator('#teamMemberSelect')).toBeEnabled();
 });
@@ -1265,10 +1331,19 @@ test('a browser with no member session never shows a stored copy — the front d
     // on a shared machine by somebody signed out is for nobody now: the front door does not paint it.
     test.setTimeout(60_000);
     await seedSnapshot(page, 'G. Miller', { [SNAP_DATE]: { type: 'annual_leave', value: 'AL' } });
+    // Watched from the first frame: the sign-in card replaces whatever stood in the lock slot, so a copy painted
+    // before the decision and covered by the card would pass a look taken once the card is up.
+    await watchForFlash(page, '#calendarSnapshot');
+    await watchForFlash(page, '.calendar-day');
     await page.goto('/index.html');
     await expect(page.locator('#calendarLock #loginCard')).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#calendarSnapshot')).toHaveCount(0);
     expect(await page.locator('.calendar-day').count()).toBe(0);
+    expect(await everSeen(page, '#calendarSnapshot'), 'the copy was painted before the front door stood').toBe(false);
+    expect(await everSeen(page, '.calendar-day'), 'a day was drawn for nobody').toBe(false);
+    // …and it does not stay on the machine for the next person either: nothing held is an answer, and the answer
+    // is no (CALENDAR_DATA.md 17 — deleted on a refused grant). The card is mounted after the page is told.
+    expect(await readSnapshotKey(page), 'somebody\'s roster was left in this browser\'s storage').toBeNull();
 });
 // A Calendar that has LOST access keeps no copy (v24.59). Since v25.74 that is not a line in each of
 // the two access-lost handlers: the page listens for the one access state shutting, so the copy goes
@@ -1461,19 +1536,21 @@ test('a TEAM VIEW member waits for the confirmation too, and their team grid sti
     test.setTimeout(60_000);
     await seedSession(page, 'G. Miller');
     await seedMember(page, 'G. Miller');
-    await page.addInitScript(() => {
+    await page.addInitScript((ms) => {
         localStorage.setItem('myb_team_view', '1');
-        window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: 5000 });
-    });
+        window.__E2E = Object.assign(window.__E2E || {}, { authUser: true, authRestoreDelayMs: ms });
+    }, RESTORE_MS);
+    await timeFirstSeen(page, ROSTER_SHAPED);
+    await timeFirstSeen(page, '#calendarDisplay', 'shown');
     await page.goto('/index.html');
 
-    // Nothing is painted while the identity is in flight.
-    await page.waitForTimeout(2000);
-    await expect(page.locator('.team-week-text')).toHaveCount(0);
-    await expect(page.locator('#calendarDisplay')).toBeHidden();
-
-    // The team grid arrives on confirmation.
+    // The team grid arrives on confirmation…
     await expect(page.locator('.team-week-text')).toBeVisible({ timeout: 20_000 });
+    // …and nothing was painted while the identity was in flight: timed over the whole wait, not looked at once.
+    expect(await firstSeenAt(page, ROSTER_SHAPED), 'a week or a day stood in the document before the identity was confirmed')
+        .toBeGreaterThanOrEqual(RESTORE_MS);
+    expect(await firstSeenAt(page, '#calendarDisplay', 'shown'), 'the workspace was shown before the identity was confirmed')
+        .toBeGreaterThanOrEqual(RESTORE_MS);
     await expect(page.locator('#teamViewBtn')).toBeEnabled();
 });
 
@@ -1502,11 +1579,15 @@ async function heldSessionWithReset(page, resetAgoMs) {
 test('a phone whose session predates the last reset is NOT let in — no sign-in, session ended', async ({ page }) => {
     await heldSessionWithReset(page, 86_400_000);   // reset yesterday; this session is ten days old
     await page.goto('/index.html');
-    await expect(page.locator('#calendarLock')).toBeVisible({ timeout: 20_000 });
-    await page.waitForTimeout(1500);   // long enough for any late grant to have landed
+    // The refusal ends the local session, and that is the moment the answer is in: with no session nothing can grant
+    // later (a grant needs both halves). Waited FOR, however long the machine takes — a sleep stood here, and on a slow
+    // run it looked before the answer had come, when "not let in" and "never signed in" are true of any page.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('myb_admin_session')), { message: 'the local session is ended', timeout: 20_000 }).toBeNull();
+    await expect(page.locator('#calendarLock #calLockSubmit'), 'the holder is asked to sign in').toBeVisible();
     await expect(page.locator('#calendarDisplay')).toBeHidden();
-    expect(await page.evaluate(() => /** @type {any} */ (window).__E2E.authUser), 'the app never signed in').toBeFalsy();
-    expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'the local session is ended').toBeNull();
+    const seen = await page.evaluate(() => { const e = /** @type {any} */ (window).__E2E; return { user: e.authUser, signIns: e.signIns || [] }; });
+    expect(seen.signIns, 'the sign-in was asked for before the reset was checked').toEqual([]);
+    expect(seen.user, 'the app never signed in').toBeFalsy();
 });
 
 test('the same held session with NO reset since is let in silently, as before', async ({ page }) => {

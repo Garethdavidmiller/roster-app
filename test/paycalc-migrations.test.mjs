@@ -1273,3 +1273,62 @@ describe('the v8.88 pension patch: a payslip that will not parse keeps the marke
         assert.equal(global.localStorage.getItem('myb_pc_p60'), '{not json', 'the damaged payslip was rewritten');
     });
 });
+
+// ── WHICH PAYSLIPS, AND WHICH FIGURES, THE v8.88 PENSION PATCH REWRITES (test audit, 22 Dec 2026) ───
+// The two tests of this patch above are about its MARKER, and both store £154.77 on a payslip paid 5 June
+// 2026 — the one case every version of the rule agrees on. What the patch must NOT touch had no test: with
+// the cut-over date dropped (every £154.77 rewritten, back through the months it was the right figure),
+// with "exactly £154.77" widened to any pension at all (a member's own figure replaced), and with the
+// joining-period half removed or widened the same way, the whole Node pay suite stayed green. The patch
+// stamps a marker and never runs again, so a payslip it wrongly rewrites is wrong for good.
+//
+// Payslips are the real grid's (docs/PAYCALC_REFERENCE.md): paid Fri 10 April 2026 (8 Mar – 4 Apr), paid
+// Fri 8 May 2026 (5 Apr – 2 May) — the first at the new figure — and paid Fri 5 June 2026 (3 May – 30 May).
+describe('the v8.88 pension patch rewrites only the payslips, and only the figures, it names', () => {
+    const noon = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d, 12);
+    const APR10 = { num: 50, start: noon(2026, 3, 8), cutoff: noon(2026, 4, 4), payday: noon(2026, 4, 10) };
+    const MAY8 = { num: 51, start: noon(2026, 4, 5), cutoff: noon(2026, 5, 2), payday: noon(2026, 5, 8) };
+    const JUN5 = { num: 52, start: noon(2026, 5, 3), cutoff: noon(2026, 5, 30), payday: noon(2026, 6, 5) };
+    const FLAGS = { myb_pc_cea_migrated: '1', myb_pc_ns_migrated: '1' };
+    /** Run the migrations over these stored payslips as `member`; answer each payslip's pension afterwards. */
+    function patched(/** @type {Record<string, string>} */ stored, /** @type {any} */ member = null) {
+        global.localStorage = makeLocalStorage({ ...FLAGS, ...stored });
+        setPaycalcNamespace(undefined);
+        runMigrations({ getPeriods: () => [APR10, MAY8, JUN5], getLoggedMember: () => member, getPensionDefault: () => 147.36 });
+        assert.equal(global.localStorage.getItem('myb_pc_pension_v882_migrated'), '1', 'premise: the patch ran to its end');
+        return Object.fromEntries(Object.keys(stored).map(k => [k, JSON.parse(/** @type {string} */ (global.localStorage.getItem(k))).pension]));
+    }
+
+    test('the old default is replaced from the payslip paid 8 May 2026 — and left on every payslip before it', () => {
+        const after = patched({ myb_pc_p50: '{"pension":154.77}', myb_pc_p51: '{"pension":154.77}', myb_pc_p52: '{"pension":154.77}' });
+        assert.equal(after.myb_pc_p50, 154.77, 'the payslip paid 10 April WAS paid at £154.77 — rewriting it takes £7.41 off its pension');
+        assert.equal(after.myb_pc_p51, 147.36, 'the 8 May payslip is the first at the new figure');
+        assert.equal(after.myb_pc_p52, 147.36);
+    });
+
+    test('a figure the member typed is never replaced, whenever the payslip was paid', () => {
+        const after = patched({ myb_pc_p51: '{"pension":160}', myb_pc_p52: '{"pension":0}', myb_pc_p50: '{"otH":3,"otM":0}' });
+        assert.equal(after.myb_pc_p51, 160, 'a member\'s own contribution was replaced by the scheme\'s');
+        assert.equal(after.myb_pc_p52, 0, 'a typed £0 — out of the scheme on that payslip — was replaced');
+        assert.equal(after.myb_pc_p50, undefined, 'a payslip with no pension of its own was given one');
+    });
+
+    // THE JOINING PAYSLIP. A member who started Mon 20 April 2026 is paid 14 of the 28 days of the 8 May
+    // payslip (calcProRateFactor's own worked example), so the default is £147.36 × 14/28 = £73.68. The three
+    // figures an earlier version auto-saved there are fingerprints nobody would type: £71.86, £68.42, £77.39.
+    const JOINER = { name: 'T. Joinexample', role: 'CEA', currentWeek: 1, rosterType: 'main', startDate: new Date(2026, 3, 20) };
+
+    for (const stale of [71.86, 68.42, 77.39]) {
+        test(`the joining payslip's auto-saved £${stale} becomes the pro-rated £73.68`, () => {
+            assert.equal(patched({ myb_pc_p51: JSON.stringify({ pension: stale }) }, JOINER).myb_pc_p51, 73.68);
+        });
+    }
+
+    test('…but only there, only those figures, and only for a member who joined part-way', () => {
+        const after = patched({ myb_pc_p51: '{"pension":80}', myb_pc_p52: '{"pension":71.86}' }, JOINER);
+        assert.equal(after.myb_pc_p51, 80, 'the joiner\'s own figure on the joining payslip was replaced');
+        assert.equal(after.myb_pc_p52, 71.86, 'a later payslip is not the joining one');
+        assert.equal(patched({ myb_pc_p51: '{"pension":71.86}' }, { ...JOINER, startDate: undefined }).myb_pc_p51, 71.86,
+            'a member with no start date has no joining payslip');
+    });
+});

@@ -56,6 +56,20 @@ test('the replacement is inserted exactly as written, $ sequences included, and 
     }
 });
 
+// "Delete or invert the line" (CLAUDE.md): with no --replace the text is REMOVED. Nothing ran the tool that way (test
+// audit, 22 Dec 2026), so the default could become any other text and a "deleted" guard would still be there, reworded.
+test('with no --replace, or an empty one, the text is deleted', (t) => {
+    const { dir, file } = scratch(t, 'alpha X omega\n');
+    const seen = join(dir, 'seen.txt');
+    for (const opts of [['--find', 'X'], ['--find', 'X', '--replace', '']]) {
+        rmSync(seen, { force: true });
+        const r = run(file, seen, ...opts);
+        assert.equal(r.status, 0, r.stderr);
+        assert.equal(readFileSync(seen, 'utf8'), 'alpha  omega\n', `${opts.join(' ')}: the command sees the line without it`);
+        assert.equal(readFileSync(file, 'utf8'), 'alpha X omega\n');
+    }
+});
+
 test('it refuses an absent target, an ambiguous one and an edit that changes nothing — and runs nothing', (t) => {
     const { dir, file } = scratch(t, 'one two two\n');
     const seen = join(dir, 'seen.txt');
@@ -226,6 +240,22 @@ describe('the file is put back however the run ends', () => {
         assert.ok(backup && await until(() => !existsSync(backup)), 'and the backup was cleared');
     });
 
+    test('SIGKILL, and the file EDITED since: the watchdog leaves it, and the backup stays to be reported', async (t) => {
+        // Test audit, 22 Dec 2026: the watchdog restores only a file that "still holds exactly the mutated text".
+        // With that check deleted it wrote the original over whatever was there — somebody's edit, made while the
+        // run hung — and this file passed. The edit is made BEFORE the kill, so no poll can fall between the two.
+        const run = await startWaiting(t);
+        const backup = run.backup();
+        assert.ok(backup && existsSync(backup), 'premise: the original is kept outside the tree while the file is mutated');
+        assert.equal(readFileSync(backup, 'utf8'), 'alpha X omega\n');
+        writeFileSync(run.file, 'alpha Y omega\nand a line somebody typed\n');
+        run.tool.kill('SIGKILL');
+        await run.exited;
+        await new Promise(r => setTimeout(r, 500));   // five of the watchdog's polls
+        assert.equal(readFileSync(run.file, 'utf8'), 'alpha Y omega\nand a line somebody typed\n', 'the watchdog wrote over an edit');
+        assert.ok(existsSync(backup), 'and the backup is still there, so the next run refuses and names it');
+    });
+
     test('a run that put its file back stops its watchdog — it cannot act on the NEXT run', async (t) => {
         // Left polling, the watchdog of a finished run sees a later run of the same file — same
         // mutated text, backup at the same path — as its own unfinished one, and restores the file
@@ -349,6 +379,68 @@ describe('--in aims at the whole block it names', () => {
         const { r, seen } = aim(t, 'page.css', text, ['--in', '.a {', '--find', 'color: red;', '--replace', 'color: blue;']);
         assert.equal(r.status, 0, r.stderr);
         assert.equal(seen, text.replace('color: red;', 'color: blue;'));
+    });
+
+    // THE REFUSALS OF `--in` ITSELF (test audit, 22 Dec 2026). An `--in` that appears twice was, with its check
+    // deleted, quietly read as the FIRST — the mutation landing in another block, which is failure 2 of this tool's
+    // own header — and an `--in` that is nowhere in the file went on to slice from the end of it. Neither was asked.
+    test('an --in that appears twice, or not at all, is refused — and nothing is run', (t) => {
+        const text = '.a {\n  color: red;\n}\n.b {\n  margin: 0;\n}\n.a {\n  margin: 0;\n}\n';
+        const { dir, file } = scratch(t, text, 'page.css');
+        const seen = join(dir, 'seen.txt');
+        const twice = run(file, seen, '--in', '.a {', '--find', 'margin: 0;', '--replace', 'margin: 1px;');
+        assert.equal(twice.status, 2, twice.stdout + twice.stderr);
+        assert.match(twice.stderr, /--in text appears more than once/);
+        const nowhere = run(file, seen, '--in', '.z {', '--find', 'color: red;', '--replace', 'color: blue;');
+        assert.equal(nowhere.status, 2, nowhere.stdout + nowhere.stderr);
+        assert.match(nowhere.stderr, /--in text not found/);
+        // …and a target that is in the file but OUTSIDE the block --in names is absent, as far as the edit goes.
+        const outside = run(file, seen, '--in', '.b {', '--find', 'color: red;', '--replace', 'color: blue;');
+        assert.equal(outside.status, 2, outside.stdout + outside.stderr);
+        assert.match(outside.stderr, /NOT PRESENT in that region/);
+        assert.equal(readFileSync(file, 'utf8'), text);
+        assert.throws(() => readFileSync(seen), /ENOENT/, 'no refusal may run the command it was given');
+    });
+
+    // WHAT IS NOT A BRACE (test audit, 22 Dec 2026). Each row is a way of writing a `{` or `}` that is not code, in a
+    // file kind that has it; each was read by a line of the tool that could be deleted with this file passing. The
+    // edit is aimed at the line AFTER it in the first block, and the same line stands in a second block — so a
+    // reader that miscounts either refuses an edit that applies, or lands it in the other block.
+    for (const [what, name, first, second, anchor, target] of [
+        ['a `//` comment in a rules file', 'firestore.rules',
+            'match /a/{x} {\n  // a stray } in a comment\n  allow write: if b();\n}\n', 'match /b/{z} {\n  allow write: if b();\n}\n',
+            'match /a/{x} {', 'allow write: if b();'],
+        ['a `/* */` comment in a stylesheet', 'page.css',
+            '.a {\n  /* a stray } and a { */\n  color: red;\n}\n', '.b {\n  color: red;\n}\n', '.a {', 'color: red;'],
+        ['a double-quoted string, and an escaped quote inside a single-quoted one', 'mod.js',
+            'function f() {\n  const d = "a } here";\n  const s = \'it\\\'s a } too\';\n  return s;\n}\n', 'function g() {\n  return s;\n}\n',
+            'function f() {', 'return s;'],
+        ['an apostrophe that is never closed, which ends at its line', 'notes.txt',
+            'Section {\n  it isn\u2019t this one: it isn\'t closed\n  the line\n}\n', 'Other {\n  the line\n}\n', 'Section {', 'the line'],
+        ['a backtick in a file that has no template literals', 'notes.md',
+            'Section {\n  a stray ` backtick\n  the line\n}\n', 'Other {\n  the line\n}\n', 'Section {', 'the line'],
+        ['a `/` that divides, twice on one line, round a block', 'mod.js',
+            'function f(w, h) {\n  const r = w / 2; if (r) { h = h / 2; }\n  return h;\n}\n', 'function g(h) {\n  return h;\n}\n',
+            'function f(w, h) {', 'return h;'],
+        ['a root-relative url(), twice on one line of a stylesheet — which has no regex literals', 'page.css',
+            '.a { background: url(/a.png); color: red; }', ' .b { mask: url(/b.png); color: red; }\n', '.a {', 'color: red;'],
+        ['a `/` and a `{` inside a regex character class', 'mod.js',
+            'function f() {\n  const re = /[/{]/;\n  return re;\n}\n', 'function g() {\n  return re;\n}\n', 'function f() {', 'return re;'],
+    ]) {
+        test(`${what} neither opens nor closes a block`, (t) => {
+            const text = first + second;
+            assert.equal(text.split(target).length - 1, 2, 'premise: the target stands once in each block');
+            const { r, seen } = aim(t, name, text, ['--in', anchor, '--find', target, '--replace', 'CHANGED']);
+            assert.equal(r.status, 0, r.stdout + r.stderr);
+            assert.equal(seen, first.replace(target, 'CHANGED') + second, 'the first block\'s line, and only that');
+        });
+    }
+
+    test('an anchor at the top level of a file names the rest of the file, whole blocks included', (t) => {
+        const text = 'a = X;\n// part two\nfunction f() {\n  return 1;\n}\nb = X;\n';
+        const { r, seen } = aim(t, 'mod.js', text, ['--in', '// part two', '--find', 'X', '--replace', 'Y']);
+        assert.equal(r.status, 0, r.stdout + r.stderr);
+        assert.equal(seen, 'a = X;\n// part two\nfunction f() {\n  return 1;\n}\nb = Y;\n', 'the X after the anchor, past a block — never the one before it');
     });
 
     test('a block that never closes is refused, not guessed at', (t) => {

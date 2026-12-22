@@ -871,6 +871,32 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         }
     });
 
+    // THE WHOLE RECORD, WORD FOR WORD (test audit, 22 Dec 2026). The rows above look for phrases, so a record that
+    // ran two sentences together, or ended in a stray word on the routes with no pay sentence, matched every one.
+    test('the App Notices record is whole sentences and nothing else, on every route, priced or not', async () => {
+        const LEAD = 'The roster works better from your phone’s home screen than from its web address: it opens in one tap and fills the screen';
+        const KEPT = ', and the pay figures you save in the home screen app are far less likely to be cleared. ';
+        const MENU = 'Open your browser’s menu and look for Install app or Add to Home screen.';
+        const IOS  = 'Tap your browser’s Share button, then Add to Home Screen — on iOS 26 or later, Share is under •••. '
+            + 'Opened the roster from an email or a chat? Open it in Safari first. The home screen app keeps its own storage, so you sign in there once.';
+        const MOVE = ' Pay Calculator figures saved in the browser do not move across by themselves — copy any first with Move Your Pay Data on the Pay page.';
+        /** @type {Array<[NonNullable<typeof _route>['how'], boolean, string]>} */
+        const cases = [
+            ['ios',    true,  LEAD + KEPT + IOS + MOVE],
+            ['menu',   true,  LEAD + KEPT + MENU],
+            ['prompt', true,  LEAD + KEPT + 'To add it later, open your browser’s menu and look for Install app or Add to Home screen.'],
+            ['ios',    false, LEAD + '. ' + IOS],
+            ['menu',   false, LEAD + '. ' + MENU],
+        ];
+        assert.ok(NOT_PRICED, 'precondition: the roster has somebody the Pay page does not price');
+        for (const [how, priced, body] of cases) {
+            await wire({ ...SHOWN, route: { how }, ...(priced ? {} : { session: { name: NOT_PRICED } }) });
+            await settleAccess();
+            opened()._cfg.onOpen();
+            assert.equal(_archived.find(n => n.id === 'install-app-2026')?.body, body, `${how}, ${priced ? 'priced' : 'not priced'}`);
+        }
+    });
+
     test('past its 90 days, a device that never saw it is flagged and shown nothing', async () => {
         await wire({ ...SHOWN, expired: true });
         await settleAccess();

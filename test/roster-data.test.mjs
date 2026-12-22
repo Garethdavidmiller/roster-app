@@ -1,7 +1,7 @@
 // @lane unit
 /**
  * Unit tests for roster-data.js utility functions.
- * Run with: node scripts/run-tests.mjs test/roster-data.test.mjs
+ * Run with: node --experimental-test-module-mocks scripts/run-tests.mjs test/roster-data.test.mjs
  *
  * Uses Node's built-in test runner (no dependencies required).
  * Covers: bank holidays, Easter, paydays, cutoffs, AL entitlement, validation, the START-DATE
@@ -22,6 +22,7 @@ import { roleOn, rolesInRange } from '../roster-roles.js';
 import { getALEntitlement, allowanceRole } from '../al-contract.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { entitlementFor } from '../al-entitlement.js';
+import { blockCommentsOut } from './lib/source-scan.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -112,6 +113,11 @@ test('getBankHolidays: nothing past MAX_YEAR, where no year has been checked', (
 test('getPaydaysAndCutoffs: every navigable year keeps its cut-offs and paydays in that year', () => {
     for (let y = CONFIG.MIN_YEAR; y <= CONFIG.MAX_YEAR; y++) {
         const { paydays, cutoffs } = getPaydaysAndCutoffs(y);
+        // Guard the guard (test audit, 22 Dec 2026): `every` over an empty list is true, and the first navigable
+        // year given no paydays at all passed this. A four-weekly payday is thirteen or fourteen a year, each with
+        // its own cut-off.
+        assert.ok(paydays.length === 13 || paydays.length === 14, `${y} has ${paydays.length} paydays`);
+        assert.equal(cutoffs.length, paydays.length, `${y}: a cut-off for each payday`);
         assert.ok(paydays.every(p => p.getFullYear() === y) && cutoffs.every(c => c.getFullYear() === y), String(y));
     }
 });
@@ -390,6 +396,19 @@ test('getShiftClass: an early, night and late shift each return their class', ()
     assert.equal(getShiftClass('14:00-22:00'), 'late-shift', 'late shift returns "late-shift"');
 });
 
+// The day's colour for every value that is not a time (test audit, 22 Dec 2026). Only the three timed classes and the
+// Other family were asked here. With a bilingual line's OFF no longer a rest day — it fell through to "unknown-day",
+// so every OFF on every bilingual member's month lost the rest-day grey — this file and the renderer's, the day panel's
+// and the keyboard's suites all passed.
+test('getShiftClass: each day that is not a time has its own class — and a bilingual OFF is a rest day', (t) => {
+    const warned = t.mock.method(console, 'warn', () => {});
+    assert.deepEqual(['RD', 'OFF', 'SPARE', 'RDW', 'AL', 'SICK'].map(getShiftClass),
+        ['rest-day', 'rest-day', 'spare-day', 'rdw-day', 'al-day', 'sick-day']);
+    assert.equal(warned.mock.callCount(), 0, 'none of them is an unknown value');
+    assert.equal(getShiftClass('LATE'), 'unknown-day', 'a value the app does not know is drawn as unknown, never as a shift');
+    assert.equal(warned.mock.callCount(), 1, 'and says so on the console, once');
+});
+
 test('getShiftClass: every training grammar form returns "other-day" (never unknown-day)', () => {
     for (const v of ['TRG', 'IND', 'ASSESS', 'TRG RDW', 'ASSESS RDW', 'IND 08:00-16:00', 'TRG RDW 08:00-16:00']) {
         assert.equal(getShiftClass(v), 'other-day', v);
@@ -507,10 +526,13 @@ describe('🪑 is the absence emoji everywhere a day is drawn — never an illne
 
     test('no served file draws an illness face — outside a comment that names the rule', () => {
         const ILLNESS = /🤒|🤕|🤧|😷|🤢|🤮/u;
-        const strip = (/** @type {string} */ t) => t.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')
+        // A page by its own reader (lib/source-scan.mjs): the bare pattern took the CSP line's `https://*.googleapis.com`
+        // for a comment opening, and a face on a page went unseen once any comment followed it (test audit, 22 Dec 2026).
+        const strip = (/** @type {string} */ t) => blockCommentsOut(t.replace(/<!--[\s\S]*?-->/g, ''))
             .split('\n').map(l => l.replace(/(^|\s)\/\/.*$/, '')).join('\n');
         const files = readdirSync(REPO_ROOT_URL).filter(f => /\.(?:js|html|css|json)$/.test(f));
         assert.ok(files.length > 300, `only ${files.length} served files read`);
+        assert.match(strip('<!DOCTYPE html><meta content="connect-src https://*.googleapis.com">\n<p>🤒</p>\n<style>/* a note */</style>'), ILLNESS, 'a page is not read past its CSP line');
         const bad = files.filter(f => ILLNESS.test(strip(readFileSync(new URL(f, REPO_ROOT_URL), 'utf8'))));
         assert.deepEqual(bad, [], 'an illness emoji implies a health reason for a named colleague\'s day, which the '
             + 'app never records — absence is 🪑 (CLAUDE.md; ask the owner before changing it)');
@@ -646,6 +668,54 @@ test('getWeekNumberForDate: CES week 1 on its own reference date, a week after, 
     assert.equal(getWeekNumberForDate(d(2026, 2, 22), CES_WEEK_1), 2, 'one week after the CES reference (22 Feb 2026) → week 2');
     // CES cycle is 10 weeks.  Week 1 minus 1 = week 10.
     assert.equal(getWeekNumberForDate(d(2026, 2, 8), CES_WEEK_1), 10, 'one week before the CES reference (8 Feb 2026) → wraps to week 10');
+});
+
+// EVERY ROTATING CYCLE IS COUNTED FROM ITS OWN SUNDAY, OVER ITS OWN LENGTH (test audit, 22 Dec 2026). The two tests
+// above place the main and the CES cycles; nothing placed the bilingual or the Dispatcher one. "The constants that place
+// each cycle in time are unchanged" (below) holds the four dates and lengths, not the lookup that reads them: with the
+// Dispatcher cycle counted from the MAIN roster's Sunday every Dispatcher's days were a week out on every page, and
+// with the bilingual one counted from it every bilingual member's were, and each time this file and the fourteen other
+// suites that read a Dispatcher's day (868 tests) passed. Each row here is a different Sunday or a different length,
+// so no type can borrow another's and agree.
+test('getWeekNumberForDate: each rotating cycle is counted from its OWN reference Sunday, and wraps at its OWN length', () => {
+    const placed = /** @type {[string, Date, number][]} */ ([
+        ['main', d(2026, 2, 8), 20], ['bilingual', d(2026, 2, 15), 8], ['ces', d(2026, 2, 15), 10], ['dispatcher', d(2026, 2, 1), 10],
+    ]);
+    for (const [rosterType, ref, length] of placed) {
+        assert.equal(formatISO(CONFIG[`${rosterType.toUpperCase()}_ROSTER_REFERENCE_DATE`]), formatISO(ref), `premise: ${rosterType}'s reference Sunday`);
+        assert.equal(CONFIG[`${rosterType.toUpperCase()}_ROSTER_WEEKS`], length, `premise: ${rosterType}'s cycle length`);
+        const on = (/** @type {number} */ currentWeek, /** @type {number} */ weeksOn) =>
+            getWeekNumberForDate(new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + 7 * weeksOn, 12), inventedRow({ rosterType, currentWeek }));
+        assert.equal(on(3, 0), 3, `${rosterType}: on its reference Sunday the week is currentWeek`);
+        assert.equal(on(3, 1), 4, `${rosterType}: the Sunday after`);
+        assert.equal(on(3, -1), 2, `${rosterType}: the Sunday before`);
+        assert.equal(on(length, 1), 1, `${rosterType}: past week ${length} the cycle starts again`);
+        assert.equal(on(1, -1), length, `${rosterType}: before week 1 is week ${length}`);
+        assert.equal(on(1, length), 1, `${rosterType}: a whole cycle on is the same week`);
+        // Saturday is the last day of the week that began on the reference Sunday; the next day starts week 2.
+        assert.equal(getWeekNumberForDate(new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + 6, 12), inventedRow({ rosterType, currentWeek: 1 })), 1, `${rosterType}: Saturday is still that week`);
+    }
+    // One date, four answers: on Sunday 15 February 2026 week 1 of each cycle has moved on by a different amount.
+    const sameDay = Object.fromEntries(placed.map(([rosterType]) =>
+        [rosterType, getWeekNumberForDate(d(2026, 2, 15), inventedRow({ rosterType, currentWeek: 1 }))]));
+    assert.deepEqual(sameDay, { main: 2, bilingual: 1, ces: 1, dispatcher: 3 });
+});
+
+// …and a member's DAY follows it: the lookup every page reads (`getBaseShift`), on the Monday after each reference
+// Sunday, is that table's own week for the member — and a week later the next week's.
+test('getBaseShift: a member on week 1 of each rotating cycle reads that cycle\'s week 1 in its reference week, then week 2', () => {
+    for (const [rosterType, table, ref] of /** @type {[string, any, Date][]} */ ([
+        ['main', weeklyRoster, d(2026, 2, 8)], ['bilingual', bilingualRoster, d(2026, 2, 15)],
+        ['ces', cesRoster, d(2026, 2, 15)], ['dispatcher', dispatcherRoster, d(2026, 2, 1)],
+    ])) {
+        const member = inventedRow({ rosterType, currentWeek: 1 });
+        const week = (/** @type {number} */ weeksOn) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((_, i) =>
+            getBaseShift(member, new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() + 7 * weeksOn + i, 12)));
+        const row = (/** @type {number} */ n) => ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map(k => table[n][k] || 'RD');
+        assert.deepEqual(week(0), row(1), `${rosterType}: the reference week is week 1 of its own table`);
+        assert.deepEqual(week(1), row(2), `${rosterType}: the week after is week 2`);
+        assert.notDeepEqual(row(1), row(2), `premise: ${rosterType}'s weeks 1 and 2 differ, so a week out is seen`);
+    }
 });
 
 // ---------------------------------------------------------------------------

@@ -179,12 +179,25 @@ describe('the line that explains an allowance', () => {
         assert.equal(entitlementNote({ member: bilingual, year: 2026, overrides: [] }), null);
         hold(bilingual.name, 2026, 32);
         assert.equal(entitlementNote({ member: bilingual, year: 2026, overrides: [] }), 'From the clerks’ leave sheet');
+        // …and a CES's is 34: its stored 34 says nothing, a stored 32 differs.
+        const ces = { name: 'Y. Invented', role: 'CES', rosterType: 'ces', currentWeek: 1 };
+        hold(ces.name, 2026, 34);
+        assert.equal(entitlementNote({ member: ces, year: 2026, overrides: [] }), null);
+        hold(ces.name, 2026, 32);
+        assert.equal(entitlementNote({ member: ces, year: 2026, overrides: [] }), 'From the clerks’ leave sheet');
     });
 
     test('a joiner’s stored figure says it is pro-rated, from the sheet — not the code’s pro-rata', () => {
         assert.equal(entitlementNote({ member: JOINER, year: 2026, overrides: [] }), 'Pro-rated for starting part way through 2026');
         hold(JOINER.name, 2026, 11);
         assert.equal(entitlementNote({ member: JOINER, year: 2026, overrides: [] }), 'Pro-rated for starting part way through 2026, from the clerks’ leave sheet');
+        // A joining year is the START DATE's year too, where the member table carries no pro-rated figure of its own.
+        const untyped = { ...JOINER, name: 'Z. Invented', proRatedAL: undefined };
+        hold(untyped.name, 2026, 11);
+        assert.equal(entitlementNote({ member: untyped, year: 2026, overrides: [] }), 'Pro-rated for starting part way through 2026, from the clerks’ leave sheet');
+        // "Pro-rated" is said only of a figure BELOW the grade's: a joiner the sheet gives more than 32 was not pro-rated.
+        hold(JOINER.name, 2026, 33);
+        assert.equal(entitlementNote({ member: JOINER, year: 2026, overrides: [] }), 'From the clerks’ leave sheet');
     });
 
     // External review of v27.70: a figure the latest read could not refresh is the sheet's as LAST CHECKED.
@@ -203,9 +216,12 @@ describe('the figures held', () => {
     test('only a figure shaped as the rules accept it is held', () => {
         assert.ok(allowanceRow(fig('A. Example', 2026, 24)));
         for (const bad of [{ ...fig('A. Example', 2026, 24), source: 'manual' }, fig('A. Example', 2024, 24), fig('A. Example', 2026, 61),
-            fig('A. Example', 2026, 2.5), { memberName: 'A. Example', date: '2026-01-02', type: 'annual_leave' }, null]) {
+            fig('A. Example', 2026, 2.5), { memberName: 'A. Example', date: '2026-01-02', type: 'annual_leave' }, null,
+            fig('A. Example', 2036, 24), fig('A. Example', 2026, -1), fig('AB', 2026, 24)]) {
             assert.equal(allowanceRow(bad), null, JSON.stringify(bad));
         }
+        // The bounds themselves are figures: the first and last year, no days and the most.
+        for (const ok of [fig('A. Example', 2025, 0), fig('A. Example', 2035, 60), fig('Abc', 2026, 24)]) assert.ok(allowanceRow(ok), JSON.stringify(ok));
         assert.equal(allowanceDocId(2026, 'A. Example'), '2026_A. Example');
     });
 
@@ -218,6 +234,14 @@ describe('the figures held', () => {
         setAllowanceFigures([], { names: ['A. Example'] });
         assert.equal(storedAllowance('A. Example', 2027), null);
         assert.equal(storedAllowance('B. Example', 2026), 30, 'another member kept');
+        // A row the read did not ask about is not taken: another member's, or another year's.
+        assert.equal(setAllowanceFigures([fig('A. Example', 2026, 24), fig('C. Example', 2026, 26)], { names: ['A. Example'] }), true);
+        assert.deepEqual([storedAllowance('A. Example', 2026), storedAllowance('C. Example', 2026)], [24, null]);
+        setAllowanceFigures([fig('C. Example', 2028, 26)], { years: [2029] });
+        assert.equal(storedAllowance('C. Example', 2028), null);
+        // And a read that asked about nothing changes nothing: it neither takes a row nor drops what is held.
+        assert.equal(setAllowanceFigures([fig('C. Example', 2026, 26)], {}), false);
+        assert.deepEqual([storedAllowance('C. Example', 2026), storedAllowance('B. Example', 2026)], [null, 30]);
     });
 
     test('`withStoredAllowance` shows the figure as if set, then puts the held ones back', () => {
@@ -236,6 +260,8 @@ describe('the figures held', () => {
         assert.equal(undoAllowanceStep(e, fig('A. Example', 2026, 24), log), 'put-back');
         assert.equal(undoAllowanceStep(e, { ...fig('A. Example', 2026, 24), setBy: 'D. Admin' }, log), 'kept', 'set again since, by somebody else');
         assert.equal(undoAllowanceStep(e, fig('A. Example', 2026, 26), log), 'kept', 'changed since');
+        assert.equal(undoAllowanceStep(e, { ...fig('A. Example', 2026, 24), fileDigest: 'sha256:' + 'b'.repeat(64) }, log), 'kept',
+            'the same figure set since from another file is that Save’s');
         assert.equal(undoAllowanceStep(e, null, log), 'already', 'nothing there: put back already');
         assert.equal(undoAllowanceStep({ old: 22, next: 24 }, fig('A. Example', 2026, 22), log), 'already');
     });
@@ -322,6 +348,10 @@ describe('the leave sheet offers a figure that differs, and plans it', () => {
         const p = compare(DISPATCHER, person(DISPATCHER, { allowance: 24 }));
         assert.equal(p.allowanceDiffers, true);
         assert.deepEqual(p.allowanceSet, { year: 2026, sheet: 24, app: 22, stored: null, reason: 'lieu', lieu: 2, blocked: null });
+        // Planned from it, the figure to replace is what is STORED — nothing — never the app's own 22: the Save
+        // sets it only while the document still holds `old`, so a 22 there would refuse every first set.
+        assert.deepEqual(planPerson({ person: p, records: [], confirmed: true, changedBy: 'C. Admin', fileDigest: 'sha256:x' }).allowance,
+            { year: 2026, old: null, next: 24, app: 22, reason: 'lieu', lieu: 2, fileDigest: 'sha256:x', setBy: 'C. Admin' });
         hold(DISPATCHER.name, 2026, 24);
         const after = compare(DISPATCHER, person(DISPATCHER, { allowance: 24 }));
         assert.equal(after.allowanceDiffers, false, 'the stored figure makes the same sheet agree');
@@ -362,6 +392,15 @@ describe('the leave sheet offers a figure that differs, and plans it', () => {
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: landed, savedBy: 'C. Admin', attempted }), [DISPATCHER.name]);
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: landed, savedBy: 'C. Admin', attempted: new Map() }), [], 'never tried, never landed');
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: [{ ...landed[0], setBy: 'D. Admin' }], savedBy: 'C. Admin', attempted }), []);
+        // Nor another figure, the same figure from another file, another year's, or another person's.
+        for (const [why, row] of /** @type {Array<[string, any]>} */ ([['another figure', { ...landed[0], allowance: 25 }],
+            ['another file', { ...landed[0], fileDigest: 'sha256:' + 'b'.repeat(64) }], ['another year', { ...landed[0], year: 2027 }],
+            ['another person', { ...landed[0], memberName: CEA.name }]])) {
+            assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: [row], savedBy: 'C. Admin', attempted }), [], why);
+        }
+        // Its own row is found among others, whichever comes first.
+        const others = [fig(DISPATCHER.name, 2027, 24), fig(CEA.name, 2026, 24)];
+        assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: [...others, landed[0]], savedBy: 'C. Admin', attempted }), [DISPATCHER.name]);
         // A figure from anything but a leave sheet is not this Save's (the rules force the source, so this is the layer behind them).
         assert.deepEqual(landedAllowances({ plans: [plan], allowanceRows: [{ ...landed[0], source: 'manual' }], savedBy: 'C. Admin', attempted }), []);
         const lists = logLists({ after: [], plans: [plan], recordsByName: new Map(), savedBy: 'C. Admin', uploadId: 'u1', attempted, allowanceRows: landed });

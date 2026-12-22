@@ -76,6 +76,13 @@ const HTML = readdirSync(new URL('./', ROOT))
 const JS = readdirSync(new URL('./', ROOT))
     .filter((f) => f.endsWith('.js') && !f.endsWith('.test.js') && f !== 'purify.es.mjs');
 
+// Each block below makes one test PER FILE, so a list that came back empty — this file moved once already, 24 Nov 2026 —
+// would run nothing and pass (test audit, 22 Dec 2026).
+test('there are pages and modules to read — or every check below checks nothing', () => {
+    assert.ok(HTML.includes('operations.html') && HTML.includes('index.html'), `the pages were not found: ${HTML.join(', ')}`);
+    assert.ok(JS.includes('status-text.js') && JS.length > 50, `only ${JS.length} modules were found`);
+});
+
 describe('served markup never bakes a glyph into a live region', () => {
     // The two that were found this way (`#pensionWarn`, `#satWarn`) had been in paycalc.html since
     // before the a11y gate existed, and every automated pass over the app read straight past them:

@@ -3,7 +3,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     DEC_2026_DEMAND, DEC_2026_MOVEMENTS, DEC_2026_SOURCE, demandAt, peakCars, demandBucket,
-    movementsOutside, dutySpans, summariseDemand, describeHours, describeMovements,
+    movementsOutside, dutySpans, summariseDemand, describeHours, describeMovements, peakHours,
 } from '../link-designer-demand.js';
 import { DAYS, ROTATING_LINES, dayClass, calcHourlyCoverage, startMinutes, endMinutesAbs } from '../link-designer-design.js';
 import { generateLink } from '../link-designer-generate.js';
@@ -73,8 +73,10 @@ describe('DEC_2026_DEMAND — the measured profile', () => {
         // This is the finding the two-figure design exists to preserve. If a future edit blends them
         // into one number, or re-measures without the weighting, this is what notices.
         const mv = DEC_2026_DEMAND.weekday.mv, cars = DEC_2026_DEMAND.weekday.cars;
-        assert.equal(mv.indexOf(Math.max(...mv)), 8);
-        assert.equal(cars.indexOf(Math.max(...cars)), 17);
+        assert.deepEqual([mv.indexOf(Math.max(...mv)), cars.indexOf(Math.max(...cars))], [8, 17]);
+        // …and the reading the PAGE takes of it, which nothing here called (test audit, 22 Dec 2026): `differ` is what draws the sentence
+        assert.deepEqual(peakHours(DEC_2026_DEMAND, 'weekday'), { byMv: 8, byCars: 17, differ: true });
+        assert.equal(peakHours(DEC_2026_DEMAND, 'sat').differ, false, 'a day whose two peaks agree says nothing');
     });
 
     test('Saturday and Sunday agree with themselves on both measures', () => {

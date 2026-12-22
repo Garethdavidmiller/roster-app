@@ -142,7 +142,12 @@ describe('an already-large module may not get larger', () => {
     }
 
     test('every large module is IN the table — a new one is a decision, not an accident', () => {
-        const untracked = coordinatorModules()
+        // Guard the guard (test audit, 22 Dec 2026): a scan that finds no module finds no large one, and one that
+        // spells a path differently from the table watches none of the table's files.
+        const scanned = coordinatorModules();
+        assert.deepEqual(Object.keys(CAPS).filter(f => !scanned.includes(f)), [],
+            'premise: the scan lists every capped module under the table\'s own spelling — one it misses is one this test has stopped watching');
+        const untracked = scanned
             .filter(f => !(f in CAPS))
             .filter(f => lines(f) > LARGE_THRESHOLD);
         assert.deepEqual(untracked, [],

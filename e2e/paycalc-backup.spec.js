@@ -9,7 +9,8 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
-import { PT_QUIET, watchNoticeDecision, noticeDecided } from './paycalc-helpers.js';
+import { PT_QUIET, watchNoticeDecision, noticeDecided, payPageReady, openInvented, savedHours } from './paycalc-helpers.js';
+import { memberSlug } from '../paycalc-migrations.js';
 import { readFile } from 'node:fs/promises';
 
 // ── Back up your pay data (v19.16) ────────────────────────────────────────────
@@ -18,6 +19,25 @@ import { readFile } from 'node:fs/promises';
 // paste box reaches the ladder, that the confirmation actually gates the write, and that the data
 // survives the reload. That gap is exactly the one the v19.13 tips crash fell through (a static
 // suite passed; a human pressing the button found it), so the destructive path gets a real browser.
+
+/**
+ * THE PAGE HAS STOPPED GROWING — waited for, never slept past (test audit, 22 Dec 2026). The two deep-link tests below
+ * measure where the card LANDS, and the page keeps growing after the first scroll (the period band, the calendar's rows
+ * and the result card arrive late; card-collapse.js → `openCardNamedByHash` follows that growth with a ResizeObserver).
+ * Each slept 900 ms and measured once: a guess at when the growth was over, which a slow runner loses in either
+ * direction. Now the growth itself is the condition: the payslip priced and the calendar read answered, then the
+ * document the same height on two looks two frames apart.
+ * @param {import('@playwright/test').Page} page
+ */
+async function pageHasGrown(page) {
+    await payPageReady(page);
+    await expect.poll(() => page.evaluate(() => new Promise((done) => {
+        const before = document.documentElement.scrollHeight;
+        requestAnimationFrame(() => requestAnimationFrame(() => done(document.documentElement.scrollHeight === before)));
+    })), { message: 'the page never stopped growing' }).toBe(true);
+}
+/** The card's top edge once it is there to measure. @param {import('@playwright/test').Locator} card */
+const topOf = async (card) => (await card.boundingBox())?.y ?? Infinity;
 
 test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ page }) => {
     // A bare fragment jump would scroll to a collapsed header, which reads as a dead link.
@@ -35,7 +55,7 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     // laying out afterwards and the card drifts back down (measured at y=681 of an 844px viewport,
     // with 605px of scroll still available, i.e. the page had not bottomed out). Anything below
     // roughly a third of the viewport means the correction has regressed.
-    await page.waitForTimeout(900);
+    await pageHasGrown(page);
     // VISIBLE before positioned (Sep 2026). A hidden card has no box, and `box.y` on null failed this
     // test with a TypeError — a failure by accident, which protects by accident. Measured in a
     // throwaway prototype that hid the card behind a disclosure control: the body still gained
@@ -45,9 +65,8 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
     // it found in this test was real.)
     const card = page.locator('#payTransferCard');
     await expect(card, 'the backup card must be visible before its landing position means anything').toBeVisible();
-    const box = await card.boundingBox();
     const vh = page.viewportSize().height;
-    expect(box.y, `card landed at y=${Math.round(box.y)} of ${vh}`).toBeLessThan(vh / 3);
+    await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
 });
 
 // ── The Year to Date card's deep link (v24.86) ───────────────────────────────────────────────────
@@ -74,12 +93,11 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     await page.goto('/paycalc.html#payslipCard');
     await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
 
-    await page.waitForTimeout(900);
+    await pageHasGrown(page);
     const card = page.locator('#payslipCard');
     await expect(card, 'the card must be visible before its landing position means anything').toBeVisible();
-    const box = await card.boundingBox();
     const vh = page.viewportSize().height;
-    expect(box.y, `card landed at y=${Math.round(box.y)} of ${vh}`).toBeLessThan(vh / 3);
+    await expect.poll(() => topOf(card), { message: `where the card landed, of ${vh}px` }).toBeLessThan(vh / 3);
 
     // Never opened over the box it asks the member to fill — and NOT flagged seen (App Notices
     // review, 24 Nov 2026): a link that opened a card is any link, and the notice waits for a load
@@ -217,7 +235,13 @@ test('paycalc: backup → restore round trip survives the reload', async ({ page
     });
     expect(backup).toContain('myb_pc_gmiller_p16');
 
-    await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p16', '{"satH":0,"satM":0}'));
+    // After the backup was made: the payslip in it changes, and a payslip the backup does NOT hold is saved. A restore is
+    // a REPLACE (paycalc.md invariant 10), so the second must be gone afterwards — left beside the backup's figures it
+    // is a merge reported as "Restored", and nothing here failed with the surplus delete taken out (test audit, 22 Dec 2026).
+    await page.evaluate(() => {
+        localStorage.setItem('myb_pc_gmiller_p16', '{"satH":0,"satM":0}');
+        localStorage.setItem('myb_pc_gmiller_p20', '{"satH":9,"satM":0}');
+    });
     await page.locator('#ptPaste').fill(backup);
     // The card reloads the page 800ms after a successful restore. WAIT FOR THAT NAVIGATION, never a
     // fixed sleep: the old `waitForTimeout(1200)` raced it — on a slow CI runner the reload was
@@ -233,6 +257,88 @@ test('paycalc: backup → restore round trip survives the reload', async ({ page
     await reloaded;
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p16')))
         .toBe('{"satH":7,"satM":30}');
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_gmiller_p20')),
+        'a payslip the backup does not hold is gone: replaced, never merged').toBeNull();
+});
+
+// ── THE WHOLE ROUND TRIP THROUGH THE CARD'S OWN CONTROLS, ON A SHARED DEVICE (test audit, 22 Dec 2026) ───────────
+// Every restore above pastes a backup the TEST built, as one member alone on the device. So nothing drove the two
+// controls a member actually uses — Download backup, then Restore from a file (`#ptFile`, which no test touched) — and
+// nothing had a colleague's pay data on the device while either ran. Three lines of the card could be wrong with every
+// test green: the namespace the download collects from, the namespace the restore replaces over (the bare `myb_pc_`
+// there deletes the colleague's whole pay history as "surplus"), and the surplus delete itself. Here the file the
+// button gives is the file restored, what comes back is compared key for key with what was there when it was made,
+// the take-home is read before and after, and the colleague's keys are compared whole (paycalc.md invariants 3 and 10).
+test('paycalc: Download backup then Restore from a file puts back exactly this member’s pay data, and touches nothing of a colleague’s', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const colleague = await withInventedMember(page, { name: 'Z. Backexample', currentWeek: 3, rosterType: 'main', role: 'CEA' });
+    const theirs = `myb_pc_${memberSlug(colleague)}_`;
+    /** @type {Record<string, string>} */
+    const THEIRS = Object.fromEntries(Object.entries({
+        setup: '1', setup_2026_27: '1', code: 'BR', sl: 'plan2', p53: savedHours({ satH: 30 }), p54: savedHours({ satH: 31, rdwH: 24 }),
+        p55: savedHours({ otH: 12 }), ytd_pay_2026_27: '12000', ytd_tax_2026_27: '2400', ytd_src_2026_27: '53',
+    }).map(([k, v]) => [`${theirs}${k}`, v]));
+    await page.addInitScript((kv) => {
+        if (sessionStorage.getItem('__colleague_seeded')) return;
+        sessionStorage.setItem('__colleague_seeded', '1');
+        for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
+    }, THEIRS);
+    await fakeShareDevice(page, ANDROID_UA);         // the download path on every engine
+    const pc = await openInvented(page, { name: 'B. Backexample', clock: '2026-07-15T09:00:00Z', payday: '2026-07-31',
+        size: { width: 1366, height: 768 }, seed: { p53: savedHours({ satH: 6 }), p54: savedHours() } });
+    expect(pc.length, 'premise: the two namespaces are one length, so a slice by length would line up').toBe(theirs.length);
+    /** Every key under a namespace, with its value. @param {string} pre */
+    const held = (pre) => page.evaluate((p) => Object.fromEntries(Object.keys(localStorage)
+        .filter(k => k.startsWith(p)).sort().map(k => [k, localStorage.getItem(k)])), pre);
+
+    await expect(page.locator('#satH')).toHaveValue('8');
+    const net = await page.locator('#netDisplay').textContent();
+    await page.locator('#payTransferToggle .collapse-chevron').click();
+    await expect(page.locator('#ptDownload')).toBeVisible();
+    const mine = await held(pc);
+    expect(Object.keys(mine).filter(k => /_p\d+$/.test(k)), 'premise: the member’s two payslips').toEqual([`${pc}p53`, `${pc}p54`]);
+
+    // DOWNLOAD: the file holds this member's keys, each with its value, and not one key more.
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#ptDownload').click()]);
+    const file = await readFile(/** @type {string} */ (await download.path()));
+    const blob = JSON.parse(file.toString('utf8'));
+    expect({ member: blob.member, slug: blob.slug }).toEqual({ member: 'B. Backexample', slug: memberSlug('B. Backexample') });
+    expect(Object.keys(blob.data).filter(k => !k.startsWith(pc)), 'a key that is not this member’s, in their backup').toEqual([]);
+    expect(blob.data, 'the file is this member’s pay data, key for key').toEqual(mine);
+    expect(blob.counts.periods).toBe(2);
+    // COPY AS TEXT carries the same data (its success was never read: only that a refused read copies nothing).
+    await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        w.__copied = [];
+        Object.defineProperty(navigator, 'clipboard', { configurable: true,
+            value: { writeText: async (/** @type {string} */ t) => { w.__copied.push(t); } } });
+    });
+    await page.locator('#ptCopy').click();
+    await expect(page.locator('#ptSaveStatus')).toContainText('Copied.');
+    expect(JSON.parse(await page.evaluate(() => /** @type {any} */ (window).__copied[0])).data, 'the copied text is the same backup').toEqual(mine);
+
+    // SINCE THE BACKUP: a figure in it is changed on the page, and a payslip it does not hold is saved.
+    await page.locator('#satH').fill('3');
+    await expect.poll(() => page.evaluate(k => JSON.parse(localStorage.getItem(k) ?? '{}').satH, `${pc}p54`)).toBe(3);
+    await expect(page.locator('#netDisplay'), 'premise: the changed figure moved the take-home').not.toHaveText(net ?? '');
+    await page.evaluate((k) => localStorage.setItem(k, JSON.stringify({ satH: 9, satM: 0 })), `${pc}p55`);
+
+    // RESTORE FROM A FILE: the file the button gave, through the card's own file input.
+    const reloaded = page.waitForEvent('load');
+    await page.locator('#ptFile').setInputFiles({ name: download.suggestedFilename(), mimeType: 'application/json', buffer: file });
+    const ask = page.locator('.dialog-overlay').last();
+    await expect(ask.locator('.dialog-btn-confirm')).toHaveText('Replace my pay data');
+    await expect(ask.locator('.dialog-message')).toContainText('3 payslips of entered figures');   // what is here now: the third named
+    await ask.locator('.dialog-btn-confirm').click();
+    await expect(page.locator('#ptStatus')).toContainText('Restored 2 payslips. Reloading…');
+    await reloaded;
+    await payPageReady(page);
+
+    expect(await held(pc), 'this member’s pay data is what it was when the backup was made: nothing kept from since, nothing lost').toEqual(mine);
+    expect(await held(theirs), 'not one of the colleague’s keys was written, moved or deleted').toEqual(THEIRS);
+    await expect(page.locator('#satH'), 'the figure in the backup is on the page again').toHaveValue('8');
+    await expect(page.locator('#netDisplay'), 'and the payslip prices as it did').toHaveText(net ?? '');
+    expect(errors).toHaveLength(0);
 });
 
 // A backup can hold no payslips at all — settings and Year to Date figures only — and the card said
@@ -292,13 +398,21 @@ test("paycalc: another member's backup is refused and writes nothing", async ({ 
     await seedSession(page, 'G. Miller');
     await page.addInitScript(PT_QUIET);
     await page.goto('/paycalc.html#payTransferCard');
+    await payPageReady(page);
+    // Every pay key on the device, whoever's. "Writes nothing" was asked only of the OTHER member's key, which a
+    // restore never writes (it re-keys to the member signed in), so that line could not fail (test audit, 22 Dec 2026).
+    const payKeys = () => page.evaluate(() => Object.fromEntries(Object.keys(localStorage)
+        .filter(k => k.startsWith('myb_pc_')).sort().map(k => [k, localStorage.getItem(k)])));
+    await page.evaluate(() => localStorage.setItem('myb_pc_gmiller_p16', '{"satH":4,"satM":0}'));
+    const before = await payKeys();
     await page.locator('#ptPaste').fill(JSON.stringify({
         format: 'myb-paycalc-backup', version: 1, member: other, slug: 'qexample',
-        data: { myb_pc_qexample_p16: '{}' },
+        data: { myb_pc_qexample_p16: '{"satH":9,"satM":0}' },
     }));
     await page.locator('#ptPasteGo').click();
     await expect(page.locator('#ptStatus')).toContainText('belongs to Q. Example');
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_qexample_p16'))).toBeNull();
+    await expect(page.locator('.dialog-overlay'), 'refused outright: no question that could be answered yes').toHaveCount(0);
+    expect(await payKeys(), 'nothing written, under this member’s name or the other’s').toEqual(before);
 });
 
 // ── A BACKUP WITH NO OWNER RECORDED (storage audit T1/O2, 16 Dec 2026) ─────────────────────────────────

@@ -173,9 +173,11 @@ describe('month navigation and Team View obey the same gate', () => {
     });
 
     test('a month touched while LOCKED is not left claimed — it fetches after unlocking', async () => {
-        // The gate returns BEFORE `fetchedMonths.add`. Without that ordering, a swipe made while
-        // locked would mark the month fetched, and the real read after unlocking would be skipped
-        // for the rest of the session — a month permanently stuck on the base roster.
+        // A swipe made while locked must not leave the month marked fetched, or the real read after
+        // unlocking would be skipped for the rest of the session — a month stuck on the base roster.
+        // TWO layers give this: the gate returns before `fetchedMonths.add`, and a read that throws
+        // releases the claim. Removing the first alone passes this test (test audit, 22 Dec 2026):
+        // it holds the OUTCOME, not either line, as the test above says of its own.
         await ensureOverridesCached(2026, 7, () => {});
         setCalendarAccess(true);
         await ensureOverridesCached(2026, 7, () => {});

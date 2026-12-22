@@ -214,14 +214,17 @@ test('admin week label fits at 375px for every week across 13 months', async ({ 
 
     // ONE LINE, NOT MERELY "NOT CUT OFF" (23 Nov 2026): the label now wraps rather than ellipsising, so a
     // label too long for 375px would no longer overflow — it would take a second line and grow the row.
-    // The height is what says it still fits on one: the row keeps its 44px here. THE WORDS ARE MEASURED, not the box's
-    // scroll width: Satin (Admin's only design since 2.9) gives the label a reach 4px past its sides, which the scroll
-    // width counts, and draws it unclipped.
+    // THE LINES ARE COUNTED (test audit, 22 Dec 2026). The height stood in for them, against the 44px of a row the
+    // label no longer has: Satin's label is 28px on one line and 48px on two, so "over 44px" caught a wrap by 4px and
+    // a tighter line height would have let two lines through. The height stays as a second witness. THE WORDS ARE
+    // MEASURED, not the box's scroll width: Satin (Admin's only design since 2.9) gives the label a reach 4px past its
+    // sides, which the scroll width counts, and draws it unclipped.
     const measure = () => page.evaluate(() => {
         const el = document.getElementById('weekNavLabel');
         const r = document.createRange(); r.selectNodeContents(el);
-        const sw = Math.ceil(Math.max(0, ...[...r.getClientRects()].map(x => x.width)));
-        return { text: el.textContent, sw, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height) };
+        const rects = [...r.getClientRects()];
+        const sw = Math.ceil(Math.max(0, ...rects.map(x => x.width)));
+        return { text: el.textContent, sw, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height), lines: new Set(rects.map(x => Math.round(x.top))).size };
     });
     const first = await measure();
     await page.locator('#nextWeekBtn').click();
@@ -235,15 +238,16 @@ test('admin week label fits at 375px for every week across 13 months', async ({ 
         for (let i = 0; i < 55; i++) {
             btn.click();
             const r = document.createRange(); r.selectNodeContents(el);
-            const sw = Math.ceil(Math.max(0, ...[...r.getClientRects()].map(x => x.width)));
-            out.push({ text: el.textContent, sw, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height) });
+            const rects = [...r.getClientRects()];
+            const sw = Math.ceil(Math.max(0, ...rects.map(x => x.width)));
+            out.push({ text: el.textContent, sw, cw: el.clientWidth, h: Math.round(el.getBoundingClientRect().height), lines: new Set(rects.map(x => Math.round(x.top))).size });
         }
         return out;
     });
 
     const overflowing = [first, second, ...rest]
-        .filter(r => r.sw > r.cw || r.h > 44)
-        .map(r => `${r.text} (${r.sw}px into ${r.cw}px, ${r.h}px tall)`);
+        .filter(r => r.sw > r.cw || r.h > 44 || r.lines !== 1)
+        .map(r => `${r.text} (${r.sw}px into ${r.cw}px, ${r.h}px tall, ${r.lines} lines)`);
     expect(overflowing, `week labels that no longer fit one line at 375px:\n${overflowing.join('\n')}`)
         .toEqual([]);
 });
@@ -287,8 +291,9 @@ test('admin week label at 320px: every week of a year whole, on at most two line
     expect(split, `week labels split inside a date at 320px:\n${split.join('\n')}`).toEqual([]);
     const bad = weeks.filter(w => w.cut || w.lines > 2).map(w => `${w.text} (${w.cut ? 'cut off' : `${w.lines} lines`})`);
     expect(bad, `week labels cut off, or over two lines, at 320px:\n${bad.join('\n')}`).toEqual([]);
-    // (Today's design needed the second line for some weeks at 320px, a premise asked here until Admin's move to Satin only,
-    // 2.9: Satin's week heading has the card's width between its arrows, and every week of the year fits one line.)
+    // (That some weeks NEED the second line at 320px was a premise here until Admin's move to Satin only, 2.9. It is
+    // still so in Chromium — 7 of these 52 take two lines, 22 Dec 2026 — but how many is the font's to say, engine by
+    // engine, so it is not asked.)
     expect(weeks.length, 'premise: a whole year of weeks was walked').toBe(52);
 });
 

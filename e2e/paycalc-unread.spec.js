@@ -97,13 +97,20 @@ test('paycalc: a payslip whose saved entries could not be read says so, shows no
     await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: null })));   // another tab's prompt
     const clear = page.locator('#clearBtn');   // and Clear, its lock taken off, taps through to the delete
     await clear.evaluate((b) => { /** @type {HTMLButtonElement} */ (b).disabled = false; });
+    // The two taps ONE SECOND APART ON THE PAGE'S OWN CLOCK, however slow the runner (test audit, 22 Dec 2026). This
+    // was a real 700 ms sleep between taps on a clock that ran on: past the double-tap guard (paycalc-clear-confirm.js
+    // rule 2), but on a loaded runner the armed three seconds could run out before the second tap landed, and the
+    // label read below then failed with nothing wrong. Paused, only `runFor` moves the page's timers and its
+    // `performance.now()`, as in e2e/paycalc-saving.spec.js; the fixed day is put back after, for the rest of the test.
+    await page.clock.pauseAt(new Date(DAY.getTime() + 60_000));
     await clear.click();
     await expect(clear).toHaveText(/Select again/);
-    await page.waitForTimeout(700);   // past the double-tap guard (paycalc-clear-confirm.js rule 2)
+    await page.clock.runFor(1000);
     await clear.click();
     // Read at once, not polled: the confirming tap disarms the button BEFORE the delete runs, so the idle label proves
     // the tap reached the delete. One swallowed by the guard would leave the countdown up, and "untouched" below vacuous.
     expect(await clear.textContent(), 'the second tap confirmed the clear').toBe('Clear all entries');
+    await page.clock.setFixedTime(DAY);   // timers run again, on the day the payslip was opened
     expect(await storedRaw(page), 'the stored figures are untouched').toBe(JSON.stringify(SAVED));
     // Nor does a re-price store what it worked out meanwhile: the premium the saved hours price is the
     // write gate's to refuse (paycalc-store.js) — the card has no guard of its own.

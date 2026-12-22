@@ -25,7 +25,7 @@ globalThis.localStorage = /** @type {any} */ ({
 
 const {
     NEWSLETTER_RECENT_DAYS, NEWSLETTER_LATEST_KEY, isRecentIssue, newsletterInMenu,
-    recordLatestNewsletter,
+    recordLatestNewsletter, DOC_DATES_CHANGED,
 } = await import('../newsletter-recency.js');
 
 /** Noon local time, so no test depends on the hour it runs at. */
@@ -105,6 +105,25 @@ test('the answer is kept on the device, under the one key, as the date itself, f
     assert.equal(nextPage.newsletterInMenu(day('2026-11-14')), true, 'the next page did not read the answer this one kept');
     store.set(NEWSLETTER_LATEST_KEY, '2026-07-31');   // another page has since been told of nothing newer
     assert.equal(nextPage.newsletterInMenu(day('2026-11-14')), false);
+    // …while the page that was TOLD of the 10 November issue goes by what it heard itself (the module's `_known`).
+    assert.equal(newsletterInMenu(day('2026-11-14')), true, 'this page’s own answer did not come first');
+});
+
+// THE OPEN ☰ MENU IS TOLD (test audit, 22 Dec 2026). The drawer redraws its document rows on this event
+// (nav-panel.js); with the announcement deleted, an issue recorded while the drawer was open left its row as
+// it was, and no test in the suite said so.
+test('a recorded answer is announced to the page, once, under the name the drawer listens for', () => {
+    /** @type {string[]} */ const heard = [];
+    /** @type {any} */ (globalThis).window = { dispatchEvent: (/** @type {Event} */ e) => { heard.push(e.type); return true; } };
+    try {
+        recordLatestNewsletter('2026-11-10');
+        assert.deepEqual(heard, [DOC_DATES_CHANGED]);
+        assert.equal(DOC_DATES_CHANGED, 'myb-doc-dates-changed');
+        recordLatestNewsletter(null);
+        assert.equal(heard.length, 2, '"none" is news to the menu too: the row must go');
+    } finally {
+        delete (/** @type {any} */ (globalThis)).window;
+    }
 });
 
 test('a device whose storage refuses it still shows the button it has just been told about', () => {

@@ -14,14 +14,14 @@
  * the controls behind it are opened: the drawer on every page, and the page's own sheet or picker where it has one.
  * On each, what an iPhone shows badly and a test can see:
  *   · the page pushed sideways (a horizontal scroll a thumb finds by accident);
- *   · words cut off by their own box (clipped, with no ellipsis to say so);
+ *   · words cut off by their own box (clipped sideways with no ellipsis to say so, or clipped below);
  *   · a control too small to hit — under 24px both ways, the WCAG 2.2 minimum, unless it is a link inside a sentence;
  *   · a field whose text is under 16px, which makes Safari zoom the page on focus and leave it zoomed;
  *   · an opened sheet that runs off the screen, or whose close is out of reach.
  * Every finding names the page, the size, the design and the element, so a failure reads as the defect.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { seedMemberSession, seedSession } from './helpers.js';
+import { seedMemberSession, seedSession, waitForPageAtRest } from './helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { memberSlug } from '../paycalc-migrations.js';
 
@@ -99,6 +99,12 @@ function readFindings(scope) {
         const cs = getComputedStyle(e);
         const clips = /hidden|clip/.test(cs.overflowX) || /hidden|clip/.test(cs.overflow);
         if (clips && cs.textOverflow !== 'ellipsis' && e.scrollWidth > e.clientWidth + 1 && !scroller(e)) out.push(`words cut off: ${name(e)} (${e.scrollWidth} in ${e.clientWidth}px)`);
+        // …AND CUT OFF BELOW (test audit, gaps closed 22 Dec 2026). The rule above reads only sideways, and an ellipsis excuses
+        // it: a one-line face held to a height shorter than its words (the picker's `.fieldpick-face` at 8px) showed the top
+        // half of a name on every phone and passed. A box that clips downwards must hold its own words; a line clamp says
+        // so with its own ellipsis and is left alone.
+        const clamped = cs.webkitLineClamp && cs.webkitLineClamp !== 'none';
+        if (/hidden|clip/.test(cs.overflowY) && !clamped && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 1) out.push(`words cut off below: ${name(e)} (${e.scrollHeight} in ${e.clientHeight}px high)`);
     }
     for (const e of root.querySelectorAll('button, a[href], input:not([type=hidden]), select, textarea, [role=button], [role=tab], [role=link]')) {
         if (!shown(e) || /** @type {HTMLButtonElement} */ (e).disabled) continue;
@@ -167,11 +173,19 @@ async function settled(page, sel) {
                 }
                 await page.locator(p.drawn).first().waitFor({ state: 'visible', timeout: 20_000 });
                 await expect(page.locator('body'), 'premise: the page wears Satin').toHaveClass(/satin/);
-                await page.waitForTimeout(400);   // fonts and late dressing settle
+                // Fonts in, two frames for the page's own placing, and nothing still moving: awaited, where a 400ms sleep
+                // guessed it (test audit, 22 Dec 2026) — on a loaded runner a guess reads a page half way through a slide.
+                await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))));
+                await waitForPageAtRest(page);
                 for (const f of await page.evaluate(readFindings, null)) findings.push(`${size.name}: ${f}`);
                 const drawer = { name: 'the drawer', open: async (/** @type {import('@playwright/test').Page} */ pg) => { await pg.locator('#navMenuBtn').click(); }, sheet: '#navPanel', close: '#navPanelClose' };
                 for (const o of [drawer, ...p.opens]) {
-                    if (!(await page.locator('#navMenuBtn').isVisible()) && o === drawer) continue;
+                    // A guide has no drawer. Every other page's burger must be THERE at a phone's size: skipped whenever it
+                    // was not visible, a page that lost its burger passed with its drawer unread (test audit, 22 Dec 2026).
+                    if (o === drawer) {
+                        if (/-guide\.html$/.test(p.url)) continue;
+                        await expect(page.locator('#navMenuBtn'), `premise: ${p.page} at ${size.name} has its burger`).toBeVisible();
+                    }
                     await o.open(page);
                     // Until the sheet has stopped moving, not a fixed time: on CI's WebKit the slide outlasted 450ms, and the
                     // drawer read as off the screen's side and each sheet's close as below it (10 Dec 2026).
@@ -180,7 +194,9 @@ async function settled(page, sel) {
                     // Only the opened sheet: the page behind it was read above, and is under the sheet's dimmer now.
                     for (const f of await page.evaluate(readFindings, o.sheet)) findings.push(`${size.name}, ${o.name} open: ${f}`);
                     await page.keyboard.press('Escape');
-                    await page.waitForTimeout(350);
+                    // Closed and still before the next one opens: the sheet's box at rest, then the page (not a 350ms sleep).
+                    await settled(page, o.sheet);
+                    await waitForPageAtRest(page);
                 }
             }
             await info.attach(`${p.page} — ${design}`, { body: findings.join('\n') || 'nothing found', contentType: 'text/plain' });
@@ -188,3 +204,48 @@ async function settled(page, sel) {
         });
     }
 }
+
+// WHAT A THUMB CAN ACTUALLY HIT, asked of the screen and not of a box's size (test audit, 22 Dec 2026). The rule above
+// reads the label's rectangle, and passes a target that is under 24px one way only: Admin's day tick was a 23px band
+// in a 52px row, and a phone number in the FIP guide 16px of words. Each is hit-tested: every point down a line through
+// the target is asked what a tap there would reach.
+test('admin: a day\'s tick answers a thumb down the whole of its line, and across to the base roster', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await seedSession(page, ADMIN);
+    await page.goto('/admin.html');
+    await expect(page.locator('.day-row')).toHaveCount(7);
+    await waitForPageAtRest(page);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('.day-row')].map(row => {
+        const box = /** @type {HTMLInputElement} */ (row.querySelector('.day-cb'));
+        const label = /** @type {HTMLLabelElement} */ (row.querySelector('.col-day'));
+        row.scrollIntoView({ block: 'center' });
+        const rr = row.getBoundingClientRect(), lr = label.getBoundingClientRect(), br = box.getBoundingClientRect();
+        const ticks = (/** @type {number} */ x, /** @type {number} */ y) => { const el = document.elementFromPoint(x, y);
+            return !!el && (el === box || /** @type {HTMLLabelElement | null} */ (el.closest('label'))?.control === box); };
+        let tall = 0, wide = 0;
+        for (let y = Math.floor(rr.top); y < rr.bottom; y++) if (ticks(lr.left + 20, y)) tall++;
+        for (let x = Math.floor(rr.left); x < rr.right; x++) if (ticks(x, lr.top + lr.height / 2)) wide++;
+        return { tall, wide, row: Math.round(rr.height), boxIsItsOwn: document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2) === box,
+            base: !ticks(/** @type {HTMLElement} */ (row.querySelector('.col-base')).getBoundingClientRect().left + 4, lr.top + lr.height / 2) };
+    }));
+    for (const r of rows) {
+        expect(r.tall, `the tick's band is a thumb tall (${JSON.stringify(r)})`).toBeGreaterThanOrEqual(44);
+        expect(r.wide, 'and runs from the row\'s edge to the day\'s words').toBeGreaterThanOrEqual(150);
+        expect(r.boxIsItsOwn, 'a tap on the box is the box\'s').toBe(true);
+        expect(r.base, 'the base roster\'s badge is not the tick\'s').toBe(true);
+    }
+});
+
+test('fip guide: a phone number in a line of words has a thumb\'s reach above and below', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/fip-guide.html');
+    await page.evaluate(() => document.querySelectorAll('details').forEach(d => { d.open = true; }));
+    const numbers = await page.evaluate(() => [...document.querySelectorAll('a[href^="tel:"]:not([class])')].map(a => {
+        a.scrollIntoView({ block: 'center' });
+        const r = a.getBoundingClientRect(); let tall = 0;
+        for (let y = Math.floor(r.top) - 30; y < r.bottom + 30; y++) if (document.elementFromPoint(r.left + r.width / 2, y) === a) tall++;
+        return { number: a.textContent, tall, words: Math.round(r.height) };
+    }));
+    expect(numbers.length, 'the guide has numbers to dial').toBeGreaterThanOrEqual(5);
+    for (const n of numbers) expect(n.tall, `${n.number} can be hit (${JSON.stringify(n)})`).toBeGreaterThanOrEqual(40);
+});

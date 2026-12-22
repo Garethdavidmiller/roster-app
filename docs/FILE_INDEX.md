@@ -304,7 +304,7 @@ roster-app/
 ├── admin-bulk-apply.js ← what the week card's bulk Apply is waiting for, and the days it left alone; not a layer of the Sunday rule
 ├── admin-bulk-bar.js ← the week card's bulk bar: its type, count, tick buttons and the Apply press (layer 2 of the Sunday rule). Its header. See also admin-week-grid.spec.js.
 ├── admin-time-inputs.js ← the Admin week grid's time boxes. Its re-entry guard is load-bearing on iOS — the header says why. See also admin-week-grid.spec.js.
-├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by override-utils.test.mjs
+├── admin-week-collect.js ← what one press of the week grid's Save asks to write (Sunday rule layer 6). Its header. Tested by admin-week-collect.test.mjs, override-utils.test.mjs
 ├── admin-week-save-flow.js ← one press of the week grid's Save: collect, refuse, wait, plan, commit. Tested by admin-week-save-flow.test.mjs; see also admin-saves.spec.js
 ├── admin-al-week-save.js ← what one week-grid save does about its annual leave, and the same for a Saved Changes delete. Its header. Pure; tested by admin-al-week-save.test.mjs
 ├── al-swapped-days.js ← which rest days a leave booking must settle, and which an absence range leaves alone. Pure; tested by al-swapped-days.test.mjs
@@ -606,7 +606,7 @@ roster-app/
 ├── test-fixtures/
 │   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it: e2e/fixtures.js serves it for every gstatic URL, steered by `window.__E2E`. Runs in the page; linted and type-checked
 │   ├── memory-storage.mjs ← a real `Storage` in memory, so a unit test runs the REAL ls.js over it (seeded, inspected, refusing by key) instead of mocking ls.js
-│   ├── firebase-sdk/ ← a RECORDING fake of the three Firebase SDK modules and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
+│   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK modules (app, auth, Firestore, Storage) and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
 │   ├── link-designer-designs/ ← real Link Designer grids kept UNCHANGED as fixtures for the compare tests, because the asserted figures are theirs
 │   ├── xlsx-write.mjs ← a real .xlsx built at test time for the leave file's session script. Invented people only
 │   ├── vendor/ ← test-only libraries kept in the tree, unchanged and licensed in their headers, so `npm test` needs nothing installed: linkedom (test/fake-dom.mjs). Never served to staff, never linted
@@ -625,7 +625,7 @@ roster-app/
 │   ├── nav-gates.test.mjs      ← the pills drawn against the pages `requirePage` admits, for every roster name and nobody
 │   ├── notice-archive.test.mjs ← the archive's rules and what the App Notices panel reads back
 │   ├── card-collapse.test.mjs  ← the deep link's behaviour and overlay.js's re-exports
-│   ├── admin-day-pills.test.mjs ← each day's pills and chips over a fake row, and the grid's call
+│   ├── admin-day-pills.test.mjs ← each day's pills and chips over a fake row (the grid's call to it: admin-week-collect.test.mjs)
 │   ├── admin-own-write.test.mjs ← the rule, the words and the sync over a fake grid
 │   ├── admin-bulk-apply.test.mjs ← each reason, read off `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
 │   ├── admin-bulk-bar.test.mjs ← the bar over a fake grid: arming a type, the count and Apply's reason, a press staging only what it may
@@ -715,6 +715,7 @@ roster-app/
 │   ├── calendar-team-view.test.mjs ← Team Week View executed: start dates, the years' bounds, escaped names, Home/End
 │   ├── admin-deep-link.test.mjs ← where an admin.html hash lands, and never throwing on a malformed one
 │   ├── admin-shift-rules.test.mjs ← the maximum-length and minimum-rest checks at their boundaries
+│   ├── admin-week-collect.test.mjs ← what one press of Save would write, read off the real week grid: the Other day's value, the Sunday row (--experimental-test-module-mocks)
 │   ├── admin-week-save-flow.test.mjs ← one press of Save through the real handler: the week held still through its waits (--experimental-test-module-mocks)
 │   ├── operations-account-setup.test.mjs ← the provisioning audit as the card runs it: never a false all-clear
 │   ├── admin-overrides.test.mjs ← Change a Shift's helpers and the two Sunday rules in `recordRangeOverrides` (--experimental-test-module-mocks)

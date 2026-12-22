@@ -179,6 +179,25 @@ describe('runNamedSignIn — local session committed ONLY after auth resolves', 
         assert.match(/** @type {string} */ (r.error), /reach sign-in — check your connection/);
     });
 
+    // session.js counts 'auth/previous-user-shed-failed' as transient (it keeps the 60-day session), but it is a
+    // browser that could not sign the last account out, not a network fault: the card must not send somebody off to
+    // check a connection that is fine. Test audit, Dec 2026: with the exception removed from login-core.js every
+    // test here passed.
+    test('named false + the last account could not be signed out → NOT the connection line, though the session calls it transient', async () => {
+        const { isTransientAuthError } = await import('../session.js');
+        assert.equal(isTransientAuthError('auth/previous-user-shed-failed'), true, 'premise: the session treats it as transient');
+        const { deps } = makeDeps({
+            ensureNamedSession: async () => false,
+            getAuthError: () => 'auth/previous-user-shed-failed',
+            isTransient: isTransientAuthError,
+        });
+        const r = await runNamedSignIn(deps);
+        assert.equal(r.ok, false);
+        assert.equal(r.kind, 'other', 'not transient to the card, and never a wrong password');
+        assert.doesNotMatch(/** @type {string} */ (r.error), /connection|password/i);
+        assert.match(/** @type {string} */ (r.error), /Couldn’t sign you in\. Try again/);
+    });
+
     test('auth TIMEOUT (never resolves) → NO save, clears, ok:false (the core freeze fix)', async () => {
         const { deps, calls } = makeDeps({ ensureNamedSession: () => new Promise(() => {}), timeoutMs: 30 });
         const r = await runNamedSignIn(deps);

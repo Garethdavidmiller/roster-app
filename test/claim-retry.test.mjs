@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { runWithClaimRetry, isAccessFailure, abandonOnSignOut, SIGNED_OUT_CODE, saveFailureMessage, signedOutLine, watchIdentityLoss,
     runGatedWrite, hasUnconfirmedWrite, _resetUnconfirmedWrites, UNCONFIRMED_CODE, UNCONFIRMED_LINE, unconfirmedWriteLine,
-    failureAdvice, writeFailureLine, isUnknownOutcome,
+    failureAdvice, writeFailureLine, isUnknownOutcome, NO_SERVER_CODES,
     trackBackgroundWrite, backgroundWritesInFlight, ownWritesSent, ownWritesSentFor, recordsClearOfOwnWrites, OWN_WRITES_WAIT_MS, watchOwnWritesWaits, runWatchedClaimRetry } from '../claim-retry.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -40,6 +40,7 @@ describe('watchIdentityLoss', () => {
     function setup({ lost = true } = {}) {
         /** @type {Set<(u: any) => void>} */ const subs = new Set();
         /** @type {Map<number, () => void>} */ const timers = new Map();
+        /** How long each check was asked to wait — kept, because "it must have LASTED" is a length. @type {number[]} */ const waits = [];
         let id = 0, fired = 0;
         const state = { lost };
         watchIdentityLoss({
@@ -47,13 +48,13 @@ describe('watchIdentityLoss', () => {
             watch: cb => { subs.add(cb); return () => subs.delete(cb); },
             stillLost: () => state.lost,
             onLost: () => { fired++; },
-            setTimer: fn => { timers.set(++id, fn); return id; },
+            setTimer: (fn, ms) => { waits.push(ms); timers.set(++id, fn); return id; },
             clearTimer: t => { timers.delete(t); },
         });
         return {
             emit: (/** @type {any} */ u) => [...subs].forEach(cb => cb(u)),
             settle: () => { const fns = [...timers.values()]; timers.clear(); fns.forEach(f => f()); },
-            state, subs, timers, get fired() { return fired; },
+            state, subs, timers, waits, get fired() { return fired; },
         };
     }
     it('fires once when nobody is signed in and it lasts, then detaches', () => {
@@ -61,6 +62,9 @@ describe('watchIdentityLoss', () => {
         w.emit({ uid: 'u1' });
         w.emit(null);
         assert.equal(w.fired, 0, 'not before it has lasted');
+        // SECONDS, NOT A TICK: another tab's sign-out-then-in as a colleague is two auth events a moment apart, and a
+        // check that ran at once between them took the gap for a revocation and signed the colleague out (v24.37).
+        assert.deepEqual(w.waits, [3000], 'the sign-out was not given time to turn out to be a colleague signing in');
         w.settle();
         w.emit(null); w.settle();
         assert.equal(w.fired, 1);
@@ -515,6 +519,16 @@ test('WIRING: every write, the document commit and the push record are bounded b
     assert.match(src, /guardCommit: \(\/\*\* @type \{Promise<any>\} \*\/ p\) => abandonOnSignOut\(p, \{ uid: auth\.currentUser\?\.uid, watch: cb => onAuthStateChanged\(auth, cb\) \}\)/);
     assert.match(src, /await abandonOnSignOut\(setDoc\(doc\(db, COLLECTIONS\.pushSubscriptions, id\), data\), \{ uid: owner, watch: cb => onAuthStateChanged\(auth, cb\) \}\)/);
     assert.match(src, /const owner = auth\.currentUser\?\.uid;/, 'the push record is bounded by the uid it is stamped with');
+});
+
+// ONE LIST for the three batched writers (admin-override-store.js, roster-import-save.js, al-leave-save.js): each tells
+// "no server answered, so nothing may have landed" from a refusal by asking it. A deadline that ran out is the same unknown
+// as no network; a refusal is an ANSWER, and must never be read as "may still send".
+test('NO_SERVER_CODES — no network and no answer in time, and never a refusal', () => {
+    assert.deepEqual([...NO_SERVER_CODES].sort(), ['deadline-exceeded', 'unavailable']);
+    for (const answered of ['permission-denied', 'failed-precondition', 'aborted', undefined]) {
+        assert.equal(NO_SERVER_CODES.has(answered), false, `${answered} is an answer from the server, not a silence`);
+    }
 });
 
 // ── ownWritesSent — a checked write waits for this device's own queue first (v25.95) ───────────────

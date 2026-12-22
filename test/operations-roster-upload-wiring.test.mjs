@@ -236,14 +236,21 @@ describe('Save sends exactly the ticked rows, as roster-import records', () => {
     });
 
     test('an RDW on a rest day is stored as its plain time with type rdw; a Sunday time is rdw too', async () => {
-        const sunWorked = TIME.test(baseWeek(R)[SUN]);
-        await read(parseOf([row(R, { [R_REST]: 'RDW|10:00-18:00', [SUN]: sunWorked ? 'RD' : '09:00-17:00' })]));
+        // THE SUNDAY HALF HAS A MEMBER OF ITS OWN (test audit, 22 Dec 2026). Asked of R alone it ran only while
+        // R's pattern had this Sunday off, and was skipped in silence otherwise. S is anybody with it off — R too.
+        const S = findMember(b => !TIME.test(b[SUN]));
+        assert.ok(S, 'premise: somebody on the review has this Sunday off, so a time read there is a change');
+        const edits = new Map([[R, /** @type {Record<string, string>} */ ({ [R_REST]: 'RDW|10:00-18:00' })]]);
+        edits.set(S, { ...edits.get(S), [SUN]: '09:00-17:00' });
+        await read(parseOf([...edits].map(([m, e]) => row(m, e))));
         await tap($('#rosterApplyBtn'));
-        const byDate = Object.fromEntries(sets().map(r => [r.date, r]));
-        assert.equal(byDate[R_REST].type, 'rdw');
-        assert.equal(byDate[R_REST].value, '10:00-18:00', 'the RDW| marker reached the stored value');
-        if (!sunWorked) assert.equal(byDate[SUN].type, 'rdw', 'a worked Sunday is rest-day working');
-        assert.ok(sets().every(r => r.source === 'roster_import' && r.memberName === R.name));
+        const sent = (/** @type {any} */ m, /** @type {string} */ d) => sets().find(r => r.memberName === m.name && r.date === d);
+        assert.equal(sent(R, R_REST)?.type, 'rdw');
+        assert.equal(sent(R, R_REST)?.value, '10:00-18:00', 'the RDW| marker reached the stored value');
+        assert.equal(sent(S, SUN)?.type, 'rdw', 'a worked Sunday is rest-day working');
+        assert.equal(sent(S, SUN)?.value, '09:00-17:00');
+        assert.equal(sets().length, 2, 'the two days, and nothing else');
+        assert.ok(sets().every(r => r.source === 'roster_import'));
     });
 
     test('two changes say "2 changes", on the button and in the receipt', async () => {
@@ -623,11 +630,19 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
         assert.deepEqual(sets().map(r => r.date), [TUE]);
     });
 
+    // @guards import-blocked-read-unticked
     test('three refused: the whole read is stopped, no Save, every control dead, and nothing can be written', async () => {
         const who = [A, ...OTHERS.slice(0, 5)];
-        await read(parseOf(who.map(m => row(m, { [TUE]: NEW_TIME })), { geometryRefused: who.map(m => m.name) }));
+        // …and B, whom the grid did NOT refuse: on a stopped read their rows are held back too.
+        await read(parseOf([...who.map(m => row(m, { [TUE]: NEW_TIME })), row(B, { [THU]: NEW_TIME })], { geometryRefused: who.map(m => m.name) }));
         const stop = $('.roster-alignment-stop');
         assert.ok(stop, 'no stop banner');
+        // A STOPPED READ SELECTS NOTHING — not even the rows of somebody the grid passed (test audit, 22 Dec 2026). The
+        // write is refused further down whatever a tick says; this is the screen agreeing with it, so that a refused
+        // read never shows a pressed tick over a dead control.
+        assert.equal(sectionOf(B).querySelector('.roster-shift-warning'), null, 'premise: B is not one of the refused');
+        assert.equal(rowOf(B, THU).querySelector('.roster-tick').getAttribute('aria-pressed'), 'false',
+            'a row started ticked on a read the breaker refused');
         // Four names, then "and 2 more".
         assert.match(stop.textContent, /and 2 more/);
         assert.match(stop.textContent, /has not been saved/);

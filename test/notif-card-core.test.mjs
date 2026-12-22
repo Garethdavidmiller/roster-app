@@ -12,7 +12,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { notifCardWords, homeScreenLabel, punctuateKinds } from '../notif-card-core.js';
+import { notifCardWords, homeScreenLabel, punctuateKinds, STILL_ASKING_LINE, ENABLE_FAILED_LINE } from '../notif-card-core.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);
@@ -74,9 +74,16 @@ describe('each state says what it is, and the status lines point at the member\'
         const chosen = notifCardWords(device({ offByChoice: true }));
         assert.deepEqual([chosen.report, chosen.chip, chosen.tone, chosen.button], ['ok', 'Off', 'plain', 'enable'],
             'switched off here is nothing to do, and not coloured as good news');
+        assert.equal(chosen.status, 'Notifications are off on this device. Select “Turn on notifications” to start them again.');
         const lapsed = notifCardWords(device({ state: 'off-lapsed', offByChoice: true }));
         assert.equal(lapsed.report, 'action', 'a lapse outranks an old choice: the browser lost a subscription');
-        assert.match(lapsed.status, /have stopped/);
+        assert.equal(lapsed.status, 'Notifications were on but have stopped. Select “Turn on notifications” to start them again.');
+        assert.deepEqual([lapsed.chip, lapsed.button], ['Off', 'enable']);
+    });
+    test('the two lines the card adds after a tap: the browser still asking, and a turn-on that failed', () => {
+        // Imported by the card and by its test, so each was only ever compared with itself (test audit, 22 Dec 2026).
+        assert.equal(STILL_ASKING_LINE, 'Your browser is still asking whether to allow notifications. Answer its prompt and this card will update.');
+        assert.equal(ENABLE_FAILED_LINE, 'Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.');
     });
     test('blocked: no button, the summary told it is blocked, and the line leads into the steps', () => {
         const w = notifCardWords(device({ state: 'denied' }));
@@ -105,7 +112,8 @@ describe('a blocked device is told the route that exists on it — never assumin
     test('a computer: Chrome\'s route kept on one line, and a pointer for every other browser', () => {
         const s = /** @type {any} */ (steps({ android: false }));
         assert.equal(s.route, 'Site settings → Notifications → Allow');
-        assert.match(s.lead, /^In Chrome: .*\u00a0→ $/, 'the arrow keeps to the word before it (a no-break space)');
+        assert.equal(s.lead, 'In Chrome: click the icon at the left of the address bar (a padlock or two sliders)\u00a0→ ',
+            'the icon is described, not named, and the arrow keeps to the word before it (a no-break space)');
         assert.equal(s.tail, '. In another browser, look in its settings for this site’s notifications. Then come back to this page — it updates by itself.');
     });
 });

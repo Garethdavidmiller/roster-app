@@ -502,6 +502,10 @@ test('buildActualCheck: a payslip paying more, with its premium not estimated, n
 test('buildActualCheck: quiet when empty; band boundaries; direction named', () => {
     assert.equal(buildActualCheck(0, 2900), '', 'no figure → nothing rendered');
     assert.match(buildActualCheck(2900, 2900), /Matches your payslip exactly/);
+    // "Exactly" is to the penny: one penny out is a penny out, and is said (test audit, 22 Dec 2026 — the edge
+    // could move to 50p with this file green).
+    assert.match(buildActualCheck(2900.01, 2900), /Matches your payslip to within £0\.01/);
+    assert.doesNotMatch(buildActualCheck(2899.99, 2900), /exactly/);
     assert.match(buildActualCheck(2901.50, 2900), /within £1\.50/, 'inside the £2 rounding band');
     assert.match(buildActualCheck(2901.50, 2900), /check-ok/);
     const near = buildActualCheck(2910, 2900);

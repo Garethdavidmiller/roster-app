@@ -11,10 +11,12 @@
  */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'module';
 
 // Tests live in test/ but address files from the repository root.
 const require = createRequire(new URL('../', import.meta.url));
+const Module = require('node:module');
 const { NOTIFICATION_FEATURES, buildPushPayload } = require('./functions/push-notices.js');
 const { shouldDeleteSubscription, isAllowedPushEndpoint } = require('./functions/push-guards.js');
 
@@ -82,6 +84,79 @@ describe('buildPushPayload', () => {
         assert.ok(p.title.startsWith('💷'), 'the leading feature emoji is preserved through the clip');
     });
 
+    // THE CLIP, BY WHAT IT RETURNS (test audit, 22 Dec 2026). The test above asks only "no longer than the
+    // budget, ending in an ellipsis" of two sentences full of spaces — so the body budget at 81, the
+    // word-boundary rule deleted, the rule cutting at ANY space however far back, and a space left before the
+    // ellipsis each passed, in this file and in every Functions suite.
+    describe('the clip, by what it returns', () => {
+        const URL_ = `${BASE}/paycalc.html`;
+        const bodyOf = (body) => buildPushPayload({ feature: 'pay', headline: 'Payday Friday', body, url: URL_ }).body;
+        const titleOf = (headline) => buildPushPayload({ feature: 'pay', headline, body: 'x', url: URL_ }).title;
+
+        test('a body of exactly 80 characters is sent whole; one more and it is cut to 80 with the ellipsis', () => {
+            assert.equal(bodyOf('b'.repeat(80)), 'b'.repeat(80));
+            assert.equal(bodyOf('b'.repeat(81)), 'b'.repeat(79) + '…');
+        });
+
+        test('a title of exactly 40 is sent whole; one more and it is cut to 40, the emoji still leading', () => {
+            const fits = 'H'.repeat(37);                       // "💷 " is three UTF-16 units
+            assert.equal(`💷 ${fits}`.length, 40, 'fixture check: exactly on the budget');
+            assert.equal(titleOf(fits), `💷 ${fits}`);
+            assert.equal(titleOf(fits + 'H'), `💷 ${'H'.repeat(36)}…`);
+        });
+
+        test('a space within the last twelve characters is where it cuts — never mid-word, and no space before the ellipsis', () => {
+            assert.equal(bodyOf('a'.repeat(70) + ' ' + 'b'.repeat(20)), 'a'.repeat(70) + '…');
+            assert.equal(bodyOf('a'.repeat(70) + '  ' + 'b'.repeat(20)), 'a'.repeat(70) + '…', 'two spaces: the first is not left behind');
+        });
+
+        test('a space further back than that is NOT where it cuts — the line is not thrown away for one long word', () => {
+            assert.equal(bodyOf('word ' + 'x'.repeat(100)), 'word ' + 'x'.repeat(74) + '…');
+        });
+    });
+
+    test('a caller\'s own headline and url win over the feature\'s defaults', () => {
+        // The documented overrides; nothing asked for either against a feature that HAS a default.
+        const p = buildPushPayload({ feature: 'huddle', body: 'x', baseUrl: BASE, headline: 'Daily Huddle replaced', url: `${BASE}/guide.html` });
+        assert.equal(p.title, '📋 Daily Huddle replaced');
+        assert.equal(p.url, `${BASE}/guide.html`);
+    });
+
+    // A FEATURE THAT CANNOT LOAD (test audit, 22 Dec 2026). The table refuses, as the module loads, a feature
+    // with no TTL (web-push's default holds "cut-off today" for four weeks) and one sharing another's tag (the
+    // transport reads the TTL by tag, and a shared tag lets one notice replace another's). Both refusals could
+    // be deleted with every suite green: no row is ever broken, so nothing reached them. Each case loads the
+    // REAL module with one row changed, as the edit that adds a feature would leave it.
+    describe('a feature without a TTL, or sharing a tag, cannot load', () => {
+        const path = require.resolve('./functions/push-notices.js');
+        const source = readFileSync(path, 'utf8');
+        const loadWith = (find, replace) => {
+            assert.equal(source.split(find).length - 1, 1, `fixture check: ${JSON.stringify(find)} is in the table once`);
+            const changed = new Module(path, null);
+            changed.filename = path;
+            changed.paths = [];
+            changed._compile(source.replace(find, () => replace), path);
+            return changed.exports;
+        };
+        const PAY_TTL = `tag: 'pay-reminder', ttlSeconds: 12 * HOUR`;
+
+        test('the control: a row changed to another good value loads, and is the table the builder reads', () => {
+            const changed = loadWith(PAY_TTL, `tag: 'pay-reminder', ttlSeconds: 13 * HOUR`);
+            assert.equal(changed.NOTIFICATION_FEATURES.pay.ttlSeconds, 13 * 3600);
+            assert.equal(NOTIFICATION_FEATURES.pay.ttlSeconds, 12 * 3600, 'and the real table is untouched');
+        });
+
+        for (const [what, ttl] of [['none', ''], ['zero', ', ttlSeconds: 0'], ['a negative one', ', ttlSeconds: -HOUR'], ['one that is not a number', ', ttlSeconds: \'12h\'']]) {
+            test(`a feature whose TTL is ${what} is refused, by name`, () => {
+                assert.throws(() => loadWith(PAY_TTL, `tag: 'pay-reminder'${ttl}`), /Notification feature pay has no ttlSeconds/);
+            });
+        }
+
+        test('a feature given another feature\'s tag is refused, by name', () => {
+            assert.throws(() => loadWith(`tag: 'circular',`, `tag: 'huddle',`), /Notification feature (huddle|circular) shares its tag "huddle"/);
+        });
+    });
+
     test('design-language invariants hold for every feature, through the builder: one leading emoji, no exclamation, a title that fits unclipped', () => {
         // Through buildPushPayload itself: this test built the title out of `f.emoji` and then asserted it began
         // with `f.emoji`, which could never fail. An event feature carries a realistic caller headline.
@@ -115,6 +190,8 @@ describe('isAllowedPushEndpoint — the server sends only to a real push service
             'https://fcm.googleapis.com.evil.example/x', 'https://evilfcm.googleapis.com/x', 'https://googleapis.com/x',
             'https://127.0.0.1:8443/audit-only', 'https://localhost/x', 'https://10.0.0.5/x', 'https://169.254.169.254/latest',
             'http://fcm.googleapis.com/fcm/send/x', 'https://user:pw@fcm.googleapis.com/x', 'https://fcm.googleapis.com:8443/x',
+            // A user name alone, and a password alone: with both in one address, either half of the check could go.
+            'https://user@fcm.googleapis.com/x', 'https://:pw@fcm.googleapis.com/x',
             '', 'not a url', null, undefined, 42, 'https://fcm.googleapis.com/' + 'a'.repeat(3000),
         ]) assert.equal(isAllowedPushEndpoint(ep), false, String(ep));
     });

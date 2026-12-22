@@ -33,6 +33,21 @@ async function openSharedLayer(page) {
  *  @param {import('@playwright/test').Page} page */
 const openMenu = async (page) => { if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click(); };
 
+/**
+ * COUNT THE PAGE'S HISTORY TRAVERSALS AS THEY LAND (test audit, 22 Dec 2026). A close made by a button issues
+ * `history.back()`, and its popstate comes LATER (overlay-history.js). Three tests slept 600ms for it; this counts each
+ * popstate, so a test waits for the one it knows is coming, however slow the runner. Added after the app's own
+ * listeners, so the app has answered by the time the count moves. From zero at each call.
+ * @param {import('@playwright/test').Page} page
+ */
+const countPopstates = (page) => page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    if (!w.__e2ePopsWired) { w.__e2ePopsWired = true; window.addEventListener('popstate', () => { w.__e2ePops++; }); }
+    w.__e2ePops = 0;
+});
+/** The traversals that have landed since `countPopstates`. @param {import('@playwright/test').Page} page */
+const popstates = (page) => page.evaluate(() => /** @type {any} */ (window).__e2ePops);
+
 // (The walk that stood here went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9: it held today's card titles on the
 // pages still drawing them, and none is left. Satin sets a card's emoji its own way — it stands 5px out of its title's box
 // on every card page, which is Satin's to hold: SATIN_ONLY_PLAN.md 2.9's report.)
@@ -191,11 +206,13 @@ test('confirmDialog → promptDialog: Back closes the prompt and stays on the pa
         })();
     });
     await expect(page.locator('.dialog-overlay.open .dialog-btn-confirm')).toBeVisible();
+    await countPopstates(page);
     // A DOM click. Signed out, the login overlay is up — the dialog opens above it now ("asked over a
     // higher layer", below), so a pointer would reach it too — and the handler under test is the same.
     await page.evaluate(() => /** @type {HTMLElement} */ (document.querySelector('.dialog-overlay.open .dialog-btn-confirm')).click());
     await expect(page.locator('.dialog-overlay.open .dialog-input')).toBeVisible();
-    await page.waitForTimeout(600);   // every traversal has landed; what remains is the steady state
+    // The confirm's close issued ONE history.back(): once it has landed, what remains is the steady state.
+    await expect.poll(() => popstates(page), { message: 'the confirm\'s own history.back() never landed' }).toBe(1);
 
     await page.evaluate(() => history.back());
     await expect(page.locator('.dialog-overlay.open .dialog-input')).toBeHidden();
@@ -230,12 +247,21 @@ test('promptDialog: a text selection dragged out onto the backdrop does not clos
     const x = card.x / 2;
     expect(await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.matches('.dialog-overlay.open') ?? false, [x, y]),
         'premise: the point the drag ends on, and the tap lands on, is the backdrop').toBe(true);
+    // A press on the field released on the backdrop ends in a CLICK ON THE BACKDROP, which used to close the prompt.
+    // Counted, so the test waits for that click itself (not 400ms) and fails if the drag ever stops producing it.
+    await page.evaluate(() => {
+        const w = /** @type {any} */ (window);
+        w.__backdropClicks = 0;
+        document.addEventListener('click', e => { if (/** @type {Element} */ (e.target).matches?.('.dialog-overlay')) w.__backdropClicks++; }, true);
+    });
     await page.mouse.move(field.x + field.width - 6, y);
     await page.mouse.down();
     await page.mouse.move(x, y, { steps: 6 });               // out past the card's edge, onto the backdrop
     await page.mouse.up();
-    await page.waitForTimeout(400);
-    await expect(input, 'the prompt closed under a text selection').toBeVisible();
+    await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__backdropClicks),
+        { message: 'premise: the drag ended in a click on the backdrop' }).toBe(1);
+    // A close takes `.open` off in the same turn as the click (overlay.js → fadeOutOverlay), so this reads at once.
+    expect(await page.locator('.dialog-overlay.open').count(), 'the prompt closed under a text selection').toBe(1);
 
     await page.mouse.click(x, y);                            // a real tap on the backdrop
     await expect(page.locator('.dialog-overlay.open')).toHaveCount(0);
@@ -306,11 +332,14 @@ test('drawer brand → About: Back closes About and stays on the page', async ({
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
+    // A phone's menu is the drawer, whose close is a history.back(); a computer's is the rail, with no entry to pop.
+    const viaDrawer = await page.locator('#navMenuBtn').isVisible();
     await openMenu(page);
+    await countPopstates(page);
     await page.locator('#navPanelBrand').click();
     const about = page.locator('#iconLightbox.open');
     await expect(about).toBeVisible();
-    await page.waitForTimeout(600);
+    await expect.poll(() => popstates(page), { message: 'the drawer\'s own history.back() never landed' }).toBe(viaDrawer ? 1 : 0);
 
     await page.evaluate(() => history.back());
     await expect(about).toBeHidden();
@@ -342,9 +371,10 @@ test('drawer: a dialog over App Notices answers its own Cancel and Back, and App
     };
 
     await noticesThenDialog();
+    await countPopstates(page);
     await dialog.locator('.dialog-btn-cancel').click();
     await expect(dialog).toBeHidden();
-    await page.waitForTimeout(600);   // the dialog's Back echo has landed
+    await expect.poll(() => popstates(page), { message: 'the dialog\'s Back echo never landed' }).toBe(1);
     await expect(notices, 'the dialog\'s Cancel closed App Notices underneath').toHaveClass(/\bopen\b/);
     await page.evaluate(() => history.back());
     await expect(notices, 'App Notices still holds the drawer\'s entry, so Back closes it').not.toHaveClass(/\bopen\b/);
@@ -398,8 +428,11 @@ test('drawer: the body fades at the fold only while there is more below it', asy
     await page.setViewportSize({ width: W, height: 1600 });
     await openMenu(page);
     await expect(page.locator('#navPanel')).toHaveClass(/\bopen\b/);
-    await page.waitForTimeout(100);   // two frames for the first measure
-    await expect(body, 'a drawer that fits wears no fade').not.toHaveClass(/\bhas-more\b/);
+    // The first measure is two frames after the open (overlay-panel-scroll.js); two asked for HERE run behind it, where
+    // a 100ms sleep stood. Read once: a retried "not" could pass before the measure ran.
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r(null)))));
+    expect(await body.evaluate(el => ({ fits: el.scrollHeight - el.clientHeight <= 2, fade: el.classList.contains('has-more') })),
+        'a drawer that fits wears no fade').toEqual({ fits: true, fade: false });
 });
 
 // …and with a mouse, on a short laptop window, a section heading is on screen above the fold, not empty navy (laptop
@@ -552,12 +585,12 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
         const w = /** @type {any} */ (window);
         w.__E2E = Object.assign(w.__E2E || {}, { authUser: true });
     });
-    let checked = 0;
+    /** @type {string[]} */ const skipped = [];
     for (const p of APP_PAGES_LIST) {
         await page.goto(p.url);
         await waitForPageSettled(page);
         const burger = page.locator('#navMenuBtn');
-        if (!(await burger.isVisible())) continue;   // a page that shows its sign-in card instead
+        if (!(await burger.isVisible())) { skipped.push(p.file); continue; }   // a page that shows its sign-in card instead
         const misses = await burger.evaluate((el) => {
             const r = el.getBoundingClientRect();
             const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -569,9 +602,8 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
             return out;
         });
         expect(misses, `${p.file}: a tap within 22px of ☰'s centre missed it`).toEqual([]);
-        checked++;
     }
-    expect(checked, 'no page showed its menu button — the test checked nothing').toBeGreaterThan(5);
+    expect(skipped, 'premise: every app page showed its menu button to this member, and was measured').toEqual([]);
 });
 
 // ── THE APP'S NAME STAYS PUT ON A HOP (laptop polish, 13 Nov 2026) ──────────────────────────────────
@@ -1155,22 +1187,34 @@ test('every app page registers its service worker on a signed-out visit', async 
     }
 });
 
-// The two document guides have no JS to set a scroll margin (railcard/fip/rangers measure theirs),
-// so a cross-guide search hit landed its heading UNDER the sticky header. guide-shell.css's static
-// margin is what keeps it in view — at 375px and at 320px, where the subtitle wraps the header.
+// A JUMP TO A HEADING LANDS CLEAR OF THE WHOLE STICKY STACK — the header AND the chip bar under it — at 375px and at
+// 320px, where the subtitle wraps the header taller. Written when the document guides had no chip bar and no script to
+// measure the stack; guide-chips.js now writes each heading's scroll margin on all five guides. Rewritten in the test
+// audit, 22 Dec 2026: with the chip bar left out of that measure all four passed, the heading under the bar. This is
+// the jump AFTER load; a link opened cold is guides.spec.js → "a deep link … lands below the header and chip bar".
 for (const [guide, id] of [['staff-guide', 'sg-sundays'], ['paycalc-guide', 'pg-pay-types']]) {
     for (const width of [320, 375]) {
-        test(`${guide} @${width}px: a deep-linked heading lands below the sticky header`, async ({ page }) => {
+        test(`${guide} @${width}px: a jump to a heading lands below the sticky header and chip bar`, async ({ page }) => {
             await page.setViewportSize({ width, height: 700 });
-            await page.goto(`/${guide}.html#${id}`);
-            await page.evaluate(() => document.fonts.ready);
-            await page.evaluate((t) => document.getElementById(t)?.scrollIntoView(), id);
-            await page.waitForTimeout(100);
-            const m = await page.evaluate((t) => ({
-                hdrBottom: /** @type {HTMLElement} */ (document.querySelector('.page-header')).getBoundingClientRect().bottom,
-                top: /** @type {HTMLElement} */ (document.getElementById(t)).getBoundingClientRect().top,
-            }), id);
-            expect(m.top, `#${id} top ${m.top} vs header bottom ${m.hdrBottom}`).toBeGreaterThanOrEqual(m.hdrBottom);
+            await page.goto(`/${guide}.html`);
+            await page.waitForFunction(() => document.fonts.status === 'loaded');
+            // The page's own measurement has run: it is what writes a heading's margin inline (no sleep stands in for it).
+            await expect.poll(() => page.evaluate((t) => /** @type {HTMLElement} */ (document.getElementById(t)).style.scrollMarginTop, id),
+                { message: 'premise: guide-chips.js measured the sticky stack' }).toMatch(/^\d+(\.\d+)?px$/);
+            const m = await page.evaluate((t) => {
+                const target = /** @type {HTMLElement} */ (document.getElementById(t));
+                const before = Math.round(target.getBoundingClientRect().top);
+                target.scrollIntoView();
+                return {
+                    before,
+                    hdrBottom: Math.round(/** @type {HTMLElement} */ (document.querySelector('.page-header')).getBoundingClientRect().bottom),
+                    barBottom: Math.round(/** @type {HTMLElement} */ (document.querySelector('.chip-bar')).getBoundingClientRect().bottom),
+                    top: Math.round(target.getBoundingClientRect().top),
+                };
+            }, id);
+            expect(m.barBottom > m.hdrBottom && m.before > 700, `premise: a chip bar under the header, and a heading that started below the fold: ${JSON.stringify(m)}`).toBe(true);
+            expect(m.top, `#${id} top ${m.top} vs chip bar bottom ${m.barBottom}`).toBeGreaterThanOrEqual(m.barBottom);
+            expect(m.top, `premise: #${id} was brought up to the stack (top ${m.top}, chip bar ends ${m.barBottom})`).toBeLessThanOrEqual(m.barBottom + 60);
         });
     }
 }
@@ -1294,7 +1338,7 @@ test('every page renders in Inter, not a browser default', async ({ page }) => {
             document.body.style.setProperty('--e2e-restyle', '1');
             const found = {
                 body: getComputedStyle(document.body).fontFamily,
-                h1: document.querySelector('h1') ? getComputedStyle(/** @type {Element} */ (document.querySelector('h1'))).fontFamily : 'Inter',
+                h1: document.querySelector('h1') ? getComputedStyle(/** @type {Element} */ (document.querySelector('h1'))).fontFamily : '(no h1 on the page)',
             };
             document.body.style.removeProperty('--e2e-restyle');
             if (!document.body.getAttribute('style')) document.body.removeAttribute('style');
@@ -1780,8 +1824,12 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
         for (let y = 0; y < height; y += 400) {
             // The height is read again at every step, so a page that grows while it is walked is
             // walked to its new end rather than to the one it had when the walk began (see above).
-            height = await page.evaluate((y) => { window.scrollTo(0, y); return document.documentElement.scrollHeight; }, y);
-            await page.waitForTimeout(120);
+            // TWO FRAMES, not 120ms (test audit, 22 Dec 2026): the page's own scroll listeners run in the next frame, and
+            // anything they put off to a frame of their own by the second — each position is read once the page has answered.
+            height = await page.evaluate((y) => new Promise(done => {
+                window.scrollTo(0, y);
+                requestAnimationFrame(() => requestAnimationFrame(() => done(document.documentElement.scrollHeight)));
+            }), y);
             for (const line of await scan()) {
                 const key = line.split(' = ')[0];
                 const [w, h] = line.split(' = ')[1].split('x').map(Number);
@@ -2253,8 +2301,11 @@ test('select-sheet: a hidden select gets a hidden trigger, and revealing it reve
         // passed over a control that was on screen.
         const shown = () => { const t = trig(); return !!t && getComputedStyle(t).display !== 'none' && t.getBoundingClientRect().height > 0; };
         const whileHidden = shown();
+        // The module hears of the reveal through its MutationObserver; one of the test's own, begun AFTER it on the same
+        // select, is told after it — so this waits for the module's turn itself, where 50ms stood.
+        const told = new Promise(done => new MutationObserver(() => done(null)).observe(sel, { attributes: true, attributeFilter: ['hidden'] }));
         sel.hidden = false;                       // a later reveal must reach the trigger
-        await new Promise(r => setTimeout(r, 50)); // the MutationObserver is async
+        await told;
         const afterReveal = shown();
         sel.remove(); trig()?.remove();
         return { whileHidden, afterReveal };
@@ -2267,29 +2318,46 @@ test('select-sheet: a hidden select gets a hidden trigger, and revealing it reve
 // "Marylebone Ro…" beside "NEW CEA LINK" on an Android phone with larger text. The badge is gone (one tile per page,
 // owner, 10 Dec 2026) and the name wraps between its words rather than being cut; the narrow widths stand in for
 // larger text (the suite's `scaleText` sets every size inline, which a stylesheet rule cannot answer).
+//
+// THE NAME IS PUT UNDER PRESSURE (test audit, 22 Dec 2026). With the badge gone it has room to spare at each of these
+// widths, so the test passed with the wrap rule turned back into the cut it replaced. Each name is now also given room
+// for its longer word and no more — it must wrap, whole — and a page with no header is named, not passed over.
 for (const width of [320, 360, 430]) {
     test(`every sub-page header keeps the app's name whole at ${width}px @layout`, async ({ page }) => {
+        test.setTimeout(60_000);
         await seedSession(page, 'G. Miller');
         await page.setViewportSize({ width, height: 800 });
-        const cut = [];
+        const cut = [], unmeasured = [], squeezed = [];
         for (const { file } of APP_PAGES_LIST.filter(p => p.file !== 'index.html')) {
             await page.goto(`/${file}`);
             const h1 = page.locator('.app-header h1');
-            if (!(await h1.count())) continue;
+            if (!(await h1.count())) { unmeasured.push(file); continue; }
             await expect(h1).toBeVisible();
+            await expect(h1.locator('.sp-w1, .sp-w2'), `${file}: the name's two words`).toHaveCount(2);
             if (await h1.evaluate(el => el.scrollWidth > el.clientWidth + 1)) cut.push(file);
+            const tight = await h1.evaluate(el => {
+                const oneLine = el.getBoundingClientRect().height;
+                const longest = Math.max(...[...el.querySelectorAll('.sp-w1, .sp-w2')].map(w => w.getBoundingClientRect().width));
+                /** @type {HTMLElement} */ (el).style.maxWidth = `${Math.ceil(longest) + 2}px`;
+                return { cut: el.scrollWidth > el.clientWidth + 1, lines: Math.round(el.getBoundingClientRect().height / oneLine) };
+            });
+            if (tight.cut || tight.lines !== 2) squeezed.push(`${file}: ${JSON.stringify(tight)}`);
         }
         expect(cut, 'pages whose header cut the app\'s name').toEqual([]);
+        expect(squeezed, 'with room for one word, the name wraps between its words and is not cut').toEqual([]);
+        expect(unmeasured, 'premise: every sub-page has the header this measures').toEqual([]);
     });
 }
 
 // NEW CEA LINK'S NAME ON A PHONE (owner, 28 Nov 2026: "Can you just call it Links on smaller devices rather than just the
 // emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
-// page's tile alone, so the page's whole name is its head's title, at every width — and the app's name stays whole.
+// page's tile alone, so the page's whole name is its head's title, at every width.
 // (Trains joined at 2.4, and left with its page, 20 Dec 2026.)
+// ("…and the app's name stays whole" left these ten in the test audit, 22 Dec 2026: the name has room to spare at every
+// one of these widths, so the line could not fail. The sweep above holds it, with the name given room for one word.)
 for (const [file, key, title] of [['newlink.html', 'newlink', 'New CEA Link'], ['operations.html', 'ops', 'Operations']])
 for (const width of [320, 340, 360, 390, 800]) {
-    test(`${title} is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
+    test(`${title} is named in full by its head at ${width}px @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { authUser: true }); });   // Operations asks for the admin's account
         await page.setViewportSize({ width, height: 800 });
@@ -2297,7 +2365,5 @@ for (const width of [320, 340, 360, 390, 800]) {
         await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText(title);
         await expect(page.locator(`main > .sp-page-head .sp-ptile[data-page="${key}"]`)).toBeVisible();
         await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)'), 'one tile per page: the head carries it').toHaveCount(0);
-        const cut = await page.locator('.app-header h1').evaluate(el => el.scrollWidth > el.clientWidth + 1);
-        expect(cut, 'the app\'s name was cut').toBe(false);
     });
 }

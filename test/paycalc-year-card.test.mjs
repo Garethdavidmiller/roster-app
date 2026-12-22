@@ -315,6 +315,16 @@ describe('the control that fixes the emptiness', () => {
         assert.match(_block.innerHTML, /Couldn’t read 13 saved payslips/);
     });
 
+    // …and beside totals that DO exist, the same payslip is said too (test audit, 22 Dec 2026): the totals leave
+    // its pay out, and the line that says so could be deleted with every pay suite green.
+    test('one payslip unreadable beside others entered: the totals are shown, and said to be too low', () => {
+        enter(TY_PERIODS[0].num);
+        localStorage.setItem(periodKey(TY_PERIODS[1].num), '{corrupt');
+        render();
+        assert.match(_block.innerHTML, /yearso-row/, 'premise: there are totals');
+        assert.match(_block.innerHTML, /Couldn’t read 1 saved payslip, so these totals may be too low\./);
+    });
+
     test('every paid payslip is NAMED, not just counted', () => {
         // v18.42: "3 of 13" is a status; the dates are what make it actionable.
         enter(TY_PERIODS[0].num);
@@ -421,7 +431,9 @@ describe('a control that never comes back', () => {
         });
         render();
         await clickFill(fillButton());
-        await new Promise((r) => setTimeout(r, 100));
+        // Waited FOR, never slept past (test audit, 22 Dec 2026): this was one 100 ms sleep against the 30 ms limit — a
+        // guess that a loaded machine can lose. The fill ending is the condition; two seconds without it is the defect.
+        for (let i = 0; i < 200 && !_afterFillReceipts.length; i++) await new Promise((r) => setTimeout(r, 10));
         assert.equal(_afterFillReceipts.length, 1, 'the fill never finished: its re-fetch of the payslip on screen had no time limit');
         assert.match(_block.innerHTML, /yearso-receipt/);
         const at = _events.indexOf(`fetch:${onScreen.num}`);
@@ -722,6 +734,26 @@ describe('the premium paid in January 2027 is the 2025/26 one', () => {
         assert.deepEqual(rowsOf(none), WITHOUT, 'Taxable Pay, Income Tax, NI, Student Loan, Take-home — no premium');
         assert.deepEqual(rowsOf(blockWith({ prior: true })), WITH, 'the 2025/26 premium, paid in January 2027, joins the 2026/27 totals');
         assert.equal(blockWith({ viewed: true }), none, 'the 2026/27 premium is paid in January 2028 — never in these totals');
+    });
+
+    // WHAT THE COORDINATOR HANDS THE CARD REACHES THE TOTALS (test audit, 22 Dec 2026). `computeYearSoFar` is pinned
+    // for a postgraduate loan, a loan repaid part-way and a back-pay lump — handed them directly. The card's own
+    // line that passes them on had no test: it could drop `bpLump` or `slPaidOffFromP`, or send `pgLoan: false`,
+    // with every pay suite green, and the year's totals then disagreed with the result card above them. Worked by
+    // hand on the January payslip above (£3,277.15 Taxable Pay, tax £462.00, NI £184.73, Plan 2 £91):
+    //   a Postgraduate Loan too: (£3,277.15 − £1,615.38) × 6% = £99 (pounds) → loans £190, take-home £2,440.42;
+    //   the loans repaid from this payslip on: nothing deducted, and no row → take-home £2,630.42;
+    //   a £500 back-pay lump on it: £3,777.15 Taxable Pay; tax £2,810 × 20% = £562.00; NI (£3,777.15 − £968) × 8% =
+    //     £224.73; Plan 2 (£3,777.15 − £2,260.38) × 9% = £136 → take-home £2,854.42.
+    // @guards year-card-back-pay, year-card-loan-stop, year-card-postgrad-loan
+    test('the loan settings and the back-pay lump the card is handed are the ones it totals', () => {
+        const rows = (/** @type {any} */ over) => { _store.clear(); enter(JAN.num); render({ ty: TY2627, ...over }); return rowsOf(_block.innerHTML); };
+        assert.deepEqual(rows({}), WITHOUT, 'premise: January as worked above');
+        assert.deepEqual(rows({ pgLoan: true }), [3277.15, 462.00, 184.73, 190.00, 2440.42], 'a Postgraduate Loan beside Plan 2');
+        assert.deepEqual(rows({ slPaidOffFromP: JAN.num }), [3277.15, 462.00, 184.73, 2630.42], 'repaid from this payslip on');
+        assert.deepEqual(rows({ slPaidOffFromP: JAN.num + 1 }), WITHOUT, 'repaid from the NEXT payslip: this one still pays');
+        assert.deepEqual(rows({ bpLump: { pNum: JAN.num, amount: 500 } }), [3777.15, 562.00, 224.73, 136.00, 2854.42], 'a £500 lump on this payslip');
+        assert.deepEqual(rows({ bpLump: { pNum: JAN.num + 1, amount: 500 } }), WITHOUT, 'a lump on another payslip is not on this one');
     });
 
     // paycalc-3-3: the card read the tick UNCHECKED (`lsGet` answers null on a refused read), so a refused

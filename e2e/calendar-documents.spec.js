@@ -373,7 +373,8 @@ test('circular: offline with nothing cached, the viewer and the drawer say they 
     // `latestIn`, whole-app review 10 Nov 2026): an empty answer from the cache alone is a read that failed.
     // The drawer half is the Newsletter's read, so the Calendar's check is given a recent issue to show
     // its button by; the device then goes offline with nothing of it cached.
-    await withServerNewsletter(page, isoDaysAgo(3));
+    const issue = isoDaysAgo(3);   // worked out once: the date served is the date looked for, whatever the hour
+    await withServerNewsletter(page, issue);
     await page.addInitScript(() => {
         window.__E2E = { ...(window.__E2E || {}), authUser: true };
         window.open = /** @type {any} */ (() => ({ opener: null, close() {}, location: {} }));
@@ -382,7 +383,7 @@ test('circular: offline with nothing cached, the viewer and the drawer say they 
     await page.goto('/');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 15_000 });
     await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), NEWSLETTER_LATEST_KEY), { message: 'premise: the Calendar found the issue' })
-        .toBe(isoDaysAgo(3));
+        .toBe(issue);
     await page.evaluate(() => {   // offline from here, with nothing of the Newsletter cached
         const e2e = /** @type {any} */ (window).__E2E;
         e2e.docsFromCache = true; e2e.docsByQuery.newsletters = null;   // null: the stub's empty snapshot
@@ -424,14 +425,20 @@ test('newsletter: a device that has never asked offers no issue, and keeps the o
     await expectLatestDocs(page, false);
 });
 
-for (const [label, issue, shown] of /** @type {[string, string, boolean][]} */ ([
-    ['an issue three days old', isoDaysAgo(3), true],
-    ['an issue 41 days old', isoDaysAgo(41), true],
-    ['an issue six weeks old to the day', isoDaysAgo(42), false],
-    ['none uploaded', '', false],
+// ONE "TODAY" FOR THE ISSUE'S DATE AND THE PAGE THAT AGES IT (test audit, 22 Dec 2026). The dates were worked out
+// as this file LOADED, in Node, and the page then counted the days from its own clock, whenever the test came to run:
+// a run that passed midnight in between made the 41-day issue 42 days old, and the row was rightly hidden. Each test
+// now takes its own today and gives the page the same one.
+for (const [label, daysOld, shown] of /** @type {[string, number | null, boolean][]} */ ([
+    ['an issue three days old', 3, true],
+    ['an issue 41 days old', 41, true],
+    ['an issue six weeks old to the day', 42, false],
+    ['none uploaded', null, false],
 ])) {
     test(`newsletter: ${label} this device knows of — ${shown ? 'on the ☰ menu, last of the three' : 'not on the ☰ menu'}`, async ({ page }) => {
-        await withKnownNewsletter(page, issue);
+        const today = new Date();
+        await page.clock.setFixedTime(today);
+        await withKnownNewsletter(page, daysOld === null ? '' : isoDaysAgo(daysOld, today));
         await page.addInitScript(() => { window.__E2E = { ...(window.__E2E || {}), authUser: true }; });
         await seedMemberSession(page, 'G. Miller');
         await page.goto('/admin.html');
@@ -769,6 +776,14 @@ test('drawer Huddle on Admin: a PDF Huddle opens in a new tab without asking abo
 // The timing's rules are pinned in perf-reporter.test.mjs; what only a page can show is that the viewers SETTLE
 // it — a document on screen writes `docOpen`, "Couldn't load" writes `docFailed` — and that the admin's own opens
 // write nothing. A NON-ADMIN member: the admin's would pass on an empty list.
+/**
+ * Let `ms` pass ON THE PAGE'S OWN CLOCK, for a wait that proves an ABSENCE and so has nothing to wait for (test audit,
+ * 22 Dec 2026). A sleep counted out here in the test says nothing about the page: on a starved machine the page may not
+ * have run its own timers yet, and "nothing happened" is then true of any code. A timer set in the page fires after
+ * every timer the page had already set for sooner — the speed samples' one-second batch among them — however slow the machine is.
+ * @param {import('@playwright/test').Page} page @param {number} ms
+ */
+const pageTimePasses = (page, ms) => page.evaluate((n) => new Promise(resolve => setTimeout(resolve, n)), ms);
 const perfKeys = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(() => (window.__E2E?.setWrites || [])
     .filter(w => String(w.path || '').includes('perf_'))
     .flatMap(w => Object.keys((w.data && w.data.samples) || {})));
@@ -798,6 +813,6 @@ test('documents: the admin\'s own document opens are not timed', async ({ page }
     await withServerNewsletter(page, isoDaysAgo(3));
     await page.goto('/index.html#newsletter');
     await expect(page.locator('#docViewer .doc-open-btn')).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(2500);   // past the batch's own one-second wait
+    await pageTimePasses(page, 2500);   // past the batch's own one-second wait
     expect((await perfKeys(page)).filter(k => /\|(newsletter|huddle|circular)\|doc/.test(k))).toEqual([]);
 });

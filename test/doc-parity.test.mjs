@@ -167,7 +167,7 @@ test('KNOWN_LIMITATIONS.md headings state what is still true', () => {
 // one of the copies `npm run generate:copies` writes, and it writes a row for any module without one, so a module
 // with no row is a stale copy. (This test asked only for a MENTION, which is weaker.)
 
-test('every runner config is listed in CLAUDE.md', () => {
+test('every runner config is listed in a routing doc: CLAUDE.md or docs/FILE_INDEX.md', () => {
     const missing = rootFiles.filter(f => f.startsWith('playwright.') && !listed(ROUTING, f));
     assert.deepEqual(missing, [], 'unlisted runner configs: ' + missing.join(', '));
 });
@@ -237,7 +237,7 @@ test('and no dev-only root file is DEPLOYED — the hosting ignore list is hand-
         + 'from the live site:\n  ' + served.join('\n  '));
 });
 
-test('every root TEST file is listed in CLAUDE.md', () => {
+test('every test file is listed in a routing doc: CLAUDE.md or docs/FILE_INDEX.md', () => {
     // The pre-commit hook covers modules on a STAGED commit. It cannot see a file added earlier and
     // never listed, and it does not look at tests at all — which is how `calendar-doc-viewer.test.mjs`
     // reached AI_MAP.md and not CLAUDE.md.
@@ -257,7 +257,7 @@ test('every root TEST file is listed in CLAUDE.md', () => {
 //
 // Routing only — this says nothing about whether a spec is RUN, because Playwright discovers specs
 // by directory rather than by a list, so there is no second place for one to fall out of.
-test('every e2e spec is routed in CLAUDE.md', () => {
+test('every e2e spec is routed: CLAUDE.md or docs/FILE_INDEX.md', () => {
     let specs = [];
     try {
         specs = readdirSync(new URL('./e2e/', REPO_ROOT_URL))
@@ -285,7 +285,7 @@ test('every e2e spec is routed in CLAUDE.md', () => {
 // EACH FILE NAMES ITS OWN LANE (25 Nov 2026): `// @lane <lane>` near its top (scripts/test-lanes.mjs), and each
 // lane's npm script runs `--lane <lane>`. So a file is RUN when it names a lane that exists and that lane's script
 // asks for it; a file with no tag, or a misspelt one, is the suite that passes by never executing.
-test('every root TEST file is actually RUN by one of the npm scripts', async () => {
+test('every test file is actually RUN by one of the npm scripts', async () => {
     const { LANES, laneTags } = await import('../scripts/test-lanes.mjs');
     const scripts = JSON.parse(read('./package.json')).scripts;
     const unrun = [];

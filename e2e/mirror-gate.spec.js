@@ -73,9 +73,15 @@ test.describe('a computer at the Pages mirror', () => {
     });
 });
 
+// It had no `expect` at all until the test audit (22 Dec 2026), only `waitForURL` — which IS a check: with the return
+// taken out of mirror-gate.js it timed out and failed. It is written as an assertion now so that a failure says what was
+// expected, in ten seconds and not thirty; it carries a query too, which the return dropped unnoticed here (the unit
+// suite caught it); and it asks that the page asked for is what opened, not only its address.
 test('at the main address moved.html is not for anyone: it returns to the page asked for', async ({ page }) => {
-    await page.goto('/moved.html?p=settings.html&h=notif');
-    await page.waitForURL(/\/settings\.html#notif$/);
+    await page.goto('/moved.html?p=settings.html&q=from%3Dmoved&h=notif');
+    await expect(page, 'moved.html did not return to the page, with its query and hash').toHaveURL(/\/settings\.html\?from=moved#notif$/);
+    await expect(page.locator('#loginOverlay'), 'Settings itself opened, signed out').toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'We’ve moved' })).toHaveCount(0);
 });
 
 // SINCE FRIDAY 18 DECEMBER (owner, 16 Dec 2026: "Yes, close 17 Dec"): a phone is sent to “We’ve moved” too, with the

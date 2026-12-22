@@ -120,6 +120,36 @@ function bareLiterals(files, declared) {
     return offenders;
 }
 
+/**
+ * Contract 3's reader: the modules whose CODE names a declared constant. Comments are stripped here as they are for
+ * the other two contracts: a module that has stopped using a shared key and says so in a comment is not a user of it.
+ * @param {string[]} files @param {string} constant
+ */
+function constantUsers(files, constant) {
+    const named = new RegExp(`\\b${constant}\\b`);
+    return files.filter(f => named.test(stripComments(readFileSync(f, 'utf8'))));
+}
+
+// THE READERS CAN SEE. Every contract below is "this list is empty", and each is empty on a tree its reader cannot
+// read: a declaration written in a form `declaredKeys` does not match drops out of all three at once, and a scan that
+// found no modules finds no offenders. So what the readers were given is counted first.
+test('premise: every declaration in storage-keys.js is read, and the scan covers the app\'s modules', () => {
+    const src = stripComments(readFileSync(join(ROOT, KEYS_FILE), 'utf8'));
+    const exported = [...src.matchAll(/^export\s+(?:const|let|var|function)\s+(\w+)/gm)].map(m => m[1]);
+    const declared = declaredKeys();
+    assert.ok(exported.length >= 8, `expected the shared keys, found ${exported.length} exports`);
+    assert.deepEqual(declared.map(d => d.constant), exported,
+        'storage-keys.js exports something this guard cannot read as a key — write it as: export const NAME = \'myb_…\';');
+    for (const { constant, key } of declared) assert.match(key, /^myb_[a-z0-9_]+$/, `${constant} is not one of the app's keys`);
+
+    const modules = sourceModules().map(f => basename(f));
+    assert.ok(modules.length > 100, `expected the app's modules, found ${modules.length}`);
+    for (const known of ['session.js', 'calendar-app.js', 'login-core.js', 'paycalc-app.js']) {
+        assert.ok(modules.includes(known), `${known} is not being scanned`);
+    }
+    assert.ok(literalsByKey(sourceModules()).size > 10, 'the scan reads no key literals out of the app at all');
+});
+
 test('a storage key used by two or more modules is declared in storage-keys.js', () => {
     const declared = new Set(declaredKeys().map(d => d.key));
     const shared = [...literalsByKey(sourceModules())]
@@ -143,7 +173,7 @@ test('every key in storage-keys.js is genuinely cross-file', () => {
     const stranded = [];
     for (const { constant } of declaredKeys()) {
         if (constant in SINGLE_CONSUMER_OK) continue;
-        const users = files.filter(f => new RegExp(`\\b${constant}\\b`).test(readFileSync(f, 'utf8')));
+        const users = constantUsers(files, constant);
         if (users.length < 2) {
             stranded.push(`  ${constant} — read by ${users.length === 0 ? 'nothing' : basename(users[0])}`);
         }
@@ -197,4 +227,14 @@ test('the guard catches the two defects that motivated it — guard the guard', 
     const excluded = [write('f.js', `// myb_team_view is read at boot\nconst k = \`\${pcPrefix()}myb_pc_rate\`;`)];
     assert.deepEqual([...literalsByKey(excluded).keys()], [],
         'the guard now fires on prose or on the paycalc namespace — it will acquire exemptions and stop guarding');
+
+    // Contract 3: a module that only TALKS about a constant is not one of its users. One writer, and a second module
+    // that moved to a key of its own and left the old name in a comment, is a declared key read by one module.
+    const users = [
+        write('g.js', `import { TEAM_VIEW } from './storage-keys.js';\nlsSet(TEAM_VIEW, '1');`),
+        write('h.js', `const OWN = 'myb_own_view';   // was TEAM_VIEW\n/* TEAM_VIEW is read at boot */\nlsGet(OWN);`),
+        write('i.js', `const NOT_TEAM_VIEW_AT_ALL = 1;`),
+    ];
+    assert.deepEqual(constantUsers(users, 'TEAM_VIEW').map(f => basename(f)), ['g.js'],
+        'a comment, or a longer name containing it, was counted as a use — contract 3 has no teeth');
 });

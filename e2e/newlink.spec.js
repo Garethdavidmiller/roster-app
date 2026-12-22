@@ -40,9 +40,10 @@ test.describe('new link', () => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
 
-        // NO PREVIEW BANNER (owner, 8 Nov 2026: "Remove the preview banner as it will be going live soon"): the admin sees
-        // exactly what colleagues do. Who it reaches is auth-policy.js → `newlinkAudience`, held to the roster in Node
-        await expect(page.locator('#nlStatus .nl-count')).toHaveText([/^26 weeks in all$/, /^21 of set shifts$/, /^5 cover weeks$/]);
+        // NO PREVIEW BANNER (owner, 8 Nov 2026: "Remove the preview banner as it will be going live soon"): the admin sees what colleagues do (who it reaches: auth-policy.js → `newlinkAudience`, held to the roster in Node).
+        // THE COUNTS are worked out from the chosen rota by this test's own reading (a week holding a Spare day), never typed (test audit, 22 Dec 2026).
+        const weeks = Object.values(WON.patterns), cover = weeks.filter(w => Object.values(w).includes('SPARE')).length;
+        await expect(page.locator('#nlStatus .nl-count')).toHaveText([`${weeks.length} weeks in all`, `${weeks.length - cover} of set shifts`, `${cover} cover weeks`]);
         await expect(page.locator('#nlPreview, .nl-preview')).toHaveCount(0);
         await expect(page.locator('body')).not.toContainText(/Preview —|Who it would reach/);
         // nothing on the page names a recommendation (owner, 2 Nov 2026: "No, three evenly")
@@ -1030,9 +1031,8 @@ test.describe('new link', () => {
 
     // WHO DECIDES IS NEVER SAID TO BE THE ADMIN — ANYWHERE ON THE PAGE, IN ANY STATE IT SHOWS (test audit, 7 Nov 2026,
     // LNK-8). A test that read only one card let "The admin will choose one of the three." added to the status line
-    // pass every lane. This reads the page's whole text as it opens and with
-    // every way of working drawn in full — the changes, what all three share, the notes, the six personas and all three
-    // proposals' weeks are all in it then (the weeks are drawn for all three; the tabs only choose which one shows). No
+    // pass every lane. This reads the page's whole text as it opens and with every way of working drawn in full — the
+    // changes, the record of the three, the notes, the six personas and the new link's weeks are all in it then. No
     // place on it may name the admin now: the preview banner, which told S. Silva "only you and the admin can see this
     // page", went on 8 Nov 2026, so the whole text is read, as the admin and as her.
     for (const reader of ['G. Miller', 'S. Silva']) {
