@@ -23,7 +23,6 @@
       /* As tall as the select beside them (laptop polish, 13 Nov 2026): centred, they were 8px shorter. */
       .period-nav     { grid-area: nav; width: auto; flex-wrap: nowrap; align-self: stretch; }
       .nav-pill       { flex: none; padding: 10px 18px; }
-      .nav-pill-today { width: 44px; height: 44px; }
       .period-meta    { grid-area: meta; }
       .save-row       { grid-area: save; }
       #rosterViewLink { grid-column: 1 / -1; } /* span both cols of the period-controls subgrid */

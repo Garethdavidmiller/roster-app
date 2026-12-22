@@ -612,7 +612,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     /* The refusal is the page's only card (B12): like the sign-in card, it stands on the canvas, not on the sheet. */
     body.satinpay.role-unsupported main { background: none; box-shadow: none; }
     /* A MOUSE GETS HOVER — the thing's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §8; B9): each base `:hover`
-       lost to Satin's resting rule. The quiet acts' 7% navy to 12%, as Trains'; the navy acts to the darker navy; a white
+       lost to Satin's resting rule. The quiet acts' 7% navy to 12%; the navy acts to the darker navy; a white
        row to the sunken ground. A chosen source row keeps its look. */
     @media (hover: hover) and (pointer: fine) {
         body.satinpay :is(.show-more-btn, .bd-btn, .check-more-btn, .hpp-toggle-btn, .roster-days-toggle, .btn-action.btn-secondary, .yearso-act, .stepper button, .adj-sign-btn:not(.negative)):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }

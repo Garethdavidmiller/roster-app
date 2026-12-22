@@ -1021,7 +1021,7 @@ button.lightbox-bug-link {
     .touch-only { display: revert; }
 }
 /* `revert` rolls back past the `hidden` attribute (a presentational hint), so a touch-only line the code had
-   hidden showed anyway; the Calendar's and Trains' swipe hints each carried a page rule for it. */
+   hidden showed anyway. */
 .touch-only[hidden] { display: none; }
 
 /* The About panel's Print group: a bordered button and its caption, set apart by space, not a rule. */

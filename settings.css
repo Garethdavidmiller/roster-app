@@ -373,7 +373,7 @@ body {
 
     /* ── THE CHIPS: a state in Satin's colours ──────────────────────────────────────────────────────────────── */
     /* The neutral pill is the sunken grey every other page's is (the aesthetic audit, 9 Dec 2026): this one was a plain
-       grey with no navy in it, beside Pay's and Trains'. */
+       grey with no navy in it, beside Pay's. */
     body.satinsettings .card-year-chip {
       background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid);
     }

@@ -84,7 +84,7 @@ const CAPS = {
     'operations-leave.css':    250,   // the Annual Leave sheet card
     'operations-reports.css':   800,  // Usage and App Speed, the attention strip's place, then Operations' Satin rules
     // The Pay Calculator: split in six (4 Dec 2026); its Satin rules close paycalc-fields.css (2.8).
-    'paycalc.css':             300,   // the page's tokens, the shared recipes it leans on, the period selector
+    'paycalc.css':             250,   // the page's tokens, the shared recipes it leans on, the period selector
     'paycalc-result.css':      350,   // the result card, the content cards, the ? panels, Show more
     'paycalc-hours.css':       600,   // the hours rows, the refusal card, the no-storage state, About
     'paycalc-layouts.css':     350,   // the widths, paper, the Year to Date notice, reduced motion

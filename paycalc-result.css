@@ -172,6 +172,7 @@
     .bd-btn {
       width: 100%; padding: 10px 16px;
       font-family: inherit;
+      align-items: center; justify-content: center; gap: 0.25em;   /* the printed button is still this rule's: Satin's is for the screen */
       cursor: pointer; touch-action: manipulation; transition: background var(--dur-med);
     }
     .bd-btn:active { background: var(--border-light); }

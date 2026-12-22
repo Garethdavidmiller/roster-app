@@ -156,7 +156,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 |---|---|---|
 | `.month-jump-actions button` (`index-viewers.css`) | the month jump's own buttons, older than the dialog parts | `.dialog-actions` + `.dialog-btn` |
 | `.panel-btn-cancel` / `.panel-btn-confirm` | older names for the dialog's buttons (the Link Designer's import) | `.dialog-btn-cancel` / `.dialog-btn-confirm` |
-| `.contact-label`, `.tr-label`, `.li-paste-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
+| `.contact-label`, `.li-paste-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
 | `.time-error-msg` + `.input-error` (Admin), `.val-warn` (Pay) | each page's own field error | the pattern in §0.3 A until a shared one exists |
 | Pay's `.field` wrapper and the three `style="…"` spacings in `paycalc.html` | Pay's own layout | a `<div>` per field in the dialog's gap |
 | A hand-written lightbox lifecycle | three deliberate exceptions only (`createLightbox`'s JSDoc) | `createLightbox()` |

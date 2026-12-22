@@ -635,8 +635,7 @@
         }
 
         /* ---- Week navigation ---- */
-        /* Spacing is ONE gap. The colours are deliberate: navy steppers, gold jump-to-today (as the
-           Calendar's Today button), a white field between. */
+        /* Spacing is ONE gap. */
         .week-nav {
             /* 4px: three gaps come out of the date label, the first thing to lose width at 375px.
                Measure this row at 375px before raising it. */
@@ -669,21 +668,9 @@
             outline-offset: 2px;
         }
 
-        .week-nav-today {
-            background: var(--accent-gold);
-            color: var(--primary-blue);
-            font-size: var(--type-micro);
-            gap: 4px;
-        }
-        /* AN ICON THAT NEEDS THE GUIDE IS A WEAKER CONTROL THAN A WORD: "Today" wherever there is
-           room — the wide layout only, since on a phone it would be paid for by the week's label. */
-        .week-today-word { display: none; }
         @media (min-width: 1024px) {
-            .week-today-word { display: inline; }
-            /* A word, not the phone's 10px icon size: "Today" was the page's smallest text (desktop audit). */
-            .week-nav-today  { min-width: 84px; font-size: var(--type-label); }
+            .week-nav-today { min-width: 84px; }
         }
-        @media (hover: hover) and (pointer: fine) { .week-nav-today:hover { background: var(--accent-gold-dark); } }
 
         .week-date-wrap {
             flex: 1;

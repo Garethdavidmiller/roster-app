@@ -338,7 +338,7 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 
 
 /* ── Boot placeholder ────────────────────────────────────────────────────────────────────────────
-   Admin, Operations and Link Designer hide `.container` until `body.auth-ready` (Trains its cards), so before
+   Admin, Operations and Link Designer hide `.container` until `body.auth-ready`, so before
    their JS runs the page is blank navy. Pure CSS both ways — removed the instant the class lands — so a
    coordinator that never finishes cannot strand it. Scaffolding, not a screen. */
 .boot-placeholder {
@@ -365,6 +365,6 @@ body.auth-ready .boot-placeholder { display: none; }
 @keyframes boot-spin { to { transform: rotate(360deg); } }
 /* Without the spin there is still a ring and the word beside it — the state is legible either way. */
 @media (prefers-reduced-motion: reduce) { .boot-spinner { animation: none; } }
-/* Never on paper: a printed page is not loading — Trains prints its timetable, and a "Loading…" line
-   above it would be the one thing on the sheet that is not true. */
+/* Never on paper: a printed page is not loading, and a "Loading…" line would be the one thing on the sheet
+   that is not true. */
 @media print { .boot-placeholder { display: none !important; } }

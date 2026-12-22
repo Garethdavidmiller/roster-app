@@ -136,9 +136,8 @@
     box-shadow: 0 1px 3px rgba(0, 30, 60, 0.05);
 }
 /* EACH LABEL IS DRAWN AS THE BUTTON IT NAMES — A PIECE OF THE CALENDAR'S NAVY BAR (Satin only, 2.11). The buttons are words
-   on the navy bar, each under its emoji on a pale tile tinted in the button's colour: the Today word gold, the rest soft
-   white. Before the Calendar moved to Satin only the guide drew today's old buttons (gold, navy, teal, navy-with-gold and
-   green blocks), which nobody had seen since Satin became the only design. Drawn smaller than the real thing and side
+   on the navy bar, each under its emoji on a pale tile tinted in the button's colour, the word soft
+   white. Drawn smaller than the real thing and side
    by side rather than stacked, at the real tile's corner proportion: 10px on a 30px tile is a third of its height.
    e2e/guides.spec.js compares the bar, the word and the tile with the Calendar's own. The guides load no app tokens, so
    the tile colours are mirrored here: each is the app's colour named beside it. */
@@ -193,7 +192,7 @@
 .badge-grid > :last-child:nth-child(odd),
 .nav-grid   > :last-child:nth-child(odd),
 .feature-row > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-/* On PAPER a screen-only item counts too, so the menu's grid — its Trains tile screen-only — prints one item
+/* On PAPER a screen-only item counts too, so the menu's grid — its Travel tile screen-only — prints one item
    short of what `:nth-child` sees: the last PRINTED item is the odd one there, and spans as on screen it would. */
 @media print { .nav-grid > .no-print + :last-child:nth-child(even) { grid-column: 1 / -1; } }
 

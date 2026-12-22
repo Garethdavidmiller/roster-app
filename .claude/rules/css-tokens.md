@@ -339,8 +339,8 @@ second face without a fresh discussion.
 |----------|-----|-----|
 | `--primary-blue` | `#001e3c` | Dark navy — headers, buttons, day-header cells |
 | `--primary-blue-dark` | `#00152a` | Deeper navy — hover states |
-| `--accent-gold` | `#f5c800` | Gold — today cell, today button, active highlights |
-| `--accent-gold-dark` | `#e6bb00` | Darker gold — hover on today button |
+| `--accent-gold` | `#f5c800` | Gold — today cell, active highlights |
+| `--accent-gold-dark` | `#e6bb00` | Darker gold — hover on a gold button |
 
 The hex column is the brand reference (and what the `<meta name="theme-color">` tags and
 `guide-shell.css` use, since the guides do not import `shared.css`). `shared.css :root` expresses these

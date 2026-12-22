@@ -79,7 +79,7 @@
     .ty-tab:not(.active):hover { background: var(--bg-faint); border-color: var(--primary-blue); }
   }
   /* Admin's 44px under a thumb (they drew 31–40px); AFTER every base rule it raises, or it loses. */
-  @media (pointer: coarse) { .nav-pill, .ty-tab { min-height: 44px; } .nav-pill-today { width: 44px; height: 44px; } }
+  @media (pointer: coarse) { .nav-pill, .ty-tab { min-height: 44px; } }
 
   /* ── SL SKIP + OTHER ADJ FIELDS ── */
   .toggle-row {
