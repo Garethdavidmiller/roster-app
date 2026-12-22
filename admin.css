@@ -30,8 +30,6 @@
            sum did, and stood the words up to 306px too far in). `100%` is the window without its scrollbar. */
         body.satinadmin.sp-rail:has(> #navPanel) :is(#stagedBar, #alConfirmBar, #unsavedBanner) { padding-inline: max(16px, calc((100% - var(--rail-w) - 64px - var(--sub-page-max-width)) / 2 + 16px)); }
     }
-    body.satinadmin #adminBadge { --k: var(--border-mid); padding: 0; background: none; box-shadow: none; border: 0; border-radius: 0; color: white; font-weight: 600; flex-direction: row-reverse; }
-    body.satinadmin #adminBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); }
     body.satinadmin #change-shift { border-top: 0; }
     body.satinadmin .selectors { margin: 4px 0 12px; }
     body.satinadmin .week-nav { display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; grid-template-rows: auto auto; align-items: center; column-gap: 8px; }
@@ -126,7 +124,6 @@
     body.satinadmin .staged-bar { border-radius: var(--radius-panel) var(--radius-panel) 0 0; }
     body.satinadmin .staged-save-btn { background: white; color: var(--primary-blue); border: 0; border-radius: var(--radius-button); }
     body.satinadmin .staged-discard-btn { background: var(--on-navy-raised); color: white; border: 0; border-radius: var(--radius-button); }
-    body.satinadmin #adminBadge { font-size: 0; gap: 0; }
     body.satinadmin .bulk-step { margin-top: 6px; }
     body.satinadmin #prevWeekBtn, body.satinadmin #nextWeekBtn { min-width: 0; }
     body.satinadmin .week-nav .sp-sub { grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -157,7 +154,6 @@
        some room, from the badge's own size token. The header and the rows read the same variable: one template. */
     body.satinadmin .week-grid-header, body.satinadmin .day-row, body.satinadmin .day-row .col-base .shift-badge { --wg-base-col: calc(var(--type-small) * 8.5 + 16px); }
     body.satinadmin .sp-sub .fieldpick { background-size: 0.62em auto; padding-right: 14px; }
-    body.satinadmin #adminBadge .badge-glyph { box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
     @media (max-width: 359px) {
         body.satinadmin .bulk-type-group .type-pill-btn { padding-inline: 12px; }
     }

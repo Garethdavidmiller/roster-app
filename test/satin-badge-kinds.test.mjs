@@ -15,7 +15,7 @@ import { readFileSync } from 'node:fs';
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const KINDS = [...read('shared-header.css').matchAll(/^\.(badge-[a-z]+)\s*\{/gm)].map(m => m[1])
-    .filter(k => !['badge-page', 'badge-glyph'].includes(k));   // the header's page badge, not a shift's
+    .filter(k => k !== 'badge-glyph');   // the emoji inside a badge, not a kind of shift
 
 test('shared-header.css still names the shift kinds this test reads', () => {
     for (const k of ['badge-rest', 'badge-early', 'badge-other', 'badge-unknown']) assert.ok(KINDS.includes(k), `${k} not found`);

@@ -178,7 +178,7 @@ three weights only (below, "Sentence case, three weights"), and a chip takes one
 
 | Weight | Tier | Examples |
 |--------|------|----------|
-| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.badge-page`, `.period-badge`, `.actual-badge`, `.lightbox-badge` |
+| 700 | **standard** — a label to scan, and the badge that names the page/period/figure | `.shift-badge`, `.notice-badge`, `.card-year-chip`, `.rate-badge`, `.type-pill-btn`; `.period-badge`, `.actual-badge`, `.lightbox-badge` |
 | 600 | **quiet status** — a receipt or state, not a label to scan | `.sync-chip`, `.prov-chip`, `.roster-state-badge`, `.conf-badge` |
 
 Collapsing 700 into 600 would destroy the information. Match the tier when adding a chip.
@@ -393,11 +393,10 @@ Link Designer purple, New link teal, Settings indigo. The **Admin pill** uses
 
 ### A page is one colour and one emoji wherever it is named *(base)*
 
-Three surfaces name a page: its **header badge**, its **drawer pill**, and the badge in its **About
-panel**. They must agree: the drawer is the map, and the badge is where the map says you have arrived.
+Three surfaces name a page: the **tile** in its head (`.sp-ptile`), its **drawer pill**, and the badge in
+its **About panel**. They must agree: the drawer is the map, and the tile is where the map says you have
+arrived. The navy header carries the app's name alone (one tile per page, owner, 10 Dec 2026).
 
-- **Admin is navy with gold text everywhere.** On the navy header that is the drawer's answer: the
-  raised on-navy rung, gold text and a 1.5px gold inset ring (`#adminBadge`, `admin-layouts.css`).
 - **The badge glyph is the drawer pill's emoji**, character for character (variation selector
   included) — never a text symbol (£, ⚙, ⏱) in its place.
 - **About-badge text in a bright identity colour uses its `-text` token.** Brand gold on its own 15%
@@ -408,9 +407,8 @@ panel**. They must agree: the drawer is the map, and the badge is where the map 
 
 **A page's colour is declared ONCE** — three tokens in its own stylesheet's top-level `:root`:
 `--page-accent` (the colour), `--page-accent-ink` (text on it) and `--page-accent-text` (the colour as
-text on a pale tint of itself). The header badge, the About badge, a picker sheet's current row and
-every chosen control read them; no page rule colours a badge. Admin declares gold like the rest; only
-its header badge is worn differently (navy, gold ring), by decision. `page-identity-parity.test.mjs`
+text on a pale tint of itself). The About badge and every chosen control read them; no page rule colours
+a badge. Admin declares gold like the rest; its drawer pill alone is navy with gold text. `page-identity-parity.test.mjs`
 requires the trio on every card page, refuses a page rule that colours a badge, and checks each page's
 colour against its drawer pill — the two hand-written places this identity lives.
 
@@ -483,10 +481,10 @@ to the ring and the focus pair rather than refusing it.
 - `--content-max-width` (1100px) — **every other page**: forms and prose stay a comfortable width and
   the app does not re-lay-out on every desktop hop.
 - **Below 1024px every sub-page is ONE column, `--tablet-max-width` (720px)** (owner, 1 Dec 2026), so
-  ☰ and the badge stand still on a hop. A page's column and `.app-header` read `--sub-page-max-width`,
+  ☰ stands still on a hop. A page's column and `.app-header` read `--sub-page-max-width`,
   which is the tablet column and becomes `--content-max-width` from 1024px; the Links Selector takes the
-  Calendar's width from 1024px. Pinned by `e2e/pages.spec.js` → "below 1024px ☰ and the page badge
-  stand in the same place on every sub-page".
+  Calendar's width from 1024px. Pinned by `e2e/satin-pages.spec.js` → "every masthead is 56px with the
+  40px menu circle".
 
 **There are no exceptions**: shrinking a PAGE to fit one FIELD moves the chrome between pages. **Route every new page's desktop `max-width` through
 one of these two tokens**, and if the content does not fill the band, **make the content fill it** — do
@@ -776,14 +774,10 @@ control and the one refused-read tick (`docs/A11Y_BASELINE.md`).
 ## The sub-page header is a flex row
 
 **`.app-header` — the sub-page header in `shared.css` — is a FLEX row**, not a grid: the burger, then
-`.app-header-brand` (`flex: 1`, content centred) holding the logo and title, then the page badge. The
-brand takes all the space between burger and badge, so the two never overlap whatever the badge's
-width, and the title ellipses rather than wraps. Centred in that leftover space it sat off the page's
-centre by a different amount on each page, **so from 1024px the brand is centred on
-the HEADER** (absolute, `left: 50%`), as the Calendar's title is, and the badge holds the right edge; every page's header shares one band, and the name keeps 45px or more from ☰ and the badge even at double text
-size. **Below 1024px keep the flex rule**: a header can be far narrower there, and centred, 1.6× text
-ran the name into the badge. Pinned by `e2e/pages.spec.js` → "from 1024px the app's name sits at the
-window's centre" and its below-1024 sibling.
+`.app-header-brand` (`flex: 1`) holding the logo and the app's name, which stays beside ☰ at every width
+(`body.satinmast`, `shared-cards.css` → THE NAME STAYS BESIDE THE MENU) and wraps between its two words
+rather than being cut. Beside the rail, from 1100px, the header is clipped out of sight but stays the page's
+banner and `<h1>`. Pinned by `e2e/pages.spec.js` → "every sub-page header keeps the app's name whole".
 
 The Calendar's full-bleed `.header` (`index.css`) is separate, but **from 768px up it draws the same
 header**; only the width differs (`--page-max-width`). Below 768px, and on a phone on its side, it keeps

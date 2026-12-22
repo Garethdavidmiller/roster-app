@@ -780,16 +780,6 @@ label.field-eyebrow { display: block; }
     body.satinmast .app-header h1 { font-size: var(--type-large); letter-spacing: -0.02em; line-height: 1.1; text-align: left; }
     body.satinmast .sp-w1 { color: white; }
     body.satinmast .sp-w2 { color: var(--on-navy-muted); font-weight: 600; }
-    body.satinsettings #settingsBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satinsettings #settingsBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
-    body.satinnewlink #newlinkBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satinnewlink #newlinkBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
-    body.satinnewlink #newlinkBadge .badge-name-short, body.satinnewlink #newlinkBadge .badge-name-full { display: none; }
-    body.satinpay #paycalcBadge { --k: var(--page-accent); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satinpay #paycalcBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
-    body.satinops #opsBadge { --k: var(--orange); padding: 0; gap: 0; background: none; box-shadow: none; border: 0; border-radius: 0; font-size: 0; }
-    body.satinops #opsBadge .badge-glyph { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; margin: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: 0 0 0 1px var(--primary-blue), 0 0 0 3px var(--accent-gold); }
-    body.satinops #opsBadge .badge-name-short, body.satinops #opsBadge .badge-name-full { display: none; }
     body.satinadmin main.container { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 4px; box-shadow: var(--shadow-3); gap: 0; }
     body.satinadmin .col-main, body.satinadmin .col-side { gap: 0; }
     body.satinadmin .card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }
@@ -880,7 +870,6 @@ label.field-eyebrow { display: block; }
     body.satinadmin .card-collapsible-body > .card-body { padding: 0; }
     body.satinadmin .sp-door-line, body.satinadmin .card-explainer, body.satinadmin .card-note, body.satinadmin .field-hint, body.satinadmin .payslip-note, body.satinadmin .roster-card-note, body.satinadmin .disclaimer-privacy, body.satinadmin .disclaimer-text, body.satinadmin .hpp-mode-text, body.satinadmin .bp-mode-opt, body.satinadmin #setupBannerBody, body.satinadmin #setupRestore, body.satinadmin #bpRatesLine, body.satinadmin .h-sub, body.satinadmin .b-lbl, body.satinsel .sp-door-line, body.satinsel .card-explainer, body.satinsel .card-note, body.satinsel .field-hint, body.satinsel .payslip-note, body.satinsel .roster-card-note, body.satinsel .disclaimer-privacy, body.satinsel .disclaimer-text, body.satinsel .hpp-mode-text, body.satinsel .bp-mode-opt, body.satinsel #setupBannerBody, body.satinsel #setupRestore, body.satinsel #bpRatesLine, body.satinsel .h-sub, body.satinsel .b-lbl { line-height: 1.4; }
     body.satinadmin main p, body.satinadmin main li { line-height: 1.4; }
-    body.satinmast .app-header .badge-page { display: none; }
     body.satinadmin.satinmast .card-collapsible-body, body.satinadmin.satinmast .collapsible-body.open { padding-top: 3px; }
     body.satinadmin.satinmast .card-collapsible-body > .card-body { padding-top: 0; }
     body.satinadmin.satinmast .card-collapsible-body > :first-child, body.satinadmin.satinmast .collapsible-body > :first-child, body.satinadmin.satinmast .card-collapsible-body > .card-body > :first-child { margin-top: 0; }
@@ -975,10 +964,10 @@ label.field-eyebrow { display: block; }
         /* BESIDE THE RAIL THE HEADER IS NOT DRAWN, BUT IT IS STILL THE PAGE'S BANNER AND <h1> (screen-reader pass, 16 Dec 2026).
            It was display: none, which took the page's only top-level heading out with it: on a computer every app page began
            at an h2, and the Calendar had no heading at all. Kept in the tree, clipped to nothing as .visually-hidden is, it reads
-           "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the logo's way back, the page badge):
+           "Marylebone Roster" first, as on a phone. Its controls are removed outright (☰, the logo's way back):
            a clipped control would still take a Tab press, with nothing to see (e2e/screen-reader.spec.js). */
         body.sp-rail:has(> #navPanel) .app-header, body.sp-rail:has(> #navPanel) .container > .header { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
-        body.sp-rail:has(> #navPanel) .app-header :is(button, a, img, .badge-page), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
+        body.sp-rail:has(> #navPanel) .app-header :is(button, a, img), body.sp-rail:has(> #navPanel) .container > .header :is(button, a, img, .header-left, .header-right, [tabindex]) { display: none; }
         body.sp-rail:has(> #navPanel).satinadmin { padding-top: 16px; }
         body.sp-rail:has(> #navPanel).satinpage { padding-top: 16px; }
         body.satinpay.sp-rail:has(> #navPanel) #stickyTotal { left: calc(50% + (var(--rail-w) + 16px) / 2); width: min(var(--sub-page-max-width), calc(100vw - var(--rail-w) - 64px)); }

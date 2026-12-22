@@ -174,33 +174,6 @@ export function initAboutLightbox({ appLabel = 'Marylebone Roster', getUserName,
 }
 
 /**
- * THE APP'S NAME IS NEVER CUT FOR THE PAGE BADGE (owner decision), e.g. to "Marylebone Ro…" on a phone with
- * larger text. The header gives the name what the badge leaves, and a width rule
- * cannot see text size, so the header is MEASURED: when the name would be cut, the badge shows its emoji
- * alone (`.app-header--tight`, shared.css) — its colour still says which page, and the words stay for a
- * screen reader. Re-measured whenever the header's size changes (a rotation, a text-size change) — and when
- * the fonts finish loading: Inter arrives with `font-display: swap` (shared.css), which changes the name's
- * WIDTH and not the header's box, so no ResizeObserver sees it. `document.fonts.ready` and every later
- * `loadingdone` re-measure (guide-chips.js's precedent); a browser without `document.fonts` keeps the rest.
- * Every sub-page reaches it through `wireHeaderLogo`; the Calendar has its own header.
- */
-function fitHeaderBadge() {
-    const header = document.querySelector('.app-header');
-    const name = header?.querySelector('h1');
-    if (!(header instanceof HTMLElement) || !name || !header.querySelector('.badge-page') || header.dataset.badgeFit) return;
-    header.dataset.badgeFit = '1';
-    const fit = () => {
-        header.classList.remove('app-header--tight');
-        if (name.scrollWidth > name.clientWidth + 1) header.classList.add('app-header--tight');
-    };
-    fit();
-    if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(header);
-    const fonts = document.fonts;
-    if (fonts && fonts.ready) fonts.ready.then(fit, () => {});
-    if (fonts && typeof fonts.addEventListener === 'function') fonts.addEventListener('loadingdone', fit);
-}
-
-/**
  * The sub-page header logo is a BACK-TO-CALENDAR control (About lives on the drawer logo).
  *
  * ONE copy, so no page can ship an `#appIcon` labelled "Back to calendar" with nobody wiring it. Idempotent
@@ -209,7 +182,6 @@ function fitHeaderBadge() {
  *   unsaved work passes its own confirm-then-go here, exactly as its other exits do.
  */
 export function wireHeaderLogo(onActivate = () => { window.location.href = './'; }) {
-    fitHeaderBadge();
     const icon = document.getElementById('appIcon');
     if (!icon || icon.dataset.wired) return;
     icon.dataset.wired = '1';

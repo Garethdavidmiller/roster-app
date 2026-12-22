@@ -592,7 +592,7 @@ test('the menu button ☰ takes a tap anywhere in a 44px square round its centre
 // ☰ jumped by up to 120px on a hop. One token, `--sub-page-max-width` (shared.css), now sizes every
 // sub-page's column and its header; the Calendar keeps its own header (css-tokens.md).
 // ("Below 1024px ☰ and the page badge stand in the same place on every sub-page" went at 2.9, as it said it would: every
-// sub-page draws Satin's masthead, whose badge is its tile alone, held by satin-pages.spec.js.)
+// sub-page draws Satin's masthead, held by satin-pages.spec.js.)
 
 // ("On a phone the app's name stops short of the badge" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9: no
 // card page shows its badge's words any more.)
@@ -2263,13 +2263,12 @@ test('select-sheet: a hidden select gets a hidden trigger, and revealing it reve
     expect(states.afterReveal, 'revealing the select must reveal its trigger').toBe(true);
 });
 
-// ── THE APP'S NAME IS NEVER CUT FOR THE PAGE BADGE (owner, 27 Nov 2026) ───────────────────────────────
-// "Marylebone Ro…" beside "NEW CEA LINK" on an Android phone with larger text. The header is measured
-// (`fitHeaderBadge`, about-lightbox.js): where the name would be cut, the badge shows its emoji alone. A
-// 360px phone at the normal size already cut the name on New CEA Link, so the narrow widths stand in for
+// ── THE APP'S NAME IS NEVER CUT (owner, 27 Nov 2026) ─────────────────────────────────────────────────
+// "Marylebone Ro…" beside "NEW CEA LINK" on an Android phone with larger text. The badge is gone (one tile per page,
+// owner, 10 Dec 2026) and the name wraps between its words rather than being cut; the narrow widths stand in for
 // larger text (the suite's `scaleText` sets every size inline, which a stylesheet rule cannot answer).
 for (const width of [320, 360, 430]) {
-    test(`every sub-page header keeps the app's name whole at ${width}px, its badge shrinking to its emoji when it must @layout`, async ({ page }) => {
+    test(`every sub-page header keeps the app's name whole at ${width}px @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.setViewportSize({ width, height: 800 });
         const cut = [];
@@ -2278,11 +2277,7 @@ for (const width of [320, 360, 430]) {
             const h1 = page.locator('.app-header h1');
             if (!(await h1.count())) continue;
             await expect(h1).toBeVisible();
-            await page.waitForTimeout(100);   // the ResizeObserver's answer
-            const m = await h1.evaluate(el => ({ cut: el.scrollWidth > el.clientWidth + 1,
-                tight: !!el.closest('.app-header')?.classList.contains('app-header--tight') }));
-            if (m.cut) cut.push(file);
-            if (width >= 430) expect(m.tight, `${file}: the badge lost its words with room to spare`).toBe(false);
+            if (await h1.evaluate(el => el.scrollWidth > el.clientWidth + 1)) cut.push(file);
         }
         expect(cut, 'pages whose header cut the app\'s name').toEqual([]);
     });
@@ -2292,8 +2287,7 @@ for (const width of [320, 360, 430]) {
 // emoji. Larger devices can have the full name"). Satin only since 2.3 (SATIN_ONLY_PLAN.md): the masthead carries the
 // page's tile alone, so the page's whole name is its head's title, at every width — and the app's name stays whole.
 // (Trains joined at 2.4, and left with its page, 20 Dec 2026.)
-for (const [file, key, title, badge] of [['newlink.html', 'newlink', 'New CEA Link', '#newlinkBadge'],
-    ['operations.html', 'ops', 'Operations', '#opsBadge']])
+for (const [file, key, title] of [['newlink.html', 'newlink', 'New CEA Link'], ['operations.html', 'ops', 'Operations']])
 for (const width of [320, 340, 360, 390, 800]) {
     test(`${title} is named in full by its head at ${width}px, and the app's name stays whole @layout`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
@@ -2302,8 +2296,7 @@ for (const width of [320, 340, 360, 390, 800]) {
         await page.goto(`/${file}`);
         await expect(page.locator('main > .sp-page-head .sp-door-title')).toHaveText(title);
         await expect(page.locator(`main > .sp-page-head .sp-ptile[data-page="${key}"]`)).toBeVisible();
-        await expect(page.locator(badge), 'one tile per page: the head carries it').toBeHidden();
-        await page.waitForTimeout(100);   // the ResizeObserver's answer
+        await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)'), 'one tile per page: the head carries it').toHaveCount(0);
         const cut = await page.locator('.app-header h1').evaluate(el => el.scrollWidth > el.clientWidth + 1);
         expect(cut, 'the app\'s name was cut').toBe(false);
     });

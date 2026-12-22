@@ -97,9 +97,8 @@
  *
  *   page-badges
  *              every app page's About badge (`.lightbox-badge` in #iconLightbox — the drawer pill's
- *              emoji and words) and its header badge's emoji (`.badge-page`'s `.badge-glyph`), from the
- *              page's pill in NAV_PAGES (nav-destinations.js): a page is one emoji and one name wherever
- *              it is named (css-tokens.md). Not the Calendar, whose header is the logo and whose About
+ *              emoji and words), from the page's pill in NAV_PAGES (nav-destinations.js): a page is one
+ *              emoji and one name wherever it is named (css-tokens.md). Not the Calendar, whose header is the logo and whose About
  *              badge names Team Week View. page-identity-parity.test.mjs compared them until 3 Dec 2026.
  *
  *   playwright-ignore
@@ -613,8 +612,6 @@ function pageBadges(read) {
                 if (/** @type {number} */ (m.index) < panel) throw new Error(`${page.file}: its About badge is not inside #iconLightbox`);
                 return `<div class="lightbox-badge">${glyphSpan} ${escapeHtml(name)}</div>`;
             }, page.file, 'About badge (<div class="lightbox-badge">)');
-        html = replaceOne(html, /(class="badge-page"[^>]*>\s*)<span class="badge-glyph" aria-hidden="true">[^<]*<\/span>/,
-            m => `${m[1]}${glyphSpan}`, page.file, 'header badge glyph (.badge-page .badge-glyph)');
         return /** @type {[string, string]} */ ([page.file, html]);
     });
 }

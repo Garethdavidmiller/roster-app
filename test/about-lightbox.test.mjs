@@ -6,8 +6,8 @@
  * DOM (test/fake-dom.mjs).
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/about-lightbox.test.mjs   (part of test:unit)
  *
- * WHY THIS EXISTS. A mutation audit (Dec 2026) found 84% of about-lightbox.js unguarded: only header-badge-fit
- * loaded it, for the badge. The panel's update line could say "Up to date" over a release waiting to apply, the
+ * WHY THIS EXISTS. A mutation audit (Dec 2026) found 84% of about-lightbox.js unguarded: only a test of
+ * the header's badge, since removed, loaded it. The panel's update line could say "Up to date" over a release waiting to apply, the
  * bug report could lose the lines the admin cannot ask for afterwards (which address, installed or not, the
  * last error), a second tap on Print could queue a second print, and the header logo could stop answering a
  * keyboard — each with every suite green. about-markup-parity.test.mjs holds the ids; this holds what is done

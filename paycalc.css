@@ -29,7 +29,7 @@
       --conf-possible-bg:   oklch(97% 0.022 72deg);
       --conf-possible-text: var(--orange-text);
 
-      /* The page's colour, green: the header badge, the About badge and every chosen control all
+      /* The page's colour, green: the About badge and every chosen control all
          read it (shared.css :root → "Page identity"). Declared once, here. */
       --page-accent:      var(--green);
       --page-accent-ink:  white;
@@ -51,7 +51,7 @@
     /* The sub-pages' one column (shared.css, --sub-page-max-width): the tablet column, then the band. */
     .app { max-width: var(--sub-page-max-width); margin: 0 auto; }
 
-    /* The header (.app-header, h1, .badge-page, .app-icon) is shared.css's; this page adds only a
+    /* The header (.app-header, h1, .app-icon) is shared.css's; this page adds only a
        bottom margin (admin uses a grid gap). */
     .app-header { margin-bottom: 4px; }
 

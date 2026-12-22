@@ -1078,7 +1078,7 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     // One tile per page (owner, 10 Dec 2026): the page's head carries it, the masthead does not.
-    await expect(page.locator('#newlinkBadge')).toBeHidden();
+    await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)')).toHaveCount(0);
     await expect(page.locator('main > .sp-page-head .sp-ptile[data-page="newlink"]')).toBeVisible();
     await expect(page.locator('.nl-picks .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
     // The costs: a warning's orange quiet tint (the green beside it good news).
@@ -2300,7 +2300,7 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'ops');
     // The masthead: no tile of its own — the head above carries the page's (owner, 10 Dec 2026: "We have the page icon
     // twice here").
-    await expect(page.locator('#opsBadge')).toBeHidden();
+    await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)')).toHaveCount(0);
     // The groups' labels read on the paper: Settings' quiet label, never today's white.
     const label = page.locator('.group-label').first();
     await expect(label).toHaveCSS('font-size', '13px');
@@ -2809,8 +2809,7 @@ test('satin pages: each page shows its tile once — in its head, not the masthe
     for (const url of ['/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/links-selector.html']) {
         await page.goto(url);
         await expect(page.locator('.sp-page-head .sp-ptile').first(), `${url}: the head's tile`).toBeVisible();
-        const tiles = await page.locator('.app-header .badge-page').evaluateAll(es => es.filter(e => e.getClientRects().length > 0).length);
-        expect(tiles, `${url}: no second tile in the masthead`).toBe(0);
+        await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)'), `${url}: no second tile in the masthead`).toHaveCount(0);
     }
 });
 

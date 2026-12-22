@@ -1,5 +1,5 @@
 /* Marylebone Roster — admin-layouts.css, part 6 of the 7 files admin.css is served as:
-   touch sizes, the unsaved-changes banner, the tablet, desktop and laptop layouts, paper, and the header badge and page colour.
+   touch sizes, the unsaved-changes banner, the tablet, desktop and laptop layouts, paper, and the page's colour.
    admin.css's header names all seven and says why their order is the cascade. */
 
         /* ---- Touch device enhancements ---- */
@@ -373,19 +373,8 @@
            included — a copy that would have kept the 1.49:1 text after the default was fixed — so it
            went (v25.12), and the shared rule applies. */
 
-        /* Admin's header badge wears ADMIN'S identity: navy with gold text, which is what its
-           drawer pill and the Calendar's Admin button already say. It fell through to the shared gold
-           fill — the CALENDAR's colour — so Admin was the one page whose badge named another page's
-           colour. On the navy header a navy fill would vanish, so it is the drawer's answer: the raised
-           on-navy rung, gold text, and a gold ring to give it an edge. */
-        #adminBadge {
-            background: var(--on-navy-raised-strong);
-            color: var(--accent-gold);
-            box-shadow: inset 0 0 0 1.5px var(--accent-gold);
-        }
         /* Admin's colour is gold, and it is declared like every other page's (v25.14 — shared.css
-           :root → "Page identity"): the About badge and every chosen control read it. The header
-           badge above is the one place it is worn differently, for the reason given there. */
+           :root → "Page identity"): the About badge and every chosen control read it. */
         :root {
             --page-accent:      var(--accent-gold);
             --page-accent-ink:  var(--primary-blue);

@@ -71,17 +71,6 @@ body.auth-ready .container { display: grid; }
 .app-header { margin-bottom: 4px; }
 body:not(.auth-ready) .app-header { display: none; }
 
-/* ---- Header end ---- the flex wrapper the page badge sits in. */
-.header-end {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    flex-shrink: 0;
-}
-@media (max-width: 767px) {
-    .header-end { gap: 5px; }
-}
-
 /* ---- Card ---- */
 .card {
     background: var(--surface);

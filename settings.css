@@ -21,7 +21,7 @@ body {
 /* ── CARD ── the card's look is the shared card recipe's (the end of shared-cards.css); the page keeps only the clip. */
 .card { overflow: hidden; }
 
-/* The page's colour, indigo: the header badge, the About badge and any chosen control all
+/* The page's colour, indigo: the About badge and any chosen control all
    read it (shared.css :root → "Page identity"). Declared once, here. */
 :root {
     --page-accent:      var(--indigo);

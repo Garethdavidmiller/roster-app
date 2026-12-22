@@ -724,7 +724,6 @@ roster-app/
 │   ├── nav-bell.test.mjs      ← the drawer's notification bell under racing answers
 │   ├── nav-guide-fold.test.mjs ← the guide list following the Reference fold
 │   ├── about-markup-parity.test.mjs ← every app page's About markup carries every id about-lightbox.js looks up
-│   ├── header-badge-fit.test.mjs ← the sub-page header re-measured once Inter has swapped in, so the app's name is never left cut
 │   ├── about-lightbox.test.mjs ← About's update line, bug report, Print and the header logo
 │   ├── sw-register.test.mjs    ← the service-worker registration and update reloads
 │   ├── status-text.test.mjs ← the decorative-glyph rule from both sides

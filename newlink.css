@@ -39,8 +39,8 @@ body {
 }
 
 /* The page's identity: the leave teal, which no other pill or page wears (an accepted overload, as Link Designer wears the
-   Spare purple — the AL badge and this page are never on screen together). The header badge and the About badge read it
-   (shared.css :root → "Page identity", v25.14). Declared once, here. As text on a pale tint it reads in --al-deep. */
+   Spare purple — the AL badge and this page are never on screen together). The About badge and every chosen control
+   read it (shared.css :root → "Page identity", v25.14). Declared once, here. As text on a pale tint it reads in --al-deep. */
 :root {
     --page-accent:      var(--al);
     --page-accent-ink:  white;

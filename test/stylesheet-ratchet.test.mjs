@@ -64,7 +64,7 @@ const CAPS = {
     'shared.css':          600,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
     'shared-overlays.css': 1150,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, page badge, notices
-    'shared-header.css':   300,   // the sub-pages' header and the shift-type badges
+    'shared-header.css':   250,   // the sub-pages' header and the shift-type badges
     'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
     'shared-cards.css':    1250,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer

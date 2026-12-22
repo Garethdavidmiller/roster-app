@@ -192,7 +192,7 @@
     .acct-row > .email-set-form, .acct-row > .email-set-error { flex: 1 1 100%; }
 }
 
-/* The page's colour, orange: the header badge, the About badge and every chosen control all
+/* The page's colour, orange: the About badge and every chosen control all
    read it (shared.css :root → "Page identity", v25.14). Declared once, here.
    Navy text on the bright orange, and --orange-text where it is read on a pale tint — bright
    orange on its own tint was 1.93:1; --orange-text is 7.26:1 (v25.12). */

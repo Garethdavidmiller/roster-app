@@ -81,7 +81,7 @@
 
     /* ── Page identity ─────────────────────────────────────────
        ONE colour per page, declared ONCE in that page's own stylesheet `:root`, and read by
-       everything that wears it: the header badge (.badge-page), the About badge (.lightbox-badge),
+       everything that wears it: the About badge (.lightbox-badge),
        the current row of a picker sheet (.picker-opt.is-current) and every CHOSEN control (below).
          --page-accent       the colour itself: the badge fill, and what every tint is mixed from
          --page-accent-ink   text ON the full colour — white, or navy on a bright accent
