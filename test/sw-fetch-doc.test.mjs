@@ -102,7 +102,8 @@ const RECENT_CACHE = 'myb-roster-v2.00';
  * allows the worker to leave the request to the browser, reported as `{ answered: false }`.
  * @param {{ cached?: Record<string, string>, older?: Record<string, string>, recent?: Record<string, string>, brokenCache?: boolean,
  *           network: (req: Request, signal?: AbortSignal) => Promise<Response>,
- *           preload?: Promise<Response|undefined>, path: string, mode?: string, destination?: string, scope?: string, unanswered?: boolean }} o
+ *           preload?: Promise<Response|undefined>, path: string, mode?: string, destination?: string, scope?: string, unanswered?: boolean,
+ *           method?: string }} o
  * @returns {Promise<any>}
  */
 async function navigate(o) {
@@ -140,7 +141,7 @@ async function navigate(o) {
     let responded = null;
     const waits = /** @type {Promise<any>[]} */ ([]);
     listeners.fetch({
-        request: { url: `${origin}${o.path}`, method: 'GET', headers: new Headers(), mode: o.mode ?? 'navigate', destination: o.destination ?? 'document', credentials: 'same-origin' },
+        request: { url: `${origin}${o.path}`, method: o.method ?? 'GET', headers: new Headers(), mode: o.mode ?? 'navigate', destination: o.destination ?? 'document', credentials: 'same-origin' },
         preloadResponse: o.preload,
         respondWith: (/** @type {Promise<Response>} */ p) => { responded = p; },
         waitUntil: (/** @type {Promise<any>} */ p) => { waits.push(p); },
@@ -151,8 +152,117 @@ async function navigate(o) {
     return { res, body: await res.clone().text(), fetches, fetchModes, stores, settle: () => Promise.allSettled(waits) };
 }
 
+const SDK_VERSION = /const FIREBASE_SDK_VERSION = '([^']+)'/.exec(SW_SRC)?.[1];
+const SDK_CACHE = `myb-roster-sdk-v${SDK_VERSION}`;
+const SDK_MODULE = `https://www.gstatic.com/firebasejs/${SDK_VERSION}/firebase-auth.js`;
+
+/**
+ * Boot the real worker and send it one request for a Firebase SDK module. `held` is the copy the SDK cache
+ * already holds, if any.
+ * @param {{ held?: string, network: () => Promise<Response> }} o
+ */
+async function fetchSdkModule(o) {
+    const { stores, api } = makeCaches({ [CACHE]: { './__precache-complete': 'ok' }, [SDK_CACHE]: o.held ? { [SDK_MODULE]: o.held } : {} });
+    /** @type {Record<string, Function>} */
+    const listeners = {};
+    const fetches = /** @type {string[]} */ ([]);
+    const ctx = {
+        self: {
+            registration: { scope: SCOPE, navigationPreload: null },
+            location: { origin: ORIGIN },
+            addEventListener: (/** @type {string} */ t, /** @type {Function} */ fn) => { listeners[t] = fn; },
+            skipWaiting() {}, clients: { claim: async () => {} },
+        },
+        caches: api,
+        fetch: (/** @type {Request} */ req) => { fetches.push(req.url); return o.network(); },
+        setTimeout: (/** @type {Function} */ fn, /** @type {number} */ ms) => setTimeout(fn, (ms || 0) / SPEED),
+        clearTimeout,
+        console: { log() {}, warn() {}, error() {} },
+        Request, Response, Headers, URL, AbortController, Promise,
+    };
+    vm.createContext(ctx);
+    vm.runInContext(SW_SRC, ctx, { filename: 'service-worker.js' });
+    /** @type {Promise<Response>|null} */
+    let responded = null;
+    listeners.fetch({
+        request: new Request(SDK_MODULE), preloadResponse: undefined,
+        respondWith: (/** @type {Promise<Response>} */ p) => { responded = p; },
+        waitUntil() {},
+    });
+    assert.ok(responded, 'the worker answers a request for the pinned SDK');
+    const res = await /** @type {Promise<Response>} */ (responded);
+    const body = await res.clone().text();
+    await after(20, () => {});   // the store is not awaited by the answer
+    return { res, body, fetches, sdkCache: /** @type {Map<string, Response>} */ (stores.get(SDK_CACHE)) };
+}
+
 const ok = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'text/html' } });
 const after = (/** @type {number} */ ms, /** @type {() => any} */ fn) => new Promise((r, j) => setTimeout(() => { try { r(fn()); } catch (e) { j(e); } }, ms));
+
+// ── THE FIREBASE SDK (test audit, Dec 2026) ──────────────────────────────────────────────────────
+// No test in any lane sent the worker a request for the SDK: the branch that answers it could store a Wi-Fi
+// sign-in page as `firebase-auth.js`, and — being cache-first with no expiry short of an SDK bump — serve it to
+// every later open, which is an app that never signs anybody in again on that device.
+describe('service worker — the pinned Firebase SDK is cache-first, and only a script is kept as one', () => {
+    const script = (/** @type {string} */ body) => new Response(body, { status: 200, headers: { 'content-type': 'text/javascript' } });
+
+    test('a module the device holds is served from it, with no request made', async () => {
+        const { body, fetches } = await fetchSdkModule({ held: 'export const held = 1;', network: async () => script('export const fresh = 1;') });
+        assert.equal(body, 'export const held = 1;');
+        assert.deepEqual(fetches, [], 'a held SDK module was fetched again');
+    });
+
+    test('a module it does not hold is fetched once, answered, and kept for the next open', async () => {
+        const { body, fetches, sdkCache } = await fetchSdkModule({ network: async () => script('export const fresh = 1;') });
+        assert.equal(body, 'export const fresh = 1;');
+        assert.deepEqual(fetches, [SDK_MODULE]);
+        assert.equal(await sdkCache.get(SDK_MODULE)?.clone().text(), 'export const fresh = 1;', 'the module was not kept');
+    });
+
+    test('a web page answering 200 for a module — a Wi-Fi sign-in page — is passed on but never KEPT as the module', async () => {
+        const { res, sdkCache } = await fetchSdkModule({ network: async () => ok('<html>Sign in to this Wi-Fi</html>') });
+        assert.equal(res.status, 200, 'premise: the network answered 200');
+        assert.equal(sdkCache.has(SDK_MODULE), false, 'a sign-in page was stored as firebase-auth.js');
+    });
+
+    test('a 404 or 503 for a module is not kept either', async () => {
+        for (const status of [404, 503]) {
+            const { sdkCache } = await fetchSdkModule({ network: async () => new Response('no', { status, headers: { 'content-type': 'text/javascript' } }) });
+            assert.equal(sdkCache.has(SDK_MODULE), false, `a ${status} was stored as firebase-auth.js`);
+        }
+    });
+});
+
+// ── WHAT THE WORKER LEAVES ALONE, AND WHAT IT WILL NOT KEEP (test audit, Dec 2026) ───────────────
+// Three lines of the fetch handler that no test ran: each could be deleted with every Node lane green.
+describe('service worker — only a GET is answered, and only the right kind of file is kept under a name', () => {
+    test('a POST to a page the device holds is left to the browser — never answered from the cache', async () => {
+        const post = await navigate({ path: '/paycalc.html', method: 'POST', cached: { './paycalc.html': '<h1>Pay Calculator</h1>' },
+            network: async () => ok('<h1>posted</h1>'), unanswered: true });
+        assert.equal(post.answered, false, 'a POST was answered by the worker, as though it were a read');
+        assert.deepEqual(post.fetches, [], 'and the worker made no request of its own for it');
+    });
+
+    test('a 200 that is not a web page is passed on for a navigation, but not KEPT as the page', async () => {
+        const pdf = () => new Response('%PDF-1.7', { status: 200, headers: { 'content-type': 'application/pdf' } });
+        const { res, stores, settle } = await navigate({ path: '/paycalc.html', network: async () => pdf() });
+        await settle();
+        await after(20, () => {});
+        assert.equal(res.status, 200, 'premise: the answer reached the browser');
+        assert.equal(/** @type {Map<string, Response>} */ (stores.get(CACHE)).has(`${ORIGIN}/paycalc.html`), false, 'a PDF was kept as paycalc.html');
+        // The control: the same request answered with a page IS kept (the "cached under its BARE path" test below).
+    });
+
+    test('a web page answering 200 for one of the app\'s scripts — a Wi-Fi sign-in page — is not KEPT as the script', async () => {
+        const script = { path: '/session.js', mode: 'cors', destination: 'script' };
+        const portal = await navigate({ ...script, network: async () => ok('<html>Sign in to this Wi-Fi</html>') });
+        await after(20, () => {});
+        assert.equal(/** @type {Map<string, Response>} */ (portal.stores.get(CACHE)).has(`${ORIGIN}/session.js`), false, 'a sign-in page was kept as session.js');
+        const real = await navigate({ ...script, network: async () => new Response('export {};', { status: 200, headers: { 'content-type': 'text/javascript' } }) });
+        await after(20, () => {});
+        assert.equal(/** @type {Map<string, Response>} */ (real.stores.get(CACHE)).has(`${ORIGIN}/session.js`), true, 'the control: the script itself is kept');
+    });
+});
 
 describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
     test('a slow but working network is WAITED for — the member gets the page, not "Offline"', async () => {
@@ -180,6 +290,14 @@ describe('service worker — a navigation with NOTHING cached (v24.61)', () => {
         const { res, body } = await navigate({ path: '/settings.html', network: async () => new Response('down', { status: 503 }) });
         assert.equal(res.status, 503);
         assert.equal(body, 'down');
+    });
+
+    // …but only a NAVIGATION is given the page that says so. A script fetching a page's address must be told the
+    // fetch failed, not handed "Offline" HTML with a 200 as though it were the file (test audit, Dec 2026: the line
+    // that tells the two apart could go with every lane green).
+    test('a script\'s own fetch of a page, with no network and nothing held, FAILS — it is not handed the "Offline" page', async () => {
+        const { res, body } = await navigate({ path: '/paycalc.html', mode: 'cors', destination: '', network: () => Promise.reject(new TypeError('Failed to fetch')) });
+        assert.equal(res.type, 'error', `answered ${res.status} with: ${body.slice(0, 60)}`);
     });
 
     test('a failing navigation PRELOAD falls through to the worker\'s own fetch — online stays online', async () => {
@@ -268,6 +386,22 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
         assert.equal(res.status, 200);
         assert.ok(Date.now() - t0 < 1500, 'served at the race, not after a long wait');
         assert.equal(aborted, true, 'the worker\'s own fetch is cancelled at the race');
+    });
+
+    // The path a tap takes when the site is DOWN but the phone is online (test audit, Dec 2026). Only the weekly
+    // offline lane reached it, in a real browser (offline.spec.js, step 6); with the branch removed every Node lane
+    // passed, and a member with the app on their phone was shown the server's error page instead of the app.
+    test('the server answers 404 or 503 for a navigation, and a copy is held → the held copy, not the server\'s error', async () => {
+        for (const status of [404, 503]) {
+            const own = await navigate({ path: '/paycalc.html?payday=2026-10-28', cached: { './index.html': '<h1>Calendar</h1>' },
+                older: { './paycalc.html': '<h1>Pay Calculator, older</h1>' }, network: async () => new Response('server error', { status }) });
+            assert.equal(own.res.status, 200, `${status}: a page an older release holds`);
+            assert.match(own.body, /Pay Calculator, older/);
+            const unknown = await navigate({ path: '/never-cached-page.html', cached: { './index.html': '<h1>Calendar</h1>' },
+                network: async () => new Response('server error', { status }) });
+            assert.equal(unknown.res.status, 200, `${status}: an address nobody holds is the app`);
+            assert.match(unknown.body, /Calendar/);
+        }
     });
 
     test('a page whose only fallback is the ROOT still races to it — an unknown page is the app', async () => {

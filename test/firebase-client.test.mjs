@@ -206,6 +206,35 @@ describe('offline, a write waits for the connection — as the real SDK does', (
     });
 });
 
+// ── CLEARING A RESET REQUEST (test audit, Dec 2026) ─────────────────────────────────────────────────
+// `clearResetRequest` had no test here at all: its delete could go out bare, with no claim retry and outside the
+// write gate, and all 96 passed. It is the admin's write, and the admin's claim is the one most often newer
+// than the token on the device that has just been made an admin's.
+describe('clearing a reset request the admin has actioned', () => {
+    test('deletes that member\'s request, and only that', async () => {
+        signIn();
+        await fc.clearResetRequest(MEMBER);
+        const all = writes('resetRequests/');
+        assert.equal(all.length, 1);
+        assert.equal(all[0].op, 'delete');
+        assert.equal(all[0].path, `resetRequests/${MEMBER}`);
+    });
+
+    test('a stale claim is refreshed ONCE and the clear retried, as every other write is', async () => {
+        signIn();
+        state.failNext.set('resetRequests/', 'permission-denied');
+        await fc.clearResetRequest(MEMBER);
+        assert.equal(writes('resetRequests/').length, 2, 'refused, then retried');
+        assert.deepEqual(state.authOps.filter((o) => o.op === 'getIdToken'), [{ op: 'getIdToken', force: true }]);
+    });
+
+    test('a refusal that survives the refresh reaches the caller — the card must not say it was cleared', async () => {
+        signIn();
+        state.failNext.set('resetRequests/', { code: 'permission-denied', times: 2 });
+        await assert.rejects(fc.clearResetRequest(MEMBER), (e) => e.code === 'permission-denied');
+    });
+});
+
 // ── A WRITE THE RULES REFUSED STAYS A REFUSAL (review, 17 Nov 2026) ─────────────────────────────────
 // Refusal and revocation at once: the write is refused, the forced refresh is refused because the
 // account was disabled or its sessions revoked, and the SDK signs the account out BEFORE the refresh

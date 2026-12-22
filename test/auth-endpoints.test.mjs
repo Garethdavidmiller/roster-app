@@ -1001,6 +1001,18 @@ describe('resetMemberPassword refuses BEFORE it writes', () => {
     const passwordWrites = (authOps) =>
         authOps.filter((o) => o.op === 'updateUser' && o.patch && 'password' in o.patch);
 
+    // The method check had no test (test audit, Dec 2026): deleted, all 173 here passed. A reset is a change,
+    // and a change is never something a GET — a link, a prefetch — may carry out, whoever's token rides on it.
+    test('a GET is refused, with the admin\'s own token and the member named — and the same request as a POST resets', async () => {
+        const asGet = build();
+        const refused = await call(asGet.eps.resetMemberPassword, { ...asAdmin({ member: MEMBER }), method: 'GET', query: { member: MEMBER } });
+        assert.equal(refused.code, 405);
+        assert.deepEqual(asGet.authOps.filter((o) => AUTH_MUTATIONS.includes(o.op)), [], 'nothing was changed on the way to the refusal');
+        const asPost = build();
+        assert.equal((await call(asPost.eps.resetMemberPassword, asAdmin({ member: MEMBER }))).code, 200, 'the control: only the method differs');
+        assert.equal(passwordWrites(asPost.authOps).length, 1);
+    });
+
     // @guards reset-requires-admin, require-admin-claim
     test('a non-admin token is refused, and no password is rewritten', async () => {
         const { eps, authOps } = build({ token: { name: MEMBER } });   // signed in, not an admin

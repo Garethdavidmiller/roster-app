@@ -575,6 +575,19 @@ describe('overrides — the real builder, and provenance the writer cannot forge
         await assertFails(setDoc(doc(namedDb('G. Miller'), 'overrides', uid()), build({ source: 'roster_import' })));
         await assertFails(setDoc(doc(managerDb('S. Stewart'), 'overrides', uid()), build({ source: 'roster_import', changedBy: 'S. Stewart' })));
     });
+    // Two lines no test reached (test audit, Dec 2026): with either deleted from the rules, every test of this
+    // collection passed. Both are asked of the ADMIN, the one writer no other line of the rule would have stopped.
+    test('a source the app does not write is REFUSED, even from the admin — every reader sorts a save by it', async () => {
+        const elsewhere = { ...build({}), source: 'elsewhere' };
+        await assertFails(setDoc(doc(namedAdminDb(), 'overrides', uid()), elsewhere));
+        await assertFails(setDoc(fixed(namedDb('G. Miller')), elsewhere));
+        await assertSucceeds(setDoc(doc(namedAdminDb(), 'overrides', uid()), build({})));   // the control
+    });
+    test('a memberName of 100 characters is REFUSED and 99 is the longest taken, even from the admin', async () => {
+        const named = (/** @type {number} */ length) => ({ ...build({}), memberName: 'x'.repeat(length) });
+        await assertFails(setDoc(doc(namedAdminDb(), 'overrides', uid()), named(100)));
+        await assertSucceeds(setDoc(doc(namedAdminDb(), 'overrides', uid()), named(99)));
+    });
 
     // ── THE LEAVE SHEET SAVE'S MARK (v26.14) ─────────────────────────────────────────────────
     //
@@ -1600,6 +1613,13 @@ describe('passwordStatus (AUTH_AND_SESSIONS.md → "Password migration status")'
     test('no client delete', async () => {
         await assertFails(deleteDoc(doc(namedDb(NAME), 'passwordStatus', NAME)));
     });
+    // …and not by the admin (test audit, Dec 2026: with the delete opened to the admin this suite passed). The
+    // record holds `resetAt`, which is what signs a reset account's other devices out — deleting it undoes that.
+    test('the admin cannot delete a record either — it is what a reset signs the other devices out by', async () => {
+        const adminBound = testEnv.authenticatedContext('uid_admin_ps', memberClaims('G. Miller', { admin: true })).firestore();
+        await assertFails(deleteDoc(doc(adminBound, 'passwordStatus', NAME)));
+        await assertFails(deleteDoc(doc(adminDb(), 'passwordStatus', NAME)));
+    });
 });
 
 
@@ -1797,9 +1817,11 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
             assert.equal((await assertSucceeds(getDoc(doc(db, 'alAllowances', id)))).data()?.allowance, 25);
         }
         for (const db of [anonDb(), staffDb(), anonymousSessionDb(), viewerDb()]) await refused(getDoc(doc(db, 'alAllowances', id)), 'an unnamed read');
-        for (const db of [namedDb(NAME), managerDb('F. Manager')]) {
-            await refused(setDoc(doc(db, 'alAllowances', id), FIG({ setBy: NAME })), 'a non-admin write');
-            await refused(deleteDoc(doc(db, 'alAllowances', id)), 'a non-admin delete');
+        // Each writer stamps their OWN name (test audit, Dec 2026). Both used to send the member's, so the manager
+        // was refused for a `setBy` that was not theirs — and with the write opened to managers this test passed.
+        for (const [self, db] of /** @type {Array<[string, any]>} */ ([[NAME, namedDb(NAME)], ['F. Manager', managerDb('F. Manager')]])) {
+            await refused(setDoc(doc(db, 'alAllowances', id), FIG({ setBy: self })), `a write by ${self}, who is not the admin`);
+            await refused(deleteDoc(doc(db, 'alAllowances', id)), `a delete by ${self}, who is not the admin`);
         }
         await assertSucceeds(deleteDoc(doc(allowanceAdminDb(), 'alAllowances', id)));
     });
@@ -2187,6 +2209,16 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
         await assertFails(deleteDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id)));
     });
 
+    // The claim is asked for at the DELETE too, not only the name (test audit, Dec 2026: with the delete opened
+    // to any member this suite passed). The case it decides is a designer taken off the list, whose sets are
+    // still in their name.
+    test('a creator who is no longer a designer cannot delete their own set — the claim is asked for, not only the name', async () => {
+        const id = uid();
+        await seedSet(id, 'S. Siexample');
+        await assertFails(deleteDoc(doc(namedDb('S. Siexample'), 'linkTargetSets', id)));
+        await assertSucceeds(deleteDoc(doc(designerAs('S. Siexample', 'siexample'), 'linkTargetSets', id)));   // the control
+    });
+
     test('the creator CAN overwrite and delete their own set', async () => {
         const id = uid();
         await seedSet(id, 'G. Miller');
@@ -2560,6 +2592,18 @@ describe('pushSubscriptions', () => {
 
     test('auth cannot read (client read disabled — Cloud Function uses Admin SDK)', async () => {
         await assertFails(getDocs(collection(memberDb(), 'pushSubscriptions')));
+    });
+
+    // The two readers the rule would most plausibly be opened to (test audit, Dec 2026: opened to the admin, every
+    // test here passed). A record is the address a notification is sent to, and whose device it is.
+    test('the admin and a manager cannot read the records either — nobody reads them from a browser', async () => {
+        const id = uid();
+        await testEnv.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'pushSubscriptions', id), { endpoint: 'https://push.example/x' }); });
+        const adminNamed = testEnv.authenticatedContext('uid_admin_push', memberClaims('G. Miller', { admin: true })).firestore();
+        for (const [who, db] of /** @type {Array<[string, any]>} */ ([['the admin', adminDb()], ['the admin, signed in by name', adminNamed], ['a manager', managerDb('S. Stewart')]])) {
+            await assertFails(getDocs(collection(db, 'pushSubscriptions')), who);
+            await assertFails(getDoc(doc(db, 'pushSubscriptions', id)), who);
+        }
     });
 
     test('unauthenticated cannot delete', async () => {

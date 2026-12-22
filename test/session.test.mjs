@@ -165,7 +165,7 @@ const {
     getSession, saveSession, clearSession,
     ensureFirebaseSession, getFirebaseIdentity, firebaseSessionIsNamed, getFirebaseAuthError,
     ensureNamedSession, isTransientAuthError, refreshClaimsIfStale, primeAuth,
-    reconcileExpiredIdentity, renewInstalledSession, renewWhenServerVouches,
+    reconcileExpiredIdentity, renewInstalledSession, renewWhenServerVouches, signedInAs,
 } = await import('../session.js');
 const { renewedExpiry, RENEW_STEP_MS } = await import('../silent-sign-in.js');
 const { nameToEmail, auth } = await import('../firebase-client.js');
@@ -1469,6 +1469,29 @@ describe('auth generation guard', () => {
         assert.equal(getFirebaseIdentity(), 'named');
     });
 
+    // The same race, with the late attempt made as a sign-in CARD makes it (`ensureNamedSession`). Its own request was
+    // accepted, so `ensureFirebaseSession` answers true — and the account signed in is Q's. What A's card is told
+    // decides whether it saves A's session on this device (AUTH_AND_SESSIONS 1): it must be told NO. Test audit,
+    // Dec 2026: the superseded branch's account check could be dropped (`return ok;`) with every test green, the B5
+    // tests below included — in those the attempt has already answered false before the check is reached.
+    test('…and the late attempt is told it is NOT signed in: the account is the winner\'s, not its own', async () => {
+        _resetAtMs = 0;
+        /** @type {() => void} */ let releaseA = () => {};
+        /** @type {() => void} */ let releaseQ = () => {};
+        _signInGate = new Promise(r => { releaseA = r; });
+        const late = ensureNamedSession('A. Person', { delayMs: 0 });
+        await signInEntered(1);
+        _signInGate = new Promise(r => { releaseQ = r; });
+        const winner = ensureNamedSession('Q. Example', { delayMs: 0 });
+        await signInEntered(2);
+        _signInGate = null;
+        releaseA();        // A's request lands first…
+        releaseQ();        // …and Q's lands on top of it, before A has looked
+        assert.equal(await winner, true);
+        assert.equal(auth.currentUser?.email, nameToEmail('Q. Example'), 'premise: the account signed in is the winner\'s');
+        assert.equal(await late, false, 'A\'s card was told A is signed in, while the account is Q\'s');
+    });
+
     test('an attempt superseded while the restore is still answering does not sign the winner out', async () => {
         // A's attempt waits for the stored account to be restored; Q signs in meanwhile. When the
         // restore answers, the account it reads is Q's — and A, superseded, must leave it alone rather
@@ -1699,6 +1722,19 @@ describe('B5: superseded login is identity-honest, not a spurious failure', () =
         releaseGate();
         const ok = await login;
         assert.equal(ok, false, 'a login superseded by an explicit logout must not report success');
+    });
+
+    // `signedInAs` is the sign-in card's last question before it opens the page on a LATE answer (login-overlay.js,
+    // `openOnHeldLateSignIn`): is the account Firebase holds NOW this member's own? Test audit, Dec 2026: it could
+    // answer yes to any account at all (`return !!u`) with every test in this file green.
+    test('signedInAs answers for the LIVE account: the member\'s own, never another member\'s, an anonymous one or none', () => {
+        auth.currentUser = { isAnonymous: false, email: nameToEmail('G. Miller') };
+        assert.equal(signedInAs('G. Miller'), true);
+        assert.equal(signedInAs('A. Paexample'), false, 'another member\'s account passed as this member\'s');
+        auth.currentUser = { isAnonymous: true };
+        assert.equal(signedInAs('G. Miller'), false, 'an anonymous account passed as a member\'s');
+        auth.currentUser = null;
+        assert.equal(signedInAs('G. Miller'), false, 'nobody signed in passed as a member');
     });
 });
 
