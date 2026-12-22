@@ -39,7 +39,7 @@ export const CAPS = {
     'admin-week-collect.js':             31,
     'admin-week-editor.js':              57,
     'al-leave-compare.js':               74,
-    'al-leave-file.js':                  105,
+    'al-leave-file.js':                  98,
     'al-leave-log.js':                   57,
     'al-leave-plan.js':                  44,
     'al-leave-save.js':                  36,
