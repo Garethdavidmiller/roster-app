@@ -355,7 +355,7 @@ export function withSlowSaveNotice(promise, { batched = false, held = true } = {
         return w && span.overlapped ? { ...w, overlapped: true } : w;
     };
     promise.then(settle, settle);   // observe only — the caller still sees the result or error
-    // `window.__E2E?.slowSaveMs` is a TEST SEAM, the same shape as text-scale.js's: the e2e holds a
+    // `window.__E2E?.slowSaveMs` is a TEST SEAM: the e2e holds a
     // commit open and would otherwise sit through eight real seconds to see the notice. Nothing in
     // production sets __E2E, so production always waits SLOW_SAVE_MS.
     const seam = /** @type {any} */ (globalThis).__E2E?.slowSaveMs;

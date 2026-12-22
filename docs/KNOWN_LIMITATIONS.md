@@ -649,24 +649,6 @@ rules clauses fail in OPPOSITE directions — the order is beside `buildOverride
 `override-utils.js` and in `docs/DATA_MODEL.md` → overrides. Low priority; cheap only while somebody
 remembers the ordering.
 
-### The text-scale tiers are proven against a STATED scale, not a real Android setting
-
-`text-scale.js` measures how much larger the phone draws text, and the Calendar's control rows tighten
-from the tier it stamps. Every test states the scale through `window.__E2E.textScale` and scales the
-fonts itself — a headless browser has no OS text setting — so the suites prove the RESPONSE, not the
-DETECTION. **Measured:** at the default size the probe reads exactly 1.0, so nothing is stamped.
-**Unconfirmed on a device:** what the 16px probe reads at Samsung "Largest" or a Pixel accessibility
-size. **Who notices:** a colleague on a large setting reporting two rows — suspect the probe first.
-
-### Under large text the month heading is HELD at its size — a compromise, not a pattern
-
-`html[data-text-scale] .month-year { font-size: 21px }` (`index.css`): from 1.1× the heading's base drops
-from 24px so it still shares a line with the week note, landing near the original 24px at "Large"
-(1.15×) — this one heading resists the member's preference. **Owner decision** ("like it used to be"):
-right for a two-word title beside 12px metadata. **Do not extend the pattern** — body copy, day cells,
-Team View and every other page keep scaling. Another surface that seems to need it gets a second line,
-not another compensating rule.
-
 ### Duplicate Firestore override documents
 
 Where one member and date have several override documents, the cache keeps a manual change over an

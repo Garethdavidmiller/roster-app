@@ -9,7 +9,7 @@
 //
 // So the rules that make the trap impossible are pinned STATICALLY, on the stylesheet's text:
 //   1. a control-group modifier is always written `.controls .control-group--…` (specificity 0,2,0,
-//      with any further prefix such as `html[data-text-scale]` welcome in FRONT of it), so no bare
+//      with any further prefix such as `body.satinpage` welcome in FRONT of it), so no bare
 //      `.control-group` rule can outrank it;
 //   2. no rule declares `gap` on a control group at all — the base rule reads `--cg-gap` and every
 //      breakpoint and modifier SETS the variable, which cascades per property and so cannot be

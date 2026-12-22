@@ -73,7 +73,7 @@ test('calendar: a legend that wraps at 1024px wraps into EVEN lines', async ({ p
 // widths taught is still pinned, on the rendered geometry: one row of five, none off the screen, every target 44px tall
 // or more, each word whole on one line and on the screen; to 1.75× text each word inside its own column, and at 2× —
 // more than a 62px column holds "Admin" in — no word over its neighbour's. Scaled as the OS scales (`scaleText`, every
-// size × k), with no seam: the bar reads no text-scale stamp.
+// size × k).
 for (const [width, k] of [[320, 1], [333, 1], [360, 1], [375, 1], [412, 1], [320, 1.3], [360, 1.3], [412, 1.3],
                           [320, 1.5], [360, 1.5], [412, 1.75], [320, 2], [360, 2], [393, 2], [412, 2]]) {
     test(`calendar: the bar's five stay on one row, on screen, at ${width}px under ${k}× text`, async ({ page }) => {
@@ -207,7 +207,6 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [412, 1.0], [320, 1.3], [3
     test(`calendar: the page title stays clear of the burger at ${width}px under ${scale}× text`, async ({ page }) => {
         await seedMember(page);
         await seedMemberSession(page);
-        await page.addInitScript((sc) => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { textScale: sc }); }, scale);
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/');
         // A tap is answered once the splash has gone, a frame after the first render — which WebKit, busy, can
@@ -433,7 +432,6 @@ for (const [width, scale] of [[320, 1.0], [360, 1.0], [390, 1.0], [412, 1.0], [3
         await seedMember(page);
         await seedMemberSession(page);
         await page.clock.setFixedTime(new Date('2026-09-03T10:00:00Z'));
-        await page.addInitScript((sc) => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, { textScale: sc }); }, scale);
         await page.setViewportSize({ width, height: 820 });
         await page.goto('/');
         await page.waitForSelector('.calendar-day');

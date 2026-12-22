@@ -62,7 +62,6 @@ import { initInstallPrompt } from './install-prompt.js';
 import { initNotifPrompt } from './calendar-notif-prompt.js';
 import { hasDocumentAccess, documentAccess } from './calendar-doc-access.js';
 import { onCalendarAccess } from './calendar-access-state.js';
-import { applyTextScale } from './text-scale.js';
 import { initCalendarTooltip, initCalendarKeyboard, initCalendarShortcuts } from './calendar-keyboard.js';
 
 import { setStatus } from './status-text.js';
@@ -191,10 +190,6 @@ function changeMonth(delta) {
     changeDisplay(delta);
     dismissSwipeHint();
 }
-
-// The phone's text scale, stamped on <html> before anything is laid out, so the action row can go
-// compact where five buttons would otherwise wrap (text-scale.js has the reasoning and the numbers).
-applyTextScale(document);
 
 // THE NEW DESIGN IS THE CALENDAR'S OWN (docs/SATIN_ONLY_PLAN.md 2.11): index.html carries the body classes,
 // the masthead and the bar; index-loading.css the rules; the render code the month's heading and each day's face. What

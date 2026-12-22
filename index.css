@@ -406,16 +406,9 @@
         .calendar-header {
             flex-direction: row;
             justify-content: center;
-            /* ONE LINE BY CONSTRUCTION, WRAP AS THE LAST RESORT (owner): `--type-small`, no separator dot, a 4px
-               gap (the heading's 6px padding already parts them), and under text scaling both scale from a smaller
-               base so they share the line. Beyond that the note drops beneath, whole; the heading never splits. */
+            /* The net that stops the heading splitting: what does not fit drops beneath, whole. */
             flex-wrap: wrap;
         }
-        /* 21px so that, scaled back up at "Large" (1.15×), the heading still shares its line — held against
-           the member's preference for THIS two-word title only. Do not extend the pattern: a surface that will
-           not fit gets a second line. KNOWN_LIMITATIONS.md → "Under large text the month heading is HELD". */
-        html[data-text-scale] .month-year { font-size: 21px; }
-        html[data-text-scale] .week-info  { font-size: var(--type-badge); }
 
         .month-year {
             font-size: var(--type-xl);

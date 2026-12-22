@@ -322,7 +322,7 @@ test('the file list itself is non-empty — guard the guard', () => {
 // A module's name appearing in the catalogue is satisfied by a task-table row or by a passing reference
 // in another file's row — neither of which says what the module exports. Measured 8 Sep 2026: FOUR
 // modules had no entry of their own in the export catalogue of the day (`install-prompt.js`,
-// `text-scale.js`, `admin-boot.js`, `settings-boot.js`), each a routing dead end reached through a
+// `admin-boot.js` and `settings-boot.js` among them), each a routing dead end reached through a
 // pointer that promised otherwise.
 //
 // The list is generated now (contract 1c), so a module could only lack a line if the generator's idea

@@ -2156,8 +2156,7 @@ test('huddle: a table too wide to fit scrolls itself, not the page', async ({ pa
 //   · At the default text size everything fits, so the track's minimum never bites.
 //   · Android's font/display scaling multiplies the USED font-size of every element and leaves the
 //     viewport ALONE — so no width query, and no narrower Playwright viewport, can reach the state.
-//     (That is the same blind spot `text-scale.js` exists for on the Calendar; Admin has no such
-//     handling, so this test has to create the condition itself.) Shrinking the viewport instead
+//     So this test has to create the condition itself. Shrinking the viewport instead
 //     would be a different layout, because media queries would fire that do not fire on the phone.
 // `scaleText` therefore does what the platform does: freeze each element's computed size and
 // multiply it. 1.3 is one notch above the ~1.11 measured off the owner's screenshot.

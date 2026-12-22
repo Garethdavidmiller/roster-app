@@ -598,8 +598,7 @@ phone gives a row 21.4em at the normal size and 16.5em at 1.3 times: the query a
 text size, where a width query sees neither the text nor the box. Set each threshold BELOW what a 320px
 phone measures at 1 times, and the normal-size page cannot change (screenshot it). The worked
 example, with the measurements, is `admin.css` → "TWO BY TWO WHEN THE BANNER IS NARROW FOR ITS TEXT". Ask in both engines:
-Safari draws a 1.5px border at full width and Chromium's test browser rounds it to 1px. `text-scale.js` stays the Calendar's answer — it stamps a tier on `<html>` — and is not a pattern
-to copy: a container query needs no probe and no script.
+Safari draws a 1.5px border at full width and Chromium's test browser rounds it to 1px. A container query needs no probe and no script.
 
 ## Prose is left-aligned once it passes ~2 lines
 
