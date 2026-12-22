@@ -423,7 +423,7 @@
             width: 88px;
             min-width: 88px;
             white-space: normal;
-            hyphens: auto;
+            hyphens: manual;   /* where `breakable` (calendar-team-view.js) says */
             overflow-wrap: anywhere;
             line-height: 1.2;
         }

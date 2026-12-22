@@ -155,7 +155,7 @@ function renderTeamGrid(grade) {
 
 /** The names the rendered grid actually puts in its row headings. */
 const rowNames = html => [...html.matchAll(/class="tv-name-col">([^<]*)</g)]
-    .map(m => m[1])
+    .map(m => m[1].replace('&shy;', ''))   // where a long surname may break
     .filter(n => n !== 'Name');
 
 describe('the Team Week View never draws somebody who has left', () => {

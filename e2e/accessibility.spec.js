@@ -122,6 +122,8 @@ test('Team Week View: every colleague\'s name is whole on every screen, and with
         await page.setViewportSize({ width, height: 800 }); await atRest(page);
         expect.soft(await names.count(), `${width}px, premise`).toBeGreaterThan(5);
         expect.soft(await cut(), `${width}px: names cut short`).toBe(0);
+        expect.soft(await names.evaluateAll(ths => ths.filter(t => { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(t).fontSize); }).map(t => t.textContent)),
+            `${width}px: names on more than two lines`).toEqual([]);
     }
     await page.setViewportSize({ width: 390, height: 800 });
     await page.addStyleTag({ content: '* { letter-spacing: .12em !important; word-spacing: .16em !important; }' }); await atRest(page);

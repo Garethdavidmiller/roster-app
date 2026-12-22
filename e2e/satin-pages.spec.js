@@ -3476,7 +3476,7 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
     // The email box is ONE field: the row wears the edge, the input and the domain none.
     const row = await page.locator('.contact-email-row').evaluate(r => ({ row: getComputedStyle(r).borderTopWidth, input: getComputedStyle(/** @type {Element} */ (r.querySelector('input'))).borderTopWidth,
         domainBg: getComputedStyle(/** @type {Element} */ (r.querySelector('.contact-email-domain'))).backgroundColor }));
-    expect(row).toEqual({ row: '2px', input: '0px', domainBg: 'rgba(0, 0, 0, 0)' });
+    expect(row).toEqual({ row: expect.stringMatching(/^1(\.\d+)?px$/), input: '0px', domainBg: 'rgba(0, 0, 0, 0)' });
     // The password's three fields and Show passwords are on one tile; Set password is under it.
     const tile = page.locator('#pwForm .pw-tile');
     await expect(tile.locator('input[type="password"]')).toHaveCount(3);

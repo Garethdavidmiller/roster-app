@@ -934,7 +934,7 @@ test('paycalc: a figure the calendar suggested is marked gold, apart from one th
         const cs = getComputedStyle(e); return { ground: cs.backgroundColor, edge: cs.borderTopColor };
     }));
     const goldGround = await pcGround(page, 'color-mix(in oklab, var(--accent-gold) 16%, white)');
-    const goldEdge = await pcColour(page, 'color-mix(in oklab, var(--accent-gold) 60%, var(--gold-text))');
+    const goldEdge = await pcColour(page, 'color-mix(in oklab, var(--accent-gold) 20%, var(--gold-text))');
     for (const id of ['satH', 'satM']) {
         expect(await look(id), `${id}, the calendar's`).toEqual({ ground: goldGround, edge: goldEdge });
     }

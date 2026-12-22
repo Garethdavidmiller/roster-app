@@ -1504,7 +1504,7 @@ test('operations account status: a Remove waiting on the server says so, and kee
     await withInventedMember(page, { name: 'A. Haexample', currentWeek: 2 });
     await page.clock.install();
     await page.addInitScript((byPath) => {
-        /** @type {any} */ (window).__E2E = { slowSaveMs: 300, failDeleteCode: 'unavailable', deleteDelayMs: 5000, docs: [], docsByPath: byPath };
+        /** @type {any} */ (window).__E2E = { slowSaveMs: 300, failDeleteCode: 'unavailable', deleteDelayMs: 20_000, docs: [], docsByPath: byPath };
     }, ACCT_EMAIL_ROWS);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
@@ -1513,13 +1513,13 @@ test('operations account status: a Remove waiting on the server says so, and kee
     const remove = page.locator('.email-set-btn--remove').first();
     await remove.click();                       // arms "Remove?"
     await page.clock.runFor(600);               // past the double-tap minimum (TWO_TAP_MIN_MS)
-    await remove.click();                       // removes; the harness holds the delete for five seconds
+    await remove.click();                       // removes; the harness holds the delete for twenty seconds: the clock runs on under a slow engine
     await expect(remove).toHaveText('Removing…');
     await page.clock.runFor(4500);              // the delete is still held
     await page.locator('.sp-door-title').first().click();   // a press elsewhere leaves an ARMED question, never a delete under way
     await expect(remove).toHaveText('Removing…');
     await expect(page.locator('#slowSaveNotice')).toBeVisible();
-    await page.clock.runFor(2000);              // the delete is refused
+    await page.clock.runFor(16_000);            // the delete is refused
     await expect(page.locator('.acct-row .email-set-error').first()).toHaveText(/Couldn’t remove/);
     await expect(page.locator('#slowSaveNotice')).toBeHidden();
 });
