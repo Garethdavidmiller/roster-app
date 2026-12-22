@@ -1,7 +1,7 @@
 # LINK_DESIGNER_MOVE_PLAN.md — giving link design its own home
 
-*A plan, not yet agreed. Written 22 December 2026 for the owner. Nothing in it has been started. Figures marked
-**measured** were taken that day from this repository at v30.56.*
+*Agreed by the owner on 22 December 2026: yes to all five decisions. **Stage 1 is done and Stage 2 has begun**, in the new
+repository; nothing in this one has moved or gone. Figures marked **measured** were taken that day, at v30.56.*
 
 ## In one page
 
@@ -21,7 +21,7 @@ Link Designer page out of the roster app. Do not move the page as it is.**
 - **When:** the new home can be built now, without touching the app. The page leaves the app after the new link has
   started and settled: February 2027 at the earliest.
 
-**Five decisions are yours; they are at the end, each with my recommendation.**
+**The five decisions are at the end. All five were agreed as recommended.**
 
 ---
 

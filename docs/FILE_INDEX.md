@@ -591,7 +591,7 @@ roster-app/
 │   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
 │   ├── SATIN_ONLY_PLAN.md ← moving every page to Satin only: Part 2 (done, 2.0–2.11), the settling window, Part 3 (removing the machinery)
-│   ├── LINK_DESIGNER_MOVE_PLAN.md ← moving link design to a repository of its own, built round Claude Code sessions, and taking the paused page out of the app: the measurements, options, stages and the owner's five decisions (not agreed yet)
+│   ├── LINK_DESIGNER_MOVE_PLAN.md ← moving link design to a repository of its own, built round Claude Code sessions, and taking the paused page out of the app: the measurements, options, stages and the five decisions (agreed 22 Dec 2026)
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
 │   ├── GUIDE_SOURCES.md         ← the source register for the operational guides; enforced by guide-sources.test.mjs
 │   ├── A11Y_BASELINE.md         ← the accessibility gate's record (e2e/axe.spec.js): fixes, waivers and known items

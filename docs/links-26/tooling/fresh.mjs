@@ -404,7 +404,7 @@ export function freshWords(html, { total, todayMet, of, monSat, coverSame, examp
     [/The indented rows take it out of each side, so the floor rows compare like with like\./g, 'The indented rows take the office out of each side, less its quiet-end help, so the floor rows compare like with like.'],
     // page 7
     [/<h1>The checks sheet<\/h1>/g, '<h1>Hard limits and the December 2026 rules</h1>'],
-    [/More than 13 consecutive days worked/g, 'No more than 13 days worked in a row'], [/\(today: /g, '(today '],
+    [/(?:No more|More) than 13 consecutive days worked/g, 'No more than 13 days worked in a row'], [/\(today: /g, '(today '],
     // page 8
     [/Good practice guidelines — Fatigue Factors, p3 \(December 2021\)\. ⚠ present — the pattern is in this design and worth a look, not a breach · ✓ clear — it is not · ● standing — true of the station itself, not of any design · – does not apply here\. This is the list the link is assessed against\./g, 'From the ORR’s good-practice guidance, Fatigue Factors, page 3 (December 2021). ⚠ present — the pattern is in this design and worth a look, not a breach · ✓ clear — it is not · ● standing — comes with the station’s hours or with any rotating link, not with this design’s choices · – means it does not apply here.'],
     // page 10
