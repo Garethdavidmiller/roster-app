@@ -540,7 +540,7 @@ test('links — auto-generator card, objectives on and off (desktop 1280)', asyn
     await prep(page, { width: 1280, height: 2600 });
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
-    await page.evaluate(() => document.getElementById('generatorBody')?.classList.add('open'));
+    await page.locator('#generatorCard .collapse-chevron').click();
 
     // TWO objectives are switched off deliberately: the whole point of the v19.63 restyle is that on
     // and off look different, and a baseline showing five identical rows could not tell whether the
@@ -631,7 +631,7 @@ test('links — auto-generator card at a narrow width (390)', async ({ page }) =
     await prep(page, { width: 390, height: 1400 });
     await page.goto('/link-designer.html');
     await expect(page.locator('#linksGridBodyRows tr')).toHaveCount(ROTATING_LINES);
-    await page.evaluate(() => document.getElementById('generatorBody')?.classList.add('open'));
+    await page.locator('#generatorCard .collapse-chevron').click();
     await page.locator('#objWeekends').uncheck();
 
     await expect(page.locator('.gen-obj')).toHaveCount(5);   // the run cap joined at v20.02; rest left for the note at v25.06

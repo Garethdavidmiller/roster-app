@@ -1254,7 +1254,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-team-view.js` — `initTeamView`
 - `calendar-team-week.js` — `getSunday` · `weekStartForMonth` · `weekAfterDateChange` · `getTeamWeekDates` · `formatTeamWeekLabel`
 - `calendar-tips.js` — `CARD_TIPS`
-- `card-collapse.js` — `initCardCollapse` · `openCard` · `openCardNamedByHash`
+- `card-collapse.js` — `initCardCollapse` · `markFoldedRows` · `openCard` · `openCardNamedByHash`
 - `christmas-leave.js` — `CHRISTMAS_LEAVE_FROM_YEAR` · `isChristmasLeaveDay` · `isChristmasDueByPattern` · `isChristmasClosureDate` · `isUncountedChristmasLeave` · `allowanceForBoxingDay` · `boxingDayForAllowance` · `allowanceYearsOf` · `boxingDayLieuDays` · `resolveDayShift` · `dayKindOn` · `christmasLeaveDates` · `christmasLeaveByYear` · `christmasDueLine` · `christmasLeaveLine`
 - `claim-retry.js` — `isClaimRetryable` · `isAccessFailure` · `runWithClaimRetry` · `* from ./write-gate.js` · `* from ./own-writes.js` · `NO_SERVER_CODES` · `saveFailureMessage` · `failureAdvice` · `writeFailureLine` · `abandonOnSignOut` · `runWatchedClaimRetry` · `watchIdentityLoss`
 - `client-errors.js` — `shouldReport` · `CLIENT_ERROR_RETENTION_MS` · `isResolvedErrorExpired` · `expiredResolvedIds` · `orderClientErrors` · `DIAGNOSTIC_PREFIX` · `isDiagnosticEntry` · `capUnresolvedErrors` · `groupClientErrors` · `groupSeenLine` · `isMidLoadUpdateError` · `errorContext` · `parseErrorContext` · `errorPageId` · `deviceLabel`

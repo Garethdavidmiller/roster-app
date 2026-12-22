@@ -2,7 +2,8 @@
 
 Satin is the app's design. This file is its rules; where `.claude/rules/css-tokens.md` describes a base recipe that
 Satin overrides, this file wins. It says what is true **now**. Why a rule came about, what was tried first and the
-owner's words are in git history and in `experiments/livery/README.md` → "Decisions so far".
+owner's words are in git history and in `experiments/livery/README.md` → "Decisions so far". **This is Satin 1.1** (owner, 22 Dec
+2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1).
 
 **What comes first** (owner, 21 Dec 2026). When two rules pull in different directions, the screen that is **cleaner,
 more cohesive and more compact** wins: one recipe for each role, nothing on screen that is not doing a job, and no space
@@ -64,8 +65,8 @@ owns the live tokens). Tokens are in `:root` in [`shared.css`](../../shared.css)
 | Role | Token / rule | Size, weight |
 |---|---|---|
 | A pop-up's title (dialog, sheet, picker, notice) | `.dialog-title` / the shared title rule | `--type-large` 18px / 700, navy |
-| A card page's name | the page's own markup (`.sp-page-head`) | 18px / 700 |
-| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-body` 14px / 700, navy |
+| A card page's name | the page's own markup (`.sp-page-head`) | `--type-title` 20px / 700 |
+| A section's title on a card page | the card's `h2` in `.card-header-toggle` | `--type-section` 15px / 700, navy |
 | A heading inside a section | a box's own title | 13px / 700 |
 | Body prose, a dialog's message | `.dialog-message`, `.notice-body`, `p` | `--type-body` 14px / 400, `--text-dark`, line height 1.4 |
 | The quiet line under a sheet's title ("G. Miller · CEA Week 6") | the sheet's own sub-line. **A dialog has none**: what it asks is its message | 13px / 600, `--text-mid` |
@@ -386,9 +387,9 @@ opener; errors per §0.3 A. Its reference is `form-dialog.spec.mjs`. No new CSS 
 ## 1. The idea, in one sentence
 
 **One light sheet under one navy frame; a colour always means something; a shape always says what a thing is; no
-space is spent on nothing.**
+space is spent on nothing; and one thing on each screen is the loudest: what you came for.**
 
-Everything else follows from those four clauses:
+Everything else follows from those five clauses:
 
 | Clause | What it rules out |
 |---|---|
@@ -396,6 +397,7 @@ Everything else follows from those four clauses:
 | *A colour always means something* | colour for decoration; two meanings for one colour; one meaning in two colours |
 | *A shape always says what a thing is* | a round thing that is not a button; a pill that is not a state; a square button |
 | *No space is spent on nothing* | a band for one button beside room for it; an empty message line held open; a control drawn taller than its words; a gap left to "balance" a layout |
+| *One thing is the loudest* | an arrow as solid as Save; every section explaining itself before anyone asks; a page's name smaller than the month beside it |
 
 ## 2. The standards every screen is held to
 
@@ -574,8 +576,8 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | Size | For |
 |---|---|
 | **40px** | the masthead's menu, the one control on the navy frame |
-| **36px** | every control circle that ACTS — the arrows, a sheet's ✕, the bell, edit and delete — filled |
-| **28px** | a section's ? and open/close — **the helper key**: filled with a breath of navy (7%), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section). Smaller than the circles that act, so it never outweighs a 14px title (owner, 9 Dec 2026). Reach 44 (§7.1) |
+| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — **quiet**: a breath of navy (7%), its mark navy, 14% under a pointer; switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
+| **28px** | a section's ? and open/close — **the helper key**: filled with a breath of navy (7%), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section), bare on a folded row. Smaller than the other circles, so it never outweighs a section's title (owner, 9 Dec 2026). Reach 44 (§7.1) |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
 **Tiles** — a square on the 10px corner holding one emoji, **the emoji half the tile**
@@ -606,11 +608,12 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | Size | Role |
 |---|---|
 | **24–30px** / 700 | a figure that is the point (the day sheet's times, the year's leave), and nothing else |
-| **20px** / 700 | the Calendar's and the Links Selector's heading — the month ("February 2027"); the door's "Sign in" |
-| **18px** / 700 | **a card page's name** ("Settings", "Pay Calculator", "Admin"); a sheet's title, the masthead name; a heading between arrows on a card page (the payslip, Admin's week) |
+| **20px** / 700 (`--type-title`) | **what the screen is about**: a card page's name, the month, a week, a payslip; the door's "Sign in" |
+| **18px** / 700 | a sheet's title, the masthead name |
 | **16px** / 700 | the menu's own name (at 18 it takes two lines in the 288px menu); the masthead name on a phone under 360px wide |
+| **15px** / 700 (`--type-section`) | **a section's title on a card page**, navy (16px beside the rail) |
 | **15px** / 600 | names in rows you go down or tap through (a day's name, the menu's rows, the breakdown's lines), buttons |
-| **14px** / 700 | **a section's title on a card page**, navy — bold and navy make it a title over prose's 14/400; a long name on a row (a saved change's date) |
+| **14px** / 700 | a long name on a row (a saved change's date); a card's own title inside a section ("This tax year so far") |
 | **14px** / 600 | a field group's name (Pay's rates, "Rostered Saturday"); the facts under a heading (Pay's hours worked); a pop-up's act |
 | **14px** / 400 | prose — a sheet's or a pop-up's body text, a banner's message |
 | **13px** / 700 | **a heading inside a section** — a box's title (Pay's "From your calendar", Admin's "Apply to multiple days"), a subhead |
@@ -623,7 +626,9 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 - **Nothing under 11px**, on a phone too (the Link Designer lifts `--type-micro` to 11px for itself).
 - **Nothing inside a section is bigger than the section's title.** Held by `e2e/satin-pages.spec.js` → "every card page opens the
   same way".
-- **Titles** carry `letter-spacing: -0.02em` (a section's 14px title, -0.01em). Sentence case everywhere; **shift badge codes keep
+- **Three title sizes, and no others: 20, 15, 13** (owner, 22 Dec 2026). What the screen is about, a section, a heading inside one. A
+  guide is a document, so its sections stay at 18: its cards' own names, inside them, are 15.
+- **Titles** carry `letter-spacing: -0.02em` (a section's title, -0.01em). Sentence case everywhere; **shift badge codes keep
   their capitals** (owner).
 - **One reading rhythm: words that run to a second line run at 1.4** (owner, 10 Dec 2026) — a section's opening line, a hint, a
   note, a pop-up's body, a list, the page head's line. Headings, buttons, badges and pills keep their own. Held by
@@ -743,7 +748,7 @@ joins the same way — its own modifier class, added to each `:not(…)` and to 
 
 ### 6.2 A card page is Admin's recipe
 
-Every card page takes the shared recipe — the masthead, the one sheet, the sections divided by hairlines, the folded headers, the
+Every card page takes the shared recipe — the masthead, the one sheet, the open sections divided by hairlines, the folded rows, the
 fields and the acts are the same rules, not copies. What a page adds is only what it alone has.
 
 **Every card page opens the same way** (owner, 9 Dec 2026), and `e2e/satin-pages.spec.js` → "every card page opens the same way"
@@ -751,10 +756,11 @@ measures them all together:
 
 | Part | The rule |
 |---|---|
-| **The head** | the sheet opens on its name, because the masthead carries none: the page's tile at 40px, the name at 18px, one quiet line, a hairline under it. The head is the sheet's first thing, with nothing above it; tile and name share a top, so every page's name stands **14px** under the masthead |
+| **The head** | the sheet opens on its name, because the masthead carries none: the page's tile at 40px, the name at 20px, one quiet line, a hairline under it. The head is the sheet's first thing, with nothing above it; tile and name share a top, so every page's name stands **14px** under the masthead |
 | **An act in the head** | beside the name, 36px with a 44px reach, centred on the name's line: it never moves the name |
 | **Signed out** | the head waits: the sign-in door has a head of its own that names the page (§6.1) |
-| **A section** | its title **14px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
+| **An open section** | its title **15px / 700**; its header 12px above and 9px below, 5px under the title row; its datum a pill **beside its title** wherever every title on the page still fits on one line (`chipsBesideTitles`), else on the hint's line. Where the title leads with a tile, every line of the hint starts at the title's WORDS, never under the tile |
+| **A folded section** | **one row of one white list** (owner, 22 Dec 2026): its tile, its name, its state as a pill, a bare chevron. 52px; the pill drops under every name on the page where one would not fit. Folded sections together share 14px corners and a hairline between, under their group's quiet label. What it is for, and its **?**, come when it opens — and a caution shows then, before the button it is about. **The exception: `keeps-line`**, a section that teaches a colleague what they are owed (Holiday Pay Premium, Pay Rise Back Pay), which keeps its line folded, because nothing else tells them it exists |
 | **Inside a section** | headings **13px**; the ? and open/close **28px helper keys**, which overhang the title row rather than set its height |
 
 **Settings' own parts.** The answer at the top is a tile in its meaning's tint (orange to finish, green all set) with each thing to
@@ -844,7 +850,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 
 | Part | Satin |
 |---|---|
-| The payslip | the month's heading: "● Paid 18 Dec 2026" between the navy arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now). Short months, each heading on one line at 352px; the picker's list keeps them whole. No words under the arrows. Under it one line: "● This pay period", or, paged away, "Back to this pay period" |
+| The payslip | the month's heading: "● Paid 18 Dec 2026" between the arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now). Short months, each heading on one line at 352px; the picker's list keeps them whole. No words under the arrows. Under it one line: "● This pay period", or, paged away, "Back to this pay period" |
 | The payslip's facts | ONE white card, a sheet's list of facts: the dates worked across the top; the tax year "· paid every 4 weeks" with the P-number beside it; what is saved, and Clear all entries; then the calendar as a row — the 📅 on a sunken tile, its words, a › |
 | The take-home | **the green Tile**, the figure at 30px navy, its label in success ink. It is its own edge: no paper card round it, and under 1024px the results take the cards' 16px gutter. Money that is yours is green wherever it appears: this tile, the take-home's row, its share of the bar, the Holiday Pay Premium and the back pay |
 | The breakdown | rows under hairlines; a deduction a minus in plain ink (red is failed or destroys); the share of pay one bar, a colour for each part — tax navy, NI sky blue, pension teal, student loan purple, never gold — the take-home green |
@@ -1004,10 +1010,11 @@ block; each page's paper closes its own sheet (the Calendar's `index-loading.css
 | The month | the whole A4 sheet: 34mm days (six weeks and the key fit), the times 13pt, start over finish; the member the title, the month heading the grid |
 | Team week | one landscape sheet, rows 6mm; today's column a gold head and gold rules |
 | The pay estimate | a ledger: the take-home in Pay's green tile at 28pt; then every earnings line, Total pay under a navy rule, the deductions (minus signs, error ink), the take-home under a double rule; under the earnings, one quiet "Left empty: …" line naming the Hours rows the payslip offered that hold nothing; settings a record; the hours one row each, never split across sheets. Its fullest case is two sheets (`e2e/paycalc-print.spec.js` reads the A4 PDF back) |
-| New CEA Link | sections under a hairline; a heading never ends a sheet |
-| The guides | colour only — their sheets are measured to the pixel (the Staff Guide's two): the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
+| New CEA Link | three sheets: what the link is and its weeks, in two halves, on the first; the tinted cards as on screen. The files never print (a row to press), nor the two proposals not chosen unless their card was opened |
+| The guides | colour only from the shared sheet — each guide sets its own spacing, measured to the pixel (the Staff Guide's two sheets, the Rangers guide's whole cards), and the shift badges are the screen's tints: the banner navy words on white over a navy rule, navy heading marks (gold is "now"), table heads navy words over a navy rule with no fill, a tip the navy information box |
 | The Links Selector | the totals in the key's recipe (a figure in its kind's ink, no pill); the year view's names over a navy rule and its days as tiles; the comparison's week heads navy words over a navy rule. The masthead names the view and the context line the rest |
 | Admin · Settings · Operations | they are worked, not read, so they print a NOTE, not the page: under the masthead, one card — the page's icon on its accent tile, "This is an interactive page", what the page is for, and, on Admin, where to print your shifts instead. Ctrl+P / ⌘P there opens the same words as a dialog (`print-notice.js`). The browser's own Print menu still prints the note — it cannot be refused |
+| The sheet itself | **full, and whole**: no sheet half empty because one card would not break, no card or heading cut from its words, nothing on it only a finger could use (a row to press, an unticked box, "pick one"). Print it and count the sheets |
 | Every edge | a real border (on the guides an inset shadow, which takes no room); every fill forced, so "Background graphics" off prints the same |
 
 Held by `e2e/print.spec.js` → "satin paper".
@@ -1040,7 +1047,7 @@ Held by `e2e/print.spec.js` → "satin paper".
 | List and picker rows | **48** |
 | Admin's day rows | **52** |
 | Month cells | **70** at least, growing with their text |
-| A folded section, a card page | 61–93 |
+| A folded section, a card page | **52** (its pill under its name: up to 58; `keeps-line`: as its words need) |
 
 **Never taller without a reason written beside the rule.** Measure each box you touch before and after, on the reference phone (§0.4
 step 5), and put both numbers in the PR. The month, its key and its bar fit an upright 667px phone; whatever a page is FOR is on its
@@ -1150,6 +1157,9 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
   sees. Better still, describe the meaning ("shows **Saved** beside its date") rather than the paint.
 - **Every label in a bar stays on one line, and what is spoken starts with what is shown** (WCAG 2.5.3): "With mine", spoken "With mine: my roster beside
   the proposal". Every place that names the control uses the word on it.
+- **Say it once, in two lines at most.** A section's line is one sentence that fits two lines at 375px; what is longer goes behind the
+  **?**, and a line that repeats the title goes. A caution, and Pay's `keeps-line` sections, are never cut to fit. Held by
+  `e2e/satin-pages.spec.js` → "a section's line is two lines at most".
 - **A label says the least that is clear beside its answer**: "You start on", beside "Week 7".
 - **Don't name a control by words it does not carry**: arrows drawn ‹ › are "the ‹ › arrows beside the month", not "Prev and Next".
 
@@ -1204,8 +1214,7 @@ For a whole new screen. A new control on an existing screen needs only §0.
 1. **Say what the screen is FOR**, in one sentence. That thing is on the first screen of the reference phone and of a short laptop.
 2. **Photograph its nearest neighbour** first — the page yours should look like a sibling of — the same way you will photograph yours.
 3. **Frame and sheet**: navy masthead (56px), one paper sheet (24px corners), nothing floating on navy. Its `<body>` classes are §0's.
-4. **Heading**: a card page opens on its head (§6.2). A heading that pages through time sits between 36px navy arrow circles — 20px on the Calendar and
-   the Selector, 18px on a card page.
+4. **Heading**: a card page opens on its head (§6.2). A heading that pages through time is 20px between two quiet 36px arrow circles, on every page.
 5. **Colour by meaning** (§3). Ask of each colour: *what does it mean?* If the answer is "nothing", it is paper. Ask of each repeated thing: *has it a
    meaning it isn't showing?*
 6. **Shape by role** (§4). Ask of each round thing: *is it a button?*
@@ -1240,6 +1249,7 @@ For a whole new screen. A new control on an existing screen needs only §0.
 | A page's colour mixed into navy | "muddy": a tile is the Tile recipe wherever it sits (§3.3) |
 | Coloured initials in the name picker | a colour from the letters of a name means nothing, and the initials repeat the name beside them |
 | Full-width navy pills for Pay's Earlier and Later | "very dated": they are the arrow circles |
+| Solid navy arrow circles | as loud as Save, on every page that has a date (1.1; §4.2) |
 | Team's long names on two lines | "squished onto two lines" |
 
 ---

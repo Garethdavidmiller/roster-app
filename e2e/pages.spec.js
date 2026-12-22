@@ -10,7 +10,7 @@
  */
 import { test, expect, freshBrowser, withInventedMember } from './fixtures.js';
 import { seedSession, seedMember, seedMemberSession, seedCalendarMember, isTouchProject, scaleText, tooWide, clippedText, waitForPageSettled,
-    openRosterReview, stubUsageReads, stubPerfReads, clickInView } from './helpers.js';
+    openRosterReview, stubUsageReads, stubPerfReads, clickInView, openCardTips } from './helpers.js';
 import { openAbout } from './calendar-helpers.js';
 import { APP_PAGES as APP_PAGES_LIST, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { RAIL_MIN_WIDTH } from '../satin-common.js';
@@ -1093,7 +1093,7 @@ test('Tips: a long panel title stays clear of the panel\'s ✕ on a small phone'
     await page.setViewportSize({ width: 360, height: 780 });
     await seedSession(page, 'G. Miller');   // admin — Operations lets them in
     await page.goto('/operations.html');
-    await page.locator('.btn-card-tips[data-card="reset-requests"]').click();
+    await openCardTips(page, 'reset-requests');
     await expect(page.locator('#tipsLbTitle')).toHaveText(/Password Reset Requests/);
     // Measured AT REST: the panel opens with a scale that overshoots (about 1.01x) before it settles, and a box
     // measured mid-way is scaled while its padding is not, so a frame of the opening read 0.3px past the ✕ (CI,

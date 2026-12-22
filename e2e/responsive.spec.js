@@ -354,7 +354,7 @@ test('operations date fields: each sits beside its file button, and no field is 
     await page.goto('/operations.html');
     await expect(page.locator('#huddleBody .date-trigger')).toBeAttached();
     await page.evaluate(() => {
-        for (const id of ['huddleBody', 'circularUploadBody', 'newsletterUploadBody', 'rosterUploadBody']) document.getElementById(id)?.classList.add('open');
+        for (const id of ['huddleBody', 'circularUploadBody', 'newsletterUploadBody', 'rosterUploadBody']) /** @type {HTMLElement|null|undefined} */ (document.getElementById(id)?.closest('.card, .content-card')?.querySelector('.collapse-chevron:not(.open)'))?.click();
         for (const [id, iso] of [['huddleDate', '2026-05-20'], ['circularDate', '2026-05-20'], ['newsletterDate', '2026-05-20'], ['rosterWeekEnding', '2026-05-30']]) {
             const el = /** @type {HTMLInputElement} */ (document.getElementById(id));
             el.value = iso;
@@ -411,7 +411,7 @@ test('operations upload cards: the Weekly Roster card\'s controls match the othe
     await page.goto('/operations.html');
     await expect(page.locator('#rosterTypeTrigger')).toBeAttached();
     await page.evaluate(() => {
-        for (const id of ['huddleBody', 'circularUploadBody', 'newsletterUploadBody', 'rosterUploadBody']) document.getElementById(id)?.classList.add('open');
+        for (const id of ['huddleBody', 'circularUploadBody', 'newsletterUploadBody', 'rosterUploadBody']) /** @type {HTMLElement|null|undefined} */ (document.getElementById(id)?.closest('.card, .content-card')?.querySelector('.collapse-chevron:not(.open)'))?.click();
     });
     for (const width of [360, 390, 768, 1280]) {
         await page.setViewportSize({ width, height: 900 });

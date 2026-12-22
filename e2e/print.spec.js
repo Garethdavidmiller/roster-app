@@ -55,7 +55,7 @@ async function inPrint(page, fn) {
 // pages that print a note stated none either until a later review (Letter, on the reviewer's). The Calendar's month,
 // Team View's landscape and Pay's sheets are held by their own tests below.
 test.describe('every printable document states A4', () => {
-    for (const file of [...GUIDE_PAGES.map(p => p.file), 'admin.html', 'settings.html', 'operations.html']) {
+    for (const file of [...GUIDE_PAGES.map(p => p.file), 'admin.html', 'settings.html', 'operations.html', 'newlink.html']) {
         test(`${file} prints A4 portrait @print`, async ({ page, browserName }) => {
             test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
             await page.setViewportSize({ width: 1280, height: 900 });
@@ -136,7 +136,8 @@ test('a collapsed Settings card still prints its values @print', async ({ page }
         const face = document.getElementById('gradeSelectTrigger');
         return { body: Math.round(b.getBoundingClientRect().height),
                  gradeVisible: !!(grade && grade.getBoundingClientRect().height > 0),
-                 painted: !!face && getComputedStyle(face).visibility === 'visible' };
+                 painted: !!face && getComputedStyle(face).visibility === 'visible',
+                 unticked: [...b.querySelectorAll('.toggle-row')].filter(r => r.getBoundingClientRect().height > 0).length };
     });
     expect(h.body, 'the Settings body has height on paper even when collapsed on screen')
         .toBeGreaterThan(100);
@@ -145,6 +146,7 @@ test('a collapsed Settings card still prints its values @print', async ({ page }
     // screen, which keeps its controls out of the Tab order, and a box with height but no paint would
     // pass both checks above. Read at once, because a delayed transition would hold it hidden for 0.3s.
     expect(h.painted, 'the grade the estimate used is drawn on the sheet').toBe(true);
+    expect(h.unticked, 'an unticked box says nothing on paper, so none prints (print audit, 22 Dec 2026)').toBe(0);
 });
 
 // ── NAVIGATION IS NOT A DOCUMENT ────────────────────────────────────────────────────────────────
@@ -1121,6 +1123,41 @@ test('New link: the 26 weeks heading and key print with the first grid @print', 
                  key: cs('#nlWeeksKey').breakAfter, keyWhole: cs('#nlWeeksKey').breakInside };
     });
     expect(breaks).toEqual({ card: 'auto', header: 'avoid', key: 'avoid', keyWhole: 'avoid' });
+});
+
+// NINE SHEETS, HALF OF THEM MOSTLY BLANK (print audit, 22 Dec 2026): the link's weeks now print in the two halves a wide screen
+// shows, on the first sheet with what the link is; and the two proposals not chosen print only when their card was opened.
+test('New CEA Link: the new link and all its weeks are on the first of three sheets; the record prints when opened @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await seedSession(page, 'G. Miller');
+    await page.goto('/newlink.html');
+    await expect(page.locator('.nl-change').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const print = async () => sheetWords(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+    const sheets = await print();
+    expect(sheets).toHaveLength(3);
+    for (const words of ['It starts in January 2027', 'Balanced V6', 'cover week is marked SP']) expect(sheets[0], `on the first sheet: ${words}`).toContain(words);
+    const all = sheets.join(' ');
+    for (const words of ['Middle Ground', 'The files', 'Pick the one most like you']) expect(all, `not on paper: ${words}`).not.toContain(words);
+    await page.locator('#nlDifferChevron').click();
+    await expect(page.locator('#nlDifferBody')).toHaveClass(/\bopen\b/);
+    const opened = (await print()).join(' ');
+    for (const words of ['Level Crossing', 'Middle Ground', 'How the three differ']) expect(opened, `opened, it prints: ${words}`).toContain(words);
+    expect(opened, 'and still no file to press').not.toContain('Their files');
+});
+
+// A card cut across two sheets reads as two tickets, one of them with no name (the same audit).
+test('Rangers guide: every ticket\'s card is whole on one sheet, the first of them on the first @print', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
+    await page.goto('/rangers-guide.html');
+    await page.evaluate(() => document.fonts.ready);
+    const sheets = await sheetWords(await page.pdf({ preferCSSPageSize: true, printBackground: true }));
+    expect(sheets[0], 'the first ticket is on the first sheet').toContain('Chiltern Friends & Family');
+    const cards = await page.locator('.rr-card').evaluateAll(cs => cs.map(c => [c.querySelector('.rr-name')?.textContent?.trim() ?? 'no name',
+        (c.lastElementChild?.textContent ?? '').trim().split(/\s+/).slice(-5).join(' ')]));
+    expect(cards.length).toBeGreaterThan(6);
+    const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '');
+    for (const [name, end] of cards) expect(sheets.some(s => flat(s).includes(flat(name)) && flat(s).includes(flat(end))), `${name}, whole`).toBe(true);
 });
 
 // A Design checks family heading ("Intervals between duties") printed alone at a sheet's foot, its

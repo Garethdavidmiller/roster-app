@@ -103,7 +103,7 @@
                 left: 5px !important;
             }
             .calendar-day.christmas-day::after {
-                font-size: 20px !important;
+                font-size: var(--type-title) !important;
                 bottom: 6px !important;
             }
 

@@ -12,6 +12,7 @@
 import { printedStamp, formatClock } from './date-format.js';
 import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './windows-emoji.js';
+import { markFoldedRows } from './card-collapse.js';
 
 /** The width at which the menu stands beside the page as a rail (the end of shared-cards.css asks the same). */
 export const RAIL_MIN_WIDTH = 1200;
@@ -132,10 +133,10 @@ export function chipsBesideTitlesOnResize() {
     const again = () => {
         if (pending) return;
         pending = true;
-        requestAnimationFrame(() => { pending = false; chipsBesideTitles(); });
+        requestAnimationFrame(() => { pending = false; markFoldedRows(); chipsBesideTitles(); });
     };
     window.addEventListener('resize', again);
-    new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden'], subtree: true });
+    new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden', 'aria-expanded'], subtree: true });
 }
 
 /** The shared parts every Satin page dresses on each pass. */
@@ -145,6 +146,7 @@ export function dressShared() {
     dressPickers();
     dressViewers();
     dressDoorHeads();
+    markFoldedRows();
     chipsBesideTitles();   // last: it measures the titles the parts above may have changed
 }
 

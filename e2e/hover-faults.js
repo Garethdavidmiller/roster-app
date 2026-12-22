@@ -67,6 +67,8 @@ export async function hoverFaults(page, answers, chosen = []) {
         // A SHADE DEEPER. A solid fill stays solid and never goes lighter; a see-through one (a row, a chip on navy) may gain.
         if (after.fill.alpha < before.fill.alpha - 0.01) faults.push(`${sel}: its fill is lost under the pointer ${moved}`);
         else if (before.fill.alpha > 0.99 && after.fill.light > before.fill.light + 0.004) faults.push(`${sel}: paler under the pointer, not deeper ${moved}`);
+        // ITS WORDS STAY READABLE: navy deepened under a navy mark is a blank disc (Admin's week arrows, once their fill went pale).
+        if (after.ink.alpha > 0.5 && after.fill.alpha > 0.99 && Math.abs(after.ink.light - after.fill.light) < 0.3) faults.push(`${sel}: its words are lost under the pointer ${moved}`);
         // NEVER A NEW COLOUR. The hover's hue is the fill's own (or what it stands on), or the ink's where that has none (a white
         // button in navy words).
         const under = before.fill.alpha > 0.5 ? before.fill : before.ground;

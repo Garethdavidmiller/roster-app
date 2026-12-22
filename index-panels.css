@@ -352,7 +352,7 @@
         #alLightboxClose { --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); --lb-close-disc: var(--primary-blue); }   /* the navy ✕ pair, shared.css → "The ✕ — ONE colour" */
 
         .al-lb-icon   { font-size: 44px; margin-bottom: 4px; }
-        .al-lb-title  { color: white; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+        .al-lb-title  { color: white; font-size: var(--type-title); font-weight: 700; letter-spacing: -0.3px; }
         /* WHOSE LEAVE: the member's name, between the title and the year. A label, not a
            control — the raised on-navy rung with no border, so it cannot be mistaken for the outlined
            links at the foot of the panel — and it wraps rather than clips a long name at 320px. */
@@ -378,9 +378,6 @@
             line-height: 1; cursor: pointer; transition: color var(--dur-med), background var(--dur-med);
         }
         .al-lb-yearbtn[aria-disabled="true"] { opacity: 0.25; cursor: default; }
-        @media (hover: hover) and (pointer: fine) {
-            .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: var(--primary-blue-dark); }
-        }
         /* Two routes into Admin, one row of equal halves. Alone (on a colleague's calendar the second
            is hidden) the first keeps half the width rather than stretching across the card. */
         .al-lb-actions { display: flex; justify-content: center; gap: 8px; width: 100%; margin-top: 14px; }

@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMember, isTouchProject, scaleText, clippedText, clickInView } from './helpers.js';
+import { openCardTips, seedSession, seedMember, isTouchProject, scaleText, clippedText, clickInView } from './helpers.js';
 import { PT_QUIET, AUDIT_DAY, payPageReady, openReturning, DISPATCHER, STEADY_CES } from './paycalc-helpers.js';
 import { sheetFiles } from '../scripts/app-pages.mjs';
 
@@ -726,7 +726,7 @@ test('paycalc: each ? opens the white Tips sheet, headed and at its top', async 
     await openReturning(page, { width: 375, height: 667 });
     const sheet = page.locator('#tipsLightboxContent');
     for (const key of ['settings', 'hours', 'accuracy', 'hpp', 'backpay']) {
-        await page.locator(`.btn-card-tips[data-card="${key}"]`).click();
+        await openCardTips(page, key);
         await expect(page.locator('#tipsLightbox'), key).toHaveClass(/open/);
         await expect(page.locator('#tipsLbTitle'), key).not.toBeEmpty();
         // Opaque: nothing of the page can show through it. (Satin's sheet, only since 2.8, is its paper, not pure white.)
@@ -836,11 +836,13 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         // its ● or its number: each payslip is shown in turn, as the face draws it, and the most it is cut by is the room.
         const sel = /** @type {HTMLSelectElement} */ (document.getElementById('periodSelect'));
         const was = sel.value;
-        let cut = 0;
+        let cut = 0, lines = 0;
         for (const o of [...sel.options]) {
             sel.value = o.value;
             sel.dispatchEvent(new Event('input'));   // select-sheet.js repaints the face on `input`
             cut = Math.max(cut, face.scrollWidth - face.clientWidth);
+            const r = document.createRange(); r.selectNodeContents(face);
+            lines = Math.max(lines, new Set([...r.getClientRects()].filter(b => b.width > 1).map(b => Math.round(b.bottom / 8))).size);
         }
         sel.value = was;
         sel.dispatchEvent(new Event('input'));
@@ -870,7 +872,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         const ytdRoom = tax.offsetWidth - parseFloat(ts.borderLeftWidth) - parseFloat(ts.borderRightWidth)
             - parseFloat(ts.paddingLeft) - parseFloat(ts.paddingRight) - probe.offsetWidth;
         probe.remove();
-        return { faceRoom: -cut, font: cs.fontSize, rows, ytdRoom };
+        return { faceRoom: -cut, lines, font: cs.fontSize, rows, ytdRoom };
     });
     for (const [label, width, zoom] of /** @type {const} */ ([['320px', 320, 1], ['412px at 1.3 times', 412, 1.3]])) {
         await page.setViewportSize({ width, height: 800 });
@@ -879,6 +881,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
         if (zoom !== 1) await page.evaluate(z => { document.documentElement.style.zoom = String(z); }, zoom);
         const m = await measure();
         expect(m.faceRoom, `${label}: the widest payslip name fits the picker whole`).toBeGreaterThanOrEqual(0);
+        expect(m.lines, `${label}: every payslip's name on one line between the arrows`).toBe(1);
         expect(m.ytdRoom, `${label}: "e.g. 18,000.00" fits its Year to Date box`).toBeGreaterThanOrEqual(0);
         expect(m.rows.length, `${label}: premise — hours rows on screen`).toBeGreaterThan(3);
         for (const r of m.rows) {
@@ -890,7 +893,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     await page.goto('/paycalc.html');
     await payPageReady(page);
     const normal = await measure();
-    expect(normal.font, 'a 375px phone keeps the name at its full size, Satin\'s 18px (only, since 2.8)').toBe('18px');
+    expect(normal.font, 'a 375px phone keeps the name at its full size, a title\'s 20px').toBe('20px');
     expect(normal.faceRoom).toBeGreaterThanOrEqual(0);
     // With room to spare, not just whole: the pair once fitted a 375px phone by 1px here and missed by 3px in CI's browser,
     // because its stacking query's em was Satin's 14px (paycalc-fields.css → "The Year to Date pair stacks").

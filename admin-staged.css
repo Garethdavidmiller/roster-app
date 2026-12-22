@@ -192,7 +192,7 @@
        own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1); a chosen or disabled control is never repainted. Save, the ?
        and the pop-ups' buttons are shared-cards.css's. Held by e2e/hover.spec.js. */
     @media (hover: hover) and (pointer: fine) {
-        body.satinadmin :is(#prevWeekBtn, #nextWeekBtn):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinadmin :is(#prevWeekBtn, #nextWeekBtn):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 14%, white); }
         body.satinadmin :is(.btn-edit, .btn-delete, .btn-period-delete):not(.confirming):hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body.satinadmin :is(.btn-delete, .btn-period-delete).confirming:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 20%, white); }
         body.satinadmin .btn-bulk-select:hover:not(:disabled) { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }

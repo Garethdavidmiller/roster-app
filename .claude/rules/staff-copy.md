@@ -37,9 +37,10 @@ overwhelmed. "For dummies" is the standard, not an insult. The rules:
   panel is where the learning happens. The pattern that works is already in the app: *name → one
   sentence on what it is → where you see it in the real world* — "Extra pay each January …
   look for the green note on that payslip"; "Shows as 'RDW Sun 1.5' on your payslip".
-- **A collapsed header is a teaching surface, not unused space.** The title + hint of a collapsed
-  card is persistent micro-documentation; ask what its collapsed state is communicating before
-  hiding, grouping or shortening it. This nearly went wrong once: DECISIONS.md → "More pay tools …
+- **A folded section says its name and its state; what it is for comes when it opens** (owner, 22 Dec 2026:
+  SATIN_DESIGN_LANGUAGE.md §6.2). So the NAME must say what is in it to somebody who does not know the word. A section
+  that teaches a colleague what they are OWED keeps its line folded (`keeps-line`): ask which it is before
+  hiding, grouping or shortening one. This nearly went wrong once: DECISIONS.md → "More pay tools …
   DECLINED", and `.claude/rules/paycalc.md` → invariant 16.
 - **Discovery must not depend on data the member has not supplied yet.** A contextual prompt gated
   on a stored figure reaches only people who already know. Before relying on one, check the

@@ -238,15 +238,6 @@ const settleMotion = (/** @type {import('@playwright/test').Page} */ page) => pa
     document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity)
         .map((a) => a.finished.catch(() => null))));
 
-/** A colour token as this page computes it, for comparing with a computed fill. */
-const resolvedColour = (/** @type {import('@playwright/test').Page} */ page, /** @type {string} */ name) => page.evaluate((n) => {
-    const probe = document.body.appendChild(document.createElement('div'));
-    probe.style.backgroundColor = `var(${n})`;
-    const value = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    return value;
-}, name);
-
 // ─── THE HEADER LOGO KEEPS STILL FOR A MEMBER WHO ASKED FOR LESS MOTION (whole-app fix, 10 Nov 2026) ─
 // The logo opens About, and under a mouse it grows to 1.12× — decoration that exists to move. The
 // sub-pages' logo stops for reduced motion (shared.css .app-icon); this one went on growing, on a
@@ -276,9 +267,8 @@ test('calendar: with reduced motion the header logo does not grow under the mous
 // ─── A MONTH ARROW AT A BOUND OFFERS A MOUSE NOTHING (whole-app fix, 10 Nov 2026) ─────────────────
 // At the last month the Calendar shows, Next is `aria-disabled` (`paintEndButton`, calendar-month-nav.js) — never `disabled`, which
 // drops a keyboard user's focus — and pressing it does nothing. It still darkened and lifted under the mouse, so to a
-// mouse it looked like a way forward; Prev beside it keeps both. IN SATIN (the Calendar's only design since 2.11) the
-// arrows are navy circles that darken and gain a deeper shadow under the mouse, and the arrow at the bound is a sunken
-// grey circle — and the first Satin cut darkened THAT too, its hover rule naming the arrows without excepting the bound
+// mouse it looked like a way forward; Prev beside it still answers. IN SATIN (the Calendar's only design since 2.11) the
+// arrows are quiet circles that darken under the mouse, flat (Satin 1.1), and the arrow at the bound is an empty ring — and the first Satin cut darkened THAT too, its hover rule naming the arrows without excepting the bound
 // (shared-cards.css; found by this test on the move). Satin offers no hand on any button, so the cursor is not read.
 test('calendar: a month arrow at the last month offers a mouse no hover and no press', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a mouse');
@@ -300,11 +290,10 @@ test('calendar: a month arrow at the last month offers a mouse no hover and no p
     const liveAtRest = await look('#prevMonth');
     const live = await hovered('#prevMonth');
     expect(live.fill, 'premise: a live arrow darkens under the mouse').not.toBe(liveAtRest.fill);
-    expect(live.shadow, 'premise: and lifts').not.toBe(liveAtRest.shadow);
 
     await away();
     const bound = await look('#nextMonth');
-    expect(bound.fill, 'the arrow at the bound is the sunken grey, not the navy').toBe(await resolvedColour(page, '--surface-sunken'));
+    expect(bound.fill, 'the arrow at the bound is an empty ring, with no fill to press').toBe('rgba(0, 0, 0, 0)');
     expect(await hovered('#nextMonth'), 'the arrow at the bound, under the mouse, is as it was').toEqual(bound);
     await page.mouse.down();   // the mouse is over it: a press, held
     await settleMotion(page);

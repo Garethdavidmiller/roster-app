@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
+import { openCardTips, collectFatalErrors, seedSession, seedMember, clickInView, seedMemberSession, isTouchProject, waitForReadsToLand, pastDoubleTap, scaleText } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { teamMembers, getBaseShift, CONFIG } from '../roster-data.js';
 import { fmtPeriodDate } from '../admin-period-dates.js';
@@ -1455,7 +1455,7 @@ test('admin: the Record Absence tips say a Sunday rostered as work is set as a r
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
-    await page.locator('.btn-card-tips[data-card="sick-days"]').click();
+    await openCardTips(page, 'sick-days');
     const tips = page.locator('#tipsLbBody');
     await expect(tips).toContainText('Rest days, Christmas Day and Boxing Day, and any day before the member’s start date are skipped automatically');
     await expect(tips).toContainText('A Sunday is never recorded as absence: where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.');

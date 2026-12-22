@@ -1489,8 +1489,8 @@ for (const [grade, gets] of /** @type {const} */ ([['CEA', true], ['CES', true],
         expect(name, `premise: the roster has a current ${grade} member`).toBeTruthy();
         await settingsWithPush(page, /** @type {string} */ (name));
         await expect(page.locator('#notifToggleHeader .hint')).toHaveText(
-            gets ? 'For this device only: a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter, and a pay reminder on each pay cut-off day'
-                : 'For this device only: a notification for each new Daily Huddle, Weekly Retail Circular and Marylebone Newsletter', { useInnerText: true });
+            gets ? 'This device only: new documents, and a pay reminder on cut-off days'
+                : 'This device only: new documents', { useInnerText: true });
         await expect(page.locator('#notifKindPay')).toBeVisible({ visible: gets });
         // The status line points at the list, which is the member's own — so it never names the pay reminder.
         await expect(page.locator('#notifStatusMsg')).toHaveText('Select “Turn on notifications” to get the ones listed above.');

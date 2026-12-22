@@ -8,7 +8,7 @@
  * not lost when the link redraws the panel it sits in. The words are glossary.test.mjs's.
  */
 import { test, expect, withInventedMember } from './fixtures.js';
-import { collectFatalErrors, seedSession } from './helpers.js';
+import { openCardTips, collectFatalErrors, seedSession } from './helpers.js';
 import { GLOSSARY, GLOSSARY_TITLE } from '../glossary.js';
 
 test.describe('the glossary', () => {
@@ -62,7 +62,7 @@ test.describe('the glossary', () => {
         // Settings' Password panel speaks of a surname default and a new password, and uses none of the glossary's words.
         // (New link's "What it means if you…" was this case until "cover week" and "today’s link" joined the glossary.)
         await page.goto('/settings.html');
-        await page.locator('.btn-card-tips[data-card="password"]').click();
+        await openCardTips(page, 'password');
         await expect(page.locator('#tipsLbTitle')).toHaveText('Password');
         await expect(page.locator('#tipsLbBody .tips-lb-glossary')).toHaveCount(0);
         await page.locator('#tipsLightboxClose').click();
