@@ -12,6 +12,10 @@
  * 3. BACK TO THE TAB, THE ERROR LOG AND THE DATE CHIPS ARE READ AGAIN — the Error Log with the same options as
  *    its first read, so the re-read still feeds the Needs-attention strip.
  *
+ * 4. THE PAGE STARTS AS `operations` — THE ADMIN-ONLY POLICY — AND A REFUSED START-UP BUILDS NOTHING. The policy and the
+ *    start-up are tested in their own suites; which policy THIS page asks for, and that it stops when refused, is
+ *    wiring only this file can see. The mock answered `true` to anything it was asked (test audit, 22 Dec 2026).
+ *
  * Every import is mocked: the test drives `init()` through a fake document and records what each seam is given.
  *
  * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/operations-app.test.mjs
@@ -19,7 +23,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false };
+const state = { al: false, alBusy: false, roster: false, writes: 0, docLinks: false, upload: false, admitted: true };
 /** What each seam was handed. @type {Record<string, any[]>} */
 const seen = {};
 const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) => { (seen[name] ||= []).push(args); };
@@ -41,8 +45,10 @@ mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: no
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
 mock.module('../operations-accounts.js', { namedExports: {
-    initAccountStatus: () => Promise.resolve({ refresh: noop }), createResetRequests: () => noop } });
-mock.module('../operations-account-setup.js', { namedExports: { initAuthSetup: () => ({ refresh: noop }) } });
+    initAccountStatus: (/** @type {any[]} */ ...a) => { record('initAccountStatus')(...a); return Promise.resolve({ refresh: noop }); },
+    createResetRequests: (/** @type {any[]} */ ...a) => { record('createResetRequests')(...a); return noop; } } });
+mock.module('../operations-account-setup.js', { namedExports: {
+    initAuthSetup: (/** @type {any[]} */ ...a) => { record('initAuthSetup')(...a); return { refresh: noop }; } } });
 mock.module('../date-picker.js', { namedExports: { initDatePickers: noop } });
 mock.module('../select-sheet.js', { namedExports: { initSelectSheets: noop } });
 mock.module('../nav-panel.js', { namedExports: { initNavPanel: record('initNavPanel') } });
@@ -56,7 +62,8 @@ mock.module('../page-session.js', { namedExports: {
     warnOnUnload: record('warnOnUnload'),
     askBeforeLeavingByDrawer: record('askBeforeLeavingByDrawer'),
 } });
-mock.module('../page-start.js', { namedExports: { startPage: () => true } });
+// What the page ASKS to start as is the access decision, so it is kept — and the answer is the test's to give.
+mock.module('../page-start.js', { namedExports: { startPage: (/** @type {any} */ o) => { record('startPage')(o); return state.admitted; } } });
 mock.module('../auth-policy.js', { namedExports: { navGatesFor: () => ({}) } });
 mock.module('../overlay.js', { namedExports: {
     initCardCollapse: () => ({ setOpen: noop }), confirmDialog: noop, createLightbox: noop, registerPopInterceptor: noop,
@@ -79,7 +86,7 @@ const anyEl = () => ({ classList: { add: noop }, prepend: noop, scrollIntoView: 
     getElementById: anyEl, querySelector: () => null,
     addEventListener: (/** @type {string} */ type, /** @type {Function} */ fn) => { (docListeners[type] ||= []).push(fn); },
 };
-/** @type {any} */ (globalThis).window = { addEventListener: noop, matchMedia: () => ({ matches: false }), location: {} };
+/** @type {any} */ (globalThis).window = { addEventListener: noop, matchMedia: () => ({ matches: false }), location: { replace: record('locationReplace') } };
 /** @type {any} */ (globalThis).location = { hash: '', pathname: '/operations.html', search: '' };
 /** @type {any} */ (globalThis).history = { state: null, replaceState: noop };
 
@@ -160,4 +167,28 @@ test('back to the tab: the Error Log is read again with its first read\'s option
     assert.equal(again, first, 'the re-read lost the options that feed the strip');
     assert.equal(typeof first.onAttention, 'function');
     assert.equal((seen.chipsRefresh?.length ?? 0), refreshes + 1, 'the date chips were not asked again');
+});
+
+// ── WHO THE PAGE IS FOR (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────────────
+// Operations names colleagues — who has no account, who asked for a reset, whose errors — and is the admin's alone.
+// auth-policy.test.mjs holds the policy and page-start.test.mjs the start-up; neither can see that THIS page asks for
+// that policy, or that it stops when the answer is no. Last in the file: it runs `init()` again.
+test('the page starts as `operations`, the admin-only policy, and somebody refused is sent to Admin', () => {
+    const [[asked]] = /** @type {any} */ (seen.startPage);
+    assert.equal(asked.page, 'operations', 'the page asked to start under another page\'s policy');
+    assert.equal(asked.again, init, 'after an in-place sign-in the page is decided afresh');
+    asked.refuse();
+    assert.deepEqual(seen.locationReplace, [['./admin.html']], 'access control, not a sign-in card: off to Admin, with no way Back');
+});
+
+test('a start-up that is refused builds nothing: no card is read, and no drawer is drawn', () => {
+    // Not the service worker: that is registered BEFORE the page is decided, on purpose, so a refused visit still updates.
+    const CARDS = ['initAuthSetup', 'initAccountStatus', 'createResetRequests', 'initErrorLog', 'initNavPanel'];
+    for (const seam of CARDS) assert.ok(seen[seam]?.length, `premise: an admitted start-up reaches ${seam}`);
+    const before = Object.fromEntries(CARDS.map(seam => [seam, seen[seam].length]));
+    state.admitted = false;
+    try { init(); } finally { state.admitted = true; }
+    assert.equal(seen.startPage.length, 2, 'premise: the second start-up was asked about');
+    assert.deepEqual(Object.fromEntries(CARDS.map(seam => [seam, seen[seam].length])), before,
+        'a page refused its start-up went on to read the cards that name colleagues');
 });

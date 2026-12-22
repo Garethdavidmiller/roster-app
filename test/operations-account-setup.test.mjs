@@ -97,6 +97,12 @@ let _calls = 0;
 /** @type {any} */ let _setupReply = new Error('unused');
 /** Every setupRosterAuth request body, parsed — what the card actually SENT. @type {any[]} */
 let _setupSent = [];
+/** Every setupRosterAuth request as it LEFT — where, how and as whom. The body alone cannot tell a request sent
+ *  with no sign-in, or on an hour-old token, from a good one (test audit, 22 Dec 2026). @type {Array<{ url: string, method: string, headers: Record<string, string> }>} */
+let _setupReqs = [];
+/** Each renewal of the admin's ID token: the `forceRefresh` it asked with. A token is numbered by the renewal that
+ *  minted it ("t1", "t2"), so a request shows WHICH renewal signed it. @type {any[]} */
+let _renewals = [];
 /** The claims on the admin's fresh ID token. @type {Record<string, any>} */
 let _claims = { admin: true };
 /** Whether this device has a Firebase user at all (5 Dec 2026). */
@@ -107,9 +113,10 @@ let _tokenFails = false;
 mock.module('../firebase-client.js', {
     namedExports: {
         auth: { get currentUser() {
-            return _signedIn ? { uid: 'admin', getIdTokenResult: async () => {
+            return _signedIn ? { uid: 'admin', getIdTokenResult: async (/** @type {any} */ forceRefresh) => {
                 if (_tokenFails) throw Object.assign(new Error('Firebase: Error (auth/network-request-failed).'), { code: 'auth/network-request-failed' });
-                return { token: 't', claims: _claims };
+                _renewals.push(forceRefresh);
+                return { token: `t${_renewals.length}`, claims: _claims };
             } } : null;
         } },
         getAccountSetupGaps: async () => {
@@ -131,8 +138,9 @@ mock.module('../session.js', {
 const HANG = Symbol('hang');
 // THE REAL fetch-timeout.js, over a recorded `fetch` (18 Dec 2026): a mock of the module tested a hand copy of
 // `serverRefusal`, and a timeout `fetchWithTimeout` can never throw.
-globalThis.fetch = /** @type {any} */ (async (/** @type {string} */ _url, /** @type {any} */ init) => {
+globalThis.fetch = /** @type {any} */ (async (/** @type {string} */ url, /** @type {any} */ init) => {
     _setupSent.push(JSON.parse(init.body));
+    _setupReqs.push({ url, method: init.method, headers: { ...init.headers } });
     const reply = Array.isArray(_setupReply) ? _setupReply.shift() : _setupReply;
     if (reply === HANG) {
         return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))));
@@ -177,7 +185,7 @@ const GAPPY   = {
     leavers: ['B. Khexample'],
 };
 
-beforeEach(() => { _calls = 0; _setupSent = []; _claims = { admin: true }; _signedIn = true; _tokenFails = false; });
+beforeEach(() => { _calls = 0; _setupSent = []; _setupReqs = []; _renewals = []; _claims = { admin: true }; _signedIn = true; _tokenFails = false; });
 
 /** The leaver Confirm a preview drew — BUILT as a button, never looked up by id (16 Dec 2026). @returns {any} */
 const confirmButton = () => els.authSetupResult.find((/** @type {any} */ c) => c.tag === 'button');
@@ -358,6 +366,28 @@ describe('the leaver confirm is tied to the preview the admin read', () => {
         await previewThenConfirm([PREVIEW, { created: [], skipped: [], disabled: ['X. Gone', 'Y. Gone'] }]);
         assert.deepEqual(_setupSent, [{ removeOrphans: true },
             { removeOrphans: true, confirmOrphanRemoval: true, confirmUids: ['u1', 'u2'] }]);
+    });
+
+    // AS WHOM, AND ON WHICH TOKEN (test audit, 22 Dec 2026). The fake `fetch` kept only the body, so a request sent with
+    // no Authorization header — every run a 401 — or a Confirm sent on the first run's token, expired an hour on, passed
+    // every test here. The Confirm renews for itself: the first call reuses the token minted for the claim check.
+    test('each request is POSTed to setupRosterAuth as the admin, on a token FORCED fresh — and the Confirm renews its own', async () => {
+        await previewThenConfirm([PREVIEW, { created: [], skipped: [], disabled: ['X. Gone', 'Y. Gone'] }]);
+        assert.deepEqual(_renewals, [true, true],
+            'forced, so a claim changed a minute ago is on it: once for the run, once more for the Confirm');
+        assert.deepEqual(_setupReqs, [
+            { url: 'https://europe-west2-myb-roster.cloudfunctions.net/setupRosterAuth', method: 'POST',
+                headers: { 'Authorization': 'Bearer t1', 'Content-Type': 'application/json' } },
+            { url: 'https://europe-west2-myb-roster.cloudfunctions.net/setupRosterAuth', method: 'POST',
+                headers: { 'Authorization': 'Bearer t2', 'Content-Type': 'application/json' } },
+        ], 'the Confirm may be pressed an hour after the preview, past the first token\'s life');
+    });
+
+    // The uid and the label are two lists read side by side: one uid short and every label after it names the WRONG
+    // person on the Confirm's report. Misaligned is treated as none — the server then disables nobody.
+    test('a preview whose uids do not line up with its names confirms with an EMPTY list — no account under another\'s name', async () => {
+        await previewThenConfirm([{ ...PREVIEW, orphanUids: ['u2'] }, { created: [], skipped: [], disabled: [] }]);
+        assert.deepEqual(_setupSent[1], { removeOrphans: true, confirmOrphanRemoval: true, confirmUids: [] });
     });
 
     test('what the server left alone is named — a skipped uid by the label the admin read', async () => {

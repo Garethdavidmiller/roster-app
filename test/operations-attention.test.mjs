@@ -228,3 +228,28 @@ test('allClear: every item reported a zero — and nothing less will do', () => 
     }
     assert.equal(allClear({ ...zero, errors: { count: 0, truncated: true } }), false, '"0+" errors is a floor, not a zero');
 });
+
+// ── A TAP ON AN ITEM TELLS THE PAGE WHICH CARD (test audit, 22 Dec 2026) ───────────────────────────
+// The fake above throws the strip's one listener away (`addEventListener() {}`), so nothing here could see the jump —
+// and the page's own tests cannot either: the anchor also sets the hash, which the page follows by a second route, so
+// they pass with the callback gone (proved with scripts/mutate.mjs). Drawn in a real DOM (test/fake-dom.mjs), so the
+// tap is a real click on the strip's own link, found as the strip finds it.
+test('a tap on a strip link hands its card\'s hash to onJump; a tap anywhere else hands nothing', async (t) => {
+    const { domFrom, installDom } = await import('./fake-dom.mjs');
+    const { document, window } = domFrom('<section id="attentionStrip" hidden></section>');
+    t.after(installDom(document, window));
+    const { createAttentionStrip } = await import('../operations-attention.js');
+    /** @type {string[]} */ const jumps = [];
+    const container = /** @type {HTMLElement} */ (document.getElementById('attentionStrip'));
+    const strip = createAttentionStrip({ container, onJump: (hash) => { jumps.push(hash); } });
+    strip.report('resets', 2);
+    strip.report('errors', 1);
+    const tap = (/** @type {Element|null} */ el) => { assert.ok(el, 'premise: the strip drew it'); el.dispatchEvent(new window.Event('click', { bubbles: true })); };
+    tap(container.querySelector('h2'));
+    assert.deepEqual(jumps, [], 'a tap on the strip\'s heading opened a card');
+    // On the count inside the link, as a thumb lands: the link is found from wherever the tap fell.
+    tap(container.querySelector('a[href="#error-log"] .attn-count'));
+    assert.deepEqual(jumps, ['#error-log'], 'the card is opened at once, whatever the page does with the hash');
+    tap(container.querySelector('a[href="#reset-requests"]'));
+    assert.deepEqual(jumps, ['#error-log', '#reset-requests']);
+});

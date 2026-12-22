@@ -625,9 +625,16 @@ describe('a row the PDF’s own grid refused, and a read the breaker refuses', (
 
     test('three refused: the whole read is stopped, no Save, every control dead, and nothing can be written', async () => {
         const who = [A, ...OTHERS.slice(0, 5)];
-        await read(parseOf(who.map(m => row(m, { [TUE]: NEW_TIME })), { geometryRefused: who.map(m => m.name) }));
+        // …and B, whom the grid did NOT refuse: on a stopped read their rows are held back too.
+        await read(parseOf([...who.map(m => row(m, { [TUE]: NEW_TIME })), row(B, { [THU]: NEW_TIME })], { geometryRefused: who.map(m => m.name) }));
         const stop = $('.roster-alignment-stop');
         assert.ok(stop, 'no stop banner');
+        // A STOPPED READ SELECTS NOTHING — not even the rows of somebody the grid passed (test audit, 22 Dec 2026). The
+        // write is refused further down whatever a tick says; this is the screen agreeing with it, so that a refused
+        // read never shows a pressed tick over a dead control.
+        assert.equal(sectionOf(B).querySelector('.roster-shift-warning'), null, 'premise: B is not one of the refused');
+        assert.equal(rowOf(B, THU).querySelector('.roster-tick').getAttribute('aria-pressed'), 'false',
+            'a row started ticked on a read the breaker refused');
         // Four names, then "and 2 more".
         assert.match(stop.textContent, /and 2 more/);
         assert.match(stop.textContent, /has not been saved/);

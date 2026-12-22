@@ -2096,6 +2096,8 @@ test('operations error log: a Resolve that lands after a re-read leaves the newe
     await page.goto('/operations.html#error-log');
     const chip = page.locator('#errorLogCountChip');
     await expect(chip).toHaveText('3');
+    // The row itself, kept in hand: the re-read below takes it off the page, and its Resolve still finishes ON it.
+    const oldRow = await page.locator('.error-row').first().elementHandle();
     await page.locator('.error-row').first().locator('.error-resolve-btn').click();   // e0 — held
     await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__E2E.calls.length)).toBe(1);
     // A fourth error arrives, and the card reads again (the notification tap's re-read).
@@ -2107,7 +2109,9 @@ test('operations error log: a Resolve that lands after a re-read leaves the newe
     });
     await expect(chip, 'premise: the newer read').toHaveText('4');
     await page.evaluate(() => /** @type {any} */ (window).__E2E.calls[0].res());     // the old list's Resolve lands
-    await page.waitForTimeout(300);
+    // Waited FOR, not slept through (test audit, 22 Dec 2026 — it was a 300 ms sleep): the old row is marked resolved
+    // only AFTER its handler has counted its own list down, so once it is, the overwrite has had its chance.
+    await page.waitForFunction(row => !!row && row.classList.contains('error-row--resolved'), oldRow);
     await expect(chip, 'the older list\'s count overwrote the newer one').toHaveText('4');
     await expect(page.locator('#attentionStrip .attn-item')).toHaveText(/Unresolved errors\s*4/);
 });
