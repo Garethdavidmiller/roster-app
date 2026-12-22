@@ -122,6 +122,42 @@ describe('an Other day staged on the row is written in the grammar that pays it'
     });
 });
 
+// LEAVE ON A REST DAY IS WRITTEN AS COUNTING ONLY WHERE THE MANAGER SAID SO (test audit, 22 Dec 2026). `swapped` tells the
+// save to record the day as one that uses a leave day (al-swapped-days.js). Both lines that read the row's answer could
+// take ANY annual-leave row for an accepted one — every ordinary day of leave written as a swapped rest day — and every
+// Node suite stayed green: the answer was tested on the helper, and on the save, never on the row that carries it.
+describe('annual leave on the row: `swapped` is written only for a rest day the manager accepted', () => {
+    const al = (/** @type {HTMLElement} */ grid, /** @type {string} */ iso) => { const row = rowFor(grid, iso); press(row, '.type-pill-btn[data-type="annual_leave"]'); return row; };
+    test('on a working day: plain leave — no `swapped`, and no answer recorded', () => {
+        const grid = week();
+        const row = al(grid, WORK);
+        assert.notEqual(row.dataset.alSwapAsk, '1', 'premise: a working day asks nothing');
+        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: WORK, type: 'annual_leave', value: 'AL' }], toDelete: [], errors: [], swapAnswers: new Map() });
+    });
+    test('on a rest day: refused by name until accepted; accepted, it is written as counting', () => {
+        const grid = week();
+        const row = al(grid, REST);
+        assert.equal(row.dataset.alSwapAsk, '1', 'premise: the editor asks on a base rest day');
+        const unanswered = collect(grid);
+        assert.deepEqual(unanswered.toSave, [], 'unanswered, the day is not written');
+        assert.equal(unanswered.errors.length, 1);
+        assert.match(unanswered.errors[0], new RegExp(`day ${REST}`), 'and the refusal names it');
+        press(row, '.al-swap-btn[data-swap="yes"]');
+        assert.equal(row.dataset.alSwap, 'yes', 'premise: the row\'s own button records the answer');
+        assert.deepEqual(collect(grid), { toSave: [{ memberName: NAME, date: REST, type: 'annual_leave', value: 'AL', swapped: true }], toDelete: [], errors: [],
+            swapAnswers: new Map([[REST, true]]) });
+    });
+    test('an answer left on a row that is no longer leave is not carried into another kind of day', () => {
+        const grid = week();
+        const row = al(grid, REST);
+        press(row, '.al-swap-btn[data-swap="yes"]');
+        row.dataset.type = 'rdw';   // the type changed under a stale answer, as a restore or a second tab's draft can leave it
+        const { toSave, swapAnswers } = collect(grid);
+        assert.ok(toSave.every(w => !('swapped' in w)), JSON.stringify(toSave));
+        assert.equal(swapAnswers.size, 0);
+    });
+});
+
 describe('an Other day that cannot be written is REFUSED BY NAME — never dropped from the save in silence', () => {
     test('the Other pill with no kind chosen: the day is named, marked, and nothing is written for it', () => {
         const grid = week();
