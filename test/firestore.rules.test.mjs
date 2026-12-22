@@ -7,7 +7,7 @@
  *
  * Covers every top-level collection in firestore.rules — overrides, huddles, circulars,
  * newsletters, linkDesigns, linkTargetSets, staffContact, passwordStatus, resetRequests,
- * clientErrors, errorLogNotice, oneOffPushes, alUploads, alAllowances, pushSubscriptions and
+ * clientErrors, errorLogNotice, oneOffPushes, alUploads, leaveMoves, alAllowances, pushSubscriptions and
  * analytics — and two stores no rule matches any more: `viewerAttempts`, the retired staff PIN's
  * throttle, and `overtimeWindows`, the archived Overtime page's (its data deleted 19 Dec 2026). The rules file is the authority, and a new collection there needs its own
  * describe here.
@@ -1844,6 +1844,91 @@ describe('alAllowances (a year\'s leave allowance from the clerks\' sheet)', () 
         await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG()), 'an admin with no bound name');
         // …not even as null, which memberName() returns for that token (null == null, without `is string`).
         await refused(setDoc(doc(adminDb(), 'alAllowances', `2026_${NAME}`), FIG({ setBy: null })), 'an admin with no bound name, setBy null');
+    });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// leaveMoves — booked leave put right for a new line, and its Undo (DATA_MODEL.md → leaveMoves)
+// ─────────────────────────────────────────────────────────────────────────────
+
+describe('leaveMoves (leave put right when a line changes)', () => {
+    // Every person is INVENTED, the admin included, as in the alUploads tests below.
+    const ADMIN = 'A. Clerkson', WHO = 'B. Example';
+    const movingAdminDb = () => testEnv.authenticatedContext('uid_lm_admin', memberClaims(ADMIN, { admin: true })).firestore();
+    const LOG = () => ({ memberName: WHO, moveFrom: '2027-01-17', savedAt: serverTimestamp(), savedBy: ADMIN, appVersion: APP_VERSION,
+        added: [`${WHO}|2027-02-10`], removed: [`${WHO}|2027-01-20`, `${WHO}|2027-02-12`],
+        removedReplaced: [`${WHO}|2027-02-12|shift`], removedYears: [`${WHO}|2027-01-20|2026`] });
+    const UNDO = () => ({ undoneAt: serverTimestamp(), undoneBy: ADMIN, undone: LOG().added, restored: LOG().removed });
+    /** @param {any} db */ const fresh = db => doc(collection(db, 'leaveMoves'));
+    /** @param {Promise<any>} pr @param {string} what */
+    async function refused(pr, what) {
+        try { await assertFails(pr); } catch (e) { throw new Error(`${what}: ${e instanceof Error ? e.message : e}`, { cause: e }); }
+    }
+    async function written(more = {}) {
+        const ref = fresh(movingAdminDb());
+        await assertSucceeds(setDoc(ref, { ...LOG(), ...more }));
+        return ref;
+    }
+
+    test('the admin writes one with the leave it describes, reads it, undoes it once and deletes it', async () => {
+        const db = movingAdminDb(), ref = fresh(db), leave = doc(db, 'overrides', 'b_example_2027-02-10_manual');
+        // As the card sends it: one transaction, the leave carrying the record's id.
+        await assertSucceeds(runTransaction(db, async tx => {
+            await tx.get(ref);
+            tx.set(leave, { memberName: WHO, date: '2027-02-10', type: 'annual_leave', value: 'AL', note: '', source: 'manual',
+                changedBy: ADMIN, createdAt: serverTimestamp(), uploadId: ref.id });
+            tx.set(ref, LOG());
+        }));
+        await assertSucceeds(getDocs(collection(db, 'leaveMoves')));
+        await assertSucceeds(updateDoc(ref, UNDO()));
+        await refused(updateDoc(ref, UNDO()), 'a second undo');
+        await assertSucceeds(deleteDoc(ref));
+    });
+
+    test('nobody but the admin reads, writes, undoes or deletes one — the colleague it names included', async () => {
+        const { id } = await written();
+        const others = [['a manager', managerDb('E. Sample'), 'E. Sample'], ['the colleague named', namedDb(WHO), WHO],
+            ['a leftover PIN session', viewerDb(), ADMIN], ['a session with no claim', staffDb(), ADMIN], ['no session', anonDb(), ADMIN]];
+        for (const [who, db, name] of others) {
+            await refused(setDoc(fresh(db), { ...LOG(), savedBy: name }), `${who} created one`);
+            await refused(getDoc(doc(db, 'leaveMoves', id)), `${who} read one`);
+            await refused(getDocs(collection(db, 'leaveMoves')), `${who} listed them`);
+            await refused(updateDoc(doc(db, 'leaveMoves', id), { ...UNDO(), undoneBy: name }), `${who} undid one`);
+            await refused(deleteDoc(doc(db, 'leaveMoves', id)), `${who} deleted one`);
+        }
+    });
+
+    test('every field is required, nothing else may ride in, and each is held to its shape', async () => {
+        const db = movingAdminDb();
+        for (const field of Object.keys(LOG())) {
+            const log = LOG();
+            delete log[field];
+            await refused(setDoc(fresh(db), log), `one without ${field}`);
+        }
+        const many = n => Array.from({ length: n }, (_, i) => `${WHO}|day${i}`);
+        for (const [what, more] of Object.entries({
+            'an extra field': { note: '' }, 'one born undone': UNDO(),
+            'somebody else as its author': { savedBy: WHO }, 'the device’s own clock': { savedAt: Timestamp.now() },
+            'a move on no date': { moveFrom: '2027-13-01' }, 'a move that is a number': { moveFrom: 20270117 },
+            'no days at all': { added: [], removed: [], removedReplaced: [], removedYears: [] },
+            'a string for a list': { added: 'x' }, 'too many added': { added: many(201) }, 'too many returned': { removed: many(201) },
+            'more replaced than returned': { removedReplaced: many(3) }, 'more years than returned': { removedYears: many(3) },
+            'an empty version': { appVersion: '' }, 'no name': { memberName: '' },
+        })) await refused(setDoc(fresh(db), { ...LOG(), ...more }), what);
+        // Only added, or only returned, is a whole confirmation too; and the caps themselves are allowed.
+        await written({ removed: [], removedReplaced: [], removedYears: [] });
+        await written({ added: [] });
+        await written({ added: many(200), removed: many(200) });
+        await refused(setDoc(fresh(adminDb()), { ...LOG(), savedBy: null }), 'an admin token with no bound name');
+    });
+
+    test('an undo touches only its own four fields, claims no more than was done, and is the undoer’s own', async () => {
+        const ref = await written();
+        for (const [what, more] of Object.entries({
+            'a changed day list': { added: [] }, 'more undone than added': { undone: ['a', 'b'] }, 'more put back than returned': { restored: ['a', 'b', 'c'] },
+            'somebody else’s name': { undoneBy: WHO }, 'the device’s own clock': { undoneAt: Timestamp.now() },
+        })) await refused(updateDoc(ref, { ...UNDO(), ...more }), what);
+        await assertSucceeds(updateDoc(ref, { ...UNDO(), undone: [], restored: [] }));
     });
 });
 
