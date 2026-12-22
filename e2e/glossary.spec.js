@@ -69,7 +69,7 @@ test.describe('the glossary', () => {
         await expect(page.locator('#tipsLightbox')).not.toHaveClass(/open/);
 
         await page.goto('/newlink.html');
-        await expect(page.locator('.nl-name-title').first()).toBeVisible();
+        await expect(page.locator('#nlStatus .nl-counts')).toBeVisible();
         // "The weeks" says Spare and RDW.
         await page.locator('.btn-card-tips[data-card="weeks"]').click();
         const link = page.locator('#tipsLbBody .tips-lb-glossary');

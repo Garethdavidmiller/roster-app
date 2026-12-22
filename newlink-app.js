@@ -1,23 +1,23 @@
 // @ts-check
 /**
- * newlink-app.js — coordinator for newlink.html: the three shortlisted proposals for the new CEA link (from January
- * 2027), presented to the colleagues who will work it.
+ * newlink-app.js — coordinator for newlink.html: the guide to the new CEA link (from January 2027) for the colleagues who
+ * will work it, with the other two shortlisted proposals as the record.
  *
  * Owns what its access gate shows a colleague it is not for (the gate and session wiring are page-start.js's), and
  * which view is on screen — the kind of colleague chosen in "What it means if you…" and the proposal whose weeks are
  * drawn. Every word of HTML is `newlink-render.js`; every figure the generated `newlink-data.js`
- * (docs/links-26/tooling/newlink-data.mjs); every decision — the design chosen, the start, the audience — `newlink-config.js`. The
+ * (docs/links-26/tooling/newlink-data.mjs) or the guide's own (`newlink-guide.js`, held to the same rotas); every decision — the design chosen, the start, the audience — `newlink-config.js`. The
  * proposals read offline once opened; the page still signs in (and reads the password status) and records usage, timing
  * and errors as every page does. Only the pack's files need a connection, opening in the app's PDF viewer
  * (pdf-viewer.js).
  *
  * ── WHY THE PAGE EXISTS ────────────────────────────────────────────────────────────────────────
  *
- * A slide deck shown once cannot answer "what does it mean for ME?" a week later, and three decks cannot be compared on
- * a phone. The shortlist is Balanced V6, Level Crossing and Middle Ground, and Balanced V6
- * is the one chosen (newlink-config.js → CHOSEN). The page leads with the three, the chosen one named; then what the new
- * link gives and costs everyone; then what sets each apart; then lets each colleague pick the way they work and read the
- * three against today for exactly that — the pack's one-page sheet, made into a choice.
+ * A slide deck shown once cannot answer "what does it mean for ME?" a week later. The page was built to compare three
+ * proposals; the vote chose Balanced V6 (newlink-config.js → CHOSEN), so it is now the guide to that one: when it starts
+ * and what it is, its 26 weeks, what changes from today — better, harder and the same — and then, for the way each
+ * colleague works, today's figures beside the new link's. What sets the three apart, and the other two's weeks and files,
+ * are kept whole in one folded card.
  *
  * ── WHO IT IS FOR ──────────────────────────────────────────────────────────────────────────────
  *
@@ -54,33 +54,37 @@ import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { initPdfViewer } from './pdf-viewer.js';
 import { isPlainClick } from './pdf-viewer-core.js';
 import { PROPOSALS } from './link-designer-proposals.js';
-import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from './newlink-data.js';
+import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from './newlink-data.js';
+import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from './newlink-guide.js';
 import { STARTS, TIMETABLE_STARTS, PACK_BASE, FOR_WHOM, chosenProposal, pageLine, linkStarted } from './newlink-config.js';
-import { renderStatus, renderList, renderCommon, renderDiffers, renderPersonas, renderPersonaChips,
+import { renderStatus, renderList, renderChanges, renderDiffers, renderWeeks, renderPersonas, renderPersonaChips,
     renderAllWeeks, renderWeeksKey, renderWeeksTabs, renderPack, designName, glanceFile, personaStatus, weeksStatus, weeksTitle,
-    weeksHint, FOR_ALL_THREE } from './newlink-render.js';
+    renderDays, renderSheetNote, FOR_ALL_THREE } from './newlink-render.js';
 
 /**
- * The proposal chosen as the new link. IT LEADS (owner decision: "Winner leads"): the top card names it
- * (`renderStatus`), its weeks open first and its grid says it is the new link. The other two stay, A to Z as they were,
- * as the record of what was shortlisted.
+ * The proposal chosen as the new link. IT LEADS (owner decision: "Winner leads"): every card but one is about it. The
+ * other two stay, A to Z as they were, as the record of what was shortlisted.
  */
 const WINNER = chosenProposal();
+/** The other two that were shortlisted: the record, in its own folded card. */
+const OTHERS = PROPOSALS.filter(p => p !== WINNER);
+/** The six ways of working, today against the new link (newlink-guide.js). */
+const PERSONAS = guidePersonas(ALL_PERSONAS, COLUMNS, designName(WINNER));
+/** The figures' two columns. */
+const GUIDE_COLUMNS = Object.freeze(['Today', designName(WINNER)]);
 
 /** The collapsible cards, by the id prefix their header, body and chevron share. */
-const CARDS = ['nlCommon', 'nlDiffer', 'nlMeans', 'nlWeeks', 'nlPack', 'nlHow'];
+const CARDS = ['nlWeeks', 'nlCommon', 'nlMeans', 'nlPack', 'nlDiffer', 'nlHow'];
 
 /**
- * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and, without the invitation to
- * read the chosen one "beside the other two", on the card a colleague outside the audience sees (`NOT_FOR_YOU`), so the
- * two "not for you" answers read as one door (the Pay Calculator's arrangement). The first line follows the vote
+ * What the page is and who it is for — on the sign-in card (login-overlay.js → `about`) and on the card a colleague
+ * outside the audience sees, so the two "not for you" answers read as one door (the Pay Calculator's arrangement). The first line follows the vote
  * (newlink-config.js → pageLine), so the second says "the page" rather than "they", which would have nothing to point
  * back to. The audience is auth-policy.js `newlinkAudience`; the bilingual exclusion an owner decision (newlink-config.js →
  * AUDIENCE). It names nobody as deciding anything (newlink-config.js → WHO IS IN
  * CHARGE).
  */
 const ABOUT = Object.freeze({ lines: Object.freeze([pageLine(), ...FOR_WHOM]) });
-const NOT_FOR_YOU = Object.freeze([pageLine(undefined, undefined, { invite: false }), ...FOR_WHOM]);
 
 /** Coordinator body, invoked by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
@@ -109,7 +113,7 @@ export function init() {
 }
 
 /**
- * The page, for a signed-in member: the proposals if the policy admits them, and otherwise who the page is for.
+ * The page, for a signed-in member: the guide if the policy admits them, and otherwise who the page is for.
  * @param {string} member @param {boolean} admitted
  */
 function start(member, admitted) {
@@ -135,7 +139,7 @@ function start(member, admitted) {
     if (!admitted) {
         showNotForYou(member);
         markPageReady();
-        // No proposals follow, so nothing will read the sign-in timer: drop it, or the next page opened within two minutes
+        // No guide follows, so nothing will read the sign-in timer: drop it, or the next page opened within two minutes
         // would count this visit as its sign-in time (as Pay's refusal does).
         clearLoginStart();
         // Counted as the Pay Calculator counts its refusal — by the start-up's session step; not timed, as nothing loads.
@@ -164,7 +168,7 @@ function start(member, admitted) {
 }
 
 /**
- * The page for a signed-in colleague it is not for: one card in place of the proposals — what the page is and who it is
+ * The page for a signed-in colleague it is not for: one card in place of the guide — what the page is and who it is
  * for, in the sign-in card's box and words (`ABOUT`), and the way back to their roster. Header, drawer and Sign out are
  * wired by `start`.
  * @param {string} member  the signed-in name
@@ -184,7 +188,7 @@ function showNotForYou(member) {
         why: other
             ? 'It is the new rota for colleagues on a normal CEA contract. An Other Staff login has no roster line, so there is nothing here for it.'
             : 'It is the new rota for colleagues on a normal CEA contract, and yours keeps its own link.',
-        about: NOT_FOR_YOU,
+        about: ABOUT.lines,
         help: other ? 'The Calendar and Settings work as normal.' : 'Your own roster carries on as it is.',
     }));
 }
@@ -198,23 +202,29 @@ function renderStatic() {
     drawStatus();
     // The design's name from the one setting (newlink-config.js → CHOSEN); newlink.html's copy is the first paint.
     setText('nlStatusTitle', `The new link: ${designName(WINNER)}`);
-    setHTML('nlCommonList', renderCommon({ gains: GAINS, costs: COSTS }));
+    setHTML('nlCommonList', renderChanges(CHANGES, newShiftTimes(WINNER, TODAY_TIMES)));
     setHTML('nlDifferList', renderDiffers({ differs: DIFFERS, rule: DIFFER_RULE, glance: glanceFile(PACK), base: PACK_BASE }));
-    setText('nlWeeksTitle', weeksTitle(PROPOSALS));
-    setHTML('nlWeeksKey', renderWeeksKey(PROPOSALS));
-    setHTML('nlPackList', renderPack(PACK, PACK_BASE));
-    setHTML('nlHowList', renderList(NOTES));
+    setText('nlWeeksTitle', weeksTitle([WINNER]));
+    setHTML('nlWeeksKey', renderWeeksKey([WINNER]));
+    setHTML('nlDaysBar', renderDays());
+    setHTML('nlSheetNote', renderSheetNote());
+    // The new link's own files, and the rules; the other two's with the record. The one-page comparison is offered there too.
+    const own = designName(WINNER);
+    setHTML('nlPackList', renderPack(PACK.filter(f => f.design === own || (!f.design && f !== glanceFile(PACK))), PACK_BASE));
+    setHTML('nlOtherPack', renderPack(PACK.filter(f => f.design && f.design !== own), PACK_BASE));
+    // The note on green marks explains the three-way figures, which this page no longer draws.
+    setHTML('nlHowList', renderList(NOTES.filter(n => !n.startsWith('Bold green'))));
 }
 
 /**
  * The pack's files open in the app's PDF viewer on this page (pdf-viewer.js; why: pdf-viewer-core.js's header), from
- * the full pack's list and the one-page comparison under "Where they differ". One listener per list, so a redraw keeps
+ * the guide's list and the record's (the comparison, and the other two's own). One listener per list, so a redraw keeps
  * working. A modified click is left alone: the link is still real, and the browser gives a tab.
  */
 function wirePack() {
     const viewer = initPdfViewer();
     if (!viewer) return;
-    for (const list of ['nlDifferList', 'nlPackList'].map(id => document.getElementById(id))) {
+    for (const list of ['nlDifferList', 'nlPackList', 'nlOtherPack'].map(id => document.getElementById(id))) {
         list?.addEventListener('click', (e) => {
             if (!isPlainClick(e)) return;
             const link = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.nl-file'));
@@ -241,19 +251,17 @@ let weeksStarted = false;
 let redrawWeeks = null;
 
 /**
- * The status card, for today — redrawn only when the day has moved, so a same-day return leaves it (and a focused name
- * tile) as it was; its taps are delegated to the card (`wireChoices`).
+ * The status card, for today — redrawn only when the day has moved.
  */
 function drawStatus() {
     const today = formatISO(new Date());
     if (today === statusDay) return;
     statusDay = today;
-    setHTML('nlStatus', renderStatus({ proposals: PROPOSALS, chosen: WINNER, starts: STARTS, timetable: TIMETABLE_STARTS, today, calendar: calendarLinks }));
+    setHTML('nlStatus', renderStatus({ chosen: WINNER, starts: STARTS, timetable: TIMETABLE_STARTS, today }));
     // THE WEEKS SAY "NOT YOUR ROSTER YET" ONLY WHILE IT IS TRUE: from the month after the start (as the card's "started"),
-    // the chosen one's flag and the card's hint stop saying it. Redrawn only when that turns, so a return on another day
+    // the new link's flag stops saying it. Redrawn only when that turns, so a return on another day
     // leaves the weeks, and a focused tab, as they were.
     const started = linkStarted(STARTS, today);
-    setText('nlWeeksHint', weeksHint(started));
     if (started !== weeksStarted) { weeksStarted = started; redrawWeeks?.(); }
 }
 
@@ -266,21 +274,22 @@ function wireChoices(cards) {
     // ARRIVING FROM THE LINKS SELECTOR (`?weeks=` and a proposal's sheet code, links-selector-app.js): that proposal's weeks,
     // shown and scrolled to. A code that names no proposal is ignored — the page opens as it always does.
     const asked = PROPOSALS.find(p => p.code === new URLSearchParams(location.search).get(WEEKS_PARAM)) ?? null;
-    let design = asked?.id ?? WINNER.id;
+    let design = (asked && asked !== WINNER ? asked : OTHERS[0]).id;
 
     const drawPersonas = () => {
         setHTML('nlPersonaChips', renderPersonaChips(PERSONAS, persona));
-        setHTML('nlPersonaPanel', renderPersonas(PERSONAS, COLUMNS, persona));
+        setHTML('nlPersonaPanel', renderPersonas(PERSONAS, GUIDE_COLUMNS, persona));
     };
     const drawWeeks = () => {
-        const p = PROPOSALS.find(x => x.id === design) ?? WINNER;
-        setHTML('nlWeeksTabs', renderWeeksTabs(PROPOSALS, p.id));
-        setHTML('nlWeeksPanel', renderAllWeeks(PROPOSALS, p.id, { calendar: calendarLinks, winner: WINNER.id, started: weeksStarted }));
+        setHTML('nlWeeksPanel', `<div class="nl-weeks-one is-chosen" data-weeks="${WINNER.id}" tabindex="-1">${renderWeeks(WINNER, { calendar: calendarLinks, winner: WINNER.id, started: weeksStarted, halves: true })}</div>`);
+        setHTML('nlWeeksTabs', renderWeeksTabs(OTHERS, design));
+        setHTML('nlOtherWeeks', renderAllWeeks(OTHERS, design, { winner: WINNER.id }));
     };
     redrawWeeks = drawWeeks;
     drawPersonas();
     drawWeeks();
     followStuckTabs();
+    followDays();
 
     // Delegated, and the pressed chip keeps focus across the redraw (put back on the rebuilt copy, not dropped to
     // <body>). What changed is said in ONE line (a polite live region) — never by making the panel live, which would
@@ -311,10 +320,10 @@ function wireChoices(cards) {
         const p = PROPOSALS.find(x => x.id === design);
         if (p) setText('nlWeeksStatus', weeksStatus(p));
     };
-    /** The chosen proposal's tab — or, on a wide screen, where the three stand side by side and there are no tabs, its weeks. */
+    /** The shown proposal's tab — or, on a wide screen, where the two stand side by side with no tabs, its weeks. */
     const focusChosenWeeks = () => {
         const tab = /** @type {HTMLElement|null} */ (el('nlWeeksTabs')?.querySelector(`[data-design="${design}"]`) ?? null);
-        const target = tab && tab.getClientRects().length ? tab : /** @type {HTMLElement|null} */ (el('nlWeeksPanel')?.querySelector('.nl-weeks-one.is-chosen') ?? null);
+        const target = tab && tab.getClientRects().length ? tab : /** @type {HTMLElement|null} */ (el('nlOtherWeeks')?.querySelector('.nl-weeks-one.is-chosen') ?? null);
         target?.focus({ preventScroll: true });
     };
     el('nlWeeksTabs')?.addEventListener('click', (e) => {
@@ -323,24 +332,18 @@ function wireChoices(cards) {
         showWeeks(/** @type {string} */ (b.dataset.design));
         focusChosenWeeks();   // the tabs are redrawn: back onto the new copy of the one pressed
     });
-    // The way on from the top card: a name tile opens that proposal's weeks — the card opens if it was folded, and the
-    // page scrolls to it.
-    const reveal = (/** @type {string} */ cardId) => el(cardId)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
-    el('nlStatus')?.addEventListener('click', (e) => {
-        const target = /** @type {HTMLElement} */ (e.target);
-        const weeks = /** @type {HTMLElement|null} */ (target.closest('[data-open-weeks]'));
-        if (!weeks) return;
-        cards.nlWeeks?.setOpen(true);
-        showWeeks(/** @type {string} */ (weeks.dataset.openWeeks));
-        reveal('nlWeeksCard');
-        focusChosenWeeks();
-    });
     if (asked) {
-        cards.nlWeeks?.setOpen(true);
+        // The new link's own weeks are in the open card near the top; one of the other two's are in the record, which opens.
+        const own = asked === WINNER;
+        cards[own ? 'nlWeeks' : 'nlDiffer']?.setOpen(true);
         setText('nlWeeksStatus', weeksStatus(asked));
         // After the first paint, so the scroll lands where the cards above have finished drawing; at once, not smoothly — a
         // page that glides down by itself on arrival reads as something going wrong.
-        requestAnimationFrame(() => { el('nlWeeksCard')?.scrollIntoView({ block: 'start' }); focusChosenWeeks(); });
+        requestAnimationFrame(() => {
+            el(own ? 'nlWeeksCard' : 'nlTheirWeeks')?.scrollIntoView({ block: 'start' });
+            if (own) /** @type {HTMLElement|null} */ (el('nlWeeksPanel')?.querySelector('.nl-weeks-one') ?? null)?.focus({ preventScroll: true });
+            else focusChosenWeeks();
+        });
     }
 }
 
@@ -355,7 +358,7 @@ function followStuckTabs() {
     const place = () => {
         queued = false;
         const tabs = el('nlWeeksTabs'), days = tabs?.querySelector('.nl-tabs-days');
-        const grid = /** @type {HTMLTableElement|null} */ (el('nlWeeksPanel')?.querySelector('.nl-weeks-one.is-chosen .nl-weeks') ?? null);
+        const grid = /** @type {HTMLTableElement|null} */ (el('nlOtherWeeks')?.querySelector('.nl-weeks-one.is-chosen .nl-weeks') ?? null);
         if (!tabs || !(days instanceof HTMLElement) || !grid || !tabs.getClientRects().length) { tabs?.classList.remove('is-stuck'); return; }
         const head = grid.tHead?.getBoundingClientRect(), body = grid.tBodies[0]?.getBoundingClientRect(), under = tabs.getBoundingClientRect().bottom;
         const stuck = !!head && !!body && head.bottom <= under && body.bottom > under + 24;
@@ -372,8 +375,34 @@ function followStuckTabs() {
     window.addEventListener('scroll', queue, { passive: true });
     window.addEventListener('resize', queue, { passive: true });
     // the grid's own sideways scroll (large text): a scroll event does not bubble, so it is caught on the way down
-    el('nlWeeksPanel')?.addEventListener('scroll', queue, { passive: true, capture: true });
+    el('nlOtherWeeks')?.addEventListener('scroll', queue, { passive: true, capture: true });
     el('nlWeeksTabs')?.addEventListener('click', queue);
+}
+
+/**
+ * The days of the week, following the reader down the new link's 26 rows: a bar of no height that sticks at the top of
+ * the card and shows its days once the grid's own headings have scrolled away, each over its column as the browser drew
+ * it. Not where the two halves stand side by side (newlink.css hides it): there the headings stay in view.
+ */
+function followDays() {
+    let queued = false;
+    const place = () => {
+        queued = false;
+        const bar = el('nlDaysBar'), tables = [...(el('nlWeeksPanel')?.querySelectorAll('.nl-weeks') ?? [])];
+        const head = /** @type {HTMLTableElement|undefined} */ (tables[0])?.tHead, last = tables[tables.length - 1];
+        if (!bar || !head || !last || !bar.getClientRects().length) return;
+        const top = bar.getBoundingClientRect();
+        const on = head.getBoundingClientRect().bottom <= top.top + 4 && last.getBoundingClientRect().bottom > top.top + 60;
+        bar.classList.toggle('is-stuck', on);
+        if (!on) return;
+        const ths = /** @type {HTMLElement[]} */ ([...(head.rows[0]?.cells ?? [])]).slice(1);
+        const left = bar.querySelector('.nl-tabs-days')?.getBoundingClientRect().left ?? 0;
+        bar.querySelectorAll('span').forEach((s, i) => { const r = ths[i]?.getBoundingClientRect(); if (r) Object.assign(/** @type {HTMLElement} */ (s).style, { left: `${r.left - left}px`, width: `${r.width}px` }); });
+    };
+    const queue = () => { if (!queued) { queued = true; requestAnimationFrame(place); } };
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue, { passive: true });
+    el('nlWeeksPanel')?.addEventListener('scroll', queue, { passive: true, capture: true });
 }
 
 /** @param {string} id */

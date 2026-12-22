@@ -122,7 +122,7 @@
     <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.3): its tile, its name and its line. The line follows the vote —
          newlink-config.js → pageLine, the first of the sign-in words too — and newlink-config.test.mjs holds this copy to
          it, so naming a design there fails until this line says so. -->
-    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="newlink">🔁</span><h2 class="sp-door-title">New CEA Link</h2><div class="sp-door-line">Balanced V6 is the new CEA link from January 2027. Read it beside the other&nbsp;two.</div></div>
+    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="newlink">🔁</span><h2 class="sp-door-title">New CEA Link</h2><div class="sp-door-line">Balanced V6 is the new CEA link from January&nbsp;2027.</div></div>
 
     <!-- WHAT THIS IS — open and fixed: the one card that must be read before any other. -->
     <div class="card" id="nlStatusCard">
@@ -137,11 +137,33 @@
         <div class="card-body" id="nlStatus"></div>
     </div>
 
+    <div class="card" id="nlWeeksCard">
+        <div class="card-header card-header-toggle" id="nlWeeksToggleHeader">
+            <div>
+                <h2><span aria-hidden="true">🗓️</span> <span id="nlWeeksTitle">The weeks</span></h2>
+                <span class="hint" id="nlWeeksHint">Each row is one week. Every Sunday you move to the row below, and from the last back to the first</span>
+            </div>
+            <div class="card-header-actions">
+                <button type="button" class="btn-card-tips" data-card="weeks" aria-label="Tips for reading the weeks">?</button>
+                <span class="collapse-chevron open" id="nlWeeksChevron">▾</span>
+            </div>
+        </div>
+        <div class="card-collapsible-body open" id="nlWeeksBody">
+            <div class="card-body">
+                <!-- The key, then the 26 rows. The days of the week follow the reader down them (newlink-app.js → followDays). -->
+                <div id="nlWeeksKey"></div>
+                <div class="nl-daysbar" id="nlDaysBar" aria-hidden="true"></div>
+                <div id="nlWeeksPanel"></div>
+                <div id="nlSheetNote"></div>
+            </div>
+        </div>
+    </div>
+
     <div class="card" id="nlCommonCard">
         <div class="card-header card-header-toggle" id="nlCommonToggleHeader">
             <div>
-                <h2><span aria-hidden="true">⚖️</span> <span id="nlCommonTitle">What it means for everyone</span></h2>
-                <span class="hint" id="nlCommonHint">What the new link gives everyone, and what it costs, against today</span>
+                <h2><span aria-hidden="true">⚖️</span> <span id="nlCommonTitle">What changes for you</span></h2>
+                <span class="hint" id="nlCommonHint">Today’s link against the new one, over a year</span>
             </div>
             <div class="card-header-actions">
                 <span class="collapse-chevron open" id="nlCommonChevron">▾</span>
@@ -152,29 +174,11 @@
         </div>
     </div>
 
-    <!-- WHERE THEY DIFFER (owner, 12 Nov 2026): each proposal's edge and its cost against the other two, by the one-page
-         comparison's own 5% rule (docs/links-26/tooling/edge-cost.mjs), so the page says what the PDF says without the PDF.
-         The three side by side on a wide screen, one under another on a phone; A to Z, never ranked (newlink-render.js). -->
-    <div class="card" id="nlDifferCard">
-        <div class="card-header card-header-toggle" id="nlDifferToggleHeader">
-            <div>
-                <h2><span aria-hidden="true">↔️</span> Where they differ</h2>
-                <span class="hint">What each one does better, or worse, than the other two</span>
-            </div>
-            <div class="card-header-actions">
-                <span class="collapse-chevron open" id="nlDifferChevron">▾</span>
-            </div>
-        </div>
-        <div class="card-collapsible-body open" id="nlDifferBody">
-            <div class="card-body" id="nlDifferList"></div>
-        </div>
-    </div>
-
     <div class="card" id="nlMeansCard">
         <div class="card-header card-header-toggle" id="nlMeansToggleHeader">
             <div>
                 <h2><span aria-hidden="true">🧭</span> What it means if you…</h2>
-                <span class="hint">Pick the one most like you, to see the three against today</span>
+                <span class="hint">Pick the one most like you, to see today against the new link</span>
             </div>
             <div class="card-header-actions">
                 <button type="button" class="btn-card-tips" data-card="means" aria-label="Tips for reading what it means if you">?</button>
@@ -192,34 +196,11 @@
         </div>
     </div>
 
-    <div class="card" id="nlWeeksCard">
-        <div class="card-header card-header-toggle" id="nlWeeksToggleHeader">
-            <div>
-                <h2><span aria-hidden="true">🗓️</span> <span id="nlWeeksTitle">The weeks</span></h2>
-                <span class="hint" id="nlWeeksHint">The new link and the other two proposals, week by week — not your roster yet</span>
-            </div>
-            <div class="card-header-actions">
-                <button type="button" class="btn-card-tips" data-card="weeks" aria-label="Tips for reading the weeks">?</button>
-                <span class="collapse-chevron open" id="nlWeeksChevron">▾</span>
-            </div>
-        </div>
-        <div class="card-collapsible-body open" id="nlWeeksBody">
-            <div class="card-body">
-                <!-- The tabs choose one proposal on a phone, and stay in reach while its weeks scroll beneath them; a wide
-                     screen shows the three side by side and no tabs (newlink.css). The key comes before the weeks. -->
-                <div class="nl-tabs" id="nlWeeksTabs" role="group" aria-label="Proposal, in alphabetical order"></div>
-                <p class="visually-hidden" id="nlWeeksStatus" aria-live="polite"></p>
-                <div id="nlWeeksKey"></div>
-                <div id="nlWeeksPanel"></div>
-            </div>
-        </div>
-    </div>
-
     <div class="card" id="nlPackCard">
         <div class="card-header card-header-toggle" id="nlPackToggleHeader">
             <div>
-                <h2><span aria-hidden="true">📄</span> The full pack</h2>
-                <span class="hint">The presentations, the proposal sheets, a one-page comparison and the rules</span>
+                <h2><span aria-hidden="true">📄</span> The files</h2>
+                <span class="hint">The presentation, the proposal sheet and the rules</span>
             </div>
             <div class="card-header-actions">
                 <span class="collapse-chevron open" id="nlPackChevron">▾</span>
@@ -227,6 +208,33 @@
         </div>
         <div class="card-collapsible-body open" id="nlPackBody">
             <div class="card-body" id="nlPackList"></div>
+        </div>
+    </div>
+
+    <!-- THE RECORD OF THE SHORTLIST (22 Dec 2026): what set the three apart when the choice was made, and the other two's weeks and
+         files, whole and unchanged — folded, because the page is now the guide to the one chosen. An address naming one of
+         them (`?weeks=`) opens it. -->
+    <div class="card" id="nlDifferCard">
+        <div class="card-header card-header-toggle" id="nlDifferToggleHeader">
+            <div>
+                <h2><span aria-hidden="true">↔️</span> The other two proposals</h2>
+                <span class="hint" id="nlOtherHint">Level Crossing and Middle Ground, as they were shortlisted</span>
+            </div>
+            <div class="card-header-actions">
+                <span class="collapse-chevron" id="nlDifferChevron">▾</span>
+            </div>
+        </div>
+        <div class="card-collapsible-body" id="nlDifferBody">
+            <div class="card-body">
+                <h3 class="nl-part">How the three differ</h3>
+                <div id="nlDifferList"></div>
+                <h3 class="nl-part" id="nlTheirWeeks">Their weeks</h3>
+                <div class="nl-tabs" id="nlWeeksTabs" role="group" aria-label="Proposal, in alphabetical order"></div>
+                <p class="visually-hidden" id="nlWeeksStatus" aria-live="polite"></p>
+                <div id="nlOtherWeeks"></div>
+                <h3 class="nl-part">Their files</h3>
+                <div id="nlOtherPack"></div>
+            </div>
         </div>
     </div>
 

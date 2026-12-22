@@ -62,7 +62,7 @@ import { proposalDisplayName } from './link-designer-proposals.js';
 import { STARTS as LINK_STARTS, linkStarted, chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
-    lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW } from './links-selector-core.js';
+    lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /** New CEA Link, opened on one proposal's weeks: its `weeks` word (newlink-app.js → WEEKS_PARAM), then a sheet code. */
@@ -371,6 +371,7 @@ function runSelector(member, tips) {
         const [lead, rest] = NOTES[view] ?? NOTES[MONTH_VIEW] ?? ['', ''];
         note.replaceChildren(Object.assign(document.createElement('strong'), { textContent: lead }), rest);
     };
+    el('selectorWhy').textContent = [WEEK_WHY, preferenceAsk()].filter(Boolean).join(' ');
     // An address that named something this page cannot show says so, and what it shows instead — never a quiet swap.
     const linkNote = el('selectorLinkNote');
     linkNote.textContent = ignoredWords(ignored, proposalDisplayName(proposal), line);

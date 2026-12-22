@@ -2,9 +2,9 @@
 /**
  * newlink-config.js — the new link page's settings, set by hand (newlink.html).
  *
- * The page presents the new CEA link — Balanced V6, chosen by the vote (DECISIONS.md → The vote's result) —
- * with the other two shortlisted proposals beside it as the record. Everything it SAYS about them is generated
- * (newlink-data.js, from the pack's tooling); everything here is a DECISION, one line each, so a decision can change
+ * The page is the guide to the new CEA link — Balanced V6, chosen by the vote (DECISIONS.md → The vote's result) — with
+ * the other two shortlisted proposals folded away as the record. What it SAYS is newlink-data.js (generated from the pack's
+ * tooling) and newlink-guide.js (held to the same rotas); everything here is a DECISION, one line each, so a decision can change
  * without the page being touched. All are owner decisions, CONTACT_ROLE included.
  *
  * ── WHO IS IN CHARGE ───────────────────────────────────────────────────────────────────────────
@@ -110,6 +110,14 @@ export const CONTACT = 'Sara Silva';
 export const CONTACT_ROLE = 'the RMT rep';
 
 /**
+ * Who a preferred start week goes to, as the Links Selector words it, and the last day for one, 'YYYY-MM-DD' (owner
+ * decision). The Calendar's notice asks for the same thing by the same day and may not import this
+ * (newlink-boundary.test.mjs), so newlink-config.test.mjs holds the two days equal.
+ */
+export const PREFERENCE_TO = 'Howard at Resources';
+export const PREFERENCE_LAST_DAY = '2026-12-28';
+
+/**
  * The design chosen for the new link, by its page name — 'Balanced V6', 'Level Crossing' or 'Middle Ground' (the
  * vote). Both pages read it through `chosenProposal`: New CEA Link leads with it, the Links Selector shows it
  * alone. A name off the shortlist is refused LOUDLY — `chosenProposal` throws, and newlink-config.test.mjs fails first —
@@ -120,16 +128,13 @@ export const CHOSEN = 'Balanced V6';
 
 /**
  * WHAT THE PAGE IS, IN ONE LINE — the first of its sign-in words (newlink-app.js → ABOUT) and the line under its name in
- * Satin's page head (owner decision): the chosen one as the new link, from the month it starts, with the shortlist still there to read beside
- * it. `invite: false` leaves off "Read it beside the other two" — for a colleague the page is not for (newlink-app.js).
- * `chosen` and `starts` are for a test.
+ * Satin's page head (owner decision): the chosen one as the new link, from the month it starts. `chosen` and `starts` are
+ * for a test.
  * @param {import('./link-designer-proposals.js').Proposal} [chosen] @param {string} [starts] 'YYYY-MM' or 'YYYY-MM-DD'
- * @param {{ invite?: boolean }} [o]
  * @returns {string}
  */
-export function pageLine(chosen = chosenProposal(), starts = STARTS, { invite = true } = {}) {
-    const fact = `${proposalDisplayName(chosen)} is the new CEA link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
-    return invite ? `${fact} Read it beside the other two.` : fact;
+export function pageLine(chosen = chosenProposal(), starts = STARTS) {
+    return `${proposalDisplayName(chosen)} is the new CEA link from ${MONTH_NAMES[Number(starts.slice(5, 7)) - 1]} ${starts.slice(0, 4)}.`;
 }
 
 /**

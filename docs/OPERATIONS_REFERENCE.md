@@ -1151,8 +1151,8 @@ Team View, the Links Selector and the first history notice still name it.
 
 ## The new link page
 
-`newlink.html` shows colleagues the new CEA link — **Balanced V6**, chosen by the vote (DECISIONS.md → "The vote's result") — with the other two
-shortlisted proposals beside it as the record. The link **starts in
+`newlink.html` is the guide to the new CEA link — **Balanced V6**, chosen by the vote (DECISIONS.md → "The vote's result") — with the other two
+shortlisted proposals folded away as the record. What changes from today is `newlink-guide.js`, about that design alone. The link **starts in
 January 2027, not with the timetable** (owner, 2 Nov 2026; the day not yet set, owner, 8 Nov 2026). **Open**
 since v25.60 to everyone on the normal CEA contract and the managers (owner, 9 Nov 2026), and to the names
 in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
@@ -1161,7 +1161,7 @@ in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
 `CONTACT_ROLE`, `AUDIENCE` and `PACK_BASE` — each an owner decision recorded beside its line.
 
 **`CHOSEN` names the design chosen** — 'Balanced V6', spelt as the page shows
-it. Both pages read it through `chosenProposal`: the status card says which design and when the link starts,
+it. Both pages read it through `chosenProposal`: the page is about that design and says when the link starts,
 and the Links Selector shows it alone. A name off the shortlist throws, and `newlink-config.test.mjs` fails on
 it first. The page's pre-vote state ("Have your say", a closing date, a phase switch) was retired on 18 Dec
 2026; git history has it.

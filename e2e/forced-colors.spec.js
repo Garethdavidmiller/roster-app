@@ -249,8 +249,9 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
         await expect(tiles.first()).toHaveAttribute('aria-pressed', 'true');
         /** @type {[string, import('@playwright/test').Locator, import('@playwright/test').Locator][]} */
         const pairs = [['a tile', tiles.first(), tiles.nth(1)]];
-        // The design tabs exist on a phone only — a desktop shows the three designs side by side —
-        // so the mobile project is the one that reaches them.
+        // The design tabs exist on a phone only — a desktop shows the other two designs side by side —
+        // so the mobile project is the one that reaches them. They are in the folded record.
+        await page.locator('#nlDifferChevron').click();
         if (await page.locator('#nlWeeksTabs').isVisible()) {
             pairs.push(['a design tab', page.locator('.nl-tab[aria-pressed="true"]').first(), page.locator('.nl-tab[aria-pressed="false"]').first()]);
         }
@@ -881,12 +882,12 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
     test('New CEA Link: a name, an unchosen tile and tab, and the way back', async ({ page }) => {
         await seedSession(page);
         await page.goto('/newlink.html');
-        await expect(page.locator('.nl-name').first()).toBeVisible();
+        await expect(page.locator('.nl-tile').first()).toBeVisible();
         await expectForced(page);
         await expectBurger(page);
         await openCards(page);
         await page.locator('.nl-tile').first().click();
-        await expectEdges(page, ['.nl-name', '.nl-tile[aria-pressed="false"]', '.nl-back']);
+        await expectEdges(page, ['.nl-tile[aria-pressed="false"]', '.nl-back']);
         await page.setViewportSize({ width: 700, height: 1000 });   // one proposal's weeks at a time, so its tabs
         await expectEdges(page, ['.nl-tab[aria-pressed="false"]']);
     });

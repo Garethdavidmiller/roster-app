@@ -453,23 +453,34 @@ test('desktop: coming back to this month pulses today\'s glow, and reduced motio
         await page.emulateMedia({ reducedMotion: still ? 'reduce' : 'no-preference' });
         await page.goto('/');
         await expect(page.locator('.calendar-day.today')).toBeVisible();
-        const read = () => page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today').evaluate(el => {
-            const shadow = getComputedStyle(el).boxShadow, alphas = [...shadow.matchAll(/\/ ([\d.]+)\)|rgba\([^)]*, ([\d.]+)\)/g)].map(m => Number(m[1] ?? m[2]));
-            const layers = shadow.split(/,(?![^(]*\))/), spread = (/** @type {string} */ l) => parseFloat(l.match(/(-?[\d.]+)px(?: inset)?$/)?.[1] ?? '0');
-            return { glow: Math.max(0, ...alphas.filter(a => a < 1)), rings: layers.length, past: spread(layers[2] ?? '') - spread(layers[1] ?? '') };
+        // Read INSIDE the page, once, by the listener that holds the pulse: a month read landing between two reads from here redraws the
+        // cell, without its pulse, and a slow Safari on the build machines did exactly that.
+        await page.evaluate(() => {
+            const w = /** @type {any} */ (window);
+            w.__today = () => {
+                const el = /** @type {Element} */ (document.querySelector('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today'));
+                const shadow = getComputedStyle(el).boxShadow, alphas = [...shadow.matchAll(/\/ ([\d.]+)\)|rgba\([^)]*, ([\d.]+)\)/g)].map(m => Number(m[1] ?? m[2]));
+                const layers = shadow.split(/,(?![^(]*\))/), spread = (/** @type {string} */ l) => parseFloat(l.match(/(-?[\d.]+)px(?: inset)?$/)?.[1] ?? '0');
+                return { glow: Math.max(0, ...alphas.filter(a => a < 1)), rings: layers.length, past: spread(layers[2] ?? '') - spread(layers[1] ?? '') };
+            };
+            // Held at 40%, where the glow is strongest, on the frame it starts: half a second is not a thing to race.
+            document.addEventListener('animationstart', e => {
+                if (e.animationName !== 'todayPulse') return;
+                for (const a of /** @type {Element} */ (e.target).getAnimations()) { a.pause(); a.currentTime = 200; }
+                w.__mid = w.__today();
+            });
         });
+        const read = () => page.evaluate(() => /** @type {any} */ (window).__today());
         const rest = await read();
-        // Held at 40%, where the glow is strongest, on the frame it starts: half a second is not a thing to race.
-        await page.evaluate(() => document.addEventListener('animationstart', e => {
-            if (e.animationName === 'todayPulse') for (const a of /** @type {Element} */ (e.target).getAnimations()) { a.pause(); a.currentTime = 200; }
-        }));
         await page.locator('#nextMonth').click();
         await expect(page.locator('#backToNow')).toBeVisible();
         await page.locator('#backToNow').click();
-        const today = page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today');
-        await expect(today).toHaveClass(/\btoday-pulse\b/);
-        if (!still) await expect.poll(() => today.evaluate(el => el.getAnimations().some(a => a.playState === 'paused'))).toBe(true);
-        return { rest, mid: await read() };
+        if (still) {
+            await expect(page.locator('#calendarDisplay > .calendar-container:not(.carousel-panel) .calendar-day.today')).toHaveClass(/\btoday-pulse\b/);
+            return { rest, mid: await read() };
+        }
+        await page.waitForFunction(() => /** @type {any} */ (window).__mid);
+        return { rest, mid: await page.evaluate(() => /** @type {any} */ (window).__mid) };
     };
     const moving = await glows(false);
     expect(moving.rest.rings, 'premise: Today at rest is two rings and a glow').toBe(3);

@@ -1122,7 +1122,7 @@ test('calendar — front door: the sign-in card @390', async ({ page }) => {
 });
 
 // The new link (v25.06, an admin preview; the December link until v25.10). Mobile is a way of working chosen — the tiles, the sentence and its
-// figures, the page's one idea; desktop is the top of the page: the status, the three names, what has changed.
+// figures; desktop is the top of the page: when it starts, what it is, and its weeks.
 test('newlink — a way of working chosen (mobile 390)', async ({ page }) => {
     await prep(page, { width: 390, height: 1600 });
     await page.goto('/newlink.html');
@@ -1135,7 +1135,7 @@ test('newlink — a way of working chosen (mobile 390)', async ({ page }) => {
 test('newlink — the top of the page (desktop 1280)', async ({ page }) => {
     await prep(page, { width: 1280, height: 1300 });
     await page.goto('/newlink.html');
-    await settle(page, '.nl-name');
+    await settle(page, '#nlStatus .nl-counts');
     await expect(page).toHaveScreenshot('newlink-desktop-1280.png');
 });
 

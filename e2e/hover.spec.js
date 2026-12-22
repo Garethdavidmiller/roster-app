@@ -152,12 +152,12 @@ test.describe('the Calendar', () => {
 test('New CEA Link: the three names, the files, the tiles and the tabs answer the pointer; a pressed one keeps its look', async ({ page }) => {
     await seedSession(page);
     await page.goto('/newlink.html');
-    await expect(page.locator('.nl-name').first()).toBeVisible();
+    await expect(page.locator('.nl-tile').first()).toBeVisible();
     await openCards(page);
     await page.locator('.nl-tile').first().click();
     await expect(page.locator('.nl-tile[aria-pressed="true"]')).toHaveCount(1);
     await expect(page.locator('.nl-back:visible').first()).toBeVisible();
-    await expectHovers(page, ['.nl-name:not(.nl-name--won)', '.nl-name--won', '.nl-file', '.nl-tile[aria-pressed="false"]', '.nl-tab[aria-pressed="false"]', '.nl-back:visible'],
+    await expectHovers(page, ['.nl-file', '.nl-tile[aria-pressed="false"]', '.nl-tab[aria-pressed="false"]', '.nl-back:visible'],
         ['.nl-tile[aria-pressed="true"]', '.nl-tab[aria-pressed="true"]']);
 });
 

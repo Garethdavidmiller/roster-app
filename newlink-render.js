@@ -8,11 +8,10 @@
  *
  * ── THREE RULES THE PAGE KEEPS ─────────────────────────────────────────────────────────────────
  *
- *  1. EVENLY, THE CHOSEN ONE NAMED. The three proposals appear A to Z everywhere, in the same colour, and nothing
- *     names a recommendation (owner decision: "three evenly"). Two marks single a design out: the sheet's own —
- *     bold green on the best of the three FOR ONE KIND OF COLLEAGUE, row by row, which lands on each of the three
- *     somewhere — and, since the vote, the chosen one's outlined tile, its "Chosen" pill and its weeks shown first
- *     (owner decision: "Winner leads").
+ *  1. A GUIDE TO THE CHOSEN ONE, THE RECORD OF THREE. The page explains the new link against today's; what it costs is
+ *     said as plainly as what it gives, side by side (`renderChanges`). The shortlist is the record, in its own folded
+ *     card: there the three appear A to Z in the same shape, and nothing anywhere names a recommendation (owner decision:
+ *     "three evenly").
  *  2. NOT YOUR ROSTER. A proposal's weeks are labelled as a proposal wherever drawn, numbered by week rather than
  *     dated, and framed unlike any roster surface — a dashed edge no roster wears (newlink.css) — so a screenshot cannot
  *     be mistaken for a roster.
@@ -99,68 +98,63 @@ export function startsWords(starts) {
 }
 
 /**
- * The weeks card's hint, as the flags say it: the new link "not your roster yet" until it has started.
- * @param {boolean} started from `linkStarted`
+ * The status card's body: when the new link starts, and what it is (`weeksShape`) — its name is the card's title.
+ * `timetable` and `today` are 'YYYY-MM-DD'.
+ * @param {{ chosen: Proposal, starts?: string|null, timetable?: string|null, today?: string|null }} o
  */
-export const weeksHint = (started) => started ? 'The new link and the other two proposals, week by week'
-    : 'The new link and the other two proposals, week by week — not your roster yet';
-
-/**
- * The status card's body: which design was chosen, when the new link starts, and the three names (one equal tile each,
- * A to Z, the chosen one outlined and pilled). `timetable` and `today` are 'YYYY-MM-DD'. `calendar`: offer the way to
- * the Links Selector only to a reader it admits (auth-policy.js → `canOpenSelector`), so nobody is offered a page that
- * would refuse them.
- * @param {{ proposals: ReadonlyArray<Proposal>, chosen: Proposal, starts?: string|null, timetable?: string|null,
- *   today?: string|null, calendar?: boolean }} o
- */
-export function renderStatus({ proposals, chosen, starts = null, timetable = null, today = null, calendar = false }) {
-    // Each tile is pressable, and looks it (a name with "See its weeks ›" under it): it opens that proposal's weeks —
-    // tiles that looked pressable and did nothing broke the page's own rule. The name only: the sheet code told a colleague nothing
-    // and took a second line on a phone, so it lives on the weeks' caption.
-    const tiles = aToZ(proposals).map(p => `<li><button type="button" class="nl-name${p === chosen ? ' nl-name--won' : ''}" data-open-weeks="${esc(p.id)}"><span class="nl-name-title">${esc(designName(p))}</span>${p === chosen ? '<span class="nl-name-won">Chosen</span>' : ''}<span class="nl-name-go">See its weeks</span></button></li>`).join('');
-    // The link and the timetable change on DIFFERENT dates (owner decision), and the gap is the next question —
-    // which link do I work in between? Today's, until the new one starts.
+export function renderStatus({ chosen, starts = null, timetable = null, today = null }) {
     const from = startsWords(starts);
     // THE TENSE FOLLOWS THE DATE, or in January the line would still say the link "starts on 1 January 2027". ISO dates
     // compare as strings. A MONTH ('YYYY-MM') is reached on its first day (a 'YYYY-MM-DD' today compares at or after it).
     const reached = (/** @type {string|null} */ iso) => !!(iso && today && today >= iso);
     const timetableLine = reached(timetable) ? 'The new timetable started in December' : 'The new timetable comes first, in December';
     // The two words after the preposition stay together with a no-break space ("18 January", "January 2027"), else at
-    // 390px "1" is stranded. "UNTIL THEN" SITS BESIDE THE START IT MEANS: at the end of the timetable's sentence its nearest
-    // "then" was December, reading as today's link ending with the timetable.
+    // 390px "1" is stranded. "UNTIL THEN" SITS BESIDE THE START IT MEANS.
     const held = (/** @type {string} */ words) => esc(words).replace(/^(in|on) (\S+) /, '$1 $2\u00a0');
-    const when = from && !reached(starts) ? ` The new link starts ${held(from)}, and today’s link carries on until then. ${timetableLine}.` : '';
+    const when = from && !reached(starts) ? `<strong>It starts ${held(from)}.</strong> Today’s link carries on until then. ${timetableLine}.` : '';
     // Once the start has come: "starts" through a month whose day is unknown, "started" once that month (or the set day)
     // is past. An unreadable start says nothing rather than something untrue.
-    const began = from && reached(starts) ? ` The new link ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.` : '';
-    return `<p class="nl-callout note-box note-box--gold"><strong>${esc(designName(chosen))} has been chosen.</strong>${when}${began}
-        These were the three on the shortlist, in alphabetical order.</p>
-    <div class="nl-picks"><ul class="nl-names" aria-label="The three proposals">${tiles}</ul>${calendar ? selectorRow('See the new link as a calendar', SELECTOR_URL) : ''}</div>
-    ${weeksShape(proposals)}
-    <p class="nl-lead">Nothing on this page changes your roster.</p>`;
+    const began = from && reached(starts) ? `<strong>It ${startIsPast(/** @type {string} */ (starts), /** @type {string} */ (today)) ? 'started' : 'starts'} ${held(from)}.</strong>` : '';
+    return `<p class="nl-callout note-box note-box--gold">${when}${began} Nothing on this page changes your roster.</p>
+    ${weeksShape(chosen)}`;
 }
 
 /**
- * What a proposal IS, counted from the rotas — its length, set weeks and cover weeks — said once at the top, because
- * every card below uses "cover week". Said only while the three agree; otherwise nothing rather than something untrue.
- * @param {ReadonlyArray<Proposal>} proposals
+ * What the new link IS, counted from its rota: its length, set weeks and cover weeks as three figures, then what the two
+ * words mean. Every card below uses them.
+ * @param {Proposal} p
  */
-function weeksShape(proposals) {
-    const shapes = proposals.map(p => {
-        const weeks = Object.values(p.patterns);
-        return { weeks: weeks.length, cover: weeks.filter(isCoverWeek).length };
-    });
-    const [{ weeks, cover }] = shapes;
-    if (!cover || !shapes.every(s => s.weeks === weeks && s.cover === cover)) return '';
-    // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner decision: "for dummies"): every card
-    // uses it, and it means the four shifts landing in the worst place — with the cover week's Sunday worked as
-    // overtime too, as RULES.md §3 counts every worst case. AND WHAT A LINK IS: the page's title uses the word, so it
-    // is said as the Link Designer says it, "the rota everyone works through in turn".
-    return `<p class="nl-lead">A <strong>link</strong> is the set of weeks everyone works through in turn: one week each, then on to
-        the next, and from the last back to the first. Each proposal is ${weeks} weeks long: ${weeks - cover} weeks of set shifts, and
-        ${cover} <strong>cover weeks</strong> kept free to cover leave and absence. A cover week has four shifts between Monday and
-        Saturday, set nearer the time; “if a cover week falls badly” means those four shifts land in the worst place, and its
-        Sunday is worked as overtime too.</p>`;
+function weeksShape(p) {
+    const weeks = Object.values(p.patterns), cover = weeks.filter(isCoverWeek).length;
+    const tile = (/** @type {number} */ n, /** @type {string} */ words, cls = '') => `<li class="nl-count${cls}"><b>${n}</b> <span>${words}</span></li>`;
+    // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner decision: "for dummies"): every card uses it, and it means the
+    // four shifts landing in the worst place — with the cover week's Sunday worked as overtime too, as RULES.md §3 counts
+    // every worst case. AND WHAT A LINK IS, as the Link Designer says it: "the rota everyone works through in turn".
+    return `<ul class="nl-counts">${tile(weeks.length, 'weeks in all')}${tile(weeks.length - cover, 'of set shifts')}${tile(cover, 'cover weeks', ' nl-count--cover')}</ul>
+    <div class="nl-words"><p class="nl-lead">A <strong>link</strong> is the set of weeks everyone works through in turn: one week each, then on to
+        the next, and from the last back to the first.</p>
+    <p class="nl-lead">A <strong>cover week</strong> is kept free to cover leave and absence. It has four shifts between Monday and
+        Saturday, set nearer the time. “If a cover week falls badly” means those four shifts land in the worst place, and its
+        Sunday is worked as overtime too.</p></div>`;
+}
+
+/**
+ * What changes, today against the new link: what gets better, what gets harder, and what stays — each change a row a
+ * colleague reads across ("10 → 12"), with what a cover week can do to it beneath. Never one side without the other.
+ * @param {{ better: ReadonlyArray<import('./newlink-guide.js').Change>, harder: ReadonlyArray<import('./newlink-guide.js').Change>, same: ReadonlyArray<string> }} c
+ * @param {{ time: string, days: string[] }[]} newTimes the shift times today's link has not
+ */
+export function renderChanges(c, newTimes) {
+    const row = (/** @type {import('./newlink-guide.js').Change} */ x) => `<li class="nl-change"><span class="nl-change-what">${esc(x.label)}</span><span class="nl-change-fig"><span class="visually-hidden">today </span><span class="nl-change-was">${figureText(x.today)}</span> <span aria-hidden="true">→</span><span class="visually-hidden">, the new link </span> <b>${figureText(x.now)}</b></span>${x.note ? `<span class="nl-change-note">${esc(x.note)}</span>` : ''}</li>`;
+    const side = (/** @type {string} */ kind, /** @type {string} */ id, /** @type {string} */ icon, /** @type {string} */ title, /** @type {string} */ body) => `<section class="nl-side nl-side--${kind}" aria-labelledby="${id}"><h3 class="nl-side-h" id="${id}"><span aria-hidden="true">${icon}</span> ${title}</h3>${body}</section>`;
+    const times = newTimes.length ? `<li class="nl-change"><span class="nl-change-what">New shift times to learn</span><span class="nl-change-fig"><b>${newTimes.length}</b></span><span class="nl-times">${newTimes.map(t => `<span class="nl-time">${esc(t.time.replace('-', '–'))}</span>`).join(' ')}</span></li>` : '';
+    return `<p class="nl-gist nl-change-key">Counts are for one year: <span class="nl-change-was">today</span> <span aria-hidden="true">→</span><span class="visually-hidden">, then</span> <b>the new link</b></p>
+    <div class="nl-common">${side('gain', 'nlGainsH', '✅', 'What gets better', `<ul class="nl-changes">${c.better.map(row).join('')}</ul>`)}
+    ${side('cost', 'nlCostsH', '➖', 'What gets harder', `<ul class="nl-changes">${c.harder.map(row).join('')}${times}</ul>`)}
+    ${side('same', 'nlSameH', '🟰', 'What stays the same', renderList(c.same))}</div>
+    <p class="nl-note"><strong>Fatigue warnings</strong> come from the Office of Rail and Road’s good-practice list of tiring
+        patterns, and are never a pass or a fail. They leave out the two that every link has: starts before 07:00, and shifts
+        that change from one week to the next.</p>`;
 }
 
 /** A plain bulleted list of sentences. @param {ReadonlyArray<string>} items @param {string} [cls] */
@@ -169,26 +163,10 @@ export function renderList(items, cls = 'nl-list') {
 }
 
 /**
- * What all three give everyone and what they cost — side by side wide, stacked on a phone, never one without the other.
- * The headings are NOUNS the lines complete ("What it costs everyone: 42 finishes a year at 23:00 or later"): "Everyone
- * gives up" turned half its lines upside down.
- * @param {{ gains: ReadonlyArray<string>, costs: ReadonlyArray<string> }} o
- */
-export function renderCommon({ gains, costs }) {
-    return `<div class="nl-common">
-        <section class="nl-side nl-side--gain" aria-labelledby="nlGainsH"><h3 class="nl-side-h" id="nlGainsH"><span aria-hidden="true">✅</span> What everyone gains</h3>${renderList(gains)}</section>
-        <section class="nl-side nl-side--cost" aria-labelledby="nlCostsH"><h3 class="nl-side-h" id="nlCostsH"><span aria-hidden="true">➖</span> What it costs everyone</h3>${renderList(costs)}</section>
-    </div>
-    <p class="nl-note"><strong>Fatigue warnings</strong> come from the Office of Rail and Road’s good-practice list of tiring
-        patterns, and are never a pass or a fail. The counts here are the avoidable ones. They leave out the two that every
-        link has: starts before 07:00, and shifts that change from one week to the next.</p>`;
-}
-
-/**
  * Where the three differ: for each proposal, A to Z, what it does better than BOTH others and worse — the at-a-glance
  * sheet's points by its rule (newlink-data.js → DIFFERS, from edge-cost.mjs) (owner decision).
  *
- * EVENLY (rule 1): every proposal gets the same two panels, drawn as "What it means for everyone" draws a gain and a cost
+ * EVENLY (rule 1): every proposal gets the same two panels, drawn as "What changes for you" draws a gain and a cost
  * (`.nl-side`), so the shape favours none. The LENGTHS are the rule's — a point is listed only where a figure is
  * clearly better, or worse, than both others — and the rule beneath says so, with what a count of points does NOT mean
  * ("which has the most ticks?" is the hurried reader's first move). The one-page comparison is offered as the pack card
@@ -199,9 +177,9 @@ export function renderCommon({ gains, costs }) {
 export function renderDiffers({ differs, rule, glance, base }) {
     const slug = (/** @type {string} */ s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const side = (/** @type {'gain'|'cost'} */ kind, /** @type {ReadonlyArray<string>} */ items) => `<div class="nl-side nl-side--${kind}">
-            <h4 class="nl-side-h"><span aria-hidden="true">${kind === 'gain' ? '✅' : '➖'}</span> ${kind === 'gain' ? 'Better' : 'Worse'} than the other two</h4>${renderList(items)}</div>`;
+            <h5 class="nl-side-h"><span aria-hidden="true">${kind === 'gain' ? '✅' : '➖'}</span> ${kind === 'gain' ? 'Better' : 'Worse'} than the other two</h5>${renderList(items)}</div>`;
     const one = (/** @type {import('./newlink-data.js').Differ} */ d) => `<section class="nl-differ-one" aria-labelledby="nlDiffer-${slug(d.design)}">
-        <h3 class="nl-sub" id="nlDiffer-${slug(d.design)}">${esc(d.design)}</h3>${side('gain', d.better)}${side('cost', d.worse)}
+        <h4 class="nl-sub" id="nlDiffer-${slug(d.design)}">${esc(d.design)}</h4>${side('gain', d.better)}${side('cost', d.worse)}
     </section>`;
     const ordered = aToZ(differs.map(d => ({ ...d, name: d.design })));
     return `<div class="nl-differ">${ordered.map(one).join('')}</div>
@@ -210,28 +188,6 @@ export function renderDiffers({ differs, rule, glance, base }) {
 
 /** "…prefer earlies" → "If you prefer earlies". @param {string} who */
 export const ifYou = (who) => `If you ${who.replace(/^…/, '')}`;
-
-/**
- * Where a heading's long words may break, with a hyphen: at 1.3× text "BALANCED" overran its column at 360–375px. A
- * soft hyphen is drawn only where the line breaks. An unlisted long word still cannot spill (newlink.css lets a heading
- * break anywhere as a last resort) but breaks with no hyphen, so a new design's long word belongs here.
- * e2e/newlink.spec.js measures every heading at 1.3×.
- * @type {Readonly<Record<string, string>>}
- */
-const HEADING_BREAKS = Object.freeze({ Balanced: 'Bal\u00adanced', Crossing: 'Cross\u00ading', Middle: 'Mid\u00addle' });
-
-/**
- * A column heading, escaped, with its listed words given their soft hyphens — each such word in a `.nl-word`, so its
- * hyphen is used only when the WORD does not fit its column. Bare in the heading's line, a
- * soft hyphen is a break like any other: "Level Crossing" takes two lines in a phone's column, and Safari's engine
- * fills the first with "Level Cross-", cutting the word at the normal size where it fits whole. As an inline-block
- * (newlink.css → .nl-word) the word moves whole to the next line, as a held figure run does (`figureText`), and breaks
- * at its hyphen only when even a line of its own is too narrow: at 320px, or with larger text.
- * @param {string} text
- */
-function headingText(text) {
-    return esc(text).replace(/[A-Za-z]+/g, w => HEADING_BREAKS[w] ? `<span class="nl-word">${HEADING_BREAKS[w]}</span>` : w);
-}
 
 /**
  * A figure's words, escaped, with each no-break run ("£140 more", "8h 06m") kept as ONE unit that can still fit a
@@ -245,39 +201,22 @@ function figureText(text) {
 }
 
 /**
- * One kind of colleague's figures: today and the three proposals, a row per measure. Each label sits on its own line
- * above its four figures, so a phone never squeezes both onto one line, and `headers` ties every figure to label and
- * column ("Average early, Middle Ground, 8h 09m").
+ * One kind of colleague's figures: a row per measure, today's beside the new link's.
  * @param {Persona} p @param {ReadonlyArray<string>} columns
  */
 export function renderFigures(p, columns) {
-    const col = (/** @type {number} */ i) => `nl-${p.id}-c${i}`;
-    const head = `<thead><tr>${columns.map((c, i) => `<th scope="col" id="${col(i)}"${i === 0 ? ' class="nl-today"' : ''}>${headingText(c)}</th>`).join('')}</tr></thead>`;
-    const body = p.rows.map((r, ri) => {
-        const rid = `nl-${p.id}-r${ri}`;
-        const cells = r.cells.map((c, i) => {
-            const cls = [i === 0 ? 'nl-today' : '', c.best ? 'nl-best' : ''].filter(Boolean).join(' ');
-            const text = c.best ? `<b>${figureText(c.text)}</b><span class="visually-hidden">, the best of the three</span>` : figureText(c.text);
-            return `<td headers="${rid} ${col(i)}"${cls ? ` class="${cls}"` : ''}>${text}</td>`;
-        }).join('');
-        return `<tbody><tr class="nl-fig-label"><th colspan="${columns.length}" scope="rowgroup" id="${rid}">${esc(r.label)}</th></tr><tr class="nl-fig-row">${cells}</tr></tbody>`;
-    }).join('');
-    return `<table class="nl-fig"><caption class="visually-hidden">${esc(ifYou(p.who))}: today and the three proposals</caption>${head}${body}</table>${figuresKey(p)}`;
+    const head = `<thead><tr><th scope="col"><span class="visually-hidden">What</span></th>${columns.map((c, i) => `<th scope="col"${i === 0 ? ' class="nl-today"' : ''}>${esc(c)}</th>`).join('')}</tr></thead>`;
+    const body = p.rows.map(r => `<tr><th scope="row">${esc(r.label)}</th>${r.cells.map((c, i) => `<td${i === 0 ? ' class="nl-today"' : ''}>${figureText(c.text)}</td>`).join('')}</tr>`).join('');
+    return `<table class="nl-fig"><caption class="visually-hidden">${esc(ifYou(p.who))}: today and the new link</caption>${head}<tbody>${body}</tbody></table>${figuresKey(p)}`;
 }
 
 /**
- * The key beneath one table, saying only what that table uses (TEACH IN PLACE: explained only in a collapsed last card,
- * the green and "up to" went unread). Nothing when no key is needed.
+ * The key beneath one table, only where that table says "up to" (TEACH IN PLACE: explained only in a folded card, it went
+ * unread).
  * @param {Persona} p
  */
-export function figuresKey(p) {
-    const cells = p.rows.flatMap(r => r.cells);
-    const lines = [
-        cells.some(c => c.best) ? '<span class="nl-best-key">Green</span> is the best of the three for you.' : '',
-        cells.some(c => /up to/.test(c.text)) ? '“Up to” is when a cover week falls in the worst place.' : '',
-    ].filter(Boolean);
-    return lines.length ? `<p class="nl-fig-key">${lines.join(' ')}</p>` : '';
-}
+export const figuresKey = (p) => p.rows.some(r => r.cells.some(c => /up to/.test(c.text)))
+    ? '<p class="nl-fig-key">“Up to” is when a cover week falls in the worst place.</p>' : '';
 
 /**
  * The "What it means if you…" panel: nothing chosen → the six one-line answers; one → its sentence and figures; 'all' →
@@ -348,13 +287,13 @@ function dayCell(s) {
  * says so — "not on your roster yet" until it has started (`started`, from `linkStarted`), and then simply the new link,
  * never claiming to BE anybody's roster — while the other two keep theirs. `calendar`: under the WINNER's weeks only,
  * the way to see them as a calendar in the Links Selector — which shows the winner alone, so a row under either of the
- * other two opened a page showing a different design from the one above it.
- * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null, started?: boolean }} [opts]
+ * other two opened a page showing a different design from the one above it. `halves`: the guide's own grid, in two.
+ * @param {Proposal} p @param {{ calendar?: boolean, winner?: string|null, started?: boolean, halves?: boolean }} [opts]
  */
-export function renderWeeks(p, { calendar = false, winner = null, started = false } = {}) {
+export function renderWeeks(p, { calendar = false, winner = null, started = false, halves = false } = {}) {
     const weeks = Object.keys(p.patterns).sort((a, b) => +a - +b);
     const head = `<thead><tr><th scope="col">${short('Wk', 'Week')}</th>${DAYS.map(d => `<th scope="col">${short(DAY_SHORT[d], DAY_LONG[d])}</th>`).join('')}</tr></thead>`;
-    const rows = weeks.map(w => {
+    const rowOf = (/** @type {string} */ w) => {
         const row = p.patterns[w];
         const lead = `<th scope="row">${esc(w)}</th>`;
         if (isCoverWeek(row)) {
@@ -362,19 +301,19 @@ export function renderWeeks(p, { calendar = false, winner = null, started = fals
             return `<tr class="nl-wk-cover">${lead}${sunday}<td colspan="${sunday ? 6 : 7}" class="nl-d nl-d--cover">Cover week</td></tr>`;
         }
         return `<tr>${lead}${DAYS.map(d => dayCell(row[d])).join('')}</tr>`;
-    }).join('');
+    };
+    const table = (/** @type {string[]} */ some, /** @type {string} */ caption) => `<table class="nl-weeks">${caption}<colgroup><col class="nl-col-wk"><col span="7"></colgroup>${head}<tbody>${some.map(rowOf).join('')}</tbody></table>`;
+    const name = `<caption>${esc(designName(p))} <span class="nl-ref">${esc(p.ref)}</span></caption>`;
+    // IN TWO HALVES for the guide: one above the other on a phone, reading as one table; side by side where there is room.
+    const mid = Math.ceil(weeks.length / 2);
+    const grid = halves ? `<div class="nl-halves">${table(weeks.slice(0, mid), name)}${table(weeks.slice(mid), `<caption class="nl-half-two"><span>Weeks ${weeks[mid]} to ${weeks[weeks.length - 1]}</span></caption>`)}</div>` : table(weeks, name);
     return `<p class="nl-flag"><span aria-hidden="true">⚠️</span> ${p.id !== winner ? 'A proposal — not your roster' : started ? 'The new link' : 'The new link — not on your roster yet'}</p>
-    <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks"><table class="nl-weeks">
-        <caption>${esc(designName(p))} <span class="nl-ref">${esc(p.ref)}</span></caption>
-        ${head}<tbody>${rows}</tbody>
-    </table></div>${calendar && p.id === winner ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
+    <div class="nl-weeks-wrap" tabindex="0" role="group" aria-label="${esc(designName(p))}’s ${weeks.length} weeks">${grid}</div>${calendar && p.id === winner ? selectorRow('See it as a calendar', selectorHref(p), designName(p)) : ''}`;
 }
 
 /**
- * Every proposal's weeks, A to Z, the chosen one marked. A phone shows the chosen one and its tabs; a wide screen shows
- * all three side by side with no tabs (newlink.css) — a default tab gave the first name in the alphabet the first look.
- * Each keeps its own flag, so any one cropped still says what it is. Under the winner's grid, for a reader the Links
- * Selector admits (`calendar`), the way to see it on dates.
+ * The weeks of the proposals in the record, A to Z, the one shown marked. A phone shows one under its tabs; a wide screen
+ * shows them side by side with no tabs (newlink.css). Each keeps its own flag, so any one cropped still says what it is.
  * @param {ReadonlyArray<Proposal>} proposals @param {string} chosen  a proposal id @param {{ calendar?: boolean, winner?: string|null, started?: boolean }} [opts]
  */
 export function renderAllWeeks(proposals, chosen, opts = {}) {
@@ -382,10 +321,9 @@ export function renderAllWeeks(proposals, chosen, opts = {}) {
 }
 
 /**
- * The key ABOVE the weeks, before 26 rows of them (beneath, it was a thousand pixels from the tabs on a phone). Sunday
- * is said here: the grids show Sunday shifts, and their being overtime was only in folded notes. A Night swatch only
- * where a proposal has a night, so the key never explains an unused colour. And the printed sheets' own words: the
- * sheet heads its weeks "LINE" and marks a cover week "SP".
+ * The key ABOVE the weeks, before 26 rows of them. Sunday is said here: the grids show Sunday shifts, and their being
+ * overtime was only in folded notes. A Night swatch only where a proposal has a night, so the key never explains an
+ * unused colour. How the printed sheets word it is beneath the grid (`renderSheetNote`).
  * @param {ReadonlyArray<Proposal>} [proposals]
  */
 export function renderWeeksKey(proposals = []) {
@@ -396,15 +334,17 @@ export function renderWeeksKey(proposals = []) {
         <li><span class="nl-swatch nl-d--late" aria-hidden="true"></span>${late}</li>
         ${night ? '<li><span class="nl-swatch nl-d--night" aria-hidden="true"></span>Night — starts at 21:00 or after, or before 04:00</li>' : ''}
         <li><span class="nl-swatch nl-d--rest" aria-hidden="true"></span>RD — rest day</li>
-        <li><span class="nl-swatch nl-d--cover" aria-hidden="true"></span>Cover week — four shifts between Monday and Saturday, to cover leave and absence</li>
+        <li><span class="nl-swatch nl-d--cover" aria-hidden="true"></span>Cover week — its shifts are set later</li>
     </ul>
-    <p class="nl-note">${SUNDAY_OVERTIME_WORDS} The weeks are numbered, not dated: who starts on which week is decided later.
-        The code beside each name matches its printed proposal sheet. On the printed sheets a week is called a <strong>line</strong>,
-        and a cover week is marked <strong>SP</strong>.</p>`;
+    <p class="nl-note">${SUNDAY_OVERTIME_WORDS} Who starts on which week is decided later.</p>`;
 }
 
+/** How the page's weeks match the printed sheets: beneath the grid, for a reader holding one. */
+export const renderSheetNote = () => `<p class="nl-note">The code beside the name matches the printed proposal sheet. On the printed sheets a week is called a <strong>line</strong>,
+        and a cover week is marked <strong>SP</strong>.</p>`;
+
 /**
- * The three equal tabs choosing whose weeks are drawn, A to Z — and beneath them the days of the week, for when the
+ * The equal tabs choosing whose weeks are drawn in the record, A to Z — and beneath them the days of the week, for when the
  * tabs have stuck and the grid's headings have scrolled away (halfway down 26 rows a time could not be tied to a day).
  * The row is `aria-hidden` (the table already ties each cell to its day) and hidden until newlink-app.js marks the tabs
  * stuck.
@@ -412,8 +352,11 @@ export function renderWeeksKey(proposals = []) {
  */
 export function renderWeeksTabs(proposals, chosen) {
     return aToZ(proposals).map(p => `<button type="button" class="nl-tab" data-design="${esc(p.id)}" aria-pressed="${p.id === chosen}">${esc(designName(p))}</button>`).join('')
-        + `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${esc(d)}">${esc(DAY_SHORT[d])}</span>`).join('')}</div>`;
+        + renderDays();
 }
+
+/** The days of the week, for the strip that follows the reader down a grid. */
+export const renderDays = () => `<div class="nl-tabs-days" aria-hidden="true">${DAYS.map(d => `<span data-day="${esc(d)}">${esc(DAY_SHORT[d])}</span>`).join('')}</div>`;
 
 /**
  * One pack file as a row to press: what it is and how long. The ONE builder, so a file offered anywhere looks, reads
@@ -427,21 +370,19 @@ export function fileRow(f, base) {
 }
 
 /**
- * The pack's colleague files, a group per proposal A to Z, then what applies to all three. Each OPENS ON THIS PAGE in
+ * Some of the pack's files: one list where they are one design's (the guide's own, and the rules), or a group per
+ * proposal, A to Z, then what applies to all (the record's). Each OPENS ON THIS PAGE in
  * the app's PDF viewer with a ✕ (pdf-viewer.js, via `data-file`): as a link, an installed app can show the
  * PDF in its own window, where an iPhone has no way back (owner decision). It stays a real link, so a modified
  * click still gives a desktop reader a tab.
  * @param {ReadonlyArray<PackFile>} pack @param {string} base  where docs/links-26/ is served
  */
 export function renderPack(pack, base) {
-    const link = (/** @type {PackFile} */ f) => fileRow(f, base);
-    // A TO Z HERE TOO (rule 1): the generator writes the pack A to Z and asserts it, but `aToZ` promises every
-    // list of the three on the page — never the data's order on trust
     const designs = aToZ([...new Set(pack.filter(f => f.design).map(f => /** @type {string} */ (f.design)))].map(name => ({ name }))).map(d => d.name);
-    const groups = designs.map(d => `<h3 class="nl-sub">${esc(d)}</h3><ul class="nl-files">${pack.filter(f => f.design === d).map(link).join('')}</ul>`);
-    const common = pack.filter(f => !f.design);
-    if (common.length) groups.push(`<h3 class="nl-sub">${esc(FOR_ALL_THREE)}</h3><ul class="nl-files">${common.map(link).join('')}</ul>`);
-    return groups.join('') + '<p class="nl-note">The files open on this page, and need a connection.</p>';
+    const list = (/** @type {PackFile[]} */ files) => `<ul class="nl-files">${files.map(f => fileRow(f, base)).join('')}</ul>`;
+    if (designs.length < 2) return `${list([...pack])}<p class="nl-note">The files open on this page, and need a connection.</p>`;
+    return [...designs, null].map(d => ({ d, files: pack.filter(f => (f.design ?? null) === d) })).filter(g => g.files.length)
+        .map(g => `<h4 class="nl-sub">${esc(g.d ?? FOR_ALL_THREE)}</h4>${list(g.files)}`).join('');
 }
 
 /**

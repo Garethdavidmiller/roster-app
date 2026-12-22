@@ -102,7 +102,7 @@ normal CEA contract; those on a CEA bilingual contract keep their own links (own
 (`docs/links-26/RULES.md`), and the shortlist is three — **Balanced V6**, **Level Crossing** and **Middle Ground**, A to
 Z, with no recommendation (owner, 8 Nov 2026, drawn for no two closing weeks side by side) — built into the link designer read-only (`link-designer-proposals.js`) and drawn
 in the pack (`docs/links-26/`). The New CEA Link page (`newlink.html`, renamed from "New link" at v27.15) presented them
-evenly until the vote, and since leads with the chosen one, to everyone on the normal CEA contract and the managers —
+evenly until the vote, and since 22 Dec 2026 is the guide to the chosen one, to everyone on the normal CEA contract and the managers —
 **open since v25.60** (owner, 9 Nov 2026). The **Links Selector** (`links-selector.html`, v27.18) draws the new link as
 the Calendar's months from a chosen start line — the
 admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.selector`, `auth-policy.js`). The Link Designer is paused (v27.13).

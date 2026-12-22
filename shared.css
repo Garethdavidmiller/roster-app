@@ -330,7 +330,6 @@
     --field-border:      2px solid var(--border-mid);
 
     --today-print: oklch(99.0% 0.0288 102.7deg); /* soft gold for print today-cell */
-    --print-muted: oklch(37% 0 0); /* ≈#444 — a quiet edge on a printed page */
 
     /* ── Page shell ──────────────────────────────────────────────── */
     /* Two desktop content widths, single-sourced. Only the CALENDAR earns the wide cap — its
