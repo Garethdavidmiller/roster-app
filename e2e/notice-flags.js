@@ -20,7 +20,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_install_app_2026_done',
     'myb_notice_timetable_soon_2026_done',    // RETIRED 20 Dec 2026 (16 Nov – 12 Dec), kept while Team View, the Links Selector
                                               // and Balcombe Street follow it: a suite pinned before 13 Dec would hold them back
-    'myb_notice_newlink_week_2026_done',      // the New link preferred-week notice, 20–23 Dec 2026 (re-posts the 8 Dec result)
+    'myb_notice_newlink_week_2026_done',      // the New link preferred-week notice, 20–28 Dec 2026 (re-posts the 8 Dec result)
     'myb_notice_team_view_2026_done',         // the Team View notice, from 27 Nov 2026 for 90 days
     'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026
     'myb_notice_balcombe_street_2026_done',   // the Balcombe Street history notice, 2 Dec 2026 – 31 Jan 2027

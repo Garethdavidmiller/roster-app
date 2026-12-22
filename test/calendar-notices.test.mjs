@@ -993,7 +993,7 @@ describe('10 · every section a notice archives under has its colour in App Noti
     });
 });
 
-describe('11 · the New link notice: only where the page would let them in, after the install notice — the result, Balanced V6, re-posted 20–23 Dec 2026 with the preferred-week ask (v25.61; the vote notices, v26.90 and 4 Dec 2026; the result, 6 Dec 2026)', () => {
+describe('11 · the New link notice: only where the page would let them in, after the install notice — the result, Balanced V6, re-posted 20–28 Dec 2026 with the preferred-week ask (v25.61; the vote notices, v26.90 and 4 Dec 2026; the result, 6 Dec 2026)', () => {
     // Owner, 9 Nov 2026: "a third in sequence on calendar advertising the new links page with a description and link
     // to that page, but only for those who can view that page." Replaced on 26 Nov by the vote notice, on 4 Dec by "vote
     // now", and on 8 Dec 2026 by the result (owner, 6 Dec 2026: "Calendar notice"), each in the same place, for the same
@@ -1026,14 +1026,14 @@ describe('11 · the New link notice: only where the page would let them in, afte
     const DESK = { accessType: /** @type {const} */ ('named'), session: { name: NORMAL_CEA }, route: null,
                    present: [NL.overlay, 'newlinkNoticeGo'] };
 
-    test('in the matrix, members only, its own key, no snooze, 20–23 Dec 2026, behind the REAL install key, wired where "vote now" was', () => {
+    test('in the matrix, members only, its own key, no snooze, 20–28 Dec 2026, behind the REAL install key, wired where "vote now" was', () => {
         assert.ok(NL, 'found by the same pattern as every other notice');
         assert.equal(NL.audience, 'members', 'the page is signed-in only');
         assert.equal(DONE, 'myb_notice_newlink_week_2026_done', 'a NEW key: the result\'s would hide this from all who closed that one');
         assert.doesNotMatch(IIFE, /SNOOZE_KEY/, 'a one-off declares no snooze');
         assert.equal(NL.starts, new Date(2026, 11, 20).getTime(), 'STARTS is its posting day, read from the source');
         assert.match(IIFE, /Date\.now\(\) < STARTS\.getTime\(\)\) return;/, 'an early device is left unflagged, not dismissed');
-        assert.match(IIFE, /const LAST_DAY\s*=\s*'23 Dec 2026'/, 'through the whole of Wednesday 23 December (owner, 20 Dec 2026)');
+        assert.match(IIFE, /const LAST_DAY\s*=\s*'28 Dec 2026'/, 'through the whole of Monday 28 December (owner, 22 Dec 2026)');
         assert.match(IIFE, /if \(isNoticeExpired\(LAST_DAY, 1\)\) \{ lsSet\(DONE_KEY, '1'\); return; \}/, 'past it at wiring: flagged, shown nothing');
         assert.match(IIFE, /\(\) => !isNoticeExpired\(LAST_DAY, 1\) &&/, 'and asked again once access is decided');
         assert.doesNotMatch(SOURCE, /const FOLLOWS\w* = 'myb_notice_newlink_vote_open_2026_done'/, '"vote now" is retired: nothing follows its key');
@@ -1111,28 +1111,28 @@ describe('11 · the New link notice: only where the page would let them in, afte
         assert.deepEqual(_writes.filter(([k]) => k === DONE), []);
     });
 
-    /** The real end, as `isNoticeExpired` counts it: midnight at the end of 23 December, its last day. */
+    /** The real end, as `isNoticeExpired` counts it: midnight at the end of 28 December, its last day. */
     const PAST_END = (/** @type {string} */ day, /** @type {number} */ days) =>
-        day === '23 Dec 2026' && days === 1 && Date.now() >= new Date(2026, 11, 24).getTime();
+        day === '28 Dec 2026' && days === 1 && Date.now() >= new Date(2026, 11, 29).getTime();
 
-    test('late on 23 December it is still offered', async () => {
-        mock.timers.setTime(new Date(2026, 11, 23, 23, 30).getTime());
+    test('late on 28 December it is still offered', async () => {
+        mock.timers.setTime(new Date(2026, 11, 28, 23, 30).getTime());
         await wire({ ...DESK, expired: PAST_END });
         await settleAccess();
         assert.ok(opened());
     });
 
     test('on a Calendar loaded before its end whose access is decided after it (a slow sign-in), it is not offered — and not flagged', async () => {
-        mock.timers.setTime(new Date(2026, 11, 23, 23, 59).getTime());
+        mock.timers.setTime(new Date(2026, 11, 28, 23, 59).getTime());
         await wire({ ...DESK, expired: PAST_END });
-        mock.timers.setTime(new Date(2026, 11, 24, 0, 1).getTime());
+        mock.timers.setTime(new Date(2026, 11, 29, 0, 1).getTime());
         await settleAccess();
         assert.equal(opened(), undefined, 'asked again once access is decided');
         assert.deepEqual(_writes, []);
     });
 
     test('once expired, a device that never saw it is flagged and shown nothing', async () => {
-        mock.timers.setTime(new Date(2026, 11, 24, 9, 0).getTime());
+        mock.timers.setTime(new Date(2026, 11, 29, 9, 0).getTime());
         await wire({ ...DESK, expired: PAST_END });
         await settleAccess();
         assert.equal(opened(), undefined);
@@ -1177,7 +1177,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
         const pill = /** @type {any} */ (NAV_PAGES.find(p => p.id === 'newlink'));
         assert.ok(text.includes(`then ${pill.label}`), `the menu route names the pill as the drawer labels it: ${pill.label}`);
         assert.ok(block.includes(`<div class="notice-badge notice-badge--newlink">${pill.label}</div>`), 'the badge is the pill, word for word');
-        assert.match(text, /Please email Resources with your preferred week as soon as you can\./, 'the ask (owner, 20 Dec 2026)');
+        assert.match(text, /Please email Resources with your preferred week by Monday 28.December\./, 'the ask, and its last day — LAST_DAY, above (owner, 22 Dec 2026)');
         // Nothing about how the vote was run, nor any other design, nor an exclamation mark.
         const prose = (block.match(/<p class="notice-body">[\s\S]*?<\/p>/g) ?? []).join(' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ');
         assert.doesNotMatch(prose, /\bvot(?:e|ed|ing)\b|ballot|\bwon\b|\bwinner\b|\badmin\b/i);

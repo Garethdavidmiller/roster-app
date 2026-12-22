@@ -225,17 +225,16 @@ test('New CEA Link and the Links Selector send each other the new link in the ot
     assert.ok(app.includes(`const NEWLINK_WEEKS = './newlink.html?${word}=';`), 'the Links Selector sends New CEA Link its own word');
 });
 
-test('the way to New CEA Link is a row at the top, in the note, naming the page it opens with that page\'s own tile', () => {
-    // Owner, 28 Nov 2026: the bar under the key was "badly positioned and worded" — "Add it as a button at the top". It lives
-    // in the note above the month (so the month and its key are never between a colleague and it), says what is there
-    // rather than how it is laid out, and carries New CEA Link's own tile, as the drawer does.
+test('the way to New CEA Link is at the top, beside the week picker, with that page\'s own tile', () => {
+    // Owner, 28 Nov 2026: the bar under the key was "badly positioned and worded" — "Add it as a button at the top". It stands
+    // beside the week picker (22 Dec 2026), so the month and its key are never between a colleague and it, and carries New
+    // CEA Link's own tile, as the drawer does.
     const html = readFileSync(new URL('../links-selector.html', import.meta.url), 'utf8');
-    const box = html.slice(html.indexOf('id="selectorNoteBox"'), html.indexOf('</div>\n    </div>', html.indexOf('id="selectorNoteBox"')));
-    assert.match(box, /id="selectorOnward"/, 'inside the note');
+    const box = html.slice(html.indexOf('<div class="sp-choice">'), html.indexOf('</a>', html.indexOf('<div class="sp-choice">')));
+    assert.match(box, /id="selectorLine"[\s\S]*id="selectorOnward"/, 'in the choice\'s row, after the picker');
     assert.ok(html.indexOf('id="selectorOnward"') < html.indexOf('id="calendarDisplay"'), 'above the month');
-    assert.match(box, />Read about the new link</);
+    assert.match(box, />About the link</);
     assert.match(box, /class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink"/, 'New CEA Link\'s own tile');
-    assert.match(box, /<span class="selector-onward-meta">New CEA Link<\/span>/, 'the page it opens, by name');
 });
 
 // ── THE VIEWS (owner, 28 Nov 2026: "not as the default view") ─────────────────────────────────────────────────────

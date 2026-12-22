@@ -46,7 +46,7 @@ test('a month before the link starts: no proposal day, the reader\'s own day sai
         const shift = rosterDayOn(member, new Date(2027, 0, d)).shift;
         assert.match(/** @type {string} */ (cell.getAttribute('aria-label')), /before the new link starts · your roster today: /, `${d} January`);
         // drawn quietly: its times, or the Calendar's own short word for a day with none
-        const shown = /** @type {Element} */ (cell.querySelector('.selector-was-time')).textContent;
+        const shown = [...cell.querySelectorAll('.selector-was-line')].map(l => l.getAttribute('data-t')).join('');
         if (/^\d\d:\d\d-\d\d:\d\d$/.test(shift)) assert.equal(shown, shift.replace('-', ''), `${d} January: its times`);
         else assert.ok(shown && !/\d/.test(shown), `${d} January: a word, not a time`);
     }
