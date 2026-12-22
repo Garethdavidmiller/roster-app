@@ -1,11 +1,14 @@
 # LINK_DESIGNER_MOVE_PLAN.md — giving link design its own home
 
-*Agreed by the owner on 22 December 2026: yes to all five decisions. **Stage 1 is done and Stage 2 has begun**, in the new
-repository; nothing in this one has moved or gone. Figures marked **measured** were taken that day, at v30.56.*
+*Agreed by the owner on 22 December 2026: yes to all five decisions. **Stages 1 and 2 are done and
+Stage 3 is nearly**: the new home is at `Garethdavidmiller/Linksdesigner`, and its own checks pass. Still to come: the owner
+compares the two, then the workshop leaves this repository. Nothing here has moved or gone yet.
+**One change to the plan: the new repository is public, not private** (owner, 22 December). So ideas nobody has been shown stay
+out of it, and its instructions say how. Figures marked **measured** were taken that day, at v30.56.*
 
 ## In one page
 
-**Recommendation: move link design into its own private repository, built around Claude Code sessions, and take the
+**Recommendation: move link design into its own repository, built around Claude Code sessions, and take the
 Link Designer page out of the roster app. Do not move the page as it is.**
 
 - **The value is not in the page.** The designs came from sessions using about 70 scripts and a small set of maths
@@ -83,7 +86,7 @@ of them are only partly written down.
 | Option | Good | Bad | Verdict |
 |---|---|---|---|
 | **A. Leave it paused** | No work | The cost above continues; knowledge fades | No |
-| **B. Own repository for sessions, page preserved then removed** | Removes the cost; best sessions; private | Real documentation work | **Yes** |
+| **B. Own repository for sessions, page preserved then removed** | Removes the cost; best sessions | Real documentation work | **Yes** |
 | **C. Move the whole page into its own app** | Keeps the grid editor exactly | 20,500 shared lines to copy and maintain; own sign-in and rules | No |
 | **D. A folder in this repository with its own `CLAUDE.md`** | Cheapest | Still public; loads the app's instructions; still in this repository's tests | Fallback |
 | **E. Delete it and rely on git** | Cheapest to run | The knowledge is effectively lost: nobody searches 4,367 commits | No |
@@ -95,7 +98,7 @@ two could never disagree. No accounts, no database. A session hands it over as a
 
 ## 4. The new home
 
-**Where:** your account already has an empty repository called `Linksdesigner`. It is public, so make it private first.
+**Where:** your account already has an empty repository called `Linksdesigner`. It is public, and stays so (above).
 
 ```
 CLAUDE.md            how to work here, and the map. Short: always loaded
@@ -168,7 +171,6 @@ Each stage ends with a test, and the next does not start until it passes. **Stag
 
 ### Stage 1: build the home
 
-- You make `Linksdesigner` private and give Claude access to it: two settings only you can change.
 - Copy the engine and its tests, both link folders, and the missing references.
 - Start its history fresh. Bringing the old commits would carry about sixteen 15 MB zips and mix in the app's changes.
 - Set up its cloud environment: the solver packages (`ortools`, `pulp`), Chromium, LibreOffice.
@@ -199,6 +201,8 @@ refused; and a 28-line trial runs from a settings change alone.
 - **Pass mark:** every "must not get wrong" question right in all three, nine in ten of the rest, and each answer found in
   the short pages without searching the history.
 - **A real job:** one full what-if, from question to printed sheet.
+  **Result, 22 December:** three sessions, 40 questions each, none wrong; 102 of 120 answers complete. After the gaps were filled, a retake of 15 had 13 complete. One
+  answer marked "must not get wrong" still left out a cost that its page gives.
 - **You compare:** ask the same real question here and there. If the answer there is not as good, it is not finished.
 
 **Then the workshop leaves this repository** (its documents, scripts and 38 MB of files), so there is only ever one
@@ -240,7 +244,7 @@ By about March, New CEA Link and Links Selector will have done their job too. As
 | Removing the page breaks a staff page | Their shared lines are moved and tested first, in the same release |
 | We want the old page back | The tag is a working app, tested before anything is removed |
 | The new home goes stale after two quiet years | Every session starts by re-checking the known designs. If a figure has moved, it says so before doing anything else |
-| Private matters end up public | The new repository is private. What is already in this one's public history stays there; moving does not hide it |
+| Private matters end up public | Both repositories are public. An idea nobody has been shown is sent to the owner as a file and not committed until they say; no name, pay or leave record goes in either |
 
 ## 9. Other ideas
 
@@ -250,8 +254,8 @@ By about March, New CEA Link and Links Selector will have done their job too. As
    be checked for rest and fatigue the same way as a new CEA design.
 3. **A six-month "how is the link doing?" check.** Compare what Balanced V6 promised with how it has gone, in totals only,
    never by name.
-4. **Keep the timetable files.** The train figures come from files that are not in the repository. The private one can
-   hold them, so the next timetable change can be measured rather than typed.
+4. **Keep the timetable files.** The train figures come from files that are not in the repository. Keep them
+   somewhere of your own, so the next timetable change can be measured rather than typed.
 5. **Record why people chose V6.** The result is written down; the reasons are not. Ask the RMT rep now, while it is
    fresh. It is the most useful thing the next design could start from.
 6. **Get the staffing levels and the 13-day limit in writing.** Both still rest on what was said.
@@ -275,7 +279,7 @@ the value. What it gives up is proof that a new session is as good as this one.
 | | Question | I recommend |
 |---|---|---|
 | 1 | Own repository, with the page preserved and removed? | **Yes** |
-| 2 | Use the empty `Linksdesigner`, made private? | **Yes** |
+| 2 | Use the empty `Linksdesigner`? | **Yes**, and public |
 | 3 | Start Stages 1 to 3 now? | **Yes.** They cannot affect what staff see, and the knowledge is freshest now |
 | 4 | Leave the page in the app until February? | **Yes.** Nothing risky while the new link is starting |
 | 5 | Build the workbench now or later? | **Later**, when somebody needs it |
