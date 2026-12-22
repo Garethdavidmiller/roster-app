@@ -526,7 +526,7 @@ body.payslip-unpriced :is(#provChips, #netYtdNudge, #netHint, #payBreakBar, #pay
     body.satinpay #todayPeriodBtn:not(.hidden) { width: auto; height: auto; min-height: 24px; padding: 0 2px; border-radius: var(--radius-xs); display: inline-flex; align-items: center; gap: 4px; background: none; box-shadow: none; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; }
     body.satinpay #todayPeriodBtn:not(.hidden)::after { content: 'Back to this pay period'; font-size: var(--type-label); }
     body.satinpay #todayPeriodBtn::before { inset: -10px -4px; }
-    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -2px; }
+    body.satinpay #prevBtn::after, body.satinpay #nextBtn::after { inset: -4px; }
     body.satinpay .collapsible-body.open { padding-top: 3px !important; }
     body.satinpay span.note { font-size: var(--type-small); font-weight: 400; }
     body.satinpay .field > label { font-size: var(--type-label); }

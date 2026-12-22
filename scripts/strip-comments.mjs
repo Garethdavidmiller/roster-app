@@ -59,7 +59,7 @@ function without(text, comments, between) {
         at = end;
         if (!rest) { out += between(text.slice(start, end), text[start - 1] ?? '', text[end] ?? ''); continue; }
         const alone = out === '' || out.endsWith('\n');
-        at = end + (alone ? rest[0].length : rest[0].length - /(?:\r?\n)?$/.exec(rest[0])[0].length);
+        at = end + (alone ? rest[0].length : rest[0].length - (/(?:\r?\n)?$/.exec(rest[0])?.[0].length ?? 0));
     }
     return out + text.slice(at);
 }

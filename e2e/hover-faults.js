@@ -22,7 +22,7 @@ export const still = page => page.addStyleTag({ content: '*, *::before, *::after
  */
 const look = loc => loc.evaluate(el => {
     const cs = getComputedStyle(el);
-    const ctx = /** @type {CanvasRenderingContext2D} */ (new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }));
+    const ctx = /** @type {OffscreenCanvasRenderingContext2D} */ (new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true }));
     /** @param {string} colour */
     const lab = colour => {
         ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = colour; ctx.fillRect(0, 0, 1, 1);
