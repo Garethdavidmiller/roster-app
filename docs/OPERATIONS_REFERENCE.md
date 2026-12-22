@@ -961,6 +961,9 @@ comparable member's records and shows:
   what the APP SHOWS (what the Calendar draws, not a stored record no screen shows). **A person is under
   "Agree" only when the two figures agree.**
 - **Leave only the app has.**
+- **January leave**, in the fold of anybody the Save would add January days for (22 Dec 2026): tick each day last
+  year's allowance is paying for, up to what last year has left. A day named only in a comment on a closed slot
+  comes ticked. A January day the app already holds is moved in Admin, under "Which year's allowance".
 
 The card names each difference as a fact about the two records, never one side being wrong — the workbook
 is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.md §9).
@@ -1237,6 +1240,9 @@ instead.
    is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
    the suite must pass. No `npm run generate:roster-members`: the server copy carries no `rosterChanges`
    and no pattern.
+7. **Booked leave, before the moves are released** (owner, 22 Dec 2026; `ROADMAP.md` → Booked leave when a link
+   changes). A stored leave day is re-judged against the new line the moment the move ships: one now on a rest day
+   costs nothing, and a working day now inside a holiday shows as a shift, with no leave on it.
 
 ### Who can open the Links Selector
 

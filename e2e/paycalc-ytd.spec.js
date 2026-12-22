@@ -12,6 +12,15 @@ import { collectFatalErrors, seedSession, seedMember, clickInView, waitForReadsT
 import { LONG_SERVING, LONG_SERVING_PC, poundsOf, openInvented } from './paycalc-helpers.js';
 import { HM_PAIRS } from '../paycalc-format.js';
 
+/**
+ * The calendar's hours are in, so the page has finished moving. They land up to a couple of seconds after the payslip is
+ * picked, change the figures, and shorten the Hours card above the check. Ask BEFORE scrolling: on CI WebKit (22 Dec 2026)
+ * the scroll was still being corrected, by 26px, between a press and its release, so the 44px button took the press and
+ * never the click, and its section stayed shut.
+ * @param {import('@playwright/test').Page} page
+ */
+const hoursAreIn = (page) => expect(page.locator('#provChips'), 'the calendar’s hours are in').toContainText('Hours from calendar');
+
 // ── Estimate vs payslip (v22.07) ──────────────────────────────────────────────────────────────
 // The builder and the round trip are unit-tested; a browser proves the WIRING — the disclosure,
 // the table appearing as figures are typed, and saved figures surviving a reload INTO AN OPEN
@@ -132,6 +141,7 @@ test('paycalc: the payslip comparison renders per typed line and survives a relo
     // v24.87), and P2's payday is long past.
     await page.locator('#periodSelect').selectOption({ index: 1 });
     await expect(page.locator('#checkActualWrap')).toBeVisible();
+    await hoursAreIn(page);
 
     await clickInView(page.locator('#actualMoreBtn'));
     await expect(page.locator('#actualMoreWrap')).toBeVisible();
@@ -169,6 +179,7 @@ test('paycalc: the comparison sets the payslip\'s Taxable Pay against the pay af
     await expect(page.locator('#periodSelect option').first()).toBeAttached();
     await page.locator('#periodSelect').selectOption({ index: 1 });
     await expect(page.locator('#checkActualWrap')).toBeVisible();
+    await hoursAreIn(page);
 
     const afterPensionRow = page.locator('#summary .sum-row[data-row="sum-after-pension"]');
     await expect(afterPensionRow.locator('.lbl')).toHaveText('Taxable Pay');

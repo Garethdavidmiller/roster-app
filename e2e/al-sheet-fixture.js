@@ -89,7 +89,7 @@ function person(year, m, used, off = 0, lump = 0) {
 /**
  * The file, its text, the records the app holds, and the dates each case landed on.
  * @param {{ savedDaysAgo?: number|null, bAllowanceOff?: number, withLeaver?: boolean, bMissing?: boolean,
- *           bUndatedOnly?: number, today?: Date, year?: number, appOnlyRemovable?: boolean }} [o]
+ *           bUndatedOnly?: number, today?: Date, year?: number, appOnlyRemovable?: boolean, bJanuary?: boolean }} [o]
  *        how many days before today the clerks last saved the sheet (null: the file does not say), how many
  *        days more than the app's figure the sheet allows member B, whether the file holds a member who
  *        has left since it was made, whether B too has a day the app lacks — so a Save can write for
@@ -102,13 +102,15 @@ function person(year, m, used, off = 0, lump = 0) {
  *        `year`: the leave year the file is for — TODAY's year unless a test says (test audit, 24 Nov 2026). It
  *        was a fixed 2026, and a Save refuses a file older than last year (`oldestSaveableYear`), so every
  *        Save journey built on it would have failed from 1 January 2028.
+ *        `bJanuary`: B has three January days the app lacks: two in the grid, with one day carried forward from the
+ *        year before, and one named only in a comment on a closed slot, which the year before pays for.
  *        `appOnlyRemovable`: whether A's leave the sheet lacks was booked BEFORE the clerks saved their
  *        copy, so a Save removes it (owner, 29 Nov 2026). By default it was booked on the day the file was
  *        made, after their save — the sheet may not have it yet — so it is kept, and a Save of A adds
  *        only what the journeys written before removal expect.
  */
 export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, withLeaver = false, bMissing = false, bUndatedOnly = 0,
-    today = new Date(), year = today.getFullYear(), appOnlyRemovable = false } = {}) {
+    today = new Date(), year = today.getFullYear(), appOnlyRemovable = false, bJanuary = false } = {}) {
     const [A, B] = teamMembers.filter(m => m.role === 'CEA' && m.rosterType === 'main' && !m.startDate
         && leaveRecordability(m, year) === null);
     if (!A || !B) throw new Error('the roster no longer has two recordable main-line CEAs');
@@ -122,6 +124,11 @@ export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, with
     const bMatch = findDay(B, `${year}-05-04`, isTimed);
     const bLacks = bMissing ? findDay(B, `${year}-05-04`, isTimed, [bMatch]) : null;
 
+    /** @type {string[]} */ const january = [];
+    while (bJanuary && january.length < 3) january.push(findDay(B, `${year}-01-04`, isTimed, january));
+    const b = person(year, B, (bLacks ? 2 : 1) + (bJanuary ? 2 : 0), bAllowanceOff);
+    if (bJanuary) { b.sheetRows[0].printed.carriedForward = 1; b.sheetRows[0].printed.remaining++; b.corrected.remaining++; }
+
     const saved = savedDaysAgo === null ? null : savedLondonDaysAgo(today, savedDaysAgo);
     const file = await sealLeaveFile({
         format: LEAVE_FILE_FORMAT, version: LEAVE_FILE_VERSION, year,
@@ -131,18 +138,20 @@ export async function alSheetFixture({ savedDaysAgo = 2, bAllowanceOff = 0, with
         made: { on: /** @type {string} */ (londonDayOf(today.toISOString())), script: 'e2e fixture', appVersion: 'e2e' },
         nameMap: { rows: {}, cells: {}, tags: {} },
         // In code-unit order by name, as Stage 1 writes them.
-        people: [person(year, A, 3), bUndatedOnly ? person(year, B, 0, bAllowanceOff, bUndatedOnly) : person(year, B, bLacks ? 2 : 1, bAllowanceOff),
+        people: [person(year, A, 3), bUndatedOnly ? person(year, B, 0, bAllowanceOff, bUndatedOnly) : b,
             ...(L ? [person(year, L, 0)] : [])]
             .sort((p, q) => (p.name < q.name ? -1 : p.name > q.name ? 1 : 0)),
         days: [gridDay(A.name, match), gridDay(A.name, missing), gridDay(A.name, restDay),
-            ...(bUndatedOnly ? [] : [gridDay(B.name, bMatch)]), ...(bLacks ? [gridDay(B.name, bLacks)] : [])],
+            ...(bUndatedOnly ? [] : [gridDay(B.name, bMatch)]), ...(bLacks ? [gridDay(B.name, bLacks)] : []),
+            ...january.map((d, i) => (i < 2 ? gridDay(B.name, d)
+                : { ...gridDay(B.name, d), foundIn: 'slot-comment', countedBySheet: false, leaveYear: year - 1 }))],
         absentFromWorkbook: [],
         notImported: [{ name: 'Z. Example', reason: 'not-in-app' }],
         unplacedSundayTags: 0,
     });
     return {
         text: JSON.stringify(file), file, A, B, L, year,
-        dates: { match, missing, restDay, appOnly, bMatch, bMissing: bLacks },
+        dates: { match, missing, restDay, appOnly, bMatch, bMissing: bLacks, january },
         records: [alRecord(A.name, match), alRecord(A.name, appOnly, appOnlyRemovable ? undefined : today.getTime()),
             ...(bUndatedOnly ? [] : [alRecord(B.name, bMatch)])],
     };

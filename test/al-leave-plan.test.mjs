@@ -22,7 +22,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANSWERS, ABSENCE_ANSWERS, SHIFT_ANSWERS, isShiftQuestion, REPLACED_ANSWERS, isReplacedQuestion, dayKey, parseDayKey, writableDate, questionsFor, planPerson,
     writesFor, saveTotals, recordsAfter, saveRefusal, oldestSaveableYear,
-    questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts } from '../al-leave-plan.js';
+    questionKinds, carryAnswers, ANSWERS_BY_KIND, removableDate, saveParts, januaryDays } from '../al-leave-plan.js';
 import { LOG_MAX_DAYS, LOG_MAX_ALLOWANCES, HELD_STATES, judgeUploads, logLists, logFields, planUndo, landedWrites, changedDays, logCounts,
     logBegan, uploadLogYears, oldestKeptLogYear } from '../al-leave-log.js';
 import { receiptWords, savedCounts } from '../al-leave-words.js';
@@ -31,7 +31,7 @@ import { getBaseShift, isBankHoliday } from '../roster-data.js';
 import { parseISODate, isSunday } from '../date-format.js';
 import { manualOverrideId } from '../override-id.js';
 import { SUNDAY_FORBIDDEN_TYPES } from '../override-utils.js';
-import { consumesEntitlement } from '../al-entitlement.js';
+import { consumesEntitlement, alPosition } from '../al-entitlement.js';
 import { winnersByDate } from '../override-utils.js';
 import { LEAVE_FILE_MAX_AGE_DAYS } from '../al-leave-file.js';
 
@@ -1490,5 +1490,57 @@ describe('answers kept across a new check (30 Nov 2026): only for the same quest
             wasKinds: new Map([[WORK, 'absence']]) });
         const p = plan(nowShift, [shiftAt(WORK)], { answers });
         assert.deepEqual([p.writes, p.unanswered], [[], [WORK]], 'nothing is written over the shift on an answer given to an absence');
+    });
+});
+
+describe('which year pays for a January day (owner, 22 Dec 2026)', () => {
+    const JAN = find(CEA, '2027-01-04', timed), JAN2 = find(CEA, plus(JAN, 1), timed), MARCH = find(CEA, '2027-03-01', timed);
+    const compare27 = (/** @type {any[]} */ days, /** @type {any[]} */ records = []) => comparePerson({ person: sheetPerson(CEA), days, member: CEA, records,
+        year: 2027, todayStr: '2026-12-22', firstDate: '2027-01-01', lastDate: '2027-12-31', clerksLastSaved: '2026-12-22T10:00:00Z' });
+    const person = compare27([leave(CEA, JAN), leave(CEA, JAN2), leave(CEA, MARCH)]);
+    /** @param {string[]} moved @param {any[]} [records] */
+    const chosen = (moved, records = []) => plan(person, records, { leaveYears: new Map([JAN, JAN2, MARCH].map(d => [d, moved.includes(d) ? 2026 : 2027])) });
+    const ask = (/** @type {any} */ p, /** @type {any[]} */ records = []) => januaryDays({ plan: p, member: CEA, records, year: 2027, todayStr: '2026-12-22' });
+    /** @param {any} p */
+    const paidBy = p => Object.fromEntries(p.writes.map((/** @type {any} */ w) => [w.date, w.fields.leaveYear]));
+    /** Working days of 2026 booked as leave until `n` are left. @param {number} n */
+    const leaving = n => {
+        const out = []; let from = '2026-02-02';
+        const left = () => alPosition({ overrides: out, member: CEA, year: 2026, todayStr: '2026-12-22' }).remaining ?? 0;
+        while (left() > n) { const d = find(CEA, from, timed); out.push(AL(CEA, d)); from = plus(d, 1); }
+        assert.equal(left(), n, 'premise');
+        return out;
+    };
+
+    test('unsaid, a day is the sheet’s own year’s; chosen, it is written as last year’s — and only a January day can be', () => {
+        assert.deepEqual(paidBy(chosen([])), { [JAN]: null, [JAN2]: null, [MARCH]: null });
+        assert.deepEqual(paidBy(chosen([JAN, MARCH])), { [JAN]: 2026, [JAN2]: null, [MARCH]: null });
+        const j = ask(chosen([JAN]));
+        assert.deepEqual([j?.prev, j?.dates, j?.moved, j?.open], [2026, [JAN, JAN2], [JAN], true]);
+        assert.equal(ask(chosen([]))?.left, /** @type {number} */ (j?.left) + 1, 'the moved day costs last year one');
+    });
+    test('no more days than last year has left (leave-year.js, decision 3)', () => {
+        const one = leaving(1);
+        assert.equal(ask(chosen([], one), one)?.open, true);
+        assert.deepEqual([ask(chosen([JAN], one), one)?.left, ask(chosen([JAN], one), one)?.open], [0, false]);
+    });
+    test('nothing is asked with no January day to add: none on the sheet, or every one already in the app', () => {
+        assert.equal(ask(plan(compare27([leave(CEA, MARCH)]), [])), null);
+        const held = [AL(CEA, JAN)];
+        assert.equal(ask(plan(compare27([leave(CEA, JAN)], held), held), held), null, 'a day the app holds is moved in Admin');
+        // A stored leave rewritten only to record its swap keeps the year it has: that is not a day being added.
+        const rest = find(CEA, '2027-01-04', resting), stored = [AL(CEA, rest)];
+        const swap = plan(compare27([leave(CEA, rest)], stored), stored, { answers: new Map([[rest, 'swapped']]) });
+        assert.deepEqual(swap.writes.map((/** @type {any} */ w) => w.kind), ['swap'], 'premise');
+        assert.equal(ask(swap, stored), null);
+        assert.equal(ask(planPerson({ person, records: [], confirmed: false, changedBy: ADMIN })), null);
+    });
+    test('a day named only on a closed slot is last year’s until it is chosen otherwise, and agrees once saved', () => {
+        const slot = leave(CEA, JAN, { foundIn: 'slot-comment', countedBySheet: false, leaveYear: 2026 });
+        const p = plan(compare27([slot]), [], { leaveYears: new Map([[JAN, 2026]]) });
+        assert.deepEqual(paidBy(p), { [JAN]: 2026 });
+        assert.equal(stateOf(compare27([slot], recordsAfter([], p)), JAN), 'match');
+        const other = plan(compare27([slot]), [], { leaveYears: new Map([[JAN, 2027]]) });
+        assert.equal(stateOf(compare27([slot], recordsAfter([], other)), JAN), 'other-year', 'charged to 2027, it differs from the sheet and says so');
     });
 });

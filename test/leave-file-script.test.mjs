@@ -77,6 +77,8 @@ import { spawnSync } from 'node:child_process';
 import { buildXlsx, isoToSerial, zip, legacyThreadNote, THREAD_NOTE_PLACEHOLDER } from '../test-fixtures/xlsx-write.mjs';
 import { readXlsx, readZip, serialToIso, parseXml } from '../scripts/xlsx-read.mjs';
 import { buildLeaveFile, normaliseKey, carriedFrom, TYPED_USED_ANSWER, DOUBLE_SLOT_ANSWER } from '../scripts/make-leave-file.mjs';
+import { getBaseShift } from '../roster-data.js';
+import { parseISODate } from '../date-format.js';
 import { validateLeaveFile, sealLeaveFile, readLeaveFile, canonicalJson, isSundayIso } from '../al-leave-file.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -200,7 +202,8 @@ const ANSWERS = {
  *           secondCalendar?: boolean, modified?: string|null,
  *           extraThreads?: Record<string, Array<string|{ text: string, written?: string, reply?: boolean }>>,
  *           columnE?: Record<number, number>, extraTotals?: TotalsRow[], totalsCells?: Record<string, any>,
- *           calendarCells?: Record<string, any>, legacyOnly?: number[] }} [o]
+ *           calendarCells?: Record<string, any>, legacyOnly?: number[], slotNotes?: Record<string, string> }} [o]
+ *   `slotNotes`: a comment on a calendar cell, by its ref;
  *   `extraTotals` adds rows (and `totalsCells` then writes over any cell of the totals sheet, `null`
  *   removing it), `calendarCells` writes over the calendar, and `legacyOnly` keeps those rows' threads
  *   only as Excel's legacy copy — the shape a workbook saved by an older Excel is left in.
@@ -262,7 +265,8 @@ function leaveWorkbook(o = {}) {
         ...decoy('Marylebone Calendar', 'Marylebone Totals', '2021-01-01'),
         ...decoy('South Bucks Calendar', 'South Bucks Totals', FIRST),
         // A decoy COMMENT at the totals row's own ref, on the calendar: never A. Example's over-quota day.
-        { name: 'New Marylebone Calendar', cells: cal, threaded: { E2: [{ text: '27/02', person: 'Clerk One' }] } },
+        { name: 'New Marylebone Calendar', cells: cal, threaded: { E2: [{ text: '27/02', person: 'Clerk One' }],
+            ...Object.fromEntries(Object.entries(o.slotNotes ?? {}).map(([ref, text]) => [ref, [{ text, person: 'Clerk One' }]])) } },
         { name: 'New Marylebone Totals', cells: tot, threaded: threads, notes },
     ];
     if (o.secondCalendar) sheets.push({ name: 'Marylebone Calendar 2026', cells: { B2: isoToSerial(FIRST), B3: isoToSerial('2026-01-02') } });
@@ -1620,5 +1624,68 @@ describe('the command line (main)', () => {
         const markedAnswers = join(TMP, 'bom-answers.local.json');
         writeFileSync(markedAnswers, BOM + readFileSync(answersPath, 'utf8'));
         assert.equal(cli([...base, '--first-run', '--answers', markedAnswers, '--out', join(TMP, 'bom-answers.leave.json')]).status, 0);
+    });
+});
+
+describe('leave named only in a comment on a closed slot (AL_WORKBOOK.md §5; owner, 22 Dec 2026)', () => {
+    // Every cell found from B. Sample's own pattern, so a pattern edit moves a date, never the meaning.
+    const member = MEMBERS.find(m => m.name === 'B. Sample');
+    const block = member.role === 'CES' ? 'G' : member.role === 'Dispatcher' ? 'I' : 'C';
+    const grade = { G: 'CES', I: 'DISP', C: 'CEA' }[block];
+    /** @param {string} from @param {boolean} rest */
+    const day = (from, rest) => {
+        for (let d = from; ; d = addDays(d, 1)) {
+            if (isSundayIso(d) || PLACED.some(([iso]) => iso === d)) continue;
+            const due = getBaseShift(member, parseISODate(d));
+            if (rest ? due === 'RD' || due === 'OFF' : /^\d/.test(due)) return d;
+        }
+    };
+    const january = day('2026-01-05', false), later = day('2026-06-08', false), resting = day('2026-01-05', true);
+    /** @param {Record<string, string>} said date → the comment on an N/A slot that day */
+    const book = said => leaveWorkbook({ calendarCells: Object.fromEntries(Object.keys(said).map(d => [`${block}${rowOf(d)}`, 'N/A'])),
+        slotNotes: Object.fromEntries(Object.entries(said).map(([d, t]) => [`${block}${rowOf(d)}`, t])) });
+    const key = (/** @type {string} */ d, /** @type {string} */ t) => `${grade}|${d}|${normaliseKey(t)}`;
+    const said = { [january]: 'B Sample AL', [later]: 'B Sample' };
+    const slots = { [key(january, 'B Sample AL')]: 'B. Sample', [key(later, 'B Sample')]: 'B. Sample' };
+    /** @param {any} file */
+    const found = file => file.days.filter((/** @type {any} */ d) => d.foundIn === 'slot-comment').map((/** @type {any} */ d) => [d.name, d.date, d.leaveYear]);
+
+    test('it is asked about, with who it seems to name and what they were due to work — never read as leave alone', () => {
+        const { file, questions } = build(book(said));
+        assert.equal(file, null);
+        assert.deepEqual(questions.map(q => [q.kind, q.key, q.suggestions]),
+            [['slot-comment', key(january, 'B Sample AL'), ['B. Sample']], ['slot-comment', key(later, 'B Sample'), ['B. Sample']]]);
+        assert.match(String(questions[0].pattern), /^\d\d:/);
+    });
+    test('answered, a January day is the year before’s and any other is this year’s, and the next run asks nothing', async () => {
+        const { file, questions } = build(book(said), { answers: { ...ANSWERS, slots } });
+        assert.deepEqual(questions, []);
+        assert.equal(file.version, 4);
+        assert.deepEqual(found(file), [['B. Sample', january, 2025], ['B. Sample', later, undefined]]);
+        const plain = build(leaveWorkbook()).file.people.find((/** @type {any} */ p) => p.name === 'B. Sample');
+        const p = file.people.find((/** @type {any} */ x) => x.name === 'B. Sample');
+        assert.equal(p.corrected.remaining, plain.corrected.remaining - 1, 'one day less: the January one is last year’s');
+        const { nameMap, rulings } = await carriedFrom(JSON.stringify(await sealLeaveFile(file)));
+        const next = build(book(said), { answers: {}, previousMap: nameMap, previousRulings: rulings });
+        assert.deepEqual(next.questions.filter((/** @type {any} */ q) => q.kind === 'slot-comment'), []);
+    });
+    test('answered as not leave, marked RD or CL, or on their rest day, it is left out — and only the first is recorded', () => {
+        const no = build(book(said), { answers: { ...ANSWERS, slots: Object.fromEntries(Object.keys(slots).map(k => [k, null])) } }).file;
+        assert.deepEqual(found(no), []);
+        for (const quiet of [{ [january]: 'B Sample RD' }, { [january]: 'B Sample CL' }, { [resting]: 'B Sample' }]) {
+            const { file, questions, notes } = build(book(quiet));
+            assert.deepEqual(questions, [], JSON.stringify(quiet));
+            assert.deepEqual(found(file), []);
+            assert.equal(file.nameMap.slots, undefined);
+            assert.ok(notes.some((/** @type {string} */ n) => /closed/.test(n) && /left out/.test(n)), 'said, so nothing is skipped in silence');
+        }
+    });
+    test('a day the sheet already holds is never taken twice', () => {
+        const [held] = PLACED.filter(([, , t]) => t === 'Sample . B').map(([iso]) => iso);
+        const col = /** @type {string} */ (String.fromCharCode(block.charCodeAt(0) + 1));
+        const buf = leaveWorkbook({ calendarCells: { [`${col}${rowOf(held)}`]: 'N/A' }, slotNotes: { [`${col}${rowOf(held)}`]: 'B Sample AL' } });
+        const { file, questions } = build(buf);
+        assert.deepEqual(questions, []);
+        assert.deepEqual(found(file), []);
     });
 });

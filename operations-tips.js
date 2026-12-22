@@ -118,6 +118,7 @@ export const CARD_TIPS = {
                 { icon: '❓', html: '<strong>Rest day to ask about</strong> or <strong>costs nothing in the app</strong> — leave on a day their pattern has them resting. It only costs a day if they swapped a working day onto it, which only the person who booked it knows.' },
                 // The chips' own words (al-leave-words.js → CHIP_WORDS, TOTAL_WORDS).
                 { icon: '🔀', html: '<strong>From another year’s allowance</strong> — the app charges that day to a different year’s allowance (a January day counted in the year before).' },
+                { icon: '🗓️', html: '<strong>January leave</strong> — somebody who saved days from last year usually spends them in January, and the sheet doesn’t say which. Open the person and tick each January day last year is paying for, then confirm them. A January day the app already has is moved on the Admin page, under <strong>Which year’s allowance</strong>.' },
                 { icon: '↔️', html: '<strong>Differs</strong> — the app has a shift, an absence or a rest day recorded there instead.' },
                 { icon: '💼', html: '<strong>With work recorded</strong> — the app has Rest Day Working (RDW), an Other day or a Spare turn there. That is pay evidence: never overwrite it just to make the two agree.' },
                 { icon: '➕', html: '<strong>Only in the app</strong> — leave the app holds that the sheet does not. Often it was booked after the clerks last saved; the line under each day says whether a Save removes it.' },
