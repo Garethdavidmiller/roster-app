@@ -399,8 +399,9 @@ them as exceptions, and none of them is one.
 **A slot marked `N/A` can carry a comment NAMING somebody** [measured, 22 Dec 2026]. All 40 `N/A` slots on the
 2027 calendar do. Most read `<name> RD`: a rest day inside that person's block, not leave, nothing to count. Some
 name a person and nothing else, or say `AL`, on a day the pattern has them AT WORK, and the sheet's Used does not
-count those days (three people, nine days, all 1–9 January). Leave charged to the old year would look exactly
-like this (§9, carry-forward), but nothing in the file says so [unknown, §10 question 18]. **The leave script does
+count those days (three people, nine days, all 1–9 January). **They look like leave charged to the OLD year**
+[inferred]: beside the 2026 file saved the day before, two of the three have exactly as many undated column-E days
+there (3 and 4), and the 2027 row carrying 3 forward has 3 there too. §10 question 18. **The leave script does
 not read calendar comments**, so list these by hand on every new copy. A comment can also give another reason for
 being away: that is not leave, and the reason is never repeated.
 
@@ -954,10 +955,7 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
 1. ~~The person not on the app roster (§8 defect 3)~~ **[owner, 14 Nov 2026]: a leaver.**
 2. ~~The initial mismatches (§7)~~ **[owner, 14 Sep and 29 Nov 2026]: the same people.**
 3. **Duplicate rows** — is one of each pair authoritative, or is that just untidiness to be ignored?
-4. ~~**Dispatcher allowance** — does the workbook figure already include lieu days for bank holidays
-   worked, or is it the base only?~~ **Answered [owner, 29 Nov 2026]: it includes them** — the clerks
-   credit the lieu days ("The additional days are the lieu days on the dispatcher allowance"), so three
-   Dispatcher rows at 24 are 22 + 2. The app now takes the clerks' figure (`alAllowances`; `lieuDays` the fallback) rather than its own (§9).
+4. ~~Dispatcher allowance~~ **[owner, 29 Nov 2026]: it includes the days in lieu the clerks credit** (§9).
 5. ~~**Carry-forward**~~ **Answered [owner, 3 and 15 Nov 2026]:** the app models it per day (§9, the
    carry-forward row); a January 2026 day can come out of 2025's allowance until 31 December 2026. On the
    2026 sheet such a day reads `carried` while column C covers it, `other-year` beyond (`al-leave-compare.js`).
@@ -1022,8 +1020,7 @@ them change what a figure MEANS, so an unanswered one is not a tidiness problem.
    the app's cap of four agrees with nine of those weeks and is one day below the sheet in six. Whether
    the five-day weeks are a rule the clerks apply (five, Monday to Friday) or weeks the published
    roster changed is the question that remains.
-18. **An `N/A` slot whose comment names somebody due at work** (§5, 22 Dec 2026): is that leave taken from the OLD
-   year's allowance, or something else?
+18. **Is an undated column-E day in the old file leave taken in the next January?** (§5, 22 Dec 2026).
 19. **Are the 2027 Dispatcher figures of 24 really for 2027**, or copied from the 2026 file (§8 defect 14)? Until it
    is answered, do not confirm them on the Annual Leave sheet card: a Save stores them as the 2027 allowance.
 
