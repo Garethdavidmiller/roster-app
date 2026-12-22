@@ -317,7 +317,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
 // sign-in reaches the gate, that the link really lands them ON the New link page (which turns away
 // anybody the notice should not have told), and that on a real phone the order holds across reloads.
 // Who it is for, every name on the roster, and the dates are pinned there.
-const NEWLINK_NOTICE_DAY = new Date('2026-12-21T09:00:00Z');   // the preferred-week notice's second day; offered 20–23 Dec 2026
+const NEWLINK_NOTICE_DAY = new Date('2026-12-21T09:00:00Z');   // the preferred-week notice's second day; offered 20–28 Dec 2026
 /** Somebody on the roster who fits — found, not named, so a leaver cannot break a test (newlink.spec.js's rule),
  *  and never on a role list, which would reach the page by that list instead. @param {string} what
  *  @param {(m: any) => boolean} fits @returns {string} */

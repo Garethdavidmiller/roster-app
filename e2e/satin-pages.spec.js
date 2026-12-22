@@ -809,8 +809,8 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
 
 // ON A COMPUTER THE SELECTOR'S CONTROLS ARE A ROW IN THE PAGE (owner, 10 Dec 2026: "Do it", approving the prototype).
 // The phone's floating bar covered the week beneath it on a laptop; from 1024px the same bar is moved into the sheet,
-// under the new link's name and the week picker (links-selector-app.js → placeSelectorBar), and back if the window narrows.
-test('satin pages: on a computer the Links Selector\'s controls are a row under the pickers — and float again on a phone', async ({ page }, info) => {
+// beside the week picker (links-selector-app.js → placeSelectorBar), and back if the window narrows.
+test('satin pages: on a computer the Links Selector\'s controls share the week picker\'s row — and float again on a phone', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a computer\'s layout, and a window narrowed to a phone\'s');
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
@@ -820,13 +820,13 @@ test('satin pages: on a computer the Links Selector\'s controls are a row under 
     const bar = page.locator('nav.sp-selbar');
     await expect(bar).toHaveClass(/sp-selbar--inpage/);
     const where = () => bar.evaluate(b => ({
-        afterPickers: b.previousElementSibling?.id === 'selectorControls',
+        besidePicker: b.parentElement?.id === 'selectorControls' && Math.abs(b.getBoundingClientRect().top - (document.querySelector('.sp-choice')?.getBoundingClientRect().top ?? 0)) < 1,
         inBody: b.parentElement === document.body,
         position: getComputedStyle(b).position,
         height: Math.round(b.getBoundingClientRect().height),
         aboveGrid: b.getBoundingClientRect().bottom <= (document.getElementById('calendarDisplay')?.getBoundingClientRect().top ?? 0) + 1,
     }));
-    expect(await where(), 'a 40px row in the page, straight under the pickers, above the grid').toEqual({ afterPickers: true, inBody: false, position: 'static', height: 40, aboveGrid: true });
+    expect(await where(), 'one 44px row with the week picker, above the grid').toEqual({ besidePicker: true, inBody: false, position: 'static', height: 44, aboveGrid: true });
     // The three views are one group a screen reader can name; Start stands apart from it.
     const views = page.getByRole('group', { name: 'View' });
     await expect(views.getByRole('button')).toHaveCount(3);
@@ -842,7 +842,7 @@ test('satin pages: on a computer the Links Selector\'s controls are a row under 
     expect(await where()).toMatchObject({ inBody: true, position: 'fixed' });
     await page.setViewportSize({ width: 1366, height: 768 });
     await expect(bar).toHaveClass(/sp-selbar--inpage/);
-    expect(await where()).toMatchObject({ afterPickers: true, position: 'static' });
+    expect(await where()).toMatchObject({ besidePicker: true, position: 'static' });
 });
 
 // A SHORT SCREEN SLIMS THE FLOATING BAR (owner, 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and under 560px
@@ -1384,7 +1384,7 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     await expect(page.locator('body')).toHaveClass(/satinsel/);
     await scaleText(page, 2);
     await atRest(page);
-    const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorChosenName'));
+    const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorNote strong'));
         return { overflow: f.scrollWidth > f.clientWidth + 1, ellipsis: getComputedStyle(f).textOverflow === 'ellipsis', text: f.textContent?.trim() }; });
     expect(cut.text, 'premise: the new link\'s name is shown').toContain('Balanced V6');
     expect(cut.ellipsis || cut.overflow, 'the new link\'s name is whole at 2x text').toBe(false);
@@ -1990,7 +1990,7 @@ test('satin pages: every card page opens the same way — its name in one place,
         await expect.poll(helpers, { message: `${url}: every ? and open/close` }).toEqual(['28x28 filled drawn reach 44', '28x28 filled reach 44']);
     }
     // The Links Selector opens on its name too (owner, 9 Dec 2026: "Selector doesn't even have a heading"), in the same
-    // place; its ? is the same helper, in its note's corner.
+    // place; its ? is the same helper, at the head's end.
     await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
     const selHead = page.locator('.sp-sheet > .sp-page-head');
     await expect(selHead).toBeVisible();

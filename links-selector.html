@@ -173,49 +173,33 @@
     <!-- ONE SHEET (SATIN_DESIGN_LANGUAGE.md §6.4): the page's head, what is printed on paper, what this is, the two choices,
          the month and its key. -->
     <div class="sp-sheet">
-    <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><div class="sp-door-line">The new CEA link, month by month, as the Calendar shows your&nbsp;roster.</div></div>
-    <!-- WHAT THIS IS, above every month and never swiped away: the new link on dates is the one thing on this page that
-         could be read as somebody's roster today (links-selector-core.js). -->
+    <!-- WHAT THIS IS, ONCE, in the page's head: the new link by name, the day it starts, and that it is not on your roster yet
+         (links-selector-app.js writes the line for the view). The ? opens the panel that explains it all, by itself on a first
+         visit. Nothing repeats it below, so the month starts as high as the Calendar's (owner, 22 Dec 2026: the calendar first). -->
+    <div class="sp-door-head sp-page-head selector-head" id="selectorNoteBox"><span class="sp-ptile" aria-hidden="true" data-page="selector">🗓️</span><h2 class="sp-door-title">Links Selector</h2><p class="sp-door-line" id="selectorNote"></p>
+        <button type="button" class="btn-card-tips" data-card="selector" aria-label="How to read the Links Selector">?</button>
+    </div>
     <!-- ON PAPER, WHAT IS ON IT: the controls do not print, so a printout would not say which design or line it shows.
          links-selector-app.js writes the choice here, and the printed masthead reads it (satin-common.js → the print
          masthead): never shown itself, on screen or paper. The ref is the pack sheet's, so the paper can be matched to it. -->
     <div id="selectorPrintHead" hidden>
         <p id="selectorPrintChoice"></p>
     </div>
-    <!-- …and the ? that explains it all (links-selector-tips.js): the app's own Tips button and panel, opened by itself
-         on a first visit (links-selector-app.js). -->
-    <div class="selector-note" id="selectorNoteBox">
-        <div class="selector-note-body">
-            <p class="selector-note-text" id="selectorNote"></p>
-            <!-- THE WAY TO NEW CEA LINK, AT THE TOP (owner, 28 Nov 2026: the bar under the key was "badly positioned and worded"):
-                 a button in this strip, worded by what is there — the new link in words and figures, week by week — with the
-                 page it opens named in that page's own teal pill, as the drawer names it. It opens New CEA Link on the new
-                 link's weeks (links-selector-app.js writes `?weeks=` and its code). -->
-            <a class="selector-onward" id="selectorOnward" href="./newlink.html">
-                <span class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink">🔁</span>
-                <span class="selector-onward-name"><span id="selectorOnwardWords">Read about the new link</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
-                <span class="selector-onward-meta">New CEA Link</span>
-            </a>
-        </div>
-        <button type="button" class="btn-card-tips" data-card="selector" aria-label="How to read the Links Selector">?</button>
-    </div>
     <!-- A shared link that named another proposal, a line or a view this page could not show: said, with what is shown
          instead (links-selector-core.js → ignoredWords), until the next choice. -->
     <p class="selector-note selector-link-note" id="selectorLinkNote" role="status" hidden></p>
-    <!-- WHAT IS SHOWN, AND THE ONE CHOICE, labelled (the owner's shorter words, 8 Dec 2026: "You start on"): the new link
-         by name — words, not a field, right-aligned as the week below it, so the two rows read alike (owner, 6 Dec 2026:
-         "Winner only"; links-selector-app.js writes the name from newlink-config.js) — and the line you would start on,
-         enhanced into the app's sheet (select-sheet.js), as the name picker is. -->
+    <!-- THE ONE CHOICE, and beside it the way to New CEA Link (owner, 28 Nov 2026: at the top, never under the key): the
+         week you would start on, in the app's sheet (select-sheet.js). One row, straight above the month. -->
     <nav class="controls" id="selectorControls" aria-label="Links Selector">
         <div class="sp-choice">
-            <div class="control-group control-group--stacked">
-                <label id="selectorChosenLabel">The new link</label>
-                <div class="selector-chosen"><p id="selectorChosenName" class="selector-chosen-name"></p></div>
-            </div>
             <div class="control-group control-group--stacked">
                 <label for="selectorLine">You start on</label>
                 <select id="selectorLine" class="selector-week-pick"></select>
             </div>
+            <a class="selector-onward" id="selectorOnward" href="./newlink.html">
+                <span class="selector-onward-icon sp-ptile" aria-hidden="true" data-page="newlink">🔁</span>
+                <span class="selector-onward-name"><span id="selectorOnwardWords">About the link</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
+            </a>
         </div>
         <!-- THE MONTH'S ARROWS wait here, unseen, until the first month is drawn: the page wires them by id, then the
              Calendar's month heading (calendar-month-head.js) moves each into the month on screen, either side of its

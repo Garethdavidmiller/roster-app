@@ -39,8 +39,7 @@ test.describe('links selector', () => {
         await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
         await expect(page.locator('.month-year')).toHaveText('January 2027');
         await expect(page.locator('.week-info-text')).toHaveText('Weeks 7–9');
-        await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
-        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
+        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027 (date not final). Not on your roster yet.`);
         // 1 to 16 January: a date and nothing else
         await expect(page.locator('.calendar-day.selector-blank')).toHaveCount(16);
         await expect(page.locator('.calendar-day.selector-blank .shift-badge')).toHaveCount(0);
@@ -60,8 +59,7 @@ test.describe('links selector', () => {
     test('the new link is named, the week picker lists all 26 lines, and a week is kept in the address and on this device', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorChosenLabel')).toHaveText('The new link');
-        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
+        await expect(page.locator('#selectorNote strong')).toHaveText(NAME);
         await expect(page.locator('#selectorControls .fieldpick')).toHaveCount(1);   // the week's picker alone: nothing else to choose
         await expect(page.locator('#selectorLine option')).toHaveCount(26);
         await expect(page.locator('#selectorLine option').first()).toHaveText('Week 1 · cover week');
@@ -515,7 +513,7 @@ test.describe('links selector', () => {
         // …and back: the way out opens the new link's weeks
         const onward = page.locator('#selectorOnward');
         await expect(onward).toHaveAttribute('href', `./newlink.html?weeks=${CODE}`);
-        await expect(page.locator('#selectorOnwardWords')).toHaveText('Read about the new link');
+        await expect(page.locator('#selectorOnwardWords')).toHaveText('About the link');
         await onward.click();
         await expect(page).toHaveURL(new RegExp(`newlink\\.html\\?weeks=${CODE}$`));
         // New CEA Link opens on those weeks, its card open and in view
@@ -593,7 +591,7 @@ test.describe('links selector', () => {
 
     // THE CONTROLS FIT A NARROW PHONE (29 Nov 2026 polish): under a screen-width rule a phone's larger text at 412px ran
     // "With my roster" 49px off the page, and at 320px the proposal picker cut "Middle Ground" short. Since the move to Satin
-    // only (v29.19) the new link's name is a labelled row of its own and the views are the bar along the foot of the screen.
+    // only (v29.19) the new link's name leads the page head's line and the views are the bar along the foot of the screen.
     for (const [width, k] of /** @type {const} */ ([[320, 1], [412, 1.3]])) {
         test(`the controls fit a ${width}px phone${k > 1 ? ' with larger text' : ''}: every view on screen, the new link named whole`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
@@ -602,7 +600,7 @@ test.describe('links selector', () => {
             await expect(page.locator('.month-year')).toHaveText('January 2027');
             if (k > 1) await scaleText(page, k);
             const fit = await page.evaluate(() => {
-                const face = /** @type {HTMLElement} */ (document.querySelector('#selectorChosenName'));
+                const face = /** @type {HTMLElement} */ (document.querySelector('#selectorNote strong'));
                 const views = [...document.querySelectorAll('#selectorBar button:not([hidden])')];
                 // A WORD BROKEN, read by its own lines: the name wraps rather than overflows, so its widths always
                 // agree (the audit of 15 Dec 2026) — a name over two lines is fine, "Balan / ced" is not.
@@ -629,6 +627,42 @@ test.describe('links selector', () => {
         });
     }
 
+    // THE CALENDAR COMES FIRST (owner, 22 Dec 2026). On a 375 x 667 phone the note and two rows of settings filled the first
+    // screen: "January 2027" and no week of it. Four whole weeks stand above the bar now, and a computer shows the month.
+    test('the calendar comes first: whole weeks on a small phone\'s first screen, the whole month on a laptop\'s', async ({ page }) => {
+        const weeksInView = () => page.evaluate(() => {
+            const bar = document.getElementById('selectorBar');
+            const floor = bar && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top : innerHeight;
+            return new Set([...document.querySelectorAll('.calendar-day')].map(d => d.getBoundingClientRect()).filter(r => r.bottom <= floor).map(r => Math.round(r.top))).size;
+        });
+        await seedSession(page, ADMIN);
+        for (const [width, height, weeks] of /** @type {const} */ ([[375, 667, 4], [1366, 768, 6]])) {
+            await page.setViewportSize({ width, height });
+            await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
+            await expect(page.locator('.month-year')).toHaveText('January 2027');
+            await expect(page.locator('#selectorBar')).toBeVisible();
+            await expect.poll(weeksInView, { message: `whole weeks in view at ${width} x ${height}` }).toBeGreaterThanOrEqual(weeks);
+        }
+    });
+
+    // The picker says "Week 21 · cover" to stay on one line beside the way to New CEA Link; read out, and in its list, it
+    // is "cover week" — and its arrow stands in the box, never pushed onto a line of its own (360px, 22 Dec 2026).
+    test('the week picker keeps to one line beside the way to New CEA Link, and speaks its whole answer', async ({ page }) => {
+        await page.setViewportSize({ width: 360, height: 780 });
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=21`);
+        const picker = page.locator('#selectorLineTrigger');
+        await expect(picker.locator('.fieldpick-face')).toHaveText('Week 21 · cover');
+        await expect(picker).toHaveAccessibleName(/Week 21 · cover week$/);
+        const row = await page.evaluate(() => { const box = document.querySelector('.sp-choice > .control-group')?.getBoundingClientRect(), way = document.getElementById('selectorOnward')?.getBoundingClientRect();
+            const face = /** @type {HTMLElement} */ (document.querySelector('#selectorLineTrigger .fieldpick-face'));
+            return { level: !!box && !!way && Math.abs(box.top - way.top) < 1 && box.right <= way.left, cut: face.scrollWidth > face.clientWidth + 1 }; });
+        expect(row, 'one row, side by side, nothing cut').toEqual({ level: true, cut: false });
+        await picker.click();
+        await expect(page.locator('.picker-sheet, .lb-overlay.open').first()).toContainText('Who starts on which week is decided later, so try a few.');
+        await expect(page.locator('.lb-overlay.open')).toContainText('Week 21 · cover week');
+    });
+
     // 👤 COMPARE WITH MINE (owner, 28 Nov 2026: "Do 5 … as a button and not the default option. Clear labelling."): the
     // reader's own roster today beside the new link. What a wrong answer costs: a "today" column that is not what the
     // Calendar draws teaches a colleague a false trade-off; one that reads as a proposal, or a proposal as their roster, is
@@ -642,10 +676,9 @@ test.describe('links selector', () => {
         await page.locator('#selectorViewMine').click();
         await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-pressed', 'true');
         await expect(page).toHaveURL(/[?&]view=mine\b/);
-        await expect(page.locator('#selectorNote')).toContainText('Your roster beside the new link.');
+        await expect(page.locator('#selectorNote')).toHaveText(`Your roster today, without leave or changed shifts, beside ${NAME}.`);
         // the key's dashed swatch: the table folds the days before the start into one row, drawing no roster in them
         await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Before the new link');
-        await expect(page.locator('#selectorNote')).toContainText('without leave or changed shifts');
         // Two columns, labelled: yours first, in the Calendar's gold; the new link in the page's colour
         await expect(page.locator('.cmp-table thead th.cmp-col')).toHaveText(['Your roster today', NAME]);
         await expect(page.locator('.cmp-table thead th.cmp-mine')).toHaveText('Your roster today');
@@ -708,7 +741,7 @@ test.describe('links selector', () => {
         await expect(page.locator('.yr-title')).toHaveText('2027');
         await expect(page).toHaveTitle(/^2027 — Links Selector/);
         await expect(page.locator('.yr-month')).toHaveCount(12);
-        await expect(page.locator('#selectorNote')).toContainText('The whole year, each day coloured by what it is');
+        await expect(page.locator('#selectorNote'), 'the Year says it is not your roster too').toContainText('Not on your roster yet.');
         // the Year's days before the start carry their date alone, so the key names no roster (the audit of 18 Dec 2026)
         await expect(page.locator('#selectorLegendBlank')).toBeVisible();
         await expect(page.locator('#selectorLegendBlank .legend-text')).toHaveText('Before the new link');
@@ -856,7 +889,7 @@ test.describe('links selector', () => {
         await seedSession(page, ADMIN);
         await page.clock.setFixedTime(new Date('2027-02-10T09:00:00Z'));
         await page.goto(`/links-selector.html?proposal=${CODE}&line=5&month=2027-02`);
-        await expect(page.locator('#selectorNote')).toHaveText(/^The new link\. Choose the week you started on/);
+        await expect(page.locator('#selectorNote')).toHaveText(`${NAME}, from 17 January 2027.`);
         await page.locator('.calendar-day[data-detail-day="Monday 1 February 2027"]').click();
         await expect(page.locator('#selectorDayNote')).toHaveText('The new link.');
         await page.locator('#dayDetailClose').click();
@@ -977,7 +1010,7 @@ test.describe('links selector — the first visit', () => {
     });
 });
 
-// THE NEW LINK ALONE (owner, 6 Dec 2026: "Winner only"): its name where a proposal picker stood before the vote, no Compare
+// THE NEW LINK ALONE (owner, 6 Dec 2026: "Winner only"): its name in the page head, no Compare
 // all, and a link sent before the vote — another proposal, Compare all — opens the new link and says so.
 test.describe('links selector — the new link alone', () => {
     test.beforeEach(async ({ page }) => {
@@ -990,15 +1023,12 @@ test.describe('links selector — the new link alone', () => {
         await seedSession(page, ADMIN);
         // a link sent before the vote: another proposal, Compare all, a week and a month
         await page.goto(`/links-selector.html?proposal=${OTHER.code}&line=7&view=compare&month=2027-02`);
-        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
-        // labelled for what it is — a bare name read as the next proposal along (6 Dec 2026)
-        await expect(page.locator('.control-group', { has: page.locator('#selectorChosenName') }).locator('label'), 'one row: what it is, then its name')
-            .toHaveText('The new link');
+        await expect(page.locator('#selectorNote strong')).toHaveText(NAME);
         await expect(page.locator('#selectorViewMine')).toHaveAttribute('aria-label', 'With mine: my roster beside the new link');
         await expect(page.locator('#selectorBar .selector-view-btn')).toHaveCount(3);   // Month, Year, With mine: no Compare all
         await expect(page.locator('#selectorViewMonth')).toHaveAttribute('aria-pressed', 'true');
         await expect(page.locator('#selectorLinkNote')).toHaveText(`The address you opened names another proposal. ${NAME} was chosen as the new link, so this shows it. It shows the month, not the view the address asked for.`);
-        await expect(page.locator('#selectorNote')).toContainText('The new link, not on your roster yet.');
+        await expect(page.locator('#selectorNote')).toContainText('Not on your roster yet.');
         await expect(page.locator('#selectorNote')).not.toContainText(/proposal/i);
         await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=7&month=2027-02$`));
         // the month is the new link's, cell for cell, from week 7
@@ -1019,7 +1049,7 @@ test.describe('links selector — the new link alone', () => {
         // a device that kept another proposal before the vote opens the new link too, with nothing said (it is not a link)
         await page.evaluate(([k, code]) => localStorage.setItem(k, JSON.stringify({ proposal: code, line: 4 })), [SELECTOR_CHOICE, OTHER.code]);
         await page.goto('/links-selector.html');
-        await expect(page.locator('#selectorChosenName')).toHaveText(NAME);
+        await expect(page.locator('#selectorNote strong')).toHaveText(NAME);
         await expect(page).toHaveURL(new RegExp(`\\?proposal=${CODE}&line=4&month=`));
         await expect(page.locator('#selectorLinkNote')).toBeHidden();
         expect(errors).toEqual([]);

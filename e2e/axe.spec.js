@@ -1111,7 +1111,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
 
     test('the New link notice open (calendar) — the New link badge on the glass (v25.61)', async ({ page }) => {
         // The teal New link badge under white type, a pairing no other notice carries (5.19:1 on paper — css-tokens.md;
-        // this is where it is measured on the glass). Members the page admits, 20–23 Dec 2026 (the preferred-week re-post),
+        // this is where it is measured on the glass). Members the page admits, 20–28 Dec 2026 (the preferred-week re-post),
         // and on a phone only after the install notice: the seeders mark that one answered, so clearing this flag
         // alone is the setup, on every project.
         await page.clock.setFixedTime(new Date('2026-12-21T09:00:00Z'));

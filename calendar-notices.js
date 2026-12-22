@@ -707,7 +707,7 @@ export function initCalendarNotices({ after } = {}) {
 
     // ── Your preferred week on Balanced V6 (owner decision) ── RE-POSTS the vote's result, which
     // replaced "Vote now", in the same place, for the same people, on a NEW key: everybody who closed the result is
-    // asked again, because the ask — email Resources your preferred week, as soon as you can — is new. Its
+    // asked again, because the ask — email Resources your preferred week, by `LAST_DAY` — is new. Its
     // words name the design and the start month and nothing about how the vote was run, and its link opens that design's
     // weeks on New CEA Link (`?weeks=`). A ONE-OFF; its body names the menu route, so any close loses nothing.
     // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
@@ -722,7 +722,7 @@ export function initCalendarNotices({ after } = {}) {
         // @removeAfter 2027-06-18 the preferred-week notice (newlink-week-2026, posted 20 Dec 2026), 180 days on — /new-notice's retire checklist
         const DONE_KEY        = 'myb_notice_newlink_week_2026_done';   // NOT the result's key: it would hide this from all who closed that
         const STARTS          = new Date(2026, 11, 20);    // local midnight, Sunday 20 December — its posting day
-        const LAST_DAY        = '23 Dec 2026';             // owner: offered through the whole of the Wednesday
+        const LAST_DAY        = '28 Dec 2026';             // the last day for a preferred week (owner, extended from the 23rd): offered through the whole of it
         const FOLLOWS_INSTALL = 'myb_notice_install_app_2026_done';   // …where that notice is this device's
 
         const overlay = document.getElementById('newlinkNoticeLb');
