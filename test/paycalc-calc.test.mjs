@@ -1,6 +1,6 @@
 // @lane unit payslip-local
-// paycalc.test.mjs — unit tests for paycalc-calc.js
-// Run with: node scripts/run-tests.mjs test/paycalc.test.mjs
+// paycalc-calc.test.mjs — unit tests for paycalc-calc.js
+// Run with: node scripts/run-tests.mjs test/paycalc-calc.test.mjs
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -750,7 +750,7 @@ describe('takeHomeInputs — what the payslip on screen is priced on, and the pr
 
 // ── calculate()'s OWN lines: a joiner's payslip and the rows it can hold ─────────────────────────
 //
-// calculate() reads and writes a whole page (paycalc-calculate.js since 1 Dec 2026; paycalc-money-banner.test.mjs
+// calculate() reads and writes a whole page (paycalc-price-and-paint.js since 1 Dec 2026; paycalc-money-banner.test.mjs
 // explains why no test calls it), so its lines that turn the boxes into a gross live in `payslipGross` (paycalc-calc.js)
 // and are CALLED here, with the page's lookups handed in. Until 25 Nov 2026 they were sliced out of
 // paycalc-app.js's source text and run through `new Function`, which tested a copy and broke whenever
@@ -839,7 +839,7 @@ describe("calculate()'s own lines — a joiner's payslip, and the rows a payslip
     // The page's half of the rules above, which no unit test can call: the lookups it passes are the
     // real ones, by name, so a stand-in (a factor of 1, a full 140 hours, a check that always says
     // yes) cannot be passed in their place without this failing.
-    const app = readFileSync(new URL('./paycalc-calculate.js', REPO_ROOT_URL), 'utf8');
+    const app = readFileSync(new URL('./paycalc-price-and-paint.js', REPO_ROOT_URL), 'utf8');
     assert.match(app, /= payslipGross\(_curP, _ty, \{\s*rate, peerDays: peer, otherAdj,\s*hours: hhmmDec, hasBankHoliday, hasBoxingDay, getProRateFactor, getEffectiveContr,\s*\}\);/,
       'calculate() no longer prices the payslip on screen through payslipGross with the page\'s lookups');
   });

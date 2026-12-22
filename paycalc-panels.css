@@ -1,6 +1,6 @@
-/* Marylebone Roster — paycalc-panels.css, part 5 of the 6 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-panels.css, part 6 of the 9 files paycalc.css is served as:
    the decimal hours converter, the collapsible cards, the tax-year tabs, the deduction ticks, the take-home bar, the guide link, the roster suggestion card, the disabled field and the result card's "Coming up" rows.
-   paycalc.css's header names all 6 and says why their order is the cascade. */
+   paycalc.css's header names all 9 and says why their order is the cascade. */
 
   /* ── DECIMAL HOURS CONVERTER ── */
   .decimal-conv-row {
@@ -347,33 +347,3 @@
   .hhmm-field input.roster-suggested:not(:focus-visible) {
     background-color: var(--roster-suggested-bg); border-color: var(--accent-gold);
   }
-
-/* ── "COMING UP" — the result card's green-note slot (evolution plan, Release 4; call 6) ─────────────────────────────
-   On the two payslips BEFORE the one that carries a lump (owner, 19 Dec 2026: "Before only, clearly marked"): a quiet
-   group, set apart from the result's figures by a hairline and a gap (§7.3, a section and the next), under its label —
-   a field's name in Satin's recipe, 13/600 in `--text-mid`, "Coming up — not in this estimate", which also names the
-   group. Each row the `.sum-row` recipe as a whole-row button: its title, a quieter line under it (which payslip, and
-   what is known of the figure — its £ in that quiet ink, never the figures' own) and a trailing ›, at a 44px reach;
-   the rows split by hairlines, the first sitting straight under the label. Through the slot's id,
-   so it outranks the ledger's own `.sum-row` rules, which paycalc-fields.css (later in the cascade) sets. The words
-   wrap at the one reading rhythm, 1.4. Empty, the slot takes no room. On paper it is hidden (paycalc-layouts.css):
-   it opens a card, and the cards do not print. */
-@media screen {
-  #lumpsComing:empty { display: none; }
-  #lumpsComing { margin: var(--space-3) 0 0; padding: var(--space-3) 0 0; border-top: 1px solid var(--border-light); }
-  #lumpsComing .coming-label { margin: 0 0 2px; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; line-height: 1.4; }
-  #lumpsComing .coming-row { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 44px; margin: 0; padding: 10px 0; border: 0; border-top: 1px solid var(--border-light); border-radius: 0; background: none; color: var(--text-dark); font: inherit; font-size: var(--type-body); text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  #lumpsComing .coming-label + .coming-row { border-top: 0; }
-  /* A row's icon on its 32px tile, as the calendar row's (§6.1 "Body"); it grows with the emoji at larger text. */
-  #lumpsComing .coming-ico { flex: none; align-self: flex-start; display: grid; place-items: center; min-width: max(32px, 1.75em); min-height: max(32px, 1.75em); border-radius: 10px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); font-size: var(--type-medium); line-height: 1; }
-  #lumpsComing .coming-row .lbl { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; color: var(--text-dark); line-height: 1.4; text-wrap: pretty; }
-  #lumpsComing .coming-title { font-weight: 600; }
-  #lumpsComing .coming-line { color: var(--text-mid); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
-  #lumpsComing .coming-go { flex: none; color: var(--primary-blue); font-size: var(--type-xl); line-height: 1; }
-  #lumpsComing .coming-row:focus-visible { outline: var(--focus-outline); outline-offset: 2px; border-radius: var(--radius-xs); }
-  /* Where a row lands: the card's part 1, focused so a screen reader starts where the eye does (never a Tab stop). */
-  :is(#hppWhen, #bpAwardScope):focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-  @media (hover: hover) and (pointer: fine) {
-    #lumpsComing .coming-row:hover .coming-title { color: var(--primary-blue); }
-  }
-}

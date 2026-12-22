@@ -6,7 +6,7 @@
  *   (bpStoryHtml), and the card's state as the take-home reads it (bpState, and the wrappers that
  *   adopt calcBackPay's answer — runCalcBackPay, applyBpRisePct, refreshBackPayCard,
  *   syncBackPayForViewedYear).
- * Does NOT own: the calculation engine (paycalc-calculate.js), settings (paycalc-settings.js), which
+ * Does NOT own: the calculation engine (paycalc-price-and-paint.js), settings (paycalc-settings.js), which
  *   figure goes in which box (paycalc-backpay-state.js), or the award arithmetic itself
  *   (paycalc-backpay-accrual.js — imported from there by everyone, the tests included).
  * Edit here for: back-pay calculation logic, lump sum breakdown rendering.

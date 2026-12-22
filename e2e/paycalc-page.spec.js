@@ -577,7 +577,7 @@ test('paycalc: "Which payslip?" names the payslip title as the thing to choose �
 });
 
 // ── A JOINER'S FIRST PAYSLIP PAYS THEIR SHARE OF IT, ON THE PAGE ─────────────────────────────────
-// paycalc.test.mjs prices a joiner through `payslipGross` with the factor handed in, and checks by
+// paycalc-calc.test.mjs prices a joiner through `payslipGross` with the factor handed in, and checks by
 // pattern that calculate() hands over the page's own lookups. Neither runs the real one: the factor
 // read from the SIGNED-IN member's start date (`getProRateFactor`, paycalc-settings.js). This does,
 // through the page — the joining payslip's basic and London Allowance are their share of it, and the

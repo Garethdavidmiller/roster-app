@@ -47,7 +47,7 @@ export const SL_BY_YEAR = {
     plan2:   { t: 28470/P_YR, r: 0.09 },
     plan4:   { t: 32745/P_YR, r: 0.09 }, // Scotland
     // Plan 5 is NOT repayable in 2025/26 (repayments begin 6 Apr 2026), so it is deliberately absent and
-    // computeSL returns 0; the UI also disables it for 2025/26 (paycalc-calculate.js).
+    // computeSL returns 0; the UI also disables it for 2025/26 (paycalc-price-and-paint.js).
     postgrad:{ t: 21000/P_YR, r: 0.06 },
   },
   // Confirmed against the final HMRC SL3 2026-27 deduction tables. Uprated annually:
@@ -174,7 +174,7 @@ export function awardRatesFor(grade, tyLabel) {
 /**
  * The date a tax year's award was APPLIED/paid (the backdated lump's payslip) = the year's `londonAllowFrom`;
  * null when the year has no mid-year step.
- * INVARIANT: any year with an AWARD_RATES `pre` must have a londonAllowFrom — asserted in paycalc.test.mjs.
+ * INVARIANT: any year with an AWARD_RATES `pre` must have a londonAllowFrom — asserted in paycalc-calc.test.mjs.
  * @param {string} tyLabel
  * @returns {Date|null}
  */
@@ -693,7 +693,7 @@ export function computeSL(sacGross, plan, slByYear, skip = false) {
   //
   // ⚠️ Do NOT re-add a whole-pound floor on the excess: on a real Plan 1 payslip (excess £2377.88) it gave
   // £213 where the payslip says floor(214.009) = £214. Locked by the PAYSLIP_ACTUALS.sl regression in
-  // paycalc.test.mjs.
+  // paycalc-calc.test.mjs.
   // Annual ÷ 13 is not yet checked against HMRC's weekly × 4 for the four-weekly threshold: VAL-PAY-008.
   const threshold = Math.floor(slPlan.t * 100) / 100;   // penny-floored periodic threshold
   return floorPounds(Math.max(0, sacGross - threshold) * slPlan.r);

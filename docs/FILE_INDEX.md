@@ -98,7 +98,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Inline date-range calendar widget (AL and Sick date pickers) | `admin-rangepicker.js` |
 | Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
 | Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
-| Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-calculate.js`; the money cards' inputs `paycalc-card-inputs.js` |
+| Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-price-and-paint.js`; the inputs' wiring `paycalc-card-inputs.js` (the money cards), `paycalc-hours-inputs.js`, `paycalc-settings-inputs.js` |
 | Pay calculator lightboxes — About, the `?` panels' wiring, the Holiday Pay Premium notice, decimal converter | `paycalc-lightboxes.js` |
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
@@ -431,8 +431,10 @@ roster-app/
 ├── paycalc-transfer.js ← the pay-data BACKUP FORMAT and import rules; `validateBackup` is the TRUST BOUNDARY. Tested by paycalc-transfer.test.mjs. See also paycalc-key-parity.test.mjs.
 ├── paycalc-transfer-card.js ← the DOM half of the "Move Your Pay Data" card; restore REPLACES, never merges (its header says why)
 ├── paycalc-calc.js         ← pure pay maths: tax, NI, student loan, gross, the grades and tax years. See also paycalc-current-year.test.mjs.
-├── paycalc-calculate.js ← the ONE price-and-paint pass for the payslip on screen (`createCalculate`); applies no rule of its own. Its hand-offs are pinned by paycalc.test.mjs and paycalc-money-banner.test.mjs.
+├── paycalc-price-and-paint.js ← the ONE price-and-paint pass for the payslip on screen (`createCalculate`); applies no rule of its own. Its hand-offs are pinned by paycalc-calc.test.mjs and paycalc-money-banner.test.mjs.
 ├── paycalc-card-inputs.js ← what each control on the back-pay and Holiday Pay Premium cards re-runs (`wireBackPayInputs`, `wireHppInputs`). See also paycalc-backpay.spec.js, paycalc-cards.spec.js.
+├── paycalc-hours-inputs.js ← what typing in, or leaving, one of the Hours card's own boxes does: the minute clamp, Saturday's cap, the decimal split, the peer stepper, this payslip's ticks and the adjustment's ± sign (`wireHoursInputs`, `wirePayslipExtras`, `createAdjSign`). Tested by paycalc-hours-inputs.test.mjs. See also paycalc-hours-entry.spec.js.
+├── paycalc-settings-inputs.js ← what changing one of the Settings card's boxes re-runs: the grade and when it starts, the tax code, the loans, this payslip's pension (`wireSettingsInputs`). Tested by paycalc-hours-inputs.test.mjs. See also paycalc-grades.spec.js, paycalc-pension.spec.js.
 ├── paycalc-help.js         ← the Pay Calculator's `?` panel text. Pure data
 ├── paycalc-migrations.js   ← the paycalc storage keys, the migrations and the saved-period decoder (a corrupt period is surfaced, never dropped)
 ├── paycalc-roster-suggestions.js ← the roster pre-fill engine. See also paycalc-roster-suggestions.test.mjs.
@@ -471,7 +473,7 @@ roster-app/
 ├── index-layouts.css / index-team.css / index-print.css / index-panels.css / index-viewers.css / index-loading.css ← the rest of index.css, linked after it in this order; index-loading.css ends with the Calendar's Satin rules (and the Links Selector's month), its only design since 2.11
 ├── admin-bulk.css / admin-grid.css / admin-saved.css / admin-leave.css / admin-layouts.css / admin-staged.css ← the rest of admin.css, linked after it in this order
 ├── operations-roster.css / operations-review.css / operations-accounts.css / operations-leave.css / operations-reports.css ← the rest of operations.css, linked after it in this order
-├── paycalc-result.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css ← the rest of paycalc.css, linked after it in this order
+├── paycalc-result.css / paycalc-cards.css / paycalc-hours.css / paycalc-layouts.css / paycalc-panels.css / paycalc-fields.css / paycalc-satin.css / paycalc-paper.css ← the rest of paycalc.css, linked after it in this order: the result card, the money cards' own parts, the hours rows, the widths, the panels, the field utilities, Satin's rules for the screen, then paper
 ├── overflow-hint.js        ← a "swipe the table" line shown only while its table really scrolls sideways
 ├── newlink.html            ← the new link page: the guide to the new CEA link (from January 2027), the pack, and the other two shortlisted folded as the record. Signed-in only
 ├── newlink.css             ← CSS for newlink.html
@@ -646,7 +648,7 @@ roster-app/
 │   ├── print-notice.test.mjs              ← print-notice.js
 │   ├── clock-input.test.mjs               ← the clock-box guard and shaper
 │   ├── roster-data.test.mjs    ← tests for roster-data.js
-│   ├── paycalc.test.mjs        ← tests for paycalc-calc.js
+│   ├── paycalc-calc.test.mjs        ← tests for paycalc-calc.js
 │   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored payslip-actuals-2627.local.js; absent → skip)
 │   ├── paycalc-roster-suggestions.test.mjs ← (--experimental-test-module-mocks)
 │   ├── roster-parse-helpers.test.mjs / link-designer-design.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / usage-staff-pages.test.mjs / perf-stats.test.mjs
@@ -786,11 +788,12 @@ roster-app/
 │   ├── paycalc-copy-parity.test.mjs ← the copy that decides where a member types a number. **The payslip prints a worked Sunday as "RDW Sun 1.5"** — Sunday Working, not Rest Day Working
 │   ├── paycalc-result-headline.test.mjs ← never calling an estimate an actual
 │   ├── paycalc-ytd-card.test.mjs ← the Year to Date card's note, chip and source anchor (--experimental-test-module-mocks)
+│   ├── paycalc-hours-inputs.test.mjs ← the Hours card's and the Settings card's own boxes through their real listeners: the decimal split, Saturday's cap, the ± sign, which control saves what (--experimental-test-module-mocks)
 │   ├── paycalc-ytd-payoff.test.mjs ← its words, and `taxStandalone`
 │   ├── paycalc-check-evidence.test.mjs ← the pension proven only to the penny; empty and non-numeric prove nothing
 │   ├── paycalc-ytd-in-place.test.mjs ← the per-year writer: an empty pair only, the Year to Date card's bytes, the last payslip's stamp
 │   ├── paycalc-card-inputs.test.mjs ← the premium card's Taxable Pay box through its real listeners: a Settings save before the repaint keeps the figure
-│   ├── paycalc-calculate.test.mjs ← the pricing pass on the page's own markup: a stored answer storage refuses makes the page unread, never priced
+│   ├── paycalc-price-and-paint.test.mjs ← the pricing pass on the page's own markup: a stored answer storage refuses makes the page unread, never priced
 │   ├── paycalc-lumps-coming.test.mjs ← every gate of the "Coming up" rows
 │   ├── paycalc-welcome.test.mjs ← the welcome's four lines, never a figure it does not have, and the button's receipt and focus
 │   ├── paycalc-money-boxes.test.mjs ← every money box is in MONEY_BOXES, and its "needs a number" line under it
@@ -1415,7 +1418,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-boot.js` — none
 - `paycalc-breakdown.js` — `taxCodeNotRecognised` · `fmtHrsMins` · `buildSummaryRows` · `buildLoanLines` · `ytdMisfitNote` · `buildBreakdownRows` · `notEnteredNames` · `notEnteredRow` · `breakdownRoundingNote` · `buildActualCheck` · `buildActualComparison` · `buildProvChips` · `buildBreakBar`
 - `paycalc-calc.js` — `P_YR` · `RATE_125` · `RATE_150` · `RATE_300` · `TAX_YEARS` · `TAX_BY_YEAR` · `NI_BY_YEAR` · `SL_BY_YEAR` · `SCOTTISH_TAX_BY_YEAR` · `PENSION_STEPS` · `AWARD_RATES` · `GRADES` · `awardRatesFor` · `awardFromForYear` · `isPreAwardPeriod` · `getRateForPeriod` · `HPP_FRACTION` · `HPP_PERCENT` · `takeHomePay` · `calcBandedTax` · `offsetOf` · `pNumAt` · `firstPNumOf` · `lastPNumOf` · `getTaxYearForOffset` · `taxYearForPeriod` · `periodInTaxYear` · `getThresholds` · `getLondonAllowanceForPeriod` · `getPensionForPeriod` · `calcProRateFactor` · `proRateDays` · `capHours` · `computeGross` · `payslipGross` · `readTaxCode` · `YTD_FIT_TOLERANCE` · `computeTax` · `computeNI` · `computeSL` · `pricePayslip` · `takeHomeInputs`
-- `paycalc-calculate.js` — `createCalculate`
 - `paycalc-calendar-figures.js` — `unsavedCalendarFigures` · `unsavedCalendarCats` · `markUnsavedCalendarFigures` · `fillReceiptWords`
 - `paycalc-card-inputs.js` — `wireBackPayInputs` · `wireHppInputs`
 - `paycalc-check-evidence.js` — `checkEvidence`
@@ -1427,6 +1429,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-grade-setting.js` — `getGradeSetting` · `gradeSettingRead` · `gradeDaysFor` · `isPeriodPriced` · `unpricedLineFor` · `getContr` · `getLoggedMember` · `gradeToOffer` · `saveGradeSetting` · `loadGradeSetting`
 - `paycalc-grade.js` — `FROM_ROSTER` · `gradeDays` · `payslipPriced` · `byDays` · `settingFromLegacy` · `windowGrade` · `gradeSplitLine` · `rosterStretches` · `unpricedPayslipLine` · `rosterGradeLine` · `gradeChangeNote`
 - `paycalc-help.js` — `HELP_CONTENT`
+- `paycalc-hours-inputs.js` — `createAdjSign` · `takeDownSatWarn` · `wireHoursInputs` · `wirePayslipExtras`
 - `paycalc-hpp-card.js` — `HPP_BLOCKS` · `setHppFillReceipt` · `hppTileReading` · `renderHppLead` · `renderHppNext` · `toggleHppNext`
 - `paycalc-hpp-confirm.js` — `commitHppActual` · `hppDifference` · `renderHppConfirm`
 - `paycalc-hpp-reads.js` — `resolveHppForPeriod` · `readPayslipHpp` · `_decodeHours` · `savedPeriodPension` · `_varPayForPeriod` · `readHppState` · `_hoursEstimate` · `estimateToStore` · `priorHppToStore` · `premiumStillToEstimate` · `_sourceOf`
@@ -1442,11 +1445,13 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`
 - `paycalc-periods.js` — `CONFIG` · `getPeriods` · `periodByNum` · `payslipPeriodNum` · `computeEarliestVisiblePNum` · `payslipsShownTo` · `setEarliestVisiblePeriod` · `getEarliestVisiblePNum` · `visiblePeriods` · `isTaxYearVisible` · `todaysPeriodNum` · `currentPeriodNum` · `viewedPeriod` · `hasBoxingDay` · `bhsForYear` · `hasBankHoliday` · `CONDITIONAL_ROWS` · `updateBhRows` · `_setSelectPeriod` · `appendPayslipOptions` · `offerRecordedPayslip` · `periodLinkMissNote` · `periodPaidInMonth` · `buildPeriodSelect` · `payslipMayBeInHand` · `ytdSourceOffered` · `ytdAutoSource` · `ytdSourceToStamp` · `YTD_SRC_EARLY` · `ytdSourceAfterRetype` · `ytdAnchorStatus` · `buildYtdSourceSelect` · `buildBackPayPeriodSelect` · `updateTyTabs` · `taxYearTabTarget` · `todaysVisiblePeriodNum` · `jumpToTaxYear` · `prevPeriod` · `nextPeriod` · `ytdHelpsNextPayslip` · `ytdUpdateFrom`
+- `paycalc-price-and-paint.js` — `createCalculate`
 - `paycalc-result-headline.js` — `headlineLabels` · `renderResultHeadline` · `renderUnpricedPayslip` · `renderActualCheck` · `wireActualCheckSpeech` · `renderYtdLine` · `wireYtdLine`
 - `paycalc-role-card.js` — `PAYCALC_GUIDE_URL` · `unsupportedRoleCopy` · `paintRoleCard` · `PAYCALC_SIGN_IN_ABOUT`
 - `paycalc-roster-hint.js` — `_confBadge` · `snapKey` · `recordCalendarFigures` · `_restoreRosterSuggested` · `updateRosterHint` · `updateJoinerNotice` · `toggleRosterDays` · `clearRosterSuggestedAll` · `_applyRosterSuggestion` · `fillCategoryFromRoster` · `refreshFromCalendarInBackground` · `fillFromRoster`
 - `paycalc-roster-suggestions.js` — `_setOverridesForTest` · `_addBhDateForTest` · `_removeBhDateForTest` · `resetOverrides` · `getOverridesFetchState` · `fetchOverridesForPeriod` · `getRosterSuggestion`
 - `paycalc-save-line.js` — `saveStatusWords` · `settingsReread` · `createSaveLine`
+- `paycalc-settings-inputs.js` — `wireSettingsInputs`
 - `paycalc-settings.js` — `getLoggedMember` · `isPeriodPriced` · `unpricedLineFor` · `getEffectiveContr` · `getProRateFactor` · `isPensionOptedOut` · `applyPensionOptOutUI` · `buildPensionFromSelect` · `joinerDefaultPension` · `periodDefaultPension` · `wirePensionControls` · `getPensionDefault` · `settledRate` · `settledRateFor` · `awardGrade` · `periodRate` · `settingsSummary` · `updateRateForPeriod` · `updateYtdForTaxYear` · `settingsKey` · `saveSettings` · `confirmSettings` · `paintSettingsHint` · `paintSettingsForYear` · `paintWelcomeFor` · `wireSettingsCard` · `settingsRead` · `loadSettings`
 - `paycalc-sticky-total.js` — `stickyBarShows` · `scrollToClearBar` · `initPaycalcStickyTotal`
 - `paycalc-store.js` — `setUnread` · `unreadNow` · `paySet` · `payDel` · `paySetVerified` · `payDelVerified` · `paySetBothVerified`

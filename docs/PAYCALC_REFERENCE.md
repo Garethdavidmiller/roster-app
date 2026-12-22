@@ -297,7 +297,7 @@ one without confirmation. This is how each works.
   included)**, then floor the **deduction** to a whole pound — the deduction is the ONLY figure rounded
   to £. **Do NOT floor the excess to a whole pound before the rate**: it produced £213 on the reference
   P2 payslip where the correct figure is £214. Locked by the `PAYSLIP_ACTUALS.sl` regression in
-  `paycalc.test.mjs`.
+  `paycalc-calc.test.mjs`.
 - **National Insurance is rounded to whole pennies, band by band** (reg 12(1)(b): a halfpenny or less
   is disregarded, read off the third decimal place — 5 or less rounds down, 6 or more rounds up). Each
   band is rounded, then the bands are added. **Income tax is rounded DOWN to the penny** (HMRC's
@@ -351,7 +351,7 @@ one without confirmation. This is how each works.
   typed, Tax Paid still blank" is an ordinary mid-typing state; weakening the `&&` runs the recalc
   against a £0 tax-collected position and charges the whole year in one period, bounded only by the
   period's pay (by the 50% limit for a K code) — measured on the 13 Feb 2026 fixture payslip at more
-  than twice the true deduction. Pinned by `paycalc.test.mjs` → "a half-filled Year to Date pair never
+  than twice the true deduction. Pinned by `paycalc-calc.test.mjs` → "a half-filled Year to Date pair never
   engages the cumulative method", both directions plus the typed-£0 control.
 ### Deductions STOP from a specific payslip
 
@@ -633,7 +633,7 @@ cut-off the picker offers it too, because payslips are issued before payday).
   (`takeHomeInputs`, `paycalc-calc.js` — rule 5, `p.num === ytdSrc + 1`); any other payslip nulls the Year to Date inputs and falls back to the
   standard non-cumulative method. **That guard is one line and its regression is quiet on screen**:
   the chip and the note follow `computeTax`'s `usingCumulative`, so without it they call the figures
-  "in use" on every payslip, beside a £ priced on stale totals. `paycalc.test.mjs` pins it at `takeHomeInputs`;
+  "in use" on every payslip, beside a £ priced on stale totals. `paycalc-calc.test.mjs` pins it at `takeHomeInputs`;
   `e2e/paycalc-ytd.spec.js` stays green without it (its figures fail the fit check there too).
 - **`#ytdUptoNote` and `#ytdStatusChip`** (the header chip, readable while the card is collapsed:
   green "✓ in use" or "✓ for the premium", orange "not in use", plain "→ your 15 Jan payslip" on the source payslip, hidden with nothing to report) are written together by

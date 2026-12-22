@@ -1,8 +1,8 @@
 // @ts-check
 // @lane unit
 /**
- * paycalc-calculate.test.mjs — the pricing pass (paycalc-calculate.js → createCalculate) on the page's own markup.
- * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-calculate.test.mjs
+ * paycalc-price-and-paint.test.mjs — the pricing pass (paycalc-price-and-paint.js → createCalculate) on the page's own markup.
+ * Run: node --experimental-test-module-mocks scripts/run-tests.mjs test/paycalc-price-and-paint.test.mjs
  *
  * The RULES the pass prices by are pure and tested beside their modules, and the rendered £ is the browser specs'.
  * This holds what only the pass itself can lose: a stored answer it reads while pricing is read CHECKED, so storage
@@ -25,7 +25,7 @@ mock.module('../paycalc-roster-suggestions.js', {
 });
 
 const BODY = /<body[^>]*>([\s\S]*)<\/body>/.exec(readFileSync(new URL('../paycalc.html', import.meta.url), 'utf8'))?.[1] ?? '';
-const { createCalculate } = await import('../paycalc-calculate.js');
+const { createCalculate } = await import('../paycalc-price-and-paint.js');
 const { SK, ytdSrcKey } = await import('../paycalc-migrations.js');
 const { TAX_YEARS, firstPNumOf } = await import('../paycalc-calc.js');
 const { setUnread, unreadNow } = await import('../paycalc-store.js');

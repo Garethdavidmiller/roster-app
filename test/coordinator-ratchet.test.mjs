@@ -96,7 +96,7 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  */
 const CAPS = {
     'link-designer-app.js':            1250,   // ← 1 Dec 2026, the working state (1300 earlier that day)
-    'paycalc-app.js':          1000,
+    'paycalc-app.js':           900,   // ← 22 Dec 2026: the Hours and Settings cards' wiring left for paycalc-hours-inputs.js and paycalc-settings-inputs.js
     'admin-overrides.js':      550,
     'login-overlay.js':        850,
     'admin-week-editor.js':    610,

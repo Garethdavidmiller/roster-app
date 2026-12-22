@@ -170,11 +170,11 @@ April 2029 £2,000 NI cap will revisit it. Do not scatter the assumption.
 | `paycalc.html` | one labelled input + `?` on the Settings card |
 | `paycalc-settings.js` | load/save `SK.brass` (as the tax code is) |
 | `paycalc-calc.js` | `BRASS_SACRIFICE` constant + the one-line base change per Q1 |
-| `paycalc-calculate.js` · `paycalc-year-card.js` | read the setting in `calculate()` and pass it to the breakdown; the year card passes it to the year summary |
+| `paycalc-price-and-paint.js` · `paycalc-year-card.js` | read the setting in `calculate()` and pass it to the breakdown; the year card passes it to the year summary |
 | `paycalc-breakdown.js` | the conditional row |
 | `paycalc-year-summary.js` | accept `brass` in the per-payslip re-run |
 | `paycalc-help.js` | HELP_CONTENT entry |
-| Tests | `paycalc.test.mjs` (both wirings' arithmetic, the chosen one against the Q1 payslip's real figures); `paycalc-breakdown.test.mjs` (row present iff brass > 0); key-parity + help-shape guards pick the rest up |
+| Tests | `paycalc-calc.test.mjs` (both wirings' arithmetic, the chosen one against the Q1 payslip's real figures); `paycalc-breakdown.test.mjs` (row present iff brass > 0); key-parity + help-shape guards pick the rest up |
 | Docs | `docs/PAYCALC_REFERENCE.md` one row; a `VALIDATION_REGISTER.md` entry **only if** shipped before Q1 is fully settled (it should not be) |
 
 No new modules, so no FILE_INDEX module obligations; ~1 version bump; no Firestore, rules,

@@ -2,13 +2,14 @@
 /**
  * paycalc-app.js — Pay Calculator coordinator for paycalc.html.
  *
- * Owns: onPeriodChange, WHEN the page is priced (`calculate`, built here from paycalc-calculate.js with the
+ * Owns: onPeriodChange, WHEN the page is priced (`calculate`, built here from paycalc-price-and-paint.js with the
  *   state only this file holds), autosave, WHEN a period is saved and loaded, INIT, event wiring.
  * Does NOT own: period arithmetic and the Year to Date source rules (paycalc-periods.js), grade, settings
  *   and the rate (paycalc-settings.js), the roster hint bar (paycalc-roster-hint.js), HPP (paycalc-hpp.js,
  *   with its reads in paycalc-hpp-reads.js, its card in paycalc-hpp-card.js and -confirm.js), back pay
- *   (paycalc-backpay.js) and what the two cards' controls re-run (paycalc-card-inputs.js), the price-and-paint
- *   pass (paycalc-calculate.js), pay maths AND what a payslip is priced on (paycalc-calc.js → takeHomeInputs), HOW a
+ *   (paycalc-backpay.js) and what the two cards' controls re-run (paycalc-card-inputs.js), what the Hours card's and
+ *   the Settings card's own boxes re-run (paycalc-hours-inputs.js, paycalc-settings-inputs.js), the price-and-paint
+ *   pass (paycalc-price-and-paint.js), pay maths AND what a payslip is priced on (paycalc-calc.js → takeHomeInputs), HOW a
  *   field persists (paycalc-form-data.js), the two-tab merge (paycalc-period-merge.js), the result card
  *   (paycalc-breakdown.js), the sticky bar (paycalc-sticky-total.js), the Year to Date card
  *   (paycalc-ytd-card.js), the money banners (paycalc-money-banner.js), the two-tap Clear
@@ -22,7 +23,6 @@
 
 import { initSelectSheets } from './select-sheet.js';
 import { formatISO } from './date-format.js';
-import { parseSmartFloat } from './number-utils.js';
 import { taxYearForPeriod } from './paycalc-calc.js';
 import { resetOverrides, getOverridesFetchState } from './paycalc-roster-suggestions.js';
 import { lsGet, lsKeys, lsAvailable, lsGetChecked, requestPersistentStorage } from './ls.js';
@@ -42,9 +42,9 @@ import {
 } from './paycalc-periods.js';
 import { payCalculatorPrices } from './pay-audience.js';
 import {
-  getEffectiveContr, getLoggedMember, getPensionDefault,
-  applyPensionOptOutUI, wirePensionControls, periodDefaultPension,
-  updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear, paintSettingsHint,
+  getLoggedMember, getPensionDefault,
+  applyPensionOptOutUI, periodDefaultPension,
+  updateRateForPeriod, updateYtdForTaxYear, paintSettingsForYear,
   saveSettings, confirmSettings, loadSettings, settingsRead, wireSettingsCard, paintWelcomeFor,
 } from './paycalc-settings.js';
 import { confirmFromWelcome } from './paycalc-welcome.js';
@@ -64,15 +64,17 @@ import { recordUsage } from './usage-reporter.js';
 import { recordPageLatency, markPageReady, clearLoginStart } from './perf-reporter.js';
 import { SK, pcPrefix, periodKey, runMigrations, parseSavedPeriod, ytdPayKey, ytdTaxKey, ytdSrcKey } from './paycalc-migrations.js';
 import { initPaycalcLightboxes, initPaycalcAbout } from './paycalc-lightboxes.js';
-import { minutesFieldText, HM_PAIRS } from './paycalc-format.js';
+import { HM_PAIRS } from './paycalc-format.js';
 import { paintPayslipHeader, buildTyTabs, stampPaycalcPrintLine, periodFace, drawNowDot } from './paycalc-payslip-header.js';
 import { initYearCard } from './paycalc-year-card.js';
-import { hhmmDec, clampMins, _decHintEl, decPreview, wireIosTap, commitFocusedField, hoursTextToHM, paintHoursWarning, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
+import { wireIosTap, commitFocusedField, paintHoursWarning, paintMoneyWarning, wireMoneyBoxesLeft, MONEY_BOXES } from './paycalc-inputs.js';
 import { emptyPeriodData, readFormData, writeFormData, planSettingWrite } from './paycalc-form-data.js';
 import { planPeriodSave, periodSaveQuestion, fieldsOfUnits, formChangedSince } from './paycalc-period-merge.js';
 import { initTransferCard } from './paycalc-transfer-card.js';
-import { createCalculate } from './paycalc-calculate.js';
+import { createCalculate } from './paycalc-price-and-paint.js';
 import { wireBackPayInputs, wireHppInputs } from './paycalc-card-inputs.js';
+import { createAdjSign, wireHoursInputs, wirePayslipExtras, takeDownSatWarn } from './paycalc-hours-inputs.js';
+import { wireSettingsInputs } from './paycalc-settings-inputs.js';
 import { classifyPayKey } from './paycalc-inventory.js';
 
 import { setStatus } from './status-text.js';
@@ -139,7 +141,7 @@ function _showUnsupportedRole(member) {
 
 export function init() {
     // SATIN ONLY since 2.8 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes and each section's datum
-    // on its hint, its stylesheet the rules (the end of paycalc-fields.css), and the period picker its own face
+    // on its hint, its stylesheet the rules (paycalc-satin.css), and the period picker its own face
     // (periodFace, below). What every card page shares is still started by satin-dress-cards.js until the shared layer
     // moves (step 10); where satin-early.js has already started it, this call does nothing. Safe on the second init() an
     // in-place sign-in runs: it starts once.
@@ -191,7 +193,7 @@ export function init() {
     // the lump into that period's gross before tax/NI, and re-prices whenever it changes.
     onBackPayChange(() => calculate());
 
-    let _adjNegative = false; // tracks intended sign of otherAdj independently of value
+    const _adj = createAdjSign();   // the adjustment's intended sign, kept apart from its value (paycalc-hours-inputs.js)
     // True once an hours field is typed in after a background override-fetch began, so the late fetch
     // does not overwrite the edit (onPeriodChange).
     let _hoursTouchedSinceFetch = false;
@@ -206,55 +208,6 @@ export function init() {
         _calendarAsked = refreshFromCalendarInBackground(p, name, {
           calculate, touchedSinceFetch: () => _hoursTouchedSinceFetch, loadWasCorrupt: () => _periodLoadWasCorrupt });
     };
-
-    // ── INPUT WIRING ── (readers: paycalc-inputs.js; persistence: paycalc-form-data.js). It stays here
-    // because it closes over calculate(), autosave() and the period state.
-
-    /** "7.5" (or "7,5", "7:30") splits into 7 hrs 30 mins on blur rather than truncating to 7.
-     *  @param {string} hId @param {string} mId */
-    function autoDecimalHours(hId, mId) {
-      const hm = hoursTextToHM(/** @type {HTMLInputElement} */ (document.getElementById(hId)).value);   // paycalc-inputs.js
-      if (!hm) return;
-      /** @type {HTMLInputElement} */ (document.getElementById(hId)).value = String(hm.h);
-      /** @type {HTMLInputElement} */ (document.getElementById(mId)).value = hm.m ? minutesFieldText(hm.m) : '';
-      const hint = /** @type {HTMLElement | null} */ (_decHintEl(hId, false));
-      if (hint) hint.hidden = true; // the split now shows in the hrs/mins fields
-      // Re-run the Saturday contracted-hours cap on the SPLIT value: the cap fires on 'input', and
-      // without this "140.5" blurred to 140h30m and was stored over the cap, with no ⚠ warning.
-      if (hId === 'satH') onHhMm('satH', 'satM', 'satWarn');
-      autosave();
-    }
-
-    /**
-     * The Saturday contracted-hours cap. It does not re-price: every caller follows it with `autosave()`.
-     * CAPPED WHEN THE BOX IS LEFT, WARNED WHILE TYPING: per keystroke it rewrote an edit passing through a
-     * larger number ("32" to "36" reads 362) to the cap. The pay maths caps the hours itself (`capHours`).
-     * @param {string} hId
-     * @param {string} mId
-     * @param {string | null} warnId
-     * @param {{ cap?: boolean }} [opts]  `cap: false` while the member is still typing in the pair
-     * @returns {boolean} whether it REWROTE the boxes (capped them) — the one case leaving the box must save
-     */
-    function onHhMm(hId, mId, warnId, { cap = true } = {}) {
-      // Validate Saturday hours don't exceed contracted hours (pro-rated for joining periods)
-      if (warnId) {
-        const hrs   = hhmmDec(hId, mId);
-        const warn  = document.getElementById(warnId);
-        const curP  = viewedPeriod();
-        const contr = getEffectiveContr(curP);
-        if (hrs > contr && !cap) {
-          if (warn) { setStatus(warn, `⚠ More than ${contr} hrs, your contracted maximum for this period — it is capped there when you leave the box`); warn.classList.add('show'); }
-        } else if (hrs > contr) {
-          /** @type {HTMLInputElement} */ (document.getElementById(hId)).value = String(contr);
-          /** @type {HTMLInputElement} */ (document.getElementById(mId)).value = minutesFieldText(0);
-          if (warn) { setStatus(warn, `⚠ Capped at ${contr} hrs — your contracted maximum for this period`); warn.classList.add('show'); }
-          return true;
-        } else {
-          if (warn) warn.classList.remove('show');
-        }
-      }
-      return false;
-    }
 
     function onPeriodChange() {
       _clearConfirm.reset();   // switching payslip disarms a pending two-tap Clear (paycalc-clear-confirm.js, rule 4)
@@ -330,18 +283,11 @@ export function init() {
     }
 
     // ── PERIOD DATA SAVE / LOAD ───────────────────────────────────────────────────
-    function updateAdjSign() {
-      const btn = /** @type {HTMLElement} */ (document.getElementById('adjSignBtn'));
-      btn.textContent = _adjNegative ? '−' : '+';
-      btn.setAttribute('aria-label', _adjNegative ? 'Takes off pay — select to add instead' : 'Adds to pay — select to deduct instead');
-      btn.classList.toggle('negative', _adjNegative);
-    }
-
     /** The form on screen, as a save would store it. `diskRaw` is what the caller's CHECKED read found: the
      *  pension it holds is kept while an opt-out locks the box, rather than the lock's £0.00 — never a second,
      *  unchecked read, whose failure stored null over it. @param {number} pNum @param {string|null} diskRaw */
     const _readForm = (pNum, diskRaw) => { const p = periodByNum(pNum);
-      return readFormData({ adjNegative: _adjNegative, periodDefaultPension: p ? periodDefaultPension(p) : null,
+      return readFormData({ adjNegative: _adj.negative, periodDefaultPension: p ? periodDefaultPension(p) : null,
         savedPension: parseSavedPeriod(diskRaw).data?.pension ?? null }); };
 
     // ── TWO TABS, ONE PAYSLIP (paycalc-period-merge.js): `_base` is the stored payslip this form was last in
@@ -390,7 +336,7 @@ export function init() {
       const only = fieldsOfUnits(unitIds);
       for (const f of only) document.getElementById(f)?.classList.remove('roster-suggested');   // a typed figure now
       const { adjNegative } = writeFormData(data, { only });
-      if (only.has('otherAdj')) { _adjNegative = adjNegative; updateAdjSign(); }
+      if (only.has('otherAdj')) { _adj.negative = adjNegative; _adj.paint(); }
       if (only.has('pension') && data.pension == null) _paintDefaultPension(periodByNum(currentPeriodNum()));
     }
 
@@ -424,11 +370,11 @@ export function init() {
     function _reapplyHeld(held) {
       _base = { raw: held.baseRaw };   // the version the answer was merged against, so a later change still asks
       clearRosterSuggestedAll();       // writeFormData expects the gold highlights cleared first
-      _adjNegative = writeFormData(held.data).adjNegative;
+      _adj.negative = writeFormData(held.data).adjNegative;
       const p = periodByNum(held.pNum);
       _paintDefaultPension(held.data.pension == null ? p : null);
       if (p) applyPensionOptOutUI(p);
-      updateAdjSign();
+      _adj.paint();
       autosave();
     }
 
@@ -571,7 +517,7 @@ export function init() {
       if (_unread) _line.fail(unreadLine(_unread), { retry: _loadAgain });   // Try again: a fresh load, as opening it
       _periodLoadWasCorrupt = !!_parsed.error || !!_unread;   // gates the background fetch's auto-apply
       clearRosterSuggestedAll();   // writeFormData expects the gold highlights cleared first
-      _adjNegative = writeFormData(d).adjNegative;
+      _adj.negative = writeFormData(d).adjNegative; takeDownSatWarn();
       _restoreRosterSuggested(pNum);
       // No pension saved for this payslip → its own default: the step for its payday (old payslips
       // keep the old rate) and the joining-period pro-rate.
@@ -582,7 +528,7 @@ export function init() {
       // a payslip holding a saved figure was priced WITH that deduction beside a locked £0.00.
       if (_pObj) applyPensionOptOutUI(_pObj);
       paintUnread(_unread);   // after the opt-out's lock, which releasing leaves as it is
-      updateAdjSign();
+      _adj.paint();
       // Open "more options" when this payslip has extras saved — through setDisclosure, so the
       // button's aria-expanded and arrow stay in step with it.
       const hasExtras = !!(d.slSkip || d.otherAdj);
@@ -644,10 +590,10 @@ export function init() {
       // fetch in flight would otherwise refill + autosave the fields just cleared.
       _hoursTouchedSinceFetch = true;
       clearRosterSuggestedAll();   // writeFormData expects the gold highlights cleared first
-      writeFormData(emptyPeriodData());
+      writeFormData(emptyPeriodData()); takeDownSatWarn();
       _paintDefaultPension(periodByNum(pNum));   // writeFormData leaves a null pension blank
-      _adjNegative = false;
-      updateAdjSign();
+      _adj.negative = false;
+      _adj.paint();
       updateSaveStatus(pNum);
       runCalcBackPay();   // the lump accrues from SAVED hours, and these were just deleted — as autosave re-prices it
       calculate();
@@ -655,11 +601,11 @@ export function init() {
       updateRosterHint();
     }
 
-    // ── CALCULATION ENGINE ── paycalc-calculate.js: the ONE price-and-paint pass for the payslip on screen. It is
+    // ── CALCULATION ENGINE ── paycalc-price-and-paint.js: the ONE price-and-paint pass for the payslip on screen. It is
     // handed what only this coordinator holds — the adjustment's sign, whether the Year to Date figures were read,
     // and the page's answer to a read refused while pricing — and applies no rule of its own.
     const _priceAndPaint = createCalculate({
-      adjNegative: () => _adjNegative,
+      adjNegative: () => _adj.negative,
       ytdRead: () => _ytdRead,
       becomeUnread: _becomeUnread,
     });
@@ -671,14 +617,6 @@ export function init() {
     const calculate = () => { for (const { hId } of HM_PAIRS) paintHoursWarning(hId); for (const id of MONEY_BOXES) paintMoneyWarning(id); _priced = _priceAndPaint();
       const pNum = currentPeriodNum(); _unsavedShown = markUnsavedCalendarFigures(pNum);
       _paintSaveStatus(/** @type {HTMLElement} */ (document.getElementById('saveStatus')), pNum); paintWelcomeFor(viewedPeriod()); };
-
-    // ── PEER STEPPER ──────────────────────────────────────────────────────────────
-    /** @param {number} delta */
-    function stepPeer(delta) {
-      const el = /** @type {HTMLElement} */ (document.getElementById('peerVal'));
-      el.textContent = String(Math.max(0, Math.min(10, +el.textContent + delta)));
-      autosave();
-    }
 
     // ── INIT ──────────────────────────────────────────────────────────────────────
     runMigrations({ getPeriods, getLoggedMember, getPensionDefault });
@@ -727,41 +665,15 @@ export function init() {
     /** @type {HTMLElement} */ (document.getElementById('bdBtn')).addEventListener('click', toggleBD);
     /** @type {HTMLElement} */ (document.getElementById('rosterDaysToggle')).addEventListener('click', toggleRosterDays);
 
-    // In-flight-edit tracking: genuine input in the Hours card stops a late override-fetch overwriting
-    // it. On 'input', so programmatic .value fills never trip it.
-    /** @type {HTMLElement|null} */ (document.getElementById('hoursCard'))?.addEventListener('input', () => { _hoursTouchedSinceFetch = true; });
-
-    // Saturday: warned as typed, capped when either box is left (onHhMm says why).
-    /** @type {HTMLElement} */ (document.getElementById('satH')).addEventListener('input', () => { onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
-    /** @type {HTMLElement} */ (document.getElementById('satM')).addEventListener('input', () => { clampMins('satM'); onHhMm('satH','satM','satWarn', { cap: false }); autosave(); });
-    for (const id of ['satH', 'satM']) {
-      // SAVED ON LEAVING ONLY WHEN THE CAP REWROTE THE BOXES: typing saves as it goes, and a save on every
-      // blur also saved the display-only gold figures of a box merely tapped and left (invariant 11).
-      /** @type {HTMLElement} */ (document.getElementById(id)).addEventListener('blur', () => { if (onHhMm('satH','satM','satWarn')) autosave(); });
-    }
-
-    // Every other hours pair — minutes clamp + autosave; Saturday's, above, carries the cap as well.
-    for (const { cat, hId, mId } of HM_PAIRS) {
-      if (cat === 'sat') continue;
-      /** @type {HTMLElement} */ (document.getElementById(hId)).addEventListener('input', autosave);
-      /** @type {HTMLElement} */ (document.getElementById(mId)).addEventListener('input', () => { clampMins(mId); autosave(); });
-    }
+    // The Hours card's own boxes: the flag a late calendar read respects, Saturday's cap, the minute clamp, the decimal
+    // split, the peer stepper and "this pair is the member's now" (paycalc-hours-inputs.js).
+    wireHoursInputs({ autosave, touched: () => { _hoursTouchedSinceFetch = true; } });
     // The payslip self-check figures persist with the period; autosave() re-renders the verdict.
     document.getElementById('actualNetInput')?.addEventListener('input', autosave);
     for (const _id of ['actualGrossInput', 'actualPensionInput', 'actualTaxInput', 'actualNiInput'])
       document.getElementById(_id)?.addEventListener('input', autosave);
     // The disclosure for the extra payslip lines (paycalc-disclosures.js).
     document.getElementById('actualMoreBtn')?.addEventListener('click', toggleActualMore);
-
-    // Decimal auto-correction with its live "= 7h 30m" preview (autoDecimalHours).
-    HM_PAIRS.forEach(({ hId: h, mId: m }) => {
-      /** @type {HTMLElement} */ (document.getElementById(h)).addEventListener('input', () => decPreview(h));
-      /** @type {HTMLElement} */ (document.getElementById(h)).addEventListener('blur', () => autoDecimalHours(h, m));
-    });
-
-    // Peer training stepper — through wireIosTap, like the period arrows (the field in hand commits first)
-    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerMinus')), () => stepPeer(-1), { releaseFocus: true });
-    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('peerPlus')),  () => stepPeer(1), { releaseFocus: true });
 
     // The back-pay and Holiday Pay Premium cards' inputs — what each re-runs (paycalc-card-inputs.js); the prior
     // year's confirmed premium commits on `change`, never on `input`.
@@ -805,93 +717,12 @@ export function init() {
       if (catBtn) fillCategoryFromRoster(/** @type {HTMLElement} */ (catBtn).dataset.cat || '', autosave);
     });   // (closes the wireIosTap action)
 
-    // An edit makes the whole PAIR the member's (_suggestIfBlank): both lose the highlight in the CAPTURE
-    // phase, before calculate() reads the class for the "Hours from calendar" chip.
-    document.getElementById('hoursCard')?.addEventListener('input', e => {
-      const pair = HM_PAIRS.find(p => p.hId === /** @type {HTMLElement} */ (e.target).id || p.mId === /** @type {HTMLElement} */ (e.target).id);
-      if (!pair) return;
-      for (const id of [pair.hId, pair.mId]) document.getElementById(id)?.classList.remove('roster-suggested');
-      // The hint bar is NOT refreshed here: its label reads what is SAVED once no box holds a typed figure, and the
-      // keystroke is saved by the bubbling autosave, after this listener — which refreshes it (`autosave`).
-    }, true);
+    // The Settings card's boxes: the grade and when it starts, the tax code, the loans, and this payslip's pension
+    // (paycalc-settings-inputs.js).
+    wireSettingsInputs({ calculate, autosave, persistSetting, becomeUnread: _becomeUnread });
 
-    // Settings. The Grade box and the payslip a chosen grade starts from are ONE setting (paycalc-grade.js).
-    const _onGradeChange = () => {
-      // Replace the pension only while it holds the pre-change default — read before saveSettings() moves it.
-      const _gP = viewedPeriod();
-
-      const _pa = /** @type {HTMLInputElement | null} */ (document.getElementById('pensionAmt'));
-      const _oldPenDefault = _gP ? periodDefaultPension(_gP).toFixed(2) : '';
-      const penUntouched = !_pa || _pa.value.trim() === '' || _pa.value === _oldPenDefault;
-
-      saveSettings(); // calls invalidateGrade(), so everything below prices with the new setting
-      // The hourly rate is fixed by grade and read-only: reload the new grade's rate for this payslip.
-      if (_gP) updateRateForPeriod(taxYearForPeriod(_gP), _gP);
-      if (_pa && penUntouched) _pa.value = periodDefaultPension(_gP).toFixed(2);
-      // What else follows the grade on screen without a Save: the Settings header's £/hr, and the
-      // note that a CES payslip pays the CEA pension figure — else each is left on the old grade's.
-      if (_gP) { paintSettingsHint(taxYearForPeriod(_gP), _gP); applyPensionOptOutUI(_gP); }
-      // Recompute back pay for the NEW grade: its blob holds the old grade's award rates (calcBackPay re-enforces).
-      runCalcBackPay();
-      calculate();
-    };
-    /** @type {HTMLElement} */ (document.getElementById('gradeSelect')).addEventListener('change', _onGradeChange);
-    document.getElementById('gradeFrom')?.addEventListener('change', _onGradeChange);
-    // No #hourlyRate listener — the rate is read-only and grade-derived.
-    /** @type {HTMLElement} */ (document.getElementById('taxCode')).addEventListener('input',     () => { saveSettings(); calculate(); });
-    document.getElementById('taxCode')?.addEventListener('blur', calculate);   // its warning waits for the box to be left
-    /** @type {HTMLElement} */ (document.getElementById('studentLoan')).addEventListener('change', () => {
-      // Clear the "not deducted this period" skip only when NO loan is active (plan none AND no PGL).
-      const _pg = /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked;
-      if (/** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value === 'none' && !_pg) {
-        /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked = false;
-      }
-      saveSettings();
-      persistSetting(['slSkip'])();   // the cleared skip flag, and nothing else
-    });
-    // The student-loan stop is a SETTING: persist + recompute, so the payslip on screen follows it.
-    document.getElementById('slPaidOffFrom')?.addEventListener('change', () => { saveSettings(); calculate(); });
-    // Postgraduate Loan flag — a SETTING, repayable ALONGSIDE a plan.
-    /** @type {HTMLElement} */ (document.getElementById('pgLoanCheck')).addEventListener('change', () => {
-      const _slNone = /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan')).value === 'none';
-      if (_slNone && !(/** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked)) {
-        /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked = false;
-      }
-      saveSettings();
-      persistSetting(['slSkip'])();
-    });
-    // pensionAmt belongs to THIS payslip (one equal to the default stores null, following PENSION_STEPS).
-    /** @type {HTMLElement} */ (document.getElementById('pensionAmt')).addEventListener('input',  autosave);
-    // The pension card's controls are wired beside its rules (paycalc-settings.js); this supplies persistence.
-    wirePensionControls({ autosave: persistSetting(['pension']), unread: () => _becomeUnread('entries') });
-
-    // Per-period overrides — and the tick that says a payslip has no special-rate hours at all
-    /** @type {HTMLElement} */ (document.getElementById('slSkipCheck')).addEventListener('change', autosave);
-    document.getElementById('noSpecialCheck')?.addEventListener('change', autosave);
-    /** @type {HTMLElement} */ (document.getElementById('otherAdj')).addEventListener('input', () => {
-      // A typed negative sets the sign flag; the field keeps the absolute value (the ± button is authoritative).
-      const _adjEl = /** @type {HTMLInputElement} */ (document.getElementById('otherAdj'));
-      const raw = _adjEl.value;
-      const v   = parseSmartFloat(raw);
-      if (v < 0) {
-        _adjNegative = true;
-        // String, NOT toFixed: '1.00' left the caret after '.00', so typing "-150" built '1.0050'.
-        _adjEl.value = String(Math.abs(v));
-      }
-      // Positive typed value: leave _adjNegative alone — the ± button is authoritative.
-      updateAdjSign();
-      autosave();
-    });
-    // The ± sign, through wireIosTap (paycalc-inputs.js): with the field focused, iOS cancels the click.
-    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('adjSignBtn')), () => {
-      _adjNegative = !_adjNegative;
-      const input = /** @type {HTMLInputElement} */ (document.getElementById('otherAdj'));
-      const val   = parseSmartFloat(input.value);
-      // At zero the button marks intent only, so the next number typed shows as negative.
-      if (val !== 0) input.value = Math.abs(val).toFixed(2);
-      updateAdjSign();
-      autosave();
-    });
+    // This payslip's ticks, and the adjustment with its ± sign (paycalc-hours-inputs.js).
+    wirePayslipExtras({ autosave, adj: _adj });
 
     // The Year to Date card's figure boxes and its "From which payslip?" select: the source each
     // typing stamps or moves, and the pick that keeps or un-anchors it (paycalc-ytd-card.js).

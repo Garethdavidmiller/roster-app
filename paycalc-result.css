@@ -1,6 +1,6 @@
-/* Marylebone Roster — paycalc-result.css, part 2 of the 6 files paycalc.css is served as:
+/* Marylebone Roster — paycalc-result.css, part 2 of the 9 files paycalc.css is served as:
    the result card, the content cards, the settings new-year notice, the ? panels and Show more.
-   paycalc.css's header names all 6 and says why their order is the cascade. */
+   paycalc.css's header names all 9 and says why their order is the cascade. */
 
     /* ── RESULT CARD ── */
     .result-card {
@@ -190,7 +190,7 @@
       font-size: var(--type-label); gap: 8px;
     }
     .bd-row:last-child { border-bottom: none; }
-    /* "Left empty: …", the PAPER's list of rows left empty (Release 10, notEnteredRow; its print rule ends paycalc-fields.css). */
+    /* "Left empty: …", the PAPER's list of rows left empty (Release 10, notEnteredRow; its print rule is paycalc-paper.css's). */
     @media screen {
       .bd-row.bd-not-entered { display: none; }
       .bd-row:has(+ .bd-not-entered:last-child) { border-bottom: none; }
@@ -248,95 +248,3 @@
     .show-more-arrow { font-size: var(--type-micro); }   /* turned over by shared.css → .disclosure-arrow */
     .hours-extra { display: none; }
     .hours-extra.open { display: block; }
-
-/* ── THE HOLIDAY PAY PREMIUM CARD'S FOUR PARTS (Release 1 of the evolution plan, sketches S1–S2) ──────────
-   The parts are the app's own components — the navy note, the money tile, the source list, the £ box and the
-   ledger rows — so only their placing and two states are new here: a tile with no figure yet is SUNKEN (never
-   green: green is money that is yours, Satin §3.4), and the year after the lead sits behind a quiet disclosure. */
-@media screen {
-  body.satinpay #hppCardBody .hpp-when { margin: 0 0 12px; font-size: var(--type-body); line-height: 1.4; }   /* Satin's one reading rhythm (satin-pages.spec) */
-  body.satinpay .hpp-when strong { color: var(--primary-blue); }
-  body.satinpay #hppCardBody .hpp-result.hpp-result--none { background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
-  body.satinpay #hppCardBody .hpp-result.hpp-result--none .hpp-label { color: var(--text-mid); }
-  body.satinpay #hppCardBody .hpp-result.hpp-result--none .hpp-amount { font-size: var(--type-xl); }
-  body.satinpay #hppNextBody > .hpp-result:not(.hpp-result--none) { background: color-mix(in oklab, var(--green) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 46%, white); }
-  body.satinpay #hppNextBody > .hpp-result:not(.hpp-result--none) .hpp-label { color: var(--success-text); }
-  body.satinpay #hppCardBody .hpp-result { margin: 0 0 14px; }
-  body.satinpay #hppCardBody .hpp-mode-amt { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  /* The chosen source's act, UNDER the list (never inside a radio's label) */
-  body.satinpay #hppCardBody .hpp-act { margin: 10px 0 0; }
-  body.satinpay #hppCardBody .hpp-act .btn-action[hidden], body.satinpay .hpp-next-toggle[hidden] { display: none !important; }
-  body.satinpay #hppCardBody .hpp-act .btn-action { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--type-body); }
-  body.satinpay #hppCardBody .hpp-act .field-hint { margin-top: 6px; }
-  body.satinpay #hppCardBody .hpp-receipt { margin: 10px 0 0; border-radius: 10px; padding: 10px 12px; background: color-mix(in oklab, var(--green) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--green) 34%, white); color: var(--text-dark); }
-  body.satinpay #hppCardBody .hpp-receipt:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-  body.satinpay .hpp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary-blue); font-weight: 600; }
-  /* The rough source's line takes focus once its box has kept a figure (call 8), so its ring is the receipt's. */
-  body.satinpay #hppCardBody .hpp-ytd-needs:focus-visible { outline: var(--focus-outline); outline-offset: 4px; border-radius: var(--radius-xs); }
-  /* Its box and links are full-size targets: the box 44px tall, each link 44px inside the line (the negative margin
-     keeps the line's own rhythm), and the label, which wraps on a phone, at the reading line height. */
-  body.satinpay #hppCardBody .hpp-ytd-field > label { line-height: 1.4; }
-  body.satinpay #hppCardBody .hpp-ytd-field input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
-  body.satinpay #hppCardBody .hpp-ytd-needs .bp-ytd-link { display: inline-flex; align-items: center; min-height: 44px; margin: -14px -4px; padding: 0 4px; }
-  /* 4 · When your payslip arrives: the box, then the estimate, the payslip and the difference, stacked so they
-     reflow at 375px and at 2× text; the difference's figure is navy 700, its sentence a hint under the rows. */
-  body.satinpay .hpp-arrives { margin: 18px 0 0; }
-  body.satinpay .hpp-arrives .section-subhead { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border: 0; padding: 0; margin: 0 0 6px; }
-  body.satinpay .hpp-arrives > .field-hint { margin: 0; }
-  body.satinpay .hpp-ledger { margin: 10px 0 0; }
-  body.satinpay .hpp-ledger .sum-row { display: flex; align-items: baseline; gap: 12px; font-size: var(--type-body); }
-  body.satinpay .hpp-ledger .sum-row .lbl { color: var(--text-mid); }
-  body.satinpay .hpp-ledger .sum-row .val { margin-left: auto; white-space: nowrap; }
-  body.satinpay .hpp-ledger .hpp-ledger-diff .val { color: var(--primary-blue) !important; font-weight: 700; }
-  body.satinpay .hpp-ledger .field-hint { margin-top: 8px; }
-  body.satinpay .hpp-explainer { margin: 18px 0 0; }
-  /* The year after the lead: a quiet row with a hairline above it, the › turning down when open. */
-  body.satinpay .hpp-next-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; margin: 16px 0 0; padding: 0; border: 0; border-top: 1px solid var(--border-light); background: none; color: var(--primary-blue); font: inherit; font-size: var(--type-body); font-weight: 600; text-align: left; cursor: pointer; }
-  body.satinpay .hpp-next-toggle:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-  body.satinpay .hpp-next-arrow { font-size: var(--type-large); line-height: 1; transition: transform var(--dur-med) var(--ease-standard); }
-  body.satinpay .hpp-next-toggle[aria-expanded="true"] .hpp-next-arrow { transform: rotate(90deg); }
-  body.satinpay .hpp-next-body { padding: 4px 0 0; }
-  @media (hover: hover) and (pointer: fine) {
-    body.satinpay .hpp-next-toggle:hover { color: var(--text-dark); }
-  }
-}
-
-/* ── THE BACK-PAY CARD'S FOUR PARTS (Release 2 of the evolution plan, sketches S3–S4) ─────────────────────────
-   The premium card's anatomy, from the same components: the navy story, the money tile, the source list, the £ box
-   and the stacked ledger rows (the `.hpp-ledger` rules above draw `#bpLedger` too — one recipe for both lumps).
-   Only three things are new: the tile's "roughly" beside a worked-out figure, April's note under its date, and the
-   tax sentence's way to Year to Date. */
-@media screen {
-  body.satinpay .bp-amount-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
-  body.satinpay .bp-amount-q { color: var(--success-text); font-size: var(--type-body); font-weight: 600; }
-  body.satinpay .bp-amount-q[hidden] { display: none; }
-  /* April's note sits UNDER its date, never beside the £ (S4), and the row's figure stays level with the date. */
-  body.satinpay .bp-row { align-items: baseline; }
-  body.satinpay .bp-row-note { display: block; margin-top: 2px; color: var(--text-light); font-size: var(--type-small); line-height: 1.4; }
-  body.satinpay #bpManualWrap { margin-top: 0; }   /* 14px under the source list, as the premium card's own box (polish pass 1) */
-  body.satinpay #bpManualWrap > .field-hint { margin-top: 6px; }
-  body.satinpay #backPayNotice { margin-top: 16px; }
-  /* Inline in the sentence, its 44px reach an invisible ::before (§7.1), so its focus ring hugs the words. One piece
-     (inline-block) that wraps inside only when the line is too short: at 2× text on a 320px phone it ran 6px off (Release 10). */
-  body.satinpay .bp-ytd-link { position: relative; display: inline-block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; color: var(--primary-blue); font: inherit; font-weight: 600; line-height: inherit; text-decoration: none; cursor: pointer; }
-  body.satinpay .bp-ytd-link:focus-visible { outline: var(--focus-outline); outline-offset: 2px; } body.satinpay .bp-ytd-link::before { content: ''; position: absolute; inset: -12px -4px; }
-  @media (hover: hover) and (pointer: fine) {
-    body.satinpay .bp-ytd-link:hover { color: var(--text-dark); }
-  }
-}
-
-/* ── WHAT THE YEAR TO DATE FIGURES CHANGED (Release 3 of the evolution plan, sketches S5–S6) ─────────────────────────
-   One quiet line under Income Tax, the `.sum-compare` recipe (12px, --text-light, 6px) spanning the row, so it wraps
-   inside 337px and 368px alike. It belongs to the Income Tax row above it: no rule between them. The £ it names is navy. */
-@media screen {
-  body.satinpay .sum-row.sum-ytd-payoff { display: block; margin-top: -6px; padding: 0 0 10px; border-top: 0; line-height: 1.4; }
-  body.satinpay .sum-row.sum-ytd-payoff .lbl { color: var(--text-mid); text-wrap: pretty; }
-  body.satinpay .sum-row.sum-ytd-payoff strong { color: var(--primary-blue); font-weight: 700; }
-  /* The Year to Date card's two jobs (C5): "For your tax" leads the well; its status follows it; "For the premium" is
-     one sentence, the good-news green where the premium reads a Taxable Pay that is there. */
-  body.satinpay #payslipCardBody > .sec-hd.first { margin: 0 0 8px; }   /* 12–14px under the card's description on every width, the type audit's one gap (a 2px top read 16 on a phone) */
-  body.satinpay .ytd-premium-part > .sec-hd { margin-top: 4px; }
-  body.satinpay .ytd-premium-line { margin: 0 0 12px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
-  body.satinpay .ytd-premium-note--used { color: var(--success-text); font-weight: 600; }
-  body.satinpay .ytd-premium-part[hidden] { display: none; }
-}

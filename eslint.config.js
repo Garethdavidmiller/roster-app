@@ -64,7 +64,7 @@ export default [
     // ONE PRICING PIPELINE (Pay Calculator). A payslip is priced through `pricePayslip` (paycalc-calc.js), never
     // by its steps: a copy re-inlined in a caller agrees with it on the day it is written and drifts on the next
     // deduction rule, so the year so far and the result card stopped agreeing. And the coordinator prices nothing —
-    // the page is priced by paycalc-calculate.js's one pass. Held here at commit, in place of a source scan.
+    // the page is priced by paycalc-price-and-paint.js's one pass. Held here at commit, in place of a source scan.
     {
         files: ['*.js'],
         ignores: ['paycalc-calc.js', 'paycalc-app.js'],
@@ -76,7 +76,7 @@ export default [
         files: ['paycalc-app.js'],
         rules: { 'no-restricted-imports': ['error', { paths: [{ name: './paycalc-calc.js',
             importNames: ['pricePayslip', 'computeTax', 'computeNI', 'computeSL', 'takeHomePay'],
-            message: 'The coordinator prices nothing: the page is priced by paycalc-calculate.js\'s one pass.' }] }] },
+            message: 'The coordinator prices nothing: the page is priced by paycalc-price-and-paint.js\'s one pass.' }] }] },
     },
     // mammoth is not an ES module import: huddle.js injects the CDN <script> (SRI-pinned) when a
     // Word Huddle is first converted, and reads the global it defines.

@@ -212,7 +212,7 @@ export function paintTaxCodeWarning({ code, recognised }) {
  * an unreadable shape on its way to a readable one, so the line never flashes for a figure being typed.
  *
  * It sits in the row's `.h-info`, beside Saturday's contracted-hours cap (`#satWarn`), in the same grid cell
- * (paycalc-fields.css → `.hours-row .val-warn`). The two are never up together: an unreadable box adds no hours,
+ * (paycalc-satin.css → `.hours-row .val-warn`). The two are never up together: an unreadable box adds no hours,
  * so the cap's ⚠ (more hours than contracted) cannot hold while this one does.
  *
  * Painted by the coordinator before every price (paycalc-app.js → `calculate`), so a payslip loaded, cleared or

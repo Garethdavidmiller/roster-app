@@ -14,9 +14,9 @@
  *
  * Measured at the time, on the staff-facing origin:
  *
- *     garethdavidmiller.github.io/roster-app/paycalc.test.mjs      200
+ *     garethdavidmiller.github.io/roster-app/paycalc-calc.test.mjs      200
  *     garethdavidmiller.github.io/roster-app/e2e/paycalc.spec.js   200
- *     myb-roster.web.app/paycalc.test.mjs                          404
+ *     myb-roster.web.app/paycalc-calc.test.mjs                          404
  *
  * So this is not a repository-hygiene preference. A colleague's name beside their payroll figure
  * was fetchable from the app's own URL, by the origin most staff use.

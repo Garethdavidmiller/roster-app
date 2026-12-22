@@ -338,7 +338,7 @@ export function notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs
 
 /**
  * The ledger's "Left empty: …" row — PRINT ONLY (`.bd-not-entered`, hidden on screen by paycalc-result.css and drawn
- * on paper by paycalc-fields.css), the last row of #bdRows, so on paper it sits over the Total pay its rows would have
+ * on paper by paycalc-paper.css), the last row of #bdRows, so on paper it sits over the Total pay its rows would have
  * joined. On screen the Hours card shows every box itself. Its key is a note's (`bd-note-*`): it carries words, no £.
  * @param {string[]} names  notEnteredNames' answer
  * @returns {string} the row, or '' when nothing offered was left empty

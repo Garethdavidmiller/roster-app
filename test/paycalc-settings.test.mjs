@@ -7,7 +7,7 @@
  *   default pension). These were previously ONLY ever mocked (paycalc-hpp/-year-summary tests
  *   mock the whole module), so a regression in the wrapper — e.g. delegating to the wrong grade,
  *   or losing the award/period lookup — would ship green. The underlying maths (AWARD_RATES,
- *   awardRatesFor, getPensionForPeriod, PENSION_STEPS) is covered by paycalc.test.mjs; here we
+ *   awardRatesFor, getPensionForPeriod, PENSION_STEPS) is covered by paycalc-calc.test.mjs; here we
  *   assert the WRAPPERS delegate to it correctly (compared against the real functions, not magic
  *   numbers, so award/pension figure changes don't churn this file).
  *
