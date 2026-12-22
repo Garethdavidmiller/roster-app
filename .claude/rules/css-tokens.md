@@ -372,24 +372,17 @@ white-text orange — do not lighten it further. The Early cell, the Operations 
 Saturday pay badge share the one bright orange; the badge keeps its own token because white text caps
 its lightness well below the cell's.
 
-## Dark (navy) nav drawer + scoped tokens *(base)*
+## The nav drawer + scoped tokens *(base)*
 
-The whole drawer is one continuous navy surface (`--nav-surface` = `--primary-blue`), matching the page
-header and the navy login overlay so the three read as one family. **Drawer-scoped tokens** on
-`.nav-panel` (that explicitness is a documented decision), each FORWARDING a global on-navy token
-(Three-surface model), so the on-navy depth re-tones from one place:
-- `--nav-raised` / `--nav-raised-strong` — white-overlay chips & hover fills
-- `--nav-text` / `--nav-text-muted` (0.70) / `--nav-text-faint` (0.55)
-- `--nav-border` (0.12)
-
-These are the on-navy equivalents of the global `--text-*` / `--border-light` / `--bg-faint`
-neutrals. Alpha values are tuned for WCAG AA on navy (0.70 ≈ 7:1, 0.55 ≈ 5:1). Head and footer are
-separated from the scrolling body by hairline `--nav-border` borders, not by a colour change.
+The drawer is one white sheet, and on a computer the rail beside the page. **Drawer-scoped tokens** on
+`.nav-panel` (that explicitness is a documented decision) are what its rules read, so its depth re-tones
+from one place: `body.satinnav .nav-panel` in `shared-cards.css` sets them to the sheet's own values.
+- `--nav-surface` — the sheet · `--nav-raised` / `--nav-raised-strong` — chips and hover fills
+- `--nav-text` / `--nav-text-muted` / `--nav-text-faint` — navy, then the global greys
 
 **Pills:** every page pill wears its page's solid colour — Calendar gold, Pay green, Operations orange,
-Link Designer purple, New link teal, Settings indigo. The **Admin pill** uses
-`--nav-raised` with gold text (not a navy fill, which would vanish on navy). Sign-out mixes
-`--error-red` 65% with white to clear AA on the dark footer. Do not revert the drawer to a white body.
+Link Designer purple, New link teal, Settings indigo. The **Admin pill** is
+navy.
 
 ### A page is one colour and one emoji wherever it is named *(base)*
 

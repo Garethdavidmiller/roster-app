@@ -19,7 +19,7 @@ lifecycle, and the front door to `overlay-history.js`, `overlay-focus.js` and `o
 which it re-exports). These are their "never change
 without discussion" decisions. What binds every page is in `CLAUDE.md`: every lightbox is built with `createLightbox`, a one-time notice opens through
 `openNoticeIfClear`, and the page-chrome row (header logo, About, sign-out). The drawer's colours are
-`css-tokens.md` → "Dark (navy) nav drawer + scoped tokens", which loads with any stylesheet.
+`css-tokens.md` → "The nav drawer + scoped tokens", which loads with any stylesheet.
 
 | Decision | Rule |
 |----------|------|

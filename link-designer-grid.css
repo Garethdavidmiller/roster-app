@@ -379,7 +379,6 @@
    `.check-bad` red: the ORR's factors are not prescriptive limits. */
 .check-icon { font-size: var(--type-body); flex-shrink: 0; margin-top: 1px; inline-size: 1.1em; text-align: center; }  /* one width for ✓ ⚠ ✗ ℹ, so every row's code tag starts on one edge */
 .check-tick      { color: var(--success-green); }
-.check-warn      { color: var(--warning-amber); }
 .check-cross     { color: var(--error-text); }
 .check-info-icon { color: var(--text-mid); }
 .check-body { flex: 1; min-width: 0; }

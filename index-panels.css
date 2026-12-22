@@ -280,13 +280,6 @@
             justify-content: center;
             gap: 8px;
         }
-        /* The arrow and the badge it points at are ONE wrapping unit — see the note in
-           calendar-al-lightbox.js. Same rendering when the pair fits on one line. */
-        .ddc-to {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
         /* The panel's own pill: the shared COLOUR class and nothing else from the cell (`.shift-badge` is
            retuned for cells and drew a full-width block). The hairline keeps pale fills off the navy. */
         .ddc-badge {
@@ -303,14 +296,6 @@
             /* A hairline, not depth, so no `--shadow-*`; an `outline`, because `badge-night`/`badge-unknown` are
                defined by their own border, which a border here would replace. It costs no layout. */
             outline: 1px solid rgba(255, 255, 255, 0.16);
-        }
-        /* The arrow reads as the RELATIONSHIP between two bold pills, not punctuation (at 0.75 white it receded). */
-        .ddc-arrow {
-            color: rgba(255, 255, 255, 0.92);
-            font-size: var(--type-large);
-            font-weight: 700;
-            line-height: 1;
-            flex: none;
         }
         /* Who changed it: quieter than the pair, in sentence case — a fact about the change, not a heading. */
         .ddc-by {

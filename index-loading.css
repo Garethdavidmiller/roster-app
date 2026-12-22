@@ -252,8 +252,6 @@
 
         /* A finger's 44px on Team Week's 29px week controls, vertical only as the grade tabs' (`::before`: the label's `::after` is its chevron). */
         @media (pointer: coarse) { .tv-week-nav, .team-week-text { position: relative; } .tv-week-nav::before, .team-week-text::before { content: ''; position: absolute; inset: -8px 0; } }
-        /* A big window's tall month cells read their badge and times a step larger (at 2560×1440, 11px in a 250px cell). */
-        @media (min-width: 1800px) and (min-height: 1200px) { .calendar-day .shift-badge { font-size: var(--type-label); } .calendar-day .shift-time { font-size: var(--type-medium); } }
         /* ── The boot skeleton, while the access decision is outstanding (after 400ms). SHAPE ONLY: nothing from the
            roster. It is the page a RETURNING member is about to see, measured off the real page at 375, 768, 1280×800
            and 1366×900, one property per measurement; a phone's rows follow their shifts (70–92px), so it takes 88.
@@ -262,12 +260,11 @@
             /* The real cells are WHITE on this canvas, so the ghost is white at low alpha. */
             --boot-ghost: rgba(255, 255, 255, 0.10);
             --boot-ghost-card: rgba(255, 255, 255, 0.05);   /* the white calendar card, fainter than what sits on it */
-            /* `.controls`, then `.calendar-container`, `.calendar-header`, `.day-header` and `.calendar-grid` */
-            --boot-controls-h: 109px; --boot-after-controls: 10px; --boot-card-pad: 8px 10px; --boot-card-radius: 16px;
+            /* `.calendar-container`, then `.calendar-header`, `.day-header` and `.calendar-grid` */
+            --boot-card-pad: 8px 10px; --boot-card-radius: 16px;
             --boot-head-h: 40px; --boot-after-head: 6px; --boot-days-h: 23px; --boot-gap: 2px; --boot-row-h: 88px;
             padding: 0 0 24px;
         }
-        .cal-boot-controls { height: var(--boot-controls-h); margin-bottom: var(--boot-after-controls); border-radius: var(--radius-lg); background: var(--boot-ghost); }
         .cal-boot-card { padding: var(--boot-card-pad); border-radius: var(--boot-card-radius); background: var(--boot-ghost-card); }
         .cal-boot-head {
             height: var(--boot-head-h);
@@ -304,21 +301,21 @@
         /* A tablet (measured at 768px). */
         @media (min-width: 481px) {
             .cal-boot {
-                --boot-controls-h: 113px; --boot-after-controls: 16px; --boot-card-pad: 15px; --boot-card-radius: 18px;
+                --boot-card-pad: 15px; --boot-card-radius: 18px;
                 --boot-head-h: 43px; --boot-after-head: 8px; --boot-days-h: 34px; --boot-gap: 4px; --boot-row-h: 80px;
             }
         }
-        /* Desktop: the controls are one row, the grid looser and taller (measured at 1366×900). */
+        /* Desktop: the grid is looser and taller (measured at 1366×900). */
         @media (min-width: 1024px) {
             .cal-boot {
-                --boot-controls-h: 59px; --boot-after-controls: 10px; --boot-card-pad: 14px 18px 18px;
+                --boot-card-pad: 14px 18px 18px;
                 --boot-head-h: 49px; --boot-after-head: 12px; --boot-days-h: 32px; --boot-gap: 10px; --boot-row-h: 98px;
             }
         }
         /* …and a short desktop window's compact grid (measured at 1280×800; the block beside `.calendar-grid`). */
         @media screen and (min-width: 1024px) and (max-height: 820px) {
             .cal-boot {
-                --boot-controls-h: 51px; --boot-card-pad: 8px 18px 10px;
+                --boot-card-pad: 8px 18px 10px;
                 --boot-head-h: 43px; --boot-after-head: 6px; --boot-days-h: 22px; --boot-gap: 5px; --boot-row-h: 91px;
             }
         }
@@ -540,7 +537,7 @@
        of the day's em). The shift's own emoji only repeats the word, and goes, as under 360px. */
     @container (max-width: 2.25em) { body.satinpage .calendar-day > .sf-glyph { display: none; } body.satinpage .calendar-day > .sf-corner { top: calc(6px + 1.5em); } body.satinpage .calendar-day:has(> .sf-corner) > .sf-body { margin-top: calc(8px + 1.41em); } }
     body.spsub .calendar-header > .sp-title { display: contents; }
-    body.spsub .calendar-header > .sp-title > .month-year, body.spsub .calendar-header > .sp-title > .yr-title, body.spsub .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
+    body.spsub .calendar-header > .sp-title > .month-year, body.spsub .calendar-header > .sp-title > .week-info { grid-column: 2; grid-row: 1; justify-self: center; min-width: 0; }
     body.spsub .calendar-header > .sp-title > .sp-sub { grid-column: 1 / -1; grid-row: 2; min-width: 0; }
     body.spsub .calendar-header > #prevMonth, body.spsub .calendar-header > #nextMonth, body.spsub .calendar-header > .sp-ghost { grid-row: 1; }
     body.spsub .calendar-header > .sync-chip { grid-row: 3; }
@@ -587,7 +584,6 @@
     #splash-bar { margin-top: 22px; width: 72px; height: 2px; border-radius: 2px; background: var(--on-navy-hairline); }
     #splash-bar > span { border-radius: 2px; background: var(--on-navy-muted); }
     body.satinpage .cal-boot { padding: 0; --boot-ghost: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); }
-    body.satinpage .cal-boot-controls { display: none; }
     body.satinpage .cal-boot-card { padding: 14px 12px 24px; border-radius: var(--radius-panel); background: var(--surface); }
     body.satinpage .cal-boot-head { position: relative; height: 64px; margin: 0 0 10px; border-radius: 0; background: radial-gradient(circle at 18px 18px, var(--boot-ghost) 17.5px, transparent 18px), radial-gradient(circle at calc(100% - 18px) 18px, var(--boot-ghost) 17.5px, transparent 18px); }
     body.satinpage .cal-boot-head::before, body.satinpage .cal-boot-head::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-radius: var(--radius-sm); background: var(--boot-ghost); }
@@ -773,7 +769,7 @@
     body.satinday .day-detail-asrostered, body.satinday .day-detail-leaveyear, body.satinday .day-detail-markers { justify-content: flex-start; text-align: left; }
     body.satinday .day-detail-markers { gap: 6px; }
     body.satinday .ddc-eyebrow { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; }
-    body.satinday .ddc-pair, body.satinday .ddc-to { justify-content: flex-start; gap: 8px; }
+    body.satinday .ddc-pair { justify-content: flex-start; gap: 8px; }
     body.satinday .ddc-badge { --k: var(--border-mid); --ink: var(--primary-blue); outline: 0; text-transform: none; letter-spacing: 0; font-weight: 600; font-variant-numeric: tabular-nums; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
     body.satinday .ddc-badge.badge-early { --k: var(--orange); --ink: var(--orange-text); }
     body.satinday .ddc-badge.badge-late { --k: var(--blue-sky); --ink: color-mix(in oklab, var(--blue-sky) 78%, var(--primary-blue)); }
@@ -786,7 +782,6 @@
     body.satinday .ddc-badge.badge-unknown { --k: var(--text-light); --ink: var(--text-mid); border: 0; }
     body.satinday .ddc-badge.badge-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); --ink: var(--text-mid); }
     body.satinday .ddc-pair > .ddc-badge:first-child > span:not([aria-hidden]) { text-decoration: line-through; text-decoration-thickness: 1.5px; }
-    body.satinday .ddc-arrow { color: var(--primary-blue); font-size: var(--type-medium); }
     body.satinday .ddc-by { color: var(--text-mid); }
     body.satinday #dayDetailContent[data-changed] .dds-words::after { content: 'Changed'; content: 'Changed' / ''; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--primary-blue); color: white; font-size: var(--type-badge); font-weight: 600; }
     body.satinday #dayDetailContent { flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: 8px; }
@@ -814,7 +809,7 @@
     body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]), body.satinday #dayDetailContent > .day-detail-asrostered:not([hidden]) ~ .day-detail-markers { width: auto; }
     body.satinday .day-detail-change { padding-top: 2px; }
     body.satinday .day-detail-change { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-    body.satinday .ddc-pair .ddc-to, body.satinday .ddc-pair .ddc-arrow { display: none; }
+    body.satinday .ddc-pair .ddc-to { display: none; }
     body.satinday .ddc-badge { padding: 3px 9px; font-size: var(--type-small); }
     body.satinday .day-detail-who { order: 1; }
     body.satinday .day-detail-week { order: 2; }

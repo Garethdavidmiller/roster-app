@@ -177,7 +177,6 @@
   html:not(:has(body.payslip-unpriced)) { scroll-padding-bottom: max(calc(64px + env(safe-area-inset-bottom)), calc(var(--pc-sticky-h, 0px) + 4px)); }
 
   /* ── GUIDE FOOTER LINK ── */
-  .guide-footer-link { text-align: center; margin-bottom: 12px; }
   .guide-footer-link a {
     font-size: var(--type-small); color: var(--on-navy-faint);
     text-decoration: none; font-weight: 600;

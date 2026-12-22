@@ -539,7 +539,6 @@
         /* `display: flex` out-specifies the `hidden` attribute: without this the banner draws empty
            (page-visibility-parity.test.mjs). */
         .al-banner[hidden] { display: none !important; }
-        .al-banner .al-banner-icon { font-size: var(--type-medium); flex-shrink: 0; }
         /* Four stats on one row — flex with dividers, matching the index lightbox layout */
         .al-banner-numbers { display: flex; align-items: stretch; flex: 1; }
         .al-banner-divider { width: 1px; background: var(--al); opacity: 0.3; flex-shrink: 0; }

@@ -56,16 +56,14 @@
 
 /* The drawer itself */
 .nav-panel {
-    /* ── The drawer's palette ── Scoped tokens, so the drawer's rules name a role and not a colour. The navy set
-       here is the fallback: Satin sets the same tokens for the WHITE menu every page shows (shared-cards.css,
-       `body.satinnav .nav-panel`). */
+    /* The drawer's scoped tokens. On screen the menu block in shared-cards.css sets every one to the white
+       sheet's (`body.satinnav .nav-panel`); these, the on-navy set, are what is left for a printout. */
     --nav-surface:       var(--primary-blue);
-    --nav-raised:        var(--on-navy-raised);        /* chips, hover fills */
-    --nav-raised-strong: var(--on-navy-raised-strong); /* active / pressed */
+    --nav-raised:        var(--on-navy-raised);
+    --nav-raised-strong: var(--on-navy-raised-strong);
     --nav-text:          #ffffff;
-    --nav-text-muted:    var(--on-navy-muted);         /* secondary text */
-    --nav-text-faint:    var(--on-navy-faint);         /* small headings */
-    --nav-border:        var(--on-navy-hairline);      /* hairline dividers */
+    --nav-text-muted:    var(--on-navy-muted);
+    --nav-text-faint:    var(--on-navy-faint);
 
     position: fixed;
     top: 0;

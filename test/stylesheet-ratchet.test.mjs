@@ -63,7 +63,7 @@ const CAPS = {
     // The shared layer: one sheet split in seven (3 Dec 2026); Satin's shared rules close shared-cards.css (2.10).
     'shared.css':          600,   // the tokens: every page's colours, type, corners, motion, sizes, layers
     'shared-base.css':     500,   // the reset, the app-drawn controls and OS surfaces, December's background (temporary), utilities
-    'shared-overlays.css': 1150,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, page badge, notices
+    'shared-overlays.css': 1150,  // lightbox base, bottom sheets, dialog, About, pickers, date picker, notices
     'shared-header.css':   250,   // the sub-pages' header and the shift-type badges
     'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
@@ -74,7 +74,7 @@ const CAPS = {
     'admin-grid.css':     650,   // the week grid, the change preview, feedback, the over-allowance question, the toast
     'admin-saved.css':    300,   // Saved Changes
     'admin-leave.css':    600,   // the leave and absence cards: range picker, year chips, recorded dates, leave year
-    'admin-layouts.css':  450,   // touch sizes, the unsaved banner, the widths, paper, the header badge and page colour
+    'admin-layouts.css':  450,   // touch sizes, the unsaved banner, the widths, paper, the page colour
     'admin-staged.css':   300,   // the header leave chip, the Unsaved bar, All staff, Other day controls, the receipt
     // Operations: split in six (4 Dec 2026); its Satin rules close operations-reports.css (2.5).
     'operations.css':          250,   // the frame, the needs-attention strip, the Huddle upload card

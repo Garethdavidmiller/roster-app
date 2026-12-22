@@ -201,21 +201,14 @@
 @media (prefers-reduced-motion: reduce) { .check-quiet-summary::before { transition: none; } }
 .check-quiet-summary:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: var(--radius); }
 .check-quiet-label { font-weight: 700; color: var(--text-dark); }
-/* The family headings appear twice in this card BY DESIGN (grouped by family, then split by status),
-   so the body hangs off a left rule and a second "Recovery time" reads as a continuation. */
-.check-quiet-body {
-    padding: 0 8px 8px 10px;
-    margin-left: 10px;
-    border-left: 2px solid var(--border-light);
-}
+/* The family headings appear twice in this card BY DESIGN (grouped by family, then split by status). */
 /* The rows keep the panel's own 8px rhythm (`.check-rows`); as a plain block they nearly touched. Screen only:
    print sets the body back to a block. */
 @media screen { .check-quiet-body { display: flex; flex-direction: column; gap: 8px; } }
 /* On paper every factor prints: a collapsed disclosure would drop checks from the assessed sheet. */
 @media print {
     .check-quiet { border: none; background: none; margin: 0; display: block; }
-    /* Print flattens the disclosure, so the screen's nesting rule and indent are reset. */
-    .check-quiet-body { padding: 0; margin-left: 0; border-left: none; display: block !important; }
+    .check-quiet-body { display: block !important; }
     /* The LABEL stays: it introduces the second run of family headings. Only the chevron and hint go. */
     .check-quiet-summary {
         display: block;
@@ -484,7 +477,6 @@
     color: var(--text-dark);
 }
 .check-triage--fix .check-triage-head { color: var(--error-text); }
-.check-triage--discuss .check-triage-head { color: var(--warning-amber); }
 /* The no-findings line is a statement, not a status: normal weight, ordinary text colour. */
 .check-triage--none .check-triage-head { font-weight: 600; color: var(--text-mid); }
 .check-triage-list {

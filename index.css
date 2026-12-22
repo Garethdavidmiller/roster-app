@@ -215,21 +215,6 @@
         .controls .control-group--stacked select,
         .controls .control-group--stacked .fieldpick { align-self: stretch; }
 
-        /* `:not(.fieldpick)` throughout: select-sheet.js's trigger is a <button>, but it stands in
-           for the member SELECT and has to keep the field's light chrome. Without this the navy pill
-           treatment below wins on `color` — (0,1,1) beats `.fieldpick`'s (0,1,0) — and the member's
-           name renders white on a near-white field. Nothing errors; it is simply unreadable. */
-        .controls button:not(.fieldpick) {
-            min-width: auto;
-            width: auto;            /* Prevents Android flex-stretch making buttons full-width */
-            white-space: nowrap;
-            flex-shrink: 0;
-            background: var(--primary-blue);
-            color: white;
-            border-color: var(--primary-blue);
-            box-shadow: var(--shadow-1);
-        }
-
         .controls select, .controls .fieldpick, .controls button {
             padding: 9px 14px;
             border: 2px solid var(--border-light);
@@ -259,27 +244,6 @@
         }
 
         /* text-align on <option> is not supported cross-browser — omitted */
-
-        @media (hover: hover) and (pointer: fine) {
-            /* `:where()` lets an arrow at a bound (below) out of the lift at NO cost in specificity. */
-            .controls button:not(.fieldpick):where(:not([aria-disabled="true"])):hover {
-                background: var(--primary-blue-dark);
-                border-color: var(--primary-blue-dark);
-                transform: translateY(-1px);
-                box-shadow: var(--shadow-2);
-            }
-        }
-
-        .controls button:not(.fieldpick):where(:not([aria-disabled="true"])):active {
-            transform: scale(var(--press-scale));
-            opacity: 0.8;
-            box-shadow: var(--shadow-1);
-        }
-        /* A month arrow at the first or last month is `aria-disabled` and faded (calendar-app.js,
-           updateNavButtonState) — never `disabled`, which would drop a keyboard user's focus. It does
-           nothing there, so it offers no hand, no hover lift and no press: Admin's picker arrows
-           (.rp-nav-btn) answer the same way. */
-        .controls button[aria-disabled="true"] { cursor: default; }
 
         /* The bar's buttons (Team, AL, Travel, Admin, Pay) are `nav.sp-bar`'s, styled in index-loading.css. */
 
@@ -625,11 +589,6 @@
             transition: transform var(--dur-fast) var(--ease-spring),
                         background-color var(--dur-fast) var(--ease-standard),
                         color var(--dur-fast) var(--ease-standard);
-        }
-
-        /* Spring press on the badge when the parent day-cell is tapped */
-        .calendar-day:active .shift-badge {
-            transform: scale(var(--press-scale));
         }
 
         .shift-time {
