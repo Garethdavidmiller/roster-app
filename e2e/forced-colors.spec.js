@@ -840,6 +840,8 @@ test.describe('Windows High Contrast — the card pages keep their buttons', () 
             '#alRpFrom', '#alRpPrev', '#alBookedBody .btn-period-delete', '.override-card', '.btn-edit', '.btn-delete', '#showAllOverridesBtn']);
         await page.locator('.override-selectall input').check({ force: true });
         await expectEdges(page, ['.btn-bulk-delete', '#fieldMemberTrigger']);
+        // TODAY in the picker is a navy disc, which this mode does not draw: it is ringed instead.
+        await expectEdges(page, ['#alRpGrid .rp-day.rp-today']);
         // A CHOSEN RANGE: its fill is dropped, and every day of it is outlined in the theme's own choice colour (shared-base.css).
         const day = (/** @type {number} */ n) => page.locator('#alRpGrid .rp-day:not(.rp-filler)').nth(n - 1);
         await day(15).click();

@@ -214,6 +214,7 @@
     @media (forced-colors: active) {
         body.satinadmin :is(.btn-bulk-select, .btn-bulk-apply, .btn-bulk-delete, .type-pill-btn, .btn-edit, .btn-delete, .btn-period-delete, .btn-show-all-overrides,
             .staged-save-btn, .staged-discard-btn, .rp-chip, .rp-nav-btn, .other-flavour-btn, .al-swap-btn, .al-year-chip, #prevWeekBtn, #nextWeekBtn, #fieldMemberTrigger) { border: 1px solid ButtonText; }
+        body.satinadmin .rp-day.rp-today:not(.rp-from, .rp-to, .rp-in-range, .rp-preview) { border: 2px solid CanvasText; border-radius: 50%; }   /* today's navy disc, which this mode does not draw */
         body.satinadmin :is(.day-row, .day-row.has-override.prefilled-existing, .override-card) { border: 1px solid CanvasText; }   /* the middle one is for its weight */
     }
 }
