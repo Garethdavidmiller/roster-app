@@ -638,6 +638,25 @@ const ENTRIES = [
         replace: 'const untold = false;',
         breaks: 'the admin is not told that the member whose password was reset got no notice of it',
     },
+
+    // ── OPERATIONS: WHO THE PAGE IS BUILT FOR (operations-app.js) ──────────────────────────────
+    // Proved in the test audit of 22 Dec 2026, when the page's start-up mock answered yes to anything.
+    {
+        id: 'operations-refused-start-stops',
+        file: 'operations-app.js',
+        find: "refuse: () => window.location.replace('./admin.html') })) return;",
+        replace: "refuse: () => window.location.replace('./admin.html') })) { /* carry on */ }",
+        breaks: 'a page refused its start-up goes on to read the cards that name colleagues: who has no account, who asked for a reset',
+    },
+
+    // ── THE WEEKLY ROSTER IMPORT'S DEFENCES (roster-review-states.js) ──────────────────────────
+    {
+        id: 'import-blocked-read-unticked',
+        file: 'roster-review-states.js',
+        find: 'chosen:      (drift || alignment.blocked) ? false',
+        replace: 'chosen:      (drift) ? false',
+        breaks: 'on a read the breaker refuses, the rows of everybody the grid passed start ticked, as if they were about to be saved',
+    },
 ];
 
 /** The entries, each with the command that runs the tests tagged `// @guards <id>` (scripts/mutation-guards.mjs). */

@@ -1169,7 +1169,11 @@ async function dragWeek(page, dir) {
     await page.mouse.up();
 }
 
+// THE SWIPE TESTS RUN IN AN ORDINARY WEEK, NOT THIS ONE (test audit, 22 Dec 2026). They step to the next week, and
+// the grid refuses a step past CONFIG.MAX_YEAR (the test of the configured years, below): on the real clock three of
+// them failed from 25 to 31 December of that year — run with the clock at 27 Dec 2030, "a week" was 4 days.
 test('admin: swiping the week grid moves a week, in both directions', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1195,6 +1199,7 @@ test('admin: swiping the week grid moves a week, in both directions', async ({ p
 // bar went on saying "5 days selected" about boxes that were no longer on screen. The arrows were
 // always right — they redraw through renderWeekGrid, which recounts; the swipe settles without it.
 test('admin: swiping to another week clears the bulk bar\'s "days selected" count', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1212,6 +1217,7 @@ test('admin: swiping to another week clears the bulk bar\'s "days selected" coun
 test('admin: the week label follows the swipe, so the grid and its heading agree', async ({ page }) => {
     // The label is written on COMMIT, before the animation, precisely so it cannot lag the grid.
     // A heading naming one week above a grid showing another is the misreading this prevents.
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1224,26 +1230,19 @@ test('admin: the week label follows the swipe, so the grid and its heading agree
     // And it agrees with the date field, which is the state everything else reads.
     //
     // AGREEMENT MEANS THE SAME WEEK, NOT THE SAME DAY. The label names the week's two BOUNDARY days
-    // (Sunday–Saturday, `updateWeekNavLabel`), while `#fieldDate` holds a day INSIDE that week — so
-    // asserting the label contains the field's own day-of-month is true only on the 2 days in 7
-    // where they coincide. The first version of this test did exactly that, passed on the day it
-    // was written, and failed the next morning against unchanged code.
+    // (Sunday–Saturday, `updateWeekNavLabel`), while `#fieldDate` holds a day INSIDE that week.
     //
-    // Derive the boundaries here and assert both. This checks the property the test is named for
-    // without re-implementing the formatter's month-collapsing rule, which is the label's business.
-    const iso = await page.locator('#fieldDate').inputValue();
-    const inWeek = new Date(iso + 'T00:00:00');
-    const sunday = new Date(inWeek);
-    sunday.setDate(inWeek.getDate() - inWeek.getDay());
-    const saturday = new Date(sunday);
-    saturday.setDate(sunday.getDate() + 6);
-
-    const text = await label.textContent();
-    expect(text, `the heading should name the week containing ${iso}`)
-        .toContain(String(sunday.getDate()));
-    expect(text, `the heading should name the week containing ${iso}`)
-        .toContain(String(saturday.getDate()));
+    // THE WHOLE LABEL, NOT ITS DAY NUMBERS (test audit, 22 Dec 2026). This looked for the Sunday's and the
+    // Saturday's numbers anywhere in the text, and the year holds digits of its own: on 22 Dec 2026 a label that
+    // ended the week on the Friday, "27 Dec 2026–1 Jan", passed for the week to 2 January. The clock is pinned, so
+    // the week is known: Tuesday 10 November, swiped on a week, is Sunday 15 to Saturday 21 November.
+    await expect(page.locator('#fieldDate')).toHaveValue('2026-11-17');
+    expect(weekLabelText(await label.textContent()), 'the heading names the week the date is in').toBe('15–21 Nov 2026');
 });
+
+/** The week label as it reads: its no-break spaces as spaces, and without the invisible joiners that keep the
+ *  range on one line (`shortWeekLabel`, admin-week-editor.js). @param {string|null} text */
+const weekLabelText = (text) => String(text).replace(/\u2060/g, '').replace(/\u00a0/g, ' ');
 
 /** Where `dragWeek` drags the grid towards the next week, without dragging it. @param {import('@playwright/test').Page} page */
 async function weekDragPoints(page) {
@@ -1257,6 +1256,7 @@ async function weekDragPoints(page) {
 // the week the date still names; the swipe then committed anyway, so the heading and the date moved on while
 // the rows stayed on the old week. Landing between the press and the drag left TWO weeks in the grid.
 test('admin: a read landing during a week swipe leaves one week, the one the date names', async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1402,6 +1402,7 @@ test('admin: only the main mouse button, held, drags the week — and a pointer 
 // panel has a real painted box is what sees that; `toBeVisible` would not.
 test('admin: tapping the week label opens the app calendar, and picking a day moves the week',
     async ({ page }) => {
+    await page.clock.setFixedTime(ORDINARY_WEEK);   // so the day picked, and the week it names, are known
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });
@@ -1433,17 +1434,10 @@ test('admin: tapping the week label opens the app calendar, and picking a day mo
     expect(iso).not.toBe(before);
 
     // And the rest of the page followed: the label names the week containing the picked day. That
-    // is the `change` event the OS picker used to fire, still reaching the same listeners.
-    const picked = new Date(iso + 'T00:00:00');
-    const sunday = new Date(picked);
-    sunday.setDate(picked.getDate() - picked.getDay());
-    const saturday = new Date(sunday);
-    saturday.setDate(sunday.getDate() + 6);
-    const text = await page.locator('#weekNavLabel').textContent();
-    expect(text, `the heading should name the week containing ${iso}`)
-        .toContain(String(sunday.getDate()));
-    expect(text, `the heading should name the week containing ${iso}`)
-        .toContain(String(saturday.getDate()));
+    // is the `change` event the OS picker used to fire, still reaching the same listeners. The whole
+    // label, as above: the first day of November 2026 is a Sunday, so its week is 1 to 7 November.
+    expect(iso, 'the first day the picker offers in November 2026').toBe('2026-11-01');
+    expect(weekLabelText(await page.locator('#weekNavLabel').textContent()), 'the heading names the week picked').toBe('1–7 Nov 2026');
 });
 
 // THE WEEK JUMP IS A WEEK PICKER (polish round 2). Admin's week runs Sunday–Saturday, and its picker
@@ -1489,6 +1483,7 @@ test('admin: "Jump to a week" is Sunday-first and bands the week; other date pic
 test('admin: the week arrows and the swipe move the same state', async ({ page }) => {
     // The buttons live inside the gesture's own closure so they share its cooldown. Extracting the
     // gesture must not leave them wired to a different notion of "which week".
+    await page.clock.setFixedTime(ORDINARY_WEEK);
     await seedSession(page, 'G. Miller');
     await page.goto('/admin.html');
     await page.waitForSelector('.day-row', { timeout: 10000 });

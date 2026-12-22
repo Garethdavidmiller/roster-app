@@ -1085,6 +1085,23 @@ describe('ensureOverridesCached — a read answered by the offline cache', () =>
         assert.equal(knowledgeOf(monthKey(2096, 3)), 'authoritative');
         assert.equal(rosterOverridesCache.has('B. Jones|2096-04-02'), false, 'the SERVER may evict');
     });
+
+    // THE MONTH'S OWN EDGES (test audit, 22 Dec 2026). Every row above sits mid-month, so a merge that dropped
+    // the 1st or the last day kept the leave off the saved copy and, where it was the month's only row, called
+    // a month this device holds a failure.
+    test('a cache answer whose only record is on the FIRST or the LAST day of its month is merged, and is a saved copy', async () => {
+        const { knowledgeOf } = await import('../calendar-data-state.js');
+        const leave = (/** @type {string} */ date) => makeDoc('edge-' + date, { memberName: 'B. Jones', date, value: 'AL', type: 'annual_leave', source: 'manual', note: '' });
+        holdWhole('2095-06', '2095-07');
+        _mockDocs = [leave('2095-06-01')];
+        await ensureOverridesCached(2095, 5, () => {});
+        assert.equal(rosterOverridesCache.get('B. Jones|2095-06-01')?.value, 'AL', 'leave on the 1st was left out of the saved copy');
+        assert.equal(knowledgeOf(monthKey(2095, 5)), 'cached', 'a month whose only saved record is on the 1st was called a failure');
+        _mockDocs = [leave('2095-07-31')];
+        await ensureOverridesCached(2095, 6, () => {});
+        assert.equal(rosterOverridesCache.get('B. Jones|2095-07-31')?.value, 'AL', 'leave on the last day was left out of the saved copy');
+        assert.equal(knowledgeOf(monthKey(2095, 6)), 'cached', 'a month whose only saved record is on its last day was called a failure');
+    });
 });
 
 // ── ensureOverridesCached — far-month fetch failure is silent, safe, retryable ─
@@ -1282,10 +1299,14 @@ describe('a saved copy is only a month this device once held whole', () => {
 
     test('only a WHOLE month a SERVER answered is recorded — not part of one, not a cache answer', async () => {
         await fetchOverridesForRange('2070-05-10', '2070-05-20');
+        await fetchOverridesForRange('2070-09-01', '2070-09-20');   // …nor a part that starts on the 1st,
+        await fetchOverridesForRange('2070-10-10', '2070-10-31');   // nor one that ends on the last day
         _getDocsFromCacheFlag = true; _mockDocs = [AL('2070-06-10')];
         await ensureOverridesCached(2070, 5, () => {});
         const whole = JSON.parse(storage.get(KEY) ?? '[]');
         assert.ok(!whole.includes('2070-05'), 'ten days of May were recorded as the whole month');
+        assert.ok(!whole.includes('2070-09'), 'the first twenty days of September were recorded as the whole month');
+        assert.ok(!whole.includes('2070-10'), 'the last three weeks of October were recorded as the whole month');
         assert.ok(!whole.includes('2070-06'), 'a cache answer was recorded as a whole read');
     });
 

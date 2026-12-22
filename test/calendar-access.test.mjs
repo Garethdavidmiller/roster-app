@@ -703,6 +703,25 @@ describe('initCalendarAccess', () => {
         assert.equal(_panelIsDown(), false, 'the card came down on an anonymous identity');
     });
 
+    test('a decision that THROWS after the silent attempt grants nothing (it fails closed)', async () => {
+        // The attempt's answer is read by asking the decision again, and that reading is caught: an identity
+        // that cannot be read is not an identity. The direction is the point — a throw must never open the
+        // Calendar. The identity here is one whose own fields throw when read; at boot there is none, so the
+        // boot's decision is an ordinary "no" and only the reading AFTER the attempt meets it.
+        sessionValue = { name: 'G. Miller' };
+        silentReauthSucceeds = true;
+        let reads = 0;
+        silentReauthUser = { uid: 'member-1', email: MILLER_EMAIL, get isAnonymous() { reads++; throw new Error('the identity could not be read'); } };
+        let started = 0;
+        const type = await initCalendarAccess({ onGranted: () => { started++; } });
+        assert.ok(reads > 0, 'guard the guard: the decision never read the identity, so nothing threw');
+        assert.equal(type, 'none', 'a decision that threw was reported as a grant');
+        assert.equal(getAccessType(), 'none', 'a decision that threw opened the Calendar');
+        assert.equal(started, 0, 'the Calendar was started on a decision that threw');
+        assert.ok(lastPanelHtml().includes('cal-lock-card'), 'no sign-in card followed the decision that threw');
+        assert.equal(_panelIsDown(), false, 'the card came down on a decision that threw');
+    });
+
     test('a named identity restoring AFTER the decision grants, instead of being ignored', async () => {
         // THE RACE. `resolveAccess` has to bound the restore or a wedged auth layer holds the page
         // blank for ever — but the bound was a CLIFF: the decision was made once and never revisited,

@@ -37,10 +37,10 @@ mock.module('../operations-attention.js', { namedExports: {
 mock.module('../operations-usage.js', { namedExports: { initUsageCard: noop } });
 mock.module('../operations-speed.js', { namedExports: { initPageSpeedCard: noop } });
 mock.module('../perf-reporter.js', { namedExports: { markPageReady: noop } });
-mock.module('../operations-roster-upload.js', { namedExports: { initRosterUpload: noop, rosterUploadWork: () => (state.roster ? 'saving' : null) } });
+mock.module('../operations-roster-upload.js', { namedExports: { initRosterUpload: record('initRosterUpload'), rosterUploadWork: () => (state.roster ? 'saving' : null) } });
 mock.module('../function-url.js', { namedExports: { functionUrl: (/** @type {string} */ n) => n } });
-mock.module('../huddle.js', { namedExports: { initHuddleUpload: noop } });
-mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: noop } });
+mock.module('../huddle.js', { namedExports: { initHuddleUpload: record('initHuddleUpload') } });
+mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: record('initDocumentUploadCards') } });
 mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: noop, docLinksRequestInFlight: () => state.docLinks } });
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
@@ -169,6 +169,18 @@ test('back to the tab: the Error Log is read again with its first read\'s option
     assert.equal((seen.chipsRefresh?.length ?? 0), refreshes + 1, 'the date chips were not asked again');
 });
 
+// ── WHOSE NAME AN UPLOAD IS RECORDED UNDER (test audit, 22 Dec 2026) ────────────────────────────────────────
+// The three upload cards do not ask who is signed in: the page hands each the session's name, and each writes it as
+// who uploaded the Huddle, the Circular, the Newsletter or the roster. The mocks threw what they were handed away, so
+// a page handing every card nobody passed this file; only a browser test saw it.
+test('each upload card is handed the name of whoever is signed in — and so is the drawer', () => {
+    for (const seam of ['initHuddleUpload', 'initDocumentUploadCards', 'initRosterUpload']) {
+        assert.ok(seen[seam]?.length, `${seam} was never called`);
+        assert.equal(seen[seam][0][0].currentUser, 'An Admin', `${seam} was not handed the signed-in name`);
+    }
+    assert.equal(seen.initNavPanel[0][0].memberName, 'An Admin', 'the drawer was not handed the signed-in name');
+});
+
 // ── WHO THE PAGE IS FOR (test audit, 22 Dec 2026) ─────────────────────────────────────────────────────────────
 // Operations names colleagues — who has no account, who asked for a reset, whose errors — and is the admin's alone.
 // auth-policy.test.mjs holds the policy and page-start.test.mjs the start-up; neither can see that THIS page asks for
@@ -181,6 +193,7 @@ test('the page starts as `operations`, the admin-only policy, and somebody refus
     assert.deepEqual(seen.locationReplace, [['./admin.html']], 'access control, not a sign-in card: off to Admin, with no way Back');
 });
 
+// @guards operations-refused-start-stops
 test('a start-up that is refused builds nothing: no card is read, and no drawer is drawn', () => {
     // Not the service worker: that is registered BEFORE the page is decided, on purpose, so a refused visit still updates.
     const CARDS = ['initAuthSetup', 'initAccountStatus', 'createResetRequests', 'initErrorLog', 'initNavPanel'];

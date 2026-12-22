@@ -577,6 +577,10 @@ describe('the import\'s Save is checked against what the review loaded (v25.92)'
             /^Part of the roster was saved, but not the rest: G\. Miller on Tue 4 Aug and S\. Siexample on Wed 5 Aug changed .* those days as they are/);
         const six = Array.from({ length: 6 }, (_, i) => ({ memberName: 'G. Miller', date: `2026-08-0${i + 2}` }));
         assert.match(refusalLine(six), /Sun 2 Aug, G\. Miller on Mon 3 Aug, G\. Miller on Tue 4 Aug, G\. Miller on Wed 5 Aug and 2 more changed/);
+        // ONE OVER THE FOUR NAMED, AND EXACTLY FOUR (test audit, 22 Dec 2026): a fifth day counted from "2 more" was
+        // dropped without a word — four named, as if they were all of them.
+        assert.match(refusalLine(six.slice(0, 5)), /: G\. Miller on Sun 2 Aug, G\. Miller on Mon 3 Aug, G\. Miller on Tue 4 Aug, G\. Miller on Wed 5 Aug and 1 more changed/);
+        assert.match(refusalLine(six.slice(0, 4)), /: G\. Miller on Sun 2 Aug, G\. Miller on Mon 3 Aug, G\. Miller on Tue 4 Aug and G\. Miller on Wed 5 Aug changed/);
     });
 });
 
@@ -3927,7 +3931,8 @@ describe('the small shared readings (D2, D3, D7)', () => {
         assert.equal(memberOnReview(worker16.name), worker16);
         assert.equal(memberOnReview('Nobody At All'), undefined);
         const hidden = teamMembers.find((/** @type {any} */ x) => x.hidden);
-        if (hidden) assert.equal(memberOnReview(hidden.name), undefined);
+        assert.ok(hidden, 'needs a hidden member on the roster, or "not hidden" is not asked');
+        assert.equal(memberOnReview(hidden.name), undefined);
     });
     test('the drift warning uses the typographic apostrophe the sentences around it use', () => {
         assert.match(driftCopy('left', 'A. Name'), /A\. Name’s week lines up/);
