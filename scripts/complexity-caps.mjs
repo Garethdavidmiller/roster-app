@@ -31,7 +31,7 @@ export const CEILING = 30;
 
 /** The files whose worst function was over CEILING when measured — that worst figure, which it may not pass. */
 export const CAPS = {
-    'admin-al-spare-note.js':            40,
+    'admin-al-spare-note.js':            39,
     'admin-booked-periods.js':           49,
     'admin-range-booking.js':            55,
     'admin-rangepicker.js':              39,

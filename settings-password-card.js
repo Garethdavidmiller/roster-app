@@ -34,6 +34,10 @@ let _passwordSaving = false;
  */
 export function passwordSaving() { return _passwordSaving; }
 
+/** Is anything typed in the card's three boxes? A reload for an update would take it without a word. @returns {boolean} */
+export const passwordTyped = () => ['pwCurrent', 'pwNew', 'pwConfirm']
+    .some(id => !!/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
+
 /**
  * Wire the Password card: the migration status (chip, nudge, the settled state behind its door) and
  * the change-password form.

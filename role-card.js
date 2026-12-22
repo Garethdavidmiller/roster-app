@@ -2,7 +2,7 @@
 /**
  * role-card.js — THE APP'S ONE REFUSAL CARD, built for a page that draws it at run time: New CEA Link's and the Links
  * Selector's "not for you" (`showNotForYou` in each page's app module). Admin's and the Pay Calculator's are in their
- * HTML, in the same `.role-card` classes (shared.css): the sign-in card's panel, a masthead icon, the reason, a "What
+ * HTML, in the same `.role-card` classes (shared-login.css): the sign-in card's panel, a masthead icon, the reason, a "What
  * it does" box and the way back. Two doors that look nothing alike read as two different apps, so the markup is here
  * once and each page passes only its words.
  *

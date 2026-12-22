@@ -2017,6 +2017,20 @@ describe('renewInstalledSession — the wiring', () => {
         } });
     const settle = () => new Promise(r => setTimeout(r, 0));
 
+    // Every page but the Calendar reconciles and goes straight on to `ensureNamedSession`, whose attempt makes the reconcile
+    // stand down: somebody who only ever opened Pay or Admin from the icon was signed out at 60 days (22 Dec 2026).
+    test('the other pages\' order — reconcile, then the named session, in one task — renews too, in the installed app only', async () => {
+        for (const installed of [true, false]) {
+            const { sess } = seed(50);
+            /** @type {any} */ (globalThis).matchMedia = (/** @type {string} */ q) => ({ matches: (installed && q.includes('display-mode: standalone')) || q.includes('pointer: coarse') });
+            auth.currentUser = _existingUser = /** @type {any} */ (restored(5));
+            const reconciled = reconcileExpiredIdentity();
+            await ensureNamedSession('G. Miller');
+            await reconciled; await settle();
+            assert.equal(JSON.parse(store.get(AUTH_KEY)).expiry > sess.expiry, installed, installed ? 'the installed app stays signed in' : 'a tab keeps its fixed end');
+        }
+    });
+
     test('through the real launch path: the installed app\'s restored identity renews the session, a tab\'s does not, nor a computer\'s', async () => {
         for (const [installed, touch, renews] of [[true, true, true], [false, true, false], [true, false, false]]) {
             const { sess } = seed(50);

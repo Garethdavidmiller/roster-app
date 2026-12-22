@@ -69,8 +69,7 @@ export const SESSION_VER = 2; // bump to force all existing sessions to re-login
 // 60 DAYS (owner), and NO idle cutoff (AUTH_AND_SESSIONS.md 2) — renewed on each open in the INSTALLED app
 // only (`renewInstalledSession`; owner decision). The bound is not what protects an account: every
 // genuine revocation (`clearSession`, a disabled account, revoked credentials, the claim sweeps) is
-// immediate. Operations → Usage's "signed in within 30 days" READS this number (operations-usage.js,
-// `_appendSignInSection`).
+// immediate.
 // No idle clock: a dormant policy gets "restored" by someone who assumes it was load-bearing.
 
 /** @type {(value: any) => void} */
@@ -457,7 +456,14 @@ export async function ensureNamedSession(name, { retries = 2, delayMs = 300, pas
     }
     _syncAuthTerminal(name);
     const named = firebaseSessionIsNamed();
-    if (named) refreshClaimsIfStale(CONFIG.CLAIM_EPOCH);   // B3 sweep (fire-and-forget; one-shot per device)
+    if (named) {
+        refreshClaimsIfStale(CONFIG.CLAIM_EPOCH);   // B3 sweep (fire-and-forget; one-shot per device)
+        // THE INSTALLED APP'S RENEWAL, ON EVERY PAGE BUT THE CALENDAR: they reconcile and come here in one task, and this
+        // attempt makes that reconcile stand down before it renews. Somebody who only ever opened Pay or Admin from the
+        // icon's shortcuts was signed out after 60 days (22 Dec 2026). A typed password is a sign-in, already new.
+        const live = getSession();
+        if (live && password == null && auth.currentUser) void renewWhenServerVouches(live, auth.currentUser);
+    }
     return ok && named;
 }
 

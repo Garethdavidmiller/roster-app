@@ -172,6 +172,10 @@ for (const [kind, code, locks] of /** @type {[string, string|undefined, boolean]
             await expect(reset, 'only a wrong password points at a reset').not.toHaveClass(/login-reset-request--prompted/);
             await expect(page.locator('#loginError')).not.toContainText('Password not recognised');
             await expect(page.locator('#loginPassword'), 'the typed password is kept for the retry').not.toHaveValue('');
+            // Pressed from the keyboard, the button lets go of it while it works; the failure gives it back (22 Dec 2026).
+            await submit.press('Enter');
+            await expect(submit).toHaveText('Sign in →');
+            await expect(submit).toBeFocused();
         }
     });
 }

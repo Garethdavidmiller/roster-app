@@ -34,9 +34,8 @@ export const TEAM_VIEW = 'myb_team_view';
 export const CALENDAR_SNAPSHOT = 'myb_cal_snapshot';
 
 /**
- * The one-off notification prompt has been answered on this device — set by EITHER button (Enable and ×, both
- * "do not ask again"): calendar-notif-prompt.js writes it, notif.js reads it when deciding what the drawer
- * bell may claim about this device.
+ * The one-off notification prompt has been answered on this device, so it is not asked again: set by its own "Not now"
+ * and by a turn-on answered anywhere (calendar-notif-prompt.js, notif.js), read by calendar-notif-prompt.js alone.
  */
 export const NOTIF_PROMPT_DONE = 'myb_notif_prompt_done';
 

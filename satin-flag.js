@@ -12,10 +12,8 @@
  * device its own choice back (SATIN_ONLY_PLAN.md → the settling window). Satin changes how a page LOOKS, never what it
  * shows or who may see it (CALENDAR_DATA.md is untouched).
  *
- * THE PREVIOUS DESIGN IS STILL IN THE CODE, under Satin, until each page's own move takes it out, and most of the
- * browser suite was written for it. So the suite alone can still ask for it: e2e/fixtures.js defines
- * `window.__E2E_LEGACY_DESIGN` (true unless the test asked for Satin), and only that can turn Satin off. It is a global
- * of its own, not a field of `window.__E2E`, because 82 tests replace that object outright and would wipe the flag.
+ * THE PREVIOUS DESIGN HAS LEFT THE CODE (every page's own move, 15 December 2026). What is left here is the browser
+ * suite's seam for asking for it, `window.__E2E_LEGACY_DESIGN` (e2e/fixtures.js), which now answers no on every page.
  * satin-early.js asks the same question in its own words (test/satin-early.test.mjs holds the two equal). It goes in
  * Part 3, with this file.
  */

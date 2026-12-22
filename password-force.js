@@ -185,7 +185,7 @@ function _show(member, { askCurrent = false } = {}) {
             escBtn.hidden = false;
         }
 
-        // `.visible` is NOT decoration: shared.css keeps `.login-error` at `display: none` and only
+        // `.visible` is NOT decoration: shared-login.css keeps `.login-error` at `display: none` and only
         // `.login-error.visible` is shown — textContent alone leaves the message INVISIBLE, and a test
         // asserting textContent passes right through that. The box is display:none while empty, so it is NOT
         // the live region: its always-rendered parent is (calendar-lock-cards.js `say` has the reasoning).

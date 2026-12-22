@@ -721,6 +721,39 @@ for (const [label, ok, says] of [
     });
 }
 
+// A RELEASE ARRIVING MID-TYPING RELOADED THE PAGE UNDER A HALF-TYPED PASSWORD (whole-app audit, 22 Dec 2026): the page was
+// "busy" only once Save was pressed. The same question holds a notification tap, so it is asked through that.
+test('settings: something typed and not saved holds the page; the saved address on show, or a box emptied again, does not', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#workEmailInput')).toHaveValue(/g\.miller/);
+    expect(await tapIsHeld(page), 'filled from what is saved: nothing to lose').toBe(false);
+    if (!await page.locator('#pwChangeBtn').isVisible()) await page.locator('#passwordToggleHeader').click();
+    await page.locator('#pwChangeBtn').click();
+    await page.locator('#pwNew').fill('half-typ');
+    expect(await tapIsHeld(page), 'a half-typed password').toBe(true);
+    await page.locator('#pwNew').fill('');
+    expect(await tapIsHeld(page)).toBe(false);
+    if (!await page.locator('#workEmailInput').isVisible()) await page.locator('#contactToggleHeader').click();
+    await page.locator('#workEmailInput').fill('g.miller2');
+    expect(await tapIsHeld(page), 'a new address, not saved').toBe(true);
+    await page.locator('#workEmailInput').fill('g.miller');
+    expect(await tapIsHeld(page), 'the saved one typed again').toBe(false);
+});
+
+test('settings: Save email and Remove, pressed from the keyboard, give the keyboard back', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'the keyboard route');
+    await openSettings(page, { configured: true, noPush: true });
+    if (!await page.locator('#workEmailInput').isVisible()) await page.locator('#contactToggleHeader').click();
+    await page.locator('#workEmailInput').fill('g.miller2');
+    await page.locator('#workEmailSaveBtn').press('Enter');
+    await expect(page.locator('#workEmailSaveBtn')).toHaveText('Save email');
+    await expect(page.locator('#workEmailSaveBtn')).toBeFocused();
+    await page.locator('#workEmailRemoveBtn').press('Enter');
+    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).press('Enter');
+    await expect(page.locator('#workEmailRemoveBtn')).toBeHidden();
+    await expect(page.locator('#workEmailInput'), 'its own button has gone, so the box it emptied').toBeFocused();
+});
+
 test('settings: while a password CHANGE is on its way, a tap waits and signing out asks — the change is counted', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
         authUser: true, authUserEmail: 'g.miller@myb-roster.local', hangPasswordWrite: true }; });
