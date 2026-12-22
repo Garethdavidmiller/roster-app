@@ -99,6 +99,9 @@ describe('dropping the hedge — an unconfirmed figure reading as settled', () =
     test('HPP hedges an unconfirmed premium on both sentences', () => {
         assert.match(HPP({ isEstimate: true, forPeriod: 480 }).text, /estimated Holiday Pay Premium/);
         assert.match(HPP({ isEstimate: true }).text, /^ℹ️ Estimated Holiday Pay Premium .* could land on this payslip/);
+        // From the January payslip's cut-off it may be in hand, and nothing is still to "land" (15 Jan 2027).
+        assert.equal(HPP({ isEstimate: true, inHand: true }).text,
+            'ℹ️ Estimated Holiday Pay Premium of £480.00 could be on this payslip — not added to this estimate');
     });
 
     test('…and never hedges a CONFIRMED premium, which the member read off this very payslip', () => {
@@ -174,14 +177,15 @@ describe('the ticks set what the take-home reads, and the links open the card th
                 id, checked: false, dataset: {}, clicks: 0, scrolled: 0, /** @type {string[]} */ fired: [],
                 classList: { contains: (/** @type {string} */ c) => cls.has(c), add: (/** @type {string} */ c) => cls.add(c) },
                 addEventListener(/** @type {string} */ t, /** @type {Function} */ fn) { (on[t] ??= []).push(fn); },
-                fire(/** @type {string} */ t) { for (const fn of on[t] ?? []) fn({}); },
-                click() { this.clicks++; },
+                fire(/** @type {string} */ t, /** @type {any} */ ev = {}) { for (const fn of on[t] ?? []) fn(ev); },
+                click() { this.clicks++; }, focus() { this.focused = true; },
                 scrollIntoView() { this.scrolled++; },
                 dispatchEvent(/** @type {any} */ e) { this.fired.push(e.type); return true; },
             };
         };
         for (const id of ['hppBannerTick', 'bpBannerTick', 'bpIncludeTick', 'bpBannerViewLink', 'hppBannerViewLink', 'hppBackPayLink',
-            'backPayCard', 'backPayBody', 'backPayCardToggle', 'hppCard', 'hppCardBody', 'hppCardToggle']) mk(id);
+            'backPayCard', 'backPayBody', 'backPayCardToggle', 'hppCard', 'hppCardBody', 'hppCardToggle',
+            'periodSelect', 'payslipCard', 'payslipCardBody', 'payslipCardToggle', 'ytdPay']) mk(id);
         globalThis.document = /** @type {any} */ ({ getElementById: (/** @type {string} */ id) => els[id] ?? null });
         // The header click a tap makes, as card-collapse.js → openCard dispatches it.
         /** @type {any} */ (globalThis).MouseEvent ??= class { constructor(/** @type {string} */ type, /** @type {any} */ init) { this.type = type; this.bubbles = !!init?.bubbles; } };
@@ -230,6 +234,34 @@ describe('the ticks set what the take-home reads, and the links open the card th
         els.hppBannerViewLink.fire('click');
         assert.equal(clicks(els.hppCardToggle), 1);
         assert.equal(els.hppCard.scrolled, 1);
+    });
+
+    // The cards' links to another payslip are page loads, and the browser makes none for an address it is
+    // already at — the address never follows the picker — so it scrolled to the card of the payslip on screen.
+    test('a link to a payslip the address already names switches to it in the page, and opens its Year to Date card', (t) => {
+        const { els } = wiredPage();
+        /** @type {any} */ (globalThis).Element ??= class {};
+        const options = [{ value: '49', selected: false }, { value: '59', selected: true }];   // 13 Mar 2026; 18 Dec 2026 on screen
+        Object.defineProperty(els.periodSelect, 'value', { get: () => options.find(o => o.selected)?.value });
+        els.periodSelect.options = options;
+        const link = Object.assign(new /** @type {any} */ (globalThis).Element(),
+            { href: 'https://x.test/paycalc.html?payday=2026-03-13#payslipCard', closest(/** @type {string} */ sel) { return sel.startsWith('a[') ? this : null; } });
+        const at = { pathname: '/paycalc.html', search: '' };
+        /** @type {any} */ (globalThis).window = { location: at };
+        t.after(() => { delete /** @type {any} */ (globalThis).window; });
+        /** Click the link in `card`; true when the page took the click from the browser. @param {string} card */
+        const click = (card) => { let taken = false; els[card].fire('click', { target: link, preventDefault: () => { taken = true; } }); return taken; };
+
+        assert.equal(click('hppCard'), false, 'CONTROL: another address is a load, and stays the browser\'s');
+        assert.equal(els.periodSelect.value, '59');
+        at.search = '?payday=2026-03-13';
+        assert.equal(click('backPayCard'), true, 'left to the browser, which loads nothing here');
+        assert.equal(els.periodSelect.value, '49', 'the payslip the link names is not the one on screen');
+        assert.deepEqual(els.periodSelect.fired, ['input', 'change'], 'the page\'s own period change did not run');
+        assert.equal(els.payslipCard.scrolled, 1);
+        assert.equal(els.ytdPay.focused, true);
+        assert.equal(click('hppCard'), true);
+        assert.deepEqual(els.periodSelect.fired, ['input', 'change'], 'already on screen: nothing is loaded again');
     });
 });
 

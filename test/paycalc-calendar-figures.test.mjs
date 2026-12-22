@@ -81,6 +81,11 @@ describe('fillReceiptWords — what the fill did, the take-home read either side
         assert.match(fillReceiptWords({ written: ['a', 'b', 'c', 'd'], cleared: [], loaded: true, before: null, after: null }), /^✓ Filled 4 categories$/);
         assert.equal(fillReceiptWords({ written: [], cleared: [], loaded: true, before: '£1.00', after: '£1.00' }),
             'Nothing to fill — no special-rate shifts on this payslip');
-        assert.match(fillReceiptWords({ written: [], cleared: [], loaded: false, before: null, after: null }), /could not be loaded/);
+        assert.match(fillReceiptWords({ written: [], cleared: [], loaded: false, before: null, after: null }), /^Nothing to fill.*could not be loaded/);
+        // Without the recorded changes the fill is the usual pattern's: it says so, and names what it left alone.
+        assert.equal(fillReceiptWords({ written: [], cleared: [], kept: ['Rostered Saturday'], loaded: false, before: null, after: null }),
+            'Nothing replaced — recorded shift changes could not be loaded (check signal) · kept what you had for Rostered Saturday');
+        assert.equal(fillReceiptWords({ written: ['Sunday Working'], cleared: [], loaded: false, before: '£1.00', after: '£2.00' }),
+            '✓ Filled Sunday Working from your usual pattern only — recorded shift changes could not be loaded (check signal) · Take\u2011home\u00a0£1.00\u00a0→\u00a0£2.00');
     });
 });

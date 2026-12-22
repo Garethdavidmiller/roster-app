@@ -31,7 +31,7 @@ import { notSavedWhileUnread } from './paycalc-unread.js';
 import { readWelcomeSettings, paintWelcomeDefaults, clearWelcomeLine, clearWelcomeWarning } from './paycalc-welcome.js';
 import {
   parsePensionTimeline, serialisePensionTimeline, isOptedOutAt,
-  withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut,
+  withOptOutStartAt, withRejoinAt, optOutStartsAt, migrateLegacyOptOut, optOutStartRefusedBy,
 } from './paycalc-pension.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
@@ -138,26 +138,26 @@ export function buildPensionFromSelect(timeline) {
 }
 
 /**
- * Payslip `p`'s DEFAULT pension, UNROUNDED: the period-aware scheme default (PENSION_STEPS via
- * getPensionDefault) × the joining-period pro-rate. The ONE statement of that rule — the field's
- * figure below rounds it, and a saved payslip with no figure of its own is priced on it as it stands
- * (paycalc-hpp.js → `savedPeriodPension`, which passes the factor it already holds).
+ * Payslip `p`'s DEFAULT pension, TO THE PENNY: the period-aware scheme default (PENSION_STEPS via
+ * getPensionDefault) × the joining-period pro-rate, rounded as the pension box shows it. The ONE statement
+ * of that rule — the field's figure below is it, and a saved payslip with no figure of its own is priced on it
+ * (paycalc-hpp-reads.js → `savedPeriodPension`, which passes the factor it already holds). ROUNDED HERE, not by
+ * each reader: the year so far priced a joining payslip on the unrounded product, a fraction of a penny from
+ * the result card's — which the whole-pound floor on taxable pay turns into 20p of tax.
  * @param {Period|null|undefined} p @param {number} [factor] getProRateFactor(p), unless the caller holds it
  * @returns {number}
  */
 export function joinerDefaultPension(p, factor = getProRateFactor(p)) {
-  return (parseFloat(String(getPensionDefault(p))) || 0) * factor;
+  return parseFloat(((parseFloat(String(getPensionDefault(p))) || 0) * factor).toFixed(2));
 }
 
 /**
- * This period's DEFAULT pension as the £ number the field would show: `joinerDefaultPension`,
- * rounded to 2dp. The ONE source for every comparison/write of it. No period → the bare current default.
+ * This period's DEFAULT pension as the £ number the field would show: `joinerDefaultPension`.
+ * The ONE source for every comparison/write of it. No period → the bare current default.
  * @param {Period|null|undefined} [p] @returns {number}
  */
 export function periodDefaultPension(p) {
-  return p
-    ? parseFloat(joinerDefaultPension(p).toFixed(2))
-    : (parseFloat(String(getPensionDefault())) || 0);
+  return p ? joinerDefaultPension(p) : (parseFloat(String(getPensionDefault())) || 0);
 }
 
 /**
@@ -226,10 +226,18 @@ export function wirePensionControls({ autosave, unread = () => {} }) {
   // repainted. `saveSettings` MOVES the spell's start rather than recording a second change (a later pick
   // would be swallowed by the earlier change in front of it). The control is then rebuilt from the record: a
   // start moved at or before an earlier rejoin is refused (`withOptOutStartAt`), and the select must not go
-  // on naming it.
-  document.getElementById('pensionOptOutFrom')?.addEventListener('change', () => {
-    saveSettings();
+  // on naming it — and the card SAYS so: the list going back with no word read as a pick that took.
+  const _fromSel = /** @type {HTMLSelectElement|null} */ (document.getElementById('pensionOptOutFrom'));
+  let _refusedLine = '';
+  _fromSel?.addEventListener('change', () => {
+    const rejoin = periodByNum(optOutStartRefusedBy(getPensionTimeline(), Number(_fromSel?.value))?.from ?? 0);
+    const kept = saveSettings();
     buildPensionFromSelect(getPensionTimeline());
+    const fb = document.getElementById('settingsSaveFeedback');
+    if (fb && kept && rejoin) {
+      _refusedLine = `⚠ Not changed — you rejoined the pension scheme from your ${fdShort(rejoin.payday)} payslip, so being out of it again has to start on a later payslip.`;
+      sayOnSettingsCard(fb, _refusedLine);
+    } else if (fb && _refusedLine && fb.textContent === _refusedLine) fb.textContent = '';
     const p = _viewed();
     applyPensionOptOutUI(p);
     _settle(p);

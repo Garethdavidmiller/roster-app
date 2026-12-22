@@ -44,7 +44,7 @@ import { isDataEmpty } from './paycalc-format.js';
  *   `bpLump.pNum`, and the Holiday Pay Premium on the tax year's first January payslip. Each is
  *   GROSS and folded into that payslip's gross before pension/tax/NI/SL — exactly as calculate()
  *   does — so the two surfaces agree; the projection adds the one-off lumps ONCE (never
- *   extrapolated across the year), a lump on a payslip not yet paid included (owner decision). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
+ *   extrapolated across the year), a lump on a payslip not yet paid, or paid with no hours saved, included (owner decision). `slPaidOffFromP` is the loan-repaid cutover (p.num of the first payslip
  *   without a deduction, 0/absent = still repaying). `now` is injectable for tests.
  * @returns {{ entered: number, paid: number, total: number, employed: number, taxable: number, tax: number,
  *             ni: number, sl: number, net: number, projectedNet: number, skipped: number, unread: number,
@@ -95,6 +95,8 @@ export function computeYearSoFar(ty, opts) {
   // ONCE below, never extrapolated across the year.
   let netRecurring = 0, lumpNet = 0;
   const missing = /** @type {Date[]} */ ([]);
+  /** The payslips the first loop ENTERED: their lumps are already in `lumpNet`. */
+  const enteredNums = new Set();
 
   /** The opt-in lumps the caller is adding to the result card's take-home for this payslip, GROSS. At
    *  most one back-pay payslip + one HPP (January) payslip per year. @param {Period} p */
@@ -125,7 +127,7 @@ export function computeYearSoFar(ty, opts) {
     });
     // The pension the result card would price this payslip with — one rule for every reader of a
     // saved payslip (savedPeriodPension): no pension inside an opt-out spell, whatever figure the
-    // payslip still holds; its own figure floored at £0, as the card floors the box (paycalc-2-16);
+    // payslip still holds; its own figure floored at £0, as the card floors the box (paycalc-hpp.test.mjs);
     // else the period default, pro-rated on a joining period.
     const pension  = savedPeriodPension(p, d, proRate);
     const paidOff = !!(opts.slPaidOffFromP && p.num >= opts.slPaidOffFromP);
@@ -150,6 +152,7 @@ export function computeYearSoFar(ty, opts) {
       const { base, full } = priceSaved(p, parsed.data, lumpGrossFor(p));
 
       entered++;
+      enteredNums.add(p.num);
       // The "so far" rows reflect the lump (faithful to the result card); the projection uses the
       // recurring hours-only net so a one-off lump can't inflate the extrapolated year.
       taxable += full.sacGross;
@@ -165,15 +168,17 @@ export function computeYearSoFar(ty, opts) {
     }
   }
 
-  // A TICKED LUMP THAT LANDS LATER IN THIS TAX YEAR (owner decision). The member opted it into the
+  // A TICKED LUMP ON A PAYSLIP THE LOOP ABOVE DID NOT ENTER (owner decision). The member opted it into the
   // take-home, and it is paid in this year, so the year's projection includes it — else a December visit leaves
-  // out January's Holiday Pay Premium. Added ONCE, at its own net (what the lump adds to that payslip's
-  // take-home), and kept out of the per-payslip average the projection extrapolates. That payslip's own
-  // saved hours price it where it has them; otherwise its contracted pay alone, the figure the page
-  // already knows — the hours it will hold are not guessed (invariant 1). A payslip the member is not
-  // employed for, or that has no rates, carries no figure at all.
+  // out January's Holiday Pay Premium. That holds once the payslip is PAID too: skipping every paid payslip
+  // here dropped the premium from the projection on its own payday, until its hours were saved. Added ONCE,
+  // at its own net (what the lump adds to that payslip's take-home), and kept out of the per-payslip
+  // average the projection extrapolates and of the "so far" rows. That payslip's own saved hours price
+  // it where it has them; otherwise its contracted pay alone, the figure the page already knows — the
+  // hours it will hold are not guessed (invariant 1). A payslip the member is not employed for, or
+  // that has no rates, carries no figure at all.
   for (const p of priced) {
-    if (p.payday <= now || !(getProRateFactor(p) > 0)) continue;
+    if (enteredNums.has(p.num) || !(getProRateFactor(p) > 0)) continue;
     const lumpGross = lumpGrossFor(p);
     if (!(lumpGross > 0)) continue;
     try {

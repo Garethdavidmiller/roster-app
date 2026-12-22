@@ -25,7 +25,7 @@ import { paidInPeriodNum, _awardBackdateDate, accrueAwardWindow, awardWindow } f
 import { renderBpLedger, ledgerEstimate, bpTaxLineHtml } from './paycalc-backpay-ledger.js';
 import { awardGrade, getEffectiveContr, getProRateFactor, settledRate } from './paycalc-settings.js';
 import { lsGet, lsGetChecked } from './ls.js';
-import { paySet, payDel } from './paycalc-store.js';
+import { paySetVerified, payDel } from './paycalc-store.js';
 import { bpKey, readSavedPeriod } from './paycalc-migrations.js';
 import { _decodeHours } from './paycalc-hpp-reads.js';
 import { fdShort, fdLong, fdList, fmt } from './paycalc-format.js';
@@ -332,7 +332,9 @@ function _saveBpState() {
       paidIn: v('backPayPeriod'),
       inc:  /** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'))?.checked ? '1' : '',
     });
-    if (paySet(bpKey(awardTy), text)) {   // only a write that happened moves what this tab last saw
+    // Only a write READ BACK moves what this tab last saw: one storage did not keep left the older card there,
+    // and the next recompute adopted it as "another tab's newer save", undoing what the member had just done.
+    if (paySetVerified(bpKey(awardTy), text)) {
       _bpSeen.set(bpKey(awardTy), text);
       _bpDirty.delete(awardTy.label);
     }
@@ -543,6 +545,13 @@ function _applyRateLocks(awardTy, grade) {
 }
 
 /**
+ * Is a lump worked out for this award an ESTIMATE? Yes from an accepted-but-unconfirmed award (its percentage from
+ * PENDING_AWARD_PCT, or typed), and from rates typed for an award with no date on record — a year the rollover added.
+ * @param {import('./paycalc-calc.js').TaxYear|undefined} ty
+ */
+const _lumpIsEstimate = (ty) => !!ty?.rateUnconfirmed || !awardFromForYear(ty?.label ?? '');
+
+/**
  * Calculate the back-pay lump sum from the card inputs, render the results,
  * and return the new coordinator BP state.
  * Does NOT mutate coordinator state or call calculate() — caller handles that.
@@ -678,7 +687,7 @@ export function calcBackPay() {
   // ('rate-order', below), so this line stays hidden then — the card says each fact once (paycalc.md).
   if (orderWarn) {
     const rateSwapped   = oldRate   > 0 && newRate   > 0 && newRate   <= oldRate;
-    const londonSwapped = oldLondon > 0 && newLondon > 0 && newLondon <= oldLondon;
+    const londonSwapped = oldLondon > 0 && newLondon > 0 && newLondon < oldLondon;   // an equal pair leaves nothing out
     orderWarn.style.display = (londonSwapped && !rateSwapped) ? 'block' : 'none';
   }
 
@@ -806,11 +815,10 @@ export function calcBackPay() {
 
   const newBpPNum   = (grandTotal > 0 && bpPNum > 0) ? bpPNum : 0;
   const newBpAmt    = newBpPNum > 0 ? grandTotal    : 0;
-  // bpIsEstimate: the lump derives from an accepted-but-unconfirmed award (its percentage from
-  // PENDING_AWARD_PCT, or typed) — the result card must say "estimated" wherever it surfaces this figure.
+  // bpIsEstimate (`_lumpIsEstimate`) — the result card must say "estimated" wherever it surfaces this figure.
   // `missing` — the payslips the card names as counted at basic-rate arrears; the banner's "fill in your hours"
   // shows only beside them (C11).
-  return { bpAmount: newBpAmt, bpPNum: newBpPNum, bpIsEstimate: !!awardTy?.rateUnconfirmed, bpIncluded, state,
+  return { bpAmount: newBpAmt, bpPNum: newBpPNum, bpIsEstimate: _lumpIsEstimate(awardTy), bpIncluded, state,
            missing: grandTotal > 0 ? est.missing.length : 0 };
 }
 

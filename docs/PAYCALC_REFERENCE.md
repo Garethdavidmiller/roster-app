@@ -213,7 +213,7 @@ hours are an estimate on the same weighting, and the setting's shape: the header
   choice starts from the payslip on screen, as the pension tick's date does (`saveGradeSetting`).
 - **A roster grade that differs from a CHOSEN one is ASKED about, never applied** (owner, 10 Nov
   2026): one line at the top (`gradeToOffer` / `renderGradePrompt`), for the payslip on screen
-  (`rosterRolesOnScreen`), quiet while the chosen grade is any grade held on its days. "Keep" is
+  when asked (`askedPayslip`), quiet while the chosen grade is any grade held on its days. "Keep" is
   remembered in `SK.gradeKept`; "Use" sets the Grade box to **From the roster** through its own change
   handler, so everything a grade touches re-prices as for a hand-picked one (`gradeToOffer`'s doc
   comment says when nothing is asked).
@@ -253,8 +253,8 @@ Firestore overrides. Standard weekday hours are not pre-filled. Pre-filled field
   back-pay counts.
 - **Only the server's answer is "recorded changes loaded":** offline, the persistent cache answers
   instead of throwing, so `fetchOverridesForPeriod` returns `'cached'`, treated as `base-only` (⚠
-  badge; the single Fill neither applies nor clears on it; the year fill names the period unreached,
-  and gives up on a fetch after 15s — `paycalc-fill-year.js`, rule 3).
+  badge). On any answer but `'loaded'` the refresh and the single Fill fill BLANK rows only: nothing
+  is replaced or cleared (`_rowsToKeep`). The year fill names the period unreached; a fetch gets 15s.
 - **A gold figure the calendar no longer gives is taken off, on COMPLETE data only** (20 Nov 2026,
   `_calendarOwns`, `paycalc-roster-hint.js`): when a record moves box (the Saturday and bank holiday
   rules, under Premium days below), a payslip filled before keeps the old box's gold figure while the new box fills — the
@@ -670,8 +670,8 @@ payslips — `computeYearSoFar(ty, opts)` in **`paycalc-year-summary.js`** (its 
 re-runs and why) re-runs the same engine headlessly per paid payslip, non-cumulative, honouring the
 per-period `slSkip` and the stopped-deductions cutover, each payslip rounded as the result card shows
 it (`takeHomePay`), plus a projection deliberately labelled rough. A ticked lump (back pay, the Holiday
-Pay Premium) joins the projection ONCE at its own net — a lump still to be paid this tax year too (owner,
-16 Dec 2026), priced on that payslip's saved hours or else its contracted pay — and is never in the
+Pay Premium) joins the projection ONCE at its own net — a lump on a payslip still to be paid, or paid with
+no hours saved yet, too (owner, 16 Dec 2026), priced on its saved hours or else its contracted pay — and is never in the
 per-payslip average it extrapolates. Rendered by `renderYearCard`
 (`paycalc-year-card.js`) after every `calculate()`; one quiet line names the gaps; corrupt
 periods surface a "may be too low" warning (no silent caps). Unit-tested by

@@ -77,12 +77,14 @@ const _refuseOnce = new Set();
 const _refused = (k) => _refuseOnce.delete(k);
 /** Every pay-data write the module makes through ls.js, in order — so a case can see what was written. */
 const _writes = /** @type {Array<[string, string]>} */ ([]);
+/** Keys whose writes storage does not keep (a full quota): `lsSet` swallows it, `lsSetVerified` answers false. */
+const _dropWrites = new Set();
 mock.module('../ls.js', { namedExports: {
     lsGet: (/** @type {string} */ k) => (!_refused(k) && _ls.has(k) ? _ls.get(k) : null),
-    lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _writes.push([k, String(v)]); _ls.set(k, String(v)); },
+    lsSet: (/** @type {string} */ k, /** @type {any} */ v) => { _writes.push([k, String(v)]); if (!_dropWrites.has(k)) _ls.set(k, String(v)); },
     lsDel: (/** @type {string} */ k) => { _ls.delete(k); }, lsDelVerified: (/** @type {string} */ k) => { _ls.delete(k); return true; },
     lsKeys: () => [..._ls.keys()], lsGetChecked: (/** @type {string} */ k) => (_refused(k) ? { ok: false, value: null } : { ok: true, value: _ls.has(k) ? _ls.get(k) : null }), lsKeysChecked: () => ({ ok: true, keys: [..._ls.keys()] }),
-    lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _ls.set(k, String(v)); return true; },
+    lsSetVerified: (/** @type {string} */ k, /** @type {any} */ v) => { _writes.push([k, String(v)]); if (_dropWrites.has(k)) return false; _ls.set(k, String(v)); return true; },
     lsMove: (/** @type {string} */ a, /** @type {string} */ b, /** @type {any} */ v) => {
         const val = v === undefined ? (_ls.has(a) ? _ls.get(a) : null) : v;
         if (val === null) return false;
@@ -1137,9 +1139,11 @@ describe('the order warning is for a London pair typed the wrong way round, and 
         assert.equal(els.bpOrderWarn.style.display, 'none');
     });
 
-    test('both the right way round: no warning', () => {
+    test('both the right way round: no warning — nor for an equal London pair, which leaves nothing out', () => {
         typed(['20.00', '21.00', '270.00', '280.00']);
         assert.equal(els.bpOrderWarn.style.display, 'none');
+        typed(['20.00', '21.00', '280.00', '280.00']);
+        assert.equal(els.bpOrderWarn.style.display, 'none', 'an award that leaves London alone was called swapped');
     });
 });
 
@@ -1246,6 +1250,25 @@ describe('another tab\'s newer save of the card is adopted, never written over (
         calcBackPay();
         assert.equal(_ls.has(bpKey(TY)), false, 'the cleared card came back from a tab nobody touched');
     });
+
+    // The save was recorded as seen without being read back, so a write storage did not keep left the
+    // OLDER card there, and the next recompute adopted it as another tab's — the tick, and the lump, came back.
+    test('a save storage did not keep is not taken for another tab\'s: the member\'s untick stays', () => {
+        _ls.set(bpKey(TY), JSON.stringify({ ...BASE, inc: '1' }));
+        syncBackPayForViewedYear();
+        assert.equal(bpState().included, true, 'premise');
+        _dropWrites.add(bpKey(TY));                            // storage stops keeping this key
+        try {
+            els.bpIncludeTick.checked = false;                 // the member unticks it
+            cardEvent('change', true);
+            runCalcBackPay();
+            runCalcBackPay();                                  // any later recompute (an hours autosave)
+            assert.equal(els.bpIncludeTick.checked, false, 'the tick came back by itself');
+            assert.equal(bpState().included, false, 'the lump rejoined the take-home with nothing said');
+        } finally { _dropWrites.clear(); }
+        runCalcBackPay();                                      // storage works again: the untick is saved
+        assert.equal(JSON.parse(_ls.get(bpKey(TY))).inc, '');
+    });
 });
 
 // THE LUMP'S NON-PREMIUM SHARE (M25, M24). The rough Year to Date premium takes `awardLumpNonPremium` out of
@@ -1312,6 +1335,44 @@ describe('a year flagged as accepted is priced as an ESTIMATE, from figures the 
         applyBpRisePct();
         assert.equal(els.newRateInput.value, '21.10', 'the member’s correction was overwritten');
         assert.equal(els.newLondon.value, '280.80', 'a box still holding the auto figure follows the new %');
+    }));
+});
+
+// A YEAR THE ROLLOVER ADDED (22 Dec 2026): a `TAX_YEARS` row with `londonAllow` the CURRENT figure and no award
+// fields (PAYCALC_REFERENCE.md → "The tax year rollover") — 2026/27 put into that shape here, and restored.
+describe('a tax year with no award on record locks nothing, and its lump is an estimate', () => {
+    /** @param {() => void} fn */
+    const rolledOver = (fn) => {
+        const { londonAllowFrom, londonAllowPre } = TY;
+        delete TY.londonAllowFrom; delete TY.londonAllowPre;
+        try { fn(); } finally { Object.assign(TY, { londonAllowFrom, londonAllowPre }); }
+    };
+    const type = () => {
+        Object.assign(els.oldRate, { value: '20.00' }); Object.assign(els.newRateInput, { value: '21.00' });
+        Object.assign(els.oldLondon, { value: '270.00' }); Object.assign(els.newLondon, { value: '280.00' });
+    };
+
+    test('the figures typed are kept and priced, no box is padlocked, and the lump is hedged', () => rolledOver(() => {
+        type();
+        const out = calcBackPay();
+        assert.equal(els.newLondon.value, '280.00', 'last year’s London Allowance was written over the figure typed');
+        assert.deepEqual(['oldRate', 'newRateInput', 'oldLondon', 'newLondon'].filter(id => els[id].readOnly), [], 'a box was padlocked with nothing on record');
+        assert.equal(els.bpOrderWarn.style.display, 'none', 'a pair typed the right way round was called swapped');
+        const exp = expectedLump({ rates: { rateDiff: 1, londonDiff: 10 } }).total;
+        assert.ok(exp > 100 && Math.abs(out.bpAmount - exp) < 0.005, `£${out.bpAmount.toFixed(2)}, not £${exp.toFixed(2)}`);
+        assert.equal(out.bpIsEstimate, true, 'a lump from typed rates was handed on as a settled figure');
+    }));
+
+    test('the payslip still being earned is never named as missing hours — only the paid ones', (t) => rolledOver(() => {
+        const EARNING = YEAR_PERIODS[3];
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(EARNING.payday.getTime() - 864e5) });
+        openCard({ paidIn: YEAR_PERIODS[6].num });
+        type();
+        assert.equal(calcBackPay().missing, 3, 'the three paid payslips, and not the one being earned');
+        assert.ok(!els.backPayNotice.innerHTML.includes(fd(EARNING.payday)), 'asked to fill a payslip not yet worked');
+        assert.match(els.backPayTotalBasis.textContent, /0 of 4 entered/, 'premise: it is in the window, at basic-rate arrears');
+        t.mock.timers.setTime(EARNING.payday.getTime() + 3600e3);
+        assert.equal(calcBackPay().missing, 4, 'once paid, it is named');
     }));
 });
 

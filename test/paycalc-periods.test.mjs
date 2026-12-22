@@ -83,7 +83,7 @@ const {
     _setSelectPeriod, prevPeriod, nextPeriod, taxYearTabTarget, jumpToTaxYear, todaysVisiblePeriodNum,
     computeEarliestVisiblePNum, setEarliestVisiblePeriod, getEarliestVisiblePNum,
     visiblePeriods, isTaxYearVisible, ytdAutoSource, ytdSourceOffered, payslipMayBeInHand,
-    periodLinkMissNote, ytdUpdateFrom, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
+    periodLinkMissNote, ytdUpdateFrom, ytdHelpsNextPayslip, ytdAnchorStatus, ytdSourceToStamp, appendPayslipOptions, ytdSourceAfterRetype,
     periodPaidInMonth, YTD_SRC_EARLY,
 } = await import('../paycalc-periods.js');
 
@@ -811,7 +811,11 @@ describe('ytdUpdateFrom — when the take-home asks for the latest Year to Date 
             '1257L Wk1', '1257L Mth1', '1257L/M1', '1257L W1/M1', '1257L Week 1/Month 1', '1257L (Wk1/Mth1)'];
         for (const code of codes) {
             assert.equal(ask({ taxCode: code }) !== null, moves(code), `tax code ${JSON.stringify(code)}`);
+            // The payslip check's "copy them for the next estimate" advice asks the same rule of the code.
+            assert.equal(ytdHelpsNextPayslip(nov20, TY, code), moves(code), `the check's advice under ${JSON.stringify(code)}`);
         }
+        const last = /** @type {any} */ (getPeriods().find((/** @type {any} */ p) => p.num === 48 + TY.last));
+        assert.equal(ytdHelpsNextPayslip(last, TY, '1257L'), false, 'the year\'s last payslip: the next one starts again');
         // And the cases that matter most, named, in case the engine ever treats them all alike.
         assert.equal(ask({ taxCode: '1257L W1' }), null, 'week 1 never uses the figures');
         assert.equal(ask({ taxCode: 'NT' }), null, 'no tax to sharpen');
@@ -1068,9 +1072,14 @@ describe('ytdAnchorStatus / ytdSourceToStamp — what the Year to Date card says
     });
 
     test('the first payslip of the year says Year to Date starts again, and the chip stays quiet', () => {
-        const s = status({ p: first, src: first.num - 1 });
+        const s = status({ p: first, src: first.num - 1, hasFigures: false });
         assert.equal(s.chip, '');
         assert.equal(s.note, 'This is the first payslip of 2026/27 — Year to Date starts fresh in April, so you can leave these blank.');
+        // Never "leave these blank" over figures, or while the premium's rough estimate asks for the Taxable Pay.
+        for (const o of [{}, { hasFigures: false, hasTaxablePay: false, premiumSource: 'ytd' }]) {
+            assert.equal(status({ p: first, src: first.num - 1, ...o }).note,
+                'This is the first payslip of 2026/27 — Year to Date starts fresh in April, so nothing here is used for this payslip’s tax.');
+        }
     });
 
     test('a source is recorded on load only for figures that never had one — a recorded 0 stays detached', () => {

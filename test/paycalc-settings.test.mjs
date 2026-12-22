@@ -87,7 +87,7 @@ const {
 } = await import('../paycalc-settings.js');
 const { gradeForRole } = await import('../roster-data.js');
 const { gradeToOffer } = await import('../paycalc-grade-setting.js');
-const { awardRatesFor, getPensionForPeriod, GRADES, computeGross, getRateForPeriod, getLondonAllowanceForPeriod } = await import('../paycalc-calc.js');
+const { awardRatesFor, getPensionForPeriod, GRADES, computeGross, getRateForPeriod, getLondonAllowanceForPeriod, pricePayslip, getThresholds } = await import('../paycalc-calc.js');
 // The REAL period grid and the REAL year engine, both running against the REAL settings module
 // above. Nothing about the pro-rate is mocked in the joining-period blocks at the foot of this file
 // — that is the whole point of them, and it is only possible because this file mocks the LEAF
@@ -494,11 +494,11 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
     });
 
     // ONE RULE, NOT THREE (28 Nov 2026): the field's figure and the figure a saved payslip with no
-    // pension of its own is priced on (paycalc-hpp.js → savedPeriodPension) were each a copy of
+    // pension of its own is priced on (paycalc-hpp-reads.js → savedPeriodPension) were each a copy of
     // "default × pro-rate". Both now ask `joinerDefaultPension`; this sweep holds every payslip of the
-    // grid, for joiners on every day of a period and the three who are never scaled, to the two
-    // formulas they replaced, restated below — strictly equal for every member and payslip swept here.
-    test('every payslip prices exactly as the two copies it replaced did', async () => {
+    // grid, for joiners on every day of a period and the three who are never scaled, to that product
+    // rounded to the penny, restated below — strictly equal for every member and payslip swept here.
+    test('every payslip prices on one default pension, to the penny', async () => {
         const { savedPeriodPension } = await import('../paycalc-hpp-reads.js');
         const ps = getPeriods(), anchor = periodsInYear()[6];
         const who = [{}, { startDate: joinedPartWay(anchor, 10), noProRate: true },
@@ -509,9 +509,12 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
             for (const p of ps) {
                 const f = getProRateFactor(p), full = getPensionDefault(p);
                 if (f > 0 && f < 1) scaled++;
-                assert.equal(joinerDefaultPension(p), (parseFloat(String(full)) || 0) * f, `P${p.num}: the unrounded default moved`);
-                assert.equal(savedPeriodPension(p, null, f), (parseFloat(String(full)) || 0) * f, `P${p.num}: a saved payslip's pension moved`);
-                assert.equal(periodDefaultPension(p), parseFloat((full * f).toFixed(2)), `P${p.num}: the field's figure moved`);
+                // To the penny, all three (22 Dec 2026): a saved payslip was priced on the unrounded product, a
+                // fraction of a penny from the field's figure — and so from the result card's take-home.
+                const penny = parseFloat(((parseFloat(String(full)) || 0) * f).toFixed(2));
+                assert.equal(joinerDefaultPension(p), penny, `P${p.num}: the default moved`);
+                assert.equal(savedPeriodPension(p, null, f), penny, `P${p.num}: a saved payslip's pension moved`);
+                assert.equal(periodDefaultPension(p), penny, `P${p.num}: the field's figure moved`);
             }
         }
         assert.ok(scaled >= 27, `the sweep reached ${scaled} part periods — too few to prove the joining case`);
@@ -537,10 +540,10 @@ describe('the joining period’s pension is pro-rated — and only for somebody 
 // engine's own output (taxable = gross − pension) rather than read out of it, which is what makes
 // this a test of the assembly and not of the expression.
 //
-// ONE DIFFERENCE IS REAL AND DELIBERATE, and the tolerance names it: the field rounds to the penny
-// and the year engine does not. Measured at under half a penny on a joining period, and it stops
-// there. A dropped pro-rate at either end moves the same comparison by ninety pounds, which is the
-// distance this is actually watching.
+// The year engine once priced the UNROUNDED default while the field rounded to the penny: under half a
+// penny of pension, but enough to move the tax (the sweep below). Both are the one rounded figure now.
+// A dropped pro-rate at either end moves the same comparison by ninety pounds, which is the distance
+// the first case is watching.
 describe('the pay field and the year card agree about a joiner’s pension', () => {
     /** Run the real year engine over one entered payslip and hand back what it and the field say. */
     function priceOnePayslip(/** @type {any} */ p, { london = 1 } = {}) {
@@ -577,6 +580,23 @@ describe('the pay field and the year card agree about a joiner’s pension', () 
         const gapIfEitherDropped = getPensionDefault(p) - field;
         assert.ok(gapIfEitherDropped > 90,
             `a divergence would only be £${gapIfEitherDropped.toFixed(2)} — the fixture is too close to a full period`);
+    });
+
+    // TO THE PENNY, AND SO TO THE POUND OF TAX (review, 22 Dec 2026). The year engine priced a joining payslip on the
+    // UNROUNDED default, the result card on the box's two decimals: under half a penny of pension, which the
+    // whole-pound floor on taxable pay turns into 20p of tax — the year so far was not the sum of the payslips shown.
+    test('a joining payslip left on its default pension is priced exactly as the result card prices it', () => {
+        const p = periodsInYear()[4];
+        let between = 0;
+        for (let days = 1; days <= 27; days++) {
+            beMember({ startDate: joinedPartWay(p, days) });
+            const f = getProRateFactor(p), { y, engine, field } = priceOnePayslip(p, { london: f });
+            if (Math.abs(getPensionDefault(p) * f - field) > 1e-9) between++;
+            const card = pricePayslip({ gross: engine + y.taxable, pension: field, taxCode: '1257L', thresholds: getThresholds('2026/27'), plan: 'none', pgLoan: false });
+            assert.equal(y.net.toFixed(2), card.net.toFixed(2), `joined ${days} days before the cut-off: the year so far and the result card disagree`);
+            assert.equal(y.tax.toFixed(2), card.tax.toFixed(2), `${days} days: income tax`);
+        }
+        assert.ok(between >= 20, `only ${between} of 27 defaults land between two pennies — the sweep proves little`);
     });
 
     test('and they agree for a long-server too — the case with no pro-rate in it at all', () => {
@@ -1232,6 +1252,11 @@ describe('the opt-out date shows the start on record after a refused correction 
         card.pensionOptOutFrom.value = String(V - 5); card.pensionOptOutFrom.fire('change');
         assert.equal(_ls.get(SK.pensionTimeline), timeline, 'premise: the refused start moved nothing');
         assert.equal(card.pensionOptOutFrom.value, String(V - 2), 'the control went on naming the payslip it had just refused');
+        // …and the card says why, naming the rejoin in the way — not silence, then "Settings saved" (pay review R1-7).
+        assert.match(card.settingsSaveFeedback.textContent, new RegExp(`^⚠ Not changed — you rejoined the pension scheme from your ${
+            P.periodByNum(V - 4).payday.getDate()} [A-Z][a-z]{2} payslip, so being out of it again has to start on a later payslip\\.$`));
+        card.pensionOptOutFrom.value = String(V - 1); card.pensionOptOutFrom.fire('change');
+        assert.equal(card.settingsSaveFeedback.textContent, '', 'a start that was kept left the refusal on the card');
     });
 
     test('CONTROL: a start moved later than the rejoin is kept, and shown', async () => {

@@ -9,7 +9,7 @@
  *    entered. Not entered yet: 10 Apr, 3 Jul … and 4 more. Fill these from your calendar" — the count,
  *    the payslips NAMED (a count alone is a status, the dates make it actionable) and the act,
  *    as words that act at the end of the line. Never an amber count pill and a full-width button,
- *    which greet a returning member as "your estimate is incomplete" (journeys.md #15) when
+ *    which greet a returning member as "your estimate is incomplete" when
  *    the take-home is whole without them: they feed only these totals, the premium and back pay.
  *  - THE BUTTON names what it fixes and acts in place. No confirm — it cannot overwrite anything
  *    (paycalc-fill-year.js rule 1) — and a receipt afterwards, because a bulk action's follow-up
@@ -39,7 +39,8 @@ import { skippedAdvice } from './paycalc-unread.js';
 import { paySetBothVerified, unreadNow } from './paycalc-store.js';
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 
-/** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt, shown until the year changes */
+/** @type {{ tyLabel: string, lines: string[] }|null} last fill's receipt: shown under ITS tax year only, and kept for
+ *  the visit — it is still true of that year, so it comes back with it (paycalc-year-card.test.mjs) */
 let _receipt = null;
 /** @type {any} the args of the last render, so the fill handler acts on what is on screen */
 let _lastArgs = null;
@@ -138,7 +139,7 @@ export function renderYearCard({ ty, plan, pgLoan, slPaidOffFromP, bpLump }) {
         line +
         // The projection is deliberately labelled rough — it assumes the rest of the year looks
         // like the entered payslips (premiums vary period to period). With every payslip of the year
-        // entered there is no "rest", and it only repeated the take-home above it (paycalc-2-20).
+        // entered there is no "rest", and it only repeated the take-home above it (paycalc-year-card.test.mjs).
         (y.entered < y.employed
             ? `<div class="yearso-proj" data-row="yso-projected">If the rest of ${ty.label} looks similar: take-home ≈ <strong>${fmt(y.projectedNet)}</strong> for the year (rough — based on your entered payslips).</div>`
             : '') +

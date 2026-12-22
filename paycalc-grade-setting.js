@@ -175,29 +175,37 @@ export function gradeToOffer(stored, role, kept) {
 }
 
 /**
- * The roster grades the question compares against: the member's grades over the payslip on screen
- * (or, before the payslip selector is built — loadSettings runs first — the payslip being earned
- * today), from the dated `roleHistory`. Without a member there is nothing to compare.
- * @returns {Array<string|undefined>|undefined}
+ * The payslip the grade question is about: the one on screen (or, before the payslip selector is built —
+ * loadSettings runs first — the one being earned today). A question ALREADY ASKED stays about the payslip it was
+ * asked of: read against a payslip the member turned to since, its buttons found nothing to ask and did nothing, and
+ * any Settings save there took the unanswered question down.
+ * @param {HTMLElement} box  #gradePrompt @returns {number}
  */
-function rosterRolesOnScreen() {
+function askedPayslip(box) {
+  return (!box.hidden && Number(box.dataset.asked)) || currentPeriodNum() || todaysPeriodNum();
+}
+
+/**
+ * The roster grades the question compares against: the member's grades over the payslip the question is
+ * about (`askedPayslip`), from the dated `roleHistory`. Without a member there is nothing to compare.
+ * @param {number} num @returns {Array<string|undefined>|undefined}
+ */
+function rosterRolesOnScreen(num) {
   const m = getLoggedMember();
   if (!m) return undefined;
-  const num = currentPeriodNum() || todaysPeriodNum();
   const p = periodByNum(num);
   return p ? rolesInRange(m, p.start, p.cutoff).map(r => r.role) : [roleOn(m, new Date())];
 }
 
 /**
- * The grade the member CHOSE, when it covers the payslip the question is about — the one on screen,
- * or before the payslip selector is built the one being earned today — else null. With the roster
- * deciding there is nothing to ask: its own grades cannot disagree with it.
- * @returns {string|null}
+ * The grade the member CHOSE, when it covers the payslip the question is about (`askedPayslip`) — else null.
+ * With the roster deciding there is nothing to ask: its own grades cannot disagree with it.
+ * @param {number} num @returns {string|null}
  */
-function chosenGradeOnScreen() {
+function chosenGradeOnScreen(num) {
   const s = getGradeSetting();
   if (s.grade === FROM_ROSTER || !GRADES[s.grade]) return null;
-  return (currentPeriodNum() || todaysPeriodNum()) >= (s.from || 0) ? s.grade : null;
+  return num >= (s.from || 0) ? s.grade : null;
 }
 
 /**
@@ -209,10 +217,11 @@ function chosenGradeOnScreen() {
 function renderGradePrompt(mayShow = false) {
   const box = document.getElementById('gradePrompt');
   if (!box?.dataset || box.dataset.answered) return;
-  const offer = gradeToOffer(chosenGradeOnScreen(), rosterRolesOnScreen(), lsGet(SK.gradeKept));
+  const num = askedPayslip(box);
+  const offer = gradeToOffer(chosenGradeOnScreen(num), rosterRolesOnScreen(num), lsGet(SK.gradeKept));
   if (!offer) { box.hidden = true; return; }
   if (!mayShow && box.hidden) return;
-  const current = /** @type {string} */ (chosenGradeOnScreen());
+  const current = /** @type {string} */ (chosenGradeOnScreen(num));
   const text = document.getElementById('gradePromptText');
   const use = document.getElementById('gradePromptUse');
   const keep = document.getElementById('gradePromptKeep');
@@ -226,6 +235,7 @@ function renderGradePrompt(mayShow = false) {
     use.addEventListener('click', () => answerGradePrompt(box, 'use'));
     keep.addEventListener('click', () => answerGradePrompt(box, 'keep'));
   }
+  box.dataset.asked = String(num);
   box.hidden = false;
 }
 
@@ -255,8 +265,9 @@ let _restoring = /** @type {import('./paycalc-grade.js').GradeSetting|null} */ (
  * @param {HTMLElement} box @param {'use'|'keep'} answer
  */
 function answerGradePrompt(box, answer) {
-  const chosen = chosenGradeOnScreen();
-  const offer = gradeToOffer(chosen, rosterRolesOnScreen(), lsGet(SK.gradeKept));
+  const num = askedPayslip(box);
+  const chosen = chosenGradeOnScreen(num);
+  const offer = gradeToOffer(chosen, rosterRolesOnScreen(num), lsGet(SK.gradeKept));
   const done = document.getElementById('gradePromptDone');
   if (!offer || !done) { box.hidden = true; return; }
   box.dataset.answered = '1';   // first: the save repaints the prompt (`renderGradePrompt`), which an answer stops

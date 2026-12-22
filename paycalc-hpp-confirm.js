@@ -11,9 +11,9 @@
  *   (paycalc-hpp-schedule.js, invariant 4), nor the take-home: the premium joins a January payslip only through
  *   the opt-in tick in its green note, which reads the STORED clean figure (readPayslipHpp), unchanged.
  *
- * WHY THE ESTIMATE STAYS. A typed payslip figure that REPLACED the estimate would let a member whose premium was
- * well under the estimate read "the app agrees". So the rows show both and the difference in words, and the
- * take-home adds only the stored clean figure.
+ * WHY THE ESTIMATE STAYS ON THE CARD. A typed payslip figure shown IN PLACE of the estimate would let a member whose
+ * premium was well under it read "the app agrees". So the rows show both, and the difference in words. The take-home
+ * is the other way: once ticked it adds the payslip's figure, never the estimate (`resolveHppForPeriod`).
  *
  * THE YEAR. The box is keyed on the LEAD year (`commitHppActual(leadTy, raw)`), never "the viewed year − 1", which
  * writes the right year only by luck of arithmetic: the lead holds

@@ -216,7 +216,7 @@ export function initPaycalcLightboxes() {
 
   // ── OWNER-ONLY PAYSLIP ACTUALS IMPORT (device-local) ────────────────────────
   // Real payslip figures are never served. The developer account seeds them once per device here;
-  // paycalc-calculate.js/-hpp.js then show the actual-vs-estimate comparison from localStorage. Never visible to
+  // paycalc-calculate.js/-hpp-reads.js then show the actual-vs-estimate comparison from localStorage. Never visible to
   // anybody else.
   (function () {
     if (!isActualsDev(getLoggedMember())) return;

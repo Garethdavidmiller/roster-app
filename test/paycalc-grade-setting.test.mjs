@@ -473,6 +473,26 @@ describe('the grade prompt asks only where the chosen grade prices the payslip',
         assert.ok(P.todaysPeriodNum() >= 50, 'premise');
         assert.equal(page.gradePrompt.hidden, false);
     });
+    test('a question already asked is answered as asked, whichever payslip is on screen by then', (t) => {
+        // The promoted row with CEA chosen by hand, asked on 20 Dec; then payslip 58, all CEA on the roster, is turned to.
+        const turnToEarlier = () => {
+            assert.equal(page.gradePrompt.hidden, false, 'premise: the question is asked');
+            page.periodSelect = { value: '58' };
+            page.gradeSelect.addEventListener('change', () => G.saveGradeSetting(58));
+        };
+        load(PROMOTED, { grade: 'cea', gradeFrom: '50' }, t, new Date(2026, 11, 20, 10));
+        turnToEarlier();
+        G.saveGradeSetting(58);                    // any Settings save there
+        assert.equal(page.gradePrompt.hidden, false, 'a save on another payslip took the unanswered question down');
+        page.gradePromptKeep.click();
+        assert.equal(_ls.get(SK.gradeKept), 'ces', '"Keep" did nothing');
+        assert.match(page.gradePromptDone.textContent, /^✓ Keeping CEA rates/);
+        _ls.delete(SK.gradeKept); openPage(); G.loadGradeSetting();   // a reload, the question open again
+        turnToEarlier();
+        page.gradePromptUse.click();
+        assert.equal(_ls.get(SK.grade), 'roster', '"Use" did nothing');
+        assert.match(page.gradePromptDone.textContent, /^✓ Now using CES rates/);
+    });
 });
 
 // ── A RE-READ PART-WAY THROUGH A VISIT RAISES NOTHING (shell audit, technical debt) ──────────────────────────

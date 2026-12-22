@@ -163,10 +163,12 @@ function _commitYtdInPlace(block, calculate, enter) {
     if (warn) { setStatus(warn, line); warn.classList.toggle('show', !!line); }
     if (res === 'invalid' || res === 'not-positive') box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
     if (res !== 'written' && res !== 'not-empty') return;
+    // THE YEAR ON SCREEN: its Year to Date card's boxes and picker are loaded only as a payslip opens, so they are
+    // brought up to the pair just written — left blank, the next Settings save would write that blank over it. AT
+    // THE WRITE, never in the repaint below: that waits for the tap that left the box, and a tap on a Settings
+    // control saves first. Filling two boxes moves nothing under the finger.
+    if (res === 'written' && taxYearForPeriod(viewedPeriod())?.label === ty.label && updateYtdForTaxYear(ty)) refreshYtdSrc(ty);
     const repaint = () => {
-        // THE YEAR ON SCREEN: its Year to Date card's boxes and picker are loaded only as a payslip opens, so they are
-        // brought up to the pair just written — left blank, the next Settings save would write that blank over it.
-        if (res === 'written' && taxYearForPeriod(viewedPeriod())?.label === ty.label && updateYtdForTaxYear(ty)) refreshYtdSrc(ty);
         const was = /** @type {HTMLElement|null} */ (document.activeElement);
         calculate();   // the year's figure, its tile and this block's wrap read the pair (and clear the box)
         const line = document.getElementById(ids.ytdNeeds);
