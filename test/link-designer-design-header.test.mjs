@@ -53,8 +53,8 @@ describe('grouping — your own first, others alphabetical, newest first inside 
         // "A name tie-break keeps the order stable" (groupDesigns). No test tied: with the tie-break reading no name, the
         // list came out in arrival order — a picker that reshuffles between two reads of the same designs (gap check, 22 Dec 2026).
         const tied = [
-            { id: 'c', name: 'charlie', updatedBy: ME, updatedAt: at(4_000) },
-            { id: 'a', name: 'Alpha',   updatedBy: ME, updatedAt: at(4_000) },
+            { id: 'c', name: 'Charlie', updatedBy: ME, updatedAt: at(4_000) },
+            { id: 'a', name: 'alpha',   updatedBy: ME, updatedAt: at(4_000) },   // lower case: last by character code, first by the alphabet
             { id: 'z', name: 'Zulu',    updatedBy: ME, updatedAt: null },
             { id: 'b', name: 'Bravo',   updatedBy: ME, updatedAt: at(4_000) },
             { id: 'y', name: 'Yankee',  updatedBy: ME, updatedAt: null },
