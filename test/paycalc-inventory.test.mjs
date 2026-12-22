@@ -192,8 +192,12 @@ describe('over-reporting', () => {
             assert.equal(isSavedPeriodShape((() => { try { return JSON.parse(raw); } catch { return undefined; } })()), !damaged,
                 `isSavedPeriodShape(${raw})`);
         }
-        // Scoped to the PERIOD record: a pension timeline IS a list, and stays healthy.
-        assert.deepEqual(damagedEntries({ [k('pension_timeline')]: '[]' }, P), []);
+        // Scoped to the PERIOD record: a pension timeline IS a list, and stays healthy — while it is one its own reader
+        // takes whole. One it refuses read back as "always in the scheme", with nothing said at the restore.
+        for (const ok of ['[]', '[{"from":56,"out":true}]', '[{"from":56,"out":false}]'])
+            assert.deepEqual(damagedEntries({ [k('pension_timeline')]: ok }, P), [], ok);
+        for (const bad of ['{"a":1}', '[{"from":"56","out":true}]', '[{"from":56,"out":true},{"from":56,"out":false}]'])
+            assert.deepEqual(damagedEntries({ [k('pension_timeline')]: bad }, P).map(d => d.label), ['your pension history'], bad);
     });
 
     test('setup_years_migrated is not a tax year, and ytd_pay is not ytd_pay_2026_27', () => {

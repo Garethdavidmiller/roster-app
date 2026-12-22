@@ -233,11 +233,14 @@ describe('the semantic preflight — what is damaged, named before it is written
     test('the pension TIMELINE is checked, and the pension AMOUNT is not', () => {
         // A mixed kind, and the fixture now carries both. The timeline is a JSON array whose
         // mis-reading is a money bug (v21.78); the amount is `151.86`, which is not JSON at all.
-        const blob = JSON.parse(makeBlob());
-        blob.data[`${PREFIX}pension_timeline`] = '[{"from":53,';
-        const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
-        assert.equal(res.ok, true);
-        assert.deepEqual(res.damaged.map(d => d.label), ['your pension history']);
+        // Valid JSON its reader refuses is damaged too: it restored as "always in the scheme", unnamed.
+        for (const raw of ['[{"from":53,', '{"a":1}', '[{"from":"53","out":true}]']) {
+            const blob = JSON.parse(makeBlob());
+            blob.data[`${PREFIX}pension_timeline`] = raw;
+            const res = validateBackup(JSON.stringify(blob), { currentSlug: SLUG });
+            assert.equal(res.ok, true);
+            assert.deepEqual(res.damaged.map(d => d.label), ['your pension history'], raw);
+        }
     });
 
     test('the result carries the rich inventory the card names both sides with', () => {

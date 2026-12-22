@@ -221,10 +221,11 @@ function payslipActualsKey() { return `${pcPrefix()}actuals`; }
  */
 export function isActualsDev(member) { return member?.name === 'G. Miller'; }
 
-/** Read the active member's device-local payslip actuals. Returns {} when none are
- *  stored or the stored JSON is unparseable. @returns {Record<string, any>} */
+/** Read the active member's device-local payslip actuals. Returns {} when none are stored, the stored JSON is
+ *  unparseable, or it parses to something that is no map ("null", a number): calculate() indexes the answer.
+ *  @returns {Record<string, any>} */
 export function readPayslipActuals() {
-    try { const raw = lsGet(payslipActualsKey()); return raw ? JSON.parse(raw) : {}; }
+    try { const map = JSON.parse(lsGet(payslipActualsKey()) || '{}'); return map && typeof map === 'object' ? map : {}; }
     catch { return {}; }
 }
 

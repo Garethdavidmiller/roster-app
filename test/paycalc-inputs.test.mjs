@@ -78,15 +78,21 @@ test('hhmmDec / hmPair read a decimal hours value the way the blur split will', 
 // was priced and saved as 7h while the box went on reading 7:30 (whole-app review, Nov 2026).
 test('an hours box holding a clock time reads as hours and minutes — priced, previewed and split alike', () => {
   for (const [typed, want] of [['7:30', { h: 7, m: 30 }], [' 7:30 ', { h: 7, m: 30 }], ['7:5', { h: 7, m: 5 }],
-                               [':30', { h: 0, m: 30 }], ['7:', { h: 7, m: 0 }], ['7:75', { h: 7, m: 59 }]]) {
+                               [':30', { h: 0, m: 30 }], ['7:0', { h: 7, m: 0 }], ['7:75', { h: 7, m: 59 }]]) {
     assert.deepEqual(hoursTextToHM(typed), want, JSON.stringify(typed));
   }
   for (const typed of ['', '7', ':', 'abc', '.', ',', ' . ']) assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)} is not more than whole hours`);
   assert.deepEqual(hoursTextToHM('7.5'), { h: 7, m: 30 }, 'the decimal reading is the same reader');
   assert.deepEqual(hoursTextToHM('7,5'), { h: 7, m: 30 }, 'and the decimal comma');
-  // v30.25 made the shared parser hold a trailing comma as unfinished money (0): "7," then priced and saved 0h.
-  assert.deepEqual(hoursTextToHM('7,'), { h: 7, m: 0 }, 'a trailing decimal comma is 7h, as "7." is');
-  assert.equal(decimalHoursText('7,'), '7 hrs', 'and the Decimal Hours Converter answers it the same');
+  // A SEPARATOR WITH NOTHING AFTER IT IS WHOLE HOURS, AND THE MINUTES BOX STANDS (Pay review, 22 Dec 2026). Read as
+  // "8h 0m" it replaced the minutes: 7h 30m with its hours retyped as "8." was priced, saved and split as 8h 00m.
+  // Never 0h either: the shared parser holds a trailing comma as unfinished money (0).
+  for (const typed of ['8.', '8,', '8:', '0.']) {
+    installDom({ h: field(typed), m: field('30') });
+    assert.deepEqual(hmPair('h', 'm'), { h: parseInt(typed, 10), m: 30 }, `${JSON.stringify(typed)} beside 30 minutes`);
+    assert.equal(hoursTextToHM(typed), null, `${JSON.stringify(typed)}: the blur split must leave the minutes box alone`);
+  }
+  assert.equal(decimalHoursText('7,'), '7 hrs', 'and the Decimal Hours Converter still answers a trailing comma');
   installDom({ h: field('.'), m: field('30') });
   assert.deepEqual(hmPair('h', 'm'), { h: 0, m: 30 }, 'a separator alone in the hours box keeps the minutes box');
   installDom({ h: field('7:30'), m: field('15') });

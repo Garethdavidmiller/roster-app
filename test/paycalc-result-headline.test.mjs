@@ -28,6 +28,7 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { headlineLabels, renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from '../paycalc-result-headline.js';
 
 const PAYDAY = new Date(2026, 8, 25);          // Fri 25 Sep 2026
@@ -148,7 +149,7 @@ describe('a stale target — the silent way the two get crossed', () => {
     });
 
     test('#summary and #netDisplay are the targets the estimate path leaves alone, and that is deliberate', () => {
-        // Named rather than left to be noticed: the coordinator (paycalc-calculate.js) writes the estimate's
+        // Named rather than left to be noticed: the coordinator (paycalc-price-and-paint.js) writes the estimate's
         // figure, and the ordinary summary rows are paycalc-breakdown.js's. If that ever stops being true
         // this test says so.
         const els = fakeDom();
@@ -329,11 +330,11 @@ describe('Check against your payslip — an unreadable box is not a £0 figure',
             getElementById: (/** @type {string} */ id) => ({ checkActualWrap: wrap, actualVerdict: verdict, actualCompare: cmp })[id]
                 ?? (id in values ? { value: values[id] } : null),
         });
-        return { cmp };
+        return { cmp, verdict };
     };
     const ESTIMATE = { gross: 3000, pension: 150, tax: 400, ni: 200, net: 2250 };
-    const run = () => renderActualCheck({ inHand: true, net: 2250, taxCode: '1257L', recognised: true, deducted: 150,
-        ytdFrom: '', estimate: ESTIMATE });
+    const run = (o = {}) => renderActualCheck({ inHand: true, net: 2250, taxCode: '1257L', recognised: true, deducted: 150,
+        ytdFrom: '', estimate: ESTIMATE, ...o });
 
     for (const junk of ['-', '.', 'abc']) {
         test(`"${junk}" in the Income Tax box draws no Income Tax row`, () => {
@@ -351,6 +352,16 @@ describe('Check against your payslip — an unreadable box is not a £0 figure',
             actualTaxInput: '.', actualNiInput: '' });
         run();
         assert.equal(cmp.innerHTML, '');
+    });
+
+    test('a close gap advises copying Year to Date figures only where calculate() says they can help the next estimate', () => {
+        const { verdict } = checkDom({ actualNetInput: '2240' });
+        run();
+        assert.match(verdict.innerHTML, /copying your Year to Date figures brings the next estimate closer/, 'the control');
+        run({ ytdHelpsNext: false });   // a week 1 code, NT, a flat rate, or the tax year's last payslip
+        assert.match(verdict.innerHTML, /^<div class="check-actual-line check-near">Close — (?!.*Year to Date)/);
+        assert.match(readFileSync(new URL('../paycalc-price-and-paint.js', import.meta.url), 'utf8'),
+            /renderActualCheck\(\{[^;]*ytdHelpsNext: ytdHelpsNextPayslip\(_curP, _ty, taxCodeUsed\)/, 'calculate() asks the one rule');
     });
 
     test('a typed £0 IS a figure (the positive control)', () => {

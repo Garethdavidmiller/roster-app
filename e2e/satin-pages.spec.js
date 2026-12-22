@@ -1655,7 +1655,7 @@ test('satin pages: the colour register — New CEA Link\'s choices wear the kind
 });
 
 // PAY IN SATIN (owner, 9 Dec 2026: "Do all your recommendations based on a highly designed cohesive version of satin.
-// Remember some colour"). A card page, Admin's recipe; the end of paycalc-fields.css is what only Pay has (the page's own
+// Remember some colour"). A card page, Admin's recipe; paycalc-satin.css is what only Pay has (the page's own
 // since 2.8). What must hold: the payslip's arrows still change the payslip, its title drops the number the chip beside it
 // already shows (the options keep their whole words), and the money that is yours is GREEN.
 test('satin pages: Pay — the card page: the payslip between its arrows, and the take-home green', async ({ page }, info) => {
@@ -1942,7 +1942,7 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
 // width rather than breaking early), every section's title (14px bold), every heading INSIDE a section under it, and
 // the ? and open/close as 28px rings that still reach 44. Before this, every page wore 20px / 16px and filled 36px
 // circles, Trains' line filled 58% of its width, and five headings inside sections out-sized the sections.
-test('satin pages: every card page opens the same way — its name in one place, 20px; 15px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
+test('satin pages: every card page opens the same way — its name in one place, 18px; 15px sections, nothing inside bigger, ? and ▾ as helper keys', async ({ page }, info) => {
     onPhone(info);
     await seedSession(page, CONFIG.ADMIN_NAMES[0]);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
@@ -1976,7 +1976,7 @@ test('satin pages: every card page opens the same way — its name in one place,
                 fill: rest.length ? (first[first.length - 1].right - box.left) / box.width : 1, wordsAfter: rest.length,
                 lastLine: rest.length ? words.filter(w => w.top === words[words.length - 1].top).length : 2 };
         });
-        expect(m.name, `${url}: the page's name`).toBe('20px');
+        expect(m.name, `${url}: the page's name`).toBe('18px');   // 20 in Satin 1.1's first day: "too big" (owner, 22 Dec 2026)
         offsets.set(url, await head.evaluate(h => Math.round(/** @type {Element} */ (h.querySelector('.sp-door-title')).getBoundingClientRect().top
             - /** @type {Element} */ (document.querySelector('.app-header')).getBoundingClientRect().bottom)));
         // A page's pills sit one way: all beside their titles, or all on their hints' lines (chipsBesideTitles). Polled:
@@ -2169,7 +2169,7 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
         }
         return tops.size;
     });
-    for (const width of [352, 320]) {   // 320: at the title's full size the date broke in two (Satin 1.1, 22 Dec 2026)
+    for (const width of [352, 320]) {   // 320: with less room either side the date broke in two (22 Dec 2026)
         await page.setViewportSize({ width, height: 760 });
         expect(await lines(face), `${width}px: the payslip's title, one line between the arrows`).toBe(1);
         expect(await lines(page.locator('#pmRange')), `${width}px: the hours worked, one line`).toBe(1);
@@ -2537,7 +2537,7 @@ test('satin pages: the Link Designer wears it — its head, masthead, cells and 
     await expect(page.locator('body')).toHaveClass(/satinlinks/);
     const head = page.locator('main > .sp-page-head');
     await expect(head.locator('.sp-door-title')).toHaveText('Link Designer');
-    await expect(head.locator('.sp-door-title')).toHaveCSS('font-size', '20px');
+    await expect(head.locator('.sp-door-title')).toHaveCSS('font-size', '18px');
     await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'links');
     // The design's masthead is a line in its section, not a box with a gold rule; its name no bigger than the section's.
     const mast = page.locator('.design-masthead');
@@ -3802,5 +3802,5 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
         if (title) titles.push(await page.locator(title).first().evaluate(e => getComputedStyle(e).fontSize));
     }
     titles.push(await page.locator('.content-card .card-header h2').first().evaluate(e => getComputedStyle(e).fontSize));
-    expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['20px', '20px', '15px']);
+    expect(titles, 'a page\'s name and a payslip, then a section').toEqual(['18px', '18px', '15px']);
 });

@@ -30,6 +30,8 @@
  *    Longest-match-first ordering plus the anchor keeps those three apart.
  */
 
+import { pensionTimelineReadable } from './paycalc-pension.js';
+
 /**
  * The kinds, in the order a member would want them read back. Each entry declares:
  *   `test`       — a predicate on the key TAIL (the part after `pcPrefix()`)
@@ -196,8 +198,10 @@ export function damagedEntries(entries, prefix) {
         let usable = false;
         try {
             const parsed = JSON.parse(v);
-            // A payslip period is an OBJECT, never a list (isSavedPeriodShape); other kinds may be either.
-            usable = c.kind === 'payslip' ? isSavedPeriodShape(parsed) : parsed !== null && typeof parsed === 'object';
+            // A payslip period is an OBJECT, never a list (isSavedPeriodShape), and a pension timeline is what its
+            // own reader takes whole — unusable, it restored as "always in the scheme". Other kinds may be either.
+            usable = c.kind === 'payslip' ? isSavedPeriodShape(parsed)
+                : tail === 'pension_timeline' ? pensionTimelineReadable(v) : parsed !== null && typeof parsed === 'object';
         } catch { /* unreadable */ }
         if (!usable) bad.push({ key: k, tail, label: describePayKey(tail) });
     }

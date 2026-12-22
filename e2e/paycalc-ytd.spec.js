@@ -247,7 +247,7 @@ test('paycalc: every line of the payslip comparison is set against the figure th
 //
 //     const anchored = !!ytdSrc && p.num === ytdSrc + 1;
 //
-// Its removal is caught by paycalc.test.mjs ("Year to Date figures reach the pricing only on the payslip
+// Its removal is caught by paycalc-calc.test.mjs ("Year to Date figures reach the pricing only on the payslip
 // straight after their source"), NOT here: measured 19 Dec 2026, this test stays green without it, because
 // the fit check (invariant 18) sets this fixture's figures aside on the other payslip anyway. Without the
 // line, stale totals are treated as last-payslip figures on whatever payslip happens to be on screen, which is exactly the pre-v17.98 defect — a member who entered

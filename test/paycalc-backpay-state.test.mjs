@@ -79,7 +79,7 @@ describe('the saved round trip', () => {
 
 // ── DEFECTS 4 & 5 — which boxes lock, and what goes in them ────────────────────────────────────
 describe('authoritative rate figures', () => {
-    const TY_SETTLED = { londonAllow: 286.10, londonAllowPre: 276.16 };
+    const TY_SETTLED = { londonAllow: 286.10, londonAllowPre: 276.16, londonAllowFrom: new Date(2026, 7, 28) };
     const AWARD      = { rate: 21.49, pre: 20.74 };
 
     // Review F2: a locked box carries its FIGURE (a number, compared strictly), not just the fact that it is locked —
@@ -116,15 +116,17 @@ describe('authoritative rate figures', () => {
         // estimate would present a guess as being on record.
         const auth = resolveAuthoritativeRates({ ...TY_SETTLED, rateUnconfirmed: true }, AWARD);
         assert.deepEqual(auth, { oldRate: null, newRateInput: null, oldLondon: null, newLondon: null });
+        // …and so does a year the rollover added: no award date, and `londonAllow` still last year's figure.
+        assert.deepEqual(resolveAuthoritativeRates({ londonAllow: 286.10 }, null), auth);
     });
 
     test('a missing award or tax year never throws, and locks only what is on record', () => {
         const NONE = { oldRate: null, newRateInput: null, oldLondon: null, newLondon: null };
         assert.deepEqual(resolveAuthoritativeRates(null, null), NONE);
         assert.deepEqual(resolveAuthoritativeRates(undefined, undefined), NONE);
-        // The tax year alone records the London pair; the award alone, the hourly pair.
+        // The tax year alone records the London pair; an award with no tax year has no date applied, so nothing.
         assert.deepEqual(resolveAuthoritativeRates(TY_SETTLED, null), { ...NONE, oldLondon: 276.16, newLondon: 286.10 });
-        assert.deepEqual(resolveAuthoritativeRates(null, AWARD), { ...NONE, oldRate: 20.74, newRateInput: 21.49 });
+        assert.deepEqual(resolveAuthoritativeRates(null, AWARD), NONE);
     });
 
     test('allRatesOnRecord is true only when all four are, and false on an empty set', () => {

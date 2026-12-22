@@ -36,10 +36,13 @@
   <link rel="stylesheet" href="./shared-cards.css">
   <link rel="stylesheet" href="./paycalc.css">
   <link rel="stylesheet" href="./paycalc-result.css">
+  <link rel="stylesheet" href="./paycalc-cards.css">
   <link rel="stylesheet" href="./paycalc-hours.css">
   <link rel="stylesheet" href="./paycalc-layouts.css">
   <link rel="stylesheet" href="./paycalc-panels.css">
   <link rel="stylesheet" href="./paycalc-fields.css">
+  <link rel="stylesheet" href="./paycalc-satin.css">
+  <link rel="stylesheet" href="./paycalc-paper.css">
   <!-- END GENERATED stylesheets -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -133,7 +136,6 @@
   <link rel="modulepreload" href="./paycalc-backpay.js">
   <link rel="modulepreload" href="./paycalc-breakdown.js">
   <link rel="modulepreload" href="./paycalc-calc.js">
-  <link rel="modulepreload" href="./paycalc-calculate.js">
   <link rel="modulepreload" href="./paycalc-calendar-figures.js">
   <link rel="modulepreload" href="./paycalc-card-inputs.js">
   <link rel="modulepreload" href="./paycalc-check-evidence.js">
@@ -145,6 +147,7 @@
   <link rel="modulepreload" href="./paycalc-grade-setting.js">
   <link rel="modulepreload" href="./paycalc-grade.js">
   <link rel="modulepreload" href="./paycalc-help.js">
+  <link rel="modulepreload" href="./paycalc-hours-inputs.js">
   <link rel="modulepreload" href="./paycalc-hpp-card.js">
   <link rel="modulepreload" href="./paycalc-hpp-confirm.js">
   <link rel="modulepreload" href="./paycalc-hpp-reads.js">
@@ -160,11 +163,13 @@
   <link rel="modulepreload" href="./paycalc-pension.js">
   <link rel="modulepreload" href="./paycalc-period-merge.js">
   <link rel="modulepreload" href="./paycalc-periods.js">
+  <link rel="modulepreload" href="./paycalc-price-and-paint.js">
   <link rel="modulepreload" href="./paycalc-result-headline.js">
   <link rel="modulepreload" href="./paycalc-role-card.js">
   <link rel="modulepreload" href="./paycalc-roster-hint.js">
   <link rel="modulepreload" href="./paycalc-roster-suggestions.js">
   <link rel="modulepreload" href="./paycalc-save-line.js">
+  <link rel="modulepreload" href="./paycalc-settings-inputs.js">
   <link rel="modulepreload" href="./paycalc-settings.js">
   <link rel="modulepreload" href="./paycalc-sticky-total.js">
   <link rel="modulepreload" href="./paycalc-store.js">
@@ -453,7 +458,7 @@
       <div class="field hidden" id="slPaidOffField">
         <!-- SAID WHEN IT APPLIES (review, 15 Nov 2026). It sat under the plan, where every first visit
              read it and most have no loan; this block shows only once a loan is chosen — the same
-             condition that puts the tick it names under Hours (paycalc-calculate.js, `_anyLoan`). -->
+             condition that puts the tick it names under Hours (paycalc-price-and-paint.js, `_anyLoan`). -->
         <div class="field-hint field-hint-lead" id="slEveryPayslip">A loan applies to every payslip — if one didn’t deduct it, say so under <strong>Hours → Unusual deductions or corrections</strong>.</div>
         <label for="slPaidOffFrom">Student loan stopped being deducted?</label>
         <select id="slPaidOffFrom">
@@ -491,7 +496,7 @@
     <p class="period-link-note note-box" id="periodLinkNote" role="status" hidden></p>
     <!-- The payslip's quiet line: how often Chiltern pays, then — once you have paged away from today's payslip — the pin
          back to it, as Admin's week has "This week" beneath its arrows. Its name says what it shows (WCAG 2.5.3): the
-         stylesheet writes "Back to this pay period" on it (the end of paycalc-fields.css). -->
+         stylesheet writes "Back to this pay period" on it (paycalc-satin.css). -->
     <div class="sp-sub"><button type="button" class="nav-pill-today hidden" id="todayPeriodBtn" aria-label="Back to this pay period">📍</button></div>
     <div class="period-nav">
       <button type="button" class="nav-pill" id="prevBtn">← Earlier</button>
@@ -638,7 +643,7 @@
         <div class="h-info">
           <div class="h-title"><span aria-hidden="true">🏛️</span> Bank Holiday Overtime</div>
           <span class="rate-badge badge-bh" id="badge-bhot">1.25×</span>
-          <div class="h-sub">Bank holiday hours past your rostered shift, or a rest day worked as extra. A swapped one goes in Bank Holiday Rostered. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;1.25” on your payslip.</span></div>
+          <div class="h-sub">Bank holiday hours past your rostered shift, or a rest day on a bank holiday worked as extra. A swapped bank holiday goes in Bank Holiday Rostered. <span class="h-payslip">Shows as “Bank Holiday Overtime&nbsp;1.25” on your payslip.</span></div>
         </div>
         <div>
           <div class="hhmm-wrap">
@@ -914,7 +919,7 @@
            paragraphs at the result's foot they showed on EVERY payslip and diluted the real
            notices; inside the breakdown they inform exactly when someone is reconciling. Static
            siblings of #bdRows so the innerHTML rebuild never touches them. -->
-      <!-- Hidden when no pension is taken (paycalc-calculate.js), as the breakdown drops its Taxable Pay row then:
+      <!-- Hidden when no pension is taken (paycalc-price-and-paint.js), as the breakdown drops its Taxable Pay row then:
            "£0.00 … will be lower" was false for a member outside the scheme (accuracy audit, 19 Dec 2026). -->
       <div class="payslip-note" id="payslipNote">
         ℹ️ Your pension (£<span id="pensionRef">–</span> on this payslip) is taken off before tax, so the <strong>Taxable Pay</strong> on your payslip (your pay before tax) is lower than Total pay. This is normal.
@@ -1434,7 +1439,7 @@
      Year to Date card open: that payslip's Year to Date box holds the whole year.
      TWO paragraphs and a button that keeps to one line, like the notices beside it (polish, 16 Nov 2026):
      three paragraphs passed a notice's height cap (80% of the screen) on a 360px Android phone and on an
-     iPhone SE, where the card scrolled and "Not now" sat under its fade. Measured at 503px on both
+     iPhone SE, where the card scrolled and its button sat under the fade. Measured at 503px on both
      engines now, under the SE's 533px cap. A date, and an emoji and its card's name, never break (&nbsp;). -->
 <div id="noticeHppLightbox" class="lb-overlay" role="dialog" aria-label="Estimate your January Holiday Pay Premium" aria-modal="true">
   <div id="noticeHppContent" class="lb-content notice-lb-content">

@@ -36,7 +36,7 @@ const EXPECTED = {
  *  class (`body.satinsettings …`), so a `.sp-` selector in them is the page's design, not a rule left behind. */
 const MOVED_SHEETS = new Set(['settings.css', 'links-selector.css', 'newlink.css',
     'operations-reports.css', 'link-designer-satin.css', 'guide-shell.css',   // the Link Designer's close its fifth part since its split (19 Dec 2026)
-    'paycalc-fields.css', 'admin.css',   // 2.1–2.9, 13–15 Dec 2026 (Operations' and Pay's rules end their last parts; Admin's open its first)
+    'paycalc-satin.css', 'paycalc-paper.css', 'admin.css',   // 2.1–2.9, 13–15 Dec 2026 (Operations' rules end its last part, Pay's are its last two; Admin's open its first)
     'shared-cards.css',                  // 2.10, 15 Dec 2026: the shared layer's, closing shared.css's last part
     'index-loading.css']);               // 2.11, 15 Dec 2026: the Calendar's, closing index.css's last part
 

@@ -1136,6 +1136,8 @@ describe('payslip actuals — saved and cleared only when storage confirms it', 
         ls.ctl.del = () => false;
         assert.equal(clearPayslipActuals(), true);
         assert.deepEqual(readPayslipActuals(), {});
+        // Stored text that parses to no map is {} too: calculate() indexes the answer, and null[payday] threw.
+        for (const raw of ['null', '5']) { ls.setItem(`${pcPrefix()}actuals`, raw); assert.deepEqual(readPayslipActuals(), {}, raw); }
     });
 });
 

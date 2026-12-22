@@ -8,7 +8,7 @@
  * sheets; this spec prints the page with `page.pdf({ format: 'A4' })` and READS THE SHEETS, so what it proves is what a
  * member holding the paper sees:
  *   · NOTHING RUNS OFF THE SHEET — every word PDF.js finds lies inside the A4 printable area, and under print media no
- *     element is wider than the printable width (186mm, A4 less paycalc-layouts.css's 1.2cm margins), nothing cut;
+ *     element is wider than the printable width (186mm, A4 less paycalc-paper.css's 1.2cm margins), nothing cut;
  *   · THE FIGURES ARE THERE — the take-home and every £ of the ledger the page shows on paper, in the PDF's own text;
  *   · "LEFT EMPTY: …" — the one print-only line calculate() builds, naming the rows the ledger omits (review 1, 11d);
  *   · NO SCREEN CONTROL — the bar, the "Coming up" rows, the payslip check, the welcome and "Which payslip?" each in the
@@ -26,7 +26,7 @@ import { collectFatalErrors, isTouchProject, clippedText } from './helpers.js';
 import { openInvented, savedHours, savedPayslips } from './paycalc-helpers.js';
 import { sheetCount } from './pdf-sheets.js';
 
-/** A4 in points, and the printable area inside paycalc-layouts.css's `@page { margin: 1.2cm }`. */
+/** A4 in points, and the printable area inside paycalc-paper.css's `@page { margin: 1.2cm }`. */
 const A4 = { w: 595, h: 842 };
 const MARGIN_PT = 1.2 / 2.54 * 72;   // 34.0pt
 /** The printable width in CSS px (96 to the inch): 210mm less two 12mm margins. */

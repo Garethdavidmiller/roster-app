@@ -497,7 +497,7 @@ test('paycalc: the rate badges print in the ink they have on screen, every kind'
     // Every fill prints here (the print block's `*` keeps them), so the seven badges need no print
     // rules of their own — except RDW: the calendar's shift badge shares the name, and shared.css's
     // print rule for it would paint Pay's pale chip solid navy-teal with white words. Satin's paper (only, since 2.8;
-    // the end of paycalc-fields.css) prints each badge white under a hairline, so what is held is that none goes
+    // paycalc-paper.css) prints each badge white under a hairline, so what is held is that none goes
     // solid or loses its ink, and EVERY badge keeps the ink it has on screen: until v29.35 a worked Sunday printed
     // today's blue and Boxing Day its gold while the screen drew both in Rest Day Working's raspberry.
     await seedSession(page);
@@ -893,7 +893,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
     await page.goto('/paycalc.html');
     await payPageReady(page);
     const normal = await measure();
-    expect(normal.font, 'a 375px phone keeps the name at its full size, a title\'s 20px').toBe('20px');
+    expect(normal.font, 'a 375px phone keeps the name at its full size, 18px').toBe('18px');
     expect(normal.faceRoom).toBeGreaterThanOrEqual(0);
     // With room to spare, not just whole: the pair once fitted a 375px phone by 1px here and missed by 3px in CI's browser,
     // because its stacking query's em was Satin's 14px (paycalc-fields.css → "The Year to Date pair stacks").
@@ -902,7 +902,7 @@ test('paycalc: a phone narrow for its text keeps the payslip\'s whole name, its 
 });
 
 // ── THE DRAWING AUDIT (16 Dec 2026) ─────────────────────────────────────────────────────────────────
-// Satin's Pay rules (paycalc-fields.css, on every device since v29.34) out-ranked base rules that mattered, and drew
+// Satin's Pay rules (paycalc-satin.css, on every device since v29.34) out-ranked base rules that mattered, and drew
 // some states not at all. Each test below reads what a member sees and failed with its rule deleted
 // (scripts/mutate.mjs; the fix report names the line). The owner's calls: a calendar suggestion is marked gold (O1);
 // the ± deduct state keeps a tint (O2); 2× text on a 320px phone is supported (O3).

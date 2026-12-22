@@ -25,7 +25,7 @@
 }
 .pay-emoji { font-size: 17px; flex-shrink: 0; margin-top: 1px; line-height: 1; }
 .pay-name  { font-size: 11.5px; font-weight: 700; color: var(--navy); display: block; }
-/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE (v25.82; Satin's since v29.35): paycalc-fields.css
+/* EACH RATE WEARS ITS ROW'S BADGE FROM THE PAY PAGE (v25.82; Satin's since v29.35): paycalc-satin.css
    `body.satinpay .rate-badge` and its `.badge-*` colours — the kind's colour as a 10% tint, a 1px inset ring of it at
    40%, and its darker words, on a 7px corner. A worked Sunday and Boxing Day wear Rest Day Working's raspberry there,
    as the Pay page has drawn them since its move to Satin only (2.8); the guide said blue and gold until v29.35. It was

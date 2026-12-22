@@ -104,20 +104,26 @@ const _pounds = (s) => (/^−?£[\d,]+\.\d\d$/.test(String(s ?? '').trim()) ? St
 
 /**
  * What a "Fill from calendar" did, in the words the hint line shows for eight seconds (rule 6). Pure.
- * @param {{ written: string[], cleared: string[], loaded: boolean, before: string|null, after: string|null }} a
- *   written / cleared — the rows' names; loaded — the recorded changes are in; before / after — the result card's
- *   take-home either side of the fill, as shown
+ * @param {{ written: string[], cleared: string[], kept?: string[], loaded: boolean, before: string|null, after: string|null }} a
+ *   written / cleared — the rows' names; kept — the rows a fill from the usual pattern alone left as the member had
+ *   them; loaded — the recorded changes are in; before / after — the result card's take-home either side of the
+ *   fill, as shown
  * @returns {string}
  */
-export function fillReceiptWords({ written, cleared, loaded, before, after }) {
+export function fillReceiptWords({ written, cleared, kept = [], loaded, before, after }) {
+  // WITHOUT THE RECORDED CHANGES A FILL IS THE USUAL PATTERN'S, and the receipt says so: "✓ Filled" alone read as the
+  // calendar's own answer. Such a fill replaces nothing the member had, and names what it kept.
+  const stayed = kept.length ? ` · kept what you had for ${kept.join(' + ')}` : '';
   if (!written.length && !cleared.length) {
-    return loaded ? 'Nothing to fill — no special-rate shifts on this payslip'
+    if (loaded) return 'Nothing to fill — no special-rate shifts on this payslip';
+    return stayed ? `Nothing replaced — recorded shift changes could not be loaded (check signal)${stayed}`
       : 'Nothing to fill — and recorded shift changes could not be loaded (check signal)';
   }
   const what = written.length > 3 ? `${written.length} categories` : written.join(' + ');
   const gone = cleared.join(' + ');
-  const did = written.length ? `✓ Filled ${what}${cleared.length ? ` + cleared ${gone}` : ''}`
-    : `✓ Cleared ${gone} — your calendar shows none`;
+  const did = (written.length ? `✓ Filled ${what}${cleared.length ? ` + cleared ${gone}` : ''}`
+    : `✓ Cleared ${gone} — your calendar shows none`)
+    + (loaded ? '' : ` from your usual pattern only — recorded shift changes could not be loaded (check signal)${stayed}`);
   const was = _pounds(before), now = _pounds(after);
   if (!was || !now) return did;
   // Non-breaking inside the £ phrase, so a narrow line wraps before "Take-home", never between its two figures.

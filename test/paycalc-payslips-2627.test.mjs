@@ -4,14 +4,14 @@
  * paycalc-payslips-2627.test.mjs — the calculator against REAL 2026/27 payslips, one row per slip.
  * Run: node scripts/run-tests.mjs test/paycalc-payslips-2627.test.mjs   (part of `npm test` and `npm run test:payslip-local`)
  *
- * The 2025/26 regression (paycalc.test.mjs) is a whole year, summed from period 1. This year's file is
+ * The 2025/26 regression (paycalc-calc.test.mjs) is a whole year, summed from period 1. This year's file is
  * filled as payslips arrive, so a row cannot lean on the rows before it: each carries the slip's own
  * Year to Date pair, and the figures before this payday are that pair less this payday's. So one slip
  * on its own is a complete check, and a gap between slips is fine.
  *
  * The file is gitignored (test-fixtures/payslip-actuals-2627.local.js says why and what each figure
  * is). ABSENT IS A LOUD SKIP, in both lanes: it is a year still being filled, and the owner's machine
- * may hold the 2025/26 file without this one. PRESENT BUT BROKEN IS A FAILURE, as paycalc.test.mjs
+ * may hold the 2025/26 file without this one. PRESENT BUT BROKEN IS A FAILURE, as paycalc-calc.test.mjs
  * argues for the 2025/26 file: existence is read off the filesystem, and the import has no catch.
  */
 import { test, describe } from 'node:test';

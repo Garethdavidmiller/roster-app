@@ -69,10 +69,12 @@ export function hoursTextToHM(raw) {
   // A separator alone ("." or ",", a slip on the decimal keypad) is a figure not yet typed, not 0h 0m: read as
   // 0h 0m it REPLACED the minutes box, so a saved 0h 30m lost its 30 minutes on the blur split.
   if (!/\d/.test(s)) return null;
+  // The same for a separator with nothing after it ("8.", "8,", "8:"): whole hours, the rest not yet typed. Read
+  // as 8h 0m it blanked the minutes box, so 7h 30m with its hours retyped as "8." was priced and saved as 8h 00m.
+  if (/[.,:]$/.test(s)) return null;
   const clock = /^(\d*):(\d{0,2})$/.exec(s);
   if (clock) return clock[1] || clock[2] ? { h: parseInt(clock[1] || '0', 10), m: clampMinute(parseInt(clock[2] || '0', 10)) } : null;
-  // An hours figure has no thousands, so a comma here is only ever a decimal comma — read as a point. The
-  // shared parser holds a TRAILING comma ("7,") as unfinished money and answers 0, which priced and saved 0h.
+  // An hours figure has no thousands, so a comma here is only ever a decimal comma — read as a point.
   return /[.,]/.test(s) ? decimalToHM(Math.max(0, parseSmartFloat(s.replace(',', '.')))) : null;
 }
 
@@ -210,7 +212,7 @@ export function paintTaxCodeWarning({ code, recognised }) {
  * an unreadable shape on its way to a readable one, so the line never flashes for a figure being typed.
  *
  * It sits in the row's `.h-info`, beside Saturday's contracted-hours cap (`#satWarn`), in the same grid cell
- * (paycalc-fields.css → `.hours-row .val-warn`). The two are never up together: an unreadable box adds no hours,
+ * (paycalc-satin.css → `.hours-row .val-warn`). The two are never up together: an unreadable box adds no hours,
  * so the cap's ⚠ (more hours than contracted) cannot hold while this one does.
  *
  * Painted by the coordinator before every price (paycalc-app.js → `calculate`), so a payslip loaded, cleared or

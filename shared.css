@@ -369,9 +369,9 @@
     --type-body:   14px;
     --type-button: 15px;   /* primary action buttons */
     --type-medium: 16px;
-    --type-section: 15px;  /* a section's title (Satin 1.1: three title sizes — 20, 15, 13) */
+    --type-section: 15px;  /* a section's title (Satin 1.1: a card page's three title sizes — 18, 15, 13) */
     --type-large:  18px;
-    --type-title:  20px;   /* a page's name, a month, a week, a payslip */
+    --type-title:  20px;   /* the Calendar's month, the door's "Sign in" (a card page's name, a week, a payslip: --type-large) */
     --type-xl:     24px;
 
     /* Letter-tracking, em-based so it scales WITH the size — px tracking does

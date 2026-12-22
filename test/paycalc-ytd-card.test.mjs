@@ -116,6 +116,33 @@ describe('the note and the chip carry ytdAnchorStatus, and are rewritten on ever
         updateYtdNote(TY26, P(61), 58, false, '1257L');
         assert.equal(els.ytdPremiumPart.hidden, true, 'no source handed in (no estimate on screen): the part is hidden');
     });
+    // Review, 22 Dec 2026. Under a code that works each payslip out alone the note said "used only on your 20 Nov
+    // payslip … To use them on this one, copy …" on every payslip but two, and it offered the copy under codes the
+    // take-home line stays quiet for (unrecognised, NT, flat-rate).
+    test('a code that never uses them says so on every payslip, and a copy is offered only where the take-home line asks', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 22, 10) });   // the 18 Dec payslip (59) is in hand, 15 Jan's (60) is next
+        els.ytdPay.value = '21000'; els.ytdTax.value = '2100';
+        const said = (/** @type {number} */ p, /** @type {string} */ code) => { updateYtdNote(TY26, P(p), 57, false, code); return els.ytdUptoNote.innerHTML; };
+        assert.match(said(60, '1257L'), /used only on your <strong>20 Nov payslip<\/strong>\..* copy the figures from your <strong>18 Dec payslip<\/strong>/, 'the control');
+        for (const p of [56, 59, 60, 61]) {
+            assert.match(said(p, '1257L M1'), /works out each payslip on its own, so these figures are not used\.$/, `payslip ${p}`);
+            assert.doesNotMatch(said(p, '1257L M1'), /used only on|copy the figures/, `payslip ${p}`);
+        }
+        for (const code of ['1182', 'NT', 'BR']) {
+            assert.match(said(60, code), /used only on your <strong>20 Nov payslip<\/strong>/, code);
+            assert.doesNotMatch(said(60, code), /copy the figures/, `${code}: the take-home line does not ask, so nor does the card`);
+        }
+    });
+    test('the year’s first payslip says "you can leave these blank" only while nothing reads the boxes', () => {
+        const first = P(48 + TY26.first);
+        const said = (/** @type {any[]} */ ...rest) => { updateYtdNote(TY26, first, 0, false, '1257L', ...rest); return els.ytdUptoNote.innerHTML; };
+        assert.equal(said(), 'This is the first payslip of 2026/27 — Year to Date starts fresh in April, so you can leave these blank.');
+        const reads = 'This is the first payslip of 2026/27 — Year to Date starts fresh in April, so nothing here is used for this payslip’s tax.';
+        assert.equal(said(false, 'ytd'), reads, 'the premium’s rough estimate asks for the Taxable Pay on the line below');
+        els.ytdPay.value = '21000';
+        assert.equal(said(false, 'ytd'), reads, 'and reads it once it is there');
+        assert.equal(said(false, 'hours'), reads, 'figures in the boxes are never told they can be blank');
+    });
     test('no figures: nothing to report, so the chip is emptied rather than left as it was', () => {
         els.ytdStatusChip.textContent = '✓ in use';
         updateYtdNote(TY26, P(59), 58, false, '1257L');

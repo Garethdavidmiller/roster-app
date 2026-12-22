@@ -269,6 +269,9 @@ describe('an unrecognised tax code is said under Income Tax', () => {
     test('each hint fits its slip, and a code is quoted as the payslip prints it', () => {
         assert.match(taxCodeNotRecognised('1182').row, /ends in a letter, like the L in 1257L/, 'numbers with no letter');
         assert.match(taxCodeNotRecognised('DO').field, /zero, not the letter O/);
+        // Only the look-alike: an O that is no zero typed wrong gets no such hint, on the row or in the check.
+        for (const code of ['NONE', '1257LNONCUM']) assert.doesNotMatch(taxCodeNotRecognised(code).field
+            + buildActualCheck(2800, 3033.40, { taxCode: code, recognised: false, pension: 0 }), /letter O/, code);
         assert.ok(!/zero|ends in a letter/.test(taxCodeNotRecognised('500K').row), 'no hint that does not fit');
         assert.match(taxCodeNotRecognised('OTM1').row, /<strong>OT M1<\/strong>/, 'the emergency suffix is its own word');
         assert.match(taxCodeNotRecognised('OTWK1').row, /<strong>OT WK1<\/strong>/, 'and so is the way a payslip prints it');
@@ -556,6 +559,9 @@ test('buildActualCheck: a close gap names the tax code first — before the Year
     assert.ok(close.indexOf('1257L') < close.indexOf('Year to Date'), 'the code before the Year to Date figures');
     assert.match(close, /If it does, small gaps usually come from tax adjustments; copying your Year to Date figures brings the next estimate closer/);
     assert.doesNotMatch(close, /pension/, 'a pension is never a gap this small — naming it would be noise');
+    // Where copying them cannot help the next estimate (a week 1 code, the year's last payslip), the advice goes.
+    const noHelp = text(buildActualCheck(3114.48, 3137.68, { taxCode: '1257LM1', pension: 151.86, ytdHelpsNext: false }));
+    assert.match(noHelp, /tax code, 1257L M1, matches.*If it does, small gaps usually come from tax adjustments\.$/);
 });
 
 test('buildActualCheck: nothing typed into the Tax Code box reaches the page as markup', () => {
@@ -694,6 +700,8 @@ test('buildBreakBar: each part of the pay as its share, in order, and a £0 shar
         + '<span class="pbl-item"><span class="pbl-dot pbb-net"></span>Take-home <strong>79%</strong></span>');
     assert.match(buildBreakBar({ gross: 3000, pension: 0, tax: 400, ni: 160, sl: 149, net: 2291 })?.legend ?? '',
         /Student Loan <strong>5%<\/strong>/, 'a loan has a share of its own');
+    assert.match(buildBreakBar({ gross: 100, pension: 151.86, tax: 0, ni: 0, sl: 0, net: 0 })?.legend ?? '',
+        /Pension <strong>100%<\/strong>/, 'a pension larger than the pay is all of it, never 152%');
 });
 
 test('buildBreakBar: no pay to divide → no bar at all', () => {
@@ -886,7 +894,7 @@ describe('notEnteredNames / notEnteredRow', () => {
     test('the screen never draws it; paper does', () => {
         const result = readFileSync(new URL('paycalc-result.css', REPO_ROOT_URL), 'utf8');
         assert.match(result, /@media screen \{\s*\.bd-row\.bd-not-entered \{ display: none; \}/);
-        const paper = readFileSync(new URL('paycalc-fields.css', REPO_ROOT_URL), 'utf8');
+        const paper = readFileSync(new URL('paycalc-paper.css', REPO_ROOT_URL), 'utf8');
         assert.match(paper, /body\.satinpay #bdRows \.bd-row\.bd-not-entered \{ display: block !important;/);
     });
 });

@@ -41,7 +41,7 @@
  * never "this year's" (C10). Each lump's estimate keeps its own card's word: the premium's "about", back pay's
  * "roughly".
  *
- * Pure: no DOM, no storage (the premium's figure is read through paycalc-hpp-card.js's pure `hppTileReading`) — the coordinator (paycalc-calculate.js) gathers the facts, paycalc-money-banner.js paints
+ * Pure: no DOM, no storage (the premium's figure is read through paycalc-hpp-card.js's pure `hppTileReading`) — the coordinator (paycalc-price-and-paint.js) gathers the facts, paycalc-money-banner.js paints
  * the rows and wires their links. Tested by paycalc-lumps-coming.test.mjs, and through the page by
  * e2e/paycalc-lumps-coming.spec.js.
  */

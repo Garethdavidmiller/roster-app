@@ -241,7 +241,7 @@ test('coming up, once paid: 18 Dec opened after 15 Jan’s payday names no premi
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
-// The rows are emptied at the start of every calculation and painted once at its end (paycalc-calculate.js), so a
+// The rows are emptied at the start of every calculation and painted once at its end (paycalc-price-and-paint.js), so a
 // run that stops early — a payslip that could not be read, or the premium's own read refused — leaves none behind.
 // Each case below opens one of those two early returns. (The premium's own read is a January payslip's alone; there,
 // with no figure, the one row is the premium's own, with no £.)
