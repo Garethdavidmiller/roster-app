@@ -91,6 +91,14 @@ export const CONTACT = 'Sara Silva';
 export const CONTACT_ROLE = 'the RMT rep';
 
 /**
+ * Who a preferred start week goes to, as the Links Selector words it, and the last day for one, 'YYYY-MM-DD' (owner
+ * decision). The Calendar's notice asks for the same thing by the same day and may not import this
+ * (newlink-boundary.test.mjs), so newlink-config.test.mjs holds the two days equal.
+ */
+export const PREFERENCE_TO = 'Howard at Resources';
+export const PREFERENCE_LAST_DAY = '2026-12-28';
+
+/**
  * The design chosen for the new link, by its page name — 'Balanced V6', 'Level Crossing' or 'Middle Ground' (the
  * vote). Both pages read it through `chosenProposal`: New CEA Link leads with it, the Links Selector shows it
  * alone. A name off the shortlist is refused LOUDLY — `chosenProposal` throws, and newlink-config.test.mjs fails first —

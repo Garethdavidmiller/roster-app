@@ -790,7 +790,7 @@ tables and the shared pop-ups. Its own rules are `links-selector.css`. What only
 - **The calendar comes first** (owner, 22 Dec 2026): four whole weeks on a 375 × 667 phone, the whole month on a 1366 × 768 laptop.
   What the page is, is said ONCE, in the page head's line — the new link's name, the day it starts, "Not on your roster yet" — with
   the ? at the head's end. Nothing repeats it below.
-- **The choice is one row, straight above the month**: the week you start on, a white field with its name over its answer, and beside
+- **The choice is one row, straight above the month** (with a hint of two lines at most under it: why the week matters, and who to tell): the week you start on, a white field with its name over its answer, and beside
   it the way to New CEA Link, a quiet act led by that page's tile. The closed field says "Week 21 · cover"; its list and its spoken
   name say "cover week". Where the row is under 20em — 320px, or larger text — the two stack. That who starts on which week is decided
   later is said in the week's own list, where the choice is made.
