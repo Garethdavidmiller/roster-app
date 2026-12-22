@@ -179,11 +179,12 @@ describe('the position a manager reads', () => {
             assert.equal(got.size, 0, 'and the set builder agrees, because it asks the same predicate');
         }
         // The same record ON the start date is the member's to spend: the guard is the start date, not "a joiner".
-        const from = formatISO(joiner.startDate);
-        if (!isSunday(from)) {
-            assert.equal(consumesEntitlement(joiner, from, new Map([[from, { ...swapped, date: from }]])), true,
-                'from the start date a swapped working day costs a day as usual');
-        }
+        // (The first day that is not a Sunday, so the check is always made: it was skipped whole for a Sunday starter.)
+        let f = joiner.startDate.getTime();
+        while (isSunday(formatISO(new Date(f)))) f += 86_400_000;
+        const from = formatISO(new Date(f));
+        assert.equal(consumesEntitlement(joiner, from, new Map([[from, { ...swapped, date: from }]])), true,
+            'from the start date a swapped working day costs a day as usual');
     });
 
     test('the banner and the cap check now count the SAME days', () => {
@@ -457,7 +458,7 @@ describe('a Dispatcher entitlement splits into the two things it is made of', ()
         const split = dispatcherBreakdown({ member: m, year: 2026, overrides: [] });
         assert.equal(split.base, 12, 'the base is what the pro-rata replaced it with');
         assert.equal(split.proRated, true, 'the caption has to be able to SAY it is pro-rated');
-        assert.ok(split.lieu >= 0, `lieu must never be negative — got ${split.lieu}, the v22.51 defect`);
+        assert.equal(split.lieu, 0, `no days in lieu were credited, so the caption shows none — got ${split.lieu} (negative was the v22.51 defect)`);
     });
 
     test('base + lieu + Boxing Day is ALWAYS the entitlement — the parts cannot drift', () => {
