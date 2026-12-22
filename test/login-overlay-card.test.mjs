@@ -16,7 +16,7 @@
  * Names are invented and added to the roster for the file's length (two Dispatchers), so no real colleague's
  * name is in a fixture.
  */
-import { test, describe, beforeEach, before, after, mock } from 'node:test';
+import { test, describe, beforeEach, afterEach, before, after, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { installMemoryStorage } from '../test-fixtures/memory-storage.mjs';
 import { domFrom, installDom } from './fake-dom.mjs';
@@ -104,7 +104,26 @@ after(() => {
     restoreDom?.();
     /** @type {any} */ (globalThis).window = savedWindow;
 });
+/** Everything the card said to the console while a test ran — heard as well as printed (`afterEach`). @type {string[]} */
+const said = [];
+const CONSOLE = /** @type {const} */ (['log', 'info', 'debug', 'warn', 'error']);
+/** @type {Record<string, any>} */ const realConsole = {};
+const sayable = (/** @type {any} */ a) => { try { return a instanceof Error ? `${a.message} ${a.stack}` : typeof a === 'string' ? a : JSON.stringify(a); } catch { return String(a); } };
+// A PASSWORD IS NEVER KEPT AND NEVER LOGGED, on any path through the card: whatever a test typed and sent is looked
+// for afterwards in this device's storage and in everything written to the console. The card stores two things — the
+// grade last used and the set-password marker — and a third key holding what was typed would be read by the next
+// person at a shared PC.
+afterEach(() => {
+    for (const m of CONSOLE) console[m] = realConsole[m];
+    const kept = [...store.entries()].map(([k, v]) => `${k}=${v}`);
+    for (const pw of new Set(signIns.map(a => String(a.password ?? '')).filter(p => p.trim()))) {
+        assert.deepEqual(kept.filter(entry => entry.includes(pw)), [], 'a typed password was kept in this device\'s storage');
+        assert.deepEqual(said.filter(line => line.includes(pw)), [], 'a typed password was written to the console');
+    }
+});
 beforeEach(() => {
+    said.length = 0;
+    for (const m of CONSOLE) { realConsole[m] = console[m]; console[m] = (/** @type {any[]} */ ...a) => { said.push(a.map(sayable).join(' ')); realConsole[m](...a); }; }
     answer = { named: false, code: 'auth/invalid-credential' }; gate = null; lastCode = null;
     signIns.length = 0; saved.length = 0; resetRequests.length = 0; trapped.length = 0;
     resetImpl = async () => {};
@@ -116,20 +135,23 @@ beforeEach(() => {
 /**
  * Mount a fresh card, modal unless `host` is asked for, and hand back its controls.
  * @param {{ inline?: boolean, presetName?: string, pageLabel?: string, onSuccess?: (n: string) => any,
- *   alternative?: any, about?: any }} [o]
+ *   alternative?: any, about?: any, notice?: string }} [o]
  */
-function mount({ inline = false, presetName = '', pageLabel = 'Admin', onSuccess = () => {}, alternative = null, about = null } = {}) {
+function mount({ inline = false, presetName = '', pageLabel = 'Admin', onSuccess = () => {}, alternative = null, about = null, notice = '' } = {}) {
     restoreDom?.();
     const { document, window } = domFrom('<main id="cardHost"></main>');
     restoreDom = installDom(document, window);
     /** @type {any} */ (globalThis).window = { location: win.location,
         matchMedia: (/** @type {string} */ q) => ({ matches: q === '(pointer: fine)' && win.pointerFine }) };
-    initLoginOverlay({ pageLabel, onSuccess, host: inline ? document.getElementById('cardHost') : null, presetName, alternative, about });
+    initLoginOverlay({ pageLabel, onSuccess, host: inline ? document.getElementById('cardHost') : null, presetName, alternative, about, notice });
     const overlay = /** @type {HTMLElement} */ (document.getElementById('loginOverlay'));
     const $ = (/** @type {string} */ sel) => /** @type {any} */ (overlay.querySelector(sel));
     return {
         document, overlay, $,
         grade: $('#loginGrade'), name: $('#loginName'), password: $('#loginPassword'), toggle: $('#loginPwToggle'),
+        /** Where the caret is, by the control's id — an id, because a failed comparison of two DOM nodes spends minutes
+         *  printing both trees before it names the test. */
+        caret: () => document.activeElement?.id ?? null,
         submit: $('#loginSubmit'), error: $('#loginError'), status: $('#loginStatus'),
         reset: $('#loginResetRequest'), resetStatus: $('#loginResetStatus'), back: $('.login-back'),
         gradeTrigger: () => $('#loginGradeTrigger'), nameTrigger: () => $('#loginNameTrigger'),
@@ -182,6 +204,28 @@ describe('the modal card and the inline card', () => {
         mount();
         assert.equal(primes, 1, 'Firebase Auth was not primed while the member types');
         assert.equal(awaiting, 1, 'the page\'s speed sample went on timing a person reading the card');
+    });
+
+    // The page's own preconnects have lapsed by the time a grade, a name and a password are chosen: the connections to
+    // Google are opened again as the member reaches the last two steps, so the tap pays only for the sign-in.
+    test('choosing a name, and reaching the password box, each warm the connections the sign-in will use', () => {
+        store.set('myb_login_grade', GRADE);
+        const card = mount();   // the grade remembered, nobody named: the caret starts on the name
+        assert.equal(warmed, 0, 'premise: nothing warmed by the mount alone');
+        card.name.value = B; card.name.dispatchEvent(new Event('change'));   // …which moves the caret to the password box
+        assert.equal(warmed, 2, 'the name and the password box did not each warm the sign-in\'s connections');
+    });
+
+    // WHY THE CARD IS UP — a session this device signed out, a signal that dropped. Written once the card has been
+    // DRAWN, never with it: a live region made with its words in it is read by no screen reader.
+    test('the card says why it is up — in its status line, after it is drawn', () => {
+        const card = mount({ presetName: A, notice: 'You’ve been signed out on this device. Sign in again to carry on.' });
+        const line = card.$('#loginNotice');
+        assert.equal(line.getAttribute('role'), 'status', 'premise: the notice is a live region');
+        assert.equal(line.textContent, '', 'the line was made with its words in it, so nobody hears them');
+        mock.timers.tick(0);
+        assert.equal(line.textContent, 'You’ve been signed out on this device. Sign in again to carry on.');
+        assert.equal(mount({ presetName: A }).$('#loginNotice').textContent, '', 'a card with nothing to say said something');
     });
 
     test('Escape on the modal card goes back to the calendar; every other key goes to the focus trap', () => {
@@ -238,7 +282,7 @@ describe('the modal card and the inline card', () => {
         assert.equal(card.$('#loginFootnote').textContent, 'A footnote.');
         assert.equal(card.overlay.getAttribute('aria-describedby'), 'loginAbout', 'the dialog is not described by its explanation');
         const off = mount({ about: { lines: ['x'], link: { href: 'https://example.com/', label: 'Away' } } });
-        assert.equal(off.$('.login-about-link'), null, 'a link off the app was drawn on the way in');
+        assert.equal(!!off.$('.login-about-link'), false, 'a link off the app was drawn on the way in');
     });
 
     test('the explanation\'s link is dead while a sign-in is in flight, and says so', async () => {
@@ -264,25 +308,25 @@ describe('where the caret starts', () => {
         const card = mount({ presetName: A });
         assert.equal(card.grade.value, GRADE);
         assert.equal(card.name.value, A);
-        assert.equal(card.active(), card.password);
+        assert.equal(card.caret(), 'loginPassword');
     });
 
     test('a remembered grade: the name; nothing remembered: the grade', () => {
         store.set('myb_login_grade', GRADE);
         const remembered = mount();
         assert.equal(remembered.grade.value, GRADE);
-        assert.equal(remembered.active(), remembered.nameTrigger(), 'a returning member was not taken to their name');
+        assert.equal(remembered.caret(), 'loginNameTrigger', 'a returning member was not taken to their name');
         store.clear();
         const fresh = mount();
-        assert.equal(fresh.active(), fresh.gradeTrigger());
+        assert.equal(fresh.caret(), 'loginGradeTrigger');
     });
 
     test('inline on a phone the caret is left alone; with a real pointer it starts on the form', () => {
         const phone = mount({ inline: true, presetName: A });
-        assert.notEqual(phone.active(), phone.password, 'a phone\'s keyboard was thrown up over a card not yet read');
+        assert.notEqual(phone.caret(), 'loginPassword', 'a phone\'s keyboard was thrown up over a card not yet read');
         win.pointerFine = true;
         const desk = mount({ inline: true, presetName: A });
-        assert.equal(desk.active(), desk.password);
+        assert.equal(desk.caret(), 'loginPassword');
     });
 });
 
@@ -295,7 +339,7 @@ describe('what a sign-in that cannot start says', () => {
         const named = mount({ presetName: A });
         await attempt(named, '   ');
         assert.equal(named.error.textContent, 'Enter your password.');
-        assert.equal(named.active(), named.password, 'the caret was not sent to the empty password');
+        assert.equal(named.caret(), 'loginPassword', 'the caret was not sent to the empty password');
         assert.deepEqual(signIns, [], 'a sign-in went out without everything it needs');
     });
 
@@ -359,6 +403,18 @@ describe('while a sign-in is out, the card says it is working', () => {
         await attempt(card, '  MixedCase 9 ');
         assert.deepEqual(signIns, [{ name: A, password: '  MixedCase 9 ' }]);
     });
+
+    // A PRESET NAME IS SET IN CODE and raises no change event, so the hidden username box — what the password manager
+    // files the password under — is written as the attempt starts; and the grade is remembered for the next visit.
+    test('…files it under their name for the password manager, and remembers the grade for next time', async () => {
+        const card = mount({ presetName: A });
+        assert.equal(store.get('myb_login_grade'), undefined, 'premise: no grade remembered yet');
+        await attempt(card, 'anything-9');
+        assert.equal(card.$('#loginUsername').value, A, 'the password manager was shown a password under nobody\'s name');
+        assert.equal(store.get('myb_login_grade'), GRADE, 'a returning member is asked for their grade again');
+        card.pick(B);
+        assert.equal(card.$('#loginUsername').value, B, 'the next person\'s password would be filed under the last one\'s name');
+    });
 });
 
 describe('the wrong-password lock — three strikes, thirty seconds, one person', () => {
@@ -369,7 +425,7 @@ describe('the wrong-password lock — three strikes, thirty seconds, one person'
         assert.equal(card.error.textContent, WRONG);
         assert.equal(card.error.classList.contains('visible'), true);
         assert.equal(card.password.value, '', 'the wrong password was left for the member to edit');
-        assert.equal(card.active(), card.password);
+        assert.equal(card.caret(), 'loginPassword');
         assert.equal(card.submit.textContent, 'Sign in →');
         assert.equal(card.submit.disabled, false);
         assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'one mistype pushed a reset');
@@ -389,6 +445,12 @@ describe('the wrong-password lock — three strikes, thirty seconds, one person'
         assert.equal(card.password.value, '');
         await attempt(card, 'wrong-4');
         assert.equal(signIns.length, 3, 'a sign-in went out inside the lock');
+        // THE LOCK STOPS A FOURTH TRY, NOT THE WAY OUT: Back and Escape are dead only while a sign-in is in flight, and
+        // a guard keyed on the disabled button would hold a locked-out member on the card for the thirty seconds.
+        assert.equal(card.submit.disabled, true, 'premise: still locked');
+        assert.equal(card.clickBack(), false, 'a locked-out member could not go back to the calendar');
+        card.key('Escape');
+        assert.equal(win.location.href, './', '…nor leave by Escape');
     });
 
     test('the lock lifts at thirty seconds, and the member starts a fresh streak', async () => {
@@ -425,6 +487,31 @@ describe('the wrong-password lock — three strikes, thirty seconds, one person'
         assert.equal(card.password.value, 'their-right-password', 'a password that was never refused was thrown away');
         assert.equal(card.submit.disabled, false, 'weak signal locked the member out');
         assert.equal(card.reset.classList.contains('login-reset-request--prompted'), false, 'a reset was pushed for weak signal');
+    });
+
+    // A DISABLED BUTTON LETS GO OF THE KEYBOARD (a browser moves focus to the page), so a keyboard user who pressed
+    // Sign in would be left nowhere when the attempt fails for a reason no retyping fixes. The fake DOM keeps focus
+    // on a disabled control, so the test lets go of it the way a browser does.
+    test('…and the keyboard goes back to the button it was pressed on — unless the member has moved on meanwhile', async () => {
+        answer = { named: false, code: 'auth/network-request-failed' };
+        const card = mount({ presetName: A });
+        card.submit.focus();
+        let release = hold();
+        card.password.value = 'their-right-password';
+        card.send();
+        assert.equal(card.submit.disabled, true, 'premise: the button is disabled while the sign-in is out');
+        /** @type {any} */ (card.document).activeElement = null;
+        assert.equal(card.caret(), '', 'premise: focus has dropped to the page');
+        release();
+        await turns();
+        assert.equal(card.caret(), 'loginSubmit', 'a keyboard user was left at the top of the page after a failed sign-in');
+
+        release = hold();
+        card.send();
+        card.toggle.focus();   // gone on to something else while it worked
+        release();
+        await turns();
+        assert.equal(card.caret(), 'loginPwToggle', 'focus was pulled away from where the member had gone');
     });
 });
 
@@ -491,6 +578,16 @@ describe('the reset request', () => {
         assert.equal(card.resetStatus.className, 'login-receipt login-receipt--ok');
         assert.equal(card.reset.hidden, true, 'a filed request left a button to file it again');
         assert.equal(card.reset.disabled, false, 'the button behind `hidden` was left dead for a later failure to re-reveal');
+    });
+
+    test('…and the keyboard, if it was on that button, goes on to the password box — a hidden button cannot keep it', async () => {
+        const card = mount({ presetName: A });
+        card.reset.focus();
+        assert.equal(card.caret(), 'loginResetRequest', 'premise: the keyboard is on the request button');
+        click(card);
+        await answered(card);
+        assert.equal(card.reset.hidden, true, 'premise: the request was filed and the button put away');
+        assert.equal(card.caret(), 'loginPassword', 'the keyboard was left on a button that is no longer on screen');
     });
 
     test('a refusal says why, and the button comes back', async () => {

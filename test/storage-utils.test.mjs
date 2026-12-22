@@ -39,6 +39,24 @@ describe('isSafeStorageUrl', () => {
             ['https://storage.googleapis.com/evil/x#/myb-roster.appspot.com/', 'rejects a bucket in the QUERY or fragment rather than the path'],
         ]) assert.equal(isSafeStorageUrl(url), false, `${title}: ${url}`);
     });
+    // THE HOST IS MATCHED WHOLE. A host that merely begins or ends with Google's is somebody else's server, and the
+    // path after it can be written to look exactly like this project's bucket — which is all the path check reads.
+    test('rejects a host that only BEGINS or ENDS with a Storage hostname, with our bucket in its path', () => {
+        const paths = { firebasestorage: '/v0/b/myb-roster.appspot.com/o/x.pdf?alt=media', storage: '/myb-roster.appspot.com/x.pdf' };
+        for (const [host, path] of [
+            ['storage.googleapis.com.evil.example', paths.storage],
+            ['firebasestorage.googleapis.com.evil.example', paths.firebasestorage],
+            ['evilstorage.googleapis.com', paths.storage],
+            ['evil-firebasestorage.googleapis.com', paths.firebasestorage],
+            ['evil.example.com', paths.storage],
+        ]) assert.equal(isSafeStorageUrl(`https://${host}${path}`), false, `${host} is not Google's Storage`);
+        // …nor one that puts the real hostname where a reader sees it and the browser does not go.
+        assert.equal(isSafeStorageUrl('https://storage.googleapis.com@evil.example.com/myb-roster.appspot.com/x.pdf'), false, 'the hostname was only the user-info');
+        assert.equal(isSafeStorageUrl('https://storage.googleapis.com/myb-roster.appspot.com/../someone-elses-bucket/x.pdf'), false, 'the path climbed out of the bucket');
+        // premise: the same paths ARE accepted on the real hosts, so it is the host that refused each of them
+        assert.equal(isSafeStorageUrl(`https://storage.googleapis.com${paths.storage}`), true);
+        assert.equal(isSafeStorageUrl(`https://firebasestorage.googleapis.com${paths.firebasestorage}`), true);
+    });
     test('rejects non-string / empty / malformed input', () => {
         assert.equal(isSafeStorageUrl(null), false);
         assert.equal(isSafeStorageUrl(undefined), false);
@@ -236,6 +254,19 @@ describe('resolveDocumentOpenUrl — resolved at the tap, not at the mint', () =
         const r = resolveDocumentOpenUrl({ signed: minted(SIGNED_URL_MARGIN_MS - 1), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
         assert.equal(r.signed, false);
         assert.ok(SIGNED_URL_MARGIN_MS >= 30_000, 'too small a margin to cover the viewer\'s own fetch');
+        // The edge itself: exactly the margin left is too little; a millisecond more is enough.
+        const at = (/** @type {number} */ msLeft) => resolveDocumentOpenUrl({ signed: minted(msLeft), stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW)?.signed;
+        assert.equal(at(SIGNED_URL_MARGIN_MS), false, 'a url with exactly the margin left was chosen');
+        assert.equal(at(SIGNED_URL_MARGIN_MS + 1), true, 'a url with more than the margin left was passed over');
+    });
+
+    test('an expiry that is not a NUMBER is not a live url — a date written as text is never compared as one', () => {
+        // `now < '9999999999999' - margin` is TRUE in JavaScript: a string expiry would read as live for ever.
+        for (const expiresAt of [String(NOW + 10 * 60_000), '9999999999999', new Date(NOW + 10 * 60_000), null, undefined, true]) {
+            const r = resolveDocumentOpenUrl({ signed: { ...minted(0), expiresAt: /** @type {any} */ (expiresAt) }, stored: STORED, fileType: 'pdf', storagePath: PATH }, NOW);
+            assert.equal(r?.signed, false, `expiresAt=${JSON.stringify(expiresAt)} was taken as live`);
+            assert.equal(r?.url, STORED);
+        }
     });
 
     test('the SERVER\'s file type wraps a signed url — the client may be holding an older document', () => {
@@ -293,6 +324,12 @@ describe('resolveDocumentOpenUrl — the same FILE, not merely the latest of the
     test('a held document with no path cannot be the one signed — the server never signs without one', () => {
         const r = resolveDocumentOpenUrl({ signed: signedFor('huddles/b.pdf'), stored: STORED, fileType: 'pdf' }, NOW);
         assert.equal(r?.signed, false);
+        // …and two that BOTH name no file are not thereby the same file: `undefined === undefined` is not a match.
+        for (const none of [undefined, null]) {
+            const both = resolveDocumentOpenUrl({ signed: signedFor(none), stored: STORED, fileType: 'pdf', storagePath: none }, NOW);
+            assert.equal(both?.signed, false, `a signed answer and a held document both naming ${String(none)} were matched`);
+            assert.equal(both?.url, STORED);
+        }
     });
 
     test('a mismatch with no usable stored url opens NOTHING rather than the other file', () => {
