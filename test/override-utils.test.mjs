@@ -900,7 +900,7 @@ describe('uploadId in the builder', () => {
     // it since" (al-leave-log.js), which is true only while every other writer builds its record without
     // it: a writer that passed one on would make its own rewrite look like the Save's, and the Save's Undo
     // would take that rewrite back.
-    it('only the leave sheet’s Save hands the builder a third argument; every other writer passes two', () => {
+    it('only the two saves that can be undone hand the builder a third argument; every other writer passes two', () => {
         const root = new URL('./', REPO_ROOT_URL);
         /** @type {Map<string, number[]>} */ const calls = new Map();
         for (const f of readdirSync(root).filter(n => n.endsWith('.js') && !n.includes('.test.'))) {
@@ -915,7 +915,9 @@ describe('uploadId in the builder', () => {
         // rather than a change since (al-leave-log.js → planUndo's `already`). It is never taken back as
         // the Save's: a removed day is never in the log's `added`, and a log is undone once.
         assert.deepEqual(calls.get('al-leave-save.js'), [3, 3], 'the Save marks every record it writes, and its Undo’s put-back with the same log’s id');
-        const others = [...calls].filter(([f]) => f !== 'al-leave-save.js');
+        // The leave-move card's save and its Undo, for the same reasons and through the same planner (al-line-move-save.js).
+        assert.deepEqual(calls.get('al-line-move-save.js'), [3, 3], 'marked with its own record’s id, both ways');
+        const others = [...calls].filter(([f]) => f !== 'al-leave-save.js' && f !== 'al-line-move-save.js');
         assert.ok(others.flatMap(([, n]) => n).length >= 4, `the scan found the other writers' calls: ${others.map(([f]) => f).join(', ')}`);
         for (const [f, counts] of others) assert.ok(counts.every(n => n === 2), `${f} passes ${counts.join(', ')} arguments`);
     });
