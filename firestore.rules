@@ -1165,14 +1165,13 @@ service cloud.firestore {
     }
 
     // ── leaveMoves — booked leave put right for a new line, and its Undo (owner, 22 Dec 2026) ──
-    // One document per person confirmed on Operations → Booked leave on a new line (the next release): which days that
+    // One document per person confirmed on Operations → Booked leave on a new line: which days that
     // confirmation added as leave and which it gave back, so its Undo can put both back. Written in the
     // SAME transaction as the leave it describes, so there is never leave changed with no record of it.
     // The admin only, both ways: it names a colleague against their leave. Every field is REQUIRED —
     // reading a missing one is an evaluation error, which refuses the write. The entries take
     // `alUploads`' forms ("Name|YYYY-MM-DD", and "…|<type>" or "…|<year>"), because one planner undoes both
     // (al-leave-log.js → `planUndo`); a rule has no loop, so it holds their number and not their words.
-    // Backend-first (CLAUDE.md → Workflows): accepted in this release, written by the next.
     match /leaveMoves/{moveId} {
       allow read, delete: if isAdmin();
       allow create: if isAdmin() &&
