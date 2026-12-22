@@ -369,7 +369,8 @@ A change is done when **all** of these hold, and not before:
    - **A day being changed wears what it BECOMES** (§3.4 rule 3). **A count of a kind of day wears that kind** (Sunday shifts are Rest
      Day Working's; a weekend off, Rest's outline); any other count is plain.
    - **Orange is a warning, never advice**: a guide's tip is the plain box, and only "think before you go on" is `.info.warn`.
-   - **"Not saved" and an act that deletes are red**, a quiet button too (`.btn-destroys`).
+   - **A save that FAILED and an act that deletes are red**, a quiet button too (`.btn-destroys`). Work simply not saved YET is
+     not a failure: orange (the Link Designer's pill), or Pay's dashed gold (§6).
    - **Compare the number, before and after**: the same run prints `COLOUR`, the share of the screen that is tinted and its hues.
      A hue that has gone, or a share that has fallen, is explained in the PR or put back.
 
