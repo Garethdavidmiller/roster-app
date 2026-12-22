@@ -386,7 +386,7 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
             .map(m => m[1]).find(h => h.includes('id="notifHintPay"')) ?? '';
         const pay = /<span\b[^>]*\bid="notifHintPay"[^>]*>([^<]*)<\/span>/.exec(hint)?.[1]?.replace(/^, and /, '');
         assert.ok(pay, `premise: the card's pay piece was read ("${hint}")`);
-        // The subtitle says "each new document" (Satin 1.1: two lines at most); which documents is the card's list.
+        // The subtitle says "new documents" (Satin 1.1: two lines at most); which documents is the card's list.
         const documents = ['Daily Huddle', 'Weekly Retail Circular', 'Marylebone Newsletter'];
         for (const d of documents) assert.ok(settings.includes(`data-kind="${d}"`), `premise: the card lists the ${d}`);
         const line = (/<strong>Notifications<\/strong>[^<]*(?:<[^>]+>[^<]*)*?Settings/.exec(guide)?.[0] ?? '').replace(/<[^>]+>/g, '');

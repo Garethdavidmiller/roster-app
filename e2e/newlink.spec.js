@@ -557,16 +557,17 @@ test.describe('new link', () => {
         });
     }
 
-    // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). The folded cards — how the figures are worked out, and the other two proposals —
-    // would print as their headers alone. Asked through the cascade under print media, as
+    // PAPER HAS NO TAP-TO-EXPAND (17 Nov 2026). How the figures are worked out would print as its header alone; the other two
+    // proposals, a record nobody had opened, print not at all (print audit, 22 Dec 2026). Asked through the cascade under print media, as
     // the Link Designer sheet is: a source scan would answer whether the rule is written, not whether it wins.
-    test('on paper the folded cards print open, and their chevrons do not print', async ({ page }) => {
+    test('on paper the method prints open, the unopened record not at all, and no chevron', async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto('/newlink.html');
         await expect(page.locator('#nlHowBody'), 'premise: folded on screen').not.toHaveClass(/\bopen\b/);
         await expect(page.locator('#nlHowList li').first()).toBeHidden();
         await page.emulateMedia({ media: 'print' });
-        for (const id of ['#nlHowList', '#nlDifferList']) await expect(page.locator(`${id} li`).first(), `${id} on paper`).toBeVisible();
+        await expect(page.locator('#nlHowList li').first(), 'on paper').toBeVisible();
+        await expect(page.locator('#nlDifferCard'), 'not even its header').toBeHidden();
         await expect(page.locator('#nlHowChevron')).toBeHidden();
         await page.emulateMedia({ media: 'screen' });
         await expect(page.locator('#nlHowList li').first(), 'and folded again on screen').toBeHidden();

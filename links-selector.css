@@ -356,14 +356,14 @@ body.selector-year-active .selector-marker-key { display: none; }
     /* ══ BEFORE THE LINK STARTS — the reader's own day, as quiet on paper as on screen: a small grey line under the date,
        never as loud as the proposal's own times (the key's dashed swatch says what these days are) ════════════════════ */
     body.satinsel .calendar-day.selector-was .selector-was-time {
-        display: block; margin-top: 2px; color: var(--pr-quiet); font-size: 7.5pt; font-weight: 600; line-height: 1.2;
+        display: block; margin-top: 4px; color: var(--pr-quiet); font-size: 8pt; font-weight: 600; line-height: 1.25; text-align: center; align-self: center;
         font-variant-numeric: tabular-nums;
     }
     body.satinsel .selector-was-line { display: block; }
     body.satinsel .selector-was-line::before { content: attr(data-t); }
 
     /* ══ THE YEAR — twelve small months, each day the month's tile in miniature ═══════════════════════════════════ */
-    body.satinsel .yr-name { margin: 0 0 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }
+    body.satinsel .yr-name { margin: 0 2px 3px !important; padding: 0 0 2px !important; border-bottom: 1pt solid var(--pr-navy) !important; }
     body.satinsel .yr-name .yr-open {
         padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important;
         font-size: 10pt !important; font-weight: 700 !important; color: var(--pr-navy) !important; text-decoration: none !important;

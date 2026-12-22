@@ -452,6 +452,10 @@ body {
 @media print {
     /* The way to the Links Selector is a link, which paper cannot follow. */
     .nl-onward { display: none; }
+    /* Nor can it follow a file's row: the files print from the viewer, each a PDF of its own. The page's OTHER record, the two
+       proposals not chosen, prints only when it was opened: folded, it added five sheets nobody had asked for (the print
+       audit, 22 Dec 2026). */
+    #nlPackCard, .nl-files, #nlOtherPack, .nl-part:has(+ #nlOtherPack), #nlDifferCard:has(> .card-collapsible-body:not(.open)) { display: none !important; }
     body { background: white; padding: 0; color: black; }
     .nl-tiles, .nl-tabs, .nl-daysbar, .nl-back-row { display: none !important; }
     /* Paper has no tap-to-expand, so a folded card prints OPEN, as on Link Designer (17 Nov 2026): "How the figures are
@@ -481,8 +485,6 @@ body {
     .card { break-inside: avoid; }   /* its edge on paper is Satin's (the end of this file) */
     /* Fills that carry meaning print with background graphics off. */
     .nl-d, .nl-swatch, .nl-flag, .nl-fig thead th, .nl-side, .nl-count { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-    .nl-file-meta { color: black; }
-    .nl-file { box-shadow: none; }
     /* A drawing of a PDF at screen resolution is a poor print of it, and would cover the page being printed. The
        viewer's "Open the PDF on its own" is the way to print a file. */
     .pdf-viewer { display: none !important; }
@@ -505,8 +507,11 @@ body {
     body.satinnewlink #nlStatusCard .card-header--row > div:first-child { display: contents; }
     body.satinnewlink #nlStatusCard .card-header--row h2 { grid-column: 1; grid-row: 1; margin: 0; align-self: center; }
     body.satinnewlink #nlStatusCard .card-header-actions { grid-column: 2; grid-row: 1; margin: -4px 0; }
-    body.satinnewlink .nl-callout { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
-    body.satinnewlink .nl-callout strong { color: var(--primary-blue); font-weight: 700; }
+}
+/* Both: the opening note. */
+body.satinnewlink .nl-callout { margin: 0 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; }
+body.satinnewlink .nl-callout strong { color: var(--primary-blue); font-weight: 700; }
+@media screen {
     body.satinnewlink .nl-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: center; column-gap: 12px; row-gap: 1px; min-height: 52px; padding: 8px 14px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-decoration: none; }
     body.satinnewlink .nl-file::after { content: '›'; content: '›' / ''; grid-column: 3; grid-row: 1 / span 2; align-self: center; color: var(--primary-blue); font-size: var(--type-title); font-weight: 600; line-height: 1; }
     body.satinnewlink .nl-file-icon { grid-column: 1; grid-row: 1 / span 2; align-self: center; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: 0; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -520,31 +525,34 @@ body {
     body.satinnewlink .nl-weeks-one > .nl-onward { margin: 12px 0 0; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinnewlink #nlPackList > .nl-sub { margin: 16px 0 6px; color: var(--text-mid); font-size: var(--type-small); font-weight: 600; letter-spacing: 0; }
     body.satinnewlink #nlPackList > .nl-sub:first-child { margin-top: 2px; }
-    body.satinnewlink .nl-lead, body.satinnewlink .nl-gist { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 10px; }
-    body.satinnewlink .nl-lead strong, body.satinnewlink .nl-gist strong, body.satinnewlink .nl-list strong { color: var(--primary-blue); }
-    body.satinnewlink .nl-lead:last-child { margin-bottom: 0; }
-    body.satinnewlink .nl-note { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; margin: 12px 0 0; }
-    body.satinnewlink .nl-note strong { color: var(--text-dark); }
-    body.satinnewlink .nl-list { margin: 0; padding-left: 18px; }
-    body.satinnewlink .nl-list li { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 6px; }
-    body.satinnewlink .nl-list li:last-child { margin-bottom: 0; }
-    body.satinnewlink .nl-list li::marker { color: var(--primary-blue); }
-    body.satinnewlink .nl-common, body.satinnewlink .nl-differ-one { display: grid; gap: 8px; }
-    body.satinnewlink .nl-side { margin: 0; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
-    body.satinnewlink .nl-side-h { margin: 0 0 6px; color: var(--ink); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
-    body.satinnewlink .nl-side .nl-list li::marker { color: var(--ink); }
-    body.satinnewlink .nl-differ { display: grid; gap: 0; }
-    body.satinnewlink .nl-differ-one { padding: 14px 0; }
-    body.satinnewlink .nl-differ-one:first-child { padding-top: 2px; }
-    body.satinnewlink .nl-differ-one + .nl-differ-one { border-top: 1px solid var(--border-light); }
-    /* Side by side from 1024px (the subgrid above): a gap between the three, and each name on one line with the others —
-       the phone's stacking (a first name 12px higher, a hairline over the next) does not apply across (15 Dec 2026). */
-    @media (min-width: 1024px) {
-        body.satinnewlink .nl-differ { column-gap: 16px; row-gap: 8px; }
-        body.satinnewlink .nl-differ-one, body.satinnewlink .nl-differ-one:first-child { padding: 2px 0 14px; }
-        body.satinnewlink .nl-differ-one + .nl-differ-one { border-top: 0; }
-    }
-    body.satinnewlink .nl-sub { margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
+}
+/* Both: the words and the tinted cards. Kept to the screen, "What gets harder" printed blue-grey with a red bar (22 Dec 2026). */
+body.satinnewlink .nl-lead, body.satinnewlink .nl-gist { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 10px; }
+body.satinnewlink .nl-lead strong, body.satinnewlink .nl-gist strong, body.satinnewlink .nl-list strong { color: var(--primary-blue); }
+body.satinnewlink .nl-lead:last-child { margin-bottom: 0; }
+body.satinnewlink .nl-note { color: var(--text-mid); font-size: var(--type-small); line-height: 1.4; margin: 12px 0 0; }
+body.satinnewlink .nl-note strong { color: var(--text-dark); }
+body.satinnewlink .nl-list { margin: 0; padding-left: 18px; }
+body.satinnewlink .nl-list li { color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin: 0 0 6px; }
+body.satinnewlink .nl-list li:last-child { margin-bottom: 0; }
+body.satinnewlink .nl-list li::marker { color: var(--primary-blue); }
+body.satinnewlink .nl-common, body.satinnewlink .nl-differ-one { display: grid; gap: 8px; }
+body.satinnewlink .nl-side { margin: 0; padding: 10px 12px 12px; border: 0; border-radius: 14px; background: color-mix(in oklab, var(--k) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 34%, white); }
+body.satinnewlink .nl-side-h { margin: 0 0 6px; color: var(--ink); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; line-height: 1.3; }
+body.satinnewlink .nl-side .nl-list li::marker { color: var(--ink); }
+body.satinnewlink .nl-differ { display: grid; gap: 0; }
+body.satinnewlink .nl-differ-one { padding: 14px 0; }
+body.satinnewlink .nl-differ-one:first-child { padding-top: 2px; }
+body.satinnewlink .nl-differ-one + .nl-differ-one { border-top: 1px solid var(--border-light); }
+/* Side by side from 1024px (the subgrid above): a gap between the three, and each name on one line with the others —
+   the phone's stacking (a first name 12px higher, a hairline over the next) does not apply across (15 Dec 2026). */
+@media (min-width: 1024px) {
+    body.satinnewlink .nl-differ { column-gap: 16px; row-gap: 8px; }
+    body.satinnewlink .nl-differ-one, body.satinnewlink .nl-differ-one:first-child { padding: 2px 0 14px; }
+    body.satinnewlink .nl-differ-one + .nl-differ-one { border-top: 0; }
+}
+body.satinnewlink .nl-sub { margin: 0; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
+@media screen {
     body.satinnewlink .nl-tiles { gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinnewlink .nl-tabs { gap: 4px; margin: 0 -4px 8px; padding: 8px 8px 6px; border-radius: 0; background: var(--surface); box-shadow: none; }
     body.satinnewlink .nl-tabs::before { content: ''; grid-row: 1; grid-column: 1 / -1; margin: -4px; border-radius: 14px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
@@ -584,9 +592,12 @@ body {
         body.satinnewlink #nlWeeksKey .nl-key .nl-swatch { margin-top: 0; }
         body.satinnewlink #nlWeeksKey .nl-note { max-width: 96ch; margin-top: 10px; }
     }
-    body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
-    body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
-    body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
+}
+/* Both: the key's squares and the flag. */
+body.satinnewlink .nl-swatch { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 4px; }
+body.satinnewlink .nl-flag { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 0 7px; line-height: 18px; border: 0; border-radius: var(--radius-pill); background: color-mix(in oklab, var(--primary-blue) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); color: var(--primary-blue); font-size: var(--type-small); font-weight: 700; }
+body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
+@media screen {
     body.satinnewlink .nl-weeks-one { margin-top: 14px; }
     /* RULE 2 ON SCREEN (newlink-render.js): a dashed frame no roster wears, and the right-edge cue that says the grid scrolls
        (the 22 Nov 2026 review's, the Link Designer grid's recipe) — both went with the move to Satin, and at 320px Saturday
@@ -602,21 +613,24 @@ body {
             var(--surface);
     }
     body.satinnewlink .nl-weeks-wrap:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-    body.satinnewlink .nl-weeks caption { padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
-    body.satinnewlink .nl-ref { display: inline-block; margin-left: 6px; padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
-    body.satinnewlink .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
-    body.satinnewlink .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; font-variant-numeric: tabular-nums; }
-    body.satinnewlink .nl-d, body.satinnewlink .nl-swatch { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinnewlink .nl-d { border-radius: 7px; padding: 3px 2px; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
-    body.satinnewlink .nl-d--early { --k: var(--orange); }
-    body.satinnewlink .nl-d--late { --k: var(--blue-sky); }
-    body.satinnewlink .nl-d--night { --k: var(--night); }
-    body.satinnewlink .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
-    body.satinnewlink .nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
-    body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }
-    @container nl-box (max-width: 22em) {
-        body.satinnewlink .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
-    }
+}
+/* Both: a week looks the same on the sheet as on the screen. */
+body.satinnewlink .nl-weeks caption { padding: 0 0 6px; text-align: left; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
+body.satinnewlink .nl-ref { display: inline-block; margin-left: 6px; padding: 0 7px; line-height: 18px; border-radius: var(--radius-pill); vertical-align: 1px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-size: var(--type-small); font-weight: 700; letter-spacing: 0; }
+body.satinnewlink .nl-weeks thead th { padding: 0 0 2px; color: var(--text-mid); font-size: var(--type-badge); font-weight: 700; }
+body.satinnewlink .nl-weeks tbody th { color: var(--text-mid); font-size: var(--type-small); font-weight: 700; font-variant-numeric: tabular-nums; }
+body.satinnewlink .nl-d, body.satinnewlink .nl-swatch { --k: var(--border-mid); border: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+body.satinnewlink .nl-d { border-radius: 7px; padding: 3px 2px; color: var(--primary-blue); font-size: var(--type-small); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+body.satinnewlink .nl-d--early { --k: var(--orange); }
+body.satinnewlink .nl-d--late { --k: var(--blue-sky); }
+body.satinnewlink .nl-d--night { --k: var(--night); }
+body.satinnewlink .nl-d--rest { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-mid); font-weight: 600; }
+body.satinnewlink .nl-d--cover { --k: var(--purple); color: var(--purple); font-weight: 700; }
+body.satinnewlink .nl-swatch.nl-d--rest { box-shadow: inset 0 0 0 1px var(--border-mid); }
+@container nl-box (max-width: 22em) {
+    body.satinnewlink .nl-d { font-size: var(--type-badge); padding: 3px 1px; letter-spacing: -0.01em; }
+}
+@media screen {
     body.satinnewlink .pdf-viewer { background: color-mix(in srgb, var(--primary-blue) 45%, transparent); padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
     body.satinnewlink .pdf-viewer-panel { background: var(--surface); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: clip; box-shadow: var(--shadow-3); }
     body.satinnewlink .pdf-viewer-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; row-gap: 8px; align-items: center; padding: 16px max(16px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); background: var(--surface); color: var(--primary-blue); border-bottom: 1px solid var(--border-light); }
@@ -689,9 +703,11 @@ body.satinnewlink .nl-daysbar { position: sticky; top: env(safe-area-inset-top, 
 body.satinnewlink .nl-daysbar .nl-tabs-days { display: none; position: absolute; top: 0; left: calc(-1 * var(--space-4)); right: calc(-1 * var(--space-4)); height: 28px; margin: 0; background: var(--surface); box-shadow: var(--shadow-stuck); }
 body.satinnewlink .nl-daysbar.is-stuck .nl-tabs-days { display: block; }
 body.satinnewlink .nl-daysbar .nl-tabs-days span { line-height: 28px; }
-@container nl-weeks (max-width: calc(48.8em + 69.9px)) {
-    body.satinnewlink .nl-halves > .nl-weeks + .nl-weeks :is(caption, thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    body.satinnewlink .nl-halves > .nl-weeks + .nl-weeks { margin-top: -2px; }
+@media screen {
+    @container nl-weeks (max-width: calc(48.8em + 69.9px)) {
+        body.satinnewlink .nl-halves > .nl-weeks + .nl-weeks :is(caption, thead) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+        body.satinnewlink .nl-halves > .nl-weeks + .nl-weeks { margin-top: -2px; }
+    }
 }
 @media (min-width: 1024px) {
     body.satinnewlink .nl-common { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
@@ -720,6 +736,7 @@ body.satinnewlink .nl-daysbar .nl-tabs-days span { line-height: 28px; }
    It has no print button; its deliberate print rules (newlink.css) still decide what prints.
    Here: the masthead, sections open under a hairline instead of rounded cards, and the controls paper cannot press. */
 @media print {
+    @page { size: A4 portrait; margin: 12mm; }
     body.satinnewlink { padding: 0 !important; }
     body.satinnewlink .app { padding: 0 !important; }
     body.satinnewlink :is(.sp-page-head, .sp-door-head) { display: none !important; }
@@ -733,6 +750,25 @@ body.satinnewlink .nl-daysbar .nl-tabs-days span { line-height: 28px; }
     body.satinnewlink :is(.card-body, .card-collapsible-body) { padding-left: 0 !important; padding-right: 0 !important; }
     body.satinnewlink .btn-card-tips { display: none !important; }
     body.satinnewlink .app-header { display: none !important; }
-    /* A section's heading never ends a sheet: New CEA Link printed "Where they differ" alone at the foot of sheet 1. */
+    /* THE NEW LINK ON ONE SHEET (22 Dec 2026): its counts, key and 26 weeks, in the two halves a wide screen shows side by side.
+       One grid of 26 rows needed a sheet of its own and left the first one two-thirds blank. */
+    body.satinnewlink .pr-mast { margin-bottom: 0; }
+    body.satinnewlink .pr-mast + .card, body.satinnewlink #nlStatusCard { border-top: 0 !important; }
+    body.satinnewlink .nl-weeks-wrap { padding: 0; border: 0; outline: 0; background: none; }
+    body.satinnewlink .nl-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    body.satinnewlink .nl-weeks { min-width: 0; }
+    body.satinnewlink .nl-d { padding: 1px; }
+    body.satinnewlink #nlWeeksKey .nl-key { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 0 8px; margin: 0; white-space: nowrap; }
+    body.satinnewlink #nlSheetNote { break-before: avoid; }
+    body.satinnewlink #nlWeeksKey .nl-key li { gap: 4px; font-size: var(--type-badge); }
+    body.satinnewlink #nlWeeksKey .nl-note { margin: 4px 0 8px; }
+    body.satinnewlink .card { margin: 0 0 14px !important; }
+    body.satinnewlink .card .card-header { padding-block: 8px 6px !important; }
+    body.satinnewlink .card .card-header h2 > [aria-hidden="true"], body.satinnewlink .nl-side-h > [aria-hidden="true"] { margin-right: 4px; }
+    body.satinnewlink :is(#nlStatus, .card-collapsible-body > .card-body) { padding: 8px 1px 0 !important; }   /* 1px: a tinted card's edge is inside the paper's */
+    /* "Pick the one most like you" is for the tiles, and paper has none: it prints all six. */
+    body.satinnewlink #nlMeansCard .hint { display: none; }
+    body.satinnewlink .nl-side, body.satinnewlink .nl-change { break-inside: avoid; }
+    /* A section's heading never ends a sheet, and the record opens on its own. */
     body.satinnewlink #nlDifferCard { break-before: page; }
 }

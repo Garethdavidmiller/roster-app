@@ -444,8 +444,8 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
        The two document guides (guide-doc.css) and the Calendar, Link Designer and Pay Calculator have
        always stated it; these had not. */
     @page { size: A4 portrait; margin: 13mm 12mm; }
-    body { background: #fff; font-size: 10.5pt; }
-    main { max-width: none; padding: 0 8mm 8mm; }
+    body { background: #fff; font-size: 10.5pt; line-height: 1.38; }
+    main { max-width: none; padding: 0; }
     .chip-bar { display: none !important; }   /* and the footer back link: guide-shell.css */
     /* The prefixed twin as well, as every other guide stylesheet writes it: Chromium read only
        `-webkit-print-color-adjust` until 136, and dropped these fills on paper without it. */
@@ -463,6 +463,15 @@ body.satinguide .rr-card.rr-card--draft { outline: 2px dashed var(--sg-orange); 
        — but not at Marylebone" printed their heading and the note under it alone at the foot of a sheet,
        their cards overleaf. The note goes with the first card, so the heading goes with both. */
     h2.section + .rr-notes { break-after: avoid; }
+    /* A CARD FITS THE SHEET IT STARTS ON (print audit, 22 Dec 2026): the leading a little closer, the words the sheet's full
+       width, the key in the screen's two columns, and a note without a card's padding, which paper does not draw round it.
+       Before, the first sheet was a third blank and the West Midlands Day Ranger was cut across two. */
+    .key { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; gap: 3px 16px; margin-top: 8px; padding: 0; font-size: 11px; }
+    .rr-card { padding-block: 9px; }
+    .check-item { padding-block: 6px; }
+    .foot { margin-top: 10px; padding-top: 8px; break-inside: avoid; }
+    h2.section { margin-top: 14px; }
+    .rr-notes { margin-top: 10px; padding: 0; }
     .rr-notes h3 { font-size: 13px; font-weight: 700; color: var(--navy); }   /* paper keeps its sub-heading; screen: guide-shell.css */
     /* A shadow is a screen's edge; on paper the stripe is the card's, as on the Railcard guide's print. */
     .rr-card, .rr-no-item, .check-steps, .check-item, .rr-notes, .key { box-shadow: none; }

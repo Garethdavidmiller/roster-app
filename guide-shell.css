@@ -592,16 +592,19 @@ input, textarea, select { caret-color: var(--navy); }
        unbreakable word, which ran past a 360px phone under Android's largest text (guides check, 16 Dec 2026). */
     body.satinguide code { border: 0; border-radius: 6px; background: var(--sg-sunken); overflow-wrap: anywhere; }
     body.satinguide .admins-only { border: 0; background: color-mix(in oklab, var(--navy) 8%, white); color: var(--navy); }
-    body.satinguide .sb { --k: var(--sg-rest-edge); --ink: oklch(24.8% 0 0); border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
-    body.satinguide .sb-early { --k: oklch(77.0% 0.1741 64.1deg); --ink: oklch(44.0% 0.1741 64.1deg); }
-    body.satinguide .sb-late { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
-    body.satinguide .sb-night { --k: oklch(22.8% 0.0384 282.9deg); --ink: oklch(22.8% 0.0384 282.9deg); }
-    body.satinguide .sb-spare { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3% 0.1988 313.0deg); }
-    body.satinguide .sb-rdw { --k: oklch(53.1% 0.2015 5.6deg); --ink: oklch(41.5% 0.1605 355.7deg); }
-    body.satinguide .sb-al { --k: oklch(52.0% 0.098 182.5deg); --ink: oklch(43.0% 0.1010 182.5deg); }
-    body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
-    body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
-    body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge); color: var(--sg-mid); }
+}
+/* Both: the key prints the badges the app draws. Kept to the screen, paper kept the old solid pills (print audit, 22 Dec 2026). */
+body.satinguide .sb { --k: var(--sg-rest-edge, oklch(84.5% 0 0)); --ink: oklch(24.8% 0 0); border: 0; border-radius: 7px; padding: 2px 8px; letter-spacing: 0; background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); color: var(--ink); }
+body.satinguide .sb-early { --k: oklch(77.0% 0.1741 64.1deg); --ink: oklch(44.0% 0.1741 64.1deg); }
+body.satinguide .sb-late { --k: oklch(51.3% 0.1603 255.7deg); --ink: color-mix(in oklab, oklch(51.3% 0.1603 255.7deg) 78%, var(--navy)); }
+body.satinguide .sb-night { --k: oklch(22.8% 0.0384 282.9deg); --ink: oklch(22.8% 0.0384 282.9deg); }
+body.satinguide .sb-spare { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3% 0.1988 313.0deg); }
+body.satinguide .sb-rdw { --k: oklch(53.1% 0.2015 5.6deg); --ink: oklch(41.5% 0.1605 355.7deg); }
+body.satinguide .sb-al { --k: oklch(52.0% 0.098 182.5deg); --ink: oklch(43.0% 0.1010 182.5deg); }
+body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
+body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
+body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge, oklch(84.5% 0 0)); color: var(--mid); }
+@media screen {
     body.satinguide .cf-popular a, body.satinguide .country-jump a { border: 0; border-radius: 12px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
     body.satinguide .btn-print-country { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; box-shadow: none; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-weight: 600; }
     body.satinguide .cf-nomatch { border: 0; border-radius: 10px; background: color-mix(in oklab, var(--navy) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--navy) 13%, white); }

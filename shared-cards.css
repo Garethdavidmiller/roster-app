@@ -1190,7 +1190,7 @@ label.field-eyebrow { display: block; }
         color: var(--pr-ink); line-height: 1.45 !important;
         -webkit-print-color-adjust: exact; print-color-adjust: exact;
     }
-    body.satinadmin > .print-notice > .pr-mast { grid-column: 1 / -1; grid-row: 1; margin-bottom: 14mm !important; }
+    body.satinadmin > .print-notice > .pr-mast { grid-column: 1 / -1; grid-row: 1; margin-bottom: 6mm !important; }
     /* The card: drawn behind the note's rows, so the tile, the words and the rule between them share one edge. */
     body.satinadmin > .print-notice::before {
         content: ''; grid-column: 1 / -1; grid-row: 2 / 4;
@@ -1211,7 +1211,7 @@ label.field-eyebrow { display: block; }
     body.satinadmin .print-notice-what strong { display: block; margin-bottom: 4px; font-size: 15pt; font-weight: 700; letter-spacing: -0.01em; color: var(--pr-navy); }
     body.satinadmin .print-notice-dash { display: none; }
     body.satinadmin .print-notice-rest { display: block; }
-    body.satinadmin .print-notice-act {
+    body.satinadmin > .print-notice .print-notice-act {   /* the `p` rule above clears its margin otherwise */
         grid-column: 2; grid-row: 3; margin-right: 22px !important; padding: 12px 0 18px;
         border-top: 1px solid var(--pr-hair); font-size: 10.5pt; font-weight: 600; color: var(--pr-quiet);
     }
