@@ -518,7 +518,7 @@
         /* Gold, not `--focus-outline`: that is navy, and these sit on the navy glass (as the ✕). */
         .al-lb-yearbtn:focus-visible { outline: var(--focus-outline-gold); outline-offset: -2px; }
         @media (hover: hover) and (pointer: fine) {
-            .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: rgba(255,255,255,0.1); }
+            .al-lb-yearbtn:hover:not([aria-disabled="true"]) { color: white; background: var(--primary-blue-dark); }
         }
         /* Two routes into Admin, one row of equal halves. Alone (on a colleague's calendar the second
            is hidden) the first keeps half the width rather than stretching across the card. */

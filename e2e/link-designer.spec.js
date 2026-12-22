@@ -11,6 +11,7 @@ import { collectFatalErrors, clearNoticeFlags, seedSession, openGuideLink, seedC
 // script's argument — never a literal (18 Dec 2026: it was a literal 26 in eleven places, tied to the
 // constant by a test of its own). A literal would leave every fixture over-length the day the rotation
 // shrank: the grid ignores surplus rows, so the specs would pass while testing the legacy-design path.
+import { hoverFaults, still } from './hover-faults.js';
 import { ROTATING_LINES, CONTRACTED_HOURS_PER_WEEK } from '../link-designer-design.js';
 import { PREVIOUS_LINK_LENGTH } from '../link-designer-design-doc.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
@@ -2838,6 +2839,18 @@ test('links generator: a slot time wears the app\'s closed face, and a disabled 
     expect(look.load.fill, 'on a fainter fill than its enabled neighbour').not.toBe(look.saveAs.fill);
     expect({ edge: look.load.edge, weight: look.load.weight, size: look.load.size },
         'in the same edge and type as the row\'s other buttons').toEqual({ edge: look.saveAs.edge, weight: look.saveAs.weight, size: look.saveAs.size });
+});
+
+test('links generator: a setup button answers the pointer in its own colour — the navy one deepens, never pales', async ({ page }, info) => {
+    test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
+    await openMixedDesign(page);
+    // Enabled by hand: the hover is what is under test, and a setup to use is a saved one's.
+    await page.evaluate(() => {
+        document.getElementById('generatorBody')?.classList.add('open');
+        for (const id of ['genSetLoadBtn', 'genSetDeleteBtn']) document.getElementById(id)?.removeAttribute('disabled');
+    });
+    await still(page);
+    expect(await hoverFaults(page, ['#genSetLoadBtn', '#genSetSaveAsBtn', '#genSetDeleteBtn'])).toEqual([]);
 });
 
 test('links: the roster seed samples the whole MAIN cycle and nothing else', async ({ page }) => {

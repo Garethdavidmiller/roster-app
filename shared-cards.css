@@ -1078,6 +1078,16 @@ label.field-eyebrow { display: block; }
         body.satinnav .card-header-toggle:hover, body.satinnav .content-card .card-header-toggle:hover { background: color-mix(in oklab, var(--primary-blue) 3%, transparent); }
         body.satinpage .calendar-header button#prevMonth:not([aria-disabled="true"]):hover, body.satinpage .calendar-header button#nextMonth:not([aria-disabled="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 84%, black); box-shadow: var(--shadow-2); }
         body.satinpage .btn-burger:hover, body.satinmast .btn-burger:hover { background: var(--on-navy-raised-strong); }
+        /* THE SHARED PARTS ANSWER TOO (audit, 22 Dec 2026). Satin's resting rules out-ranked each one's older `:hover`, so on
+           Admin, Settings, the Calendar and every pop-up these did nothing under a mouse. The control's own colour a shade
+           deeper (SATIN_DESIGN_LANGUAGE.md §7.1), a chosen or disabled one never; a season card's ✕ keeps its own. What one page
+           draws answers at the end of its own Satin rules. Held by e2e/hover.spec.js. */
+        body[class*="satin"] :is(.btn-save, .dialog-btn-confirm:not(.danger), .notice-cta, .notices-item-more, .btn-action.btn-primary, #monthJumpConfirm):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body[class*="satin"] :is(.btn-card-tips, .dialog-btn-cancel, .panel-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled),
+        body[class*="satin"] :is(.picker-sheet, .dp-content, .dialog-lb-content, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navComingSoonContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+        body[class*="satin"] .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
+        body[class*="satin"] .tips-lb-glossary:hover, body[class*="satin"] #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        body.satinnav .nav-panel-close:hover { background: var(--nav-raised-strong); }
     }
     /* ── THE EMOJI on Windows (windows-emoji.js → emojiOnWindows) ── */
     @font-face { font-family: 'MYB Emoji'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/noto-emoji/noto-emoji-0.woff2') format('woff2'); unicode-range: U+200D, U+FE0F, U+1F1E6, U+1F1E7, U+1F1E8, U+1F1E9, U+1F1EA, U+1F1EB, U+1F1EC, U+1F1ED, U+1F1EE, U+1F1F0, U+1F1F1, U+1F1F2, U+1F1F3, U+1F1F4, U+1F1F5, U+1F1F7, U+1F1F8, U+1F1F9, U+1F1FA, U+1F1FB, U+1F1FD, U+1F1FF; }

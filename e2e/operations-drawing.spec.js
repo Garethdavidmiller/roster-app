@@ -21,6 +21,7 @@
 import { test, expect } from './fixtures.js';
 import { seedSession, stubPerfReads, stubUsageReads, openRosterReview, scaleText, isTouchProject } from './helpers.js';
 import { alSheetFixture } from './al-sheet-fixture.js';
+import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG } from '../roster-data.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -60,38 +61,6 @@ async function openOperations(page) {
     });
     await expect(page.locator('#accountStatusContent .btn-acct-reset').first()).toBeVisible();
     await expect(page.locator('#pageSpeedContent .speed-toggle-btn').first()).toBeVisible();
-}
-
-/** What a hover may change on a control, as painted. @param {import('@playwright/test').Locator} loc */
-const look = loc => loc.evaluate(el => {
-    const cs = getComputedStyle(el);
-    return `${cs.backgroundColor} | ${cs.color} | ${cs.boxShadow}`;
-});
-
-/** Transitions off, so a read straight after the pointer moves is what it settles on. @param {import('@playwright/test').Page} page */
-const still = page => page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
-
-/**
- * Hover each control and say which did not change, and which CHOSEN one did.
- * @param {import('@playwright/test').Page} page
- * @param {string[]} answers selectors that must change under the pointer
- * @param {string[]} chosen selectors that must NOT
- */
-async function hoverFaults(page, answers, chosen = []) {
-    const faults = [];
-    for (const [sel, must] of /** @type {[string, boolean][]} */ ([...answers.map(s => [s, true]), ...chosen.map(s => [s, false])])) {
-        const loc = page.locator(sel).first();
-        await expect(loc, `premise: "${sel}" is on screen`).toBeVisible();
-        await loc.scrollIntoViewIfNeeded();
-        await page.mouse.move(0, 0);
-        const before = await look(loc);
-        await loc.hover();
-        const after = await look(loc);
-        if (must && after === before) faults.push(`${sel}: no hover (${before})`);
-        if (!must && after !== before) faults.push(`${sel}: a chosen control was repainted under the pointer (${before} → ${after})`);
-    }
-    await page.mouse.move(0, 0);
-    return faults;
 }
 
 test.describe('Operations drawing — a mouse gets hover (B3)', () => {

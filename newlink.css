@@ -71,7 +71,7 @@ body {
     text-align: center;
     cursor: pointer;
     touch-action: manipulation;
-    transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 .nl-name:active { transform: scale(var(--press-scale)); }
 .nl-name-title { color: var(--primary-blue); font-size: var(--type-button); font-weight: 700; line-height: 1.2; }
@@ -374,7 +374,7 @@ body {
     color: var(--primary-blue);
     font-weight: 700;
     text-decoration: none;
-    transition: border-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
+    transition: background-color var(--dur-fast) var(--ease-standard), transform var(--dur-fast) var(--ease-standard);
 }
 .nl-file:active { transform: scale(var(--press-scale)); }
 .nl-file-icon { flex: 0 0 auto; font-size: var(--type-medium); }
@@ -762,6 +762,16 @@ body {
     body.satinnewlink .nl-tab::after { content: ''; position: absolute; inset: -7px -2px; }
     body.satinnewlink .nl-fig .nl-best b { white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     body.satinnewlink .nl-weeks { min-width: calc(24.4em + 25px); }
+    /* A MOUSE GETS HOVER (audit, 22 Dec 2026): the page had none on its own controls. The control's own colour a shade deeper
+       (SATIN_DESIGN_LANGUAGE.md §7.1): an unchosen tile or tab deepens its track, a row takes a breath of navy, the chosen
+       proposal's name its green. A pressed tile or tab is never repainted. Held by e2e/hover.spec.js. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinnewlink :is(.nl-tile, .nl-tab):not([aria-pressed="true"]):hover { background: color-mix(in oklab, var(--primary-blue) 6%, var(--surface-sunken)); }
+        body.satinnewlink :is(.nl-name, .nl-file):hover { background: color-mix(in oklab, var(--primary-blue) 4%, transparent); }   /* see-through: the card's hairline is under it */
+        body.satinnewlink .nl-weeks-one > .nl-onward:hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
+        body.satinnewlink .nl-name--won:hover { background: color-mix(in oklab, var(--green) 14%, white); }
+        body.satinnewlink .nl-back:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    }
 }
 
 /* A FORCED-COLOURS theme (Windows high contrast) repaints every fill and shadow, so whatever is drawn by a fill alone needs a

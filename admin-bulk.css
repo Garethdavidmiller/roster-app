@@ -133,7 +133,7 @@
 
         /* A tint of the pill's own colour, never on the chosen one: `opacity: 0.75` faded a chosen AL's
            white-on-teal from 5.19:1 to 3.31:1 (desktop audit, Nov 2026). */
-        @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); } }
+        @media (hover: hover) and (pointer: fine) { .type-pill-btn:not(.active):hover:not(:disabled) { background: color-mix(in oklab, var(--k) 20%, white); } }
         .type-pill-btn:focus-visible {
             outline: var(--focus-outline);
             outline-offset: 2px;

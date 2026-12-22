@@ -944,6 +944,13 @@
     body.satinteam .team-week-center .back-now::before { inset: -1px -6px -21px; }
     body.spsub .back-now:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
     @media (hover: hover) and (pointer: fine) { body.spsub .back-now:hover { text-decoration: underline; text-underline-offset: 3px; } }
+    /* A MOUSE GETS HOVER on the Calendar's own controls (audit, 22 Dec 2026): each older `:hover` lost to the Satin face above it,
+       so it did nothing. The control's own colour a shade deeper (SATIN_DESIGN_LANGUAGE.md §7.1); a day, the month's arrows, the
+       bar and every pop-up's shared parts are shared-cards.css's. Held by e2e/hover.spec.js. */
+    @media (hover: hover) and (pointer: fine) {
+        body.satinpage :is(.calendar-pending-retry, .tv-week-nav, .huddle-open-btn, .doc-open-btn, .al-lb-actions > .al-lb-link):hover:not(:disabled) { background: var(--primary-blue-dark); }
+        body.satinonwith .tv-onwith-hide:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+    }
     /* ── `hidden` still hides ── */
     body.spbar .sp-bar[hidden] { display: none; }
 }
