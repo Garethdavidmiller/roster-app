@@ -501,8 +501,19 @@ test('satin pages: Settings keeps Your data in the right column while Work Email
     await expect(page.locator('#passwordStatusChip')).toHaveAttribute('data-tone', /.+/);
     expect(await page.evaluate(() => /** @type {any} */ (window).__payDataPlaces), 'Your data never left the right column')
         .toEqual(['col-side']);
-    const ends = await page.evaluate(() => ['.col-main', '.col-side'].map(sel => Math.round(/** @type {HTMLElement} */ (document.querySelector(sel)).getBoundingClientRect().height)));
-    expect(Math.abs(ends[0] - ends[1]), `the columns end closer than with Your data on the left (${ends.join(' / ')}px)`).toBeLessThan(Math.max(...ends) / 2);
+    // Measured against what it is for — the same page with Your data on the left — and not against a share of the
+    // column: "under half" failed by 5px on a computer's Safari once folded rows grew shorter (Satin 1.1), with
+    // nothing wrong on the screen (22 Dec 2026).
+    const ends = await page.evaluate(() => {
+        const h = (/** @type {string} */ sel) => /** @type {HTMLElement} */ (document.querySelector(sel)).getBoundingClientRect().height;
+        const label = /** @type {HTMLElement} */ (document.getElementById('payDataLabel')).getBoundingClientRect();
+        const card = /** @type {HTMLElement} */ (document.getElementById('payDataCard')).getBoundingClientRect();
+        const yourData = card.bottom - label.top;
+        return { main: Math.round(h('.col-main')), side: Math.round(h('.col-side')), yourData: Math.round(yourData) };
+    });
+    expect(ends.yourData, 'Your data is drawn, so it has a height to move').toBeGreaterThan(40);
+    expect(Math.abs(ends.main - ends.side), `the columns end closer than with Your data on the left (${JSON.stringify(ends)})`)
+        .toBeLessThan(Math.abs((ends.main + ends.yourData) - (ends.side - ends.yourData)));
 });
 
 // NOTHING MOVES ONCE A CARD PAGE IS SHOWN (the speed audit, 10 Dec 2026; SATIN_DESIGN_LANGUAGE.md §6.8). Satin dresses a

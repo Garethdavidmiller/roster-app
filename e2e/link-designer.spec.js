@@ -1799,9 +1799,11 @@ async function openLinksWithTargetSets(page) {
     await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
 }
 
-test('links sets: pointing at Delete turns its words red, not only its edge', async ({ page }, info) => {
+test('links sets: pointing at Delete turns its words and its fill red', async ({ page }, info) => {
     // The danger hover was (0,3,0) and the set buttons' own hover (0,4,0), so the general one won the
-    // colour: Delete gained a red border round dark grey words — half a warning (whole-app check).
+    // colour: Delete answered a mouse in the other buttons' navy — no warning at all (whole-app check).
+    // The words and the FILL, which are what Satin draws: its buttons have no edge, and this once asked
+    // for a red edge of no width, which nothing drew and nobody could see (22 Dec 2026).
     test.skip(isTouchProject(info), 'hover is a fine pointer\'s');
     await openLinksWithTargetSets(page);
     await page.locator('#genSetSelect').selectOption('ts-roexample');
@@ -1809,14 +1811,15 @@ test('links sets: pointing at Delete turns its words red, not only its edge', as
     await expect(del).toBeEnabled();
     await del.hover();
     const paint = await del.evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => {
-        /** @param {string} token */
-        const resolve = (token) => { const i = document.createElement('i'); i.style.color = `var(${token})`; document.body.append(i);
+        /** What the browser makes of a colour, written as it writes a computed one. @param {string} value */
+        const resolve = (value) => { const i = document.createElement('i'); i.style.color = value; document.body.append(i);
             const c = getComputedStyle(i).color; i.remove(); return c; };
         const cs = getComputedStyle(el);
-        // The words in the error TEXT red (css-scale-parity.test.mjs), the edge in the bright one.
-        return { words: cs.color === resolve('--error-text'), edge: cs.borderTopColor === resolve('--error-red') };
+        // The words in the error TEXT red (css-scale-parity.test.mjs), on the bright red's tint; and an edge of no width.
+        return { words: cs.color === resolve('var(--error-text)'),
+            fill: cs.backgroundColor === resolve('color-mix(in oklab, var(--error-red) 12%, white)'), edge: cs.borderTopWidth };
     }));
-    expect(paint).toEqual({ words: true, edge: true });
+    expect(paint).toEqual({ words: true, fill: true, edge: '0px' });
 });
 
 test('links generator: on a phone every first-column label stays put while the counts scroll', async ({ page }, info) => {
