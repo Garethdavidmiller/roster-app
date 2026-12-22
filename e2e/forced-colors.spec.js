@@ -248,8 +248,9 @@ test.describe('Windows High Contrast — a chosen control shows its choice', () 
         await expect(tiles.first()).toHaveAttribute('aria-pressed', 'true');
         /** @type {[string, import('@playwright/test').Locator, import('@playwright/test').Locator][]} */
         const pairs = [['a tile', tiles.first(), tiles.nth(1)]];
-        // The design tabs exist on a phone only — a desktop shows the three designs side by side —
-        // so the mobile project is the one that reaches them.
+        // The design tabs exist on a phone only — a desktop shows the other two designs side by side —
+        // so the mobile project is the one that reaches them. They are in the folded record.
+        await page.locator('#nlDifferChevron').click();
         if (await page.locator('#nlWeeksTabs').isVisible()) {
             pairs.push(['a design tab', page.locator('.nl-tab[aria-pressed="true"]').first(), page.locator('.nl-tab[aria-pressed="false"]').first()]);
         }

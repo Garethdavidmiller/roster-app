@@ -500,10 +500,9 @@ test.describe('links selector', () => {
     });
     test('the two pages lead to each other, each opening the other on the new link', async ({ page }) => {
         await seedSession(page, ADMIN);
-        // New CEA Link → the Links Selector: on the top card, and under the new link's own weeks — never under the other
-        // two, which the Selector does not show (18 Dec 2026)
+        // New CEA Link → the Links Selector: under the new link's own weeks — never under the other two, which the Selector
+        // does not show (18 Dec 2026)
         await page.goto('/newlink.html');
-        await expect(page.locator('#nlStatus .nl-onward')).toHaveAttribute('href', './links-selector.html');
         const own = page.locator(`.nl-weeks-one[data-weeks="${WON.id}"] .nl-onward`);
         await expect(own).toContainText('See it as a calendar');
         await expect(own).toHaveAttribute('href', `./links-selector.html?proposal=${CODE}`);
@@ -517,14 +516,16 @@ test.describe('links selector', () => {
         await onward.click();
         await expect(page).toHaveURL(new RegExp(`newlink\\.html\\?weeks=${CODE}$`));
         // New CEA Link opens on those weeks, its card open and in view
-        await expect(page.locator('.nl-weeks-one.is-chosen')).toHaveAttribute('data-weeks', WON.id);
+        await expect(page.locator('#nlWeeksPanel .nl-weeks-one')).toBeFocused();
         await expect(page.locator('#nlWeeksCard')).toBeInViewport();
+        await expect(page.locator('#nlDifferBody'), 'the record stays folded').not.toHaveClass(/\bopen\b/);
     });
 
     test('a New CEA Link address that names no proposal opens the page as it always does', async ({ page }) => {
         await seedSession(page, ADMIN);
         await page.goto('/newlink.html?weeks=ZZ-99');
-        await expect(page.locator('.nl-weeks-one.is-chosen')).toHaveAttribute('data-weeks', WON.id);
+        await expect(page.locator('#nlWeeksPanel .nl-weeks-one')).toHaveAttribute('data-weeks', WON.id);
+        await expect(page.locator('#nlDifferBody')).not.toHaveClass(/\bopen\b/);
         await expect(page.locator('#nlStatusCard')).toBeInViewport();
     });
     test('the month\'s name opens the Calendar\'s month picker, with this page\'s two years', async ({ page }) => {
@@ -628,7 +629,8 @@ test.describe('links selector', () => {
     }
 
     // THE CALENDAR COMES FIRST (owner, 22 Dec 2026). On a 375 x 667 phone the note and two rows of settings filled the first
-    // screen: "January 2027" and no week of it. Four whole weeks stand above the bar now, and a computer shows the month.
+    // screen: "January 2027" and no week of it. Three whole weeks stand above the bar now (four, until the two lines on why the
+    // week matters and who to message joined the choice the same day), and a computer shows the month.
     test('the calendar comes first: whole weeks on a small phone\'s first screen, the whole month on a laptop\'s', async ({ page }) => {
         const weeksInView = () => page.evaluate(() => {
             const bar = document.getElementById('selectorBar');
@@ -636,7 +638,7 @@ test.describe('links selector', () => {
             return new Set([...document.querySelectorAll('.calendar-day')].map(d => d.getBoundingClientRect()).filter(r => r.bottom <= floor).map(r => Math.round(r.top))).size;
         });
         await seedSession(page, ADMIN);
-        for (const [width, height, weeks] of /** @type {const} */ ([[375, 667, 4], [1366, 768, 6]])) {
+        for (const [width, height, weeks] of /** @type {const} */ ([[375, 667, 3], [1366, 768, 6]])) {
             await page.setViewportSize({ width, height });
             await page.goto(`/links-selector.html?proposal=${CODE}&line=1`);
             await expect(page.locator('.month-year')).toHaveText('January 2027');
@@ -1229,5 +1231,25 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         await bar.locator('#selectorViewYear').tap().catch(() => bar.locator('#selectorViewYear').click());
         await expect(page.locator('.yr-months')).toBeVisible();
         await expect(page.locator('#selectorViewYear')).toHaveAttribute('aria-pressed', 'true');
+    });
+
+    // WHY THE WEEK MATTERS, AND WHO TO TELL (owner, 22 Dec 2026), straight under the choice: two lines on a phone at most,
+    // above the month, and the ask gone after its last day while the reason stays.
+    test('under the choice, why the week matters and who to message — until the last day for it', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 });
+        await page.clock.setFixedTime(new Date('2026-12-22T09:00:00Z'));
+        await seedSession(page, ADMIN);
+        await page.goto(`/links-selector.html?proposal=${CODE}&line=3`);
+        const why = page.locator('#selectorWhy');
+        await expect(why).toHaveText('This sets when your shifts and weekends off fall. Prefer a week? Message Howard at Resources by Mon\u00a028\u00a0Dec.');
+        await expect(page.locator('.month-year').first()).toBeVisible();
+        const at = await page.evaluate(() => { const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect(); const w = r('#selectorWhy');
+            return { h: w.height, under: w.top - r('.sp-choice').bottom, over: r('#calendarDisplay').top - w.bottom }; });
+        expect(at.h, 'two lines').toBeLessThanOrEqual(36);
+        expect(at.under, 'under the choice').toBeGreaterThanOrEqual(0);
+        expect(at.over, 'above the month').toBeGreaterThanOrEqual(0);
+        await page.clock.setFixedTime(new Date('2026-12-29T09:00:00Z'));
+        await page.reload();
+        await expect(why).toHaveText('This sets when your shifts and weekends off fall.');
     });
 });

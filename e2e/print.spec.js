@@ -832,26 +832,23 @@ test('the member\'s own stored copy keeps its "Checking for changes…" label on
     expect(label?.words).toBe('Checking for changes…');
 });
 
-// ── THE BEST FIGURE IS MARKED ON PAPER AS ITS KEY SAYS (whole-app review, 10 Nov 2026) ─────────
-// Under each New link table the key says "Green is the best of the three for you". On paper the best
-// figure was forced black, and the browser's default print (no background graphics) dropped its green
-// pill, so it differed from its neighbours by weight alone while the key went on promising green.
-test('New link: the best figure prints in the green pill its key promises @print', async ({ page }) => {
+// ── WHAT CHANGES PRINTS AS THE SCREEN DRAWS IT (22 Dec 2026) ─────────────────────────────────────
+// The guide's rows were first written for the screen alone, so on paper each change printed as a loose bullet: its label, two
+// figures and an arrow run together. Held through the cascade under print media: a row, its figures at the right, its card tinted.
+test('New CEA Link: what changes prints as rows, a cost told from a gain with background graphics off @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await page.locator('[data-persona="earlies"]').click();
-    await expect(page.locator('#nlPersonaPanel .nl-best').first(), 'premise: a table with a best figure').toBeVisible();
+    await expect(page.locator('.nl-change').first()).toBeVisible();
     const look = await inPrint(page, () => {
-        const read = (/** @type {string} */ s) => {
-            const cs = getComputedStyle(/** @type {Element} */ (document.querySelector(s)));
-            return { colour: cs.color, pill: cs.backgroundColor, kept: cs.printColorAdjust || cs.webkitPrintColorAdjust };
-        };
-        return { best: read('.nl-fig .nl-best b'), key: read('.nl-best-key'), plain: read('.nl-fig-row td:not(.nl-best):not(.nl-today)') };
+        const cs = (/** @type {string} */ s) => getComputedStyle(/** @type {Element} */ (document.querySelector(s)));
+        const row = /** @type {Element} */ (document.querySelector('.nl-side--cost .nl-change'));
+        const r = row.getBoundingClientRect(), fig = /** @type {Element} */ (row.querySelector('.nl-change-fig')).getBoundingClientRect();
+        return { list: cs('.nl-changes').listStyleType, row: cs('.nl-change').display, right: Math.round(r.right - fig.right),
+                 rule: cs('.nl-side--cost .nl-change + .nl-change').borderTopWidth, gain: cs('.nl-side--gain').backgroundColor, cost: cs('.nl-side--cost').backgroundColor,
+                 kept: cs('.nl-side--cost').printColorAdjust, days: cs('#nlDaysBar').display };
     });
-    expect([look.best.kept, look.key.kept], 'both pills survive a print without background graphics').toEqual(['exact', 'exact']);
-    expect({ colour: look.best.colour, pill: look.best.pill }, 'the best figure looks like the key\'s "Green"')
-        .toEqual({ colour: look.key.colour, pill: look.key.pill });
-    expect(look.best.colour, 'and unlike a figure that is not the best').not.toBe(look.plain.colour);
+    expect(look).toMatchObject({ list: 'none', row: 'flex', right: 0, rule: '1px', kept: 'exact', days: 'none' });
+    expect(look.cost, 'a cost is not tinted as a gain').not.toBe(look.gain);
 });
 
 // ── THE PAGE'S NAME IS ON THE SHEET (whole-app review, 10 Nov 2026) ─────────────────────────────
@@ -860,7 +857,7 @@ test('New link: the best figure prints in the green pill its key promises @print
 // the header does not print, and Satin's paper masthead names the page in navy on white instead (satin-common.js →
 // startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these. (Trains
 // was the second case until its page was retired, 20 Dec 2026.)
-for (const [pg, ready, name] of [['newlink', '.nl-name-title', 'New CEA Link']]) {
+for (const [pg, ready, name] of [['newlink', '#nlStatus .nl-counts', 'New CEA Link']]) {
     test(`${pg}: Satin's paper masthead names the page, not white on white @print`, async ({ page }) => {
         await seedSession(page, 'G. Miller');
         await page.goto(`/${pg}.html`);
@@ -1109,9 +1106,8 @@ test('a filled pay estimate prints on two sheets, settings beside the result @pr
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'two sheets').toBe(2);
 });
 
-// New link printed "The 26 weeks" and its colour key alone at the foot of a sheet, every grid after it
-// on the next: three whole grids cannot share a sheet, so the card must break between them, and its
-// heading and key must go with the first. Asserted through the cascade under print media, as the
+// New link printed "The 26 weeks" and its colour key alone at the foot of a sheet, the grid after it
+// on the next: the heading and key must go with it. Asserted through the cascade under print media, as the
 // Link Designer card-break test is: a sheet count would move with every edit to the page above.
 test('New link: the 26 weeks heading and key print with the first grid @print', async ({ page }) => {
     await seedSession(page, 'G. Miller');

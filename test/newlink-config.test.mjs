@@ -246,13 +246,11 @@ test('the page head\'s line in newlink.html is pageLine(), its last two words he
 });
 
 // THE LINE NAMES THE CHOSEN DESIGN AND THE MONTH IT STARTS, whichever is set — from a month or a whole day.
-test('pageLine names the chosen design and the month it starts, and leaves out the invitation for a reader it is not for', () => {
+test('pageLine names the chosen design and the month it starts', () => {
     const lc = chosenProposal('Level Crossing');
-    assert.equal(config.pageLine(lc, '2027-01'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two.');
-    assert.equal(config.pageLine(lc, '2027-01-17'), 'Level Crossing is the new CEA link from January 2027. Read it beside the other two.');
-    assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new CEA link from August 2027. Read it beside the other two.');
-    assert.equal(config.pageLine(lc, '2027-01', { invite: false }), 'Level Crossing is the new CEA link from January 2027.',
-        'a colleague the page is not for is not asked to read it');
+    assert.equal(config.pageLine(lc, '2027-01'), 'Level Crossing is the new CEA link from January 2027.');
+    assert.equal(config.pageLine(lc, '2027-01-17'), 'Level Crossing is the new CEA link from January 2027.');
+    assert.equal(config.pageLine(lc, '2027-08-01'), 'Level Crossing is the new CEA link from August 2027.');
 });
 
 // THE OTHER STAFF REFUSAL NAMES THE PAGES THAT LOGIN CAN OPEN, by hand (newlink-app.js → showNotForYou). A tripwire, not a
@@ -262,4 +260,16 @@ test('the Other Staff refusal names exactly the pages an Other Staff login may o
     const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
     assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-app.js → showNotForYou');
     assert.match(readFileSync(new URL('newlink-app.js', REPO_ROOT_URL), 'utf8'), /'The Calendar and Settings work as normal\.'/);
+});
+
+// ONE LAST DAY FOR A PREFERRED WEEK: the Links Selector's line and the Calendar's notice ask for the same thing, and the
+// notice may not import the date (newlink-boundary.test.mjs) — moved once already, on 22 Dec 2026.
+test('the Calendar\'s notice and the Links Selector ask for a preferred week by the same day', () => {
+    const [y, m, d] = config.PREFERENCE_LAST_DAY.split('-').map(Number);
+    const notices = readFileSync(new URL('calendar-notices.js', REPO_ROOT_URL), 'utf8');
+    const last = /newlink_week_2026_done';[\s\S]*?LAST_DAY\s*=\s*'([^']+)'/.exec(notices)?.[1];
+    assert.equal(last, `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`);
+    const words = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
+    const notice = /id="newlinkNoticeContent"[\s\S]*?notice-actions/.exec(readFileSync(new URL('index.html', REPO_ROOT_URL), 'utf8'))?.[0].replace(/&nbsp;/g, ' ') ?? '';
+    assert.ok(notice.includes(`by ${words}`), `the notice's words name ${words}`);
 });

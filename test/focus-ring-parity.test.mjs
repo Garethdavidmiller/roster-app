@@ -74,6 +74,8 @@ const NO_INDICATOR_EXEMPT = [
     // The PDF viewer's panel (newlink.html): the same programmatically focused wrapper, tabindex="-1".
     '.pdf-viewer-panel:focus',
     '.pdf-viewer-panel:focus-visible',
+    // New CEA Link's weeks: focused by an arrival from elsewhere, tabindex="-1"; its scrolling frame is the Tab stop, with a ring.
+    'body.satinnewlink #nlWeeksPanel .nl-weeks-one:focus',
     // #hourlyRate is the only .pfx--readonly field and carries tabindex="-1".
     '.pfx--readonly input:not([type="checkbox"]):not([type="radio"]):focus',
     // The option ROWS carry the ring (`:has(input:focus-visible)` on the row) because the row is

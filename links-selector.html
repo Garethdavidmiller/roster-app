@@ -101,7 +101,7 @@
             <div class="lightbox-tip keyboard-only"><span>Print</span><span class="lightbox-tip-key">P</span></div>
         </div>
         <a href="./" class="lightbox-bug-link"><span aria-hidden="true">📅</span> Calendar</a>
-        <!-- The new link in words and figures, beside the other two that were shortlisted: the page this one puts on dates.
+        <!-- The new link in words and figures: the page this one puts on dates.
              Everybody this page admits may open it (auth-policy.js: the two pages share one audience). -->
         <a href="./newlink.html" class="lightbox-bug-link" id="selectorNewlinkLink"><span aria-hidden="true">🔁</span> <span id="selectorNewlinkWords">Read about the new link on New CEA Link</span></a>
         <a id="bugReportLink" class="lightbox-bug-link" href="#"><span aria-hidden="true">🐛</span> Report a bug</a>
@@ -201,6 +201,9 @@
                 <span class="selector-onward-name"><span id="selectorOnwardWords">About the link</span><span class="visually-hidden" id="selectorOnwardFrom"></span></span>
             </a>
         </div>
+        <!-- WHY THE WEEK MATTERS, AND WHO TO TELL, in the fewest words (owner, 22 Dec 2026), written by links-selector-app.js:
+             the ask goes after its last day (links-selector-core.js → preferenceAsk). -->
+        <p class="selector-why" id="selectorWhy"></p>
         <!-- THE MONTH'S ARROWS wait here, unseen, until the first month is drawn: the page wires them by id, then the
              Calendar's month heading (calendar-month-head.js) moves each into the month on screen, either side of its
              name, and on into the next month drawn. -->

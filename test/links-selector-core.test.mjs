@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
     monthLines, inRange, openingMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
     tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
-    countedDates, dayTotals, totalsWords, totalsRows, dayKind } from '../links-selector-core.js';
+    countedDates, dayTotals, totalsWords, totalsRows, dayKind, WEEK_WHY, preferenceAsk } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
 import { START_DAY, chosenProposal } from '../newlink-config.js';
 import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
@@ -485,4 +485,15 @@ test('the new link is the only proposal: a link naming another opens it and says
         assert.equal(initialChoice(`?${VIEW_PARAM}=${YEAR_VIEW}`, null, won).view, YEAR_VIEW);
         assert.equal(initialChoice(`?${VIEW_PARAM}=${MINE_VIEW}`, null, won).view, MINE_VIEW);
     }
+});
+
+// WHY A WEEK, AND WHO TO (owner, 22 Dec 2026: "in the fewest words possible"). Asked through the whole of its last day,
+// by the reader's own clock, and never after it: the reason stays, because the choice does.
+test('the ask for a preferred week names who and by when, and ends with its last day', () => {
+    const ask = 'Prefer a week? Message Howard at Resources by Mon\u00a028\u00a0Dec.';
+    assert.equal(preferenceAsk(new Date(2026, 11, 22, 9)), ask);
+    assert.equal(preferenceAsk(new Date(2026, 11, 28, 23, 59)), ask, 'the whole of the last day');
+    assert.equal(preferenceAsk(new Date(2026, 11, 29, 0, 0)), '');
+    assert.equal(preferenceAsk(new Date(2027, 0, 17)), '');
+    assert.ok(`${WEEK_WHY} ${ask}`.split(/\s+/).length <= 24, 'two lines on a phone');
 });

@@ -40,7 +40,8 @@
 import { DAYS, ROTATING_LINES, isCoverWeek } from './link-designer-design.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
-import { START_DAY, chosenProposal } from './newlink-config.js';
+import { START_DAY, chosenProposal, PREFERENCE_TO, PREFERENCE_LAST_DAY } from './newlink-config.js';
+import { formatWeekdayDate, parseISODate, formatISO } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 /**
@@ -470,4 +471,17 @@ export function parseMonthParam(value) {
 export function choiceQuery(proposal, line, view = MONTH_VIEW, shown) {
     return `?proposal=${encodeURIComponent(proposal.code)}&line=${line}${view !== MONTH_VIEW ? `&${VIEW_PARAM}=${view}` : ''}`
         + (shown ? `&${MONTH_PARAM}=${monthParam(shown)}` : '');
+}
+
+/** Why the week matters, in one sentence: everyone works every week in turn, so the start sets only WHEN each comes round. */
+export const WEEK_WHY = 'This sets when your shifts and weekends off fall.';
+
+/**
+ * The ask that goes with it, under the choice and in the ? panel — '' once its last day is over, so the page never asks for
+ * what nobody is collecting. An offer, not a duty: "Prefer a week?" (owner decision).
+ * @param {Date} [now] @returns {string}
+ */
+export function preferenceAsk(now = new Date()) {
+    if (formatISO(now) > PREFERENCE_LAST_DAY) return '';
+    return `Prefer a week? Message ${PREFERENCE_TO} by ${formatWeekdayDate(parseISODate(PREFERENCE_LAST_DAY)).replace(/ /g, '\u00a0')}.`;
 }

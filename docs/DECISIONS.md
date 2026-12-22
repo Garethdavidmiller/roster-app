@@ -443,10 +443,14 @@ never remembered; "Your roster today" reads the base roster only, no Firestore.
 ## The vote's result: Balanced V6 is the new CEA link (8 Dec 2026)
 
 `CHOSEN` switched both pages through one function, `chosenProposal` (owner, 6 Dec 2026): **New CEA Link —
-the winner leads** (its tile outlined, its weeks first; the other two kept as the record) and **the Links
+the winner leads** (its weeks first; the other two kept as the record) and **the Links
 Selector — the winner only** (no picker, no Compare all; a link naming another opens the winner, said).
 "Vote now" became a two-week result notice on a new key. **No push** (owner). The Calendar, Team Week and
 Pay draw today's link until the rotation is on the roster (`ROADMAP.md`).
+
+**The page is now the guide to it** (owner, 22 Dec 2026: "Merge", of the prototype). It was built to compare three;
+once one was chosen, a colleague read past two they will never work. The comparison, and the other two's weeks and
+files, are kept whole in one folded card. The figures are `newlink-guide.js`, held to the pack's tooling.
 
 ## Leave on a rest day: a warning on one day, skipped in a range, counted from the roster (owner, 30 Nov 2026)
 

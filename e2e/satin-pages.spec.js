@@ -20,7 +20,6 @@ import { typeCensus } from './satin-type.js';
 import { legacyResidue } from './satin-residue.js';
 import { CONFIG } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
-import { CHOSEN } from '../newlink-config.js';
 import { unfoldBulkBar } from './admin-helpers.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest } from './helpers.js';
 
@@ -447,11 +446,7 @@ test('satin pages: the 26 weeks\' key is a row across the card on a computer, so
         const items = [...document.querySelectorAll('#nlWeeksKey .nl-key li')].map(li => Math.round(li.getBoundingClientRect().top));
         const card = /** @type {HTMLElement} */ (document.getElementById('nlWeeksCard')).getBoundingClientRect();
         const grid = /** @type {HTMLElement} */ (document.querySelector('#nlWeeksCard .nl-weeks')).getBoundingClientRect();
-        // Where three do not fit beside the menu (newlink.css → "ALL THREE WEEKS SIDE BY SIDE ONLY WHERE THEY FIT"), the tabs
-        // stand above the key: their row is not the key's height, so it is left out of the measure.
-        const tabs = /** @type {HTMLElement} */ (document.getElementById('nlWeeksTabs'));
-        const tabsRow = tabs.getClientRects().length ? /** @type {HTMLElement} */ (document.getElementById('nlWeeksKey')).getBoundingClientRect().top - tabs.getBoundingClientRect().top : 0;
-        return { rows: new Set(items).size, items: items.length, gridFromTop: grid.top - card.top - tabsRow };
+        return { rows: new Set(items).size, items: items.length, gridFromTop: grid.top - card.top };
     });
     expect(m.items, 'premise: the key has its items').toBeGreaterThanOrEqual(4);
     expect(m.rows, 'the key is a row (two where the window is narrower than its words), not a line each').toBeLessThanOrEqual(2);
@@ -608,22 +603,6 @@ test('satin pages: a guide\'s header keeps the app\'s name on a 320px phone unde
     await scaleText(page, 1.5);
     const right = await page.evaluate(() => Math.max(...[...document.querySelectorAll('.sp-gname, .sp-gname *')].map(e => e.getBoundingClientRect().right)));
     expect(right, '"Roster" ran past the screen\'s edge').toBeLessThanOrEqual(320);
-});
-
-test('satin pages: New CEA Link at 320px under 1.3× text — the best figure\'s pill stays in its cell', async ({ page }, info) => {
-    onPhone(info);
-    await seedSession(page, ADMIN);
-    await page.setViewportSize({ width: 320, height: 900 });
-    await page.goto('/newlink.html');
-    await page.locator('[data-persona="all"]').click();
-    await expect(page.locator('#nlPersonaPanel .nl-persona')).toHaveCount(6);
-    await scaleText(page, 1.3);
-    const out = await page.evaluate(() => [...document.querySelectorAll('#nlPersonaPanel .nl-fig .nl-best')].flatMap(td => {
-        const b = /** @type {Element} */ (td.querySelector('b')), c = td.getBoundingClientRect();
-        const range = document.createRange(); range.selectNodeContents(b);   // its words, as newlink.spec.js measures a cell
-        return [...range.getClientRects()].filter(r => r.right > c.right + 0.5 || r.left < c.left - 0.5).map(() => (b.textContent || '').trim());
-    }));
-    expect(out, 'a best figure\'s pill left its cell (13.5px)').toEqual([]);
 });
 
 test('satin pages: Pay\'s guide link keeps a gap after its 📖 and before its →', async ({ page }, info) => {
@@ -1074,13 +1053,12 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await expect(page.locator('.nl-name-title')).toHaveCount(3);
+    await expect(page.locator('#nlStatus .nl-count')).toHaveCount(3);
     await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     // One tile per page (owner, 10 Dec 2026): the page's head carries it, the masthead does not.
     await expect(page.locator('#newlinkBadge')).toBeHidden();
     await expect(page.locator('main > .sp-page-head .sp-ptile[data-page="newlink"]')).toBeVisible();
-    await expect(page.locator('.nl-picks .nl-onward .sp-ptile[data-page="selector"]')).toHaveCount(1);
     // The costs: a warning's orange quiet tint (the green beside it good news).
     const tint = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(e => getComputedStyle(e).backgroundColor);
     expect(await tint('.nl-side--cost'), 'costs are not the gains\' green').not.toBe(await tint('.nl-side--gain'));
@@ -1091,17 +1069,16 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     await expect(page.locator('.nl-flag').first()).toBeVisible();
     await expect(page.locator('.nl-flag > [aria-hidden="true"]').first()).toBeHidden();
     await expect(page.locator('.nl-flag').first()).toHaveCSS('border-top-style', 'none');
-    // The chosen proposal's way to the calendar leads with the Selector's tile. Another proposal's weeks are drawn afresh
-    // with no way there: the Selector shows the chosen link alone (newlink-render.js, the whole-app check, 18 Dec 2026).
-    const onward = page.locator('.nl-weeks-one.is-chosen .nl-onward');
-    const tabs = page.locator('#nlWeeksTabs button');
-    await tabs.filter({ hasText: CHOSEN }).click();
+    // The new link's way to the calendar leads with the Selector's tile. The other two's weeks have no way there: the
+    // Selector shows the chosen link alone (newlink-render.js, the whole-app check, 18 Dec 2026).
+    const onward = page.locator('#nlWeeksPanel .nl-onward');
     await expect(onward.locator('.sp-ptile[data-page="selector"]')).toHaveCount(1);
     await expect(onward.locator('.nl-file-icon')).toHaveCount(0);
-    const other = tabs.filter({ hasNotText: CHOSEN }).first();
+    await page.locator('#nlDifferChevron').click();
+    const other = page.locator('#nlWeeksTabs button').nth(1);
     await other.click();
     await expect(other).toHaveAttribute('aria-pressed', 'true');
-    await expect(onward, 'another proposal does not lead to the Selector').toHaveCount(0);
+    await expect(page.locator('#nlOtherWeeks .nl-onward'), 'another proposal does not lead to the Selector').toHaveCount(0);
 });
 
 // NEW CEA LINK'S OTHER STATES (owner, 8 Dec 2026: "Are all states … rendered in … satin"): its sign-in door named
@@ -1142,6 +1119,7 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await page.locator('#nlPersonaChips button').nth(1).click();
+    await page.locator('#nlDifferChevron').click();   // the record of the shortlist, folded as the page opens
     /** @type {string[]} */ const bare = [];
     const seen = new Set();
     await page.locator('#nlStatusCard .btn-card-tips').focus();
@@ -1166,7 +1144,7 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     }
     expect(seen.size, 'premise: the walk reached the page\'s controls').toBeGreaterThanOrEqual(30);
     expect(bare, 'a Tab stop with no visible focus ring').toEqual([]);
-    for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(2).click(),
+    for (const step of [async () => {}, async () => page.locator('#nlWeeksTabs button').nth(1).click(),
         async () => {
             await page.locator('#nlPackList .nl-file').first().click();
             await expect(page.locator('#pdfViewerPanel')).toBeVisible();
@@ -1182,34 +1160,17 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     }
 });
 
-// NEW CEA LINK'S POLISH (owner, 8 Dec 2026: "Do all"): the three names stand level whatever their lines; stuck, the
-// proposals' strip runs to the sheet's edges with its track whole (the track once fell to 16px, the tabs pushed into
-// columns of their own).
-test('satin pages: New CEA Link — the names stand level, and the stuck tabs keep their track across the sheet', async ({ page }, info) => {
+// NEW CEA LINK'S POLISH (owner, 8 Dec 2026: "Do all"): stuck, the proposals' strip runs to the sheet's edges with its track
+// whole (the track once fell to 16px, the tabs pushed into columns of their own).
+test('satin pages: New CEA Link — the other two\'s stuck tabs keep their track across the sheet', async ({ page }, info) => {
     onPhone(info);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
-    const centres = await page.locator('.nl-name-title').evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
-    expect(Math.max(...centres) - Math.min(...centres), `the names' centres: ${centres}`).toBeLessThanOrEqual(1);
-    // The winner is good news, in green (owner, 10 Dec 2026): its cell green above blue and red, the other two paper.
-    const won = page.locator('.nl-name--won');
-    await expect(won, 'premise: the vote is in').toHaveCount(1);
-    const [wr, wg, wb] = ((await fill(won)).match(/\d+/g) ?? []).map(Number);
-    expect(wg, `the winner's cell is green (${wr}, ${wg}, ${wb})`).toBeGreaterThan(Math.max(wr, wb));
-    await expect(won.locator('.nl-name-won')).toHaveText(/Chosen/);
-    for (const other of await page.locator('.nl-name:not(.nl-name--won)').all()) expect(await fill(other), 'the other two stay paper').toBe('none');
-    // …and its edge follows the card's corner (owner, 10 Dec 2026: "The corner is missing to the green box"): the
-    // card clips its cells, so a square winner lost its edge, and the card's, at the corner.
-    const corners = await page.evaluate(() => ({
-        card: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-picks'))).borderTopLeftRadius,
-        first: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-names > li:first-child .nl-name'))).borderTopLeftRadius,
-        last: getComputedStyle(/** @type {Element} */ (document.querySelector('.nl-names > li:last-child .nl-name'))).borderTopRightRadius,
-    }));
-    expect(corners.first, 'the first cell rounds as the card does').toBe(corners.card);
-    expect(corners.last, 'and the last cell').toBe(corners.card);
-    const row = page.locator('#nlWeeksPanel tbody tr').nth(10);
+    await page.locator('#nlDifferChevron').click();
+    await atRest(page);
+    const row = page.locator('#nlOtherWeeks .is-chosen tbody tr').nth(10);
     await row.evaluate(e => window.scrollTo(0, e.getBoundingClientRect().top + window.scrollY - 300));
     const tabs = page.locator('#nlWeeksTabs');
     await expect(tabs).toHaveClass(/\bis-stuck\b/);
@@ -1220,8 +1181,8 @@ test('satin pages: New CEA Link — the names stand level, and the stuck tabs ke
                  oneRow: tabsRect.every(b => Math.abs(b.top - tabsRect[0].top) < 1) };
     });
     expect([m.left, m.right], 'stuck, the strip reaches the sheet\'s edges').toEqual([0, 0]);
-    expect(m.track, 'the track runs under all three tabs').toBeGreaterThan(300);
-    expect(m.oneRow, 'the three tabs share one row').toBe(true);
+    expect(m.track, 'the track runs under both tabs').toBeGreaterThan(300);
+    expect(m.oneRow, 'the tabs share one row').toBe(true);
 });
 
 // ONE MASTHEAD (the cross-page audit, 8 Dec 2026, experiments/livery/audit.spec.mjs): every page's masthead had passed
@@ -1751,6 +1712,7 @@ test('satin pages: a one-line choice is the compact segment — 32px to see, 44p
     await page.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1'); });
     for (const [url, sel] of [['/paycalc.html', '#tyTabs button'], ['/newlink.html', '#nlWeeksTabs .nl-tab']]) {
         await page.goto(url);
+        if (url === '/newlink.html') await page.locator('#nlDifferChevron').click();   // the other two proposals start folded
         const first = page.locator(sel).first();
         await expect(first).toBeVisible();
         await first.scrollIntoViewIfNeeded();
@@ -3015,7 +2977,7 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
 // which, and from when.
 test('satin pages: New CEA Link\'s head says which proposal was chosen, and from when', async ({ page }, info) => {
     onPhone(info);
-    const decided = 'Balanced V6 is the new CEA link from January 2027. Read it beside the other two.';
+    const decided = 'Balanced V6 is the new CEA link from January 2027.';
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('body')).toHaveClass(/satinnewlink/);
