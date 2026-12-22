@@ -1102,6 +1102,54 @@ describe('end to end: a real PDF through the real extractor and the real handler
         assert.equal(row.shifts[DATES[1]], 'RD', 'Monday should keep its own cell');
         assert.equal(row.shifts[DATES[2]], '06:20-14:20', 'Tuesday should carry the duty');
     });
+
+    // THE WITNESS'S PLACE IN THE HANDLER (test audit, 22 Dec 2026). `applyGeometryWitness` is proved in its own suite and
+    // the review screen's use of `geometryRefused` in the client's; the three lines joining them were proved by nothing:
+    // hand the witness no rows, answer `geometryRefused: []`, or drop the known-name filter, and 204 handler tests passed.
+    // The model here reads a SHIFT in the first member's Sunday cell, which the sheet prints empty — a row a day out.
+    const shiftedReply = (extra = []) => JSON.stringify({ parsed: [
+        ...JSON.parse(replyFor(CEA)).parsed.map((r, i) => (i === 0 ? { ...r, Sunday: '06:20-14:20' } : r)), ...extra] });
+    const throughRealGeometryWith = async (aiReply) => {
+        GEO.real = true;
+        try {
+            build({ aiReply });
+            const req = rosterRequest();
+            req.rawBody = Buffer.from(realPdf().toString('base64'), 'utf8');
+            return await call(index.parseRosterPDF, req);
+        } finally {
+            GEO.real = false;
+        }
+    };
+
+    test('a shift read where the sheet prints an empty cell is refused, and the response names the member', async () => {
+        const out = await throughRealGeometryWith(shiftedReply());
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.deepEqual(out.body.geometryRefused, [CEA[0]], 'the review is told whose row the grid refused');
+        const untouched = await throughRealGeometry();
+        assert.deepEqual(untouched.body.geometryRefused, [], 'and nobody\'s, on a week read as printed');
+    });
+
+    test('a refused row under a name that is on no roster is not named back to the browser', async () => {
+        // The sheet prints a row for somebody the roster does not know, and the model reads it a day out too. The
+        // response names only people the app knows: a name off a PDF is not one the review can act on.
+        const GHOST = 'Z. Ghostexample';
+        const ghostRow = { memberName: GHOST, Sunday: '06:20-14:20', Monday: 'RD', Tuesday: 'RD', Wednesday: '08:00-16:00', Thursday: '08:00-16:00', Friday: '08:00-16:00', Saturday: '08:00-16:00' };
+        const names = [CEA[0], GHOST, ...CEA.slice(1)];   // the ghost's row is drawn like the first member's: an empty Sunday
+        GEO.real = true;
+        let out;
+        try {
+            build({ aiReply: shiftedReply([ghostRow]) });
+            const req = rosterRequest();
+            const rows = rowsFor(names); rows[2] = [GHOST, '', ...rows[2].slice(2)];
+            req.rawBody = Buffer.from(buildPdf([rosterPage(rows, { top: 800, rowH: 25 })]).toString('base64'), 'utf8');
+            out = await call(index.parseRosterPDF, req);
+        } finally {
+            GEO.real = false;
+        }
+        assert.equal(out.code, 200, JSON.stringify(out.body).slice(0, 300));
+        assert.deepEqual(out.body.geometryRefused, [CEA[0]]);
+        assert.ok(!JSON.stringify(out.body).includes(GHOST), 'the unknown name is nowhere in the response');
+    });
 });
 
 // ── The Sunday repair, through the handler (v24.28 review) ─────────────────────────────────────
