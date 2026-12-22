@@ -24,10 +24,6 @@
     /* Three boxes share a phone row, so a label can wrap: "never / signed in", never "never signed / in". */
     text-wrap: balance;
 }
-/* Last month's full figure, beside this month's. A box like its neighbours, so the row keeps
-   one rhythm, but its number is quiet: it is the yardstick for the figure next to it, not a third
-   measure to read across. Colour, never opacity (css-tokens.md → "opacity on a group"). */
-.usage-stat--context .usage-stat-num { color: var(--text-mid); }
 /* The App Speed card's block eyebrow ("By app version") wears `usage-section-label speed-dim-label`;
    Satin's `.speed-dim-label` draws it whole. The Usage card's own sections are `h3.speed-subhead`
    since v25.00 (`reportHeading`), so the two reporting cards share one heading rank and one look, and
@@ -132,7 +128,7 @@
 .speed-verdict-text { text-wrap: var(--wrap-prose); }
 .speed-verdict-sub  { display: block; }
 /* Last month's figure under this month's: the comparison the colour alone cannot make (App Speed audit, 19 Dec 2026). */
-.speed-verdict-prior { display: block; margin-top: 2px; }
+.speed-verdict-prior { display: block; }
 /* Each figure in the panel's line wraps WHOLE, and below 480px the count takes its own line (see
    `verdictBanner`): a phone used to start a line with "· 1,859 page opens", or split "this / month". */
 .speed-nowrap { white-space: nowrap; }

@@ -416,9 +416,9 @@ test('the chip scan reads the chip rules, and sees a chip on the panel corner â€
 /** Each dialog panel rule, written as its selector reads in the stylesheet. */
 // The shared pop-ups (the dialog, the picker and date-picker sheets, the sign-in family, Tips) left this list at the
 // shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10): their corner is Satin's `--radius-panel`, drawn by the
-// block that closes shared-cards.css, and the test below holds it there.
+// block that closes shared-cards.css, and the test below holds it there. The Calendar's document viewer and month jump
+// followed (22 Dec 2026).
 const DIALOG_PANELS = new Set([
-    '#docViewerContent', '#monthJumpCard',
     '#designMoreContent, #designPickerContent', '#designBinContent',
 ]);
 
@@ -455,6 +455,7 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
     const panels = ['.dialog-lb-content', '.picker-sheet', '.dp-content', '#tipsLightboxContent', '#loginCard', '#pwForceContent',
         '.cal-lock-card', '.role-card'];
     const wrong = panels.flatMap(p => ['body.satinpage', 'body.satinadmin'].map(b => `${b} ${p}`))
+        .concat('body.satinpage #docViewerContent', 'body.satinpage #monthJumpCard')   // the Calendar's own two
         .filter(sel => !corner(sel).includes('var(--radius-panel)'));
     assert.deepEqual(wrong, [], 'a shared pop-up no longer wears Satin\'s panel corner, --radius-panel');
 });

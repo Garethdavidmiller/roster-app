@@ -253,10 +253,10 @@ const MEANING = {
         'a shift TYPE: the colour is the type — Admin\'s pills, held to the same tokens by the test below': [
             '.roster-entry-pill.is-on[data-entry-type="annual_leave"]', '.roster-entry-pill.is-on[data-entry-type="shift"]',
             '.roster-entry-pill.is-on[data-entry-type="rdw"]', '.roster-entry-pill.is-on[data-entry-type="sick"]',
-            '.roster-entry-pill.is-on[data-entry-type="correction"]', '.roster-entry-pill.is-on[data-entry-type="other"]',
+            '.roster-entry-pill.is-on[data-entry-type="other"]',
         ],
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
-            '.roster-entry-swap-btn.is-on', '.roster-choice-btn[data-swap].is-chosen',
+            '.roster-entry-swap-btn.is-on',
         ],
         // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
         // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.

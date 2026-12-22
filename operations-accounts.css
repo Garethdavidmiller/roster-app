@@ -41,7 +41,6 @@
     transform: scale(var(--press-scale));
 }
 .email-set-btn--remove {
-    color: var(--error-text);
     border-color: var(--border-mid);
 }
 
@@ -188,7 +187,7 @@
 @media (min-width: 1024px) and (pointer: fine) {
     .acct-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
     .acct-row-head  { flex: 0 0 19rem; width: auto; }
-    .acct-row-email { flex: 1 1 auto; width: auto; border-top: none; padding-top: 0; border-left: 1px solid var(--border-light); padding-left: 12px; }
+    .acct-row-email { flex: 1 1 auto; width: auto; border-left: 1px solid var(--border-light); padding-left: 12px; }
     .acct-row > .email-set-form, .acct-row > .email-set-error { flex: 1 1 100%; }
 }
 
@@ -277,7 +276,6 @@
 /* ONE ROW A FAULT (v28.79): the row's head is the message with its facts under it, then chips, then Details. Satin
    draws the rest (the page's Satin rules, at the end of operations-reports.css): the tile, the chips, the
    two run headings. */
-.error-reports { margin: 6px 0 0; padding-left: 18px; font-size: var(--type-small); color: var(--text-mid); }
 
 .error-stack-details summary {
     /* 24px tall at least: the tap-target floor (pages.spec.js), which a line of small text alone misses */

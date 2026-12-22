@@ -149,8 +149,8 @@ body {
    left edge: the strip spans the page, and three short lines stacked at its left left ~1,000px of
    amber with nothing in it. One row says the same thing at a third of the height. */
 @media (min-width: 1024px) {
-    .settings-summary { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 2px 24px; }
-    .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; padding-left: 0; list-style: none; }
+    .settings-summary { flex-direction: row; flex-wrap: wrap; align-items: baseline; }
+    .settings-summary-items { display: flex; flex-wrap: wrap; gap: 0 20px; }
 }
 
 /* Section labels (shared.css `.group-label`) — three words that group four cards into the questions

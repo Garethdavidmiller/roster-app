@@ -98,10 +98,11 @@ test('4. the month heading row wraps — the net for the longest month name and 
 // The app-wide fallback ring is NAVY, so a control on the Calendar's navy glass with no rule of its own
 // is a Tab stop with no visible indicator: the leave panel's two links were, measured at 1.0–1.8:1
 // (whole-app review, Nov 2026). shared.css's navy controls are focus-ring-parity.test.mjs's; these are
-// the page's. This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
+// the page's. (The day panel's ✕ left the list when its navy glass did: the panel is a white sheet, and its ring is
+// navy, index-loading.css.) This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
 test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a dark one', () => {
     const ON_NAVY = ['.title-icon:focus-visible', '.top-prompt-action:focus-visible', '.top-prompt-dismiss:focus-visible',
-        '#dayDetailClose:focus-visible', '#alLightboxClose:focus-visible',
+        '#alLightboxClose:focus-visible',
         '#huddleViewerClose:focus-visible', '.day-detail-pay-btn:focus-visible', '.day-detail-leave-btn:focus-visible', '.day-detail-absence-btn:focus-visible', '.day-detail-team-btn:focus-visible',
         '.al-lb-yearbtn:focus-visible', '.al-lb-link:focus-visible'];
     /** @type {Record<string, string>} */ const ring = {};
@@ -186,8 +187,9 @@ test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never
         .filter(s => panels.includes(s))
         .map(s => ({ s, radius: declared(r.body, 'border-radius') }))
         .filter(x => x.radius));
-    // Four since 25 Nov 2026: Team Week View's ? opens the shared Tips panel, whose corner is shared.css's.
-    assert.ok(worn.length >= 4, `the page's own panels and their corners are found (${worn.map(x => x.s).join(' ')})`);
+    // Two of the page's own; the month jump's and the document viewer's corner is the shared block's, held by
+    // css-scale-parity.test.mjs → "the shared pop-ups wear Satin's panel corner".
+    assert.ok(worn.length >= 2, `the page's own panels and their corners are found (${worn.map(x => x.s).join(' ')})`);
     const wrong = worn.filter(x => !/^var\(--radius-(?:xl|panel)\)$/.test(x.radius ?? '')).map(x => `${x.s} → ${x.radius}`);
     assert.deepEqual(wrong, [], 'an overlay panel takes --radius-xl (a dialog) or --radius-panel (a glass sheet)');
     const borrowed = NESTED.filter(r => /var\(--radius-xl\)/.test(r.body))
@@ -221,13 +223,14 @@ test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
     const decl = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
         .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, prop)).filter(Boolean).pop();
-    // The day panel's button takes its fill through --ddb; the leave button sets it to leave's teal.
-    assert.equal(decl('.day-detail-leave-btn', '--ddb'), 'var(--al)', 'premise: the day panel\'s leave button is teal');
-    assert.equal(decl('.al-lb-link', 'background'), 'var(--al)', 'the same teal fill');
-    for (const prop of ['color', 'font-weight', 'font-size', 'min-height', 'padding', 'border-radius', 'border']) {
-        assert.equal(decl('.al-lb-link', prop), decl('.day-detail-leave-btn', prop), prop);
+    // Read where both are drawn, their Satin rules (index-loading.css). The day panel's button takes its fill through --ddb.
+    const day = 'body.satinday .day-detail-leave-btn', leave = 'body.satinal .al-lb-actions > .al-lb-link';
+    assert.equal(decl(day, '--ddb'), 'var(--primary-blue)', 'premise: the day panel\'s leave button is navy');
+    assert.equal(decl(leave, 'background'), decl(day, '--ddb'), 'the same fill');
+    for (const prop of ['--t', 'color', 'font-weight', 'font-size', 'min-height', 'padding', 'gap', 'justify-content']) {
+        assert.ok(decl(day, prop), `premise: the day panel's button states its ${prop}`);
+        assert.equal(decl(leave, prop), decl(day, prop), prop);
     }
-    assert.equal(decl('.al-lb-link:active', 'background'), 'var(--al-hover)', 'the same pressed rung');
 });
 
 // The overlay bands are `--z-*` tokens in shared.css. A literal there is a guess about everybody else's
@@ -262,10 +265,12 @@ test('11. every screen breakpoint that restates the body\'s padding keeps the sa
 // The pinned first column must be opaque (the scrolled cells pass under it) and the same white as the
 // viewer: the card off-white it wore is the tint-on-white this file's own Huddle notes call a defect.
 test('12. the Huddle\'s pinned column is the viewer\'s own white', () => {
-    const fill = (/** @type {string} */ sel) => NESTED.filter(r => r.selector === sel)
+    // The viewer is drawn by the shared Satin block (shared-cards.css), so its ground and its column are read there.
+    const satin = nestedRules(readFileSync(new URL('./shared-cards.css', REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+    const fill = (/** @type {string} */ sel) => satin.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'background')).filter(Boolean).pop();
-    assert.equal(fill('#huddleViewer'), 'white', 'premise: the viewer is white');
-    assert.equal(fill('#huddleViewerBody .huddle-shift-col'), fill('#huddleViewer'));
+    assert.equal(fill('body.satinpage #huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
+    assert.equal(fill('body.satinpage #huddleViewerBody td.huddle-shift-col'), fill('body.satinpage #huddleViewerBody'));
 });
 
 // "The picker chevrons are tokens" (css-tokens.md): the month heading opens the month jump, and its mark

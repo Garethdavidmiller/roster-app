@@ -237,8 +237,6 @@ test('the controls on a navy surface name a ring drawn for one', () => {
 // decided what focus looks like on it — or be named here as a decoration that is never a Tab stop.
 /** @type {Record<string, string>} selector → why it is not a Tab stop */
 const BASE_OUTLINE_DECORATIONS = {
-    '.ddc-badge': 'the day panel\'s shift pill: a <span> (calendar-al-lightbox.js); its hairline keeps pale fills off the navy',
-    '.ddm-chip': 'the day panel\'s marker chip: a <span> (calendar-al-lightbox.js); its outline is a whisper of gold',
     '.dm-avatar': 'the Link Designer masthead\'s initials badge: an aria-hidden <span> (link-designer.html)',
     '.cell-diff .shift-cell-btn': 'a compare-mode cell that differs: a <span> since v22.60 (link-designer-compare.js), never pressed',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
