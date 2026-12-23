@@ -287,6 +287,7 @@ const APP_FILES = [
     'notif-card.js',
     'notif.js',
     'number-utils.js',
+    'old-address.js',
     'operations-account-row.js',
     'operations-account-setup.js',
     'operations-accounts.js',

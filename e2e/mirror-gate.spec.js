@@ -9,6 +9,7 @@
 import { test, expect } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
 import { isTouchProject, asMirrorGate } from './helpers.js';
+import { OLD_PAY_SAVED } from '../storage-keys.js';
 
 test.describe('a computer at the Pages mirror', () => {
     test.beforeEach(({ page: _page }, info) => { test.skip(isTouchProject(info), 'a computer: the phone is the test below'); });
@@ -18,7 +19,7 @@ test.describe('a computer at the Pages mirror', () => {
         await page.goto('/admin.html?week=2026-12-07#top');
         await page.waitForURL(/\/moved\.html\?/);
         await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
-        await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/admin.html?week=2026-12-07#top');
+        await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/admin.html?week=2026-12-07&from=old#top');
         await expect(page.locator('#mmPay')).toBeHidden();
         await expect(page.getByRole('heading', { name: 'Then update your bookmark' })).toBeVisible();
         await expect(page.locator('#mmDesk .mm-steps li')).toHaveCount(3);
@@ -63,13 +64,19 @@ test.describe('a computer at the Pages mirror', () => {
         await page.addInitScript(() => localStorage.setItem('myb_pc_test_hours', '{"x":1}'));
         await page.goto('/');
         await page.waitForURL(/\/moved\.html\?p=$/);
-        await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/');
+        await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/?from=old-pay');
         const pay = page.locator('#mmPay');
         await expect(pay).toBeVisible();
         await pay.getByRole('link').click();
         await page.waitForURL(/\/paycalc\.html\?keep=pay#payTransferCard$/);
         await expect(page.locator('#payTransferCard')).toBeAttached();
         await expect(page).toHaveURL(/\/paycalc\.html\?keep=pay/);
+        // A copy made there: the page says where to restore it, and its way on is the main button again.
+        await page.evaluate((k) => localStorage.setItem(k, '1'), OLD_PAY_SAVED);
+        await page.goto('/moved.html?p=');
+        await expect(page.getByRole('heading', { name: 'You’ve saved a copy of your pay figures' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: /haven’t moved/ })).toBeHidden();
+        await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/?from=old');
     });
 });
 
@@ -94,7 +101,8 @@ test('a phone at the mirror lands on “We’ve moved”, with the phone steps a
     await page.waitForURL(/\/moved\.html\?p=settings\.html$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('We’ve moved');
     await expect(page.locator('.mm-lead')).toHaveText('The app has a new address. It is the same app, and you sign in the same way:');
-    await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/settings.html');
+    await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/settings.html?from=old-pay');
+    await expect(page.locator('#mmOnce')).toHaveText(/^This page isn’t the app\./);
     await expect(page.getByRole('heading', { name: 'Then set it up on your phone' })).toBeVisible();
     // One title per step, the phone's own (Android's ⋮, an iPhone's Share): the other phone's words are not shown.
     await expect(page.locator('#mmPhone .mm-step-title:visible')).toHaveText(['Tap “Open the new address”',

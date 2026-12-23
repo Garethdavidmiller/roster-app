@@ -34,7 +34,8 @@
  * for such a browser.
  *
  * The button keeps the page's own file name, query and hash, so a bookmark of Pay becomes a
- * bookmark of Pay. Only a plain file name is carried, never a path, so nothing typed into the address bar can steer
+ * bookmark of Pay, and adds `from=old`, or `from=old-pay` while figures here have never been saved (old-address.js).
+ * Only a plain file name is carried, never a path, so nothing typed into the address bar can steer
  * the link off the main address.
  *
  * ── THE INSTALLED APP ON ANDROID: THE BUTTON OPENS THE BROWSER ───────────────────────────────────────────────────
@@ -97,13 +98,21 @@
     function isAndroidApp() { return standalone && /Android/i.test(ua); }
     var due = /github\.io$/i.test(loc.hostname);
 
-    var payHere = false;
-    try {
-        for (var i = 0; i < window.localStorage.length; i++) {
-            var k = window.localStorage.key(i) || '';
-            if (k.indexOf('myb_pc_') === 0 && DEVICE_KEYS.indexOf(k) === -1) { payHere = true; break; }
-        }
-    } catch (_e) { /* storage unreadable: nothing here to move */ }
+    var pay = payFigures();
+    /** Pay Calculator figures at this address, and whether a copy of them was made here (storage-keys.js → OLD_PAY_SAVED).
+     *  Storage unreadable: nothing here to move. @returns {{ here: boolean, saved: boolean }} */
+    function payFigures() {
+        try {
+            for (var i = 0; i < window.localStorage.length; i++) {
+                var k = window.localStorage.key(i) || '';
+                if (k.indexOf('myb_pc_') === 0 && DEVICE_KEYS.indexOf(k) === -1) {
+                    return { here: true, saved: !!window.localStorage.getItem('myb_old_pay_saved') };
+                }
+            }
+        } catch (_e) { /* as above */ }
+        return { here: false, saved: false };
+    }
+    var payAtRisk = pay.here && !pay.saved;
 
     /** A plain page file name, or '' (the Calendar, or anything else). @param {string} f */
     function plainPage(f) { return /^[a-z0-9-]+\.html$/.test(f) && f !== 'index.html' && f !== 'moved.html' ? f : ''; }
@@ -111,7 +120,7 @@
     if (!onMoved) {
         // THE GATE.
         if (!due) return;
-        if (file === 'paycalc.html' && payHere && /[?&]keep=pay(&|$)/.test(loc.search)) return;
+        if (file === 'paycalc.html' && pay.here && /[?&]keep=pay(&|$)/.test(loc.search)) return;
         var q = '?p=' + encodeURIComponent(plainPage(file))
             + (loc.search.length > 1 ? '&q=' + encodeURIComponent(loc.search.slice(1)) : '')
             + (loc.hash.length > 1 ? '&h=' + encodeURIComponent(loc.hash.slice(1)) : '');
@@ -128,7 +137,9 @@
     var hash = String((params && params.get('h')) || '');
     if (!due) { loc.replace('./' + page + (search ? '?' + search : '') + (hash ? '#' + hash : '')); return; }
 
-    var target = MAIN + page + (search ? '?' + search : '') + (hash ? '#' + hash : '');
+    // `from` tells the app who came in this way (old-address.js): its Calendar says to install it, and what is still here.
+    var from = 'from=old' + (payAtRisk ? '-pay' : '');
+    var target = MAIN + page + '?' + (search ? search + '&' : '') + from + (hash ? '#' + hash : '');
 
     /** The installed Android app's way out to the browser (above). @returns {string} */
     function intentHref() {
@@ -153,14 +164,18 @@
             var w = part.getAttribute('data-in');
             part.hidden = (d !== null && d !== device) || (w !== null && w !== where);
         }
-        var pay = document.getElementById('mmPay');
-        if (pay && payHere) pay.hidden = false;
+        show('mmPay', pay.here);
+        show('mmPayAsk', !pay.saved);
+        show('mmPayDone', pay.saved);
+        // While figures are still only here, saving them is the page's one navy act, and the way on is the quiet one.
+        if (payAtRisk && document.body) document.body.className += ' mm-pay-first';
         // The steps for this device: a computer's bookmark (shown by default), or a phone's home screen.
-        var desk = document.getElementById('mmDesk');
-        var phone = document.getElementById('mmPhone');
-        if (desk) desk.hidden = !computer;
-        if (phone) phone.hidden = computer;
+        show('mmDesk', computer);
+        show('mmPhone', !computer);
+        show('mmOnce', !computer);
     }
+    /** @param {string} id @param {boolean} on */
+    function show(id, on) { var el = document.getElementById(id); if (el) el.hidden = !on; }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill);
     else fill();
 }());

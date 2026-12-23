@@ -55,7 +55,7 @@ export const CAPS = {
     'functions/roster-parse-helpers.js': 44,
     'links-selector-render.js':          39,
     'login-overlay.js':                  40,
-    'mirror-gate.js':                    34,
+    'mirror-gate.js':                    31,
     'nav-panel.js':                      38,
     'operations-account-setup.js':       35,
     'operations-al-sheet.js':            36,
