@@ -848,7 +848,7 @@ when the change can be released.
 `rosterChanges` entry with a `from` date (`.claude/rules/roster-data.md` → rosterChanges), so the days
 before keep the old line whenever the release lands. Their grade is `role`, the grade NOW, and from the
 release these treat them as the new grade on every date, past ones included: the roster import's name
-lists (`npm run generate:roster-members`); where they are listed (the Calendar's member list, Team Week's
+lists (`npm run generate:copies`); where they are listed (the Calendar's member list, Team Week's
 grade tabs, the sign-in grade step); and the New CEA Link page.
 
 **Record the old grade with its last day**, as `roleHistory: [{ role: 'CEA', until: new Date(2026, 10, 21) }]`
@@ -870,7 +870,7 @@ and reported missing on the other — and a missing member reads exactly like an
 
 **Into management.** Give the row `role: 'Management'`, `hidden: true` and `managerOnly: true`, move it
 into the Management block, add the name to `CONFIG.MANAGER_NAMES`, and run
-`npm run generate:roster-members` in the same commit. Keep the row's `rosterType` and `currentWeek`: it is
+`npm run generate:copies` in the same commit. Keep the row's `rosterType` and `currentWeek`: it is
 never drawn, and its line is what a test compares the successor's against. Then:
 
 1. **From the release** their own shifts and leave are no longer shown (the records stay, as a leaver's
@@ -980,7 +980,7 @@ is a quota grid and the app a leave record, and both can be right (AL_WORKBOOK.m
 | only in the app | the app holds leave on a date the sheet does not have; the row says which year's allowance it costs, and whether a Save removes it (Step 3) | with the clerks, before confirming a person whose day the Save would remove |
 | after the sheet ends | the app takes leave from this year's allowance on a date after the sheet's last one — a January day moved back | nothing, usually: the sheet will carry the day forward instead (AL_WORKBOOK.md §9) |
 | undated over quota | the sheet deducts days over quota with no date, so they cannot be matched to a day | the dates, with the clerks, if the app is to hold them |
-| allowance differs | the sheet's allowance and the app's disagree; the row gives each side's parts (the sheet's carried-forward and joiner figures, the app's own note) | `proRatedAL` and the joiner rows (AL_WORKBOOK.md §5 and §9); from the 2027 sheet, also a day in lieu for the Boxing Day before, which the app adds and its note names (AL_WORKBOOK.md §10, question 13) |
+| allowance differs | the sheet's allowance and the app's disagree; the row gives each side's parts (the sheet's carried-forward and joiner figures, the app's own note) | `proRatedAL` and the joiner rows (AL_WORKBOOK.md §5 and §9); from the 2027 sheet, also a day in lieu for the Boxing Day before, which the app adds and its note names (AL_WORKBOOK.md §10, question 13); a 2027 Dispatcher at 24: question 19 first |
 | figures differ | the two figures differ and nothing on the sheet says why — a safety net that should never show | report it: it means the card has met a case it does not know |
 
 Never counted as a difference, and listed in a fold of their own: a day that agrees, a Sunday the clerks
@@ -1103,12 +1103,7 @@ PIN's value anywhere** — not in a doc, a commit, a ticket or a test.
 
 ## Overtime Availability — ARCHIVED
 
-The Overtime Availability page was archived on 4 December 2026: the page, its endpoints and its switches
-are gone, and its design record and the way back are `docs/archive/OVERTIME_AVAILABILITY.md`. Its
-scheduled retention purge was removed too, at v29.75 (owner, 19 Dec 2026), and everything the beta stored in
-`overtimeWindows`, with the retired `analytics/origins` counters, was deleted that day by the owner through a
-one-off admin card on Operations (v29.78). The card and its two temporary rules went at v29.90: no client may
-read or write either now.
+Archived on 4 December 2026, its data deleted on 19 December: `docs/archive/OVERTIME_AVAILABILITY.md`.
 
 ---
 
@@ -1123,34 +1118,9 @@ previous design is kept for good at the tag `legacy-design-final`.
 
 ## The Trains page's timetables
 
-Retired with the page on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): nothing is imported any more. The
-generator and its README are in git: `git log -- docs/timetable-dec26`.
-
-### The one-off timetable push, and the Calendar's timetable notice
-
-Reminders ran themselves before the 13 December 2026 change:
-
-- **Saturday 12 December 2026, 18:00 London** — `sendTimetableReminder` sent ONE broadcast push to every
-  subscribed device, "🚆 Timetable — new times from Sunday", landing on Trains. **Retired after the change**
-  (owner, 7 Nov 2026; removed 14 Dec 2026): the function, its `timetable` feature and TTL, and Settings'
-  "Timetable changes" line went together, and the Functions deploy's `--force` deleted its Cloud Scheduler job.
-  Its shape — a DAILY schedule with a one-date guard, so a forgotten function cannot fire on a later year — is
-  in git history for a later change that wants one.
-- **16 November to 12 December** — the Calendar notice `timetable-soon-2026` (`calendar-notices.js`),
-  once per signed-in member, retiring itself on the 13th. Until 6 December it comes after the install
-  notice (a phone or tablet in a browser) and the New link notice; from Sunday 6 December it goes first
-  (owner, 16 Nov 2026 — DECISIONS.md).
-- **8 to 12 December** — the Calendar notice `timetable-countdown-2026` REPLACES it (owner, 8 Dec 2026): first in
-  the queue, its title the day's count ("5 days until the new timetable" … "The new timetable starts tomorrow"),
-  and answering it answers `timetable-soon-2026` too, so nobody gets both and the notices behind that one carry on.
-  **Once a day from 9 December** (owner): an answer holds for that day only, so each day's count comes the next day.
-- **13 to 15 December** — `timetable-launch-2026`, first in the queue: "The new timetable starts today" on the
-  Sunday, "…is now running" after it (owner, 9 Dec 2026).
-
-**All three notices were retired on 20 Dec 2026** (owner), past their ends: their markup and wiring are gone, and
-with them the day-by-day words. What stays: their App Notices records (in `calendar-notices.js` since 21 Dec 2026), corrected on
-every load, and `timetable-soon-2026`'s done key with its end in `FOLLOWED_ENDS` (`calendar-notices.js`), because
-Team View, the Links Selector and the first history notice still name it.
+Retired with the page on 20 Dec 2026 (DECISIONS.md → "The Trains page retired"): nothing is imported any more, and the
+one-off timetable push and the three timetable notices are gone too. In git: `git log -- docs/timetable-dec26`. One thing
+stays: `timetable-soon-2026`'s done key, with its end in `FOLLOWED_ENDS` (`calendar-notices.js`), because later notices name it.
 
 ## The new link page
 
@@ -1190,7 +1160,7 @@ contract gets the page once on the roster, and a leaver loses it when `hidden` i
 
 **Letting somebody outside the audience in is one line**: their name, spelt as the roster spells it, in
 `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`), then bump and release. It is page access only — no claim, no
-`npm run generate:roster-members`, no Set up accounts. `newlink-config.test.mjs` refuses a name not active
+`npm run generate:copies`, no Set up accounts. `newlink-config.test.mjs` refuses a name not active
 on the roster.
 
 **Its PDFs are served by Firebase from `newlink-pack/`** (20 Dec 2026; the Pages mirror before), on the
@@ -1237,7 +1207,7 @@ instead.
 6. **Before releasing:** check every member's base shift on every date before the start Sunday is
    unchanged (snapshot and compare), that each mover's first week reads their line, and that the new type
    is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
-   the suite must pass. No `npm run generate:roster-members`: the server copy carries no `rosterChanges`
+   the suite must pass. No `npm run generate:copies`: the server copy carries no `rosterChanges`
    and no pattern.
 7. **Booked leave, the same day the moves are released** (owner, 22 Dec 2026): the section below. A stored leave day is
    re-judged against the new line the moment the move ships: one now on a rest day costs nothing, and a working day now

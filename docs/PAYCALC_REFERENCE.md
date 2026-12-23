@@ -56,15 +56,16 @@ keyed on `TAX_YEARS['2026/27'].londonAllowFrom`. The **arrears** back to 1 Apr 2
 
 ### When the NEXT award is announced
 
-Add its tax year to `TAX_YEARS` with `rateUnconfirmed: true`
+Set `rateUnconfirmed: true` on its `TAX_YEARS` row (the rollover added it)
 and add the announced figure to `PENDING_AWARD_PCT` under that year's label (`paycalc-backpay.js` —
 empty while no award is pending). When its payslip lands: set the year's `AWARD_RATES.rate` (`GRADES.rate`
 follows it), add the following year with `pre` = this rate, set the year's
 `londonAllow`/`londonAllowPre`/`londonAllowFrom` on `TAX_YEARS`, drop `rateUnconfirmed`, and add the
 `PENSION_STEPS` step from the award payslip.
 
-**Before staff see the flagged year, finish the tests for the path only an unconfirmed award reaches**
-(owner, 16 Dec 2026 — extras audit O2). Nothing reaches it while no year carries `rateUnconfirmed`.
+**Before staff see the flagged year, finish the tests for the unconfirmed-award path**
+(owner, 16 Dec 2026 — extras audit O2). The first test below is due
+**by the March 2027 rollover**: a year with no award date is hedged too (`_lumpIsEstimate`).
 Already pinned in `paycalc-backpay.test.mjs` against a year flagged for the case: the lump returned as an
 estimate, the "Pay rise %" field and `#bpEstimateNote` shown, "Pay rise %" never overwriting a corrected
 New box, `#bpOrderWarn` for a London pair typed the wrong way round, and `awardLumpNonPremium` refusing a
