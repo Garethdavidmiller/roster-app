@@ -84,18 +84,19 @@ pair the wrong way round. Still to write, each killed by `scripts/mutate.mjs`:
 
 ### The tax year rollover
 
-**2027/28 must be live before Sun 7 Mar 2027** (its first payslip's shifts start then;
+**2028/29 must be live before Sun 5 Mar 2028** (its first payslip's shifts start then;
 MAINTENANCE_CALENDAR.md carries the date). By hand, all in `paycalc-calc.js`, and the test that
 catches each miss:
 1. **A `TAX_YEARS` row**: `first` = the last year's `last` + 1, `last` = `first` + 12, `hppPaidJan` the
    January after it ends, `londonAllow` the current figure, NO `rateUnconfirmed`, no award fields. The
-   period selector follows it (`LAST_OFFSET` reads the last row). **Nothing fails if the row is never
-   added** — the calendar row is the only reminder. A wrong `first`/`last` or `hppPaidJan`:
-   `paycalc-hpp-schedule.test.mjs` (13 payslips a year, no overlap, the first January after).
+   period selector follows it (`LAST_OFFSET` reads the last row). **Nothing fails if it is never
+   added**: the calendar row is the reminder. A wrong `first`/`last` or `hppPaidJan`:
+   `paycalc-hpp-schedule.test.mjs` (13 a year, no overlap, the first January after).
 2. **The four threshold tables** (`TAX_BY_YEAR`, `NI_BY_YEAR`, `SL_BY_YEAR`, `SCOTTISH_TAX_BY_YEAR`),
    read from GOV.UK's employer tables, never copied forward: `paycalc-current-year.test.mjs` →
    "every configured tax year has an entry in all four tables"; and its `CURRENT` must move to the
-   new year ("CURRENT is the newest tax year"), with the Scottish and loan literals re-read there.
+   new year ("CURRENT is the newest tax year"), with the Scottish and loan literals re-read there. One not
+   published yet: last year's, marked `standsIn`, which its row says.
 3. **Not at the rollover:** `AWARD_RATES`, `GRADES`, `PENSION_STEPS` and `PENDING_AWARD_PCT` move with
    the AWARD (above); until then the year prices at the current settled rate. The legacy-migration
    year is a fixed label (`paycalc-migrations.js`), and a payslip outside the table reads as its
@@ -148,7 +149,7 @@ beside it with the difference in words.
 - **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist that year, and a
   calendar fill holds little of its overtime. So an ended year with nothing entered starts on 'ytd' (`premiumSource`), a
   fill with no overtime or Rest Day Working in it says the figure will be low if there was any, and the Pay page's notice
-  (`hpp_2526`, to 15 Jan 2027) asks for that year's one figure until `premiumStillToEstimate` says 'done'.
+  (`hpp_2526`, to 15 Jan 2027) sends everybody back to it, to make a figure or adjust one.
 - **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows
   plain, a source with nothing shows nothing). Every source is worked out in every mode by `hppFigureFor`; only the
   chosen one is stored.
@@ -601,7 +602,7 @@ payslip (P20)", the pension label "for the 3 Jul payslip", breakdown rows date-f
 cross-check). Internal `p.num` keys and `payslipPeriodNum()` are unchanged — display order only.
 
 **Tax-year tabs keep your place** (`taxYearTabTarget`): another year opens on the payslip at the same place in it,
-this year on today's, and in early April, before the new year's first payday, last year's on its last.
+this year on today's, next year on its first, and before a new year's first payday, last year's on its last.
 
 **A month means the payslip PAID in it (owner, 10 Nov 2026).** The Calendar's 💷 Pay button sends
 `?month=`, and `periodPaidInMonth` opens the payslip whose payday is in that month — the 💷 in its

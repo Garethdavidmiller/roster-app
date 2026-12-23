@@ -378,14 +378,10 @@ label.field-eyebrow { display: block; }
 }
 #slowSaveNotice[hidden] { display: none; }
 @media print { #slowSaveNotice { display: none; } }
+
 /* ══ THE NEW DESIGN (Satin): the layer every app page shares, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10) ══
- * What was shared-satin.css, written by design/satin/join-satin.py from design/satin/shared/, now this sheet's own rules.
- * They CLOSE shared.css's last part, as Operations' and Pay's rules close theirs: shared-satin.css was linked straight
- * after this file and before every page's own sheets, so here they keep the place they had — after every rule of the
- * shared layer above and in shared.css … shared-login.css, before every page's — and the cascade is unchanged.
- * The legacy declarations they replaced on every page (the same component, a property they set) are deleted from
- * those files. `body.satin*` is kept until Part 3: every app page carries `satinpage` or `satinadmin` (and `satinnav`,
- * `satinmast`) in its markup, so every rule here reaches every page.
+ * They CLOSE shared.css's last part: after every rule above and in shared.css … shared-login.css, before every page's own
+ * sheets. Every app page carries `satinpage` or `satinadmin` (and `satinnav`, `satinmast`) in its markup.
  * SCREEN ONLY, but for Satin's paper at the end: the masthead every printout opens with, and the note three pages print.
  * The reasoning behind each rule is design/satin/shared/*.css's, in git history (deleted at 2.10), and
  * SATIN_DESIGN_LANGUAGE.md is the design.
@@ -472,6 +468,10 @@ label.field-eyebrow { display: block; }
     body.satinpage .tips-lb-section:not(:first-child), body.satinadmin .tips-lb-section:not(:first-child) { border-top: 1px solid var(--border-light); padding-top: 14px; margin-top: 14px; }
     body.satinpage .tips-lb-item, body.satinadmin .tips-lb-item { display: flex; gap: 12px; align-items: flex-start; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; margin-bottom: 10px; }
     body.satinpage .tips-lb-icon, body.satinadmin .tips-lb-icon { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); margin: -4px 0 0; border: 0; background: color-mix(in oklab, var(--primary-blue) 7%, white); }
+    /* The same lines in a notice that speaks to two readers: the notice's own gap, navy names, an orange tile on the one with something to do. */
+    body[class*="satin"] .notice-main > .tips-lb-item { margin: 0; }
+    body[class*="satin"] .notice-main > .tips-lb-item strong { color: var(--primary-blue); }
+    body[class*="satin"] .tips-lb-icon.tips-lb-icon--due { background: color-mix(in oklab, var(--orange) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 46%, white); }
     body.satinpage .tips-lb-glossary, body.satinadmin .tips-lb-glossary { display: flex; align-items: center; gap: 12px; min-height: 44px; width: 100%; padding: 4px 12px 4px 4px; margin-top: 6px; border: 0; border-radius: 10px; background: none; color: var(--primary-blue); font-size: var(--type-body); font-weight: 600; text-align: left; }
     body.satinpage .tips-lb-glossary > span[aria-hidden="true"], body.satinadmin .tips-lb-glossary > span[aria-hidden="true"] { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: var(--type-medium); background: color-mix(in oklab, var(--primary-blue) 7%, white); }
     body.satinpage #tipsLbBody strong, body.satinadmin #tipsLbBody strong { color: var(--primary-blue); }

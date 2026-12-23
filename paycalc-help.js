@@ -15,6 +15,7 @@
  */
 
 import { TAX_YEARS, GRADES, HPP_PERCENT } from './paycalc-calc.js';
+import { currentTaxYear } from './paycalc-periods.js';
 import { OTHER_RDW_DEFAULT_MINS } from './other-day.js';
 
 // The contracted hours are read from the grade table, so this tip follows them if they ever change,
@@ -27,8 +28,9 @@ const CONTRACT_TIP = _ceaContr === _cesContr
 // WHICH JANUARY CARRIES WHICH YEAR'S PREMIUM is computed, never written: "a January payslip every year" read,
 // to a member entering 2026/27 hours, as January 2027 — whose payslip carries 2025/26's premium (invariant 4:
 // the first January AFTER the year ends).
-const _curTy  = TAX_YEARS[TAX_YEARS.length - 1];
-const _prevTy = TAX_YEARS.length > 1 ? TAX_YEARS[TAX_YEARS.length - 2] : null;
+// THIS year is the one holding today's payslip, never the newest on the table: next year's is offered before it starts.
+const _curTy  = currentTaxYear();
+const _prevTy = TAX_YEARS[TAX_YEARS.indexOf(_curTy) - 1] ?? null;
 const HPP_WHEN_TIP = 'It is paid as a <strong>single lump sum on the first January payslip after the tax year ends</strong> — '
     + 'it doesn’t appear on any other payslip. '
     + (_prevTy ? `So your January ${_prevTy.hppPaidJan} payslip carries the premium for ${_prevTy.label}, if you worked here then, and the premium for ${_curTy.label} comes on your January ${_curTy.hppPaidJan} payslip. `

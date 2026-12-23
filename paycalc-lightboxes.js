@@ -11,17 +11,18 @@
  * words are `decimalHoursText`, paycalc-inputs.js, which is pure and unit-tested).
  */
 
-import { createLightbox, initCardCollapse, openNoticeIfClear, followLinkOutOf, openCardNamedByHash } from './overlay.js';
+import { createLightbox, initCardCollapse, openNoticeIfClear } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { HELP_CONTENT } from './paycalc-help.js';
 import { initTipsLightbox } from './tips-lightbox.js';
 import { archiveNotice, isNoticeExpired } from './notice-archive.js';
 import { lsGet, lsSet, lsAvailable } from './ls.js';
 import { decimalHoursText } from './paycalc-inputs.js';
-import { NOTICE_HPP_KEY, hasPendingLegacyMigration, resolveLegacyMigration,
+import { NOTICE_HPP_KEY, hppActualKey, hasPendingLegacyMigration, resolveLegacyMigration,
          readPayslipActuals, writePayslipActuals, clearPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 import { premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { showPremiumCard } from './paycalc-money-banner.js';
 import { TAX_YEARS } from './paycalc-calc.js';
 
 import { setStatus } from './status-text.js';
@@ -80,30 +81,26 @@ export function initPaycalcLightboxes() {
   // every other card page, with the content in paycalc-help.js.
   initTipsLightbox(HELP_CONTENT);
 
-  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526; owner decision) ─────────────────────────────────────
-  // THE PAGE'S ONE NOTICE. The January
-  // 2027 payslip carries the 2025/26 Holiday Pay Premium, a year this calculator holds no hours for, so "Last year (2025/26)" reads
-  // £–. The rough estimate from Year to Date pay can still give a figure, and this notice sends the member to
-  // the payslip that figure is printed on: the LAST of 2025/26, whose Year to Date box holds the whole year.
+  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526, run 2; owner, 23 Dec 2026) ──────────────────────────
+  // THE PAGE'S ONE NOTICE, RE-POSTED: the January 2027 payslip carries the 2025/26 premium, and an estimate made before
+  // v30.64 read a little high, because that year's Taxable Pay holds the premium paid in January 2026. The card now asks
+  // for it (paycalc-hpp-card.js), so everybody who has made a rough estimate has a reason to go back once.
   //
-  //  · It waits for no other notice.
-  //  · It is for a member with a 2025/26 payslip and no figure of their own for its premium yet
-  //    (`premiumStillToEstimate`). A 'none' or a 'done' keeps it shut WITHOUT flagging it: the flag
+  //  · It is for EVERY member with a 2025/26 payslip (owner decision), an estimate made or not — but one whose premium is
+  //    already confirmed off the payslip has nothing left to adjust. Either way it stays shut WITHOUT flagging: the flag
   //    is the DEVICE's, so flagging it for one member would take it from the next one signed in here.
-  //  · It never opens over a card a link opened (any `#…` — the Calendar's Year to Date link, this
-  //    notice's own, the backup card's), nor on the load the ownership prompt goes up.
-  //  · It runs from its posting day to Friday 15 January 2027 (owner decision).
-  //    So for its last week it runs BESIDE the January payslip: that can be in hand from its cut-off on
-  //    the 9th (`payslipMayBeInHand`), and from then the box under "Last year" takes the real figure — a
-  //    known overlap, chosen. The start is checked too, so a clock set before it cannot raise it.
-  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the link (no "Not now", owner
-  //    decision: it would do what the ✕ does, so the card would offer one answer twice).
-  // paycalc-notice-order.test.mjs pins the dates, the order and the link to the payslip grid.
-  // @removeAfter 2027-05-15 the holiday pay premium notice (hpp_2526, posted 16 Nov 2026), 180 days on — /new-notice's retire checklist
+  //  · On its own flag, so everybody who answered run 1 is asked again.
+  //  · It never opens over a card a link opened (any `#…`), nor on the load the ownership prompt goes up.
+  //  · It runs from its posting day to Friday 15 January 2027, the payday itself (owner decision). The start is checked too,
+  //    so a clock set before it cannot raise it.
+  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the button (no "Not now", owner decision).
+  // Its button opens the premium card on THIS payslip: every payslip in its window leads with 2025/26, and both boxes it
+  // names are on that card. paycalc-notice-order.test.mjs and paycalc-hpp.test.mjs pin its dates to the payslip grid.
+  // @removeAfter 2027-06-21 the holiday pay premium notice (hpp_2526, run 2, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
   const showHppNotice = (function () {
-    const NOTICE_DATE = '16 Nov 2026';
-    const STARTS      = new Date(2026, 10, 16);   // local midnight, its posting day
-    const LAST_DAY    = '15 Jan 2027';            // owner decision — a week past the January payslip's cut-off
+    const NOTICE_DATE = '23 Dec 2026';
+    const STARTS      = new Date(2026, 11, 23);   // local midnight, its posting day
+    const LAST_DAY    = '15 Jan 2027';            // owner decision — the premium's own payday
     const TAX_YEAR    = '2025/26';
     const noop = () => {};
     if (Date.now() < STARTS.getTime()) return noop;
@@ -112,53 +109,32 @@ export function initPaycalcLightboxes() {
     if (window.location.hash) return noop;     // a link opened a card — never cover it
     if (_ownerPending) return noop;            // the data-ownership prompt goes first, this load
     const ty = TAX_YEARS.find(t => t.label === TAX_YEAR);
-    if (!ty || premiumStillToEstimate(ty) !== 'open') return noop;   // not theirs, or done: unflagged
+    if (!ty || premiumStillToEstimate(ty) === 'none' || lsGet(hppActualKey(ty))) return noop;   // not theirs, or confirmed: unflagged
 
     const lb = document.getElementById('noticeHppLightbox');
     if (!lb) return noop;
 
-    const markDone = () => lsSet(NOTICE_HPP_KEY, '1');
     const notice = createLightbox({
       overlay:  lb,
       content:  /** @type {Element|undefined} */ (document.getElementById('noticeHppContent') ?? undefined),
       closeBtn: /** @type {Element|undefined} */ (document.getElementById('noticeHppClose') ?? undefined),
-      // Archived as it OPENS: its link leaves the page, and a close that never runs would leave App
-      // Notices without the one entry that says how to come back to this.
       onOpen: () => {
         archiveNotice({
-          id:      'hpp_2526',
-          title:   'Estimate your January Holiday Pay Premium',
+          id:      'hpp_2526_2',
+          title:   'Check your Holiday Pay Premium estimate',
           section: 'Pay',
           date:    NOTICE_DATE,
-          body:    'This January’s Holiday Pay Premium is for the 2025/26 tax year. '
-                 + 'Your 13\u00a0March\u00a02026 payslip gives a rough figure: on the Pay page (☰\u00a0then 💷\u00a0Pay), '
-                 + 'choose that payslip, copy its Year to Date Taxable Pay into 📊\u00a0Year to Date Figures, then choose '
-                 + 'the rough estimate in 🏖️\u00a0Holiday Pay Premium.',   // no name or date breaks
+          body:    'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it may be a '
+                 + 'little high until the premium on your 16\u00a0January\u00a02026 payslip is taken out: on the Pay page '
+                 + '(☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay Premium and type it in. Not made one yet? Type the '
+                 + 'Year to Date Taxable Pay from your 13\u00a0March\u00a02026 payslip there first.',   // no name or date breaks
         });
       },
-      onClose: markDone,
+      onClose: () => lsSet(NOTICE_HPP_KEY, '1'),
     });
-    // The link leaves for the payslip by REPLACING the notice's history entry (`followLinkOutOf`,
-    // overlay.js), or Back from that payslip lands on the notice's entry, which nothing answers once the page
-    // reloads.
-    //
-    // ALREADY ON THAT PAYSLIP (from the Calendar's pay jump the address is `?payday=2026-03-13` already), the
-    // link differs by its `#payslipCard` alone: `followLinkOutOf` leaves that to the browser, which does not
-    // reload, so the member would stay put with a dead step in Back. So here the notice closes as it always
-    // does, and once that has LANDED (its history echo included) the address takes the fragment in place and
-    // the card is opened as a load would open it.
-    document.getElementById('noticeHppGo')?.addEventListener('click', ev => {
-      const e = /** @type {MouseEvent} */ (ev);
-      markDone();
-      if (followLinkOutOf(notice, e)) return;
-      if (e.defaultPrevented || (e.button ?? 0) !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;   // a new tab
-      const href = /** @type {HTMLAnchorElement} */ (ev.currentTarget).href;
-      e.preventDefault();
-      notice.close().then(() => {
-        history.replaceState(history.state, '', href);
-        openCardNamedByHash('payslipCard', 'payslipCardBody', 'payslipCardToggle');
-      });
-    });
+    // Once the close has LANDED (its history step included): the card scrolls and takes focus, and the close gives focus
+    // back to the page as it goes.
+    document.getElementById('noticeHppGo')?.addEventListener('click', () => { notice.close().then(showPremiumCard); });
     return () => openNoticeIfClear(notice);
   })();
 

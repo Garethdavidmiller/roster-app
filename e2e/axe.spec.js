@@ -1099,13 +1099,13 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
     test('the Holiday Pay Premium notice open (pay) — the Pay page\'s own notice, on its own page (v26.22)', async ({ page }) => {
         // Every Pay page notice is suppressed in this suite, so none had been scanned on the page it opens
         // over: the green Pay badge was measured on the Calendar's glass (by the Year to Date scan, since retired), never
-        // over the calculator. Members with a 2025/26 payslip, 16 November to 15 January (the Year to Date notice it
+        // over the calculator. Members with a 2025/26 payslip, 23 December to 15 January (the Year to Date notice it
         // followed was retired on 20 Dec 2026): the seeders mark it answered, so clearing this flag alone is the setup.
-        await page.clock.setFixedTime(new Date('2026-11-20T09:00:00Z'));
+        await page.clock.setFixedTime(new Date('2026-12-28T09:00:00Z'));
         await seedSession(page);
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.removeItem('myb_pc_hpp_notice_2526_shown');
+            localStorage.removeItem('myb_pc_hpp_notice_2526_2_shown');
         });
         await page.goto('/paycalc.html');
         await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible({ timeout: 15_000 });

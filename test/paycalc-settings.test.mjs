@@ -231,6 +231,14 @@ describe('updateRateForPeriod — "current rate" only for the rate paid today', 
         assert.equal(after.rateStepNote.textContent, '', 'a payslip at the settled rate has nothing to explain');
         assert.equal(after.rateStepNote.hidden, true);
     });
+    // 2027/28 was offered before any 2027 award was agreed (owner, 23 Dec 2026): the rate carries on, and says so.
+    test('a year with no pay rise on record keeps today\'s rate, and says that is what it is', async () => {
+        const page = await paintedAt(NOV_2026, '2027/28', 63);
+        assert.equal(page.hourlyRate.value, awardRatesFor('cea', '2026/27').rate.toFixed(2));
+        assert.match(page.rateYearLabel.textContent, /^2027\/28 · current rate$/);
+        assert.equal(page.rateStepNote.textContent, 'There’s no pay rise on record for 2027/28 yet, so this uses the rate you’re on now. It updates automatically once a rise reaches your payslip.');
+        assert.equal(page.rateStepNote.hidden, false);
+    });
 });
 
 describe('getPensionDefault — delegates to getPensionForPeriod for a dated period', () => {
@@ -1094,10 +1102,13 @@ describe('the one-time legacy migrations run for legacy data only (paycalc-3-16)
         assert.equal(_ls.get(MIGRATED()), '1', 'the step is still recorded as done, so it never runs again');
     });
 
-    test('CONTROL: a member from before per-year tracking still has every year confirmed', async () => {
-        await settingsCard(P.todaysPeriodNum());                     // `setup`, and no per-year flag at all
-        S.loadSettings();
-        for (const ty of PERIOD_CONFIG.TAX_YEARS) assert.equal(_ls.get(S.settingsKey(ty)), '1', ty.label);
+    test('CONTROL: a member from before per-year tracking still has every year confirmed — but none that has not begun', async () => {
+        mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 23, 9) });
+        try {
+            await settingsCard(P.todaysPeriodNum());                     // `setup`, and no per-year flag at all
+            S.loadSettings();
+            assert.deepEqual(PERIOD_CONFIG.TAX_YEARS.map((/** @type {any} */ ty) => _ls.get(S.settingsKey(ty))), ['1', '1', undefined]);
+        } finally { mock.timers.reset(); }
     });
 
     test('the retired opt-out flag is dated to 2026/27, whatever the clock says', async () => {
@@ -1479,6 +1490,27 @@ describe('paintSettingsForYear — the hint, the setup banner and the "New tax y
         assert.equal(page.settingsHint.textContent, 'Grade, tax code and pension', 'the checked year\'s rate is left over this payslip');
         assert.equal(page.setupBanner.classList.contains('hidden'), false);
         assert.match(page.setupBannerYear.textContent, /2026\/27/);
+    });
+
+    // NEXT YEAR'S PAYSLIPS ARE OFFERED BEFORE IT BEGINS (2027/28, owner, 23 Dec 2026), and its tax codes are not out until
+    // February: asked in December, "check your settings" would be answered for ever before there was anything to check.
+    test('a year that has not begun asks nothing of a member who is set up, and asks once it begins', () => {
+        _ls.set(SK.setup, '1');
+        const ty = Y('2027/28');
+        S.paintSettingsForYear(ty, P(63));
+        assert.equal(page.setupBanner.classList.contains('hidden'), true, 'no "check your settings" over next year');
+        assert.equal(page.settingsBody?.classList.contains('open') ?? false, false);
+        assert.equal(page.settingsHint.textContent, '2027/28 — £21.49/hr', 'the card still says the rate, with no ✓ for a check nobody made');
+        assert.notEqual(page.settingsCard.dataset.checked, 'yes', 'and never claims the year was checked');
+        mock.timers.setTime(new Date(2027, 2, 13, 12).getTime());                          // the day after 12 Mar's payday
+        S.paintSettingsForYear(ty, P(63));
+        assert.equal(page.settingsBody.classList.contains('open'), true, 'asked now it is the year being earned');
+        assert.match(page.settingsNewYearNotice.textContent, /^New tax year 2027\/28 — your hourly rate stays the same until a new pay rise reaches your payslip/);
+    });
+
+    test('somebody new, looking at next year first, is still welcomed', () => {
+        S.paintSettingsForYear(Y('2027/28'), P(63));
+        assert.equal(page.setupBanner.classList.contains('hidden'), false);
     });
 
     test('a year that is over is never offered as new', () => {

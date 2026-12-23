@@ -652,19 +652,28 @@ for (const { file, id, width } of [
         expect(height, 'premise: in that window the page still has a long way to scroll').toBeLessThan(room.doc - 1000);
         await page.setViewportSize({ width, height });
         await settleFrames(page);
-        await page.evaluate(() => {
-            /** @type {any} */ (window).__ended = false;
-            addEventListener('scrollend', () => { /** @type {any} */ (window).__ended = true; }, { once: true });
-        });
         const chip = page.locator(`.chip-bar .chip[data-target="${id}"]`);
-        // Five seconds ahead, not a moment: `pauseAt` only moves forward, and a flowing clock can pass a near target
-        // before the call lands ("Cannot fast-forward to the past" — the Pay Clear-all test, 20 Dec 2026).
-        await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5_000);
-        await chip.click();
-        await page.clock.runFor(1600);   // the old 1.5 s timer would fire here, with the jump still moving
-        expect(await page.evaluate(() => /** @type {any} */ (window).__ended), 'premise: the jump was still moving at 1.6 s of page time').toBe(false);
+        const ended = () => page.evaluate(() => /** @type {any} */ (window).__ended);
+        // THE JUMP IS REAL, SO A SLOW RUNNER CAN FINISH IT BEFORE THE CLOCK CALL LANDS (iPhone Safari, #2273, 23 Dec 2026): that
+        // run has not made the case, so the case is made again from the top. Five goes, then the premise fails as itself.
+        for (let go = 0; go < 5; go++) {
+            await page.evaluate(() => {
+                /** @type {any} */ (window).__ended = false;
+                addEventListener('scrollend', () => { /** @type {any} */ (window).__ended = true; }, { once: true });
+            });
+            // Five seconds ahead, not a moment: `pauseAt` only moves forward, and a flowing clock can pass a near target
+            // before the call lands ("Cannot fast-forward to the past" — the Pay Clear-all test, 20 Dec 2026).
+            await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 5_000);
+            await chip.click();
+            await page.clock.runFor(1600);   // the old 1.5 s timer would fire here, with the jump still moving
+            if (!await ended()) break;
+            await page.clock.resume();
+            await page.evaluate(() => window.scrollTo(0, 0));
+            await settleFrames(page);
+        }
+        expect(await ended(), 'premise: the jump was still moving at 1.6 s of page time').toBe(false);
         await page.clock.resume();
-        await expect.poll(() => page.evaluate(() => /** @type {any} */ (window).__ended), { message: 'the jump never ended', timeout: 10_000 }).toBe(true);
+        await expect.poll(ended, { message: 'the jump never ended', timeout: 10_000 }).toBe(true);
         const geo = await page.evaluate((sec) => ({
             bottom: Math.ceil(innerHeight + scrollY) >= document.documentElement.scrollHeight - 2,
             top: Math.round(/** @type {HTMLElement} */ (document.getElementById(sec)).getBoundingClientRect().top),

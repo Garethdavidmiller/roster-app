@@ -47,7 +47,7 @@ import { fdShort, fmt } from './paycalc-format.js';
 import { renderYearCard } from './paycalc-year-card.js';
 import { hhmmDec, paintTaxCodeWarning } from './paycalc-inputs.js';
 import { readOtherAdj, syncNoSpecialTick } from './paycalc-form-data.js';
-import { buildSummaryRows, buildLoanLines, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
+import { buildSummaryRows, buildLoanLines, scottishStandIn, buildBreakdownRows, buildProvChips, buildBreakBar, notEnteredNames, notEnteredRow } from './paycalc-breakdown.js';
 import { renderResultHeadline, renderYtdLine, renderUnpricedPayslip, renderActualCheck } from './paycalc-result-headline.js';
 import { backPayBannerCopy, hppBannerCopy, paintBanner, paintComing } from './paycalc-money-banner.js';
 import { lumpsComing, comingRowsHtml, ytdNudgeLump } from './paycalc-lumps-coming.js';
@@ -308,6 +308,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
       // What the Year to Date figures changed: gated on what computeTax DID, never on the boxes (paycalc-ytd-payoff.js).
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
+      taxStandIn: scottishStandIn(taxCodeUsed, thresholds.scottishTax, _ty.label),
     });
 
     // The ledger, and under it — on paper only — the rows this payslip offers that hold nothing: the ledger

@@ -173,6 +173,9 @@ const goTo = (which) => {
     openCard(cardId, bodyId, toggleId, { smooth: true, focusId });
 };
 
+/** The premium card, opened at part 1 with focus there (the notice's button, paycalc-lightboxes.js). */
+export const showPremiumCard = () => goTo('hpp');
+
 /**
  * A link to ANOTHER payslip's Year to Date card (`./paycalc.html?payday=<date>#payslipCard`, written by the premium
  * and back-pay cards) is a page load — and the browser makes none when the address already names that payslip. The

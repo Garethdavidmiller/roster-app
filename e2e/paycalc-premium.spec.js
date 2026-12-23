@@ -210,8 +210,8 @@ test('premium: a September 2026 joiner leads with 2026/27 — never a year they 
     await open(page, JOINER, '2026-12-19T09:00:00Z', payslips(56, 58), '2026-12-18');
     await expect(page.locator('#hppYearChip')).toHaveText('26/27');
     await expect(page.locator('#hppWhen')).toHaveText('Your next premium: 2026/27’s, for your work from April 2026 to March 2027, '
-        + 'on your January 2028 payslip.');
-    await expect(page.locator('#hppNextToggle'), 'no year after 2026/27 is on record').toBeHidden();
+        + 'on your 14 January 2028 payslip.');
+    await expect(page.locator('#hppNextToggle')).toHaveText(/^2027\/28’s premium \(January 2029\)/);
     await expect(page.locator('#hppAmount')).toHaveText(/^£\d/);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
