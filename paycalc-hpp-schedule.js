@@ -111,6 +111,16 @@ export function hppPaidInTaxYear(ty, periods, taxYears) {
 }
 
 /**
+ * The tax year whose premium `ty`'s own January payslip carries, on record or not: the year before. Named only by its
+ * label, which is all a storage key needs — '2025/26' → '2024/25', a year the table does not hold.
+ * @param {{ label: string }} ty @returns {{ label: string }}
+ */
+export function yearBefore(ty) {
+    const y = parseInt(ty.label, 10) - 1;
+    return { label: `${y}/${String((y + 1) % 100).padStart(2, '0')}` };
+}
+
+/**
  * WHICH YEAR THE HOLIDAY PAY PREMIUM CARD LEADS WITH on payslip `p` — the premium a member asks about first
  * ("how much in January?"), never simply the payslip's own year.
  *

@@ -1919,6 +1919,13 @@ describe('leaveMoves (leave put right when a line changes)', () => {
         await written({ removed: [], removedReplaced: [], removedYears: [] });
         await written({ added: [] });
         await written({ added: many(200), removed: many(200) });
+        // The days left as they are: optional, a whole confirmation on their own, and held to a number like the rest.
+        const none = { added: [], removed: [], removedReplaced: [], removedYears: [] };
+        await written({ left: [`${WHO}|2027-02-13`] });
+        await written({ left: [] });
+        await assertSucceeds(updateDoc(await written({ ...none, left: many(200) }), { ...UNDO(), undone: [], restored: [] }));
+        for (const [what, more] of Object.entries({ 'nothing at all, left included': { ...none, left: [] }, 'too many left': { left: many(201) },
+            'a string for the days left': { ...none, left: 'xy' } })) await refused(setDoc(fresh(db), { ...LOG(), ...more }), what);
         await refused(setDoc(fresh(adminDb()), { ...LOG(), savedBy: null }), 'an admin token with no bound name');
     });
 

@@ -7,7 +7,7 @@
  * Owns: the listeners. A back-pay rate, amount source, manual amount, paid-in payslip or tick re-prices the
  * lump (`runCalcBackPay`); an old rate or "Pay rise %" re-derives the new rate first (`applyBpRisePct`). An
  * HPP amount source, typed figure, fill or rough-source Taxable Pay acts on its BLOCK's tax year (`hppBlockYear`), then re-prices; the
- * lead year's confirmed premium commits on `change` (leaving the field), NEVER on `input`.
+ * lead year's confirmed premium, and the one already inside its Year to Date pay, commit on `change`, NEVER on `input`.
  * Does NOT own: what any of them does — the back-pay card's state and pricing (paycalc-backpay.js), the
  * premium's figures, blocks and storage (paycalc-hpp.js, paycalc-hpp-card.js, paycalc-hpp-confirm.js) — nor the cards' collapse, the page's
  * pass (`calculate`, handed in) or the write gate, which refuses every store while anything is unread
@@ -19,6 +19,7 @@
 import { applyHppMode, saveHppState, hppBlockYear } from './paycalc-hpp.js';
 import { HPP_BLOCKS, setHppFillReceipt, toggleHppNext } from './paycalc-hpp-card.js';
 import { readHppState } from './paycalc-hpp-reads.js';
+import { yearBefore } from './paycalc-hpp-schedule.js';
 import { commitHppActual } from './paycalc-hpp-confirm.js';
 import { paintMoneyWarning } from './paycalc-inputs.js';
 import { runFillForYear } from './paycalc-year-card.js';
@@ -96,6 +97,12 @@ export function wireHppInputs({ calculate }) {
     /** @type {HTMLElement} */ (document.getElementById('priorHppActualInput')).addEventListener('change', () => {
         commitHppActual(hppBlockYear('lead'), /** @type {HTMLInputElement} */ (document.getElementById('priorHppActualInput')).value);
         calculate();   // the January take-home, banner, chips, rows and year block read the stored figure
+    });
+    // The premium already inside the lead year's Year to Date pay is the year BEFORE's, kept under that year's own key.
+    /** @type {HTMLElement} */ (document.getElementById('hppBeforeIn')).addEventListener('change', () => {
+        const lead = hppBlockYear('lead');
+        commitHppActual(lead && yearBefore(lead), /** @type {HTMLInputElement} */ (document.getElementById('hppBeforeIn')).value);
+        calculate();
     });
 }
 

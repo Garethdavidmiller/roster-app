@@ -127,7 +127,7 @@ function _node(/** @type {string} */ id) {
 // source so a renamed id fails here rather than writing into nothing.
 const _CARD_SRC = (await import('node:fs')).readFileSync(new URL('../paycalc-hpp-card.js', import.meta.url), 'utf8');
 const _BLOCK_IDS = [...new Set([..._CARD_SRC.matchAll(/\b\w+: '(hpp[A-Z]\w*)'/g)].map(m => m[1]))];
-const _CARD_IDS = [..._BLOCK_IDS, 'priorHppSection', 'priorHppActualInput', 'priorHppActualHint', 'priorHppActualLabel',
+const _CARD_IDS = [..._BLOCK_IDS, 'priorHppSection', 'priorHppActualInput', 'priorHppActualHint', 'priorHppActualLabel', 'hppBeforeField', 'hppBeforeIn', 'hppBeforeLabel', 'hppBeforeHint',
     'hppWhen', 'hppNote', 'hppYearChip', 'hppArrivesWhen', 'hppConfirmField', 'hppLedger', 'hppLedgerEstLbl', 'hppLedgerEst',
     'hppLedgerPayslip', 'hppLedgerDiff', 'hppLedgerEstRow', 'hppLedgerPayslipRow', 'hppLedgerDiffRow', 'hppLedgerHint',
     'hppNextToggle', 'hppNextToggleLabel', 'hppNextBody', 'ytdPay'];
@@ -1268,7 +1268,66 @@ describe('figures typed before the year\'s first payslip give no rough premium (
 describe('the rough 2025/26 premium names last January\'s premium, which no record holds', () => {
     beforeEach(reset);
     const SAYS = 'This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your '
-        + '16 January 2026 payslip, which isn’t on record here, so it can’t be taken out. There’s nothing you need to do.';
+        + '16 January 2026 payslip. Type it in the box below and it’s taken out.';
+    const JAN16 = getPeriods().find((/** @type {any} */ p) => p.payday.getFullYear() === 2026 && p.payday.getMonth() === 0 && p.payday.getDate() === 16);
+    const KEY24 = hppActualKey(/** @type {any} */ ({ label: '2024/25' }));
+    const field = () => _els.hppBeforeField;
+    const box = () => _els.hppBeforeIn;
+    /** The member's 2025/26 Taxable Pay with no premium pay in it but `p` of last year's premium. @param {number} p */
+    const holding = (p) => {
+        let taxable = lump(TY25).total + p;
+        for (const q of getPeriods()) if (q.num >= 48 + TY25.first && q.num <= 49) taxable += plainPay(TY25, q);
+        return taxable;
+    };
+
+    test('typed in the box, it comes out first — kept under 2024/25, a year the table does not hold', (t) => {
+        _ls.set(KEY24, '600.00');
+        runYtd(t, 49, '49', holding(600) + 1300);
+        assert.equal(blockEl('amount').textContent, `£${(1300 * HPP_FRACTION).toFixed(2)}`, 'only this year’s own premium pay earns');
+        assert.ok(blockEl('basis').textContent.includes('The £600.00 premium on your 16 January 2026 payslip is taken out first.'), blockEl('basis').textContent);
+        assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.equal(field().hidden, false, 'the box stays, holding what was typed');
+        assert.equal(box().value, '600.00');
+    });
+
+    test('a typed 0 — no such line on that payslip — is an answer: nothing comes out and nothing is said', (t) => {
+        _ls.set(KEY24, '0.00');
+        runYtd(t, 49, '49', holding(0) + 1300);
+        assert.equal(blockEl('amount').textContent, `£${(1300 * HPP_FRACTION).toFixed(2)}`);
+        assert.doesNotMatch(blockEl('basis').textContent, /little high|taken out first/);
+        assert.equal(box().value, '0.00');
+    });
+
+    test('locked while anything on the page is unread, as every box here is: its blank may be its own failed read', (t) => {
+        runYtd(t, 49, '49', holding(600) + 1300);
+        assert.equal(box().disabled, false);
+        calcHPP({ hold: true });
+        assert.equal(box().disabled, true);
+    });
+
+    test('a member who had put it in "Any other payslip adjustment" is told to leave the box blank — it comes out once', (t) => {
+        const hint = () => _els.hppBeforeHint.innerHTML;
+        runYtd(t, 49, '49', holding(600));
+        assert.doesNotMatch(hint(), /leave this blank/, 'nobody else is told of it');
+        _resetDom(); t.mock.timers.reset();
+        saveHours(JAN16.num, { otherAdj: 600 });
+        runYtd(t, 49, '49', holding(600));
+        assert.match(hint(), /leave this blank: it’s taken out already/);
+    });
+
+    test('no figure, no question: with no Taxable Pay there is nothing to take it out of', (t) => {
+        runYtd(t, 49, '49', 0);
+        assert.equal(field().hidden, true);
+    });
+
+    test('the box is offered only where the figure holds that payslip', (t) => {
+        runYtd(t, 49, '46', 40000);
+        assert.equal(field().hidden, true, 'figures from 19 Dec 2025 hold no January premium');
+        _resetDom(); t.mock.timers.reset();
+        _ls.set(KEY24, '600.00');
+        runYtd(t, 49, '46', 40000);
+        assert.doesNotMatch(blockEl('basis').textContent, /taken out first/, 'and one typed is not taken out of a figure it is not in');
+    });
 
     test('covered by the figure, it is counted in, never guessed out — and said', (t) => {
         // A member with no premium pay at all but £600 of last year's premium on the 16 Jan 2026 payslip,
@@ -1294,6 +1353,7 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         runYtd(t, 49, '49', 200000);
         assert.match(blockEl('basis').textContent, /^Rough estimate from your Year to Date pay up to your /, 'premise: the estimate is drawn, not refused');
         assert.doesNotMatch(blockEl('basis').textContent, /little high/);
+        assert.equal(field().hidden, true, 'and is never asked for it');
     });
 
     test('2026/27\'s January premium IS on record: it comes out, and nothing is said', (t) => {
@@ -1311,7 +1371,8 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         // as £0 — nothing came out, and nothing was said: the figure ran high with no word of it.
         runYtd(t, 61, '60', 45000);
         assert.ok(blockEl('basis').textContent.includes('This may be a little high: your Year to Date pay includes any Holiday Pay '
-            + 'Premium on your 15 January 2027 payslip, which isn’t on record here, so it can’t be taken out. There’s nothing you need to do.'), blockEl('basis').textContent);
+            + 'Premium on your 15 January 2027 payslip. Type it under “When your payslip arrives” and it’s taken out.'), blockEl('basis').textContent);
+        assert.equal(field().hidden, true, 'the block for the year after has no box of its own');
         // A member not employed in 2025/26 had none to record, so there is nothing to say.
         _proRate = (/** @type {any} */ p) => (p.num - 48 >= TY26.first ? 1 : 0);
         _resetDom(); t.mock.timers.reset();
