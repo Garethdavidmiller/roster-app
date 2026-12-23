@@ -87,7 +87,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
         localStorage.setItem('myb_pc_ns_migrated', '1');
         // The Pay page's own notice, UNSEEN — on a clean device it opens (paycalc-notices.spec.js
         // proves it). Arriving by this link must keep it off the card the link opened.
-        localStorage.removeItem('myb_pc_hpp_notice_2526_2_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_3_shown');
     });
     await watchNoticeDecision(page);
     await page.goto('/paycalc.html#payslipCard');
@@ -104,7 +104,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     // without one.
     await noticeDecided(page);
     await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_2_shown'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_3_shown'))).toBeNull();
     await page.goto('/paycalc.html');
     await expect(page.locator('#noticeHppLightbox.visible'), 'a load with no link gets it').toBeVisible();
 });

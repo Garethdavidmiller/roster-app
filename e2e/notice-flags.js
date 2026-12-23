@@ -42,7 +42,7 @@ export const CALENDAR_NOTICE_FLAGS = Object.freeze([
 
 /** The other pages' notices and the panels that open by themselves on a first visit. */
 export const PAGE_NOTICE_FLAGS = Object.freeze([
-    'myb_pc_hpp_notice_2526_2_shown',           // the Pay page's premium notice, 23 Dec 2026 – 15 Jan 2027 (run 2)
+    'myb_pc_hpp_notice_2526_3_shown',           // the Pay page's premium notice, 23 Dec 2026 – 15 Jan 2027 (run 3)
     SELECTOR_WELCOME_SEEN,                    // the Links Selector's ? panel (links-selector.spec.js clears it for a first visit)
 ]);
 

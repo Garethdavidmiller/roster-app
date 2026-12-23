@@ -140,7 +140,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
         localStorage.removeItem('myb_pc_ns_migrated');
         // The premium notice is live and would otherwise be the second overlay. Left UNSET on
         // purpose — suppressing it here would be suppressing the thing under test.
-        localStorage.removeItem('myb_pc_hpp_notice_2526_2_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_3_shown');
     });
     await page.goto('/paycalc.html');
 
@@ -225,11 +225,11 @@ async function payMemberWithNoNoticeAnswered(page, day, name = HPP_MEMBER, extra
         for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
     }, { n: name, kv: extra });
 }
-const HPP_FLAG = 'myb_pc_hpp_notice_2526_2_shown';
-/** A rough estimate of 2025/26 already made, from the Year to Date pay on that year's last payslip — and run 1 of the notice
+const HPP_FLAG = 'myb_pc_hpp_notice_2526_3_shown';
+/** A rough estimate of 2025/26 already made, from the Year to Date pay on that year's last payslip — and runs 1 and 2 of the notice
  *  answered, as it is on every phone that made one. */
 const HAS_ESTIMATE = { myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), myb_pc_gmiller_hpp_est_2025_26: '445.10',
-    myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000', myb_pc_hpp_notice_2526_shown: '1' };
+    myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000', myb_pc_hpp_notice_2526_shown: '1', myb_pc_hpp_notice_2526_2_shown: '1' };
 const hppFlag = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(k => localStorage.getItem(k), HPP_FLAG);
 
 test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, and its ✕ answers it for good (v26.22)', async ({ page }) => {
