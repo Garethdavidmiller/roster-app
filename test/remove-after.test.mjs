@@ -11,6 +11,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { tagsIn, overdue, londonToday, findTags } from '../scripts/remove-after.mjs';
+import { repoFiles } from '../scripts/repo-files.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const T = '@remove' + 'After';   // so this file's own examples are not tags
@@ -64,4 +65,11 @@ test('every @removeAfter tag in the repository is well formed, and none is past 
     const due = overdue(tags, today).map(t => `${t.file}:${t.line} — due after ${t.date}: ${t.reason}`);
     assert.deepEqual(due, [], `Temporary code is past its date (today is ${today} in London). Delete what each line `
         + 'describes, or move the date and say why in the same line — never delete only the tag:\n' + due.join('\n'));
+});
+
+// Three checks met an unpacked ZIP one at a time, each failing there with git's own error (scripts/repo-files.mjs).
+test('the repository\'s files are found with no git index, as in an unpacked ZIP', () => {
+    const disk = new Set(repoFiles(ROOT, { allowGit: false })), missed = repoFiles(ROOT).filter(f => !disk.has(f));
+    assert.deepEqual(missed, [], 'read from disk, no tracked file is missed');
+    assert.ok(disk.size > 100 && ![...disk].some(f => /^(node_modules|\.git)\//.test(f)), 'and nothing git never tracks');
 });

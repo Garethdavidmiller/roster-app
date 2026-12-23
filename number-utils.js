@@ -34,7 +34,7 @@ const _WHOLE_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)$/;
  */
 export function moneyTextReads(v) {
     const s = _cleanNumericString(v ?? '');
-    return /^[-+]?\d*\.?\d*$/.test(s) || _GROUPS_ON_THE_WAY.test(s);
+    return /^[-+]?\d*\.?\d*$/.test(s) || _GROUPS_ON_THE_WAY.test(s.replace(/ /g, ','));
 }
 
 /**
@@ -53,16 +53,23 @@ export function moneyTextComplete(v) {
 }
 
 /**
- * Numeric cleaning: smart hyphens → '-', quotes dropped (a keyboard's stray ’ after a figure); £, thousands commas and EVERY space stripped —
- * parseFloat stops at the first comma or space ("3 105.40" would read as £3). `\s` covers pasted
+ * Numeric cleaning: smart hyphens → '-', quotes dropped (a keyboard's stray ’ after a figure); a £ at an end, thousands commas and thousands spaces stripped —
+ * parseFloat stops at the first comma or space ("3 105.40" would read as £3). What is not ONE figure keeps the mark that says so, and nothing reads it. `\s` covers pasted
  * no-break/thin spaces. @param {string|null|undefined} v
  */
 function _cleanNumericString(v) {
-    const s = String(v)
+    const raw = String(v)
         .replace(/[‐-―−−]/g, '-')
         .replace(/[‘’'"“”]/g, '')
-        .replace(/£/g, '')
-        .replace(/\s+/g, '');
+        .trim()
+        .replace(/^([-+]?\s*)£|£$/, '$1')      // ONE pound sign, at an end: "£151 £86.00" is two amounts, and read as £15,186
+        .replace(/^([-+]?)\s+/, '$1')
+        .replace(/\s+/g, ' ').trim();
+    // A space is read only where it GROUPS like thousands ("3 105.40"); "151 86.00" is no one figure. One beside a point,
+    // a comma or a sign says nothing and goes.
+    const spaced = raw.replace(/ (?=[.,])|(?<=[.,]) /g, '');
+    if (spaced.includes(' ') && !/^[-+]?\d{1,3}( \d{3})+([.,]\d*)?$/.test(spaced)) return spaced;
+    const s = spaced.replace(/ /g, '');
     // ONE comma with digits after it is a thousands separator only where it sits like one ("1,234");
     // anything else is a DECIMAL comma ("21758,94", ",5", "1.234,56"). Either sign may lead it ("+151,86").
     const one = /^([-+]?)([\d.]*),(\d+)$/.exec(s);

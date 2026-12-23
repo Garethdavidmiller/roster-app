@@ -48,6 +48,10 @@ test('anybody else is not an arrival: no `from`, or one that is not ours, which 
 test('a pay copy is noted at the old address only', () => {
     notePayCopySaved(false);
     assert.equal(store.size, 0);
+    notePayCopySaved(true, 'started');
+    assert.equal(store.get('myb_old_pay_saved'), 'started', 'a download is not a copy yet');
     notePayCopySaved(true);
     assert.equal(store.get('myb_old_pay_saved'), '1');
+    notePayCopySaved(true, 'started');
+    assert.equal(store.get('myb_old_pay_saved'), '1', 'a second download does not undo a copy known to be saved');
 });

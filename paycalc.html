@@ -1356,7 +1356,9 @@
            the file just created — rendered 409px below the button that produced it: measured at
            390x900, entirely off the screen, so pressing Download appeared to do nothing at all.
            Two live regions is safe because exactly one is ever written per action. -->
-      <p class="pt-status" id="ptSaveStatus" role="status" aria-live="polite"></p>
+      <p class="pt-status" id="ptSaveStatus" role="status" aria-live="polite" tabindex="-1"></p>
+      <!-- At the old address only, after a download: the page cannot see a file arrive (paycalc-transfer-card.js). -->
+      <button type="button" class="btn-action btn-secondary" id="ptGotFile" hidden>I’ve got the file</button>
 
       <!-- Two jobs, one destructive, previously separated by nothing but an <hr>. The section
            eyebrow is the app's own idiom for this (the Hours card uses it three times), and it
@@ -1462,7 +1464,7 @@
       <div class="tips-lb-item"><span class="tips-lb-icon" aria-hidden="true">✏️</span><span><strong>Not made one yet?</strong> Start with the <strong>Taxable Pay</strong> in the Year to Date box on your <strong>13&nbsp;March&nbsp;2026</strong> payslip.</span></div>
     </div>
     <div class="notice-actions">
-      <button id="noticeHppGo" class="notice-cta" type="button">Open 🏖️&nbsp;Holiday Pay Premium &rarr;</button>
+      <button id="noticeHppGo" class="notice-cta" type="button">Open 🏖️&nbsp;Holiday Pay Premium&nbsp;&rarr;</button>
     </div>
   </div>
 </div>

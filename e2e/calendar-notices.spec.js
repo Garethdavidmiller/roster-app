@@ -433,6 +433,33 @@ test('New link notice: one Back from the page its link opened returns to the Cal
     expect(errors).toHaveLength(0);
 });
 
+// THE PREMIUM NOTICE'S SHORT FORM (owner, 23 Dec 2026): on the Calendar, its link opens the premium card on the Pay page,
+// and the Pay page's own notice — the same ask — does not then come up behind it, nor on the visit after.
+test('premium notice: opens on the Calendar, fits, and its link opens the premium card with nothing asked twice', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await page.clock.setFixedTime(new Date('2026-12-29T09:00:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    // Offered on the first Calendar load only: the seeders mark both notices done again on every load after it.
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        if (location.pathname !== '/') { if (sessionStorage.getItem('__pay') !== '1') localStorage.removeItem('myb_pc_hpp_notice_2526_3_shown'); return; }
+        for (const k of ['myb_notice_premium_2526_done', 'myb_pc_hpp_notice_2526_3_shown']) localStorage.removeItem(k);
+    });
+    await page.goto('/');
+    await expect(page.locator('#premiumNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+    await waitForOverlayAtRest(page.locator('#premiumNoticeContent'));
+    expect(await page.locator('#premiumNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight), 'it fits without scrolling').toBeLessThanOrEqual(0);
+    await page.evaluate(() => document.addEventListener('click', () => sessionStorage.setItem('__pay', localStorage.getItem('myb_pc_hpp_notice_2526_3_shown') ?? 'unset')));
+    await page.locator('#premiumNoticeGo').click();
+    await expect(page).toHaveURL(/\/paycalc\.html#hppCard$/);
+    expect(await page.evaluate(() => sessionStorage.getItem('__pay')), 'the link answers the Pay page\'s notice too').toBe('1');
+    await expect(page.locator('#hppCardToggle [aria-expanded], #hppCardToggle').first()).toBeVisible();
+    await expect(page.locator('#hppModeRow'), 'the premium card is open').toBeVisible();
+    await expect(page.locator('#hppCard')).toBeInViewport();
+    await expect(page.locator('#noticeHppLightbox.visible'), 'nothing asked twice').toHaveCount(0);
+    expect(errors).toHaveLength(0);
+});
+
 test('New link notice: never for a colleague the page turns away — and not flagged (v25.61)', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.setFixedTime(NEWLINK_NOTICE_DAY);

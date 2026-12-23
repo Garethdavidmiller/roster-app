@@ -739,7 +739,7 @@ there), and the server then deletes that dead record. The main address keeps its
   storage belongs to an address, so those figures would otherwise be stranded. Until a copy is made there, saving
   one is that page's main button.
 - **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old` (`from=old-pay` while
-  figures there were never copied), and the Calendar's install notice then opens again, naming what is left behind
+  no copy of the figures there is known to be saved: a download counts once the member taps **I’ve got the file**), and the Calendar's install notice then opens again, naming what is left behind
   (`old-address.js`).
 - **Every committed file, `docs/` included** — which nothing in the app reads any more: the New link page's
   pack PDFs moved to Firebase on 20 Dec 2026 (`newlink-pack/`, below).

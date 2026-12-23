@@ -79,7 +79,7 @@ export const SELECTOR_WELCOME_SEEN = 'myb_links_selector_welcome_seen';
  */
 
 /**
- * A copy of the Pay Calculator's figures was made AT THE OLD ADDRESS — written there by old-address.js, read there by
- * mirror-gate.js (a classic script, so its copy is held equal by mirror-gate.test.mjs): “We’ve moved” then stops asking.
+ * A copy of the Pay Calculator's figures was made ('1') or a download of one started ('started') AT THE OLD ADDRESS — written there by old-address.js, read there by
+ * mirror-gate.js (a classic script, so its copy is held equal by mirror-gate.test.mjs): “We’ve moved” then asks less.
  */
 export const OLD_PAY_SAVED = 'myb_old_pay_saved';

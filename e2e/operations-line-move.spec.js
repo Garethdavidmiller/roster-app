@@ -206,6 +206,28 @@ test('operations new line: a save refused because a day changed keeps what was u
     expect(await busy(page)).toEqual([true, true]);
 });
 
+// "CHECK AGAIN" KEEPS THEM TOO (outside review of v30.70): it built the list afresh, every day ticked, and the next Save
+// booked leave on a day the person means to work.
+test('operations new line: Check again keeps what was unticked, and the save leaves that day alone', async ({ page }) => {
+    await openCard(page);
+    const check = page.locator('#lineMoveCheckBtn'), a = person(page, NAME), [keep, book] = both.move.add.map((/** @type {any} */ x) => x.date);
+    const box = a.getByRole('checkbox', { name: `${W.addDay} ${tileDates([keep], false)}`, exact: true });
+    await check.click();
+    await a.locator('.al-sheet-person-head').click();
+    await box.uncheck();
+    await check.click();
+    await expect(a, 'the list was drawn afresh').not.toHaveAttribute('open', /.*/);
+    await a.locator('.al-sheet-person-head').click();
+    await expect(box).not.toBeChecked();
+    expect(await busy(page)).toEqual([true, true]);
+    await a.locator('.line-move-save').click();
+    await expect(page.locator('#lineMoveFeedback')).toHaveText(savedWords(NAME, { added: [book], removed: both.move.back, left: [keep] }));
+    const leave = (await records(page, 'overrides')).filter((/** @type {any} */ r) => r.memberName === NAME).map((/** @type {any} */ r) => r.date);
+    expect(leave).toContain(book);
+    expect(leave, 'no leave on the day they mean to work').not.toContain(keep);
+    expect(await busy(page)).toEqual([true, false]);
+});
+
 // A record from before "left" was kept (the first day of the card) answered its swapped day by saying nothing. The person is
 // finished — but a box that is drawn can be ticked, so it has its button too.
 test('operations new line: a swapped day under an older confirmation can still be given back', async ({ page }) => {
@@ -241,7 +263,7 @@ test('operations new line: no answer is never "nothing to do", and a lost answer
     expect(await records(page, 'leaveMoves')).toHaveLength(1);
 });
 
-test('operations new line: an Undo that cannot read first says it was not done, and a failed check leaves no work unsaved', async ({ page }) => {
+test('operations new line: an Undo that cannot read first says it was not done, and a failed check keeps the answers', async ({ page }) => {
     await openCard(page);
     const feedback = page.locator('#lineMoveFeedback'), check = page.locator('#lineMoveCheckBtn');
     await check.click();
@@ -253,9 +275,11 @@ test('operations new line: an Undo that cannot read first says it was not done, 
     await failing(true);
     await check.click();
     await expect(feedback).toHaveText(W.readFailed);
-    expect(await busy(page), 'the ticks went with the list').toEqual([false, false]);
+    expect(await busy(page), 'the answer is held for the next check, and is still unsaved').toEqual([true, true]);
     await failing(false);
     await check.click();
+    await b.locator('.al-sheet-person-head').click();
+    await expect(b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` })).toBeChecked();
     const a = person(page, NAME);
     await a.locator('.al-sheet-person-head').click();
     await a.locator('.line-move-save').click();

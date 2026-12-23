@@ -69,12 +69,16 @@ test.describe('a computer at the Pages mirror', () => {
         await page.waitForURL(/\/paycalc\.html\?keep=pay#payTransferCard$/);
         await expect(page.locator('#payTransferCard')).toBeAttached();
         await expect(page).toHaveURL(/\/paycalc\.html\?keep=pay/);
-        // A copy made there: the page says where to restore it, and its way on is the main button again.
-        await page.evaluate((k) => localStorage.setItem(k, '1'), OLD_PAY_SAVED);
-        await page.goto('/moved.html?p=');
-        await expect(page.getByRole('heading', { name: 'Saved a copy of your pay figures?' })).toBeVisible();
-        await expect(page.getByRole('heading', { name: /haven’t moved/ })).toBeHidden();
-        await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/?from=old');
+        // A download only started (outside review of v30.70): the page asks whether there is a copy, and the new address goes on
+        // reminding. A copy known to be saved ends that.
+        for (const [how, from] of [['started', 'old-pay'], ['1', 'old']]) {
+            await page.evaluate(([k, v]) => localStorage.setItem(k, v), [OLD_PAY_SAVED, how]);
+            await page.goto('/moved.html?p=');
+            await expect(page.getByRole('heading', { name: 'Saved a copy of your pay figures?' })).toBeVisible();
+            await expect(page.getByRole('heading', { name: /haven’t moved/ })).toBeHidden();
+            await expect(page.locator('body'), 'the way on is the main button again').not.toHaveClass(/mm-pay-first/);
+            await expect(page.locator('#mmGo')).toHaveAttribute('href', `https://myb-roster.web.app/?from=${from}`);
+        }
     });
 });
 

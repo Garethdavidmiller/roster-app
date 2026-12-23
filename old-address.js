@@ -4,7 +4,7 @@
  * using “We’ve moved” as their way in, never installing the new app and never moving their pay figures).
  *
  * Owns: reading and remembering that arrival. `moved.html`'s button carries `from=old`, or `from=old-pay` while Pay
- *   Calculator figures at that address have never been saved (mirror-gate.js, a classic script, holds its own copy of
+ *   Calculator figures at that address are not known to be saved (mirror-gate.js, a classic script, holds its own copy of
  *   both words; mirror-gate.test.mjs holds them equal), and noting, at that address, that a copy of them was made.
  * Does NOT own: what is said about it — the Calendar's install notice (calendar-notices.js), which has every phone's
  *   steps already and shows again for each such arrival — nor the page at the old address (moved.html).
@@ -39,6 +39,14 @@ export function cameFromOldAddress() {
 /** The notice was answered: say no more of it until the next arrival. */
 export function answeredOldAddress() { lsDel(ARRIVED_KEY); }
 
-/** A pay backup was just made. AT THE OLD ADDRESS that is what “We’ve moved” was asking for; anywhere else, nothing.
- *  @param {boolean} atOldAddress notif.js → onPagesMirror, handed in: importing it here would bring Firebase */
-export function notePayCopySaved(atOldAddress) { if (atOldAddress) lsSet(OLD_PAY_SAVED, '1'); }
+/**
+ * A pay backup was made. AT THE OLD ADDRESS that is what “We’ve moved” was asking for; anywhere else, nothing.
+ * A DOWNLOAD ONLY STARTS (outside review of v30.70): the page never learns whether the file arrived, and one refused was
+ * counted as a copy, so the reminder stopped with the figures saved nowhere. `started` changes what that page asks; only a
+ * copy known to have landed ends the reminder at the new address.
+ * @param {boolean} atOldAddress notif.js → onPagesMirror, handed in: importing it here would bring Firebase
+ * @param {'1'|'started'} [how]
+ */
+export function notePayCopySaved(atOldAddress, how = '1') {
+    if (atOldAddress && lsGet(OLD_PAY_SAVED) !== '1') lsSet(OLD_PAY_SAVED, how);
+}

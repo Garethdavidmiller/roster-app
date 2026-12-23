@@ -22,7 +22,7 @@
  *   scripts/test-lanes.mjs).
  * · `npm run expiries` lists every tag, soonest first, so what is coming due can be seen before it fails.
  */
-import { execFileSync } from 'node:child_process';
+import { repoFiles } from './repo-files.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -78,8 +78,7 @@ export function overdue(tags, today) {
 
 /** Every tag in every tracked text file, sorted by date. @param {string} root @returns {Tag[]} */
 export function findTags(root) {
-    const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26 })
-        .split('\n').filter(f => f && !SKIP.test(f) && !SELF.has(f));
+    const files = repoFiles(root).filter(f => !SKIP.test(f) && !SELF.has(f));
     /** @type {Tag[]} */
     const tags = [];
     for (const f of files) {

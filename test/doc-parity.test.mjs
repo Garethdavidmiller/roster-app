@@ -34,6 +34,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { NAV_GUIDES } from '../nav-destinations.js';
+import { repoFiles as filesOf } from '../scripts/repo-files.mjs';
 import { EXPORT_LINE, EXPORTS_START, EXPORTS_END } from '../scripts/module-exports.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -41,29 +42,8 @@ const REPO_ROOT_URL = new URL('../', import.meta.url);
 
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, REPO_ROOT_URL), 'utf8');
 
-/**
- * The repository's files, as paths from its root — whatever directory the test was started from (docs-notifs-5: run
- * from `test/`, `git ls-files` answered paths from there and the cwd-relative reads aborted the file at load).
- * Git's index, with the untracked-but-not-ignored files too when `untracked`. In a copy with no git index (an unpacked
- * ZIP of the repository — external review of v26.87), the files on disk outside what git never tracks: laxer only
- * there, as an untracked file then counts. CI always has the index, so the strict reading still gates every change.
- * Only files that exist: the index can still list one deleted in the working tree.
- * @param {{ untracked?: boolean }} [o] @returns {string[]}
- */
-function repoFiles({ untracked = false } = {}) {
-    const { execFileSync } = createRequire(REPO_ROOT_URL)('node:child_process');
-    const cwd = fileURLToPath(REPO_ROOT_URL);
-    /** @type {string[]} */ let files;
-    try {
-        files = execFileSync('git', ['ls-files', ...(untracked ? ['--cached', '--others', '--exclude-standard'] : [])],
-            { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean);
-    } catch {
-        const never = /^(?:node_modules|\.git|\.claude\/worktrees|test-results|playwright-report|functions\/node_modules)(?:\/|$)/;
-        files = /** @type {string[]} */ (readdirSync(cwd, { recursive: true }))
-            .map(f => String(f).replaceAll('\\', '/')).filter(f => !never.test(f));
-    }
-    return files.filter(f => existsSync(new URL(f, REPO_ROOT_URL)));
-}
+/** The repository's files, whatever folder the test was started from (scripts/repo-files.mjs). @param {{ untracked?: boolean }} [o] */
+const repoFiles = o => filesOf(fileURLToPath(REPO_ROOT_URL), o);
 const CLAUDE = read('./CLAUDE.md');
 const FILE_INDEX = read('./docs/FILE_INDEX.md');
 // THE ROUTING CORPUS. The one-line-per-file catalogue moved to `docs/FILE_INDEX.md` on 11 Sep 2026

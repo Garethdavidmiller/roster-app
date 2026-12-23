@@ -15,7 +15,8 @@
  *
  * ── A DAY CAN BE LEFT AS IT IS (owner, 23 Dec 2026) ── A day to add starts ticked, because a holiday stays whole; one
  * unticked, or a marked day left unticked, is saved as "left" (al-line-move.js), so everybody can be finished and nobody
- * is asked twice. The button always says how many it leaves.
+ * is asked twice. The button always says how many it leaves. An unsaved answer outlives a refused save, "Check again" and a
+ * failed read, for as long as its day is still asked about.
  *
  * ── AN ANSWER THE SERVER DID NOT GIVE IS NEVER "NOTHING TO DO" ── A failed read shows no list at all. After a save or an
  * Undo whose outcome is unknown the person is read again, and the list says what is there, not what was sent.
@@ -46,8 +47,8 @@ const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back
 let _working = false;
 let _shown = false;
 let _ticks = false;
-/** True while a check, a save or an Undo runs, or a list is on screen: what holds an update's reload. */
-export const lineMoveBusy = () => _working || _shown;
+/** True while a check, a save or an Undo runs, a list is on screen or an answer is unsaved: what holds an update's reload. */
+export const lineMoveBusy = () => _working || _shown || _ticks;
 /** True while a ticked day is unsaved, or a save runs: what leaving the page asks about. */
 export const lineMoveUnsaved = () => _working || _ticks;
 
@@ -108,11 +109,13 @@ export function initLineMoveCard() {
         say([W.checking], 'working');
         try {
             await sessionReady;
-            people = movers(today());
-            _ticks = false;   // the list the ticks were on is gone, whether or not this read works
+            // THE ADMIN'S ANSWERS COME TOO (outside review of v30.70): a day unticked, then "Check again", came back ticked, and the
+            // next Save booked leave on a day that person means to work. Held through a failed read as well, for the next one.
+            const before = new Map(people.map(({ member, from, ticked, skipped }) => [`${member.name}|${from}`, { ticked, skipped }]));
+            people = movers(today()).map(p => ({ ...p, ...before.get(`${p.member.name}|${p.from}`) }));
             const [rows, records] = await Promise.all([readMemberRecords(people.map(p => p.member.name)), readMoveRecords(since())]);
-            for (const p of people) p.records = rows.get(p.member.name) ?? [];
             kept = records;
+            for (const p of people) { p.records = rows.get(p.member.name) ?? []; keepAnswers(p); }
             void preloadSaveStore();
             say([], 'ok');
             draw();
@@ -279,6 +282,7 @@ export function initLineMoveCard() {
     function draw() {
         const look = /** @type {Mover[]} */ ([]), done = /** @type {Mover[]} */ ([]);
         const mention = /** @type {Mover[]} */ ([]), settled = /** @type {Mover[]} */ ([]);
+        _ticks = false;   // each person drawn below says whether theirs stand
         for (const p of people) {
             const m = moveOf(p), saved = standing(p).length > 0;
             if (toAnswer(p, m)) look.push(p);
