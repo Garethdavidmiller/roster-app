@@ -370,7 +370,7 @@ export const DELETE_REFUSED = 'overrides/delete-refused';
  *   (`isAccessFailure`).
  * The ⚠ is part of the line (status-text.js keeps it from screen readers).
  * @param {any} err
- * @param {string} what the lead of the last branch: 'Could not delete', 'Bulk delete failed'
+ * @param {string} what the lead of the last branch: 'Could not delete', 'Couldn’t delete those changes'
  * @returns {string}
  */
 export function deleteFailureLine(err, what) {

@@ -1032,7 +1032,7 @@ describe('12. a refused delete is not blamed on the connection', () => {
     test('Delete selected, whole and part-way', async () => {
         _commit = async () => { throw REFUSED(); };
         await bulkDelete(['a']);
-        assert.match(el('listFeedback').textContent, /Bulk delete failed — you may have been signed out/);
+        assert.match(el('listFeedback').textContent, /Couldn’t delete those changes — you may have been signed out/);
         let n = 0;
         _commit = async () => { if (++n === 2) throw REFUSED(); };
         await bulkDelete(Array.from({ length: 250 }, (_, i) => `r${i}`));

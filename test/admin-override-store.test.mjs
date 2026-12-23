@@ -1336,12 +1336,12 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
     test('an unknown outcome is never called a failure — it may still land', () => {
         assert.equal(line({ code: 'auth/signed-out-during-request' }, 'Could not delete'),
             '⚠ You were signed out before this delete was confirmed. Sign in again, then check Saved Changes.');
-        assert.match(line({ code: 'writes/unconfirmed' }, 'Bulk delete failed'), /^⚠ An earlier change on this page was not confirmed/);
+        assert.match(line({ code: 'writes/unconfirmed' }, 'Couldn’t delete those changes'), /^⚠ An earlier change on this page was not confirmed/);
     });
 
     test('anything else leads with what failed, and says where the fix is', () => {
         assert.equal(line({ code: 'permission-denied' }, 'Could not delete'), '⚠ Could not delete — you may have been signed out. Please sign in again.');
-        assert.equal(line(new Error('network'), 'Bulk delete failed'), '⚠ Bulk delete failed — check your connection and try again.');
+        assert.equal(line(new Error('network'), 'Couldn’t delete those changes'), '⚠ Couldn’t delete those changes — check your connection and try again.');
     });
 
     test('never "Couldn\'t save", whatever the cause', async () => {
