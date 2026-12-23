@@ -96,7 +96,7 @@ describe('isMidLoadUpdateError: the browsers\' words for a script that could not
 // The map is built from the menu (NAV_PAGES), so a page cannot be missing from it; these are the cases the menu does
 // not spell: the Calendar's root and file, a mirror path, a file the menu does not list, and an Object key.
 describe('errorPageId: a record names a FILE, the menu an id', () => {
-    for (const [file, id] of [['index.html', 'calendar'], ['', 'calendar'], ['admin.html', 'admin'], ['link-designer.html', 'links'],
+    for (const [file, id] of [['index.html', 'calendar'], ['', 'calendar'], ['admin.html', 'admin'],
         ['links-selector.html', 'selector'], ['/roster-app/admin.html', 'admin'], ['staff-guide.html', null], ['constructor', null]]) {
         test(`${JSON.stringify(file)} → ${id}`, () => assert.equal(errorPageId(file), id));
     }

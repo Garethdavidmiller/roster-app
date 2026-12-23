@@ -31,7 +31,7 @@ changed once.
 | **Calendar truth** | `CALENDAR_DATA.md` | What may be shown, and when — knowledge states, the access gate |
 | **Overtime availability** (archived, 4 Dec 2026) | `archive/OVERTIME_AVAILABILITY.md` | The design as it stood and how to bring it back (its stored answers were deleted on 19 Dec 2026) |
 | **Pay calculator** | `.claude/rules/paycalc.md` · `PAYCALC_REFERENCE.md` · `PAYCALC_BACKPAY.md` | The rules file: the invariants, the payroll and design decisions, the payslip line names. The reference: the pay figures (their one home), the payroll mechanics, state, layout. The back-pay file: the back-pay card, the mid-year rate step, the back-pay assembly |
-| **Link Designer** | `.claude/rules/link-designer.md` · `LINK_DESIGNER_REFERENCE.md` | The rules file: the invariants and the decisions. The reference (grid, generator, coverage, fatigue, concurrency in full) is parked in the archive while the page is paused; the live stub says how it comes back |
+| **Link design** (left the app, 23 Dec 2026) | the `Linksdesigner` repository · `DECISIONS.md` | Its `START_HERE.md` first. The page as it was is in its `record/roster-app/page/`; why it left is DECISIONS.md → "The Link Designer page removed" |
 | **Guide pages** | `.claude/rules/guide-pages.md` | The guides' shell, design principles, factual standards |
 | **Firestore collections** | `docs/DATA_MODEL.md` | What every collection holds and what its fields mean. Access is summarised there and OWNED by `firestore.rules` |
 | **CSS tokens & surfaces** | `.claude/rules/css-tokens.md` | Colour, type, spacing, focus, overlays |
@@ -77,7 +77,7 @@ leaves a stub under each cited heading when it moves:
 | `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left (the December App Speed card); the readings are in the archive.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are `archive/LATENCY.md` |
 | `SATIN_ONLY_PLAN.md` | **Live — Part 3 waits** (Part 2 done 15 Dec 2026, v29.47; a three-week settling window) | From Satin by default to Satin only: legacy preserved first (tag `legacy-design-final`, archive branch, restore guide), then removed page by page; every owner decision taken |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |
-| `LINK_DESIGNER_MOVE_PLAN.md` | **Agreed 22 Dec 2026 — Stage 2 of 6 under way** | Link design to a private repository of its own, the paused page then removed; nothing started |
+| `LINK_DESIGNER_MOVE_PLAN.md` | **Live — the page is gone; the back end and `docs/links-26` wait** | Moving link design to a repository of its own: what was measured, the stages, and what is still to come |
 | `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments as of 1 Dec 2026 are in git (`git show 7823f9953:docs/archive/DECISIONS.md`) |
 | `A11Y_BASELINE.md` | Live baseline | The axe triage the gate is measured against |
 | `ANDROID_RELEASE_CHECKLIST.md` | Release pass | The Android checks no test here can run — run by hand: a Chrome tab, the installed app, Samsung Internet, the largest text |
@@ -107,10 +107,9 @@ binds, then delete it, naming the last commit that held it. Deleted that way: `R
       │                    │                   │
       └──────────┬─────────┴─────────┬─────────┘
                  │                   │
-        the seven sign-in pages   the Calendar
+        the six sign-in pages   the Calendar
         admin · operations ·      index.html
         settings · paycalc ·      (+ its access gate)
-        link-designer ·
         newlink ·
         selector
 ```
@@ -119,7 +118,7 @@ A reading map, not the import graph — `ls.js` imports only `display-mode.js`, 
 modules (`clock-input.js`, `leave-year.js`, `other-day.js`), and `roster-data.js` itself imports `override-utils.js`.
 
 Three edits reach further than they look, and each has a row in `CLAUDE.md` → *Change impact*:
-`resolveEffectiveShift` (every surface that shows a shift), the auth modules (all seven sign-in
+`resolveEffectiveShift` (every surface that shows a shift), the auth modules (all six sign-in
 pages at once, and the Calendar), and `firestore.rules` (client and server together).
 
 ---

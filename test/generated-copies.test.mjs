@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { buildCopies, COPIES, firstDifference, pausedPages } from '../scripts/generate-copies.mjs';
+import { buildCopies, COPIES, firstDifference } from '../scripts/generate-copies.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -46,14 +46,3 @@ for (const { copy, file, content } of built) {
     });
 }
 
-// A PAUSED PAGE IS READ FROM ITS SETTING'S OWN LINE (review of v29.68, 18 Dec 2026). The switch was matched anywhere in
-// roster-data.js, so a comment saying "LINK_DESIGNER_ENABLED: false" beside a live `true` would have left the live
-// workspace out of the warm-up.
-test('pausedPages reads the switch\'s own line, never a comment that names it', () => {
-    const real = readFileSync(join(ROOT, 'roster-data.js'), 'utf8');
-    const withConfig = (/** @type {string} */ line) => (/** @type {string} */ f) => (f === 'roster-data.js' ? `const CONFIG = {\n${line}\n};` : readFileSync(join(ROOT, f), 'utf8'));
-    assert.ok(/^\s*LINK_DESIGNER_ENABLED:/m.test(real), 'premise: roster-data.js sets the switch on its own line');
-    assert.equal(pausedPages(withConfig('    LINK_DESIGNER_ENABLED:            false,')).has('link-designer.html'), true);
-    assert.equal(pausedPages(withConfig('    LINK_DESIGNER_ENABLED:            true,   // was LINK_DESIGNER_ENABLED: false until …')).has('link-designer.html'), false);
-    assert.equal(pausedPages(withConfig('    // LINK_DESIGNER_ENABLED: false\n    LINK_DESIGNER_ENABLED: true,')).has('link-designer.html'), false);
-});

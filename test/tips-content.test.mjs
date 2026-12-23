@@ -32,8 +32,7 @@
 import { test, describe, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { ROTATING_LINES, MIN_REST_MINUTES, WEEKENDS_OFF_AIM_PCT } from '../link-designer-design.js';
-import { DEFAULT_TABLE_FIGURES } from '../link-designer-tips.js';
+import { ROTATING_LINES } from '../newlink-proposals.js';
 import { RESET_BTN_LABEL } from '../login-markup.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -65,7 +64,7 @@ describe('every tips module is checked', () => {
     test('the list is found from the repository, and every module in it is a page\'s, with the file its buttons are in', () => {
         // A filter that found nothing would check nothing and pass: these seven are the ones there were when the list was found
         // (eight, until the Trains page and its tips retired on 20 Dec 2026).
-        for (const js of ['admin-tips.js', 'calendar-tips.js', 'link-designer-tips.js', 'links-selector-tips.js', 'newlink-tips.js',
+        for (const js of ['admin-tips.js', 'calendar-tips.js', 'links-selector-tips.js', 'newlink-tips.js',
             'operations-tips.js', 'settings-tips.js']) {
             assert.ok(PAGES.some(p => p.js === js), `${js} is not checked`);
         }
@@ -484,163 +483,6 @@ describe('the Staff Guide does not say only a manager changes a day', () => {
     test('the day panel line says what was recorded, not who recorded it', () => {
         assert.match(guide, /<strong>✓ As rostered<\/strong> if it still matches your pattern, or what was recorded instead/);
         assert.doesNotMatch(guide, /what your manager recorded instead/);
-    });
-});
-
-// ── link-designer-tips.js says what the Link Designer DRAWS (whole-app fix, Nov 2026 — links-app-13) ────────────
-// The structural checks below cannot see prose, and four Link Designer panels had stopped describing the page:
-// a blank Coverage cell was "nobody on duty" and a red 0 a mid-day hole, after the staffed window made
-// a gap any OPEN hour; the generator named a "Custom time…" option that reads "Custom…"; Generate was
-// said to refuse only an underpaying table; and the Design checks panel explained five rows of a card
-// that is mostly hours, company limits and ORR factors. Each test ties a sentence to the code that draws
-// what it describes, so a change to either side breaks here rather than on a colleague's screen.
-describe('link-designer-tips.js — the ? panels describe the page as drawn', () => {
-    const src = (/** @type {string} */ f) => readFileSync(new URL(`./${f}`, REPO_ROOT_URL), 'utf8');
-    /** A panel's words, tags stripped. @param {any} tips @param {string} key */
-    const words = (tips, key) => tips[key].sections.flatMap((/** @type {any} */ s) => s.items.map((/** @type {any} */ i) => i.html))
-        .join(' ').replace(/<[^>]+>/g, '');
-
-    test('Coverage: a red 0 is an OPEN hour with nobody on, and a grey hour is the station shut', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        const note = src('link-designer-analysis.js');
-        assert.match(note, /Red 0 = the station is open and nobody is on\. Grey = outside the staffed window\./,
-            'the card\'s own note changed — re-read the coverage tip against it');
-        const tip = words(CARD_TIPS, 'link-designer-coverage');
-        assert.match(tip, /red 0 means a gap — the station is open and nobody is on duty/);
-        assert.match(tip, /grey hour is outside the staffed window/);
-        assert.doesNotMatch(tip, /blank = nobody|in the middle of that day/, 'the pre-window reading of the heat map');
-    });
-
-    test('the generator names its custom option by the label the option carries', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        // The shift list is link-designer-grid.js's since 25 Nov 2026 (`shiftOptionsHtml`, out of link-designer-app.js).
-        const label = src('link-designer-grid.js').match(/opt\('__custom__', '([^']+)'\)/)?.[1];
-        assert.ok(label, 'the custom option\'s label was not found in link-designer-grid.js');
-        const tip = words(CARD_TIPS, 'link-designer-generator');
-        assert.ok(tip.includes(`choose ${label}`), `the tip should send the designer to "${label}"`);
-        assert.doesNotMatch(tip, /Custom time/);
-    });
-
-    // ONE ROW PER SHIFT TIME (17 Nov 2026): the card's intro and the tip said "one row per start time", and the
-    // default table opens with three rows that start at 06:20 and finish at different times.
-    test('the generator\'s table is one row per SHIFT time, start and finish — the card and the tip say so', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        const { DEFAULT_SHIFT_TIMES } = await import('../link-designer-default-targets.js');
-        const starts = DEFAULT_SHIFT_TIMES.map(t => t.slice(0, 5));
-        assert.ok(new Set(starts).size < starts.length, 'premise: two rows of the default table start together');
-        const tip = words(CARD_TIPS, 'link-designer-generator');
-        const intro = src('link-designer.html').match(/<p class="link-designer-desc">List the shifts([\s\S]*?)<\/p>/)?.[1] ?? '';
-        assert.ok(intro, 'the generator card\'s intro was not found in link-designer.html');
-        for (const [where, text] of [['the tip', tip], ['the card\'s intro', intro]]) {
-            assert.match(text, /one row per shift time, its start and finish/, `${where} says what a row is`);
-            assert.doesNotMatch(text, /start time(?!s)/, `${where} still calls a row a start time`);
-        }
-    });
-
-    test('the refusal is described both ways, each with its own remedies', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        const gen = src('link-designer-generate.js');   // the generator moved out of link-designer-design.js (25 Nov 2026)
-        for (const reason of ['short-hours', 'over-hours']) assert.ok(gen.includes(`'${reason}'`), `generateLink no longer refuses with ${reason}`);
-        // The generator's panel, since Nov 2026: the refusal is the generator's, of a table of targets.
-        const tip = words(CARD_TIPS, 'link-designer-generator');
-        assert.match(tip, /refuses a table of targets that does not pay the contracted week exactly — under it or over it/);
-        assert.match(tip, /more duties, longer ones, or more cover weeks/);
-        assert.match(tip, /fewer duties, shorter ones, or fewer cover weeks/);
-        // The line count is fixed, so spreading the work over more lines is no remedy and is not offered.
-        assert.doesNotMatch(words(CARD_TIPS, 'link-designer-grid') + tip, /more lines never can|over more lines/);
-    });
-
-    // THE DEFAULT TABLE'S FIGURES ARE READ, NOT TYPED (Nov 2026), and the panel's claim that the
-    // shortlisted designs staff the same duties each day is checked against every shortlisted grid.
-    test('the default table: its figures are the table\'s, and the shortlist claim holds', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        const { PROPOSALS } = await import('../link-designer-proposals.js');
-        const { isCoverWeek } = await import('../link-designer-design.js');
-        const F = DEFAULT_TABLE_FIGURES;
-        const tip = words(CARD_TIPS, 'link-designer-generator');
-        assert.ok(tip.includes(`${F.weekday} on each weekday, ${F.sat} on a Saturday, ${F.sun} on a Sunday, with ${F.cover} cover weeks`));
-        assert.ok(tip.includes(`at ${F.days} contracted days a year — under the ${F.ceiling} ceiling`));
-        // …and the VERDICT words beside those figures are typed, so they are checked here against the table
-        // itself (24-hour check, Nov 2026): a table that moved off the contract, or up to the ceiling, would
-        // otherwise keep "exactly" and "under" while the figures interpolated beside them said otherwise.
-        const { buildDefaultTargets } = await import('../link-designer-default-targets.js');
-        const { assessTargetHours } = await import('../link-designer-target-hours.js');
-        const t = buildDefaultTargets();
-        assert.match(tip, /Mon–Sat pays exactly the contracted week/);
-        assert.equal(assessTargetHours(t.slots, { spareLines: t.spareLines, totalLines: ROTATING_LINES }).onTarget, true,
-            'the default table no longer pays exactly the contracted week — the tip says it does');
-        assert.ok(Number(F.days) < F.ceiling, `${F.days} contracted days a year is not under the ${F.ceiling} ceiling — the tip says it is`);
-        assert.match(tip, /no longer on the shortlist — the shortlisted designs staff the same number of duties each day/);
-        assert.ok(PROPOSALS.length > 0, 'premise: there is a shortlist');
-        for (const p of PROPOSALS) {
-            /** @type {Record<string, number>} */ const n = {};
-            let cover = 0;
-            for (const row of Object.values(p.patterns)) {
-                if (isCoverWeek(row)) cover++;
-                for (const [d, v] of Object.entries(row)) if (/^\d/.test(String(v))) n[d] = (n[d] ?? 0) + 1;
-            }
-            for (const d of ['mon', 'tue', 'wed', 'thu', 'fri']) assert.equal(n[d], F.weekday, `${p.name}: ${d}`);
-            assert.equal(n.sat, F.sat, `${p.name}: Saturday`);
-            assert.equal(n.sun, F.sun, `${p.name}: Sunday`);
-            assert.equal(cover, F.cover, `${p.name}: cover weeks`);
-        }
-        assert.ok(words(CARD_TIPS, 'link-designer-checks').includes(`Aim for at least ${WEEKENDS_OFF_AIM_PCT}% of weeks`));
-    });
-
-    test('Design checks: every section the card draws is explained', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        const card = src('link-designer-analysis.js');
-        const tip = words(CARD_TIPS, 'link-designer-checks');
-        for (const [drawn, said] of [['<strong>Hours a week</strong>', 'Hours a week'], ['Company limits <span', 'Company limits'],
-            ['Fatigue factors <span', 'Fatigue factors'], ['For comparison — today\'s link', 'For comparison — today’s link']]) {
-            assert.ok(card.includes(drawn), `link-designer-analysis.js no longer draws "${said}" — re-read the checks tip`);
-            assert.ok(tip.includes(said), `the checks tip does not explain "${said}"`);
-        }
-        assert.match(tip, /not pass\/fail limits/, 'the ORR factors are explained as factors present, never pass or fail');
-    });
-
-    // A BUTTON QUOTED BY NAME IS A BUTTON ON THE PAGE (LD2-12, whole-app check, Dec 2026): the tips and the staffing
-    // table's provenance note send the reader to buttons by their labels, typed by hand. Relabel one and the words
-    // pointed at nothing, and only a test checking the note against its own literal noticed.
-    test('every button label the tips and the provenance note quote is a button in link-designer.html', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        const { targetProvenanceNote } = await import('../link-designer-target-hours.js');
-        const buttons = [...src('link-designer.html').matchAll(/<button\b[^>]*>([^<]+)<\/button>/g)].map(m => m[1].trim());
-        const isButton = (/** @type {string} */ label) => buttons.some(b => b === label || b.endsWith(` ${label}`));
-        const tipHtml = Object.values(CARD_TIPS).flatMap((/** @type {any} */ t) => t.sections)
-            .flatMap((/** @type {any} */ sec) => sec.items.map((/** @type {any} */ i) => i.html)).join(' ');
-        // A tip names a button by its face, glyph and all: ↺ for a reset, + for an add.
-        const fromTips = [...tipHtml.matchAll(/<strong>([↺+] [^<]+)<\/strong>/g)].map(m => m[1]);
-        const note = /** @type {string} */ (targetProvenanceNote({ fromMemory: true, differsFromDefault: true, setName: 'X' }));
-        const fromNote = [...note.matchAll(/“([^”]+)”/g)].map(m => m[1]).filter(q => q !== 'X');
-        assert.ok(fromTips.length >= 3 && fromNote.length >= 2, `premise: the quoted labels were found (${fromTips} | ${fromNote})`);
-        for (const label of [...fromTips, ...fromNote]) assert.ok(isButton(label), `“${label}” is quoted, and no button says it`);
-    });
-
-    // A CELL COUNTS EVERYONE ON AT ANY POINT IN ITS HOUR (links-analysis-1, routed to link-designer-tips.js): the
-    // tip said "more people on at once", and the card now reports a gap inside an hour whose cell is not 0.
-    test('Coverage: a cell counts everyone on at some point in its hour, and a shorter gap is named by the note', async () => {
-        const { CARD_TIPS } = await import('../link-designer-tips.js');
-        assert.match(src('link-designer-analysis.js'), /Each cell counts everyone on duty at any point in that hour/,
-            'the card\'s own note changed — re-read the coverage tip against it');
-        const tip = words(CARD_TIPS, 'link-designer-coverage');
-        assert.match(tip, /more people on duty at some point in that hour/);
-        assert.doesNotMatch(tip, /at once/);
-        assert.match(tip, /gap shorter than an hour .* still shows a number/);
-    });
-
-    // THE MINIMUM REST IS THE GENERATOR'S OWN CONSTANT (links-analysis-14's twins, routed here): the
-    // rest tip and the line-order card's load-bearing note each TYPED "12 hours". Both are 12 today, so
-    // the tip is evaluated with a stand-in minimum, and the note must be a stamped span, never a figure.
-    test('the minimum rest is read from MIN_REST_MINUTES in the tip, and stamped into the page\'s note', async () => {
-        assert.match(words(TIPS['link-designer-tips.js'], 'link-designer-checks'), new RegExp(`for less than ${MIN_REST_MINUTES / 60} hours rest`));
-        const moved = await tipsWith('link-designer-tips.js', 'link-designer-design.js', { MIN_REST_MINUTES: 11 * 60 });
-        assert.match(words(moved, 'link-designer-checks'), /for less than 11 hours rest/, 'a moved minimum moves the tip');
-        const note = src('link-designer.html').match(/<p class="gen-obj-note">([\s\S]*?)<\/p>/)?.[1] ?? '';
-        assert.match(note, /less than <span class="js-min-rest-hours">\d+<\/span> hours between a Saturday finish/,
-            'the note states the minimum through the stamped span');
-        assert.match(src('link-designer-app.js'), /'\.js-min-rest-hours'\)\) el\.textContent = String\(MIN_REST_MINUTES \/ 60\)/,
-            'and link-designer-app.js stamps it from the constant');
     });
 });
 

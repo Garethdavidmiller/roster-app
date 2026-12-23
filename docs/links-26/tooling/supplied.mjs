@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { assess, today, demand, startMinutes, endMinutes, weekdayFit, weekdayFloorFit } from './report-data.mjs';
 import { renderPdf } from './render.mjs';
-import { DAYS, calcHourlyCoverage } from '../../../link-designer-design.js';
+import { DAYS, calcHourlyCoverage } from '../maths/link-designer-design.js';
 import { LINES, COVER_WEEKS, WORKING_LINES } from './link.mjs';
 
 const [file, NAME, STRAP, CODE] = process.argv.slice(2);
@@ -89,7 +89,7 @@ const rules = [
         note: ok ? 'one short open turn, then every other early longer than every late' : 'the longest late is longer than the longest early' }; })(),
 ];
 
-const dm = (await import('../../../link-designer-design.js')).dutyMinutes;
+const dm = (await import('../maths/link-designer-design.js')).dutyMinutes;
 const dayMin = d => Object.values(P.patterns).reduce((a,r)=> a + (r[d]==='RD'||r[d]==='SPARE' ? 0 : dm(r[d])), 0);
 const WK = ['mon','tue','wed','thu','fri'].map(dayMin), SAT = dayMin('sat');
 const monSat = WK.reduce((a,b)=>a+b,0) + SAT;

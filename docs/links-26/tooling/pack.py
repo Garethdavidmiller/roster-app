@@ -271,7 +271,7 @@ THIRTY_SET = ['Balanced V10', 'Balanced V6', 'Balanced V7', 'Balanced V8', 'Bala
 THIRTY_IN = sorted(n for n, c, _ in proposals if in30(DIR_OF[c]))
 if THIRTY_IN != THIRTY_SET:
     raise SystemExit(f'pack: the read-me names {THIRTY_SET} as the 30-day folder; regenerate.mjs puts {THIRTY_IN} there')
-built_in = open('link-designer-proposals.js', encoding='utf-8').read()
+built_in = open('newlink-proposals.js', encoding='utf-8').read()
 missing = [n for n, c, _ in proposals if n in SHORTLIST and f"code: '{c}'" not in built_in]
 if missing: raise SystemExit(f'pack: the read-me says every shortlisted design is built into the app; link-designer-proposals.js lacks {missing}')
 if '(v25.52)' not in built_in:   # item 5 says these three have been built in since app version 25.52

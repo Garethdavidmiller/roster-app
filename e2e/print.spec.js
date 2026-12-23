@@ -617,7 +617,7 @@ async function expectCardAlone(page) {
 
 // Pay is the set-password test above: it signs in through its own chain and does not lay a sheet over a lost session.
 for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
-    ['/newlink.html', 'main h2'], ['/link-designer.html', '#linksGridCard'],
+    ['/newlink.html', 'main h2'], ['/links-selector.html', '.calendar-grid'],
 ])) {
     test(`a session lost on ${url} prints the sign-in card alone, its page in no part of the PDF @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');
@@ -1166,27 +1166,6 @@ test('Rangers guide: every ticket\'s card is whole on one sheet, the first of th
     expect(cards.length).toBeGreaterThan(6);
     const flat = (/** @type {string} */ s) => s.replace(/\s+/g, '');
     for (const [name, end] of cards) expect(sheets.some(s => flat(s).includes(flat(name)) && flat(s).includes(flat(end))), `${name}, whole`).toBe(true);
-});
-
-// A Design checks family heading ("Intervals between duties") printed alone at a sheet's foot, its
-// factor on the next.
-test('Link Designer: a design checks heading prints with its first row @print', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_links_welcome_seen', '1');
-        const patterns = /** @type {any} */ ({});
-        for (let i = 1; i <= 40; i++) patterns[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20',
-            wed: '06:20-14:20', thu: '14:00-22:00', fri: 'RD', sat: 'RD' };
-        const w = /** @type {any} */ (window);
-        w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' }];
-    });
-    await page.goto('/link-designer.html');
-    await expect(page.locator('.check-family').first()).toBeAttached();
-    const after = await inPrint(page, () => [...new Set([...document.querySelectorAll('.check-family, .check-section-head')]
-        .map(e => getComputedStyle(e).breakAfter))]);
-    expect(after, 'every family and section heading keeps to its first row').toEqual(['avoid']);
 });
 
 // A search printed its cards inside the whole guide: twelve sheets for "Belgium". The owner chose the

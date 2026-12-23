@@ -114,7 +114,7 @@ export function widestOptionLabel(select, placeholder = 'Choose…') {
 }
 
 /**
- * Build one option row. Mirrors the Link Designer picker's rows so the two read as one control.
+ * Build one option row.
  * `drawName`, where a caller gave one, then draws the row's name in its own way (Pay's ● as a gold dot): the words
  * stay the option's, so the search and a screen reader read what the native list would.
  * @param {SheetOption} o @param {boolean} current @param {((name: HTMLElement) => void)|undefined} [drawName]

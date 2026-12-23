@@ -124,10 +124,6 @@ async function routeAppPage(page) {
         // assertions that have nothing to do with passwords. Compel tests opt back in with
         // `forcePasswordSet(page)`.
         body = body.replace(/FORCE_PASSWORD_SET:\s*(?:true|false)/, 'FORCE_PASSWORD_SET: false');
-        // DEFAULT ON for the whole suite: the Link Designer is PAUSED for staff (CONFIG.LINK_DESIGNER_ENABLED, owner,
-        // 27 Nov 2026), and its tests go on driving the real page so it is ready to come back. The paused
-        // page's own tests opt out with `pauseLinkDesigner(page)`.
-        body = body.replace(/LINK_DESIGNER_ENABLED:\s*(?:true|false)/, 'LINK_DESIGNER_ENABLED: true');
         for (const [pattern, value] of Object.values(_configOverrides.get(page) || {})) {
             // A pattern the served file no longer matches would change nothing, and the test would run against the
             // suite's default while believing it had set the switch: refused, as the newlink-config.js route does.
@@ -195,20 +191,6 @@ export async function forcePasswordSet(page) {
 }
 
 /**
- * Give one test its own link designers (CONFIG.LINKS_DESIGNERS). The real list has been the admin alone since 9 Nov
- * 2026 (owner: "hide the link designer page from everyone apart from me"), and the admin can overwrite anybody's work —
- * so the rules that bind an ORDINARY designer (whose saved set they may not overwrite, whose draft a second designer on
- * the same phone must never be offered) have no real seat to be tested from. Call BEFORE page.goto(). A pattern that
- * stops matching is refused by the route, so the test fails rather than running against the real list.
- * @param {import('@playwright/test').Page} page
- * @param {string[]} names
- */
-export async function withLinksDesigners(page, names) {
-    _setConfigOverride(page, 'LINKS_DESIGNERS',
-        /LINKS_DESIGNERS:\s*\[[^\]]*\]/, `LINKS_DESIGNERS: ${JSON.stringify(names)}`);
-}
-
-/**
  * Give one test its own managers (CONFIG.MANAGER_NAMES), so a manager's view can be tested from an INVENTED member's
  * seat rather than a real manager's name. Call BEFORE page.goto(); a pattern that stops matching is refused by the route.
  * @param {import('@playwright/test').Page} page
@@ -217,16 +199,6 @@ export async function withLinksDesigners(page, names) {
 export async function withManagers(page, names) {
     _setConfigOverride(page, 'MANAGER_NAMES',
         /MANAGER_NAMES:\s*\[[^\]]*\]/, `MANAGER_NAMES: ${JSON.stringify(names)}`);
-}
-
-/**
- * Show one test the Link Designer as staff see it: PAUSED (CONFIG.LINK_DESIGNER_ENABLED, owner, 27 Nov 2026). The suite
- * switches it ON by default (the roster-data.js route, above), so the real page stays tested; this puts it back as it
- * ships. Call BEFORE page.goto().
- * @param {import('@playwright/test').Page} page
- */
-export async function pauseLinkDesigner(page) {
-    withConfigSwitch(page, 'LINK_DESIGNER_ENABLED', false);
 }
 
 /**

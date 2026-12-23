@@ -1,10 +1,15 @@
 # LINK_DESIGNER_MOVE_PLAN.md — giving link design its own home
 
-*Agreed by the owner on 22 December 2026: yes to all five decisions. **Stages 1 and 2 are done and
-Stage 3 is nearly**: the new home is at `Garethdavidmiller/Linksdesigner`, and its own checks pass. Still to come: the owner
-compares the two, then the workshop leaves this repository. Nothing here has moved or gone yet.
-**One change to the plan: the new repository is public, not private** (owner, 22 December). So ideas nobody has been shown stay
-out of it, and its instructions say how. Figures marked **measured** were taken that day, at v30.56.*
+*Agreed by the owner on 22 December 2026: yes to all five decisions. **Stages 1 to 3 are done, and so are steps 1 and 2 of
+Stage 4**, brought forward from February by the owner on 23 December on four conditions, each checked
+(`DECISIONS.md` → "The Link Designer page removed"). The new home is `Garethdavidmiller/Linksdesigner`.*
+
+*Still to come: `docs/links-26` leaves once Balanced V6 is on the roster (owner, 22 December), and the back end closes when
+the owner says (`ROADMAP.md` → "Link Designer: close the back end").*
+
+*Two changes to the plan. **The new repository is public, not private** (owner, 22 December), so ideas nobody has been shown
+stay out of it. **The last working version is a commit, `806c765d1`, and a full copy in the new home, not a tag.** Figures
+marked **measured** were taken on 22 December, at v30.56, and the text below is the plan as it was agreed.*
 
 ## In one page
 

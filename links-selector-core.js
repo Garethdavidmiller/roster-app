@@ -37,7 +37,7 @@
  * `openingMonth`. The month is never kept on this device: a fresh page starts at today's month.
  */
 
-import { DAYS, ROTATING_LINES, isCoverWeek } from './link-designer-design.js';
+import { DAYS, ROTATING_LINES, isCoverWeek } from './newlink-proposals.js';
 import { isChristmasRD, getBaseShift, getShiftClass, isWorkedShift } from './roster-data.js';
 import { isChristmasDueByPattern, isChristmasLeaveDay } from './christmas-leave.js';
 import { START_DAY, chosenProposal, PREFERENCE_TO, PREFERENCE_LAST_DAY } from './newlink-config.js';
@@ -126,7 +126,7 @@ export function rosterDayOn(member, date) {
 }
 
 /**
- * Is this line a cover week? The Link Designer's rule (`isCoverWeek`: spare Monday to Saturday, whatever the Sunday),
+ * Is this line a cover week? `isCoverWeek`'s rule (newlink-proposals.js: spare Monday to Saturday, whatever the Sunday),
  * which the New CEA Link page reads too, so the two cannot count cover weeks differently.
  * @param {{ patterns: Record<string, Record<string, string>> }} proposal @param {number} line
  */

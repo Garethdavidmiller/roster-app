@@ -131,7 +131,7 @@
  *
  *   ci-shards
  *              every browser lane's `{ project, shard, shards, weights }` matrix — e2e.yml's smoke and webkit
- *              jobs, deploy-hosting.yml's smoke, paused-nightly.yml and webkit-nightly.yml — from each
+ *              jobs, deploy-hosting.yml's smoke and webkit-nightly.yml — from each
  *              Playwright config's projects and scripts/ci-shards.mjs (the weights, and `laneFor`: which
  *              workflow runs which project). Hand-kept lists until 18 Dec 2026, held to the configs and to one
  *              another by about twenty workflow-hygiene tests. Not served.
@@ -328,10 +328,7 @@ export function staticLocalGraph(read, entry) {
  *  (the script tag itself, already being fetched), `.js` only. Sorted.
  *  @param {Reader} read @param {import('./app-pages.mjs').AppPage} page */
 export function localPreloads(read, page) {
-    // A pausable page's boot reaches its coordinator by a DYNAMIC import (see `pausedPages`): live, the coordinator's
-    // graph is preloaded as every other page's is; paused, only what the paused card loads.
-    const live = page.boot && !pausedPages(read).has(page.file);
-    const graph = localModuleGraph(read, [page.boot ?? page.coordinator, ...(live ? [page.coordinator] : [])]);
+    const graph = localModuleGraph(read, [page.boot ?? page.coordinator]);
     if (page.boot) graph.delete(page.boot);
     return [...graph].filter(f => f.endsWith('.js')).sort();
 }
@@ -410,48 +407,21 @@ function workerArray(sw, name) {
 }
 
 /**
- * THE PAGES SWITCHED OFF FOR EVERYONE, whose workspace is left out of the warm-up (an outside audit of v29.65, 17 Dec
- * 2026: the paused Link Designer's 44 modules, about 940 KB, were downloaded by every device for a page nobody could
- * open). A page names its switch (`pausedBy`, scripts/app-pages.mjs); while `CONFIG[pausedBy]` is false its boot
- * imports the coordinator only dynamically, and this walk does not follow that edge. Read from the source, as the
- * rest of this file reads, so a flipped switch fails generated-copies.test.mjs until the copies are written again. The
- * setting's OWN line is read, so a comment that mentions `…: false` cannot pause a live page.
- * @param {Reader} read @returns {Set<string>} the paused pages' files
- */
-export function pausedPages(read) {
-    const config = read('roster-data.js');
-    return new Set(APP_PAGES.filter(p => p.pausedBy && new RegExp(`^\\s*${p.pausedBy}:\\s*false\\b`, 'm').test(config)).map(p => p.file));
-}
-
-/**
- * The modules ONLY a paused page's workspace loads — left out of the warm-up and the network-first list, and never
- * fetched while its switch is off. Sorted. @param {Reader} read @returns {string[]}
- */
-export function pausedModules(read) {
-    const paused = APP_PAGES.filter(p => pausedPages(read).has(p.file)).map(p => p.coordinator);
-    const warm = new Set(appModules(read));
-    return [...localModuleGraph(read, paused, { dynamic: true })].filter(f => !warm.has(f)).sort();
-}
-
-/**
  * Every local module an app page can load, sorted: the static graph (`staticLocalGraph`) widened to
- * `import('./…')` calls and to the page's own <script src> — minus a paused page's workspace
- * (`pausedPages`). A computed `import(url)` cannot be read — PDF.js's folder and the Firebase Storage
+ * `import('./…')` calls and to the page's own <script src>. A computed `import(url)` cannot be read — PDF.js's folder and the Firebase Storage
  * SDK are the two, and neither is an app module.
  * @param {Reader} read @returns {string[]}
  */
 export function appModules(read) {
-    const paused = pausedPages(read);
-    const skip = new Set(APP_PAGES.filter(p => paused.has(p.file)).map(p => p.coordinator));
     const entries = APP_PAGES.flatMap(page => [
-        ...(paused.has(page.file) ? [] : [page.coordinator]),
+        page.coordinator,
         ...(page.boot ? [page.boot] : []),
         ...[...read(page.file).matchAll(/<script[^>]*\bsrc="\.\/([^"]+\.m?js)"/g)].map(m => m[1]),
     ]);
     // A classic script cannot import, so one that ADDS a module to the page names it as `x.src = './y.js'`
     // (satin-early.js adds satin-boot.js on a Satin device): that module is an entry too, or it is never cached.
     const added = [...new Set(entries)].flatMap(f => [...read(f).matchAll(/\.src\s*=\s*'\.\/([^']+\.m?js)'/g)].map(m => m[1]));
-    return [...localModuleGraph(read, [...entries, ...added], { dynamic: true, skip })].sort();
+    return [...localModuleGraph(read, [...entries, ...added], { dynamic: true })].sort();
 }
 
 /**
@@ -632,8 +602,7 @@ export function specList(src, key) {
 }
 
 /** A LANE's own specs are the `testMatch` at its config's TOP level. One inside `projects:` only
- *  narrows which of the lane's specs a project runs — playwright.webkit.mjs gives the Link Designer
- *  specs projects of their own that way — and read as a lane's, it would take those specs out of the
+ *  narrows which of the lane's specs a project runs, and read as a lane's, it would take those specs out of the
  *  default run, which is the DEPLOY gate's. So the read stops where the projects begin.
  *  @param {string} src @returns {string} */
 export function laneHead(src) {
@@ -875,10 +844,6 @@ export function configProjects(src) {
  * @param {Reader} read @returns {Map<string, string[]>} `file job` → its matrix entry lines
  */
 export function shardEntries(read) {
-    // The page whose switch is LINK_DESIGNER_ENABLED, named by its entry (scripts/app-pages.mjs), never by its file.
-    const switched = APP_PAGES.find(p => p.pausedBy === 'LINK_DESIGNER_ENABLED');
-    if (!switched) throw new Error('no app page is paused by LINK_DESIGNER_ENABLED — scripts/ci-shards.mjs\'s laneFor reads that switch');
-    const linkDesignerPaused = pausedPages(read).has(switched.file);
     const projects = [
         ...configProjects(read(PLAYWRIGHT_BASE)).map(p => ({ project: p, engine: /** @type {const} */ ('chromium') })),
         ...configProjects(read('playwright.webkit.mjs')).map(p => ({ project: p, engine: /** @type {const} */ ('webkit') })),
@@ -892,7 +857,7 @@ export function shardEntries(read) {
     /** @type {Map<string, string[]>} */
     const out = new Map();
     for (const [lane, jobs] of Object.entries(LANE_JOBS)) {
-        const mine = projects.filter(p => laneFor(p.project, { engine: p.engine, linkDesignerPaused }) === lane);
+        const mine = projects.filter(p => laneFor(p.project, { engine: p.engine }) === lane);
         if (!mine.length) throw new Error(`no project runs in the ${lane} lane — remove its job, or the matrix is empty and GitHub refuses the workflow`);
         const lines = mine.flatMap(({ project }) => {
             const w = SHARD_WEIGHTS[project];

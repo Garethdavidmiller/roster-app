@@ -122,7 +122,7 @@ test('every window.print() in a served module is inside printOrExplain', async (
             bare.push(`${f}:${i + 1}: ${line.trim()}`);
         });
     }
-    assert.ok(seen >= 4, `only ${seen} window.print() calls found — the scan is wrong`);
+    assert.ok(seen >= 3, `only ${seen} window.print() calls found — the scan is wrong`);
     assert.deepEqual(bare, [], `a print control that bypasses the guard is a dead button in an installed iPhone app:\n${bare.join('\n')}`);
     const about = readFileSync(new URL('about-lightbox.js', root), 'utf8');
     assert.match(about, /printOrExplain\(\{ print: printFn \?\?/, 'about-lightbox.js no longer prints its printFn through the guard');

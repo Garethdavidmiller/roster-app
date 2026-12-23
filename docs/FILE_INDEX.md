@@ -79,10 +79,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Usage card (ops page) — anonymous page popularity + active-account counts | `usage-reporter.js`, `firebase-client.js`, `usage-stats.js` (date/aggregation maths), `operations-usage.js`, `operations.css`, `firestore.rules` (`analytics`) |
 | Document links card (ops page) — a new key for every stored Huddle, Circular and Newsletter file, so every old copy of a link stops working | `operations-doc-links.js` (the card) · `functions/documents.js` (`rotateDocumentLinks`, the endpoint) · `functions/doc-link-rotation.js` (the rules) |
 | Annual Leave sheet card (ops page) — the clerks' workbook against the app, day by day, and a Save per confirmed person | `operations-al-sheet.js` (the card) · `operations-al-save.js` (answers, confirmations, receipt, Undo) · `al-leave-file.js` (the file and its seal) · `al-leave-compare.js` (each day, by the app's rules) · `al-leave-plan.js` (what a Save writes) · `al-leave-log.js` (its upload log and Undo) · `al-leave-save.js` (Save, log and Undo against Firestore) · `al-leave-words.js` (every sentence) · the file from `scripts/make-leave-file.mjs` · decisions `docs/DECISIONS.md` → The annual leave uploader |
-| Link Designer design workspace — the rotation design grid (`ROTATING_LINES` lines), paint mode, hourly coverage heat map, design checks, the generator (Build a link) | `link-designer-app.js` + `link-designer.html` + `link-designer.css`; the grid `link-designer-grid.js`, the paint bar `link-designer-brush-bar.js`, the window editor `link-designer-window-editor.js`, the Build press `link-designer-build-button.js`, the paused page `link-designer-paused.js`, About and orientation `link-designer-orientation.js`, the actions' words `link-designer-action-words.js`, the print masthead `link-designer-print-masthead.js`, the status lines `link-designer-save-row.js`, the working state `link-designer-working-state.js` |
 | Links Selector — the new link (the chosen design alone) and a start week as the Calendar's months, with its swipe; Year and With mine, never the opening view (open to New CEA Link's audience, `PAGE_POLICIES.selector` in auth-policy.js; the two pages lead to each other); its refusal is `role-card.js` | the rules `links-selector-core.js` (`tableRows`, `rosterDayOn`); the month and the side-by-side table `links-selector-render.js` (the Calendar's own cells, Team Week View's); the `?` panel and first-visit orientation `links-selector-tips.js`; the page `links-selector-app.js` + `links-selector.html` + `links-selector.css` (with `index.css`); the swipe is `calendar-swipe.js`'s `months` option |
-| Link-design maths — shift classification, custom-time validation, coverage counting (per-type + hour-by-hour), the rest between two duties, design quality checks | `link-designer-design.js` (pure — no DOM/Firebase, imports nothing; tested by `link-designer-design.test.mjs`) |
-| The link generator — the two constructions, the contract gate, the minimum-rest repair | `link-designer-generate.js` (pure; imports its constants from `link-designer-design.js`; tested by `link-designer-design.test.mjs` and `link-designer-contract.test.mjs`) |
 | Annual Leave Booking section | `admin-al.js` |
 | Which AL days consume entitlement, and a member's taken/booked/remaining position | `al-entitlement.js` (pure — no DOM/Firebase; tested by `al-entitlement.test.mjs`) · what a page knows of the clerks' allowances `al-allowance-state.js` |
 | CHRISTMAS LEAVE — who is shown on leave on 25/26 December, never counted, and the Boxing Day day in lieu | `christmas-leave.js` (pure; `christmas-leave.test.mjs`) · the whole allowance `entitlementFor` in `al-entitlement.js` |
@@ -131,7 +128,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Print button for every guide, and the FIP per-country print buttons | `guide-print.js` |
 | Guide back-arrow retarget (`?from=` → the page you came from, every guide) | `guide-back.js` |
 | The "Jump to section" chip bar — jump, scrollspy, sticky offsets, a deep link landing below them (all five guides) | `guide-chips.js` |
-| An old address (`links.html`, `overtime.html`, `trains.html`) keeping its `#fragment` and `?query` where no redirect is served | `legacy-redirect.js` |
+| An old address (`link-designer.html`, `overtime.html`, `trains.html`) keeping its `#fragment` and `?query` where no redirect is served | `legacy-redirect.js` |
 | Shared guide chrome — header, back/PDF buttons, print banner (every guide) | `guide-shell.css` |
 | Page-specific styles for staff-guide.html | `staff-guide.css` |
 | Page-specific styles for paycalc-guide.html | `paycalc-guide.css` |
@@ -158,8 +155,8 @@ The server-side Firestore security rules, and the authority on access (what the 
 ### `storage.rules`
 The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
 
-### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `link-designer.css` / `newlink.css` / `links-selector.css`
-Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each, `operations.css` and `paycalc.css` six, and `link-designer.css` five (`index-*.css` and so on; `STYLESHEET_PARTS`).
+### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `newlink.css` / `links-selector.css`
+Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each, `operations.css` and `paycalc.css` six (`index-*.css` and so on; `STYLESHEET_PARTS`).
 
 ### `guide-shell.css`
 The shared chrome of the five guide pages, linked first on each: the sticky header, the chip bar, the section heading and link style, the footer, the print rules, the Inter `@font-face` and the guides' palette tokens. Change guide chrome here once. The guides do not load `shared.css`, so a rule added only there never reaches them. Full specification: `.claude/rules/guide-pages.md`.
@@ -339,6 +336,7 @@ roster-app/
 ├── operations-al-sheet.js ← the Annual Leave sheet card: a leave file in, each member's records read whole, every difference drawn as text; nothing kept. Driven by e2e/operations.spec.js
 ├── operations-al-save.js ← that card's Save: per-person confirmations, the receipt and the Undo. Driven by e2e/operations.spec.js
 ├── operations-line-move.js ← the "Booked leave on a new line" card: who is moving, their days, a button each and an Undo. Driven by e2e/operations-line-move.spec.js
+├── operations-link-designs.js ← Operations → Saved link designs: download, as one file, everything the removed Link Designer page had saved in Firestore (owner, 22 Dec 2026: the page may go "as long as the work remains archived").
 ├── operations-doc-uploads.js ← the Circular and Newsletter upload cards' configuration; the card itself is doc-upload.js
 ├── operations-status-chips.js ← Satin: each folded section's state on its row (the documents' latest dates, login accounts)
 ├── operations-tips.js      ← CARD_TIPS for operations.html's `?` panels. Pure data. See also operations.spec.js.
@@ -488,6 +486,7 @@ roster-app/
 ├── newlink-guide.js        ← what the new link changes against today, in words and figures typed once; newlink-guide.test.mjs holds each to the rotas
 ├── newlink-render.js       ← the new link page's HTML as strings, ordering the proposals A to Z itself. Pure; escapes everything
 ├── newlink-tips.js         ← CARD_TIPS for newlink.html's `?` panels. Pure data. See also tips-content.test.mjs
+├── newlink-proposals.js ← the three SHORTLISTED designs for the new CEA link, and the few words for reading one: the day names, the number of lines, what a cover week is, and whether a shift is early or late.
 ├── newlink-pack/           ← the eight pack PDFs the new link page opens: byte-for-byte copies of docs/links-26/'s, which Firebase does not serve; newlink-config.test.mjs holds them equal (20 Dec 2026)
 ├── links-selector.html     ← the Links Selector: the new link and a start line, drawn month by month as the Calendar draws a month, with its swipe. Open to New CEA Link's audience (`PAGE_POLICIES.selector`, auth-policy.js). Loads index.css (`alsoCss`)
 ├── links-selector.css      ← the page's own sheet on top of the Calendar's: the views' layout, its Satin dress on screen and paper, and its High Contrast marks
@@ -498,56 +497,6 @@ roster-app/
 ├── links-selector-tips.js  ← CARD_TIPS for the Links Selector's one `?` panel — what it is and how to read it — which is also its first-visit orientation
 ├── pdf-viewer.js           ← the in-app PDF viewer (`#pdfViewer`, newlink.html), drawing with PDF.js; why it exists is pdf-viewer-core.js's header. See also newlink.spec.js.
 ├── pdf-viewer-core.js      ← the PDF viewer's pure rules, including never offering to open a file inside an installed app's scope, and what a phone too old for PDF.js is told
-├── link-designer.html              ← the link design workspace (visible to `CONFIG.LINKS_DESIGNERS` only)
-├── link-designer.css               ← CSS for link-designer.html, part 1 of 5: the frame, the summary bar, coverage
-├── link-designer-grid.css / link-designer-tools.css / link-designer-panels.css / link-designer-satin.css ← the rest of link-designer.css, linked after it in this order (split 19 Dec 2026)
-├── link-designer-app.js            ← coordinator for link-designer.html: the working copy and `dirty`, the save conversation and the wiring; no Firestore I/O of its own. Body is `init()`, run by link-designer-boot.js. See also coordinator-ratchet.test.mjs.
-├── link-designer-boot.js           ← bootstrap for link-designer.html: paused, the card alone; live, the workspace by dynamic import
-├── link-designer-design-library.js ← the design library's panels: import and the Recently deleted bin. Its header. See also link-designer-design-library.test.mjs.
-├── link-designer-design-store.js ← the design collection's persistence lifecycle and concurrency protocol; the six rules it makes unwritable: its header. Tested by link-designer-design-store.test.mjs
-├── link-designer-queued-saves.js ← the Link Designer saves only this browser's queue holds until the server answers. Pure; the seven rules are its header
-├── link-designer-concurrency.js    ← the PURE co-editing rules for the Link Designer. Tested by link-designer-concurrency.test.mjs. See also link-designer-design-store.test.mjs.
-├── link-designer-fatigue.js ← the ORR fatigue factors assessed against a design. **It reports factors PRESENT and never passes or fails a design.** Tested by link-designer-fatigue.test.mjs
-├── link-designer-limits.js ← the HARD limits a design meets or does not — kept apart from link-designer-fatigue.js on purpose (its header). Tested by link-designer-limits.test.mjs
-├── link-designer-adjacency.js ← the ORDER the lines sit in, and its scoring. Its header. Tested by link-designer-adjacency.test.mjs
-├── link-designer-demand.js ← the service a design has to cover (trains per hour at Marylebone); never scores a design. Tested by link-designer-demand.test.mjs. See also link-designer.spec.js.
-├── link-designer-window.js ← the OPERATING WINDOW of a design, stored per design. Tested by link-designer-window.test.mjs. See also link-designer.spec.js.
-├── link-designer-window-editor.js ← the staffed-window editor on the Coverage card; an edit goes back to the coordinator, which marks it dirty. Tested by link-designer-window-editor.test.mjs and e2e/link-designer.spec.js
-├── link-designer-working-state.js ← the Link Designer's working copy, `dirty`, ids, baseline and `activation`, and every transition of them. Pure; the orderings its callers depend on are its header
-├── link-designer-deletion.js ← the PURE rules behind "Recently deleted". **The bin is PERMANENT** (owner decision; its header). Tested by link-designer-deletion.test.mjs. See also doc-parity.test.mjs.
-├── link-designer-generator-targets.js ← the generator's target table on screen, its memory and provenance. Rule 4 in its header. Tested by link-designer-generator-targets.test.mjs. See also link-designer.spec.js.
-├── link-designer-design.js ← pure link-design maths, including `ROTATING_LINES` — the ONE declaration of the rotation length, and `restBetween`, the one reading of a turnaround. Imports nothing. **Read its header before touching the hours maths.** Tested by link-designer-design.test.mjs
-├── link-designer-generate.js ← the link GENERATOR: `generateLink`, its two constructions, the contract gate and the minimum-rest repair; imports its constants from link-designer-design.js. **Read its header before touching the generator.** Tested by link-designer-design.test.mjs and link-designer-contract.test.mjs
-├── link-designer-design-doc.js ← the SHAPE of a link design in memory and in Firestore, and every conversion between them. Its header. Tested by link-designer-design-doc.test.mjs
-├── link-designer-design-load.js ← PURE: what a read of the design collection means, for the page load and the list refresh. Tested by link-designer-design-load.test.mjs
-├── link-designer-design-naming.js ← what a design or staffing setup may be CALLED; a name clash is refused, never renamed silently. Tested by link-designer-design-naming.test.mjs
-├── link-designer-proposals.js ← the SHORTLISTED designs, built in as read-only proposals, copied cell for cell from docs/links-26/30-days-off/ (and its balanced/ subfolder). Tested by link-designer-proposals.test.mjs
-├── link-designer-shortlist.js ← "Keep only the shortlist": the admin's one-off bin of every older design. Pure; tested by link-designer-shortlist.test.mjs and e2e/link-designer-shortlist.spec.js
-├── link-designer-design-header.js ← the design MASTHEAD on link-designer.html. Its header. Tested by link-designer-design-header.test.mjs
-├── link-designer-seed.js ← the generator's ROSTER SEED: it MEASURES, `link-designer-default-targets.js` DESIGNS. Tested by link-designer-seed.test.mjs
-├── link-designer-save-row.js ← paints the save row's line (its ONE writer), the empty state's line and "Last saved by". See also link-designer.spec.js.
-├── link-designer-target-sets.js ← SAVED SETS of generator targets; a corrupt document is refused whole. Tested by link-designer-target-sets.test.mjs and firestore.rules.test.mjs. See also link-designer.spec.js.
-├── link-designer-target-sets-store.js ← the Firestore half of the saved staffing sets. **A read that FAILS is not an empty collection.** Tested by link-designer-target-sets-store.test.mjs
-├── link-designer-target-hours.js ← whether a generator target table pays the contract. Tested by link-designer-target-hours.test.mjs
-├── link-designer-default-targets.js ← the table the generator STARTS from, against the December 2026 service. Its header. Tested by link-designer-default-targets.test.mjs
-├── link-designer-import.js ← turning somebody else's roster proposal into a design — a TRUST BOUNDARY: a design or a refusal, never a half-design. Tested by link-designer-import.test.mjs
-├── link-designer-analysis.js ← link-designer.html's read-only analysis panels. Tested by link-designer-analysis.test.mjs
-├── link-designer-compare-analysis.js ← compare mode's analysis for two designs. Pure; rendered by link-designer-compare.js. See also link-designer-compare.test.mjs.
-├── link-designer-compare.js        ← link-designer.html compare mode; single source of truth for the compare state. Tested by link-designer-compare.test.mjs
-├── link-designer-grid-input.js ← how the design grid is operated (keyboard, mouse strokes); what a cell means is link-designer-grid.js's. Tested by link-designer-grid-input.test.mjs and e2e/link-designer.spec.js
-├── link-designer-print.js ← preparing the Link Designer for paper and putting it back (iOS sends no `afterprint`). Tested by link-designer-print.test.mjs
-├── link-designer-paused.js ← the page while `CONFIG.LINK_DESIGNER_ENABLED` is off: its whole start-up (`startPaused`), the `PAUSED` refusal and the one card. Tested by link-designer-paused.test.mjs and paused-link-designer.spec.js.
-├── link-designer-print-masthead.js ← the printed sheet's masthead — which version, the window, when printed; unsaved edits SAID on paper (`printMastheadHtml`). Pure. Tested by link-designer-print-masthead.test.mjs.
-├── link-designer-analyse.js ← ONE reading of a Link Designer design for every panel that reports on it. Pure; tested by link-designer-analyse.test.mjs
-├── link-designer-action-words.js ← what the design actions SAY: the save conversation's three questions, the queued and refused save lines, and the lines a create, copy, delete and the old-length bin leave. Pure. Tested by link-designer-action-words.test.mjs.
-├── link-designer-grid-cells.js ← what one cell of a Link Designer grid SAYS, and the cell markup. Pure; tested by link-designer-grid-cells.test.mjs
-├── link-designer-grid.js ← the design grid on screen: drawing it or its empty state, what a cell press MEANS, the totals and the Cover footer. Tested by link-designer-grid.test.mjs and e2e/link-designer.spec.js
-├── link-designer-brush-bar.js ← the paint bar and the armed brush: its chips are the design's own times. Tested by link-designer-brush-bar.test.mjs and e2e/link-designer.spec.js
-├── link-designer-today.js ← what the Link Designer reads from today's roster. Pure; tested by link-designer-today.test.mjs
-├── link-designer-build-press.js ← what the "Build the link" press says and remembers. Pure; tested by link-designer-build-press.test.mjs
-├── link-designer-build-button.js ← the "Build the link" press end to end: generate, reorder, hand the design to the coordinator, hold the button still. Tested by link-designer-build-button.test.mjs and e2e/link-designer.spec.js
-├── link-designer-tips.js ← CARD_TIPS for link-designer.html's `?` panels; its "The default table" section has to change with `link-designer-default-targets.js`'s header
-├── link-designer-orientation.js ← About for this page, the header logo's leave, and the orientation panel that never expires (`initLinksAbout`, `initLinksWelcome`). See also link-designer.spec.js.
 ├── shared.css              ← CSS shared by every app page — NOT the guides
 ├── shared-base.css / shared-overlays.css / shared-header.css / shared-nav.css / shared-login.css / shared-cards.css ← the rest of shared.css, linked after it in this order; shared-cards.css ends with Satin's shared layer (the pop-ups, the menu, the sign-in screens, the card recipe, the paper's masthead)
 ├── guide-shell.css         ← shared chrome for every guide page, including the Inter @font-face and `--font-sans`; its end is the guides' Satin, their only design
@@ -557,7 +506,7 @@ roster-app/
 ├── pdfjs/                  ← PDF.js 6.5.438, the legacy build, vendored for pdf-viewer.js in a folder named for its version; an upgrade is a NEW folder. dependency-pin-parity.test.mjs has the steps
 ├── service-worker.js       ← the single service worker for all pages; the cache name includes `APP_VERSION`. See also coordinator-ratchet.test.mjs.
 ├── manifest.json           ← PWA manifest for all pages
-├── links.html · overtime.html · trains.html ← LEGACY URLs as redirect stubs (→ link-designer.html, → the Calendar, → the Calendar). guide.html and fip.html are 301s alone (`RETIRED_REDIRECTS`)
+├── link-designer.html · overtime.html · trains.html ← LEGACY URLs as redirect stubs to the Calendar. links.html, guide.html and fip.html are 301s alone (`RETIRED_REDIRECTS`)
 ├── moved.html · mirror-moved.css ← the page the Pages mirror shows instead of the app (NOTICE_PAGES); filled by mirror-gate.js
 ├── legacy-redirect.js      ← the one script those stubs carry, keeping the #fragment and ?query. See also page-contract-parity.test.mjs, guides.spec.js.
 ├── staff-guide.html / paycalc-guide.html / railcard-guide.html / fip-guide.html / rangers-guide.html ← printable guides (via nav panel)
@@ -577,7 +526,7 @@ roster-app/
 ├── docs/ ← every document except README.md, CLAUDE.md, design/satin/'s and images/notices/CREDITS.md. `docs/**` is excluded from Firebase Hosting; the Pages mirror still serves it. `ARCHITECTURE.md` is the index; start there
 │   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New link page opens COPIES of its eight pack PDFs, in newlink-pack/ (`PACK_BASE`, newlink-config.js)
 │   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), `RULES.md`, and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
-│   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's and the paused Link Designer's references, LATENCY's readings, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
+│   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's reference, LATENCY's readings, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
 │   ├── DECISIONS.md ← what has already been DECIDED, and why, so it is not re-argued. A closed decision whose trigger fires MOVES back to ROADMAP.md
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative for each subject, the `EXC-*` table of current production exceptions, and the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE whether or not anyone plans it, each with a warning point
@@ -590,12 +539,11 @@ roster-app/
 │   ├── AUTH_AND_SESSIONS.md ← the authentication feature CONTRACT: session, identity and claim, the invariants across them, the architecture (two pure layers and a store), and the shipped design decisions ("Why it is this way"); what is still to do lives in SECURITY_RELEASE_PLAN.md
 │   ├── SECURITY_RELEASE_PLAN.md ← the security tracks' status: **the CANONICAL TRACK STATUS table** (update a stage there and nowhere else; `auth-plan-parity.test.mjs`), and the design and order of the security work NOT yet built (C6, C2, C5 and its **OPEN owner decision**, App Check, the rest of Track E)
 │   ├── RECOVERY_RUNBOOK.md      ← the "break glass" backup, rollback and disaster-recovery runbook, and the deploy identity (Workload Identity Federation)
-│   ├── LINK_DESIGNER_REFERENCE.md ← a stub while the Link Designer is paused: what is off and how to bring it and its full reference (in archive/) back. The invariants are `.claude/rules/link-designer.md`
 │   ├── PAYCALC_REFERENCE.md ← the Pay Calculator in full: the pay FIGURES (their one home), the payroll mechanics, state and layout. The invariants are `.claude/rules/paycalc.md`
 │   ├── PAYCALC_BACKPAY.md ← how a pay award reaches the Pay Calculator: the back-pay card, the mid-year rate step, the back-pay assembly. The figures stay in PAYCALC_REFERENCE.md
 │   ├── BRASS_PLAN.md ← modelling BRASS (the RPS pension top-up) in the pay calculator; nothing ships until its owner questions are answered
 │   ├── SATIN_ONLY_PLAN.md ← moving every page to Satin only: Part 2 (done, 2.0–2.11), the settling window, Part 3 (removing the machinery)
-│   ├── LINK_DESIGNER_MOVE_PLAN.md ← moving link design to a repository of its own, built round Claude Code sessions, and taking the paused page out of the app: the measurements, options, stages and the five decisions (agreed 22 Dec 2026)
+│   ├── LINK_DESIGNER_MOVE_PLAN.md ← moving link design to a repository of its own, built round Claude Code sessions, and taking its page out of the app: the measurements, options and stages, and what is still to come
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
 │   ├── GUIDE_SOURCES.md         ← the source register for the operational guides; enforced by guide-sources.test.mjs
 │   ├── A11Y_BASELINE.md         ← the accessibility gate's record (e2e/axe.spec.js): fixes, waivers and known items
@@ -612,7 +560,6 @@ roster-app/
 │   ├── e2e-firebase-stub.js ← the Firebase SDK as the BROWSER suites see it: e2e/fixtures.js serves it for every gstatic URL, steered by `window.__E2E`. Runs in the page; linted and type-checked
 │   ├── memory-storage.mjs ← a real `Storage` in memory, so a unit test runs the REAL ls.js over it (seeded, inspected, refusing by key) instead of mocking ls.js
 │   ├── firebase-sdk/ ← a RECORDING fake of the Firebase SDK modules (app, auth, Firestore, Storage) and the resolve hook that answers the CDN URLs with them; `state.mjs` records every write
-│   ├── link-designer-designs/ ← real Link Designer grids kept UNCHANGED as fixtures for the compare tests, because the asserted figures are theirs
 │   ├── xlsx-write.mjs ← a real .xlsx built at test time for the leave file's session script. Invented people only
 │   ├── vendor/ ← test-only libraries kept in the tree, unchanged and licensed in their headers, so `npm test` needs nothing installed: linkedom (test/fake-dom.mjs). Never served to staff, never linted
 │   ├── roster-pdf.mjs ← a real roster PDF built by hand, shared by roster-geometry.test.mjs and index-endpoints.test.mjs (its header says why one)
@@ -635,14 +582,10 @@ roster-app/
 │   ├── admin-bulk-apply.test.mjs ← each reason, read off `SUNDAY_FORBIDDEN_TYPES` and `PILL_TYPES`
 │   ├── admin-bulk-bar.test.mjs ← the bar over a fake grid: arming a type, the count and Apply's reason, a press staging only what it may
 │   ├── overflow-hint.test.mjs  ← the overflow rule, the re-measure after a resize, and the no-ResizeObserver path
-│   ├── link-designer-design-doc.test.mjs ← the design-shape invariants, across every producer
-│   ├── link-designer-design-load.test.mjs ← the two design readers in sequence, the legacy grid read past, and which design opens
-│   ├── link-designer-compare-analysis.test.mjs ← compare analysis on two real proposal sheets
-│   ├── link-designer-grid-input.test.mjs ← the grid's keyboard rule and a mouse stroke's bookkeeping
-│   ├── link-designer-grid.test.mjs / link-designer-brush-bar.test.mjs / link-designer-build-button.test.mjs / link-designer-window-editor.test.mjs / link-designer-grid-wiring.test.mjs ← the grid's shift list, totals and footer; the paint bar's times and its Custom… arming; the Build press's box reading; the window editor through its listeners; the grid's sheet and the Build press when the design is replaced under them
 │   ├── operations-accounts.test.mjs ← Account status as the card runs it — an answer kept for a row the filter hid, what is out drawn as out — and the reset-request queue
 │   ├── unsaved-work.test.mjs ← the page's registry of work leaving would lose: asked fresh, replaced by name, a throw counts
 │   ├── operations-attention.test.mjs ← the strip's pure decision, against claiming too little or too much
+│   ├── operations-link-designs.test.mjs ← the Saved link designs card's file and its words
 │   ├── operations-doc-links.test.mjs ← what Document links says and sends
 │   ├── operations-reset.test.mjs ← every sentence Account status's Reset says, held to what the answer reports
 │   ├── operations-status-chips.test.mjs ← Operations' folded rows: a date only this load heard, the Huddle green for today, the accounts' words
@@ -656,7 +599,7 @@ roster-app/
 │   ├── paycalc-calc.test.mjs        ← tests for paycalc-calc.js
 │   ├── paycalc-payslips-2627.test.mjs ← the calculator against real 2026/27 payslips (gitignored payslip-actuals-2627.local.js; absent → skip)
 │   ├── paycalc-roster-suggestions.test.mjs ← (--experimental-test-module-mocks)
-│   ├── roster-parse-helpers.test.mjs / link-designer-design.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / usage-staff-pages.test.mjs / perf-stats.test.mjs
+│   ├── roster-parse-helpers.test.mjs / admin-rangepicker.test.mjs / client-errors.test.mjs / usage-stats.test.mjs / usage-staff-pages.test.mjs / perf-stats.test.mjs
 │   ├── functions-surface.test.mjs ← pins functions/index.js's exports (the DEPLOY surface — a dropped re-export deletes a function)
 │   ├── fetch-timeout.test.mjs ← the Cloud Function call bound, including somebody else's abort
 │   ├── error-reporter.test.mjs ← the Error Log noise filters, each pinned from both sides
@@ -828,19 +771,6 @@ roster-app/
 │   ├── paycalc-notice-order.test.mjs ← the Pay page's notice opens last, through `openNoticeIfClear`
 │   ├── paycalc-current-year.test.mjs ← **the tax year staff are actually being paid in**; fails loudly when a new tax year arrives, on purpose
 │   ├── paycalc-key-parity.test.mjs ← localStorage key SHAPE, so the pay-data transfer stays complete
-│   ├── link-designer-design-library.test.mjs ← the Link Designer import panel and bin through their listeners
-│   ├── link-designer-design-store.test.mjs ← the design store's concurrency protocol with a competing writer
-│   ├── link-designer-queued-saves.test.mjs ← which copy of a queued Link Designer save is kept
-│   ├── link-designer-working-state.test.mjs ← the working state's transitions: a save that lands late, a rename, a restored draft
-│   ├── link-designer-design-header.test.mjs ← the Link Designer masthead: never "saved" over unseen edits
-│   ├── link-designer-import.test.mjs ← the design importer: a wrong claim is refused, never quietly shrunk
-│   ├── link-designer-contract.test.mjs ← the generator never produces a link that UNDERPAYS
-│   ├── link-designer-default-targets.test.mjs ← the default target table's literal against every claim made about it
-│   ├── link-designer-generator-targets.test.mjs ← the generator card's target table through its real listeners
-│   ├── link-designer-target-sets-store.test.mjs ← the saved sets' Firestore half: a failed read is never an empty collection
-│   ├── link-designer-target-sets.test.mjs ← saved target sets refused whole when corrupt, and the ownership answer; twins in firestore.rules.test.mjs
-│   ├── link-designer-target-hours.test.mjs ← the generator card's verdict, too kind or too harsh
-│   ├── link-designer-rotation-parity.test.mjs ← the rotation LENGTH is declared once and stated nowhere
 │   ├── roster-prompt-parity.test.mjs ← the roster-parse PROMPT checked as code
 │   ├── paycalc-inputs.test.mjs ← the pay form's input helpers
 │   ├── paycalc-settings.test.mjs ← the money-critical rate and pension wrappers delegate correctly (--experimental-test-module-mocks)
@@ -917,6 +847,7 @@ roster-app/
 │   ├── newlink-guide.test.mjs ← every figure the guide to the new link says, worked out again from the rotas by the pack's tooling
 │   ├── newlink-render.test.mjs ← every surface the new link page can show: a cost beside every gain, the record evenly, not your roster, taught in place
 │   ├── newlink-boundary.test.mjs ← a proposal never reaches a roster surface, by the real import graph — the Links Selector's modules included
+│   ├── newlink-proposals.test.mjs ← the three designs cell for cell by digest, legal and on contract, and their words reading a shift as the maths does
 │   ├── links-selector-core.test.mjs ← the Links Selector's rules: the rotation against every proposal's grid, blank before the start, Christmas, a clock change, and a choice that names nothing
 │   ├── links-selector-render.test.mjs ← the Links Selector's drawing on a parsed page: the days before the start, a month's cells, With mine's heading, a fixed shift kind, the Year, and every word escaped
 │   ├── pdf-viewer-core.test.mjs ← the PDF viewer's rules; the wiring is e2e/newlink.spec.js
@@ -1021,14 +952,12 @@ roster-app/
 │   ├── admin-layout.spec.js ← how Admin is drawn: readable chips, the Unsaved bar, the desktop audit
 │   ├── admin-helpers.js ← what more than one admin-*.spec.js needs (not a spec)
 │   ├── clock-box-properties.spec.js ← a real text clock box under seeded random edit sequences: never a time nobody typed, never a caret thrown past a digit. Desktop projects only; its header
-│   ├── link-designer.spec.js       ← the Link Designer in a real browser (the shortlist's own row is link-designer-shortlist.spec.js)
-│   ├── paused-link-designer.spec.js ← the paused Link Designer card; its name keeps it out of the nightly-only `link-designer*`
 │   ├── operations.spec.js  ← Operations in a real browser
 │   ├── operations-line-move.spec.js ← the "Booked leave on a new line" card in a real browser: save, Undo, a changed day, a lost answer
 │   ├── operations-drawing.spec.js ← how Operations is DRAWN: a mouse's hover on every control, larger text on a phone, the fold arrows' names (High Contrast is forced-colors.spec.js's)
 │   ├── hover.spec.js ← a mouse's hover on Admin, Settings, the Calendar, New CEA Link and the pop-ups: a control's own colour a shade deeper, a chosen one never repainted
 │   ├── press.spec.js ← a press answers: every control on the Calendar, Admin, Settings, Pay and a guide held down, each showing it was reached
-│   ├── hover-faults.js ← how a hover is read as painted, for hover.spec.js, operations-drawing.spec.js and link-designer.spec.js (not a spec)
+│   ├── hover-faults.js ← how a hover is read as painted, for hover.spec.js and operations-drawing.spec.js (not a spec)
 │   ├── al-sheet-fixture.js ← a sealed leave file built at test time; members chosen BY RULE, never typed by name
 │   ├── line-move-fixture.js ← three invented colleagues moving to a new line, on lines found BY RULE
 │   ├── settings.spec.js    ← Settings in a real browser
@@ -1036,7 +965,6 @@ roster-app/
 │   ├── glossary.spec.js    ← the glossary from the drawer and from a `?` panel's foot, in the page's own panel
 │   ├── newlink.spec.js ← the new link page through its real coordinator, including who is sent back
 │   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the week picker, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
-│   ├── link-designer-shortlist.spec.js ← the Link Designer "Keep only the shortlist" row pressed for real
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
 │   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
 │   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md
@@ -1232,7 +1160,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `al-swapped-days.js` — `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 - `analytics-client.js` — `refuseCachedRead` · `buildAnalyticsClient`
 - `auth-identity.js` — `normaliseSurname` · `nameToEmail` · `surnamePassword` · `credentialCandidatesFor` · `isPasswordMigrated` · `MIN_PASSWORD_LENGTH` · `validateNewPassword` · `newPasswordProblemField` · `passwordChangeFailure` · `isCredentialRejection` · `sessionPredatesReset` · `resetAtFromRestDoc` · `isRestThrottled` · `isRestCredentialRejection`
-- `auth-policy.js` — `DECISIONS` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `linkDesignerEnabled` · `requirePage`
+- `auth-policy.js` — `DECISIONS` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `requirePage`
 - `auth-state-core.js` — `AUTH_STATUSES` · `INITIAL_STATE` · `reduceAuthState`
 - `auth-state.js` — `getAuthSnapshot` · `dispatchAuth` · `_resetAuthStateForTest`
 - `calendar-about.js` — `calendarShownLine` · `initCalendarAbout` · `initTeamTips`
@@ -1309,53 +1237,6 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `last-error.js` — `noteLastError` · `lastErrorLine` · `_resetLastErrorForTest`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
 - `legacy-redirect.js` — none
-- `link-designer-action-words.js` — `QUEUED_SAVE` · `REFUSED_SAVE` · `LOAD_FAILED_NO_MAKE` · `stillMakingLine` · `madeNotOpenedLine` · `proposalInPlaceLine` · `oldLengthBinLine` · `overwriteQuestion` · `deletedElsewhereQuestion` · `keepBothQuestion` · `UPDATE_RELOAD_QUESTION` · `saveCopyQuestion` · `deleteQuestion` · `underWayLine` · `stillSavingLine` · `notDeletedLine` · `editedWhileDeletedLine` · `stillOnScreenLine` · `NOT_SAVED_STILL_HERE` · `savedButLaterLine` · `notSavedMovedOnLine` · `queuedRefusedNotOpenLine` · `nameFirstSavePrompt`
-- `link-designer-adjacency.js` — `OBJECTIVES` · `GENTLE_THRESHOLD_MINUTES` · `DEFAULT_BLOCK_TARGET` · `lineStartProfile` · `weekStep` · `breakLength` · `boundaryRest` · `blockRuns` · `blockExcess` · `spareSpread` · `longestRunFor` · `runExcess` · `scoreOrder` · `cost` · `reorderLines` · `applyOrder`
-- `link-designer-analyse.js` — `readAgainstService` · `analyse`
-- `link-designer-analysis.js` — `initLinksAnalysis`
-- `link-designer-app.js` — `init`
-- `link-designer-boot.js` — none
-- `link-designer-brush-bar.js` — `brushTimes` · `brushSig` · `createBrushBar`
-- `link-designer-build-button.js` — `STILL_LOADING` · `CHANGED_UNDER_QUESTION` · `BUILD_THREW` · `boxFigure` · `initBuildButton`
-- `link-designer-build-press.js` — `overCapacityLine` · `refusalLine` · `buildConfirm` · `withSurplusLines` · `createBuildCounter` · `builtStatusLine`
-- `link-designer-compare-analysis.js` — `compareDesigns`
-- `link-designer-compare.js` — `COMPARE_ACTIVE_FALLBACK` · `compareChipsHtml` · `initLinksCompare`
-- `link-designer-concurrency.js` — `conflictOf` · `baselineAfterWrite` · `baselineAfterCommit` · `baselineFromEntry` · `nextRevision` · `canAdvanceBaseline` · `listRowSig` · `mergeListAnswer`
-- `link-designer-default-targets.js` — `DEFAULT_COVER_WEEKS` · `OPENING_TURNS` · `CLOSING_TURNS` · `EVENING_TURNS_FROM_22` · `SATURDAY_CLOSING_TURNS` · `SATURDAY_TURNS` · `SUNDAY_TURNS` · `TARGET_DAYS_PER_WEEK` · `DEFAULT_SHIFT_TIMES` · `sameTargetTable` · `isSupersededMemory` · `buildDefaultTargets`
-- `link-designer-deletion.js` — `isDeleted` · `deletedLabel` · `sortByDeleted` · `deleteOutcomeLine` · `renameRefusedLine`
-- `link-designer-demand.js` — `DEC_2026_SOURCE` · `DEC_2026_MOVEMENTS` · `DEC_2026_DEMAND` · `demandAt` · `peakCars` · `demandBucket` · `peakHours` · `DAY_CLASSES` · `movementsOutside` · `dutySpans` · `summariseDemand` · `describeHours` · `describeMovements`
-- `link-designer-design-doc.js` — `timeMs` · `saveWhenWords` · `LINK_26_FROM` · `PREVIOUS_LINK_LENGTH` · `isPre26Design` · `deepCopyPatterns` · `designFromDoc` · `binEntryFromDoc` · `docPayload` · `workingCopy` · `binEntryFrom` · `liveEntryFrom` · `recordSave` · `lastSavedLabel`
-- `link-designer-design-header.js` — `toDate` · `lastSaveTime` · `groupDesigns` · `saveButtonLabel` · `statusCopy` · `whoCopy` · `proposeNewDesignName` · `createDesignHeader`
-- `link-designer-design-library.js` — `createDesignLibrary`
-- `link-designer-design-load.js` — `splitDesignDocs` · `binOldOnLoad` · `binOldOnRefresh` · `readCannotAnswer` · `byDesignName` · `designToOpen` · `emptyStateFor`
-- `link-designer-design-naming.js` — `MAX_DESIGN_NAME` · `nameKey` · `nameConflict` · `checkName` · `checkDesignName` · `proposeCopyName`
-- `link-designer-design-store.js` — `isOfflineFailure` · `createDesignStore`
-- `link-designer-design.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `MIN_REST_MINUTES` · `SPARE_WORKED_DAYS` · `isCoverWeek` · `spareDrawsOnFour` · `DEFAULT_MAX_RUN` · `WEEKENDS_OFF_AIM_PCT` · `worstCaseWorkedRun` · `runLengthsWhere` · `isRest` · `highestStoredLine` · `workedRunLengths` · `classifyShift` · `normaliseCustomShift` · `canonicaliseShift` · `normalisePatterns` · `startMinutes` · `endMinutes` · `endMinutesAbs` · `dutyMinutes` · `CONTRACTED_HOURS_PER_WEEK` · `hmFromHours` · `hoursFigure` · `weeklyHours` · `lineTotals` · `calcCoverage` · `dayClass` · `DAY_CLASS_NAME` · `calcHourlyCoverage` · `restBetween` · `runDesignChecks`
-- `link-designer-fatigue.js` — `isRest` · `dutyMinutes` · `isEarlyStart` · `isVeryEarlyStart` · `coversNightWindow` · `toSequence` · `longestRunBetween48hBreaks` · `longestWorkedRun` · `longestRunOf` · `earlyBlocksWithShortRecovery` · `maxHoursInAny7Days` · `COVER_DUTY_MINUTES` · `NIGHT_FAMILY` · `COVER_DUTY_WORDS` · `worstHoursInAny7Days` · `startTimeJumps` · `rotationDirection` · `assessFatigue`
-- `link-designer-generate.js` — `generatePatterns` · `WAVE_SPAN_MINUTES` · `targetExSundayMinutes` · `slotExSundayMinutes` · `groupIntoWaves` · `repairShortRest` · `generateLink`
-- `link-designer-generator-targets.js` — `CUSTOM_SHIFT_PROMPT` · `customShiftRefusal` · `createTargetPanel`
-- `link-designer-grid-cells.js` — `DAY_LABELS` · `shiftLabel` · `cellName` · `emptyPattern` · `isUnfilledPattern` · `cellAriaName` · `editCellHtml` · `compareCellHtml` · `coverCellsHtml`
-- `link-designer-grid-input.js` — `cellAfterKey` · `createGridInput` · `trackPaintBarHeight`
-- `link-designer-grid.js` — `CHANGED_UNDER_SHEET` · `GRID_HINTS` · `shiftOptionsHtml` · `totalCellsHtml` · `coverFootHtml` · `createDesignGrid`
-- `link-designer-import.js` — `parseCell` · `parseGrid` · `parseDesignImport` · `summariseImport`
-- `link-designer-limits.js` — `MAX_CONSECUTIVE_WORKED_DAYS` · `POLICY_SOURCE_CONFIRMED` · `LIMIT_CLAIM` · `CONTRACTED_DAYS_CEILING` · `contractedDaysPerYear` · `contractedDaysFromCounts` · `assessHardLimits`
-- `link-designer-orientation.js` — `LINKS_APP_LABEL` · `initLinksAbout` · `initLinksWelcome`
-- `link-designer-paused.js` — `PAUSED` · `startPaused`
-- `link-designer-print-masthead.js` — `printMastheadHtml`
-- `link-designer-print.js` — `createPrintPrep`
-- `link-designer-proposals.js` — `PROPOSAL_PREFIX` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ` · `PROPOSAL_NAMES` · `isProposalId` · `proposalById` · `proposalCopyName`
-- `link-designer-queued-saves.js` — `createQueuedSaves` · `refusedMakeLine` · `stillUnsaved`
-- `link-designer-save-row.js` — `saveRowStatus` · `saveRowSays` · `emptyStateStatus` · `paintLastSaved`
-- `link-designer-seed.js` — `rosterSeedLines` · `buildRosterTargets`
-- `link-designer-shortlist.js` — `OLDER_BEFORE` · `LISTED_IN_DIALOG` · `isOlderDesign` · `olderDesigns` · `canKeepOnlyShortlist` · `keepOnlyShortlistMessage` · `keptOnlyShortlistLine`
-- `link-designer-target-hours.js` — `assessTargetHours` · `targetHoursLines` · `targetProvenanceNote`
-- `link-designer-target-sets-store.js` — `createTargetSetStore`
-- `link-designer-target-sets.js` — `MAX_SET_NAME` · `MAX_SET_SLOTS` · `SPARE_WEEKS_CAP` · `targetSetProblem` · `isSetupShiftTime` · `targetSetFromDoc` · `targetSetPayload` · `canOverwriteTargetSet` · `describeSetState` · `sortTargetSets` · `describeSetList`
-- `link-designer-tips.js` — `DEFAULT_TABLE_FIGURES` · `CARD_TIPS`
-- `link-designer-today.js` — `shiftOptionLists` · `currentLinkBaseline`
-- `link-designer-window-editor.js` — `createWindowEditor`
-- `link-designer-window.js` — `DEFAULT_WINDOW` · `WINDOW_ROWS` · `windowMinutes` · `rowMinutes` · `canonicaliseWindowTime` · `isValidWindowRow` · `windowEditRefusal` · `normaliseWindow` · `windowForDay` · `isHourStaffed` · `heatSpan` · `formatWindow` · `windowsDiffer` · `isDefaultWindow`
-- `link-designer-working-state.js` — `createWorkingState`
 - `links-selector-app.js` — `init`
 - `links-selector-boot.js` — none
 - `links-selector-core.js` — `STARTS` · `FIRST_MONTH` · `LAST_MONTH` · `startDate` · `lineOn` · `dayOn` · `rosterDayOn` · `isCoverLine` · `lineOptions` · `monthLines` · `shiftTypesInMonth` · `tableRows` · `shiftTypesInYear` · `countedDates` · `dayKind` · `dayTotals` · `totalsWords` · `totalsRows` · `hasBlankDays` · `inRange` · `openingMonth` · `initialChoice` · `ignoredWords` · `refusalWords` · `VIEW_PARAM` · `MONTH_VIEW` · `YEAR_VIEW` · `MINE_VIEW` · `MONTH_PARAM` · `monthParam` · `parseMonthParam` · `choiceQuery` · `WEEK_WHY` · `preferenceAsk`
@@ -1381,6 +1262,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `newlink-config.js` — `START_DAY` · `START_DAY_CONFIRMED` · `STARTS` · `startIsPast` · `linkStarted` · `startQualifier` · `TIMETABLE_STARTS` · `CONTACT` · `CONTACT_ROLE` · `PREFERENCE_TO` · `PREFERENCE_LAST_DAY` · `CHOSEN` · `pageLine` · `FOR_WHOM` · `chosenProposal` · `AUDIENCE` · `audienceNames` · `PACK_BASE`
 - `newlink-data.js` — `COLUMNS` · `GAINS` · `COSTS` · `DIFFERS` · `DIFFER_RULE` · `PERSONAS` · `NOTES` · `PACK`
 - `newlink-guide.js` — `GUIDE_FOR` · `CHANGES` · `GUIDE_GISTS` · `guidePersonas` · `newShiftTimes` · `TODAY_TIMES`
+- `newlink-proposals.js` — `DAYS` · `DAY_SHORT` · `DAY_LONG` · `ROTATING_LINES` · `isCoverWeek` · `startMinutes` · `classifyShift` · `PROPOSALS` · `proposalDisplayName` · `proposalsAtoZ`
 - `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `startsWords` · `renderStatus` · `renderChanges` · `renderList` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderSheetNote` · `renderWeeksTabs` · `renderDays` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
 - `newlink-tips.js` — `CARD_TIPS`
 - `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates`
@@ -1402,7 +1284,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `operations-doc-uploads.js` — `initDocumentUploadCards`
 - `operations-errors.js` — `initErrorLog` · `errorChipText` · `resolvedLine`
 - `operations-line-move.js` — `lineMoveBusy` · `lineMoveUnsaved` · `initLineMoveCard`
-- `operations-reports.js` — `keepPlace` · `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `staffPageIds` · `popularityRows` · `cardLoadError` · `monthToggle` · `monthLabel` · `relativeTime`
+- `operations-link-designs.js` — `cleaned` · `packDesigns` · `initLinkDesignsCard`
+- `operations-reports.js` — `keepPlace` · `PRIVACY_FOOTER` · `PAGE_META` · `OPEN_META` · `metaFor` · `reportHeading` · `STAFF_PAGE_IDS` · `popularityRows` · `cardLoadError` · `monthToggle` · `monthLabel` · `relativeTime`
 - `operations-reset.js` — `LOST_PHONE` · `resetQuestion` · `isMarkup` · `endpointSentence` · `resetFailure` · `resetOutcome`
 - `operations-roster-upload.js` — `shiftValueToOverrideType` · `isZeroLengthRange` · `computeCellStates` · `rosterUploadWork` · `MAX_ROSTER_PDF_MB` · `PARSE_ABORT_MS` · `PARSE_EXPECTED_MS` · `parseFailureLine` · `statusFailureLine` · `shiftDisplay` · `manualShiftDisplay` · `_saveOverrideBatches` · `fetchOverridesForWeek` · `initRosterUpload`
 - `operations-speed.js` — `initPageSpeedCard`
@@ -1421,7 +1304,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `override-utils.js` — `nextLeaveYear` · `isRestShift` · `OTHER_FLAVOURS` · `OTHER_RDW_DEFAULT_MINS` · `OTHER_DAY_KINDS` · `isOtherValue` · `parseOtherValue` · `composeOtherValue` · `resolveOtherPay` · `LEGACY_OVERRIDE_TYPES` · `CONTRACTED_WORK_TYPES` · `VOLUNTARY_WORK_TYPES` · `isContractedWorkOverride` · `contractEvidence` · `isOverrideDisplaySuppressed` · `isChristmasOrBoxingDay` · `christmasDayName` · `mergeBookedPeriods` · `tsToMillis` · `isBeforeMemberStart` · `toOverrideRecord` · `collectOverrideRecords` · `buildOverrideWrite` · `buildOverrideCacheRecord` · `nextReplacedType` · `shouldReplaceOverride` · `winnersByDate` · `withOutrankedManualCopies` · `reconcileRangeIntoCache` · `computePeriodDeleteIds` · `isTimeRange` · `findTimeRange` · `resolveEffectiveShift` · `hoursSlotTime` · `SUNDAY_FORBIDDEN_TYPES` · `isForbiddenOnSunday` · `manualCellValue` · `sundaySafeValue` · `chunkByWrites`
 - `own-password.js` — `buildPasswordClient` · `SAVE_TIMEOUT_MS` · `withTimeout` · `settleOrTimeout` · `runPasswordSave`
 - `own-writes.js` — `OWN_WRITES_WAIT_MS` · `ownWritesSent` · `recordsClearOfOwnWrites` · `ownWritesSentFor` · `watchOwnWritesWaits`
-- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `reloadKeepingDraft` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
+- `page-session.js` — `reloadForIdentity` · `LEAVE_QUESTION` · `DISCARD_QUESTION` · `warnOnUnload` · `askBeforeLeavingByDrawer` · `leaveAfterAsking` · `LEAVE_ANSWERED` · `keepDraftWhenHidden` · `onReturnToPage` · `askBeforeSignOut` · `signOutAndLeave` · `reloadIfRestoredForSomeoneElse` · `rebaseRestoreGuard` · `lateReloadAllowed` · `LATE_IDENTITY_NOTICE` · `LATE_RELOAD_GAP_MS` · `SIGNED_OUT_NOTICE` · `NO_CONNECTION_NOTICE` · `SIGN_IN_AGAIN_NOTICE` · `guardNamedSession`
 - `page-start.js` — `startPage`
 - `password-force.js` — `shouldForcePasswordSet` · `passwordStepMayBeDue` · `initPasswordForce`
 - `pay-audience.js` — `pricedGradeOn` · `heldPricedGrade` · `payCalculatorPrices` · `sentPayReminder`
@@ -1524,7 +1407,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `travel-sheet.js` — `TRAVEL_SHEET_OPEN_ID` · `TRAVEL_SHEET_HTML` · `travelRow` · `openTravelSheet` · `initTravelSheet` · `_resetTravelSheetForTest`
 - `two-tap.js` — `whenLeft` · `sayArmed` · `TWO_TAP_MIN_MS` · `twoTap` · `disarmConfirm` · `focusStillWith`
 - `typed-since.js` — `watchTyping`
-- `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `draftBaseline` · `weekRestoredLine` · `createDraftSlot`
+- `unsaved-draft.js` — `DRAFT_PREFIX` · `DRAFT_MAX_AGE_MS` · `draftKey` · `encodeDraft` · `decodeDraft` · `restoreQuestion` · `weekRestoredLine` · `createDraftSlot`
 - `unsaved-work.js` — `reportWork` · `workHeld` · `workAtRisk` · `signInUnderWay` · `_resetUnsavedWorkForTest`
 - `upload-commit.js` — `resolveUploadCommit`
 - `usage-reporter.js` — `recordUsage` · `recordOpen`

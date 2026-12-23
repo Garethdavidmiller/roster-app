@@ -22,8 +22,8 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GROUPS, TC, C, BV, LC, MG, RATE, claim, tidyText, isBest, hm, H, Hmax, first, SHORTLIST } from './what-it-means-data.mjs';
-import { PROPOSALS, proposalDisplayName } from '../../../link-designer-proposals.js';
-import { DAYS } from '../../../link-designer-design.js';
+import { PROPOSALS, proposalDisplayName } from '../../../newlink-proposals.js';
+import { DAYS } from '../maths/link-designer-design.js';
 // EACH ONE'S EDGE AND ITS COST (12 Nov 2026): the facts the at-a-glance sheet's cards word, by the same rule — the page's
 // "Where they differ" card words exactly the same facts, so the two cannot list different points
 import { wordsExactly, worstOf, others, MARGIN } from './edge-cost.mjs';

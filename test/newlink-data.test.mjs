@@ -17,9 +17,9 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { COLUMNS, GAINS, COSTS, DIFFERS, DIFFER_RULE, PERSONAS, NOTES, PACK } from '../newlink-data.js';
-import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
-import { assessFatigue } from '../link-designer-fatigue.js';
-import { ROTATING_LINES } from '../link-designer-design.js';
+import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
+import { assessFatigue } from '../docs/links-26/maths/link-designer-fatigue.js';
+import { ROTATING_LINES } from '../newlink-proposals.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
 const REPO_ROOT_URL = new URL('../', import.meta.url);

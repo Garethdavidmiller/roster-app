@@ -4,7 +4,7 @@
  *
  * Owns: the failure/retry helper every card on the page uses, the page and document metadata the cards read
  *   (and `metaFor`, the one lookup into it), the privacy footer, the month toggle and label, the one heading
- *   builder, the relative-time formatter, `staffPageIds` (which pages Usage lists at 0) and `popularityRows`.
+ *   builder, the relative-time formatter, `STAFF_PAGE_IDS` (which pages Usage lists at 0) and `popularityRows`.
  * Does NOT own: any card — `operations-errors.js`, `-usage.js` and `-speed.js`, each imported DIRECTLY by
  *   `operations-app.js`. No re-export barrel: one the cards import from is a cycle (`import-graph.test.mjs`).
  *
@@ -14,7 +14,6 @@
  */
 import { formatDayMonth, formatClock } from './date-format.js';
 import { NAV_PAGES, NAV_GUIDES, NAV_TRAVEL_SITES, pageName } from './nav-destinations.js';
-import { linkDesignerEnabled } from './auth-policy.js';
 
 /** The privacy footer both reporting cards end on — ONE declaration, as a promise worded twice reads approximate.
  *  Anonymity last, the stronger claim. "while signed in as admin": both leave out only a SIGNED-IN admin, never
@@ -35,19 +34,14 @@ const PAGE_META = Object.fromEntries([
     // has one: December's counts hold its views, and a bare "trains" beside a 📄 read as a fault.
     ...NAV_PAGES.map((page) => [page.id, { emoji: page.label.slice(0, page.label.indexOf(' ')), label: pageName(page) }]),
     ['trains', { emoji: '🚆', label: 'Trains (archived)' }],
+    ['links', { emoji: '📐', label: 'Link Designer (archived)' }],
 ]);
 
 /**
  * The pages OPEN TO STAFF, whose row Usage shows even at 0 (owner decision) — absent would read as "not
- * counted", not "nobody yet". Every drawer page but the admin's own (Operations: never counted, always 0) and one
- * PAUSED, read from the switch its pill obeys — through auth-policy.js's one reading of the pause
- * (`linkDesignerEnabled`), so its e2e seam reaches this list too.
- * @param {{ linkDesigner?: boolean }} [switches] defaults to the live switch
- * @returns {string[]}
+ * counted", not "nobody yet". Every drawer page but the admin's own (Operations: never counted, always 0).
  */
-function staffPageIds({ linkDesigner = linkDesignerEnabled() } = {}) {
-    return NAV_PAGES.filter(p => !p.adminOnly && !(p.linksDesignerOnly && !linkDesigner)).map(p => p.id);
-}
+const STAFF_PAGE_IDS = NAV_PAGES.filter(p => !p.adminOnly).map(p => p.id);
 
 /** Document/guide OPEN counters — in the pv_ counts map with the page ids, drawn as their own "opens" group.
  *  The three documents are written here (no list of them carries an id); every GUIDE is read from `NAV_GUIDES`
@@ -103,9 +97,9 @@ function reportHeading(rank, emoji, label, { rule = false } = {}) {
 /** PAGE POPULARITY'S ROWS for one month: views, busiest first, and document/guide opens apart. THIS month also lists
  *  each staff page nobody opened, at 0, in drawer order (owner decision: quiet, never missing); LAST month is as
  *  counted. @param {{ month: string, prevMonth: string, pageCounts: PageCount[], prevPageCounts: PageCount[] }} stats
- *  @param {'this'|'last'} which @param {ReadonlyArray<string>} [pageIds] `staffPageIds()`
+ *  @param {'this'|'last'} which @param {ReadonlyArray<string>} [pageIds] `STAFF_PAGE_IDS`
  *  @returns {{ month: string, counts: PageCount[], opens: PageCount[] }} */
-function popularityRows(stats, which, pageIds = staffPageIds()) {
+function popularityRows(stats, which, pageIds = STAFF_PAGE_IDS) {
     const all = which === 'this' ? stats.pageCounts : stats.prevPageCounts;
     const counts = all.filter(c => !metaFor(OPEN_META, c.page));
     if (which === 'this') counts.push(...pageIds.filter(id => !all.some(c => c.page === id)).map(page => ({ page, count: 0 })));
@@ -218,4 +212,4 @@ function keepPlace(list) {
     };
 }
 
-export { keepPlace, PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, staffPageIds, popularityRows, cardLoadError, monthToggle, monthLabel, relativeTime };
+export { keepPlace, PRIVACY_FOOTER, PAGE_META, OPEN_META, metaFor, reportHeading, STAFF_PAGE_IDS, popularityRows, cardLoadError, monthToggle, monthLabel, relativeTime };

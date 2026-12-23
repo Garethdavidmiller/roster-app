@@ -68,7 +68,6 @@ notice, and the Calendar stays put (block 13).
 | Section | Badge text | CSS modifier |
 |---------|-----------|-------------|
 | Pay calculator | `💷 Pay` | `notice-badge--pay` (green) |
-| Link Designer | `📐 Link Designer` | `notice-badge--links` (purple) |
 | Settings page | `⚙️ Settings` | `notice-badge--settings` (indigo) |
 | Operations page | `🔧 Ops` | `notice-badge--ops` (orange) — short, like the page badge: a notice lightbox is a narrow box on a phone, so the section pill wants the abbreviation. The nav-drawer pill spells it in full, because a drawer row has the width. |
 | Calendar page | `📅 Calendar` | `notice-badge--calendar` (gold) |
@@ -291,7 +290,6 @@ Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice 
 | ID | Page | Title | Badge | Posted | Expiry | Status | Dismiss mechanism |
 |----|------|-------|-------|--------|--------|--------|-------------------|
 | `hpp_2526` | `paycalc.html` | Estimate your January Holiday Pay Premium | 💷 Pay | 16 Nov 2026 | ends 15 Jan 2027 (extended from 8 Jan, owner, 20 Dec 2026) | ✅ live 16 Nov – 15 Jan — the page's ONLY notice, through `showPayNotice` (it followed `ytd_2627` until that was retired). Its last week overlaps the January payslip, in hand from its cut-off on the 9th — a known overlap, chosen. Only for a member with a 2025/26 payslip and no premium figure of their own (`premiumStillToEstimate`); otherwise shut UNFLAGGED. Its link opens the 13 Mar 2026 payslip | One-time; `myb_pc_hpp_notice_2526_shown` set on any answer; archived as it opens |
-| `links-workspace-2026` | `link-designer.html` | Link Designer | 📐 Link Designer | 2 Aug 2026 | **none** | ✅ permanent ORIENTATION, reopened from the About panel (`#linksHowBtn`). **Not a candidate for the 180-day removal** — it is no longer a notice (Lessons, below) | One-time on first visit; `myb_links_welcome_seen` set on close. The button ignores the flag |
 | `install-app-2026` | `index.html` | Put the roster on your home screen | 📣 General | 22 Oct 2026 | 90 days (to 23:00 on 19 Jan 2027) | ✅ live — `'members'`, on a phone or tablet in a browser only (`installRoute`, install-prompt.js). (Its Pages-mirror route was removed with the mirror, 18 Dec 2026.) Answering it retires the install strip | One-time; `myb_notice_install_app_2026_done` set on any dismissal, its button included |
 | `newlink-week-2026` | `index.html` | Your preferred week on Balanced V6 | 🔁 New CEA Link | 20 Dec 2026 | ends 28 Dec 2026 (`LAST_DAY`) | ✅ live 20–28 Dec — RE-POSTS `newlink-result-2026` (8 Dec) on a NEW key, asking members to email Resources their preferred week by Monday 28 December. `'members'` the New link page admits; after the install notice; nothing waits for it. Links to `?weeks=`. The 8 Dec record stays on devices unchanged | One-time; `myb_notice_newlink_week_2026_done` |
 | `team-view-2026` | `index.html` | See who you’re on duty with | 📅 Calendar | 27 Nov 2026 | 90 days (to 24 Feb 2027) | ✅ live — `'members'` with a team-grade line (`hasTeamGradeLine`, owner 16 Dec 2026; refused UNFLAGGED). After the install notice where it is this device's (and the retired timetable notice, passed by its end); the Selector and history notices follow it where it is theirs (`FOLLOWS_TEAM`). Its button presses the page's own 👥 Team. App Notices can show it again | One-time; `myb_notice_team_view_2026_done` set on any dismissal; archived as it opens |
@@ -338,9 +336,8 @@ seasonal prompt is now the Year to Date line under the take-home figure.)
 ### Orientation is not an announcement
 
 What a FIRST-TIME user needs must not expire, or from the expiry date every newcomer is flagged seen
-and shown nothing. `links-workspace-2026` is permanent orientation: its announcement half is archived
-once, and `#linksHowBtn` reopens the rest — a ROW IN THE ABOUT PANEL, where this app keeps a page's own links (a standalone help control read
-as foreign wherever it was put). It is not a candidate for the 180-day removal.
+and shown nothing. Put it where the reader can open it again — a row in the About panel, where this app keeps a page's own
+links (a standalone help control read as foreign wherever it was put) — and leave it out of the 180-day removal.
 
 ### When a notice's ask becomes a control on the same screen, the notice is arguing with the app
 

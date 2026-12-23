@@ -529,17 +529,6 @@ describe('the update-reload marker', () => {
         } finally { h.restore(); }
     });
 
-    test('Link Designer reloads through reloadForUpdate, never a bare reload', () => {
-        // The helper can be perfect and the page still reload around it — the same shape as the
-        // Calendar's pinned call below.
-        const src = readFileSync(new URL('./link-designer-app.js', REPO_ROOT_URL), 'utf8');
-        const call = src.match(/registerServiceWorker\(\{[\s\S]*?\n {4}\}\);/)?.[0] ?? '';
-        // Handed `reloadKeepingDraft` (page-session.js) since 16 Dec 2026, so the browser's "Leave site?" does not ask
-        // a second time after the page's own question — still THROUGH reloadForUpdate, which writes the marker.
-        assert.match(call, /reloadForUpdate\((?:\(\) => reloadKeepingDraft\(\))?\)/, 'the confirmed reload must say a release caused it');
-        assert.doesNotMatch(call, /location\.reload/, 'a bare reload loses the label');
-    });
-
     test('a DEFERRED reload writes it when it finally runs, not when it was held', async () => {
         // The calendar's path since v22.90. Written at hide time, so the timestamp measures the gap
         // to the load that follows — which is what the recency bound is checked against. Written at

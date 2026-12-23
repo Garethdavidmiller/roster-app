@@ -26,7 +26,6 @@
  *
  *   · `login-overlay.js`'s `#loginGrade` / `#loginName` — the sign-in cascade, the FIRST dropdown
  *     any member touches, on all six protected pages plus the Calendar's front door.
- *   · `link-designer-generator-targets.js`'s `.gen-slot-time` — one per shift slot in the generator table.
  *
  * The `createElement` half had a second, quieter hole: it asked whether a MODULE calls
  * `enhanceSelect` anywhere, not whether THIS select is enhanced. `link-designer-generator-targets.js` calls
@@ -148,12 +147,6 @@ const NATIVE_BY_DECISION = {
         'The Absence card\'s half of the same pair, hidden and native for the same reason — and it '
         + 'carried the identical phantom picker, just one card further down where it was less likely '
         + 'to be noticed first.',
-
-    'link-designer-generator-targets.js.gen-slot-time':
-        'One per shift slot, inside the generator target TABLE — a dense grid of times a designer '
-        + 'sets in a run, not fields read one at a time. Replacing every cell of a table with a '
-        + 'sheet trigger is a different interaction from replacing a field, and it is a design '
-        + 'question for the owner rather than a mechanical conversion. Designer-only surface.',
 
     // The Link Designer inline grid-cell editor (`link-designer-app.js` then, `link-designer-grid.js` since 25 Nov 2026) WAS
     // listed here, and is not any more: v23.38 converted it, and the conversion is why the

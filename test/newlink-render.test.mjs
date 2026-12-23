@@ -18,11 +18,11 @@ import {
     glanceFile, personaStatus, weeksStatus, weeksTitle, aToZ, renderSheetNote,
     SELECTOR_URL, selectorHref,
 } from '../newlink-render.js';
-import { PROPOSALS } from '../link-designer-proposals.js';
+import { PROPOSALS } from '../newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from '../newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from '../newlink-guide.js';
 import { FOR_WHOM, pageLine, chosenProposal, linkStarted } from '../newlink-config.js';
-import { isCoverWeek } from '../link-designer-design.js';
+import { isCoverWeek } from '../newlink-proposals.js';
 import { CARD_TIPS } from '../newlink-tips.js';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).

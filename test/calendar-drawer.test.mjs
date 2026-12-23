@@ -31,9 +31,9 @@ const { canOpenNewlink } = await import('../auth-policy.js');
 const drawer = await import('../calendar-drawer.js');
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
-/** A current member who is no admin, no link designer and no manager — an ordinary colleague. */
+/** A current member who is no admin and no manager — an ordinary colleague. */
 const MEMBER = /** @type {any} */ (teamMembers.find((/** @type {any} */ m) => !m.hidden
-    && !CONFIG.ADMIN_NAMES.includes(m.name) && !CONFIG.LINKS_DESIGNERS.includes(m.name)
+    && !CONFIG.ADMIN_NAMES.includes(m.name)
     && !(CONFIG.MANAGER_NAMES ?? []).includes(m.name))).name;
 
 /** Page hooks that record their use. */
@@ -59,7 +59,6 @@ describe('calendarDrawerOptions — the drawer a session gets', () => {
         assert.equal(o?.memberName, null);
         assert.equal(o?.onSignOut, null, 'no member footer for nobody');
         assert.equal(o?.isAdmin, false);
-        assert.equal(o?.isLinksDesigner, false);
         assert.equal(o?.currentPage, 'calendar');
         assert.equal('onLockCalendar' in (o ?? {}), false, '"End staff PIN" went with the PIN (23 Nov 2026)');
     });
@@ -75,11 +74,9 @@ describe('calendarDrawerOptions — the drawer a session gets', () => {
         assert.deepEqual(used, ['signOut']);
     });
 
-    test('the admin gets the admin and Link Designer pills (the latter only while the Link Designer is on)', () => {
+    test('the admin gets the admin pill', () => {
         const o = drawer.calendarDrawerOptions({ name: ADMIN }, hooks().deps);
         assert.equal(o?.isAdmin, true);
-        assert.equal(o?.isLinksDesigner, CONFIG.LINKS_DESIGNERS.includes(ADMIN) && CONFIG.LINK_DESIGNER_ENABLED === true,
-            'paused (CONFIG.LINK_DESIGNER_ENABLED), the pill leaves even a designer\'s menu');
     });
 
     test('the hooks pass through unchanged — they do not depend on who is signed in', () => {

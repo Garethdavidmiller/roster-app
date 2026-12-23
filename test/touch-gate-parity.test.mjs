@@ -41,9 +41,9 @@ const SPECS = readdirSync(SPEC_DIR).filter(f => f.endsWith('.spec.js'));
  */
 const SINGLE_PROJECT_EXEMPT = [
     {
-        // In three specs since pages.spec.js was split by page (3 Nov 2026): the sweep, and two
+        // In two specs since pages.spec.js was split by page (3 Nov 2026): the sweep, and two
         // page tests that size their own controls.
-        files: ['pages.spec.js', 'admin-week-grid.spec.js', 'link-designer.spec.js'],
+        files: ['pages.spec.js', 'admin-week-grid.spec.js'],
         match: "'a thumb, not a mouse'",
         why: 'WCAG 2.2 SC 2.5.8 tap-target sizing. A standard about geometry, not about rendering — '
            + 'the number is the same on both engines, so a second run would cost time and prove nothing.',
@@ -72,9 +72,7 @@ describe('a touch-only test runs on every touch engine', () => {
                             'if (testInfo.project.name === `mobile-chrome`) {',
                             "test.skip('mobile-chrome' !== info.project.name, 'x')",
                             "test.skip(info.project.name != 'mobile-safari')",
-                            "test.skip(info.project.name !== 'mobile-safari-links')",
-                            "test.skip('mobile-chrome-paused' !== info.project.name)",
-                            "test.skip(!['mobile-chrome', 'mobile-chrome-paused'].includes(info.project.name))"]) {
+                            "test.skip(!['mobile-chrome', 'mobile-chrome'].includes(info.project.name))"]) {
             assert.ok(NAMES_ONE_TOUCH_PROJECT.test(gate), `not seen: ${gate}`);
         }
         assert.ok(!NAMES_ONE_TOUCH_PROJECT.test("test.skip(!isTouchProject(info), 'needs a real coarse pointer')"));

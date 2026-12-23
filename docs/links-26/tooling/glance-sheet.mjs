@@ -21,7 +21,7 @@ import { writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { chromium } from '../../../node_modules/playwright/index.mjs';
-import { DAYS as GRID_DAYS } from '../../../link-designer-design.js';
+import { DAYS as GRID_DAYS } from '../maths/link-designer-design.js';
 import { TC, C, BV, LC, MG, RATE, H, Hmax, first, hm, perYear, mins, claim, tidyText } from './what-it-means-data.mjs';
 import { folderStats } from './report-data.mjs';
 import { longDates } from './link.mjs';

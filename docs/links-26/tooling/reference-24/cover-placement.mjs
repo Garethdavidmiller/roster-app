@@ -45,8 +45,8 @@
 // "how many 8-hour duties in a row" must assume a cover duty is one, and a row that asks about
 // early starts must assume it is early. Handing every row the same sentinel would let a rule go
 // quiet on the cover week, which is the v21.98 defect one level down.
-import { DAYS, SPARE_WORKED_DAYS, ROTATING_LINES, runLengthsWhere, worstCaseWorkedRun, dutyMinutes } from '../../../../link-designer-design.js';
-import { longestRunBetween48hBreaks, isEarlyStart, toSequence } from '../../../../link-designer-fatigue.js';
+import { DAYS, SPARE_WORKED_DAYS, ROTATING_LINES, runLengthsWhere, worstCaseWorkedRun, dutyMinutes } from '../../maths/link-designer-design.js';
+import { longestRunBetween48hBreaks, isEarlyStart, toSequence } from '../../maths/link-designer-fatigue.js';
 
 /** The block placements of a cover week's four duties: true = worked. */
 export const BLOCK_PLACEMENTS = [0, 1, 2, 3].map(start =>

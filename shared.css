@@ -46,7 +46,7 @@
    CSS CUSTOM PROPERTIES
    The app's tokens — every app page reads them. A token one
    page alone needs lives in that page's own stylesheet (the
-   page-identity trio, Link Designer's design colours); anything two
+   page-identity trio); anything two
    pages share lives here, so a colour or spacing change is one
    edit.
    ============================================================ */
@@ -332,7 +332,7 @@
     --content-max-width: 1100px;   /* every other page */
     /* BELOW 1024px every sub-page takes ONE column (owner, 1 Dec 2026), so the header, ☰ and the badge
        stand in the same place on every hop. 720px is Pay's tablet form, the widest a single column of
-       fields reads well at; admin's week and the Link Designer's table both fit it. Narrower than
+       fields reads well at; admin's week fits it. Narrower than
        720px plus the gutter, every page is the window less the gutter. */
     --tablet-max-width:   720px;
     /* The one width a sub-page's column and header ask for: the tablet column, then the desktop band
@@ -346,11 +346,10 @@
     --radius-lg:    18px;
     --radius-button: 12px;  /* action/save buttons (12px since v25.12, the modernisation pass — was 10px) */
     /* Every text field, select and picker trigger on a card takes the BUTTON's corner, so a field and the
-       button beneath it read as one set. Dense inputs in a ROW or grid (the Link Designer generator, the
+       button beneath it read as one set. Dense inputs in a ROW or grid (the
        navy member bar) keep --radius-xs. */
     --radius-field:  var(--radius-button);
     --radius:       12px;   /* the app's common discrete-CARD corner (day-row, override/error/usage rows) — was hardcoded in ~8 places */
-    --radius-xl:    20px;   /* large lightbox/panel cards (v17.72 — was a hardcoded 20px in ~20 places) */
     /* Every pop-up and sheet wears --radius-panel (SATIN_DESIGN_LANGUAGE.md 4.2), never --radius-lg, the CARD radius. */
     --radius-panel: 24px;   /* pop-ups and sheets */
     --radius-pill:  999px;  /* fully-rounded pills/chips */
@@ -395,10 +394,9 @@
        carried three different hand-rolled shadows before this (v28.25). */
     --shadow-up: 0 -1px 2px rgba(0,22,48,0.14), 0 -6px 20px rgba(0,22,48,0.16);
     /* A bar that holds its place while the page scrolls under it, STUCK (Satin §6.10): a hairline and
-       a soft navy shadow below it, or above it for a bar pinned to the foot. One recipe, three bars
-       (Admin's week, New CEA Link's tabs; the Link Designer's save row upward). */
+       a soft navy shadow below it. One recipe, two bars
+       (Admin's week, New CEA Link's tabs). */
     --shadow-stuck:    0 1px 0 var(--border-light), 0 6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
-    --shadow-stuck-up: 0 -1px 0 var(--border-light), 0 -6px 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);
     --shadow-stuck-side: 1px 0 0 var(--border-light), 6px 0 12px -8px color-mix(in srgb, var(--primary-blue) 25%, transparent);   /* a column stuck at the left while the rest swipes under it */
     /* ── Overlay sizing ───────────────────────────────────────────
        TWO sizes, ONE viewport cap, ONE idiom. Pick a size when adding an overlay; do not invent a

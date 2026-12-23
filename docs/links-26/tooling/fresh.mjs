@@ -14,7 +14,7 @@
 // claimed today's weeks, where it keeps seven of today's times (the whole-pack review, 5 Nov 2026). All six now stand alone.
 import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, DAYS_CEILING, daysAYear, LINK_STARTS } from './link.mjs';
 import { sheetRules as currentRules, h55Worst, singleRestsOver48, fitCmp } from './report-data.mjs';
-import { dutyMinutes, startMinutes, endMinutesAbs } from '../../../link-designer-design.js';
+import { dutyMinutes, startMinutes, endMinutesAbs } from '../maths/link-designer-design.js';
 
 /** code → [one-line description, how it was made]. `search`: built by computer search against the rules and the
  *  timetable. `hand`: drawn by hand and checked by the app. `hand+search`: drawn by hand, weeks put in order by

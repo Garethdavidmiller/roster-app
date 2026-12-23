@@ -147,7 +147,7 @@ export function init() {
     // in-place sign-in runs: it starts once.
     import('./satin-dress-cards.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
 
-    // BEFORE the sign-in gate, as Operations/Link Designer: a signed-out view must still take an update. Held while
+    // BEFORE the sign-in gate, as Operations: a signed-out view must still take an update. Held while
     // `_payBusy`, or while a write is on its way to the server (`writesInFlight` — the forced password change can
     // open here); a field that commits only on leaving (the prior-year premium) is let go of first.
     registerServiceWorker({

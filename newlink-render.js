@@ -3,7 +3,7 @@
  * newlink-render.js — every word of HTML on the new link page (newlink.html), as pure functions.
  *
  * The coordinator (newlink-app.js) decides WHICH view is on screen; this module builds it from the generated figures
- * (newlink-data.js), the built-in proposals (link-designer-proposals.js) and the settings (newlink-config.js). Nothing
+ * (newlink-data.js), the built-in proposals (newlink-proposals.js) and the settings (newlink-config.js). Nothing
  * here reads the DOM, the clock or the network, so every surface is testable in Node (newlink-render.test.mjs).
  *
  * ── THREE RULES THE PAGE KEEPS ─────────────────────────────────────────────────────────────────
@@ -22,11 +22,9 @@
  * its long form says it to a screen reader in a visually hidden span.
  */
 import { escapeHtml as esc } from './html-utils.js';
-import { proposalDisplayName, proposalsAtoZ } from './link-designer-proposals.js';
-// The shift rules are the Link Designer's, read rather than restated: a local copy counted a cover week only when all
-// SEVEN days were SPARE, while `isCoverWeek` deliberately ignores Sunday. link-designer-design.js already loads here
-// via link-designer-proposals.js.
-import { DAYS, DAY_SHORT, DAY_LONG, isCoverWeek, startMinutes, classifyShift } from './link-designer-design.js';
+// The shift rules are read, never restated: a local copy counted a cover week only when all SEVEN days were SPARE, while
+// `isCoverWeek` deliberately ignores Sunday.
+import { proposalDisplayName, proposalsAtoZ, DAYS, DAY_SHORT, DAY_LONG, isCoverWeek, startMinutes, classifyShift } from './newlink-proposals.js';
 import { SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { startIsPast } from './newlink-config.js';
 
@@ -52,16 +50,16 @@ function selectorRow(words, href, hidden = '') {
 /** @typedef {import('./newlink-data.js').Persona} Persona */
 /** @typedef {import('./newlink-data.js').Row} Row */
 /** @typedef {import('./newlink-data.js').PackFile} PackFile */
-/** @typedef {import('./link-designer-proposals.js').Proposal} Proposal */
+/** @typedef {import('./newlink-proposals.js').Proposal} Proposal */
 
 /** Short on screen, whole to a screen reader. @param {string} shown @param {string} said */
 const short = (shown, said) => `<span aria-hidden="true">${esc(shown)}</span><span class="visually-hidden">${esc(said)}</span>`;
 
-/** A proposal's name as every page shows it — without the built-in list's " — Dec 2026" (link-designer-proposals.js). */
+/** A proposal's name as every page shows it — without the built-in list's " — Dec 2026" (newlink-proposals.js). */
 export const designName = proposalDisplayName;
 
 /** The proposals in the order this page shows them — A TO Z by name, whatever order they arrive in (rule 1): every list of
- *  the three drawn from PROPOSALS passes through this (link-designer-proposals.js → `proposalsAtoZ`). The figures' columns
+ *  the three drawn from PROPOSALS passes through this (newlink-proposals.js → `proposalsAtoZ`). The figures' columns
  *  come from the generated data, which writes them A to Z and newlink-data.test.mjs holds it. */
 export const aToZ = proposalsAtoZ;
 
@@ -129,7 +127,7 @@ function weeksShape(p) {
     const tile = (/** @type {number} */ n, /** @type {string} */ words, cls = '') => `<li class="nl-count${cls}"><b>${n}</b> <span>${words}</span></li>`;
     // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner decision: "for dummies"): every card uses it, and it means the
     // four shifts landing in the worst place — with the cover week's Sunday worked as overtime too, as RULES.md §3 counts
-    // every worst case. AND WHAT A LINK IS, as the Link Designer says it: "the rota everyone works through in turn".
+    // every worst case. AND WHAT A LINK IS: "the rota everyone works through in turn".
     return `<ul class="nl-counts">${tile(weeks.length, 'weeks in all')}${tile(weeks.length - cover, 'of set shifts')}${tile(cover, 'cover weeks', ' nl-count--cover')}</ul>
     <div class="nl-words"><p class="nl-lead">A <strong>link</strong> is the set of weeks everyone works through in turn: one week each, then on to
         the next, and from the last back to the first.</p>
@@ -250,7 +248,7 @@ export function renderPersonaChips(personas, chosen) {
 
 /**
  * What kind of duty a cell is, by its start: the app's own classes (CLAUDE.md → Shift types), so a proposal's cell is
- * coloured as the Calendar and Link Designer colour the same shift; the pack's early/late line is the same 11:00. A
+ * coloured as the Calendar colours the same shift; the pack's early/late line is the same 11:00. A
  * night would be drawn as a night, not a late, and the key would say so (`renderWeeksKey`).
  * @param {string} s  'HH:MM-HH:MM', 'RD' or 'SPARE'
  * @returns {'early'|'late'|'night'|'rest'|'cover'|'unknown'}
@@ -258,8 +256,8 @@ export function renderPersonaChips(personas, chosen) {
 export function dutyKind(s) {
     if (s === 'RD') return 'rest';
     if (s === 'SPARE') return 'cover';
-    // The boundaries are `classifyShift`'s (link-designer-design.js), never restated. What it cannot read it calls a
-    // night — right for the grid's `N:` flag, wrong here — so an unreadable value is asked first, through the same
+    // The boundaries are `classifyShift`'s (newlink-proposals.js), never restated. What it cannot read it calls a
+    // night, wrong here, so an unreadable value is asked first, through the same
     // strict time reading, and stays 'unknown'.
     if (startMinutes(s) === null) return 'unknown';
     return /** @type {'early'|'late'|'night'} */ (classifyShift(s));

@@ -21,7 +21,7 @@ import { dayLabel, appWords, chipsFor, totalsEntries, CARD_WORDS, checkedWords, 
     ASKED_CHECK_ONLY, SWAP_CHECK_ONLY, NEWER_NOT_ASKED, answeredNoWords, allowanceSetWords } from '../al-leave-words.js';
 import { entitlementFor } from '../al-entitlement.js';
 import { LEAVE_FILE_MAX_AGE_DAYS, LEAVE_FILE_MAX_BYTES } from '../al-leave-file.js';
-import { writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseISODate, formatDayMonthYear } from '../date-format.js';
@@ -7221,4 +7221,23 @@ test('operations annual leave sheet: a stored allowance that cannot be read stop
     await page.locator('#alSheetCheckBtn').click();
     await expect(page.locator('#alSheetFeedback')).toHaveText(CARD_WORDS.readFailed);
     await expect(page.locator('#alSheetResult .al-sheet-person'), 'no comparison drawn on the code’s figures').toHaveCount(0);
+});
+
+// @removeAfter 2027-03-31 the Saved link designs card's test, with operations-link-designs.js
+test('Saved link designs: one press downloads what the removed Link Designer page held, and deletes nothing', async ({ page }) => {
+    await page.addInitScript(() => {
+        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
+        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: { 1: { mon: 'RD' } }, revision: 2, updatedBy: 'Q. Example' }];
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await page.locator('#linkDesignsChevron').click();
+    const saved = page.waitForEvent('download');
+    await page.locator('#linkDesignsBtn').click();
+    const file = await saved;
+    expect(file.suggestedFilename()).toMatch(/^link-designs-\d{4}-\d\d-\d\d\.json$/);
+    const held = JSON.parse(readFileSync(await file.path(), 'utf8'));
+    expect(held.designs[0]).toEqual({ id: 'd1', name: 'Design A', patterns: { 1: { mon: 'RD' } }, revision: 2 });
+    await expect(page.locator('#linkDesignsResult')).toContainText('Nothing was deleted.');
+    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.deletes || []).length)).toBe(0);
 });

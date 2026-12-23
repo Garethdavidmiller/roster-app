@@ -28,9 +28,6 @@ import { teamMembers } from '../roster-member-data.js';
 import { buildAnalyticsClient } from '../analytics-client.js';
 import { APP_VERSION } from '../roster-data.js';
 import { monthKey, dayKey } from '../usage-stats.js';
-import { targetSetPayload, MAX_SET_NAME, MAX_SET_SLOTS, SPARE_WEEKS_CAP } from '../link-designer-target-sets.js';
-import { createDesignStore } from '../link-designer-design-store.js';
-import { docPayload } from '../link-designer-design-doc.js';
 import { buildDocumentClient } from '../documents-client.js';
 import { resolveUploadCommit } from '../upload-commit.js';
 import { isDocxUpload, uploadMimeType, legacyDocPath, versionedDocPath } from '../storage-utils.js';
@@ -925,6 +922,9 @@ describe('huddles / circulars / newsletters — who reads, who writes, and the r
 // linkDesigns
 // ─────────────────────────────────────────────────────────────────────────────
 
+// THE PAGE THAT WROTE THESE LEFT THE APP on 23 Dec 2026 (DECISIONS.md → "The Link Designer page removed"). The saved designs
+// are still there, so the rules stay, and so do these cases, until the data goes (ROADMAP.md → "Link Designer: close the back
+// end"). The `link-designer-*.js` modules the comments below name are in the Linksdesigner repository's archive.
 describe('linkDesigns — designer-write enforcement (H2)', () => {
     const DESIGN = () => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: 'S. Siexample' });
 
@@ -2343,24 +2343,13 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
         await assertFails(setDoc(doc(db, 'linkTargetSets', uid()), { ...SET('S. Siexample'), updatedAt: 'now' }));
     });
 
-    // THE REAL PAYLOAD (test audit, 7 Nov 2026). Every case above writes SET(), a literal; the store
-    // writes `targetSetPayload`'s output exactly as built (`tx.set(ref, payload)`), so this drives the
-    // real builder at the module's OWN caps: the name it truncates to, the most slots it allows and
-    // the most spare lines. A cap raised on the client and not in the rules, or a field the builder
-    // gains, would permission-deny every save of a full table; it fails here instead.
-    test('the real payload builder is accepted at its own caps, on a create and an overwrite', async () => {
+    test('a full table at the rules\' own limits is accepted, on a create and an overwrite', async () => {
         const db = designerAs('S. Siexample', 'siexample');
         const id = uid();
-        const table = {
-            name: '  ' + 'n'.repeat(MAX_SET_NAME + 20),
-            slots: Array.from({ length: MAX_SET_SLOTS }, (_, i) => ({ time: '06:20-14:20', weekday: i % 3, sat: 1, sun: 0 })),
-            spareLines: SPARE_WEEKS_CAP,
-        };
-        await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id),
-            targetSetPayload(table, 'S. Siexample', 'S. Siexample', serverTimestamp())));
-        // An overwrite passes the existing `createdBy` through, as link-designer-generator-targets.js does.
-        await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id),
-            targetSetPayload({ ...table, spareLines: 0 }, 'S. Siexample', 'S. Siexample', serverTimestamp())));
+        const full = { ...SET('S. Siexample'), name: 'n'.repeat(60), spareLines: 29,
+            slots: Array.from({ length: 60 }, (_, i) => ({ time: '06:20-14:20', weekday: i % 3, sat: 1, sun: 0 })) };
+        await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), full));
+        await assertSucceeds(setDoc(doc(db, 'linkTargetSets', id), { ...full, spareLines: 0 }));
     });
 
     // THE SAVE STAMP IS THE WRITER'S, AT THE SERVER'S TIME (16 Dec 2026), as a design's is.
@@ -2390,94 +2379,6 @@ describe('linkTargetSets — saved generator target sets, per-creator write (v21
             await assertSucceeds(setDoc(doc(adminDb(), 'linkTargetSets', id), SET('S. Siexample', '')));
             await assertFails(setDoc(doc(adminDb(), 'linkTargetSets', id), { ...SET('S. Siexample', ''), updatedAt: past() }));
         });
-    });
-});
-
-// ─────────────────────────────────────────────────────────────────────────────
-// linkDesigns — THE STORE'S REAL WRITES (16 Dec 2026)
-// ─────────────────────────────────────────────────────────────────────────────
-//
-// Every linkDesigns case above writes a hand-made payload, and two of them endorsed a shape no client
-// sends while the shape a QUEUED save sends went unrefused — a save queued offline while a colleague
-// binned the design undid the delete on sync. So these drive link-designer-design-store.js itself against
-// the emulator, through `docPayload`, each path ending in the write it really makes. "Offline" is the
-// store's own reading: a transaction refused as `unavailable` because this device still holds unsent
-// writes (`ownWritesSent` answering false), which sends the save down its queued path with nothing
-// cached to consult — the case where the server is the only thing left to say no.
-describe('linkDesigns — the design store\'s real writes', () => {
-    const ME = 'M. Roexample';
-    const meDb = () => designerDb(ME, 'uid_roexample');
-    /** A design as `by` would save it — written by `by`'s own session, so its stamp is accepted. @param {string} by */
-    const DESIGN_FOR = (by) => ({ name: 'Line 1', patterns: {}, updatedAt: serverTimestamp(), updatedBy: by });
-    /** @param {any} db @param {{ unsent?: boolean }} [o] */
-    function storeFor(db, { unsent = false } = {}) {
-        return createDesignStore({
-            db, doc, getDoc, setDoc, getDocs, runTransaction, serverTimestamp, deleteField,
-            designsCol: collection(db, 'linkDesigns'),
-            withClaimRetry: (/** @type {() => any} */ fn) => fn(),
-            isOnline: () => !unsent,
-            getDocFromCache: async () => { throw new Error('nothing cached'); },
-            ownWritesSent: async () => !unsent,
-        });
-    }
-    const payload = (/** @type {string} */ name, /** @type {any} */ patterns = { 1: { sun: 'RD', mon: '06:20-14:20' } }) =>
-        () => docPayload({ name, patterns, window: null }, { updatedBy: ME, updatedAt: serverTimestamp() });
-    /** The server's copy, read past the rules. @param {string} id */
-    async function serverCopy(id) {
-        let data = null;
-        await testEnv.withSecurityRulesDisabled(async ctx => { data = (await getDoc(doc(ctx.firestore(), 'linkDesigns', id))).data() ?? null; });
-        return /** @type {any} */ (data);
-    }
-
-    test('create, save, fresh rename, soft delete, restore and purge are each accepted as the store writes them', async () => {
-        const store = storeFor(meDb());
-        const made = await store.create(payload('Option A')());
-        assert.equal(made.queued, undefined, 'the create reached the server');
-        const saved = await store.save({ id: made.id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
-            baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 1 });
-        assert.equal(saved.status, 'saved');
-        const renamed = await store.rename({ id: made.id, name: 'Option B', by: ME, preBaseline: null, preRevision: 2 });
-        assert.equal(renamed.baselineFresh, true);
-        assert.equal((await store.softDelete(made.id, ME)).status, 'deleted');
-        const restored = await store.restore(made.id, ME);
-        assert.equal(restored.status, 'ok');
-        assert.equal((await serverCopy(made.id)).deletedAt, undefined, 'the restore took it out of the bin');
-        assert.equal((await store.softDelete(made.id, ME)).status, 'deleted');
-        assert.equal(await store.purge(made.id), 'removed');
-        assert.equal(await serverCopy(made.id), null);
-    });
-
-    test('a rename on a STALE baseline writes only { name, revision }, and is accepted', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id), { ...DESIGN_FOR('S. Siexample'), revision: 5 }));
-        const r = await storeFor(meDb()).rename({ id, name: 'Renamed', by: ME, preBaseline: null, preRevision: 4 });
-        assert.equal(r.baselineFresh, false);
-        const after = await serverCopy(id);
-        assert.equal(after.name, 'Renamed');
-        assert.equal(after.updatedBy, 'S. Siexample', 'the colleague\'s content is not signed as ours');
-    });
-
-    test('A SAVE QUEUED WHILE A COLLEAGUE BINNED THE DESIGN IS REFUSED, and the store says it failed', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(designerDb(), 'linkDesigns', id),
-            { ...DESIGN_FOR('S. Siexample'), revision: 2, deletedAt: serverTimestamp(), deletedBy: 'S. Siexample' }));
-        const res = await storeFor(meDb(), { unsent: true }).save({ id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
-            baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 2 });
-        assert.equal(res.status, 'queued', 'offline, the store queues it');
-        assert.equal(await res.settled, 'failed', 'the server refused it — rule 6 keeps the work and says not saved');
-        const after = await serverCopy(id);
-        assert.equal(after.deletedBy, 'S. Siexample', 'the colleague\'s delete stands');
-        assert.deepEqual(after.patterns, {}, 'and the binned content is untouched');
-    });
-
-    test('…and the same queued save over a LIVE design still lands (the twin)', async () => {
-        const id = uid();
-        await assertSucceeds(setDoc(doc(meDb(), 'linkDesigns', id), { ...DESIGN_FOR(ME), revision: 2 }));
-        const res = await storeFor(meDb(), { unsent: true }).save({ id, buildPayload: payload('Option A', { 1: { sun: 'SPARE' } }),
-            baseline: null, baselineUnknown: false, currentUser: ME, loadedRevision: 2 });
-        assert.equal(res.status, 'queued');
-        assert.equal(await res.settled, 'acked');
-        assert.equal((await serverCopy(id)).patterns['1'].sun, 'SPARE');
     });
 });
 

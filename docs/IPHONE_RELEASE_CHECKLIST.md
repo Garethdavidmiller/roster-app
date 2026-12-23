@@ -51,8 +51,7 @@ keeping if an unrun check looks different from a passed one.
 
 - [ ] **Every page loads past the splash**: Calendar, Admin, Pay Calculator, Settings, Operations,
       New link (a normal CEA contract, a manager, the admin, or a name in `CONFIG.NEWLINK_PREVIEW`), the Links
-      Selector — and the Link Designer, which is paused and should show a paused note rather than a form
-      (`LINK_DESIGNER_REFERENCE.md` → Paused). A stuck splash is the exact failure the hourly currency
+      Selector. A stuck splash is the exact failure the hourly currency
       check answers "yes" to, so it has to be looked at.
 - [ ] **A deep link works from a cold tab** — `/admin.html`, `/paycalc.html` — not just the root.
 - [ ] **No PIN anywhere** (retired 23 Nov 2026): a fresh tab's Calendar shows only the sign-in card,
@@ -123,9 +122,6 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
       name.
 - [ ] **An update while the app is away:** let a release land with the app in the background, return
       after 30 seconds — no unexpected reload and no "couldn't finish loading".
-- [ ] **Unsaved Link Designer edits** (once the Link Designer is back): paint a few cells, swipe the app away and reopen it — the page offers
-      to restore them. (Back from another app with the page still alive, the edits are simply still
-      there: the offer is for a page that was reloaded or discarded.)
 - [ ] **Admin left open for a day:** return to it — the week shows what was booked elsewhere in the
       meantime.
 - [ ] **Durable storage (Web Inspector):** after a Pay Calculator save, `await
@@ -134,8 +130,7 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 ## D · Larger Text — the axis a viewport cannot express
 
 - [ ] **No field zooms on focus.** Any focusable input below 16px makes iOS zoom the page and it
-      does not zoom back. Pay Calculator hours/minutes, the Link Designer design-name and import fields (once it is back),
-      the sign-in fields.
+      does not zoom back. Pay Calculator hours/minutes, the sign-in fields.
 - [ ] **The software keyboard does not cover the field being typed into** — the same list.
 - [ ] **Nothing is clipped or overlapping** on the Admin week grid's day rows and the Calendar day
       panel. These are the densest rows in the app.

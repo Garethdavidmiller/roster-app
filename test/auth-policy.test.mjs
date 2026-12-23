@@ -6,7 +6,7 @@
  */
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { requirePageAuth, requirePage, rolesFor, PAGE_POLICIES, DECISIONS, navGatesFor, canOpenNewlink, canOpenSelector, linkDesignerEnabled } from '../auth-policy.js';
+import { requirePageAuth, requirePage, rolesFor, PAGE_POLICIES, DECISIONS, navGatesFor, canOpenNewlink, canOpenSelector } from '../auth-policy.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { serveInventedRows, inventedRow } from '../test-fixtures/invented-members.mjs';
 import { AUTH_STATUSES } from '../auth-state-core.js';
@@ -15,14 +15,9 @@ import { AUTH_STATUSES } from '../auth-state-core.js';
 // changes). A synthetic name guaranteed to hold NO role.
 const ADMIN     = CONFIG.ADMIN_NAMES[0];
 const MANAGER   = CONFIG.MANAGER_NAMES[0];
-// The link designers. The admin alone since 9 Nov 2026 (owner: "hide the link designer page from everyone apart from
-// me"), so no real name is a designer and nothing else any more: the designer rows below run over the whole list, and
-// the designer-but-not-admin seat is held by claimsForTier (roster-parse-helpers.test.mjs) and by the browser specs,
-// which give themselves a designer list of their own (e2e/fixtures.js → withLinksDesigners).
-const DESIGNERS = CONFIG.LINKS_DESIGNERS;
 const PLAIN     = 'Z. Nobody';   // in no role list
 
-const ROLES = { admin: { admin: true }, manager: { manager: true }, designer: { designer: true }, none: {} };
+const ROLES = { admin: { admin: true }, manager: { manager: true }, none: {} };
 const snap  = (status, member = null) => ({ status, member });
 
 describe('rolesFor (real CONFIG)', () => {
@@ -31,18 +26,11 @@ describe('rolesFor (real CONFIG)', () => {
         const r = rolesFor(MANAGER);
         assert.equal(r.manager, true); assert.equal(r.admin, false);
     });
-    test('designer follows LINKS_DESIGNERS: every name on it, and nobody outside it', () => {
-        assert.ok(DESIGNERS.length > 0, 'somebody can open the Link Designer');
-        for (const n of DESIGNERS) assert.equal(rolesFor(n).designer, true, `${n} is on the list`);
-        assert.ok(!DESIGNERS.includes(MANAGER), 'premise: the manager below is not a designer');
-        assert.equal(rolesFor(MANAGER).designer, false, 'a manager is not thereby a designer');
-        assert.equal(rolesFor(PLAIN).designer, false);
-    });
     // deepEqual, not a per-flag check: the SHAPE is the contract. `requirePageAuth` reads
     // `roles[r]` for each name in a page's role list, so a flag that quietly stops being returned
     // makes every page requiring it fail closed — and a flag that quietly appears is a new
     // privilege nobody reviewed. Either way the shape is what has to be pinned.
-    const NO_ROLES = { admin: false, manager: false, designer: false, newlinkPreview: false, newlinkAudience: false, otherStaff: false };
+    const NO_ROLES = { admin: false, manager: false, newlinkPreview: false, newlinkAudience: false, otherStaff: false };
     test('a name in no list → all false', () => assert.deepEqual(rolesFor(PLAIN), NO_ROLES));
     test('null/undefined → all false', () => {
         assert.deepEqual(rolesFor(null), NO_ROLES);
@@ -105,11 +93,6 @@ describe('requirePage — convenience over real CONFIG', () => {
         assert.equal(requirePage(snap('named', ADMIN),   'operations').decision, 'allow');
         assert.equal(requirePage(snap('named', MANAGER), 'operations').decision, 'forbidden');
         assert.equal(requirePage(snap('named', PLAIN),   'operations').decision, 'forbidden');
-    });
-    test('links: every designer → allow, a non-designer → forbidden', () => {
-        for (const n of DESIGNERS) assert.equal(requirePage(snap('named', n), 'links').decision, 'allow', n);
-        assert.equal(requirePage(snap('named', MANAGER), 'links').decision, 'forbidden');
-        assert.equal(requirePage(snap('named', PLAIN),   'links').decision, 'forbidden');
     });
     test('admin / settings: any named user → allow', () => {
         assert.equal(requirePage(snap('named', PLAIN), 'admin').decision, 'allow');
@@ -175,7 +158,7 @@ describe('invariants', () => {
     });
     test('degraded NEVER yields allow on a hard page (no authority while degraded) — every hard page, read from PAGE_POLICIES', () => {
         const hard = Object.entries(PAGE_POLICIES).filter(([, pol]) => pol.requireNamed && !pol.soft).map(([page]) => page);
-        assert.ok(hard.includes('admin') && hard.includes('operations') && hard.length >= 6, `premise: the hard pages were read (${hard})`);
+        assert.ok(hard.includes('admin') && hard.includes('operations') && hard.length >= 5, `premise: the hard pages were read (${hard})`);
         for (const page of hard) {
             assert.notEqual(requirePage(snap('degraded', ADMIN), page).decision, 'allow', `${page} must not allow under degraded`);
         }
@@ -303,30 +286,4 @@ describe('navGatesFor, canOpenNewlink and canOpenSelector — each gate\'s own a
         assert.equal(navGatesFor(CEA).isNotOtherStaff, true);
     });
 
-    test('the Link Designer pill follows the switch as well as the list', () => {
-        try {
-            assert.ok(DESIGNERS.length, 'premise: somebody is a designer');
-            g.__E2E = { linkDesignerEnabled: false };
-            assert.equal(navGatesFor(DESIGNERS[0]).isLinksDesigner, false, 'paused, the pill leaves every menu');
-            g.__E2E = { linkDesignerEnabled: true };
-            assert.equal(navGatesFor(DESIGNERS[0]).isLinksDesigner, true, 'switched on, a designer has it');
-            assert.equal(navGatesFor(CEA).isLinksDesigner, false, 'and nobody off the list does');
-        } finally { done(); }
-    });
-
-    test('the switch: the test seam when it is a boolean, else only a literal true in CONFIG — an absent one is OFF', () => {
-        try {
-            withConfig('LINK_DESIGNER_ENABLED', undefined);
-            assert.equal(linkDesignerEnabled(), false, 'a switch nobody set is off');
-            withConfig('LINK_DESIGNER_ENABLED', 'yes');
-            assert.equal(linkDesignerEnabled(), false, 'only true switches it on');
-            withConfig('LINK_DESIGNER_ENABLED', true);
-            assert.equal(linkDesignerEnabled(), true);
-            g.__E2E = { linkDesignerEnabled: false };
-            assert.equal(linkDesignerEnabled(), false, 'the seam, when set, decides');
-            withConfig('LINK_DESIGNER_ENABLED', false);
-            g.__E2E = { linkDesignerEnabled: 'yes' };
-            assert.equal(linkDesignerEnabled(), false, 'a seam that is not a boolean is ignored, and CONFIG decides');
-        } finally { done(); }
-    });
 });

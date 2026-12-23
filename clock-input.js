@@ -4,9 +4,8 @@
  * typed, and what it holds once left. Pure and import-free; the one fact a string cannot carry — whether an
  * entry EDITS a time the box held — is remembered per box (`shapeClockBox`, `settleClockBox`).
  *
- * Three screens type times into text boxes rather than `<input type="time">` (the roster review's entry
- * control, the Admin week grid via admin-time-inputs.js, the Link Designer window
- * editor), because Chromium renders the native control from OS settings (`06:00 AM` beside 24-hour badges).
+ * Two screens type times into text boxes rather than `<input type="time">` (the roster review's entry
+ * control, the Admin week grid via admin-time-inputs.js), because Chromium renders the native control from OS settings (`06:00 AM` beside 24-hour badges).
  * That loses validation and typing help; both are paid back here, once.
  *
  * `isClockTime` ACCEPTS; `formatClockInput` and `finaliseClockInput` SHAPE — never widening what the guard
@@ -267,8 +266,7 @@ export function settleClockBox(box) {
 
 /**
  * What a box's SETTLED text is: a time to take, nothing, an unfinished edit (`asLeft`'s "6:30", "22:3" — what is
- * left of a time, never guessed at), or no time at all ("25:00", "9am"). Pure, for a caller that holds the text and
- * not the box (`windowEditRefusal`, link-designer-window.js). @param {string} text
+ * left of a time, never guessed at), or no time at all ("25:00", "9am"). Pure. @param {string} text
  * @returns {'time'|'empty'|'unfinished'|'not-a-time'}
  */
 export function clockTextStatus(text) {

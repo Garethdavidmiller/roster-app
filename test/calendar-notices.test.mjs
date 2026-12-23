@@ -1005,7 +1005,7 @@ describe('10 · every section a notice archives under has its colour in App Noti
     // (docs/SATIN_ONLY_PLAN.md 2.10) took today's out of shared-nav.css. A colour on every page class, or a page shows grey.
     const css = readFileSync(new URL('./shared-cards.css', here), 'utf8');
     test('the scan is reading real sections, from the files that archive', () => {
-        for (const f of ['calendar-notices.js', 'paycalc-lightboxes.js', 'link-designer-orientation.js']) assert.ok(ARCHIVERS.includes(f), `${f} archives a notice: ${ARCHIVERS}`);
+        for (const f of ['calendar-notices.js', 'paycalc-lightboxes.js']) assert.ok(ARCHIVERS.includes(f), `${f} archives a notice: ${ARCHIVERS}`);
         assert.ok(sections.has('Trains') && sections.has('Pay'), [...sections].join(', '));
         assert.equal(SECTION_MODS.Pay, 'pay');
     });

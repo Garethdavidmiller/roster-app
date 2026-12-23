@@ -53,7 +53,7 @@ import { registerServiceWorker } from './sw-register.js';
 import { markPageReady, clearLoginStart } from './perf-reporter.js';
 import { initPdfViewer } from './pdf-viewer.js';
 import { isPlainClick } from './pdf-viewer-core.js';
-import { PROPOSALS } from './link-designer-proposals.js';
+import { PROPOSALS } from './newlink-proposals.js';
 import { COLUMNS, DIFFERS, DIFFER_RULE, PERSONAS as ALL_PERSONAS, NOTES, PACK } from './newlink-data.js';
 import { CHANGES, TODAY_TIMES, guidePersonas, newShiftTimes } from './newlink-guide.js';
 import { STARTS, TIMETABLE_STARTS, PACK_BASE, FOR_WHOM, chosenProposal, pageLine, linkStarted } from './newlink-config.js';

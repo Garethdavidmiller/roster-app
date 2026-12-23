@@ -34,10 +34,5 @@
  * IS never once ran on the engine every iPhone uses, while `mobile-safari` sat in CI as a full job.
  * The same gap was found and closed for the 16px-field rule at v22.12; this is the list that stops
  * it being rediscovered a third time.
- *
- * `mobile-safari-links` is the same iPhone running only the Link Designer specs, which have a project of
- * their own so they shard apart (playwright.webkit.mjs, 12 Nov 2026). Left off this list, every
- * touch gate in link-designer.spec.js would take the desktop branch on it. `mobile-chrome-paused` is the
- * Pixel running only the paused pages' specs, nightly (playwright.config.mjs, 4 Dec 2026), for the same reason.
  */
-export const TOUCH_PROJECTS = ['mobile-chrome', 'mobile-chrome-paused', 'mobile-safari', 'mobile-safari-links'];
+export const TOUCH_PROJECTS = ['mobile-chrome', 'mobile-safari'];

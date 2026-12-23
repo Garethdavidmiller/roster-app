@@ -22,11 +22,11 @@
  *    name, as the page reads it, so the panel and the page never name different designs.
  */
 
-import { ROTATING_LINES } from './link-designer-design.js';
+import { ROTATING_LINES } from './newlink-proposals.js';
 import { startDate, preferenceAsk, WEEK_WHY } from './links-selector-core.js';
 import { STARTS, linkStarted, startQualifier, chosenProposal } from './newlink-config.js';
 import { formatISO, formatDayMonthYear, DAY_NAMES_FULL } from './date-format.js';
-import { proposalDisplayName } from './link-designer-proposals.js';
+import { proposalDisplayName } from './newlink-proposals.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 
 const START = startDate();

@@ -338,7 +338,7 @@ button.login-back:focus-visible { outline: var(--focus-outline); outline-offset:
 
 
 /* ── Boot placeholder ────────────────────────────────────────────────────────────────────────────
-   Admin, Operations and Link Designer hide `.container` until `body.auth-ready`, so before
+   Admin and Operations hide `.container` until `body.auth-ready`, so before
    their JS runs the page is blank navy. Pure CSS both ways — removed the instant the class lands — so a
    coordinator that never finishes cannot strand it. Scaffolding, not a screen. */
 .boot-placeholder {
