@@ -140,7 +140,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
         localStorage.removeItem('myb_pc_ns_migrated');
         // The premium notice is live and would otherwise be the second overlay. Left UNSET on
         // purpose — suppressing it here would be suppressing the thing under test.
-        localStorage.removeItem('myb_pc_hpp_notice_2526_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_2_shown');
     });
     await page.goto('/paycalc.html');
 
@@ -198,15 +198,12 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
     // evidence that the suite stays green; it will.
 });
 
-// ── The Holiday Pay Premium notice (hpp_2526, owner 16 Nov 2026 — v26.22) ─────────────────────────
-// The Pay page's one notice (the Year to Date notice it came the load after was retired on 20 Dec 2026). It is
-// for a member with a 2025/26 payslip and no figure of their own for that year's premium yet, and its
-// link opens the last 2025/26 payslip with the Year to Date card open, where the one figure the rough
-// estimate needs is typed. Its wiring is pinned in paycalc-notice-order.test.mjs and its reader and
-// dates in paycalc-hpp.test.mjs; these are the halves only a browser proves — the order across real
-// loads, the landing, the route ending in a figure under "Last year (2025/26)", and the refusals.
-// Clock pinned inside its life.
-const HPP_NOTICE_DAY = new Date('2026-11-20T09:00:00Z');
+// ── The Holiday Pay Premium notice (hpp_2526, run 2; owner, 23 Dec 2026) ─────────────────────────
+// The Pay page's one notice, re-posted for every member with a 2025/26 payslip: a rough estimate made before the card asked
+// for last January's premium reads a little high, so they are asked back to take it out; and somebody with none is told where
+// to start. Its button opens the premium card where they are. Its wiring is pinned in paycalc-notice-order.test.mjs and its
+// dates in paycalc-hpp.test.mjs; these are the halves only a browser proves. Clock pinned inside its life.
+const HPP_NOTICE_DAY = new Date('2026-12-23T09:00:00Z');
 /** The established seed: a CEA with no start date, so employed the whole of 2025/26. */
 const HPP_MEMBER = 'G. Miller';
 /** Started 5 May 2026, so employed for none of 2025/26 (the joiner the tests above use). */
@@ -228,7 +225,11 @@ async function payMemberWithNoNoticeAnswered(page, day, name = HPP_MEMBER, extra
         for (const [k, v] of Object.entries(kv)) localStorage.setItem(k, v);
     }, { n: name, kv: extra });
 }
-const HPP_FLAG = 'myb_pc_hpp_notice_2526_shown';
+const HPP_FLAG = 'myb_pc_hpp_notice_2526_2_shown';
+/** A rough estimate of 2025/26 already made, from the Year to Date pay on that year's last payslip — and run 1 of the notice
+ *  answered, as it is on every phone that made one. */
+const HAS_ESTIMATE = { myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), myb_pc_gmiller_hpp_est_2025_26: '445.10',
+    myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000', myb_pc_hpp_notice_2526_shown: '1' };
 const hppFlag = (/** @type {import('@playwright/test').Page} */ page) => page.evaluate(k => localStorage.getItem(k), HPP_FLAG);
 
 test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, and its ✕ answers it for good (v26.22)', async ({ page }) => {
@@ -239,9 +240,9 @@ test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, an
     await page.goto('/paycalc.html');
     await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
-    // What it teaches: the premium, the year, the payslip, the figure on it, and where that goes.
+    // What it teaches: the premium, its year and payday, and the two payslips its figures come from.
     const notice = page.locator('#noticeHppContent');
-    for (const words of ['Holiday Pay Premium', '2025/26', '13 March 2026', 'Taxable Pay', 'Rough estimate from your Year to Date pay']) {
+    for (const words of ['Holiday Pay Premium', '2025/26', '15 January 2027', '16 January 2026', '13 March 2026', 'Taxable Pay']) {
         await expect(notice).toContainText(words);
     }
     // Its ✕ answers it for good — its only close button (the "Not now" beside it did the same thing, owner,
@@ -250,7 +251,7 @@ test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, an
     await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
     expect(await hppFlag(page)).toBe('1');
     const archived = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]').map((/** @type {any} */ n) => n.id));
-    expect(archived).toContain('hpp_2526');
+    expect(archived).toContain('hpp_2526_2');
     await page.reload();
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await noticeDecided(page);
@@ -258,108 +259,48 @@ test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, an
     expect(errors).toHaveLength(0);
 });
 
-test('paycalc: the premium notice\'s link opens the last 2025/26 payslip, and its route gives last year\'s premium a figure (v26.22)', async ({ page }) => {
-    test.setTimeout(60_000);
-    const errors = collectFatalErrors(page);
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
-    await page.locator('#noticeHppGo').click();
-    await page.waitForURL(/\/paycalc\.html\?payday=2026-03-13#payslipCard$/);
-
-    // The payslip whose Year to Date box holds the whole of 2025/26, its card open, nothing over it.
-    await expect(page.locator('#periodSelect')).toHaveValue('49');
-    await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
-    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await noticeDecided(page);
-    await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
-    expect(await hppFlag(page), 'its link answered it').toBe('1');
-
-    // The two steps it names: the Taxable Pay into the Year to Date card, then the rough estimate.
-    await page.fill('#ytdPay', '45000');
-    await page.dispatchEvent('#ytdPay', 'input');
-    await page.locator('#hppCardToggle .collapse-chevron').click();
-    await expect(page.locator('#hppCardBody')).toHaveCSS('visibility', 'visible');
-    await page.locator('#hppModeYtd').check();
-    // THE FIGURE, by hand (`/^£\d/` took £0.00): a CEA's 2025/26 on 140 hours is 7 payslips at £20.06 and 6 at £20.74,
-    // £37,080.40; London Allowance 7 × £267.08 + 6 × £276.16 = £3,526.52; pension 4 × £160.78 + £156.29 + 8 × £154.77 =
-    // £2,037.57; and the October back pay's basic and London share, (5/28 + 6) × (140 × £0.68 + £9.08) = £644.30. That
-    // leaves £45,000 − £39,213.65 = £5,786.35 of premium pay, and 4/52 of it is £445.10.
-    const figure = '£445.10';
-    await expect(page.locator('#hppAmount')).toHaveText(figure);
-    // And it says what it cannot take out: last January's premium is inside that Taxable Pay too.
-    await expect(page.locator('#hppBasis')).toContainText('Holiday Pay Premium on your 16 January 2026 payslip');
-
-    // Back on a 2026/27 payslip, the card LEADS with 2025/26 and carries that figure to January, and names it.
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    await page.locator('#hppCardToggle .collapse-chevron').click();
-    await expect(page.locator('#hppLabel')).toHaveText('2025/26 premium');
-    await expect(page.locator('#hppAmount')).toHaveText(figure);
-    await expect(page.locator('#hppBasis')).toContainText('Rough estimate from your Year to Date pay up to your 13 March 2026 payslip');
-    await expect(page.locator('#noticeHppLightbox.visible'), 'answered by its link, it stays away').toHaveCount(0);
-    expect(errors).toHaveLength(0);
-});
-
-// ONE BACK FROM THE PAYSLIP THE LINK OPENED LEAVES THE NOTICE BEHIND (18 Nov 2026). The link was a plain <a href>,
-// so the payslip stacked on the open notice's history entry: Back came back to that entry, and — the page reloaded,
-// with nothing left to answer it — the Back after that did nothing. The link now REPLACES the notice's entry, as the
-// Calendar's notices and the drawer's links do (overlay.js `followLinkOutOf`). Playwright runs with the back/forward
-// cache off, so Back always reloads here.
-test('paycalc: one Back from the payslip the premium notice opened leaves the notice behind, and the next Back leaves Pay', async ({ page }) => {
-    test.setTimeout(60_000);
-    const errors = collectFatalErrors(page);
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
-    await page.goto('/railcard-guide.html');                   // where the member came from
-    await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
-    await page.locator('#noticeHppGo').click();
-    await page.waitForURL(/\/paycalc\.html\?payday=2026-03-13#payslipCard$/);
-    await page.goBack();
-    await expect(page).toHaveURL(/\/paycalc\.html$/);
-    expect(await page.evaluate(() => history.state?.mybOverlay ?? null),
-        'Back landed on the notice’s own entry, whose next Back nothing answers').toBeNull();
-    await page.goBack();
-    await expect(page, 'one more Back leaves Pay').toHaveURL(/\/railcard-guide\.html$/);
-    expect(errors).toHaveLength(0);
-});
-
-// ALREADY ON THAT PAYSLIP, THE LINK STILL LANDS (App Notices review, 24 Nov 2026). From the Calendar's pay jump the
-// address is ?payday=2026-03-13 already, so the link differs by its #payslipCard alone: the browser does not reload,
-// and the notice used to vanish leaving the card shut and a dead step in Back. Now it closes and opens the card here.
-test('paycalc: the premium notice\'s link, already on that payslip, opens its card here and adds no step to Back', async ({ page }) => {
+// GOING BACK TO ADJUST, FROM THE NOTICE TO THE FIGURE. A member whose rough estimate is £445.10 (worked by hand: a CEA's 2025/26
+// on 140 hours is 7 payslips at £20.06 and 6 at £20.74, £37,080.40; London Allowance £3,526.52; pension £2,037.57; the October
+// back pay's basic and London share £644.30; so £45,000 − £39,213.65 = £5,786.35 of premium pay, and 4/52 of it) types the
+// £900.00 their January 2026 payslip paid: £5,786.35 − £900.00 = £4,886.35, and 4/52 of that is £375.87.
+test('paycalc: the premium notice\'s button opens the premium card here, and typing last January\'s premium takes it out', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectFatalErrors(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, HAS_ESTIMATE);
     await page.goto('/railcard-guide.html');                   // where the member came from
-    await page.goto('/paycalc.html?payday=2026-03-13');        // the Calendar's pay jump to that payday
-    await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
-    await page.evaluate(() => { /** @type {any} */ (window).__samePage = true; });
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#noticeHppLightbox.visible'), 'an estimate already made is who it is for').toBeVisible();
     await page.locator('#noticeHppGo').click();
-    await expect(page).toHaveURL(/\/paycalc\.html\?payday=2026-03-13#payslipCard$/);
-    expect(await page.evaluate(() => /** @type {any} */ (window).__samePage), 'no reload: the same page').toBe(true);
     await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
-    await expect(page.locator('#periodSelect')).toHaveValue('49');
-    await expect(page.locator('#payslipCardBody')).toHaveClass(/open/);
-    await expect(page.locator('#payslipCard')).toBeInViewport();
-    expect(await hppFlag(page), 'its link answered it').toBe('1');
+    await expect(page.locator('#hppCardBody')).toHaveClass(/open/);
+    await expect(page.locator('#hppWhen'), 'focus goes where the reader is sent').toBeFocused();
+    await expect(page.locator('#hppWhen')).toBeInViewport();
+    expect(await hppFlag(page), 'its button answered it').toBe('1');
+    await expect(page.locator('#hppAmount')).toHaveText('£445.10');
+    await page.locator('#hppBeforeIn').fill('900');
+    await page.locator('#hppBeforeIn').press('Tab');
+    await expect(page.locator('#hppAmount')).toHaveText('£375.87');
     await page.goBack();
     await expect(page, 'one Back leaves Pay: the notice left no step behind').toHaveURL(/\/railcard-guide\.html$/);
+    expect(errors).toHaveLength(0);
+});
+
+test('paycalc: with no estimate yet, the premium notice\'s button lands on the box for the year\'s Taxable Pay', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY);
+    await page.goto('/paycalc.html');
+    await page.locator('#noticeHppGo').click();
+    await expect(page.locator('#hppYtdPayIn')).toBeVisible();
+    await expect(page.locator('#hppYtdPayLabel')).toContainText('13 March 2026');
     expect(errors).toHaveLength(0);
 });
 
 for (const { who, name, extra } of [
     // Their first pay period came after 2025/26 ended, so no 2025/26 premium is due them.
     { who: 'a joiner who started after 2025/26', name: HPP_JOINER, extra: {} },
-    // Already estimated from Year to Date pay: the notice would ask for what is done.
-    { who: 'a member who already has a figure of their own', name: HPP_MEMBER,
-      // From the year's LAST payslip (p49, 13 Mar 2026): a rough figure from any earlier one covers only
-      // part of the year, so it does not count as theirs and the notice still asks (review, 16 Nov 2026).
-      // Its Taxable Pay is stored with it: since Release 1 the card works a year's figure out again from what is
-      // saved (owner's call 11), and an estimate with no Taxable Pay behind it is not one the member made.
-      extra: { myb_pc_gmiller_hpp_mode_2025_26: JSON.stringify({ mode: 'ytd', exact: '' }), myb_pc_gmiller_hpp_est_2025_26: '444.12',
-               myb_pc_gmiller_ytd_src_2025_26: '49', myb_pc_gmiller_ytd_pay_2025_26: '45000' } },
+    // The premium typed off the January payslip is the real figure: nothing left to adjust.
+    { who: 'a member whose 2025/26 premium is confirmed', name: HPP_MEMBER, extra: { ...HAS_ESTIMATE, myb_pc_gmiller_hpp_actual_2025_26: '401.10' } },
 ]) {
     test(`paycalc: the premium notice is not for ${who}, and is not answered for them (v26.22)`, async ({ page }) => {
         const errors = collectFatalErrors(page);
@@ -395,7 +336,7 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
 });
 
 for (const { when, day, opens, flag } of [
-    { when: 'the evening before it was posted', day: new Date('2026-11-15T21:00:00Z'), opens: false, flag: null },
+    { when: 'the evening before it was posted', day: new Date('2026-12-22T21:00:00Z'), opens: false, flag: null },
     { when: 'its last day, 15 January',         day: new Date('2027-01-15T20:00:00Z'), opens: true,  flag: null },
     { when: 'the morning after its last day',   day: new Date('2027-01-16T09:00:00Z'), opens: false, flag: '1' },
 ]) {

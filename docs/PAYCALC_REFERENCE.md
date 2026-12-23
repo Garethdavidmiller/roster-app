@@ -149,7 +149,7 @@ beside it with the difference in words.
 - **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist that year, and a
   calendar fill holds little of its overtime. So an ended year with nothing entered starts on 'ytd' (`premiumSource`), a
   fill with no overtime or Rest Day Working in it says the figure will be low if there was any, and the Pay page's notice
-  (`hpp_2526`, to 15 Jan 2027) asks for that year's one figure until `premiumStillToEstimate` says 'done'.
+  (`hpp_2526`, to 15 Jan 2027) sends everybody back to it, to make a figure or adjust one.
 - **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows
   plain, a source with nothing shows nothing). Every source is worked out in every mode by `hppFigureFor`; only the
   chosen one is stored.
