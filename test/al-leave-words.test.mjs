@@ -410,7 +410,7 @@ test('the counted lines, singular and plural', () => {
     assert.equal(beyondHeadWords(2026), 'Leave after the sheet ends that comes out of 2026’s allowance in the app');
     assert.equal(moreDaysWords(1), '1 more day on the sheet that agrees, or that the app cannot hold');
     assert.equal(moreDaysWords(5), '5 more days on the sheet that agree, or that the app cannot hold');
-    assert.equal(notComparedWords({ name: 'Z. Example', reason: 'leaver' }), 'Z. Example — has left (not on the roster any more)');
+    assert.equal(notComparedWords({ name: 'Z. Example', reason: 'leaver' }), 'Z. Example — no longer on the roster');
 });
 
 test('the fixed lines: the offline one says why a cached read is not used, and the closing one where to act', () => {

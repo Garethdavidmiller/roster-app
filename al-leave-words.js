@@ -297,7 +297,7 @@ export function totalsEntries(totals, allowances = 0) {
 /** Why a person is not compared. @param {string} reason */
 export function reasonWords(reason) {
     switch (reason) {
-    case 'leaver': return 'has left (not on the roster any more)';
+    case 'leaver': return 'no longer on the roster';
     case 'manager': return 'a manager — the app keeps no leave figures for managers';
     case 'no-allowance': return 'no leave allowance on record in the app for this year';
     case 'not-in-app': return 'not in the app';

@@ -89,7 +89,7 @@ export const teamMembers = [
     { name: 'O. Mylla',                currentWeek: 9,  rosterType: 'main',       role: 'CEA' },
     // The base is main wk10 until the move onto fixed pattern 4 — SHARED with S. Faure and A. Atkins.
     // Never delete the entry; end the move by adding one. Leave follows the contract, not the line.
-    { name: 'S. Boyle',                currentWeek: 10, rosterType: 'main',       role: 'CEA',
+    { name: 'S. Boyle',                currentWeek: 10, rosterType: 'main',       role: 'CEA', hidden: true,
       rosterChanges: [{ from: new Date(2026, 5, 28), rosterType: 'fixed', currentWeek: 4 }] },
     { name: 'L. Atrakimaviciene',      currentWeek: 11, rosterType: 'main',       role: 'CEA' },
     { name: 'J. Haque',                currentWeek: 12, rosterType: 'main',       role: 'CEA' },
@@ -138,16 +138,16 @@ export const teamMembers = [
     { name: 'D. Minto',                currentWeek: 1,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 } },
     { name: 'A. Targanov',             currentWeek: 2,  rosterType: 'dispatcher', role: 'Dispatcher' },
     { name: 'S. Warman',               currentWeek: 3,  rosterType: 'dispatcher', role: 'Dispatcher', hidden: true }, // shares its anchor with J. Bangi's row on purpose
-    // The base describes the line before the move onto fixed pattern 4 — SHARED with S. Boyle and
-    // A. Atkins. Never delete the entry: that redraws every date since. End the move by adding one.
+    // The base describes the line before the move onto fixed pattern 4 — SHARED with A. Atkins.
+    // Never delete the entry: that redraws every date since. End the move by adding one.
     { name: 'S. Faure',                currentWeek: 4,  rosterType: 'dispatcher', role: 'Dispatcher',
       rosterChanges: [{ from: new Date(2026, 5, 29), rosterType: 'fixed', currentWeek: 4 }] },
     { name: 'L. Szpejer',              currentWeek: 5,  rosterType: 'dispatcher', role: 'Dispatcher' },
     { name: 'K. Porter',               currentWeek: 6,  rosterType: 'dispatcher', role: 'Dispatcher' },
     { name: 'A. Murray',               currentWeek: 7,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 } },
     { name: 'S. Clarke',               currentWeek: 8,  rosterType: 'dispatcher', role: 'Dispatcher' },
-    // The base describes the line before the move onto fixed pattern 4 — SHARED with S. Faure and
-    // S. Boyle, not a pattern of their own. Never delete the entry: that redraws every date since.
+    // The base describes the line before the move onto fixed pattern 4 — SHARED with S. Faure,
+    // not a pattern of their own. Never delete the entry: that redraws every date since.
     { name: 'A. Atkins',               currentWeek: 9,  rosterType: 'dispatcher', role: 'Dispatcher', lieuDays: { 2026: 2 },
       rosterChanges: [{ from: new Date(2026, 10, 15), rosterType: 'fixed', currentWeek: 4 }] },
     { name: 'K. Yeboah',               currentWeek: 10, rosterType: 'dispatcher', role: 'Dispatcher' },
