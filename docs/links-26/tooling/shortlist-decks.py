@@ -3,7 +3,7 @@
 # Middle Ground, A to Z (fresh.mjs: SHORTLIST), for the design target of closing weeks kept apart — had no presentations, so
 # the zip carried none. These are its six: a colleague deck and a managers' deck for each.
 #
-# HOW. Each is Common Ground's FINISHED deck (built by common-ground-decks.py on 5 Nov 2026, polished, marked, reviewed and
+# HOW. Each is Common Ground's FINISHED deck (built on 5 Nov 2026 by a script now in git history, polished, marked, reviewed and
 # shipped), rewritten for the design: the layout, the slide order, the wording that holds of every 26-line design, and the
 # checks behind it come with it. All three new designs share most of what Common Ground's decks say about the 26-line link —
 # the 35-hour week, 218.6 days a year, 15 · 14 · 10 on duty, 42 finishes a year at 23:00 or later and 94 at 22:00 or later,
@@ -170,7 +170,7 @@ def switches(p):
     return sum(1 for a, b in zip(w, w[1:] + w[:1]) if early(a) != early(b)) * 52 / len(p)
 tone = lambda new, today, lower_is_better=True: (GREEN if (new < today) == lower_is_better and new != today else AMBER if new != today else NAVY)
 
-# ── the pay slide's sums: common-ground-decks.py's formula, unchanged ────────────────────────────────────────────────────
+# ── the pay slide's sums: Common Ground's own formula, unchanged ────────────────────────────────────────────────────
 PAY = dp.PAY
 def pay(p, f, name):
     sat_t, sat_p, sun_t, sun_p = dp.day_hours(TP, 'sat'), dp.day_hours(p, 'sat'), dp.day_hours(TP, 'sun'), dp.day_hours(p, 'sun')

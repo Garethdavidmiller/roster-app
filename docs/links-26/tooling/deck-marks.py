@@ -6,7 +6,7 @@
 # A FIGURE is a coloured run that begins with a digit. The headings coloured green or amber ("You work these today (8)",
 # "Likely to welcome") begin with a letter and are left alone, as is every run in navy, the colour for "level with today".
 #
-# IT RUNS LAST, after common-ground-decks.py, which re-colours some of Even Step's cells for Common Ground (an earlier mark
+# IT RAN LAST, after Common Ground's builder (in git history since 23 Dec 2026), which re-coloured some of Even Step's cells for Common Ground (an earlier mark
 # would have had to be stripped and re-judged there). deck-check.mjs refuses a deck holding a coloured figure with no mark,
 # or a mark that disagrees with its colour, so a rebuild that skips this step fails rather than shipping unmarked. A figure
 # already marked is left alone, so running it twice changes nothing.

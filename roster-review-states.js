@@ -92,6 +92,37 @@ export function alignmentOf(states) {
 }
 
 /**
+ * The state of a day that already holds an entry made BY HAND: the entry stands unless the admin says otherwise, so
+ * what is decided here is only whether they are told the roster disagrees.
+ * @param {{ held: string, guarded: CellGuard, parsedShift: string, christmas: boolean, normParsed: string,
+ *           normBase: string, swappedIn: boolean, matches: boolean }} d
+ *   `held` the entry's value; `parsedShift` what the roster printed; `matches` the two already say the same
+ * @returns {'GUARDED'|'COVERED'|'CONFLICT'}
+ */
+function stateOverHandEntry({ held, guarded, parsedShift, christmas, normParsed, normBase, swappedIn, matches }) {
+    // AN ABSENCE THE ROSTER MARKS ON A REST DAY, OVER LEAVE OR A REST DAY (owner, 23 Dec 2026): the guard has turned
+    // the absence into a rest day, so both read as "already right" below and the disagreement was never shown. The
+    // row asks what it asks over an empty day; the entry stays unless the answer is "swapped" (`guardedWrites`).
+    if (guarded === 'rest-day' && parsedShift === 'SICK' && !christmas && (held === 'AL' || isRestShift(held))) return 'GUARDED';
+    // ALREADY RIGHT INCLUDES HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (owner decision).
+    // The roster's own leave on a rest day with nothing saved is written as leave that
+    // counts (`importReplacedType`), while a hand-made `annual_leave` there with no
+    // `replacedType` stays free — reached only by legacy records (before the week grid's
+    // warning) or a `rosterChanges` move that made a booked working day a rest day.
+    // Not a CONFLICT: both sides would read "AL", nothing on the row saying the difference is
+    // the COST. Not a ticked rewrite: a hand-made record outranks an import, and the review
+    // never replaces one by default. The cost question is ASKED in two other homes: the leave
+    // sheet's comparison (`swapDecisionDates`, al-swapped-days.js) and the week grid, where
+    // picking AL on the day again warns, and "Use a leave day" makes it count. Pinned by
+    // operations-roster-upload.test.mjs (D2 block).
+    if (matches) return 'COVERED';
+    // Absence OR annual leave on a base rest day AND the PDF also shows rest — not a real conflict; leave the entry
+    // untouched (a CONFLICT's "Use new roster" would delete the AL). A worked shift in the PDF falls through.
+    if (!swappedIn && (held === 'SICK' || held === 'AL') && normBase === 'RD' && normParsed === 'RD') return 'COVERED';
+    return 'CONFLICT';   // the two differ — flag it
+}
+
+/**
  * The state of every (member, date) cell: a Map keyed "memberName|date" →
  *   { state: 'MATCH'|'GUARDED'|'DIFF'|'CONFLICT'|'COVERED'|'REMOVE_IMPORT'|'UNREADABLE',
  *     parsedShift, baseShift, manualValue?, manualId?, chosen }
@@ -347,28 +378,8 @@ export function computeCellStates(parsedResult, existingOverrides) {
                     && isContractedWorkOverride(contractEvidence(existing), baseShift) === true;
                 if (swappedIn) { displayValue = parsedShift; guarded = null; }
                 const incoming = swappedIn ? parsedShift : normParsed;
-                // A manual override exists — check if it already matches the PDF
-                if (normRest(existing.value) === incoming && rdwMatches) {
-                    // …INCLUDING HAND-BOOKED LEAVE ON A BASE REST DAY THAT COSTS NOTHING (owner decision).
-                    // The roster's own leave on a rest day with nothing saved is written as leave that
-                    // counts (`importReplacedType`), while a hand-made `annual_leave` there with no
-                    // `replacedType` stays free — reached only by legacy records (before the week grid's
-                    // warning) or a `rosterChanges` move that made a booked working day a rest day.
-                    // Not a CONFLICT: both sides would read "AL", nothing on the row saying the difference is
-                    // the COST. Not a ticked rewrite: a hand-made record outranks an import, and the review
-                    // never replaces one by default. The cost question is ASKED in two other homes: the leave
-                    // sheet's comparison (`swapDecisionDates`, al-swapped-days.js) and the week grid, where
-                    // picking AL on the day again warns, and "Use a leave day" makes it count. Pinned by
-                    // operations-roster-upload.test.mjs (D2 block).
-                    state = 'COVERED';   // manual is already correct — nothing to do
-                } else if (!swappedIn && (existing.value === 'SICK' || existing.value === 'AL') && normBase === 'RD' && normParsed === 'RD') {
-                    // Absence OR annual leave on a base rest day AND the PDF also shows rest — not a
-                    // real conflict; leave the manual override untouched (a CONFLICT's "Use new
-                    // roster" would delete the AL). A worked shift in the PDF falls through to CONFLICT.
-                    state = 'COVERED';
-                } else {
-                    state = 'CONFLICT';  // manual differs from PDF — flag it
-                }
+                state = stateOverHandEntry({ held: /** @type {string} */ (existing.value), guarded, parsedShift, christmas,
+                    normParsed, normBase, swappedIn, matches: normRest(existing.value) === incoming && rdwMatches });
             }
 
             states.set(key, {
@@ -424,9 +435,10 @@ export function computeCellStates(parsedResult, existingOverrides) {
  * @param {'sunday'|'sunday-other'|'rest-day'|'before-start'|'christmas-spare'|'christmas-other'|null} guard
  * @param {boolean} [asks] the row asks the swapped-day question
  * @param {boolean} [christmas] 25 or 26 December from 2026, which the app's Christmas leave decides
+ * @param {boolean} [handMade] the day holds an entry made by hand, which only "swapped" replaces
  * @returns {string}
  */
-export function guardCopy(guard, asks = false, christmas = false) {
+export function guardCopy(guard, asks = false, christmas = false, handMade = false) {
     // The row's own tag already says "Not recorded", so this is the REASON alone.
     if (guard === 'sunday') {
         return 'Sundays aren\u2019t contracted, so nothing is recorded on them.';
@@ -457,6 +469,10 @@ export function guardCopy(guard, asks = false, christmas = false) {
     // 'rest-day' (and any future guard, which should add its own line rather than inherit this one).
     // Never point the admin at Change a Shift: there, a bare absence on a base rest day is HIDDEN.
     // The row asks the question itself (owner).
+    if (asks && handMade) {
+        return 'Entered by hand, so it\u2019s kept. A rest day on the base roster: was it a swapped working day? '
+            + 'Only then does the absence replace it.';
+    }
     return asks
         ? 'A rest day on the base roster. Was it a swapped working day? Only then is it recorded.'
         : 'A rest day on the base roster, so nothing is recorded.';
@@ -503,11 +519,18 @@ export function replacedFromState(s) {
              ...(s.manualSource === 'roster_import' ? { source: 'roster_import' } : {}) };
 }
 
+/** Does this row's day hold a record somebody made by hand, rather than an earlier upload's?
+ *  @param {CellState} s @returns {boolean} */
+export function heldByHand(s) {
+    return !!s.manualId && s.manualSource !== 'roster_import';
+}
+
 /**
  * What saving a GUARDED row writes (pure, so the save path is tested, not just the question).
  * "Swapped" records the roster's leave or absence, REPLACING any previous import on the
  * day; "rest day" writes nothing, except that a previous import there is REMOVED — the PDF now says
- * this is not a working day. Unanswered writes nothing at all.
+ * this is not a working day. A HAND-MADE record is never removed by it: "leave it" leaves that too.
+ * Unanswered writes nothing at all.
  * @param {CellState} s a cell state @param {string} memberName @param {string} date
  * @returns {Array<{memberName: string, date: string, value: string|null, baseShift: string, swapped?: boolean, replaceId?: string, replacedFrom?: any, deleteOnly?: boolean}>}
  */
@@ -518,7 +541,7 @@ export function guardedWrites(s, memberName, date) {
     if (s.chosen === 'swapped') return [{ memberName, date, value: s.parsedShift, baseShift: s.baseShift, swapped: true,
         replaceId: s.manualId ?? undefined,
         replacedFrom: replacedFromState(s) }];
-    if (s.manualId && s.chosen === 'free') {
+    if (s.manualId && s.chosen === 'free' && !heldByHand(s)) {
         return [{ memberName, date, value: null, baseShift: s.baseShift, replaceId: s.manualId, deleteOnly: true }];
     }
     return [];
@@ -704,44 +727,6 @@ export function personSummary(memberName, dates, cellStates) {
     });
     return { changedDates, pendingCount, canWrite };
 }
-
-/**
- * The inner HTML of a GUARDED review row. Pure, so the markup the admin answers is tested beside the
- * rule it asks about.
- *
- * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN (the "Your choice"
- * card's shape) — a three-column row overlapped on a phone with large text.
- *
- * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `manualShiftDisplay`, which
- * restores the 💼 RDW badge a stored rest-day-working shift loses (its value is the bare time), so "Saved
- * now" never shows a saved RDW as a plain shift, or a code such as `RD` or `TRG`. Without it, the
- * escaped value is shown.
- * @param {{ key: string, s: any, dayName: string, dateStr: string, badgeHtml: string,
- *           esc: (v: string) => string, heldDisplay?: (s: any) => string }} a
- * @returns {string}
- */
-export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc, heldDisplay }) {
-    const asks = swapQuestionApplies(s);
-    const recording = guardedWriteValue(s) !== null;
-    // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT: "Rest day — leave it" DELETES an old import
-    // (guardedWrites → deleteOnly), and leaving the row unanswered keeps it — so both are shown.
-    const held = s.manualId && s.manualValue != null ? String(s.manualValue) : null;
-    const clearing = !recording && !!held && s.chosen === 'free';
-    const btn = (/** @type {string} */ v, /** @type {boolean} */ on, /** @type {string} */ label) =>
-        `<button type="button" class="roster-choice-btn${on ? ' is-chosen' : ''}" data-key="${esc(key)}" data-swap="${v}" aria-pressed="${on}">${label}</button>`;
-    return `
-        <div class="roster-cb-day">
-            <div class="roster-chg-day"><span class="roster-day-abbr">${dayName}</span><span class="roster-day-date">${dateStr}</span></div>
-            <span class="roster-act ${recording ? 'act-update' : clearing ? 'act-clear' : 'act-none'}">${recording ? 'Will record' : clearing ? 'Will clear' : held ? 'Kept as saved' : 'Not recorded'}</span>
-        </div>
-        <div class="roster-guard-said"><span class="roster-guard-lab">Roster</span><span class="roster-guard-val${recording ? ' is-recorded' : ''}">${badgeHtml}</span></div>
-        ${held ? `<div class="roster-guard-said roster-guard-held"><span class="roster-guard-lab">Saved now</span><span class="roster-guard-val">${heldDisplay ? heldDisplay(s) : esc(held === 'SICK' ? 'Absent' : held)}</span></div>` : ''}
-        <p class="roster-guard-note">${guardCopy(s.guarded, asks, !!s.christmas)}</p>
-        ${asks ? `<div class="roster-pick roster-guard-pick" role="group" aria-label="Was this a swapped working day?">
-            ${btn('yes', s.chosen === 'swapped', 'Swapped \u2014 record it')}${btn('no', s.chosen === 'free', 'Rest day \u2014 leave it')}
-        </div>` : ''}`;
-}
-
 
 /**
  * The action tag's STYLE on an UNREADABLE row: `act-read` until the admin has answered it,

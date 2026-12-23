@@ -28,5 +28,5 @@ export function repoFiles(root, { untracked = false, allowGit = true } = {}) {
         files = readdirSync(root, { recursive: true, withFileTypes: true }).filter(e => e.isFile())
             .map(e => join(e.parentPath, e.name).slice(root.replace(/\/$/, '').length + 1).replaceAll('\\', '/')).filter(f => !NEVER.test(f));
     }
-    return files.filter(f => existsSync(join(root, f)));
+    return [...new Set(files)].filter(f => existsSync(join(root, f)));   // mid-merge, git lists a file in conflict three times
 }

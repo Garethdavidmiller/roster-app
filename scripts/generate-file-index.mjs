@@ -197,12 +197,13 @@ export function planIndex(index, { rootModules, functionsModules, read, exists }
  * copy of the commit, which holds the staged files and nothing else):
  * a scratch module nobody committed must not be given a row. @param {string} root @param {string} dir
  */
+    // `--deduplicate`: mid-merge, git lists a file in conflict once per side, and each would get a line.
 function filesIn(root, dir) {
     // Only where `root` is itself a checkout: the pre-commit hook builds the commit in a scratch folder, and git run
     // there would answer for whatever repository encloses it — or for none.
     if (existsSync(join(root, '.git'))) {
         try {
-            const out = execFileSync('git', ['ls-files', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+            const out = execFileSync('git', ['ls-files', '--deduplicate', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
             return out.split('\n').filter(Boolean).map(p => (dir ? p.slice(dir.length + 1) : p)).filter(p => !p.includes('/'));
         } catch { /* git cannot say: every file there */ }
     }
