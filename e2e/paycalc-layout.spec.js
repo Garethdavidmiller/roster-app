@@ -603,9 +603,8 @@ test('paycalc: a shut card keeps its controls out of the Tab order and the acces
     await expect(page.getByRole('checkbox', { name: /not in the pension scheme/i })).toHaveCount(1);
 });
 
-// …and the save's own close, 2.5s after "Save settings", must not strand a keyboard member's focus on
-// a button that has just left the Tab order: it hands focus to the arrow that reopens the card.
-test('paycalc: Settings saved from the keyboard hands focus to its arrow as it closes', async ({ page }, info) => {
+// …and saving from the keyboard leaves the member where they were: the card stays open, focus on its button.
+test('paycalc: Settings saved from the keyboard keeps the card open and focus on Save', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'a keyboard path');
     await page.clock.setFixedTime(AUDIT_DAY);
     await page.setViewportSize({ width: 1366, height: 768 });
@@ -615,8 +614,9 @@ test('paycalc: Settings saved from the keyboard hands focus to its arrow as it c
     await payPageReady(page);
     await page.locator('#saveSettingsBtn').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('#settingsBody')).not.toHaveClass(/open/, { timeout: 5000 });
-    await expect(page.locator('#settingsToggle .collapse-chevron')).toBeFocused();
+    await expect(page.locator('#settingsSaveFeedback')).toHaveText('\u2713 Settings saved');
+    await expect(page.locator('#settingsBody')).toHaveClass(/open/);
+    await expect(page.locator('#saveSettingsBtn')).toBeFocused();
 });
 
 // PAY2 — on a desktop CSS `order` drew Settings last and left it FIRST in the DOM, so Tab went from the
