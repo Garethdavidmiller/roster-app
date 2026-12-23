@@ -1154,7 +1154,7 @@ Every rule is inside a `min-width` query, so **a phone is untouched** (owner, 9 
 - **The short laptop is the test, not the big monitor.** 1280 × 650 is a 14-inch laptop with its browser's bars: what a page is FOR (the month, the
   week to change, the pay result, the save) is on that first screen, and a pop-up's title and acts both in it.
 - **Centred from 600px wide, at any height.** A window too short for the room keeps the phone's layout, but its sheet stands in the middle.
-- **A sign-in is a form's width** — 440px, centred. A password box never runs the width of the room.
+- **A sign-in is a form's width** — 440px, centred; under 500px tall 600px, with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
 - **Beside the rail the page is 328px narrower than its window**, so 1200px is the TIGHTEST two-column page, 848px, not 1024. Columns must fit that,
   and a part inside one asks its CARD's width (`@container`), never the window's. Admin's columns ran off the side there and Operations' account
   rows broke in half (23 Dec 2026; `e2e/large-screens.spec.js`).

@@ -378,7 +378,6 @@ label.field-eyebrow { display: block; }
 }
 #slowSaveNotice[hidden] { display: none; }
 @media print { #slowSaveNotice { display: none; } }
-
 /* ══ THE NEW DESIGN (Satin): the layer every app page shares, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10) ══
  * What was shared-satin.css, written by design/satin/join-satin.py from design/satin/shared/, now this sheet's own rules.
  * They CLOSE shared.css's last part, as Operations' and Pay's rules close theirs: shared-satin.css was linked straight
@@ -912,7 +911,8 @@ label.field-eyebrow { display: block; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {
         body.satinnav.satinmast .app-header, body.satinnav.satinadmin main.container, body.satinnav.satinadmin main.app, body.satinnav.satinpay .app { margin-inline: auto; }
-        body.satinpage #loginCard, body.satinpage #pwForceContent, body.satinpage .cal-lock-card, body.satinpage .role-card, body.satinadmin #loginCard, body.satinadmin #pwForceContent, body.satinadmin .cal-lock-card, body.satinadmin .role-card { max-width: 440px; margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
+        body.satinpage #loginCard, body.satinpage #pwForceContent, body.satinpage .cal-lock-card, body.satinpage .role-card, body.satinadmin #loginCard, body.satinadmin #pwForceContent, body.satinadmin .cal-lock-card, body.satinadmin .role-card { max-width: var(--sign-in-w, 440px); margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
+        @media (max-height: 499px) { body { --sign-in-w: 600px; } }   /* room for Grade and Your name on one line (shared-login.css) */
     }
     @media (min-width: 600px) and (min-height: 500px) {
         body.satinadmin { padding: 16px 24px 32px; }

@@ -62,14 +62,16 @@ test('calendar: the dock keeps its rounded shape on a window under 500px tall (a
 });
 
 test('sign-in: a short wide window (a laptop at 150% zoom, a phone on its side) keeps the card, not a window-wide form', async ({ page }) => {
-    for (const [file, width, height] of /** @type {Array<[string, number, number]>} */ ([['/', 853, 480], ['/operations.html', 853, 480], ['/admin.html', 640, 400], ['/paycalc.html', 1180, 420]])) {
+    for (const [file, width, height] of /** @type {Array<[string, number, number]>} */ ([['/', 853, 480], ['/operations.html', 853, 480], ['/admin.html', 853, 480], ['/paycalc.html', 853, 480], ['/settings.html', 853, 480], ['/admin.html', 640, 400], ['/paycalc.html', 1180, 420]])) {
         await page.setViewportSize({ width, height });
         await page.goto(file);
         const card = page.locator('#loginCard:visible, .cal-lock-card:visible').first();
         await expect(card).toBeVisible();
         const box = /** @type {{ x: number, width: number }} */ (await card.boundingBox());
-        expect(box.width, `${file} at ${width}×${height}`).toBeLessThanOrEqual(440);
+        expect(box.width, `${file} at ${width}×${height}`).toBeLessThanOrEqual(600);
         expect(Math.abs(box.x + box.width / 2 - width / 2), `${file}: centred`).toBeLessThan(12);
+        // At 150% on a small laptop the act is on the first screen: Grade and Your name share a line for it (shared-login.css).
+        if (height === 480) await expect(card.locator('button', { hasText: 'Sign in' }).first()).toBeInViewport({ ratio: 0.9 });
     }
 });
 
