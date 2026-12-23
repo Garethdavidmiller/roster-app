@@ -1246,7 +1246,7 @@ describe('booked leave on a new line: one person, one transaction', () => {
         const block = rules.slice(rules.indexOf('match /leaveMoves/'));
         const allowed = [...(/keys\(\)\.hasOnly\(\[([^\]]+)\]/.exec(block)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
         const { id, ...fields } = await only();
-        assert.deepEqual(Object.keys(fields).sort(), allowed.sort());
+        assert.deepEqual(Object.keys(fields).sort(), allowed.filter(f => f !== 'left').sort());   // `left`: accepted ahead of the card that writes it
         await undoMove({ record: { id, ...fields }, records: await rowsOf(), undoneBy: ADMIN });
         const undo = [...(/affectedKeys\(\)\.hasOnly\(\[([^\]]+)\]/.exec(block)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
         assert.deepEqual(Object.keys(txUpdates.at(-1)?.data ?? {}).sort(), undo.sort());
