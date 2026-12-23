@@ -27,6 +27,7 @@ const WHO = teamMembers.find(m => !m.hidden && !m.managerOnly && !roles.includes
 /** The pages with notices, and what says each has finished opening. */
 const PAGES = [
     { page: 'index.html', path: '/', ready: '#calendarDisplay .calendar-day' },
+    { page: 'admin.html', path: '/admin.html', ready: '.day-row' },
     { page: 'paycalc.html', path: '/paycalc.html', ready: '#satH' },
 ];
 

@@ -141,6 +141,7 @@ const APP_FILES = [
     'admin-feedback.js',
     'admin-leave-year-save.js',
     'admin-leave-year.js',
+    'admin-notice.js',
     'admin-override-coverage.js',
     'admin-override-store.js',
     'admin-overrides.js',

@@ -67,7 +67,7 @@ const CAPS = {
     'shared-header.css':   250,   // the sub-pages' header and the shift-type badges
     'shared-nav.css':      700,   // the nav drawer, and the Travel sheet its Travel row opens
     'shared-login.css':    450,   // the sign-in card and the boot placeholder
-    'shared-cards.css':    1250,  // the card components: header system, buttons, Tips, notes; then Satin's shared layer
+    'shared-cards.css':    1255,  // 23 Dec 2026: 1250 -> 1255, Admin's colour in App Notices (its first notice). the card components: header system, buttons, Tips, notes; then Satin's shared layer
     // Admin: split in seven (4 Dec 2026); its Satin rules open admin.css (2.9).
     'admin.css':          800,   // Satin's rules; then the frame: layout, cards, member bar, "Recording for", leave banner, week navigation
     'admin-bulk.css':     250,   // the bulk bar
