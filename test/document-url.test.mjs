@@ -79,7 +79,8 @@ describe('a good answer is used', () => {
             'without this header firebase-functions leaves req.body unparsed, and the server reads '
             + 'the kind as missing — the exact trap v24.17 fixed on the other side');
         assert.deepEqual(JSON.parse(seen.o.body), { kind: 'circular' });
-        assert.equal(seen.t, DOCUMENT_URL_TIMEOUT_MS);
+        // What the token left of the one limit: a millisecond may have ticked by, so never pinned exactly.
+        assert.ok(seen.t > DOCUMENT_URL_TIMEOUT_MS - 1000 && seen.t <= DOCUMENT_URL_TIMEOUT_MS, `the time allowed: ${seen.t}`);
     });
 });
 
