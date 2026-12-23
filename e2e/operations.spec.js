@@ -4097,6 +4097,31 @@ test('operations: a rest-day absence answered "swapped" is written as a swapped-
     expect(writes.map(w => [w.type, w.value, w.replacedType])).toEqual([['sick', 'SICK', 'shift']]);
 });
 
+// ── AN ABSENCE OVER SOMETHING ENTERED BY HAND IS SHOWN, AND THE ENTRY IS KEPT (owner, 23 Dec 2026) ──
+// The roster marked a rest day Absent where leave was already entered by hand: the week showed no row for the day, so
+// nobody was told the two disagreed. Driven to the save: "Rest day — leave it" clears an earlier UPLOAD, never this.
+test('operations: an absence on a rest day holding leave entered by hand is shown, and the leave is kept unless it was swapped', async ({ page }) => {
+    await seedSession(page, 'G. Miller');
+    await openRosterReview(page, {
+        ...ROSTER_REVIEW_PARSE,
+        choices: {},
+        parsed: [{ memberName: 'G. Miller', shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts, '2026-08-05': 'SICK' } }],
+    }, { extraDocs: [{ id: 'hand-al', memberName: 'G. Miller', date: '2026-08-05', value: 'AL', type: 'annual_leave', note: '' }] });
+    const row = page.locator('.roster-change-row.roster-change-guarded');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('Entered by hand, so it’s kept.');
+    await expect(row.locator('.roster-guard-held')).toContainText('AL');
+    await expect(row.locator('.roster-act')).toHaveText('Kept as saved');
+    await row.locator('[data-swap="yes"]').click();
+    await expect(row.locator('.roster-act')).toHaveText('Will record');
+    await row.locator('[data-swap="no"]').click();
+    await expect(row.locator('.roster-act'), 'nothing is cleared').toHaveText('Kept as saved');
+    await page.locator('#rosterApplyBtn').click();
+    await expect(page.locator('#rosterApplyFeedback')).toContainText('Done —');
+    const deleted = await page.evaluate(() => /** @type {any} */ (window).__E2E?.batchDeletes || []);
+    expect(deleted.some((/** @type {string} */ p) => p.endsWith('/hand-al')), 'the leave was deleted').toBe(false);
+});
+
 // ── RE-UPLOADING THE SAME ROSTER MUST NOT DELETE AN ANSWERED SWAP (Oct 2026 production review) ──
 // An answered "Swapped — record it" is written as a roster_import. The next upload of the SAME PDF
 // classified that import as stale (REMOVE_IMPORT, pre-ticked), and Save deleted the confirmed

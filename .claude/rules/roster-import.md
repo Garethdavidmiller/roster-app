@@ -80,7 +80,7 @@ upload may have been leave, an absence or Spare, and the normal day may be a res
 
 An absence on a base REST day, and anything on a Sunday, is normalised to `RD` by
 `normaliseCellValue` BEFORE `computeCellStates` picks a state, so without this row the cell comes out
-`MATCH` and is never rendered — the PDF said Absent and the admin would see nothing. **The write
+`MATCH` and is never rendered. **The write
 behaviour is right** (the overpay guard: full-pay absence applies only to days the member was rostered
 to WORK); what the row prevents is the app silently ANSWERING the swapped-day question just because the
 fact arrived by PDF.
@@ -107,7 +107,9 @@ conflict would show "AL" on both sides, so its cost is asked by the leave sheet 
   without that stamp `isOverrideDisplaySuppressed` hides an absence on a rest-day base. Leave asks
   nothing (above), and so does entering it in the review's entry control.
 - **"Rest day — leave it" writes nothing new, but removes an earlier record on that day**, because the
-  PDF now says it is not a working day (`guardedWrites`, `deleteOnly`).
+  PDF now says it is not a working day (`guardedWrites`, `deleteOnly`) — an UPLOAD's record, never a hand-made one.
+- **Over leave or a rest day entered BY HAND the absence is asked the same way** (owner, 23 Dec 2026; it was
+  `COVERED`, so nobody was told). Only "swapped" replaces the entry.
 - **Unanswered writes nothing** — asked, never defaulted — and **Skip all takes an answer back** (an
   answered swap is a write, so a skipped section must not still write it).
 - Sundays and breaker-refused reads ask nothing, and nor do 25 and 26 December from 2026: the app's

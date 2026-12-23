@@ -66,7 +66,7 @@ export const CAPS = {
     'paycalc-roster-suggestions.js':     79,
     'paycalc-transfer.js':               31,
     'roster-review-rows.js':             52,
-    'roster-review-states.js':           119,
+    'roster-review-states.js':           113,
     'session.js':                        49,
 };
 

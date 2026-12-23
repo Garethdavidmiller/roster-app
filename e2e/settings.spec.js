@@ -773,6 +773,26 @@ test('settings: something typed and not saved holds the page; the saved address 
     expect(await tapIsHeld(page), 'the saved one typed again').toBe(false);
 });
 
+// SIGNING OUT OVER AN EMAIL NOBODY SAVED (owner, 23 Dec 2026): it went without a word, and account recovery with it.
+test('settings: signing out asks about a work email typed and not saved, and about nothing else', async ({ page }) => {
+    await openSettings(page, { configured: true, noPush: true });
+    await expect(page.locator('#workEmailInput')).toHaveValue(/g\.miller/);
+    if (!await page.locator('#workEmailInput').isVisible()) await page.locator('#contactToggleHeader').click();
+    const session = () => page.evaluate(() => localStorage.getItem('myb_admin_session'));
+    const signOut = async () => { await page.locator('#navMenuBtn').click(); await page.locator('#navSignOutBtn').click(); };
+    await page.locator('#workEmailInput').fill('g.miller2');
+    await signOut();
+    const asked = page.getByRole('alertdialog', { name: 'Sign out without saving?' });
+    await expect(asked).toContainText('You have unsaved changes. If you sign out now they will be lost.');
+    await asked.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('#workEmailInput'), 'kept, to be saved').toHaveValue('g.miller2');
+    expect(await session(), 'a declined sign-out keeps the session').not.toBeNull();
+    // The saved address on show is not unsaved work: signing out just signs out.
+    await page.locator('#workEmailInput').fill('g.miller');
+    await signOut();
+    await page.waitForURL(u => !u.pathname.endsWith('settings.html'));   // a question would have held it here
+});
+
 test('settings: Save email and Remove, pressed from the keyboard, give the keyboard back', async ({ page }, info) => {
     test.skip(isTouchProject(info), 'the keyboard route');
     await openSettings(page, { configured: true, noPush: true });

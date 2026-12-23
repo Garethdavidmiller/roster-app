@@ -166,7 +166,9 @@ export function init() {
             // by `writesInFlight`, and the password's re-authentication — before anything is written — by
             // `passwordSaving()`, which asks "without saving?" only until the change is sent: after that
             // "still saving" is the whole truth.
-            beforeSignOut: askBeforeSignOut(() => passwordSaving() && writesInFlight() === 0),
+            // A work email typed and not saved is asked about too (owner, 23 Dec 2026): `workAtRisk`. A half-typed
+            // password is not: there is nothing in it to keep.
+            beforeSignOut: askBeforeSignOut(() => (passwordSaving() || workAtRisk()) && writesInFlight() === 0),
         });
     }
 
