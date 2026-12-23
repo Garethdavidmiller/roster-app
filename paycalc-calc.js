@@ -13,12 +13,15 @@ export const RATE_300 = 3.00;
 // period numbers — use payslipPeriodNum() (paycalc-periods.js) for labels.
 // 2025/26: internal num 37 → 49  (offsets -11 to +1) — printed P4 → P52
 // 2026/27: internal num 50 → 62  (offsets  +2 to +14) — printed P4 → P52
+// 2027/28: internal num 63 → 75  (offsets +15 to +27) — printed P4 → P52; paid 9 Apr 2027 to 10 Mar 2028
 /** @type {Array<{ label: string, first: number, last: number, hppPaidJan: number, londonAllow: number, londonAllowPre?: number, londonAllowFrom?: Date, rateUnconfirmed?: boolean }>} */
 export const TAX_YEARS = [
   { label: '2025/26', first: -11, last:  1, hppPaidJan: 2027,
     londonAllow: 276.16, londonAllowPre: 267.08, londonAllowFrom: new Date(2025, 9, 24) },
   { label: '2026/27', first:   2, last: 14, hppPaidJan: 2028,
     londonAllow: 286.10, londonAllowPre: 276.16, londonAllowFrom: new Date(2026, 7, 28) }, // 3.6% RMT award, paid from the 28 Aug 2026 payslip (rate + London step together; deferred from the 31 Jul payslip)
+  // No 2027 award yet: priced at the settled rate and allowance, which the Settings card says (updateRateForPeriod).
+  { label: '2027/28', first:  15, last: 27, hppPaidJan: 2029, londonAllow: 286.10 },
   // The yearly rollover adds a tax year WITHOUT rateUnconfirmed (docs/MAINTENANCE_CALENDAR.md). Only once the
   // NEXT award is ANNOUNCED: set rateUnconfirmed: true until its payslip lands, then set
   // londonAllow/londonAllowPre/londonAllowFrom + AWARD_RATES.rate and drop the flag.
@@ -30,6 +33,8 @@ export const TAX_YEARS = [
 export const TAX_BY_YEAR = {
   '2025/26': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 },
   '2026/27': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 }, // confirmed frozen
+  // GOV.UK, Budget 2026 → Annex A: rates and allowances (read 23 Dec 2026)
+  '2027/28': { pa: 12570/P_YR, b: 50270/P_YR, h: 125140/P_YR, r20:0.20, r40:0.40, r45:0.45 },
 };
 
 // NI thresholds: HMRC specifies them weekly, so 4-weekly = weekly × 4 (PT £242 → £968; UEL £967 → £3,868).
@@ -37,7 +42,12 @@ export const TAX_BY_YEAR = {
 export const NI_BY_YEAR = {
   '2025/26': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 },
   '2026/27': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // confirmed unchanged
+  '2027/28': { pt: 242 * 4, uel: 967 * 4, r8:0.08, r2:0.02 }, // the same Annex A
 };
+
+// ── A STAND-IN ── A figure not published yet is LAST YEAR'S, marked `standsIn` with the year it came from, and the
+// estimate says so on the row it priced (`standInNote`, paycalc-breakdown.js) — never a silent guess (invariant 1).
+// When the official figure is out, write it and drop the mark (docs/MAINTENANCE_CALENDAR.md).
 
 // Student loan thresholds by tax year — HMRC publishes these each April.
 export const SL_BY_YEAR = {
@@ -58,6 +68,15 @@ export const SL_BY_YEAR = {
     plan4:   { t: 33795/P_YR, r: 0.09 }, // confirmed vs SL3 2026-27 (Scotland)
     plan5:   { t: 25000/P_YR, r: 0.09 }, // confirmed vs SL3 2026-27
     postgrad:{ t: 21000/P_YR, r: 0.06 }, // confirmed vs SL3 2026-27
+  },
+  // GOV.UK, the Department for Education's announcements of 10 Aug 2026 (Plan 1) and 12 Nov 2026 (the rest), read
+  // 23 Dec 2026; the SL3 2027-28 tables are not out yet.
+  '2027/28': {
+    plan1:   { t: 28005/P_YR, r: 0.09 },
+    plan2:   { t: 29385/P_YR, r: 0.09 },
+    plan4:   { t: 33795/P_YR, r: 0.09, standsIn: '2026/27' }, // Scotland: not published
+    plan5:   { t: 26025/P_YR, r: 0.09 },
+    postgrad:{ t: 21000/P_YR, r: 0.06 },
   },
 };
 
@@ -88,6 +107,8 @@ export const SCOTTISH_TAX_BY_YEAR = {
     { top:125140/P_YR, rate: 0.45 }, // Advanced     45%  £62,431–£125,140
     { top: Infinity,   rate: 0.48 }, // Top          48%  above £125,140
   ]},
+  // The Scottish Budget sets these in February 2027; 2026/27's until then.
+  get '2027/28'() { return { ...this['2026/27'], standsIn: '2026/27' }; },
 };
 
 // ── Pension (Smart RPS CR Scheme) default per payslip era ── Newest first; each entry applies to paydays

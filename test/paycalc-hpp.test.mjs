@@ -1809,14 +1809,14 @@ describe('a year the member cannot see never leads, and is never estimated', () 
     beforeEach(reset);
 
     test('2026/27 leads, with no block after it; nothing is stored for 2025/26', (t) => {
-        _visible = (/** @type {any} */ ty) => ty.label !== TY25.label;
+        _visible = (/** @type {any} */ ty) => ty.label === TY26.label;
         saveHours(45, { sunH: 10, sunM: 0 });
         paintAt(t, NOV10, 58);
         assert.equal(_els.hppYearChip.textContent, '26/27');
-        assert.match(_els.hppWhen.textContent, /^Your next premium: 2026\/27’s, for your work from April 2026 to March 2027, on your January 2028 payslip\.$/);
-        assert.equal(_els.hppNextToggle.hidden, true, 'no year after 2026/27 on record');
+        assert.match(_els.hppWhen.textContent, /^Your next premium: 2026\/27’s, for your work from April 2026 to March 2027, on your 14 January 2028 payslip\.$/);
+        assert.equal(_els.hppNextToggle.hidden, true, 'no year after 2026/27 to show');
         assert.equal(_ls.has(hppEstKey(TY25)), false, 'a year before they joined was estimated and stored');
-        assert.equal(_els.hppArrivesWhen.textContent, 'Once your January 2028 payslip arrives, type its premium here to see it beside the estimate.');
+        assert.equal(_els.hppArrivesWhen.textContent, 'From 8 January 2028, when your 14 January 2028 payslip can be in your hand, type its premium here to see it beside the estimate.');
     });
 });
 

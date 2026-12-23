@@ -251,13 +251,13 @@ test('paycalc: a link to a payday outside the calculator says so, and a covered 
     await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
     await seedSession(page);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); });
-    await page.goto('/paycalc.html?payday=2027-04-09');
+    await page.goto('/paycalc.html?payday=2028-04-07');
     const note = page.locator('#periodLinkNote');
     await expect(note).toBeVisible();
-    await expect(note).toContainText("There’s no payslip for 9 April 2027 in the calculator");
-    await page.goto('/paycalc.html?month=2027-06');
-    await expect(note).toContainText("There’s no payslip for June 2027 in the calculator");
-    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(note).toContainText("There’s no payslip for 7 April 2028 in the calculator");
+    await page.goto('/paycalc.html?month=2028-06');
+    await expect(note).toContainText("There’s no payslip for June 2028 in the calculator");
+    await page.goto('/paycalc.html?payday=2027-04-09');
     await expect(page.locator('#pensionAmt')).toBeVisible();
     await expect(note).toBeHidden();
 });
@@ -488,6 +488,23 @@ test('paycalc: a tax-year tab keeps your place — the same payslip of the other
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     await page.locator('#tyTab0').click();
     expect(await onScreen(page), 'the first to the first').toEqual(['Paid 11 Apr 2025', '2025/26']);
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
+// NEXT YEAR, BEFORE IT BEGINS (owner, 23 Dec 2026): 2027/28 is offered from December. Its tab opens on its first payslip,
+// it asks nobody to check settings whose tax codes are not out, and it says the rate is today's.
+test('paycalc: next year\'s tab opens on its first payslip, asks for no settings check, and says no pay rise is on record', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await openOn19Dec(page, '', { setup_2026_27: '1' });
+    await page.locator('#tyTab2').click();
+    expect(await onScreen(page)).toEqual(['Paid 9 Apr 2027', '2027/28']);
+    await expect(page.locator('#setupBanner'), 'no "check these" over a year still to come').toBeHidden();
+    await expect(page.locator('#settingsHint')).toHaveText('2027/28 — £21.49/hr');
+    await page.locator('#settingsChevron').click();
+    await expect(page.locator('#rateStepNote')).toHaveText(/^There’s no pay rise on record for 2027\/28 yet/);
+    await expect(page.locator('#rateStepNote')).toBeVisible();
+    await page.locator('#tyTab1').click();
+    expect(await onScreen(page), 'and back to today').toEqual(['Paid 15 Jan 2027', '2026/27']);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 

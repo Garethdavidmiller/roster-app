@@ -194,13 +194,6 @@ Irreversible. Its gate, why that gate depends on Track E (above), and the second
 table and not adopted (C6, `SECURITY_RELEASE_PLAN.md` → "C5 — the open decision") are all in that row. Read it before assuming
 C5 is close.
 
-### 2027/28 Pay Calculator rollover
-**Status:** Planned · **Deadline:** 6 March 2027 · **Start:** February 2027 · See `MAINTENANCE_CALENDAR.md`
-
-A hard external deadline, not a feature, and a month before the tax year: the first 2027/28 payslip
-(paid 9 April) pays for shifts from Sunday 7 March. It is in the maintenance calendar with a warning a
-month ahead, because "must be done by March" reliably becomes "started in March".
-
 ---
 
 ## NEXT — likely, but a trigger is required

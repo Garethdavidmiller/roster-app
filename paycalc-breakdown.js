@@ -91,7 +91,7 @@ export function fmtHrsMins(h) {
  *   _bpIsEstimate:boolean, _hppIsEstimate:boolean, pension:number, sacGross:number,
  *   usingCumulative:boolean, tax:number, ni:number, slLines:string, net:number, taxRefund?:number,
  *   taxCode?:string, taxCodeRecognised?:boolean, taxPayLimited?:boolean,
- *   taxYtdMisfit?:{ expected:number, paid:number }|null, ytdFrom?:string, ytdPayoffLine?:string
+ *   taxYtdMisfit?:{ expected:number, paid:number }|null, ytdFrom?:string, ytdPayoffLine?:string, taxStandIn?:string
  * }} d
  * @returns {string} innerHTML for #summary
  */
@@ -99,11 +99,12 @@ export function buildSummaryRows(d) {
     const {
         _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate, _hppIsEstimate,
         pension, sacGross, usingCumulative, tax, ni, slLines, net, taxRefund = 0,
-        taxCode = '', taxCodeRecognised = true, taxPayLimited = false, taxYtdMisfit = null, ytdFrom = '', ytdPayoffLine = '',
+        taxCode = '', taxCodeRecognised = true, taxPayLimited = false, taxYtdMisfit = null, ytdFrom = '', ytdPayoffLine = '', taxStandIn = '',
     } = d;
     const codeNote = (taxCodeRecognised === false ? `<span class="sum-net-sub">${taxCodeNotRecognised(taxCode).row}</span>` : '')
         + (taxPayLimited ? '<span class="sum-net-sub">Your Year to Date figures ask for more tax than this payslip pays, so this shows only what it can — check Taxable Pay and Tax Paid against your payslip.</span>' : '')
-        + (taxYtdMisfit ? `<span class="sum-net-sub" data-row="sum-tax-misfit">${ytdMisfitNote(taxYtdMisfit, taxCode, ytdFrom)}</span>` : '');
+        + (taxYtdMisfit ? `<span class="sum-net-sub" data-row="sum-tax-misfit">${ytdMisfitNote(taxYtdMisfit, taxCode, ytdFrom)}</span>` : '')
+        + taxStandIn;
     return `
         ${(_bpThisPeriod > 0 || _hppForPeriod > 0)
           ? `<div class="sum-row" data-row="sum-regular"><span class="lbl">Regular pay</span><span class="val">${fmt(gross)}</span></div>
@@ -120,6 +121,19 @@ export function buildSummaryRows(d) {
         <div class="sum-row sum-net" data-row="sum-net"><span class="lbl">Estimated <span class="lbl-keep">take-home</span> pay${_netNote(d) ? `<span class="sum-net-sub">${_netNote(d)}</span>` : ''}</span><span class="val">${fmt(net)}</span></div>
       `;
 }
+
+/**
+ * The line under a deduction priced on a STAND-IN — last year's figure, this year's not being published yet
+ * (paycalc-calc.js → "A STAND-IN"). '' when the figure is the year's own.
+ * @param {{ standsIn?: string }|null|undefined} figure @param {string} what "Scottish tax bands aren’t"
+ * @param {string} tyLabel
+ */
+export function standInNote(figure, what, tyLabel) {
+    return figure?.standsIn ? `<span class="sum-net-sub">The ${tyLabel} ${what} published yet, so this uses ${figure.standsIn}’s.</span>` : '';
+}
+
+/** The Income Tax row's stand-in line, for a Scottish code only. @param {string} code @param {{ standsIn?: string }} bands @param {string} tyLabel */
+export const scottishStandIn = (code, bands, tyLabel) => (readTaxCode(code).scottish ? standInNote(bands, 'Scottish tax bands aren’t', tyLabel) : '');
 
 /**
  * The Student Loan and Postgraduate Loan rows. NEVER SILENT while a loan is active: a £0 always says why
@@ -146,13 +160,14 @@ export function buildLoanLines({ sacGross, plan, planLabel, pgLoan, slUnder, slP
     /** @param {string} row @param {number} amount @param {boolean} active @param {string} label
      *  @param {number|undefined} threshold @param {string|null} notAvailable @param {string} key the row's role */
     const line = (row, amount, active, label, threshold, notAvailable, key) => {
-        if (amount > 0) return `<div class="sum-row sum-ded" data-row="${key}"><span class="lbl">${row}</span><span class="val">−${fmt(amount)}</span></div>`;
+        const standIn = key === 'sum-sl' ? standInNote(sl[plan], `${planLabel} threshold isn’t`, tyLabel) : '';
+        if (amount > 0) return `<div class="sum-row sum-ded" data-row="${key}"><span class="lbl">${row}${standIn}</span><span class="val">−${fmt(amount)}</span></div>`;
         if (!active) return '';
         if (notAvailable) return zero(`${row} — ${notAvailable}`, key);
         if (threshold == null) return '';
-        return zero(sacGross > threshold
+        return zero((sacGross > threshold
             ? `${row} — no deduction: your repayment is under £1 this period (pay only just exceeds the ${label} threshold, ${fmt(threshold)})`
-            : `${row} — no deduction: pay after pension is under the ${label} threshold (${fmt(threshold)} per period)`, key);
+            : `${row} — no deduction: pay after pension is under the ${label} threshold (${fmt(threshold)} per period)`) + standIn, key);
     };
     return line('Student Loan', slUnder, plan !== 'none', planLabel, floor(sl[plan]?.t),
                 plan === 'plan5' && !sl.plan5 ? `Plan 5 is not repayable in ${tyLabel} (repayments begin April 2026)` : null, 'sum-sl')
