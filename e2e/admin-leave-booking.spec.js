@@ -1519,7 +1519,7 @@ test('admin: the Record Absence tips say a Sunday rostered as work is set as a r
     await page.waitForSelector('.day-row', { timeout: 10000 });
     await openCardTips(page, 'sick-days');
     const tips = page.locator('#tipsLbBody');
-    await expect(tips).toContainText('Rest days, Christmas Day and Boxing Day, and any day before the member’s start date are skipped automatically');
-    await expect(tips).toContainText('A Sunday is never recorded as absence: where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.');
+    await expect(tips).toContainText('Rest days, Christmas Day and Boxing Day, and any day before the member’s start date are skipped for you');
+    await expect(tips).toContainText('A Sunday is never recorded as absence. Where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.');
     await expect(tips).toContainText('The preview names each of these days before you save.');
 });
