@@ -329,7 +329,7 @@
         .week-empty {
             text-align: center;
             padding: 32px 20px;
-            color: var(--text-light);
+            color: var(--text-mid);
             font-size: var(--type-body);
         }
         /* WHILE THE WEEK LOADS its place is held at a week's height (seven 52px rows and their gaps: 457–462px

@@ -300,16 +300,13 @@
             .print-notice .print-notice-act::before { content: " "; }
         }
 
-        /* The About badge is the shared default (gold). This file used to restate it, brand-gold text
-           included — a copy that would have kept the 1.49:1 text after the default was fixed — so it
-           went (v25.12), and the shared rule applies. */
-
-        /* Admin's colour is gold, and it is declared like every other page's (v25.14 — shared.css
-           :root → "Page identity"): the About badge and every chosen control read it. */
+        /* Admin's colour is NAVY, declared like every other page's (shared.css :root → "Page identity"): its tile at the
+           page's head and in the menu is navy, and gold is the Calendar's (SATIN_DESIGN_LANGUAGE.md §3.4). The About badge
+           was gold until 22 Dec 2026. */
         :root {
-            --page-accent:      var(--accent-gold);
-            --page-accent-ink:  var(--primary-blue);
-            --page-accent-text: var(--gold-text);
+            --page-accent:      var(--primary-blue);
+            --page-accent-ink:  white;
+            --page-accent-text: var(--primary-blue);
             /* The week heading's, the Unsaved bar's and the over-allowance question's heights at the default
                text size; admin-app.js measures all three and writes the real ones on <html>, which outranks
                this rule. */

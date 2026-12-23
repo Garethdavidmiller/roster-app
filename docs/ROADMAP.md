@@ -1,6 +1,6 @@
 # Marylebone Roster — Product Roadmap
 
-*Last updated: December 2026 — v30.50 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.60 · Updated every 0.10 version*
 
 **What should we build next, why, and what has to be true before we do it?** That is the only
 question this file answers. Everything that has already been built, removed, tried and reverted, or
@@ -135,7 +135,8 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
 Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Pay, Operations and
 the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
 Larger screens have their own layout since v28.63 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
-the type a step up, and Windows' emoji drawn in Noto Color Emoji. Satin 1.1 (v30.50) says what is seen first. Its rules are
+the type a step up, and Windows' emoji drawn in Noto Color Emoji. Satin 1.1 (v30.50) says what is seen first, and since v30.60
+a colour means the same on every page. Its rules are
 `design/satin/SATIN_DESIGN_LANGUAGE.md`; each page's Satin is its own stylesheet's since its move. **Satin only**
 (`docs/SATIN_ONLY_PLAN.md`) — legacy preserved at a tag and proved restorable, then removed page by page: Settings
 (v29.18), the Links Selector (v29.19) New CEA Link (v29.20), Trains (v29.21), Operations (v29.22), the Link Designer

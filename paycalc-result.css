@@ -114,7 +114,7 @@
       font-size: var(--type-small); font-weight: 600; color: var(--text-mid);
     }
     .sum-row.sum-net .val  { font-weight: 700; color: var(--primary-blue); font-size: var(--type-medium); }
-    .sum-row.sum-bp .val, .sum-row.sum-hpp .val { font-weight: 700; color: var(--success-green); }
+    .sum-row.sum-bp .val, .sum-row.sum-hpp .val { font-weight: 700; color: var(--success-text); }
     /* A loan's £0 explainer: information, not a deduction — muted, not red, and smaller so the WHY
        fits on a phone. */
     .sum-row.sum-sl-zero .lbl { color: var(--text-light); font-size: var(--type-small); }
@@ -204,7 +204,7 @@
       font-feature-settings: 'tnum' 1;
     }
     .bd-row.bd-extra .b-lbl { color: var(--text-mid); }
-    .bd-row.bd-extra .b-val { color: var(--success-green); }
+    .bd-row.bd-extra .b-val { color: var(--success-text); }
 
     /* ── CONTENT CARDS ── stack at 12px on mobile, deliberately tighter than the hero blocks' 16px;
        the desktop grid gives everything one 16px rhythm. */

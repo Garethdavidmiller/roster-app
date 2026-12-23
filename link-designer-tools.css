@@ -204,7 +204,7 @@
 /* Generate feedback beside the button: the save row's line, which is a card off-screen from here. */
 .gen-status {
     font-size: var(--type-label);
-    color: var(--success-green);
+    color: var(--success-text);
     margin: 10px 0 0;
 }
 .gen-status[hidden] { display: none; }
@@ -477,7 +477,7 @@
 .bin-empty { font-size: var(--type-small); color: var(--text-mid); margin: 0; }
 .bin-status { font-size: var(--type-small); margin: 12px 0 0; min-height: 1em; }
 .bin-status:empty { margin: 0; min-height: 0; }   /* in flow, so the live region stays in the tree */
-.bin-status.ok  { color: var(--success-green); }
+.bin-status.ok  { color: var(--success-text); }
 .bin-status.err { color: var(--error-text); }
 
 /* Compare picker row (compare mode only, under the masthead). Its face and its chips are Satin's (link-designer-satin.css). */
