@@ -110,7 +110,7 @@ function hppWhenHtml(ty, carrier, confirmed, now = new Date()) {
 
 /** The "How is this calculated?" note, for the lead year. @param {TaxYear} ty */
 function _noteHtml(ty) {
-  return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × ${HPP_PERCENT} (that’s 4 weeks' leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. The <strong>${ty.label}</strong> premium covers your work from ${hppWorkSpan(ty)}; Chiltern pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of that year’s payslips you enter above, the closer the estimate gets.`;
+  return `<strong>How it’s calculated (confirmed by Chiltern payroll):</strong> Your pay above basic — all your overtime, Rest Day Working, Sunday, Bank Holiday Overtime and Boxing Day pay, and the extra quarter on rostered Saturdays and bank holidays — × ${HPP_PERCENT} (that’s 4 weeks’ leave out of 52). Basic pay, London Allowance, peer training, expenses and bonuses are not included. The <strong>${ty.label}</strong> premium covers your work from ${hppWorkSpan(ty)}; Chiltern pay it in <strong>January ${ty.hppPaidJan}</strong>, and it shows as <strong>Holiday Pay Premium</strong> on that payslip. The more of that year’s payslips you enter above, the closer the estimate gets.`;
 }
 
 // ── PART 2 — HOW MUCH ────────────────────────────────────────────────────────────────────────────

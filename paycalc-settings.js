@@ -23,7 +23,7 @@ import {
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
-import { paySetVerified, unreadNow } from './paycalc-store.js';
+import { paySet, paySetVerified, unreadNow } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
@@ -553,6 +553,16 @@ export function saveSettings() {
 }
 
 /**
+ * A FIRST Save is not a legacy set-up. `setup` with no tax year marked is how loadSettings knows a member from before the
+ * per-year marks, and a first Save made while looking at a year that has not begun marks none: the next visit then took
+ * every year already begun as checked, though nobody had. So the first Save says the conversion is done.
+ */
+function markNotLegacy() {
+  const setup = lsGetChecked(SK.setup);
+  if (setup.ok && !setup.value) paySet(`${pcPrefix()}setup_years_migrated`, '1');
+}
+
+/**
  * Called by the Save button and the welcome's. Saves, marks this tax year as confirmed, updates the card header hint.
  *
  * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4) — above all not the
@@ -613,6 +623,7 @@ export function confirmSettings(calculate, { unread = null, foldOnSaved = false 
   }
   // The marks that say this year is confirmed: if they did not keep, the card asks again next time —
   // so say so now rather than "saved".
+  markNotLegacy();
   if (!((!taxYearBegun(curTy) || paySetVerified(settingsKey(curTy), '1')) && paySetVerified(SK.setup, '1'))) {
     if (fb) sayOnSettingsCard(fb, SETTINGS_NOT_SAVED);
     return said('refused', SETTINGS_NOT_SAVED);

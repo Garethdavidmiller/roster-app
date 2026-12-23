@@ -1220,6 +1220,24 @@ describe('a Settings save stores the loan answers and the Year to Date pair, and
         assert.equal(_ls.get(SK.setup), '1');
         assert.equal(_ls.has(S.settingsKey(TY('2025/26'))), false, 'a tax year nobody looked at was marked checked');
     });
+
+    // A first Save made over a year that has not begun left `setup` alone in storage — the shape of a member from before
+    // the per-year marks, so the next visit took 2025/26 and 2026/27 as checked and never asked.
+    test('somebody new who saves while looking at next year has checked no other year, on the next visit either', async () => {
+        _ls.delete(SK.setup);
+        await settingsCard(63);
+        mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2026, 11, 23, 12).getTime() });
+        try {
+            S.loadSettings();
+            card.periodSelect.value = '63';
+            S.updateYtdForTaxYear(TY('2027/28'));
+            assert.equal(S.confirmSettings(() => {}).outcome, 'saved');
+            assert.equal(_ls.get(SK.setup), '1');
+            assert.equal(_ls.has(S.settingsKey(TY('2027/28'))), false, 'premise: a year not begun is not marked');
+            S.loadSettings();   // the next visit
+        } finally { mock.timers.reset(); }
+        for (const y of ['2025/26', '2026/27']) assert.equal(_ls.has(S.settingsKey(TY(y))), false, `${y} is marked checked, and nobody checked it`);
+    });
 });
 
 // ── THE RETIRED OPT-OUT FLAG IS CONVERTED ONCE (paycalc-settings.js → loadSettings) ──────────────
