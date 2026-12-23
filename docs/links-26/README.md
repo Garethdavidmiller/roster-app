@@ -16,7 +16,7 @@ adds nothing about who decides, votes or recommends.
 The 24-line work is not wasted. The rules, the duty tables, the tooling and the designs all carry over. What has to
 change is the arithmetic that depends on the number of lines.
 
-**How the designs were reached is [`HISTORY.md`](HISTORY.md)**: every dated section, from Second Nature (1 Oct 2026) to
+**How the designs were reached is HISTORY.md, deleted on 23 December 2026 and kept in git** (`git show e2a33b139:docs/links-26/HISTORY.md`): every dated section, from Second Nature (1 Oct 2026) to
 the shortlist at a glance (9 Nov 2026), with the notes that correct their figures. Its figures are as of each section's
 date; the sheets, the decks and the New CEA Link page have the current ones. **A section named in italics or quotes below
 (*Same Again*, "Set Fair", *The league reweighted*…) is one of HISTORY.md's**, unless it is a heading of this file.
@@ -41,7 +41,6 @@ removed on 7 Nov 2026):
 | `tooling/` | the scripts that build and check all of the above; `tooling/results/` holds the committed search outputs, `tooling/reference-24/` the few 24-line files they still read (since 7 Nov 2026), and `tooling/deck-template/` the finished decks the presentations in use are built from (Common Ground's and Even Step's since 9 Nov 2026) |
 | `RULES.md` | the rules in prose, with their sources and the open questions (26 lines only) |
 | `README.md` | this reference — where the link stands, the layout, the rules and the tooling; the repository's working notes, not part of the pack (left out of the zip since 5 Nov 2026, owner) |
-| `HISTORY.md` | the dated record of how the designs were reached, each section's figures as of its date (split from this file on 24 Nov 2026); not part of the pack either |
 
 `NN` is the link's length in weeks. A proposal keeps its own name, because the code and fingerprint in it identify the
 exact rota on a printout. Inside the zip, the files carry the same names as here.
@@ -154,6 +153,14 @@ node rules-sheet.mjs
 **The split between weekdays and Saturday is a choice.** Five weekdays and a Saturday must make 44,100 minutes. The
 default is 7,440 a weekday and 6,900 on a Saturday; sweep it with `TOTAL=` as the 24-line work did. ANNEAL=1 found no
 Saturday at 6,900; the exhaustive search (the default) did, in 92 seconds.
+
+## The maths (`maths/`)
+
+The checks the app's Link Designer page made of a link: coverage, rest, runs, fatigue, the hard limits and the trains. The page was removed
+on 23 December 2026 (`docs/DECISIONS.md` → "The Link Designer page removed"); these are its own modules, unedited but for the paths they
+import. Still used by `tooling/`, by the bilingual link's `rules.mjs`, and by four tests (`newlink-data`, `newlink-guide`,
+`newlink-proposals`, and `newlink-config`, which reads the pack beside it). The pack's PDFs can't be redrawn here: their stylesheet went with
+the page. **Not served to staff and not developed**: new design work is the `Linksdesigner` repository's, whose `engine/` is the copy to change.
 
 ## Rebuilding the pack
 

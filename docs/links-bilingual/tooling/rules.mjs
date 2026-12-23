@@ -1,5 +1,5 @@
 // The bilingual link's rules and measures, written once and read by check.mjs, search.mjs and sheet.mjs.
-// RULES.md (one folder up) states each rule in prose with the owner's word and its date; this file is
+// README.md (one folder up) states each rule in prose with the owner's word and its date; this file is
 // the arithmetic. A line is one week, Sunday to Saturday: { sun, mon, …, sat }, each a duty
 // 'HH:MM-HH:MM', a rest day ('RD' or 'OFF', which today's roster uses for some Sundays) or 'SPARE'
 // for every day of a cover week.
@@ -16,7 +16,7 @@ export const TODAY = Object.values(bilingualRoster);
 export const TODAY_TIMES = new Set(TODAY.flatMap(l => Object.values(l)).filter(v => isDuty(v)));
 
 // The station's hours (docs/links-26/RULES.md, rule 1; this folder's R3): a duty that starts at the opening or finishes at
-// the close keeps those times; every other duty starts and finishes on a quarter hour (RULES.md, R3).
+// the close keeps those times; every other duty starts and finishes on a quarter hour (README.md, R3).
 export const OPENS = { sun: '07:15', other: '06:20' };
 export const CLOSES = { sun: '23:25', other: '23:55' };
 
@@ -37,7 +37,7 @@ export const fmtHours = (h) => (Number.isInteger(h) ? String(h) : String(+h.toFi
 export function opens(day, v) { return v.split('-')[0] === (day === 'sun' ? OPENS.sun : OPENS.other); }
 /** True when the duty closes the station on that day (23:55, or 23:25 on a Sunday). */
 export function closes(day, v) { return v.split('-')[1] === (day === 'sun' ? CLOSES.sun : CLOSES.other); }
-/** RULES.md R3: every duty starts and finishes on :00, :15, :30 or :45 unless it opens or closes the station. */
+/** README.md R3: every duty starts and finishes on :00, :15, :30 or :45 unless it opens or closes the station. */
 export function onTheQuarter(day, v) {
     if (opens(day, v) || closes(day, v)) return true;
     return v.split('-').every(t => mins(t) % 15 === 0);
@@ -109,7 +109,7 @@ export function shortestRest(lines) {
 }
 
 /** The longest run of days worked, worst case: each cover week works its Sunday as overtime and four of
- *  Monday to Saturday, placed as badly as they can be (RULES.md R6). */
+ *  Monday to Saturday, placed as badly as they can be (README.md R6). */
 export function worstRun(lines) {
     const covers = lines.map((l, i) => (isCover(l) ? i : -1)).filter(i => i >= 0);
     const fours = [];
@@ -162,7 +162,7 @@ export function measure(lines) {
 }
 
 /** The wildcard is Option B with every 07:00 start opening the station at 06:20 instead, lengths kept, and
- *  each Sunday an hour longer (RULES.md W1–W3). */
+ *  each Sunday an hour longer (README.md W1–W3). */
 const TO_OPENING = { '07:00-16:00': '06:20-15:20', '07:00-15:00': '06:20-14:20', '07:00-15:30': '06:20-14:50' };
 const LONGER_SUNDAY = { '08:00-16:00': '08:00-17:00', '15:25-23:25': '14:25-23:25', '15:00-23:00': '14:00-23:00' };
 export function wildcardOf(lines) {
@@ -174,7 +174,7 @@ export function wildcardOf(lines) {
 }
 
 /**
- * Every rule a 6-line option is held to (RULES.md), as a list of what it breaks; an empty list passes.
+ * Every rule a 6-line option is held to (README.md), as a list of what it breaks; an empty list passes.
  * `kind` is 'A', 'B' or 'W' for the rules that belong to one option only. The fatigue rules are checked
  * last, and only when `fatigueToo` is not false, because they cost far more than the rest (the search
  * asks for them only once a roster keeps every other rule).

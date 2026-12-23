@@ -524,9 +524,9 @@ roster-app/
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs (re-stamped every 0.10 milestone; enforced by `sw-asset-check.test.mjs`)
 ├── README.md ← the FRONT DOOR: which commands need nothing installed and which lanes need an install. States no counts; checked by doc-parity.test.mjs
 ├── docs/ ← every document except README.md, CLAUDE.md, design/satin/'s and images/notices/CREDITS.md. `docs/**` is excluded from Firebase Hosting; the Pages mirror still serves it. `ARCHITECTURE.md` is the index; start there
-│   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/`, `maths/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New CEA Link page opens COPIES of its eight pack PDFs, in newlink-pack/ (`PACK_BASE`, newlink-config.js)
-│   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), `RULES.md`, and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
-│   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's reference, LATENCY's readings, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
+│   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/`, `maths/` and `tooling/`; README.md is the current state; HISTORY.md, the record, is in git (the README names the commit). The New CEA Link page opens COPIES of its eight pack PDFs, in newlink-pack/ (`PACK_BASE`, newlink-config.js)
+│   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), its rules (README.md), and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
+│   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's reference, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
 │   ├── DECISIONS.md ← what has already been DECIDED, and why, so it is not re-argued. A closed decision whose trigger fires MOVES back to ROADMAP.md
 │   ├── ARCHITECTURE.md ← the INDEX: which document is authoritative for each subject, the `EXC-*` table of current production exceptions, and the four status words
 │   ├── MAINTENANCE_CALENDAR.md ← work with a DEADLINE whether or not anyone plans it, each with a warning point
@@ -547,10 +547,9 @@ roster-app/
 │   ├── OTHER_DAYS.md            ← the "Other" day family: the numbered design decisions cited from code, and the Phase B checklist
 │   ├── GUIDE_SOURCES.md         ← the source register for the operational guides; enforced by guide-sources.test.mjs
 │   ├── A11Y_BASELINE.md         ← the accessibility gate's record (e2e/axe.spec.js): fixes, waivers and known items
-│   ├── ANDROID_RELEASE_CHECKLIST.md ← the Android release pass no test here can run, on a real phone
-│   └── IPHONE_RELEASE_CHECKLIST.md ← the iPhone release pass no test here can run, on real devices
+│   └── PHONE_RELEASE_CHECKLIST.md ← the iPhone and Android release pass no test here can run, on real phones
 ├── design/
-│   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`, and its README. What it names is checked by test/satin-guide.test.mjs. Not served by Hosting (`design/**`)
+│   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`. What it names is checked by test/satin-guide.test.mjs. Not served by Hosting (`design/**`)
 ├── experiments/
 │   ├── livery/ ← how Satin was found: its prototypes, log and survey scripts. Not a CI gate
 │   ├── print/ ← every printable document drawn as an A4 PDF, to look at. Not a CI gate
@@ -968,6 +967,7 @@ roster-app/
 │   ├── glossary.spec.js    ← the glossary from the drawer and from a `?` panel's foot, in the page's own panel
 │   ├── newlink.spec.js ← the new link page through its real coordinator, including who is sent back
 │   ├── links-selector.spec.js ← the Links Selector through its real coordinator: the month, the week picker, the address and device memory, Next/Prev/swipe, the day panel, Christmas, and who is refused
+│   ├── large-screens.spec.js ← faults the 23 Dec 2026 survey found on laptops and tablets, each at the size it failed and either side
 │   ├── responsive.spec.js  ← desktop geometry at 1024–1440px, no horizontal overflow
 │   ├── iphone-audit.spec.js ← every page on an iPhone SE, 15 and 15 Pro Max, the busiest also in landscape, the drawer and each page's sheet open: no sideways scroll, no cut-off words, nothing under 24px, no field that makes Safari zoom. Real WebKit in branch CI's mobile-safari lane
 │   ├── axe.spec.js         ← the accessibility gate (axe-core, WCAG A/AA), tagged `@a11y`, BLOCKING inside `npm run test:e2e`; baseline in A11Y_BASELINE.md

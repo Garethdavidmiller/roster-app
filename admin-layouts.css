@@ -172,12 +172,13 @@
         /* ── Desktop: 1024px — two-column grid ──
            Change a Shift is the main work area and gets the wide left column.
            Record Annual Leave, Record Absence and Saved Changes sit on the right.
-           Column minimums (580+340+24=944px) fit in a 1024px viewport minus body padding
-           (~61px at 3vw) = ~963px available — with headroom (the old 600px min was 964px
-           total, ~1px over, silently swallowed by overflow-x:clip). */
+           The left column takes 580px first, the right one the rest, up to 420px. Beside the menu's rail
+           (from 1200px) there is less than both want, so the right gives way to 312px, then the left: as two
+           fixed minimums they ran 96px off the side at 1200px, the Record button and arrows with them, where
+           nothing scrolls (large-screen review, 23 Dec 2026; e2e/large-screens.spec.js). */
         @media (min-width: 1024px) {
             body.auth-ready .container {
-                grid-template-columns: minmax(580px, 1fr) minmax(340px, 420px);
+                grid-template-columns: minmax(0, 1fr) clamp(312px, calc(100% - 604px), 420px);
                 column-gap: 24px;
                 align-items: start;
             }

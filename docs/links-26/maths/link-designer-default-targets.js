@@ -26,7 +26,7 @@
  *
  * THE SATURDAY TICKET OFFICE FINISHES AT 22:30 (RULES.md S5: it shuts at 22:10 and needs 20 minutes to cash
  * up). Saturday's rows: the two office lates are 14:30-22:30, and the two floor lates one 14:00-22:30 and one
- * 13:30-21:00 (docs/links-26/HISTORY.md → "The Saturday floor late back to 22:30") — Saturday's 6,900 minutes and the
+ * 13:30-21:00 (git show e2a33b139:docs/links-26/HISTORY.md → "The Saturday floor late back to 22:30") — Saturday's 6,900 minutes and the
  * contract unchanged, fifteen times in all.
  *
  * What it meets, from RULES.md: at least four on at the open and three at the close every day; at least five still on

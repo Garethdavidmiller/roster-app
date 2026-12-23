@@ -5,13 +5,13 @@ is true now. A finished story, a closed limitation or a superseded decision is *
 here: git keeps every text, so a copy here is a second home that nobody keeps true (19 Dec 2026, when
 the whole-document snapshots of DECISIONS, KNOWN_LIMITATIONS, OPERATIONS_REFERENCE, RECOVERY_RUNBOOK,
 DATA_MODEL and MAINTENANCE_CALENDAR were deleted; their last text is `git show 7823f9953:docs/archive/<name>.md`;
-and COORDINATOR_RATCHET, the coordinator caps' history, the same day: `git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`).
+and COORDINATOR_RATCHET, the coordinator caps' history, the same day: `git show efaaad32e:docs/archive/COORDINATOR_RATCHET.md`;
+and LATENCY, the start-up readings, on 23 Dec 2026: `git show e2a33b139:docs/archive/LATENCY.md`).
 
 A file stays here only while something live still reads it:
 
 - **`OVERTIME_AVAILABILITY.md`** — the archived Overtime page's design and the way back; cited by
   `firestore.rules` and `overtime.html`.
-- **`LATENCY.md`** — the readings and the decision rule behind `docs/LATENCY.md`, which still has one reading to take.
 - **`legacy-design/`** — how to bring back the design before Satin (`docs/SATIN_ONLY_PLAN.md` Part 1),
   kept at the tag `legacy-design-final`.
 

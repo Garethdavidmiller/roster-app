@@ -114,6 +114,7 @@
 .acct-status-list {
     display: flex;
     flex-direction: column;
+    container: acct-list / inline-size;   /* the row's shape asks the CARD's width (operations-reports.css) */
 }
 /* One member = a small stacked block: a head line (name · password pill · Reset) over an
    email line (address · Set/Edit/Remove). Stacking keeps both actionable rows readable at 375px. */
@@ -180,17 +181,6 @@
 .btn-acct-reset:disabled { opacity: 0.6; cursor: not-allowed; }
 /* The inline email Set/Edit form sits full-width under the email line inside the row. */
 .acct-row .email-set-form { margin: 2px 0 0; }
-/* ONE LINE PER MEMBER FOR A MOUSE: stacked, ~50 rows ran to 4,600px at a desk. Gated on the POINTER
-   as well as the width (css-tokens.md → density). The head is ONE width on every row, so each email
-   starts at the same x; the Set/Edit form and a removal error still take a whole line under the row.
-   A line too narrow for its address takes the next one (sized `auto`, not 0), at the row's full width. */
-@media (min-width: 1024px) and (pointer: fine) {
-    .acct-row { flex-direction: row; flex-wrap: wrap; align-items: center; }
-    .acct-row-head  { flex: 0 0 19rem; width: auto; }
-    .acct-row-email { flex: 1 1 auto; width: auto; border-left: 1px solid var(--border-light); padding-left: 12px; }
-    .acct-row > .email-set-form, .acct-row > .email-set-error { flex: 1 1 100%; }
-}
-
 /* The page's colour, orange: the About badge and every chosen control all
    read it (shared.css :root → "Page identity", v25.14). Declared once, here.
    Navy text on the bright orange, and --orange-text where it is read on a pale tint — bright

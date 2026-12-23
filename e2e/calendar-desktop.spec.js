@@ -589,7 +589,7 @@ test('a phone on its side keeps the phone\'s masthead, wider than 768px or not',
 
 test('the Calendar\'s header logo opens no image menu when held', async ({ page }) => {
     // The sub-pages' logo was cured of this in the iPhone audit (the test after this one, the same check)
-    // and the Calendar's, a separate element with its own rule, was not: IPHONE_RELEASE_CHECKLIST asks
+    // and the Calendar's, a separate element with its own rule, was not: PHONE_RELEASE_CHECKLIST asks
     // for no image menu on a held header logo. `user-select` is read off the element; the iOS-only
     // `-webkit-touch-callout` from the stylesheet the page loaded, which neither test engine parses.
     await seedSession(page, 'G. Miller');

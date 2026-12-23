@@ -215,7 +215,7 @@ page says figures are kept in this browser; an emptied calculator points at Rest
 backup goes through the share sheet. **What cannot be done:** move the figures automatically, or
 protect a tab-only member who stays away a week. Whether Safari grants `navigator.storage.persist()`
 (`requestPersistentStorage`, `ls.js`) and whether that exempts a tab is unknown —
-`IPHONE_RELEASE_CHECKLIST.md` has the device check.
+`PHONE_RELEASE_CHECKLIST.md` has the device check.
 
 ## Development-tool advisories that only a downgrade would clear
 
@@ -708,7 +708,7 @@ trap never sees them. Every `createLightbox` dialog pulls such focus back (`_gua
 `overlay-focus.js`); the drawer, its two lightboxes and the Huddle viewer have their own traps and no
 guard, so the arrows can leave *Search the guides* for a field behind it. **Not built yet**;
 `nav-panel.js` is all but at its cap (`coordinator-ratchet.test.mjs`). Device check:
-`IPHONE_RELEASE_CHECKLIST.md` → B.
+`PHONE_RELEASE_CHECKLIST.md` → iPhone B.
 
 ### On an iPhone, reloading a guide opened at a heading goes back to that heading
 
