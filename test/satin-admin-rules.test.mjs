@@ -5,7 +5,7 @@
  *
  * Until v29.10 Admin's Satin rules lived inside the recipe every card page shares (design/satin/shared/cards.css),
  * because the recipe began as Admin's dress. They were then a folder of their own, joined straight after the recipe,
- * so that Admin's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.9) could carry them across whole; since that move they
+ * so that Admin's move to Satin only could carry them across whole; since that move they
  * open admin.css. Since the shared layer's own move (2.10) the recipe is the Satin block that closes shared-cards.css,
  * which every app page loads, and this test keeps that block clean: a rule in it whose every selector names something
  * only Admin draws belongs in Admin's own sheet, which only Admin loads.
@@ -24,7 +24,7 @@ import { join, resolve } from 'node:path';
 const ROOT = resolve(import.meta.dirname, '..');
 /** Satin's shared layer: the block that closes shared-cards.css (its first line is the marker below). */
 const SHARED = readFileSync(join(ROOT, 'shared-cards.css'), 'utf8');
-const MARK = '/* ══ THE NEW DESIGN (Satin): the layer every app page shares';
+const MARK = '/* ══ SATIN: the layer every app page shares';
 const RECIPE = SHARED.slice(SHARED.indexOf(MARK));
 
 /** Admin's own files: the page and its modules. @param {string} f */

@@ -111,7 +111,7 @@ export function initCardCollapse(headerId, bodyId, chevronId, onToggle) {
  * FOLDED SECTIONS READ AS ONE LIST (SATIN_DESIGN_LANGUAGE.md §6.2): each folded card is marked `is-folded`, and the first and
  * last of a run of them `is-folded-first` / `is-folded-last`, so the list can round its ends (shared-cards.css, its `.is-folded` rules).
  * By script and not `:has()`: a run is of the cards on SCREEN — a hidden one between two does not break it — and which are
- * hidden no selector can ask. A fold made here (`apply`) marks them again itself; satin-common.js does when a page adds or
+ * hidden no selector can ask. A fold made here (`apply`) marks them again itself; page-shell.js does when a page adds or
  * removes elements or changes a `hidden` or `aria-expanded` attribute, and at no other time. Only classes that changed are written.
  * @param {ParentNode} [root]
  */

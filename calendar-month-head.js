@@ -4,9 +4,8 @@
  * on screen, inert copies of them in every other month panel, and the name's line stacked only when it cannot fit.
  * The Calendar's, and the Links Selector's, which draws its month with the Calendar's own builders.
  *
- * Owns the run-time decisions the render code cannot make, each from what the page is NOW. With the Calendar Satin
- * only (docs/SATIN_ONLY_PLAN.md 2.11) they are the Calendar's own. The heading's shape is drawn by the render code
- * (calendar-renderer.js → createCalendarHeader: the arrows' places either side of the title, the name and the weeks on
+ * Owns the run-time decisions the render code cannot make, each from what the page is NOW. The heading's
+ * shape is drawn by the render code (calendar-renderer.js → createCalendarHeader: the arrows' places either side of the title, the name and the weeks on
  * the quiet line beneath); index-loading.css draws each state. It writes no data.
  *
  * ── THE REAL CONTROLS IN THE MONTH ON SCREEN, COPIES EVERYWHERE ELSE ─────────────────────────────────────────────────

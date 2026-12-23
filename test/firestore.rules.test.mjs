@@ -1677,7 +1677,7 @@ describe('clientErrors', () => {
     // updated would lose its reports the moment the rules deploy.
     test('auth can create a report that says where it ran (context)', async () => {
         await assertSucceeds(addDoc(collection(memberDb(), 'clientErrors'), {
-            ...VALID_ERROR(), context: 'address: pages · design: Satin · installed: yes · caught: before sign-in',
+            ...VALID_ERROR(), context: 'address: pages · installed: yes · caught: before sign-in',
         }));
     });
 

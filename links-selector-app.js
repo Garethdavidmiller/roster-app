@@ -36,6 +36,7 @@ import { initNavPanel } from './nav-panel.js';
 import { sessionReady, reconcileExpiredIdentity } from './session.js';
 import { signOutAndLeave, onReturnToPage } from './page-session.js';
 import { startPage } from './page-start.js';
+import { refreshPrintMasthead } from './print-masthead.js';
 import { navGatesFor, rolesFor } from './auth-policy.js';
 import { createLightbox, openNoticeIfClear, whenHistorySettled, confirmDialog } from './overlay.js';
 import { printOrExplain, explainNoPrint } from './print-guard.js';
@@ -86,27 +87,8 @@ const ABOUT = Object.freeze({
     ]),
 });
 
-/**
- * Satin's start: what every page shares (satin-dress-cards.js) at once, and its watcher (satin-common.js) handed on, for
- * `dressSelector` once a month is drawn. Started in `init`, read in `runSelector`.
- * @type {Promise<typeof import('./satin-common.js')>|null}
- */
-let satinReady = null;
-
-/** Satin's printed masthead, brought up to date at once (satin-common.js → refreshPrintMast); a no-op until Satin's
- *  month dressing has started, or where an older Satin module lacks it. */
-let refreshPrintMast = () => {};
-
 /** Coordinator body, invoked by links-selector-boot.js. */
 export function init() {
-    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.2): its markup carries the body classes, the head,
-    // the sheet, the labelled choices and the bar; links-selector.css its rules; its words are written in Satin's; and
-    // the month is drawn in Satin's shape by the Calendar's own render code (2.11). What every page shares at run time —
-    // the menu as a rail, Satin's paper — is still started by satin-dress-cards.js until Part 3; where satin-early.js has
-    // already started it, the first call does nothing.
-    satinReady = Promise.all([import('./satin-dress-cards.js'), import('./satin-common.js')])
-        .then(([cards, common]) => { cards.startSatinPage('selector'); return common; });
-
     registerServiceWorker();   // BEFORE the sign-in gate, as every page: a signed-out view must still take an update
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures
     startPage({ page: 'selector', label: 'Links Selector', about: { ...ABOUT, footnote: SHARED_SCREEN }, refusalKeepsSession: true,
@@ -188,35 +170,9 @@ function placeSelectorBar(bar, controls, win = window) {
     wide?.addEventListener?.('change', place);
 }
 
-/**
- * What the page still does at run time, on every change to it (satin-common.js → watch). Started only for a reader the
- * page admits (`runSelector`), so a refused page watches nothing. The bar waits, hidden, until the first month is drawn
- * — never behind the sign-in screen — and then takes its place for the screen's width. (The month's arrows are the
- * Calendar's month heading's to place, calendar-month-head.js, and the day sheet's tint is set as it opens.)
- * @param {typeof import('./satin-common.js')} common
- */
-function dressSelector(common) {
-    refreshPrintMast = () => common.refreshPrintMast?.();
-    const bar = document.getElementById('selectorBar'), controls = document.getElementById('selectorControls');
-    const display = document.getElementById('calendarDisplay');
-    let placed = false;
-    common.watch(() => {
-        if (placed || !controls?.isConnected || !display?.childElementCount) return;
-        if (bar && bar.isConnected) {
-            placed = true;
-            placeSelectorBar(bar, controls);
-            bar.hidden = false;
-        }
-    });
-}
-
-/**
- * IF SATIN CANNOT START, THE PAGE STILL WORKS. The bar is hidden until Satin's watcher places it (`dressSelector`): with
- * Satin failed to load, a colleague would be left a month with no Start or views. So it is shown in its place, and the
- * failure is thrown on (`runSelector`), so the error reporter records it rather than the console alone. The arrows are
- * the Calendar's month heading's (calendar-month-head.js), which needs nothing of Satin's.
- */
-function showBareControls() {
+/** The bar, hidden in the markup until the first month is drawn (never behind the sign-in screen, nor on a refused page),
+ *  then in its place for the screen's width. */
+function showSelectorBar() {
     const bar = document.getElementById('selectorBar'), controls = document.getElementById('selectorControls');
     if (bar && controls) { placeSelectorBar(bar, controls); bar.hidden = false; }
 }
@@ -335,10 +291,8 @@ function runSelector(member, tips) {
     const announcer = document.getElementById('ariaAnnouncer');
 
     // THE MONTH'S HEADING: the real arrows in the month on screen, copies beside it (calendar-month-head.js), from the
-    // first month drawn. Then Satin's watcher, for the bar (`dressSelector`) — or, if Satin could not start, the bar in its
-    // place, with the failure thrown on to the error reporter (`showBareControls`).
+    // first month drawn.
     initMonthHeads({ prev: document.getElementById('prevMonth'), next: document.getElementById('nextMonth') });
-    satinReady?.then(dressSelector).catch(err => { showBareControls(); throw err; });
 
     const choice = initialChoice(location.search, storedChoice(), WINNER);
     const proposal = WINNER;
@@ -421,7 +375,7 @@ function runSelector(member, tips) {
         const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
         const not = startedNow() ? 'the new link' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
         el('selectorPrintChoice').textContent = `${what} · starting in week ${line}${startedNow() ? '' : `, from ${formatDayMonthYear(startDay)}${startQualifier()}`} · ${not} · ${printedStamp(now, formatClock(now))}`;
-        refreshPrintMast();   // the masthead reads these words; it is told now, not a frame later
+        refreshPrintMasthead();   // the masthead reads these words; it is told now, not a frame later
     }
     // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month: an item shows only in a month that has
     // it. No member is drawn, so "member" is an empty one (never Dispatcher, so no Night key) and the month is always a
@@ -639,8 +593,8 @@ function runSelector(member, tips) {
     });
 
     // The print time is stamped again as the browser prints, where it says it is printing (Safari's AirPrint does not —
-    // CLAUDE.md, the iOS hazards — and keeps the time of the last redraw or the P key). Satin's own `beforeprint`
-    // (satin-common.js → startPrintMast) runs FIRST, whatever the phase asked for, and builds the
+    // CLAUDE.md, the iOS hazards — and keeps the time of the last redraw or the P key). The masthead's own
+    // `beforeprint` (print-masthead.js) runs FIRST, whatever the phase asked for, and builds the
     // masthead from the last redraw's words; so `stampPrint` brings the masthead up to date itself, at once.
     window.addEventListener('beforeprint', stampPrint);
     /** Redraw the shown month where nothing is in the way: NOT under an open panel (it returns focus to its day on close,
@@ -668,6 +622,7 @@ function runSelector(member, tips) {
     // The address says what is shown, from the first paint (render writes it) — a link copied straight away is the view
     // on screen, its month included.
     render();
+    showSelectorBar();
 
     // ── what it is and how to read it ─────────────────────────────────────────────────────────
     // The app's own ? and Tips panel (tips-lightbox.js); the FIRST-VISIT ORIENTATION is that panel opened by itself

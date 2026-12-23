@@ -973,7 +973,7 @@ test('login overlay: Show is a plain button that names what it will do — never
 test('login overlay geometry is identical across every page that shows it', async ({ page }) => {
     // Every page that puts up the shared sign-in, from scripts/app-pages.mjs (v25.21: this list was five
     // by hand and had missed Trains and New link). Not the Calendar, which opens on its own front door.
-    // Every one of them is Satin only since Admin's move (docs/SATIN_ONLY_PLAN.md 2.9): they wear Satin's sign-in card, and
+    // Every one of them is Satin only since Admin's move: they wear Satin's sign-in card, and
     // are held to each other, Admin first. (Until then the pages still on today's design were held to Admin, the moved
     // ones to each other.)
     const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
@@ -1146,7 +1146,7 @@ test('a focused sign-in field, and the picker\'s search box, wear the field ring
 test('on a short laptop window the sign-in button is on screen, on the Calendar\'s front door too', async ({ page }) => {
     for (const [width, height] of [[1366, 650], [1280, 600]]) {
         await page.setViewportSize({ width, height });
-        // Pay's door is Satin's since 2.8 (SATIN_ONLY_PLAN.md), and the longest: on a touch screen at 1280×600 its
+        // Pay's door is Satin's since 2.8, and the longest: on a touch screen at 1280×600 its
         // phone-sized gaps put "Sign in →" 4px under the fold until v29.35 tightened them on a short, wide window
         // (shared-cards.css, Satin's block; was design/satin/shared/overlays.css → "A SHORT, WIDE WINDOW"). Held on both pointers again.
         for (const url of ['/admin.html', '/paycalc.html']) {

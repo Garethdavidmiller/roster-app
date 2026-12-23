@@ -2253,8 +2253,8 @@ test('operations error log: the same fault from three people is one row, and its
 test('operations error log: an update that arrived mid-load is labelled as one; an ordinary fault is not', async ({ page }) => {
     await stubErrorLog(page, [
         { id: 'm1', message: "Importing binding name 'startWhenParsed' is not found.", page: 'index.html',
-            context: 'address: pages · design: Satin · installed: yes · caught: before sign-in · update: mid-load' },
-        { id: 'o1', message: 'boom', page: 'index.html', context: 'address: web · design: Satin · installed: no' },
+            context: 'address: pages · installed: yes · caught: before sign-in · update: mid-load' },
+        { id: 'o1', message: 'boom', page: 'index.html', context: 'address: web · installed: no' },
     ]);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html#error-log');
@@ -3734,7 +3734,7 @@ test('operations: at 320px the work-email Save under its field is the field\'s w
     expect(Math.abs((save?.width ?? 0) - (input?.width ?? 0)), `Save ${save?.width}px under a ${input?.width}px field`).toBeLessThanOrEqual(1);
 });
 
-// The page badge's short and full forms went with today's design (SATIN_ONLY_PLAN.md 2.5): Satin's masthead
+// The page badge's short and full forms went with today's design: Satin's masthead
 // carries the app's name alone and the page's head names the page in full, at every width (pages.spec.js → "is named in full by its head").
 
 test('operations: no App Speed row label is truncated at phone width', async ({ page }) => {

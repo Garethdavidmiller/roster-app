@@ -280,8 +280,8 @@ function _typedByMember(s) {
  * Where a tax year's premium figure comes from: the member's saved choice, or 'unknown' when it is unreadable. With NO
  * choice made it is their payslips ('hours') — except for a year that has ENDED, which wants the source that covers ALL of
  * it (premium audit, 23 Dec 2026): its Year to Date pay ('ytd') while any of its payslips has no hours and either none has
- * or the whole year's Taxable Pay is held. So one payslip filled in later never swaps a whole year's figure for that
- * payslip's. A payslip that cannot be read keeps 'hours', where the card says so.
+ * or the Taxable Pay held covers more payslips than have hours. So one payslip filled in later never swaps the figure for
+ * that payslip's alone. A payslip that cannot be read keeps 'hours', where the card says so.
  * @param {TaxYear} ty @param {ReturnType<typeof readHppState>} [s] @param {ReturnType<typeof _hoursEstimate>} [hours]
  * @returns {'hours'|'ytd'|'exact'|'unknown'}
  */
@@ -292,10 +292,13 @@ export function premiumSource(ty, s = readHppState(ty), hours = undefined) {
   if (!last || !payslipMayBeInHand(last)) return 'hours';
   const h = hours ?? _hoursEstimate(ty, getPeriods());
   if (h.skipped.length > 0 || h.pCount >= h.total) return 'hours';
-  return h.pCount === 0 || _wholeYearHeld(ty, last) ? 'ytd' : 'hours';
+  return h.pCount === 0 || _payHeldFor(ty) > h.pCount ? 'ytd' : 'hours';
 }
 
-/** Is the year's whole Taxable Pay on record — a figure read off its last payslip? @param {TaxYear} ty @param {Period} last */
-function _wholeYearHeld(ty, last) {
-  return (parseSmartFloatOrNull(lsGet(ytdPayKey(ty)) ?? '') ?? 0) > 0 && (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
+/** How many of the year's payslips the Taxable Pay on record covers: those up to the one it was read off, or none where that
+ *  is not known. @param {TaxYear} ty @returns {number} */
+function _payHeldFor(ty) {
+  if (!((parseSmartFloatOrNull(lsGet(ytdPayKey(ty)) ?? '') ?? 0) > 0)) return 0;
+  const from = parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0;
+  return periodsInTaxYear(ty, getPeriods()).filter(p => p.num <= from).length;
 }

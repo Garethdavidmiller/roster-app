@@ -84,8 +84,6 @@ describe('the payslip is named by its payday, and its year compactly', () => {
     });
 });
 
-// THE WORDS SATIN'S DRESS WROTE, WRITTEN BY THE PAGE (docs/SATIN_ONLY_PLAN.md 2.8). Until then satin-dress-paycalc.js
-// rewrote them after the page had drawn them; each is pinned to the words the dress produced.
 describe('the payslip between the arrows, as Satin writes it', () => {
     test('the hours worked name their months short, May as it is', () => {
         const p = visiblePeriods().find(x => x.start.getMonth() !== x.cutoff.getMonth()) ?? visiblePeriods()[2];

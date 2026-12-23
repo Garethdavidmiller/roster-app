@@ -28,9 +28,8 @@
  *     any member touches, on all six protected pages plus the Calendar's front door.
  *
  * The `createElement` half had a second, quieter hole: it asked whether a MODULE calls
- * `enhanceSelect` anywhere, not whether THIS select is enhanced. `link-designer-generator-targets.js` calls
- * it for its saved-setups picker, so its slot times were reported as covered by a module that does
- * enhance — just not them. Both holes are closed by identifying each select individually, at its own
+ * `enhanceSelect` anywhere, not whether THIS select is enhanced, so a native select was reported as
+ * covered by a module that does enhance — just not that one. Both holes are closed by identifying each select individually, at its own
  * construction site, in all three shapes.
  *
  * REPORTING A NATIVE SELECT THAT IS THERE ON PURPOSE costs one row in NATIVE_BY_DECISION, with the
@@ -63,10 +62,8 @@ const ROOT = new URL('.', REPO_ROOT_URL);
 const read = (/** @type {string} */ f) => readFileSync(new URL(f, ROOT), 'utf8');
 
 /** Block comments, line-leading `//`, and HTML comments — the same stripping card-header-parity
- *  does, and for the same reason: half the modules and both of link-designer.html's masthead comments
- *  DISCUSS `<select>` in prose, and prose is not shipped markup. Leaving HTML comments in was the
- *  first cut, and it reported two selects in link-designer.html that are two sentences about a select that
- *  no longer exists. */
+ *  does, and for the same reason: half the modules, and some pages' HTML comments, DISCUSS
+ *  `<select>` in prose, and prose is not shipped markup. */
 const strip = (/** @type {string} */ s) => (IS_PAGE.test(s) ? pageBlockComments(s) : blockCommentsOutsideStrings(s))
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/^[ \t]*\/\/.*$/gm, '');
@@ -147,12 +144,6 @@ const NATIVE_BY_DECISION = {
         'The Absence card\'s half of the same pair, hidden and native for the same reason — and it '
         + 'carried the identical phantom picker, just one card further down where it was less likely '
         + 'to be noticed first.',
-
-    // The Link Designer inline grid-cell editor (`link-designer-app.js` then, `link-designer-grid.js` since 25 Nov 2026) WAS
-    // listed here, and is not any more: v23.38 converted it, and the conversion is why the
-    // detached-select rule above exists. The editor now builds a select purely to parse its own
-    // options and hands the groups to `openOptionSheet`, which is the right answer for an ephemeral
-    // control the old blur guard would have cancelled.
 };
 
 // ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -193,12 +184,11 @@ function findSelects() {
         for (const m of src.matchAll(/(?:\b(?:const|let|var)\s+)?([A-Za-z_$][\w$]*)\s*=\s*document\.createElement\(\s*['"]select['"]\s*\)/g)) {
             const ident = m[1];
             const after = src.slice(m.index, m.index + 600);
-            // A DETACHED select is not a control. `link-designer-grid.js` builds one purely to turn an
-            // options string into the sheet's grouped shape via `readGroups`, and never inserts it
-            // — so there is no OS popup to replace and nothing for a reader to open. Recognised per
-            // SELECT, by this variable reaching `readGroups`, rather than per MODULE by the file
-            // importing it: `link-designer-generator-targets.js` both imports the enhancer and ships native
-            // selects, which is exactly how a module-level answer reported them as covered.
+            // A DETACHED select is not a control: one built only to turn an options string into the sheet's
+            // grouped shape via `readGroups`, and never inserted, has no OS popup to replace and nothing for a
+            // reader to open. Recognised per SELECT, by this variable reaching `readGroups`, rather than per
+            // MODULE by the file importing it: a module can both import the enhancer and ship native selects,
+            // and a module-level answer reports those as covered.
             if (new RegExp(`readGroups\\(\\s*${ident}\\b`).test(src)) continue;
             const id  = after.match(/\.id\s*=\s*['"]([^'"]+)['"]/)?.[1] ?? '';
             const cls = after.match(/\.className\s*=\s*['"]([^'"]+)['"]/)?.[1]?.split(/\s+/)[0] ?? '';

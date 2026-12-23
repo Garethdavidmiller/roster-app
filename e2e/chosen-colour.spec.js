@@ -115,7 +115,7 @@ test('operations: a guarded row\'s swap answer wears leave\'s colour, not the re
     const yes = guarded.locator('[data-swap="yes"]');
     await yes.click();
     await expect(yes).toHaveAttribute('aria-pressed', 'true');
-    // Satin only since its move (SATIN_ONLY_PLAN.md 2.5): a chosen answer is raised paper, as every chosen reading in the
+    // Satin only since its move: a chosen answer is raised paper, as every chosen reading in the
     // review is, and the swap answer's words are leave's colour — so it is told from a chosen reading by its words.
     const on = await paint(yes);
     expect(on.fg, 'the chosen swap answer\'s words are leave\'s colour').toBe(await resolve(page, 'var(--al-text)'));
@@ -124,7 +124,7 @@ test('operations: a guarded row\'s swap answer wears leave\'s colour, not the re
     expect(on.bg, 'raised paper').toBe(await resolve(page, 'white'));
 });
 
-// ADMIN IS SATIN ONLY SINCE 2.9 (SATIN_ONLY_PLAN.md). Its week picker's chosen week is Satin's white band, held by
+// ADMIN IS SATIN ONLY SINCE 2.9. Its week picker's chosen week is Satin's white band, held by
 // satin-pages.spec.js → "the date picker — a chosen week is a white band"; and each card hands its own controls the colour of
 // what it records (admin.css: the leave card's is leave's teal), so the leave range is read against its CARD's colour.
 test('admin: the leave range wears its card\'s colour — leave\'s, ends and days between', async ({ page }) => {
@@ -158,7 +158,7 @@ test('admin: the leave range wears its card\'s colour — leave\'s, ends and day
     expect(hueGap(await hueOf(page, inside), accentHue), `a day inside the range is painted ${inside} — not a tint of leave's colour`).toBeLessThan(15);
 });
 
-// Satin only since its move (SATIN_ONLY_PLAN.md 2.5): the chosen day is a navy RING on the paper (Satin's block at the end of shared-cards.css), its
+// Satin only since its move: the chosen day is a navy RING on the paper (Satin's block at the end of shared-cards.css), its
 // figure navy — not a filled disc — so the colour is read off the ring's shadow and the words.
 test('operations: the date picker\'s chosen day is Satin\'s navy ring', async ({ page }) => {
     await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { authUser: true, docs: [] }; });

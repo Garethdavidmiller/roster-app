@@ -92,7 +92,7 @@ describe('the Pay notices queue behind everything else on the page', () => {
         // unflagged, so it simply returns next load. No behavioural test in the suite catches this:
         // removing `openNoticeIfClear` here leaves the e2e green, because the `_ownerPending` guard
         // covers for it. Measured by mutation on 28 Aug 2026.
-        assert.equal([...LIGHTBOXES.matchAll(/return \(\) => openNoticeIfClear\(notice\)/g)].length, 1,
+        assert.equal([...LIGHTBOXES.matchAll(/return \(\) => \{ if \([^;]+\) openNoticeIfClear\(notice\); \};/g)].length, 1,
             'the premium notice\'s opener must go through openNoticeIfClear');
         assert.ok(!/\bnotice\.open\(\)/.test(LIGHTBOXES),
             'a bare notice.open() archives and flags a notice nobody saw');

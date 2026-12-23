@@ -14,7 +14,7 @@ import { drawerAsDialog } from './admin-helpers.js';
 test.beforeEach(async ({ page }) => { await seedCalendarMember(page); });
 
 /** Open the Calendar's drawer and wait for it to have slid in — under the rail's width, where it is a drawer: on a computer
- *  the Calendar's menu is Satin's rail (its only design since SATIN_ONLY_PLAN.md 2.11), which no swipe closes.
+ *  the Calendar's menu is Satin's rail, which no swipe closes.
  *  @param {import('@playwright/test').Page} page */
 async function openDrawer(page) {
     await drawerAsDialog(page);
@@ -230,6 +230,3 @@ test('drawer: closed by Escape mid-drag and reopened by key, the first click on 
     await page.mouse.up();
     await expect.poll(() => page.url(), { message: 'the old drag was not still held, swallowing this click' }).toContain(String(href).replace(/^\.\//, ''));
 });
-
-// ("In the new design the same swipe closes it" went with the Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11: the
-// Calendar's drawer is Satin's on every device, so the first test above is that swipe.)

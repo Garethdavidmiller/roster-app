@@ -19,8 +19,7 @@ export const CARD_TIPS = {
                 { icon: '1️⃣', html: 'Select a <strong>staff member</strong> and <strong>week</strong> at the top.', adminOnly: true },
                 { icon: '1️⃣', html: 'Select the <strong>week</strong> at the top, using the arrows or the date picker.', staffOnly: true },
                 // THE WORDS DESCRIBE WHAT THE SCREEN DRAWS (owner decision): a reader compares them with the row, and
-                // admin.css draws it — a day takes the tint of what it will become (Satin's words:
-                // docs/SATIN_ONLY_PLAN.md 2.9).
+                // admin.css draws it — a day takes the tint of what it will become.
                 { icon: '2️⃣', html: 'Tick a day, then choose its type (a day with a saved change shows its types already). The row takes the colour of what it will become — teal for leave, and so on — to show it is ready to save; select <strong>Save changes</strong> when you have finished.' },
                 { icon: '☑️', html: 'A ticked day with no type yet is shaded lightly, and saves nothing until it has one.' },
                 // Three of the six pills are off on a Sunday, and Other offers Spare alone there; 25 and 26 December have no Other pill

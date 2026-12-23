@@ -175,9 +175,7 @@ function _write(message, stack, early = false) {
         // Fire-and-forget — no await; logClientError swallows its own write errors.
         let context = '';
         // An update that arrived mid-load is labelled, not dropped (client-errors.js → isMidLoadUpdateError).
-        // `satin: true`: every device is Satin, and the switch is not asked since the shared layer moved to Satin only
-        // (docs/SATIN_ONLY_PLAN.md 2.10). The record still says so, word for word as before, until the machinery goes (Part 3).
-        try { context = errorContext({ address: originLabel(location.hostname), satin: true, installed: isStandalone(), early, midLoad: isMidLoadUpdateError(message) }); }
+        try { context = errorContext({ address: originLabel(location.hostname), installed: isStandalone(), early, midLoad: isMidLoadUpdateError(message) }); }
         catch { /* a record without its context is still a record */ }
         logClientError({ memberName, page, message: message.slice(0, 300), stack, appVersion: APP_VERSION, userAgent: navigator.userAgent.slice(0, 150), context });
     } catch {

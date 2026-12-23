@@ -96,7 +96,7 @@ describe('a real error reaches the Error Log with who, where and which version',
 // context — the Error Log's chip reads that — and an ordinary fault does not carry it.
 describe('a script that could not link to another is written as an update that arrived mid-load', () => {
     for (const msg of ["Importing binding name 'startWhenParsed' is not found.",
-        "The requested module './satin-flag.js' does not provide an export named 'startWhenParsed'"]) {
+        "The requested module './page-shell.js' does not provide an export named 'startWhenParsed'"]) {
         test(msg.slice(0, 40), () => {
             throwError(new SyntaxError(msg));
             assert.equal(writes.length, 1, 'still written — a run of them stays visible');

@@ -47,7 +47,7 @@ paths:
   A new list a guide restates gets a check there, not a reminder.
 - **Draw an app control as the app draws it.** A reader matches the page to the screen by sight, so
   a depicted control wears the real one's colours AND shape: the Staff Guide's five Calendar buttons
-  are pieces of the Calendar's Satin bar (2.11): the navy ground, the emoji on a tile tinted in the
+  are pieces of the Calendar's Satin bar: the navy ground, the emoji on a tile tinted in the
   button's colour (16% fill, 46% inset ring) and the word in the bar's muted
   white — beside the tile rather than under it, and smaller, at the real tile's corner share (a third of
   its height); on paper a small inline tag — and the Pay Calculator Guide's rates are the Pay page's own rate badges, each in its row's
@@ -112,7 +112,7 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   staff-guide/paycalc-guide via `guide-doc.css`), and every form control inherits it
   (`button, input, select, textarea { font-family: inherit }`), because a control does not take the
   page's font by itself.
-- **The design is Satin's** (docs/SATIN_ONLY_PLAN.md 2.7, v29.24; the accessibility pass of 10 Dec 2026):
+- **The design is Satin's** (v29.24; the accessibility pass of 10 Dec 2026):
   its rules END `guide-shell.css`, under `body.satinguide`, and outrank the older ones above them. **Do
   not "restore" a look the older rules or an old note describe** — the gold chosen chip, the gold header
   rule, the gold-dash heading on screen, the `←` and the "⤓ PDF" button were all replaced on purpose. A
@@ -201,10 +201,10 @@ guides keep their own four greys on purpose, and `--bg` means the page backgroun
   edge" (all five, at 375, 360 and 320px under 1.5×, 320px under 1.3× and — Android's largest text — 360px
   under 2×; a small sideways scroll at 320px under 2× is accepted, owner's call, 16 Dec 2026) and "rangers: a status badge
   keeps to one line at the ordinary size, and wraps cleanly under large text".
-- **One sub-heading:** on screen an `<h3>` is the app's card title (body size, 700, navy, `-0.01em`); its
+- **One sub-heading:** on screen an `<h3>` is the app's title inside a section (14px, 700, navy, `-0.01em`); its
   paper size stays in the page's print block. The Railcard's and Rangers' card names are headings by
-  ARIA, not `<h3>`s, so it does not reach them. Pinned by "a sub-heading on screen is the app's card
-  title", which builds the app's card title on the Pay page and compares.
+  ARIA, not `<h3>`s, so it does not reach them. Pinned by "a sub-heading on screen is the app's
+  title inside a section", which builds an app card title on the Pay page and compares.
 - **One top gap:** `--guide-top` (20px) from the bottom of the header and chips to a guide's first
   line, on all five, at every width. Pinned by "every guide starts its first line the same space below
   the header and chips", at 390 and 1280px.
@@ -292,7 +292,7 @@ estimated honestly; each row was checked against the code. The last column says 
 
 | # | File | What | |
 |---|---|---|---|
-| 0 | `scripts/app-pages.mjs` | a `GUIDE_LAYOUT` entry — `page-contract-parity.test.mjs` fails on an undeclared page — with its `documentStyle` and `column`, each checked against the page; then `npm run generate:guide-index` (`guide-index-parity.test.mjs` checks it). The browser suites (`e2e/guides.spec.js`, `print.spec.js`, `pages.spec.js`) and `guide-sources.test.mjs` loop over this list, so the new guide joins them with no edit there | enforced |
+| 0 | `scripts/app-pages.mjs` | a `GUIDE_LAYOUT` entry — `page-contract-parity.test.mjs` fails on an undeclared page — with its `documentStyle` and `column`, each checked against the page; then `npm run generate:copies` (`guide-index-parity.test.mjs` checks it). The browser suites (`e2e/guides.spec.js`, `print.spec.js`, `pages.spec.js`) and `guide-sources.test.mjs` loop over this list, so the new guide joins them with no edit there | enforced |
 | 1 | `nav-destinations.js` | `NAV_GUIDES` entry — icon, label, url, **`openId`** | enforced (#3) |
 | 2 | `firestore.rules` | analytics counter id, in **two** places (the `pvCountIds()` list and the per-id int check) | enforced (#3) |
 | 3 | `firestore-contract-parity.test.mjs` | asserts `NAV_GUIDES` openIds match the rules list, both ways | — |

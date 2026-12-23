@@ -36,7 +36,7 @@ removed on 7 Nov 2026):
 | `links-26-what-it-means.pdf` | "What it means if you…": the three shortlisted designs against today for six kinds of colleague — earlies, lates, swaps, Sundays, no overtime, leave — on one page (26 lines only; `tooling/what-it-means-sheet.mjs`, since 1 Nov 2026) |
 | `links-26-shortlist-at-a-glance.pdf` | "The shortlist at a glance": the three shortlisted designs beside today's link on one A4 page — what all three give and cost against today, the measures where they differ, and each one's edge and cost as the shortlist sheet gives them (26 lines only; `tooling/glance-sheet.mjs`, since 9 Nov 2026, audited the same day; in the zip and on the New CEA Link page since that evening) |
 | `30-days-off/` | links-26 only, since 4 Nov 2026: the proposals where 14 days' leave buys 30 days off, as today, laid out as `proposals/` is, with a README of their own; still part of the pack, the league and the summary; since 7 Nov 2026 the Balanced designs, five since Balanced V5 was discarded on 9 Nov 2026, are in its subfolder `30-days-off/balanced/` (owner: "Put all the Balanced proposals in their own subfolder"), *Balanced* in the zip |
-| `proposals/` | one design per three files: `<Name>-<CODE>-<fingerprint>.pdf` (the eight-page sheet), `<Name>-<CODE>.json` (the grid) and `<Name>-<CODE>-import.txt` (for the Link Designer). The fingerprint is the rota's own (`regenerate.mjs` hashes the cells), so a re-render that changes a cell renames the sheet — and for the three sheets the New CEA Link page serves, all in `30-days-off/`, changes a live URL: `newlink-data.mjs --check`, run by hand, fails until `newlink-data.mjs` is run again |
+| `proposals/` | one design per three files: `<Name>-<CODE>-<fingerprint>.pdf` (the eight-page sheet), `<Name>-<CODE>.json` (the grid) and `<Name>-<CODE>-import.txt` (text for the Import of the Link Designer page, removed 23 Dec 2026). The fingerprint is the rota's own (`regenerate.mjs` hashes the cells), so a re-render that changes a cell renames the sheet — and for the three sheets the New CEA Link page serves, all in `30-days-off/`, changes a live URL: `newlink-data.mjs --check`, run by hand, fails until `newlink-data.mjs` is run again |
 | `presentations/` | `<Name>-for-colleagues` and `<Name>-for-managers`, as `.pptx` and `.pdf`: Balanced V6's, Level Crossing's and Middle Ground's, the shortlist's since 8 Nov 2026 and the only ones in the zip; Short Run's, made for the shortlists before then and out of the zip since (In Step's, made with them, were deleted with it on 8 Nov 2026; Common Ground's and Even Step's went with the two designs on 9 Nov 2026, their PowerPoints kept in `tooling/deck-template/` as the decks the ones in use are built from); and Balanced V10's, Clockface's and Short Working's, drawn on 8 Nov 2026 beside the shortlist, not in the zip either |
 | `tooling/` | the scripts that build and check all of the above; `tooling/results/` holds the committed search outputs, `tooling/reference-24/` the few 24-line files they still read (since 7 Nov 2026), and `tooling/deck-template/` the finished decks the presentations in use are built from (Common Ground's and Even Step's since 9 Nov 2026) |
 | `RULES.md` | the rules in prose, with their sources and the open questions (26 lines only) |
@@ -143,7 +143,7 @@ env $H HI=540 TODAY=1 NEWPEN=2 AT22_STRICT=1 CLS=weekday MAX_TURNS=8 ANNEAL=1 OU
 env $H HI=540 TODAY=1 NEWPEN=2 AT22_STRICT=1 CLS=sat MAX_TURNS=6 OUT=sat.json node final-table.mjs     # TOTAL=6900 by default
 env $H HI=540 TODAY=1 NEWPEN=2 AT22_STRICT=1 CLS=sun MAX_TURNS=6 OUT=sun.json node final-table.mjs
 # flatten each day's { duties: [[time, n], …] } to a list of times, then:
-CAP=540 PIN_WK="06:20-14:20x2,14:00-22:30x2" PIN_SAT="06:20-14:50x2,14:30-22:00x2" PIN_SUN="07:15-15:30x2,14:00-22:30x2" AT22_FLOOR=1 \
+CAP=540 PIN_WK="06:20-14:20x2,14:00-22:30x2" PIN_SAT="06:20-14:50x2,14:30-22:30x2" PIN_SUN="07:15-15:30x2,14:00-22:30x2" AT22_FLOOR=1 \
   node assemble-table.mjs table.json wk.flat.json sat.flat.json sun.flat.json
 MODE=rules TABLE=table.json node anneal.mjs <label> 100000 5 7        # writes best-R<label>-7.json
 node supplied.mjs <grid.json> "<Name>" "<strap>" <XX-26-CODE>       # or list it in regenerate.mjs's SUPPLIED
@@ -168,27 +168,11 @@ the page. **Not served to staff and not developed**: new design work is the `Lin
 frozen: `newlink-data.test.mjs` pins it by digest, and the one test that runs the tooling (`newlink-guide.test.mjs`) reads the frozen rate and rota, so a pay award or an edit to the live roster
 cannot fail the app's build through the pack. The one step still worth running, by hand, is
 `node docs/links-26/tooling/newlink-data.mjs --check` (about 45 seconds; it needs `unzip`), which recomputes the record from
-the grids, the decks and `tooling/frozen-inputs.json` and says whether it still matches. The steps below are how it was built:
-after a change to any grid, or to `render.mjs` or `report-data.mjs`, in this order — each step reads what the one before
-it wrote:
-1. **The sheets**, from `tooling/`: `node regenerate.mjs` (every proposal sheet, then the rules sheet; `--check` only
-   checks that no fingerprint moved and writes nothing), `node summary-sheet.mjs` and `node shortlist-sheet.mjs` (the
-   shortlist sheet and the other designs' sheet).
-2. **The presentations in use**: `python3 docs/links-26/tooling/shortlist-decks.py` (the shortlist's three pairs and
-   Balanced V10's, from Common Ground's finished pair in `tooling/deck-template/`) and
-   `python3 docs/links-26/tooling/relay-decks.py` (Clockface's and Short Working's), then
-   `node docs/links-26/tooling/deck-check.mjs`, then the PDFs exported beside them with LibreOffice (the command is in
-   `shortlist-decks.py`'s header). The older chain that built the earlier shortlists' decks, from `second-nature-decks.py`
-   to `deck-marks.py`, is HISTORY.md → "Second Nature", *Rebuild after any change to the rota*.
-3. **The sheets that read the decks back**: `node docs/links-26/tooling/what-it-means-sheet.mjs`, then
-   `node docs/links-26/tooling/glance-sheet.mjs` (both with Playwright's Chromium, or another named in `PLAYWRIGHT_CHROMIUM`,
-   as every sheet builder here allows).
-4. **The app's copy**: `node docs/links-26/tooling/newlink-data.mjs`, which writes `newlink-data.js`. It counts the pages
-   of the files the New CEA Link page serves, so it runs after every PDF. `newlink-data.js` is a served app file, so
-   committing it is a release, with a version bump — and a new digest in `newlink-data.test.mjs`, in the same commit.
-5. **The zip**: `python3 docs/links-26/tooling/pack.py`, from the repository root. It refuses a sheet older than the
-   decks it reads, and the zip is never committed. **Since the vote it stops at once, on purpose**: its read-me was written
-   while the three were being decided ("none is recommended"), and a zip built now would hand that out as current.
+the grids, the decks and `tooling/frozen-inputs.json` and says whether it still matches.
+
+**It can't be rebuilt here:** the sheets' stylesheet went with the Link Designer page (23 Dec 2026), and `pack.py` stops on
+purpose, because its read-me says "none is recommended". New sheets are made in the `Linksdesigner` repository. How it was
+built, step by step: `git show 45c27b4d3:docs/links-26/README.md`.
 
 ## The league
 
@@ -215,22 +199,8 @@ starts already were:
 The weighted league scores weekends as a share of weeks for the same reason. The 24-line sheets gained the same per-year line the same day, their one change since that folder was frozen
 (`git show 924b9dbc:docs/links-24/README.md`).
 
-**Everything in one download:** `links-26-proposals.zip`, built on demand by `tooling/pack.py` and **not committed**
-(owner, 3 Nov 2026 — each committed copy added ~15 MB to the repository's history, sixteen times by then; the
-repository ignores `*.zip`, so run the script and send the file). It is laid out as the 24-line pack
-(`git show 924b9dbc:docs/links-24/links-24-proposals.zip`) was:
-1. a *Read me first* note;
-2. the one-page summary, the two-page shortlist sheet, the one-page "What it means if you…" sheet and, since 9 Nov 2026,
-   the one-page "The shortlist at a glance";
-3. the rules;
-4. the presentations of the shortlisted designs (Balanced V6's, Level Crossing's and Middle Ground's since 8 Nov 2026: HISTORY.md → *The shortlist's presentations*);
-5. every proposal sheet;
-6. the import files;
-7. the technical notes: `RULES.md`. This README was in them until 5 Nov 2026, and stays in the repository (owner: "Leave
-   it out of the pack").
-
-`tooling/pack.py` built it from this folder, every design in `regenerate.mjs`'s `SUPPLIED` list included, and stopped
-if a file was missing. Since the vote it is not built: its read-me was the consultation's ("Rebuilding the pack", step 5).
+**The zip** (`links-26-proposals.zip`) was built on demand by `tooling/pack.py` and never committed (owner, 3 Nov 2026).
+Since the vote it is not built ("Rebuilding the pack").
 
 **26 lines.** `ROTATING_LINES = 26` in `maths/link-designer-design.js`. The three shortlisted designs are in the app's
 `newlink-proposals.js`, copied cell for cell from `30-days-off/` (Balanced V6's from its `balanced/`): re-copy if one changes. The

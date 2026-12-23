@@ -8,7 +8,7 @@ Not version-stamped; not a runtime asset. Owner-facing operational doc.*
 ## What this is (read first)
 
 The app now holds real operational records (rostered shifts, annual leave, absence,
-link designs, uploaded documents). This runbook is the "break glass" guide: how to get
+uploaded documents). This runbook is the "break glass" guide: how to get
 data or the live site back when something goes wrong — a wrong roster upload, a deleted
 override, a bad deploy, or a Firebase outage.
 
@@ -38,9 +38,9 @@ of a single record — *not* a full database restore. Reach for a full restore l
 | Firebase project ID | `myb-roster` |
 | Region | `europe-west2` (London) |
 | Firestore database | `(default)` |
-| Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: `overtimeWindows` has no rule and holds nothing: what it stored was deleted on 19 December 2026; losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
+| Firestore collections | **Do not keep a list here — read the `match /<collection>/…` blocks at the top level of `firestore.rules`** (`grep -n '^    match /' firestore.rules`): every one is a collection to scope, and a backup scoped from a hand-kept list silently omits whole features. What a scope gets wrong: losing `alUploads` makes the next annual-leave upload behave like the first, with no memory of leave an earlier Save brought in and the app has since cancelled; losing `errorLogNotice` costs nothing (the next check starts afresh). What each collection holds: `DATA_MODEL.md` |
 | Storage paths | `huddles/…`, `circulars/…`, `newsletters/…` |
-| Cloud Functions (europe-west2) | **Do not keep a second list here.** `functions-surface.test.mjs` pins the whole deploy surface in CI and is the only copy that cannot fall behind — read it. A rollback scoped from a hand-kept list misses whatever the list forgot. Nothing of Overtime (archived 4 December 2026) is deployed: its retention purge went at v29.75 |
+| Cloud Functions (europe-west2) | **Do not keep a second list here.** `functions-surface.test.mjs` pins the whole deploy surface in CI and is the only copy that cannot fall behind — read it. A rollback scoped from a hand-kept list misses whatever the list forgot. |
 | Live site | `https://myb-roster.web.app` (Firebase Hosting). The GitHub Pages mirror closed after 17 Dec 2026 and opens the app on no device (OPERATIONS_REFERENCE.md → "The Pages mirror — closed") |
 | Deploy mechanism | GitHub Actions via Workload Identity Federation → `github-deploy@myb-roster.iam.gserviceaccount.com`. Workflows: `deploy-functions.yml`, `deploy-hosting.yml`, `deploy-rules.yml`; `deploy-mirror.yml` still publishes the closed mirror |
 | Source of truth for a rollback | this git repo — `main` is what deploys |
@@ -76,10 +76,7 @@ BOTH are definitely absent. It is READ-ONLY and never turns anything on: that ha
 and is the owner's call. An "unknown" (the account it runs as may not hold
 `datastore.backupSchedules.list`) is reported as an unknown, never as an absence.
 
-**STILL NOT DONE, and it is the honest caveat on all of the above: nobody has ever tested a
-RESTORE.** A backup that has not been restored from is a belief, not a capability. The path below
-lands in a NEW database — `(default)` cannot be overwritten from a backup — and that has never been
-exercised here. Section 3's portable GCS export is also still not set up.
+**Still not done: nobody has tested a RESTORE** (section 6), and section 3's portable export is not set up.
 
 ### 1. Point-in-Time Recovery (PITR) — **ON since 19 Sep 2026**
 

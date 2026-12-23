@@ -1022,7 +1022,7 @@ describe('10 · every section a notice archives under has its colour in App Noti
     const sections = new Set(ARCHIVERS.flatMap(f =>
         [...readFileSync(new URL(`./${f}`, here), 'utf8').matchAll(/(?:archiveNotice\(\{|_RECORD = \{)[^}]*?section:\s*'([^']+)'/gs)].map(m => m[1])));
     // App Notices' colours: Satin's, in the block that closes shared-cards.css, since the shared layer's move to Satin only
-    // (docs/SATIN_ONLY_PLAN.md 2.10) took today's out of shared-nav.css. A colour on every page class, or a page shows grey.
+    // took today's out of shared-nav.css. A colour on every page class, or a page shows grey.
     const css = readFileSync(new URL('./shared-cards.css', here), 'utf8');
     test('the scan is reading real sections, from the files that archive', () => {
         for (const f of ['calendar-notices.js', 'paycalc-lightboxes.js']) assert.ok(ARCHIVERS.includes(f), `${f} archives a notice: ${ARCHIVERS}`);
@@ -1620,7 +1620,7 @@ describe('16 · see who you are on duty with: Team View, last in the queue, for 
         const at = html.indexOf('id="teamNoticeLb"');
         const text = html.slice(at, html.indexOf('</div>\n    </div>', at)).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
         assert.match(text, /👥 Team , in the bar at the foot of your calendar,/, 'where the button is');
-        assert.doesNotMatch(text, /above your calendar/, 'the previous design\'s place went with it (docs/SATIN_ONLY_PLAN.md 2.11)');
+        assert.doesNotMatch(text, /above your calendar/, 'the previous design\'s place went with it');
         assert.match(text, /📅 Month brings your calendar back/, 'and the way back, in the words the button then shows');
         // The screen's own name, as its About badge and the Team button's spoken label give it.
         assert.match(text, /Open Team Week View &rarr;/, 'its button, with the arrow every "Open …" call to action carries');

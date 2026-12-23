@@ -111,7 +111,8 @@ only, or make them look lighter rather than hiding anything.
   every gate job; `workflow-hygiene.test.mjs` holds every wire; the account is the comment at the top of
   `deploy-hosting.yml`'s `jobs:`. When a half outgrows 40 minutes, shard within the project.
 - **Desktop Safari runs nightly, not on every push** (owner, 29 Nov 2026; `webkit-nightly.yml`). The iPhone's
-  Safari jobs stay on every push. Cost: a Mac-only fault is found the next morning.
+  Safari jobs stay on every push. Cost: a Mac-only fault is found the next morning — except in a test the pull request
+  itself changed, which runs in computer Safari before merging (owner, 23 Dec 2026; e2e.yml → `webkit-changed`).
 - **A few Safari tests gate the release** (owner, 17 Nov 2026; superseded "WebKit stays OUT of the deploy
   gate"). One job, `safari` in `deploy-hosting.yml`: `e2e/every-page.spec.js` and the signed-in journeys'
   iPhone half. Not a hand-picked list: pages come from `scripts/app-pages.mjs`. **The pull request's Safari
@@ -191,9 +192,9 @@ inferred from a screenshot, a bug report or one device.
 
 ## The dropdowns that stay native (8 Sep 2026, v23.33 — completed and enforced v23.38)
 
-`#monthJumpMonth` / `#monthJumpYear` (inside an open lightbox;
+`#monthJumpMonth` / `#monthJumpYear` (on the Calendar and the Links Selector, inside an open lightbox;
 short familiar lists) and `#alMember` / `#sickMember` (hidden value holders — enhancing them made a second
-operable member picker) stay native; `.gen-slot-time` is declared native too (a dense table of times). The
+operable member picker) stay native. The
 EXEMPTION TABLE in `select-sheet-parity.test.mjs` is where the decision is taken. **Trigger:** the month-jump
 selects reported as wrong on a phone. **A guard whose
 unit is coarser than the thing it guards reports the thing as guarded.**
@@ -306,12 +307,6 @@ is never silent**: a failed or unanswered read draws the code's figure and SAYS 
 passes, and a figure a failed refresh leaves is the sheet's as LAST CHECKED (`allowanceFiguresState`,
 `admin-override-store.js`).
 
-## The timetable notice ran after the other notices, and first in its final week (owner, 16 Nov 2026)
-
-`timetable-soon-2026`, 16 Nov to 12 Dec 2026: after the running notices where each is due, first from 6 Dec.
-Retired on 20 Dec 2026 with the countdown and launch notices (owner); its key and end stay in `FOLLOWED_ENDS` while
-other notices follow it.
-
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
 `hpp_2526`, 16 Nov 2026 to 15 Jan 2027, **re-posted 23 Dec 2026** (owner) on a new flag for everybody with a 2025/26 payslip, to
@@ -323,14 +318,7 @@ makes it high, the one already paid inside that year's pay, and takes it out: th
 
 The five guides read on the app's three steps (14 / 13 / 12px) in one `@media screen` block; paper keeps its
 own sizes. Checked and kept: the Calendar's phone header, the guides' two greys, the two overlay styles, Pay's
-10px small print, the generator's box sizes, Trains' pills. Held by `e2e/guides.spec.js` (`KEEPS_ITS_OWN_SIZE`).
-
-## The 55-hour row takes a cover week at its worst, as every run does (17 Nov 2026)
-
-A cover week's worked day counts as 8h 45m (`COVER_DUTY_MINUTES`, `docs/links-26/maths/link-designer-fatigue.js`), the four duties
-placed as badly as each seven days allows, the Sunday on top; never CLEAR while the worst case crosses 55. The
-pack was not regenerated; `report-data.mjs` reads the row at its floor. Held by
-`newlink-data.test.mjs`, and by the `Linksdesigner` repository's own tests.
+10px small print. Held by `e2e/guides.spec.js` (`KEEPS_ITS_OWN_SIZE`).
 
 ## Christmas Day and Boxing Day are never spare days (owner, 19 Nov 2026)
 
@@ -393,8 +381,7 @@ about this process: do not carry it into the page or the pack** (`newlink-config
 **CEA headcount is driven by posts, not trains**: the measured service is EVIDENCE beside the cover, never a
 target. **The staffed window** is `DEFAULT_WINDOW` (`docs/links-26/maths/link-designer-window.js`); **no duty runs past 23:25 on a
 Sunday**, so the later Sunday movements are a neutral fact, never a finding. **The staffing requirement** comes
-from the December 2026 staffing, not denser lines, which is why the generator refuses a table that misses the
-contract either way. **Re-measuring a timetable file** has two traps (a `+` in a time; Excel serial fractions).
+from the December 2026 staffing, not denser lines.
 **Not built: an automatic optimiser.** The full record is in git (above).
 
 ## The annual leave uploader: a session makes the file, the app checks, adds and removes (owner, 14 Nov 2026; removal 29 Nov 2026)
@@ -445,7 +432,7 @@ The New CEA Link page shows proposals as WEEK NUMBERS so one is never read as a 
 colour, "A proposal, not your roster" on every month and day panel, and nothing recorded drawn ("Leave out").
 Audience: New CEA Link's, through `PAGE_POLICIES.selector` (`auth-policy.js`); the switch it had, `CONFIG.LINKS_SELECTOR_OPEN`, was retired on 19 Dec 2026. Built from the Calendar's cell builders and swipe, never
 `buildCalendarContainer` (`links-selector-render.js`); the rotation is `links-selector-core.js`. The two pages
-lead to each other; the other views (Year, Compare all, Compare with mine) open only from a tab or an address,
+lead to each other; the other views (Year, With mine) open only from a tab or an address,
 never remembered; "Your roster today" reads the base roster only, no Firestore.
 
 ## The vote's result: Balanced V6 is the new CEA link (8 Dec 2026)
@@ -500,9 +487,9 @@ three days later (below).
 
 ## The Link Designer page removed (owner, 23 Dec 2026)
 
-Agreed for February in `LINK_DESIGNER_MOVE_PLAN.md` and brought forward by the owner on four conditions: the work is
-archived, Balanced V6 can still go into the roster, New CEA Link and the Links Selector do not change, and the new home
-can create and compare designs. All four were checked first.
+Agreed for February and brought forward by the owner on four conditions, all checked first: the work is archived,
+Balanced V6 can still go into the roster, New CEA Link and the Links Selector do not change, and the new home can create
+and compare designs.
 
 - **Why it could go:** no member of staff had been able to open it since 27 November, the designs came from sessions and
   scripts rather than the page, and one app change in six had to edit it.
@@ -510,12 +497,13 @@ can create and compare designs. All four were checked first.
   rules and reference are whole in its `record/roster-app/page/`; the last commit here that ran it is `45c27b4d3`.
 - **What stayed, and why:** the three proposals, with the day names and shift kinds the two staff pages read them by, are
   `newlink-proposals.js`. The maths `docs/links-26/tooling` runs on is `docs/links-26/maths`, and goes when that folder does.
-- **The addresses:** `link-designer.html` is a redirect stub to the Calendar, as `trains.html` is; the older address, links.html,
-  is a redirect in `firebase.json` alone. The Operations reports keep its past visits under an "(archived)" name.
+- **The addresses:** `link-designer.html` is a redirect stub to the Calendar, as `trains.html` is. The Operations reports keep its
+  past visits under an "(archived)" name.
 - **The saved designs were not touched.** Operations → Saved link designs downloads all of them. The database rules, the
   designer permission and the data wait for the owner: ROADMAP.md → "Link Designer: close the back end".
 - **Not chosen:** leaving it until February (the cost ran on for no gain once the archive was proved), or keeping the page
-  and removing only its tests (code nobody tests is worse than none).
+  without its tests (code nobody tests is worse than none). Nor an app of its own for the page (20,500 shared lines to
+  copy), or a folder here for link design (tied to this app's tests).
 
 ## Releases stay as frequent as they are (owner, 23 Dec 2026)
 

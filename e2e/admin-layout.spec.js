@@ -762,7 +762,7 @@ test('admin: the staff member picker is the week\'s next Tab stop — in its lin
     // From 1024px the bar used to be MOVED into the right column, which put the page's one member control behind the
     // whole Change a Shift card: 23 Tab presses, against 2 on a phone. In Satin (Admin's only design since 2.9) the
     // picker stands in the week's quiet line, under the date (owner, 12 Dec 2026), so it is reached with the week it
-    // belongs to: the arrows, then the name. (How far that is from the top of the page: SATIN_ONLY_PLAN.md 2.9's report.)
+    // belongs to: the arrows, then the name.
     test.skip(isTouchProject(info), 'a keyboard');
     await deskAdmin(page, { width: 1366, height: 768 });
     await expect(page.locator('.week-nav > .sp-sub > #fieldMemberTrigger'), 'the picker stands in the week\'s line').toHaveCount(1);
@@ -812,9 +812,6 @@ test('admin: the staff picker\'s focus ring stands out from the card behind it �
         expect(m.ringInsideBar, `${size.width}: and what is behind it has room for all of it`).toBe(true);
     }
 });
-
-// ("The member bar's label is the app's on-navy secondary text" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md
-// 2.9: Satin draws no member bar — the picker stands in the week's line, named by its own words.)
 
 test('admin: each calendar is ONE Tab stop, and the arrow keys move the day — the leave range and the week jump', async ({ page }, info) => {
     // Every day was its own Tab stop: ~62 to cross the two open range calendars, and the arrows did
@@ -934,8 +931,6 @@ test('admin: ticking or typing a row never moves it, a row ready to save is not 
     expect(ticked.bar, 'a ticked row has its bar').toMatch(/inset/);
     expect(ready.bar, 'so does a row ready to save').toMatch(/inset/);
     expect(ready.bar, 'the bar is drawn').not.toMatch(/^rgba\(0, 0, 0, 0\)|^none/);
-    // (Today's design tinted an untouched row under the pointer, to tell a mouse the rest of the row is a target too.
-    // Satin, Admin's only design since 2.9, draws no such cue: SATIN_ONLY_PLAN.md 2.9's report asks whether it should.)
     // Tips: the words match the pixels — Satin's, written at the source since 2.9 (admin-tips.js).
     await page.locator('.btn-card-tips[data-card="change-shift"]').click();
     const tips = page.locator('#tipsLbBody');

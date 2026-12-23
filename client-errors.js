@@ -254,11 +254,11 @@ export function isMidLoadUpdateError(message) {
  * app, whether the error was caught before the page's sign-in settled (error-reporter.js holds those), and whether
  * it is an update that arrived while the page was loading (`isMidLoadUpdateError`). Short words a person can read in
  * the Firestore console too; at most 120 characters, the rule's cap.
- * @param {{ address: string, satin: boolean, installed: boolean, early?: boolean, midLoad?: boolean }} c
+ * @param {{ address: string, installed: boolean, early?: boolean, midLoad?: boolean }} c
  * @returns {string}
  */
-export function errorContext({ address, satin, installed, early = false, midLoad = false }) {
-    return [`address: ${address}`, `design: ${satin ? 'Satin' : 'previous'}`, `installed: ${installed ? 'yes' : 'no'}`,
+export function errorContext({ address, installed, early = false, midLoad = false }) {
+    return [`address: ${address}`, `installed: ${installed ? 'yes' : 'no'}`,
         ...(early ? ['caught: before sign-in'] : []), ...(midLoad ? ['update: mid-load'] : [])].join(' · ').slice(0, 120);
 }
 
@@ -266,7 +266,7 @@ export function errorContext({ address, satin, installed, early = false, midLoad
  * PURE: read `errorContext`'s words back. An older record has none, and anything unrecognised is left
  * out rather than guessed — each field is null when it is not known.
  * @param {unknown} text
- * @returns {{ address: string|null, design: string|null, installed: boolean|null, early: boolean, midLoad: boolean }}
+ * @returns {{ address: string|null, installed: boolean|null, early: boolean, midLoad: boolean }}
  */
 export function parseErrorContext(text) {
     /** @type {Record<string, string>} */
@@ -277,7 +277,6 @@ export function parseErrorContext(text) {
     }
     return {
         address: f.address ?? null,
-        design: f.design ?? null,
         installed: f.installed === 'yes' ? true : f.installed === 'no' ? false : null,
         early: f.caught === 'before sign-in',
         midLoad: f.update === 'mid-load',

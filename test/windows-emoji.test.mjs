@@ -2,8 +2,7 @@
 // @lane unit
 /**
  * windows-emoji.test.mjs — the app's own emoji on a Windows computer (windows-emoji.js): only Windows takes them, the
- * whole set is fetched for offline once the page is idle, and the set's pieces match the @font-face rules. Moved from
- * satin-flag.test.mjs with the code (docs/SATIN_ONLY_PLAN.md Part 3, first step).
+ * whole set is fetched for offline once the page is idle, and the set's pieces match the @font-face rules.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,10 +10,8 @@ import { readFileSync, existsSync } from 'node:fs';
 
 const { isWindows, emojiOnWindows, warmEmojiFont, notoEmojiUrls, NOTO_EMOJI_SUBSETS } = await import('../windows-emoji.js');
 
-test('nothing of the Satin flag is asked: the emoji are the platform\'s question, and satin-flag.js can go without them', () => {
-    const src = readFileSync(new URL('../windows-emoji.js', import.meta.url), 'utf8');
-    assert.doesNotMatch(src, /from '\.\/satin-/, 'windows-emoji.js imports nothing of Satin\'s machinery');
-    for (const f of ['guide-print.js', 'satin-common.js']) {
+test('every guide and every app page asks for them', () => {
+    for (const f of ['guide-print.js', 'page-shell.js']) {
         const s = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
         assert.match(s, /import \{ emojiOnWindows \} from '\.\/windows-emoji\.js'/, `${f} takes the emoji from windows-emoji.js`);
         // …and ASKS (test audit, 22 Dec 2026): the import alone was read, so the call could go — from every guide,
@@ -22,7 +19,6 @@ test('nothing of the Satin flag is asked: the emoji are the platform\'s question
         const code = s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
         assert.match(code, /(?<![\w$.])emojiOnWindows\(/, `${f} imports emojiOnWindows and never calls it`);
     }
-    assert.doesNotMatch(readFileSync(new URL('../guide-print.js', import.meta.url), 'utf8'), /satin-flag/, 'the guides no longer need satin-flag.js');
 });
 
 test('Windows, and only Windows, brings its own emoji — asked of the platform where the browser names one', () => {

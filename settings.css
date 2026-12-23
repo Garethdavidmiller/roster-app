@@ -279,12 +279,10 @@ body {
     .pw-show-row { min-height: 44px; }
 }
 
-/* ══ THE NEW DESIGN (Satin) — Settings' own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.1, 13 Dec 2026) ══
-   These rules were settings.css, joined into settings-satin.css, which this page no longer loads.
-   They keep their `body.satinsettings` prefix, now a class in settings.html's own markup: the card recipe they sit on
-   (the end of shared-cards.css) is still scoped to body classes, as it stayed when the shared layer moved (step 10), and a rule here that lost
-   its prefix would fall below it. Last in the file, as the separate sheet was last on the page. Screen only, as before:
-   a printout keeps the page's own print rules. */
+/* ══ SATIN — Settings' own rules ══
+   `body.satinsettings` is on the page's markup, and weighs these above the card recipe they sit on (the end of
+   shared-cards.css), scoped to body classes too: a rule that lost its prefix would fall below it. Last in the file.
+   Screen only: a printout keeps the page's own print rules. */
 @media screen {
     /* ── SETTINGS IN SATIN (owner, 6 Dec 2026: "do a highly polished coherent satin prototype of settings") ─────────
        Settings is a CARD PAGE, as Admin is, so it is not given a recipe of its own: it wears the card recipe

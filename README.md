@@ -104,7 +104,7 @@ Shift", "Absent", "Year to Date").
 - **`npm run test:e2e`** — the smoke suite in real headless Chromium (the dev environment's own
   build only if it matches Playwright's). The axe-core accessibility gate (WCAG A/AA, several states
   per page) runs inside it and is BLOCKING: `playwright.config.mjs` leaves out the csp, visual,
-  offline, live and signed-in specs, not axe. **`npm run test:a11y`** runs that gate on its own; the baseline and triage
+  offline, live, signed-in and notice-photo specs, not axe. **`npm run test:a11y`** runs that gate on its own; the baseline and triage
   are `docs/A11Y_BASELINE.md`.
 - **`npm run test:csp`** — the deployed-CSP proof. It serves the app through the Firebase Hosting
   emulator with the real `firebase.json` header applied and asserts that real Chromium refuses

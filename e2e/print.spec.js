@@ -865,8 +865,8 @@ test('New CEA Link: what changes prints as rows, a cost told from a gain with ba
 // ── THE PAGE'S NAME IS ON THE SHEET (whole-app review, 10 Nov 2026) ─────────────────────────────
 // The header's title and badge were white, for the navy canvas, and print gives the page a white body: on Trains and New
 // CEA Link both printed white on white, so the sheet was headed by a lone logo. Since their moves to Satin only (2.3, 2.4)
-// the header does not print, and Satin's paper masthead names the page in navy on white instead (satin-common.js →
-// startPrintMast; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these. (Trains
+// the header does not print, and Satin's paper masthead names the page in navy on white instead (print-masthead.js →
+// startPrintMasthead; SATIN_DESIGN_LANGUAGE.md §6.12). The Pay Calculator prints its own header and is not one of these. (Trains
 // was the second case until its page was retired, 20 Dec 2026.)
 for (const [pg, ready, name] of [['newlink', '#nlStatus .nl-counts', 'New CEA Link']]) {
     test(`${pg}: Satin's paper masthead names the page, not white on white @print`, async ({ page }) => {
@@ -1199,7 +1199,7 @@ test('a FIP search prints its cards and the key rules, not the book @print', asy
 });
 
 // ══ SATIN ON PAPER (owner, 11 Dec 2026: the print prototype approved — SATIN_DESIGN_LANGUAGE.md §6.12) ════════════════
-// Every page is Satin only since the Calendar's move (SATIN_ONLY_PLAN.md 2.11), so nothing here switches Satin on. What is
+// Every page is Satin only since the Calendar's move, so nothing here switches Satin on. What is
 // held: every Satin printout opens with the ONE masthead and its page's own printed header steps aside for it; the sheets
 // still fit the paper they were measured on (a month one A4 sheet, Team week one landscape sheet, the fullest pay estimate
 // two sheets where it printed four); the pay ledger keeps each total with what it sums; and a control paper cannot press
@@ -1327,9 +1327,6 @@ test('satin paper: the Staff & Admin Guide still prints on two sheets, its banne
     expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet for the Staff Guide, one for the Admin Guide').toBe(2);
 });
 
-// ("A device on today's design prints no masthead" went with the Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11:
-// no device has that design, and the Calendar's masthead is held by the month and Team week tests above.)
-
 // ══ THE REST OF THE PAPER (owner, 11 Dec 2026: "design the rest of the printouts … in Satin") ═══════════════════════════
 // Admin, Settings and Operations print a NOTE, not themselves (v18.71), its words in the page's `.print-notice`. Held: in
 // Satin the note prints under the masthead, as a card on one sheet with nothing of the page around it (Satin only, on all
@@ -1354,9 +1351,6 @@ for (const [file, name] of /** @type {const} */ ([['admin.html', 'Admin'], ['set
         expect(sheetCount(await page.pdf({ preferCSSPageSize: true, printBackground: true })), 'one sheet').toBe(1);
     });
 }
-
-// ("A device on today's design prints each note as it did" went with Admin's move to Satin only, SATIN_ONLY_PLAN.md 2.9: it
-// was the last of the three pages that print a note, and every device prints Satin's paper — the test above.)
 
 test('Ctrl+P on Admin says what the note says, and offers the Calendar, instead of a print preview', async ({ page }) => {
     await seedSession(page, 'G. Miller');
@@ -1407,7 +1401,7 @@ async function sheetWords(pdf) {
     return sheets;
 }
 // ONE RUN EACH: the page has one design since the move to Satin only (v29.19) — the fixture serves it Satin whatever the
-// old switch says (fixtures.js → SATIN_ONLY_PAGES) — so a second run "in today's design" printed the same page again.
+// old switch says — so a second run "in today's design" printed the same page again.
 for (const [view, title] of /** @type {const} */ ([['Mine', 'Your roster today beside']])) {
     test(`the Links Selector's With mine prints from the first sheet, February 2027 @print`, async ({ page, browserName }) => {
         test.skip(browserName !== 'chromium', 'page.pdf() is Chromium-only');

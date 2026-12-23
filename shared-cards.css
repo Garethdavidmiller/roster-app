@@ -379,12 +379,11 @@ label.field-eyebrow { display: block; }
 #slowSaveNotice[hidden] { display: none; }
 @media print { #slowSaveNotice { display: none; } }
 
-/* ══ THE NEW DESIGN (Satin): the layer every app page shares, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10) ══
+/* ══ SATIN: the layer every app page shares ══
  * They CLOSE shared.css's last part: after every rule above and in shared.css … shared-login.css, before every page's own
- * sheets. Every app page carries `satinpage` or `satinadmin` (and `satinnav`, `satinmast`) in its markup.
- * SCREEN ONLY, but for Satin's paper at the end: the masthead every printout opens with, and the note three pages print.
- * The reasoning behind each rule is design/satin/shared/*.css's, in git history (deleted at 2.10), and
- * SATIN_DESIGN_LANGUAGE.md is the design.
+ * sheets. Every app page carries `satinpage` or `satinadmin` (and `satinnav`, `satinmast`) in its markup, so every rule
+ * here reaches every page. SCREEN ONLY, but for Satin's paper at the end: the masthead every printout opens with
+ * (print-masthead.js), and the note three pages print. SATIN_DESIGN_LANGUAGE.md is the design.
  */
 @media screen {
     /* ── THE POP-UPS: every lightbox, sheet, picker, dialog and notice, and the sign-in screens ── */
@@ -700,10 +699,12 @@ label.field-eyebrow { display: block; }
     @keyframes sp-wait-hide {
         to { visibility: hidden; }
     }
-    html.satin-early.satin-wait body:not([class*="satin"]) { background: var(--primary-blue); }
-    html.satin-early.satin-wait body:not([class*="satin"]) > *, html.satin-early.satin-wait:not(.page-drawn) body > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
-    html.satin-early.satin-wait body:not([class*="satin"])::before, html.satin-early.satin-wait:not(.page-drawn) body::before { --g: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); content: ''; position: fixed; z-index: 0; inset: 72px 3px 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background-color: var(--surface); background-image: linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--border-light), var(--border-light)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), radial-gradient(circle, var(--g) 17.5px, transparent 18px), radial-gradient(circle, var(--g) 17.5px, transparent 18px), linear-gradient(var(--border-light), var(--border-light)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), radial-gradient(circle, var(--g) 17.5px, transparent 18px), radial-gradient(circle, var(--g) 17.5px, transparent 18px); background-repeat: no-repeat; background-size: min(150px, 40%) 22px, min(240px, 60%) 14px, 100% 1px, min(170px, 45%) 16px, min(260px, 62%) 12px, 36px 36px, 36px 36px, 100% 1px, min(130px, 38%) 16px, min(230px, 58%) 12px, 36px 36px, 36px 36px; background-position: 80px 22px, 80px 54px, 0 92px, 16px 112px, 16px 138px, calc(100% - 64px) 108px, calc(100% - 16px) 108px, 0 172px, 16px 192px, 16px 218px, calc(100% - 64px) 188px, calc(100% - 16px) 188px; animation: sp-wait-hide 0s 3s forwards; }
-    html.satin-early.satin-wait body:not([class*="satin"])::after, html.satin-early.satin-wait:not(.page-drawn) body::after { content: ''; position: fixed; z-index: 0; left: 19px; top: 90px; width: 48px; height: 48px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); animation: sp-wait-hide 0s 3s forwards; }
+    /* THE LOADING SHEET. A card page (`<body class="page-waits …">`) waits behind the navy frame and one paper sheet until it says
+       it is drawn (perf-reporter.js → markPageDrawn puts `.page-drawn` on <html>), so nobody watches headings fill in and the
+       page move down. From CSS alone, and it gives up by itself after 3s: a script that never comes strands nobody. */
+    html:not(.page-drawn) body.page-waits > * { visibility: hidden; animation: sp-wait-show 0s 3s forwards; }
+    html:not(.page-drawn) body.page-waits::before { --g: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); content: ''; position: fixed; z-index: 0; inset: 72px 3px 0; border-radius: var(--radius-panel) var(--radius-panel) 0 0; background-color: var(--surface); background-image: linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--border-light), var(--border-light)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), radial-gradient(circle, var(--g) 17.5px, transparent 18px), radial-gradient(circle, var(--g) 17.5px, transparent 18px), linear-gradient(var(--border-light), var(--border-light)), linear-gradient(var(--g), var(--g)), linear-gradient(var(--g), var(--g)), radial-gradient(circle, var(--g) 17.5px, transparent 18px), radial-gradient(circle, var(--g) 17.5px, transparent 18px); background-repeat: no-repeat; background-size: min(150px, 40%) 22px, min(240px, 60%) 14px, 100% 1px, min(170px, 45%) 16px, min(260px, 62%) 12px, 36px 36px, 36px 36px, 100% 1px, min(130px, 38%) 16px, min(230px, 58%) 12px, 36px 36px, 36px 36px; background-position: 80px 22px, 80px 54px, 0 92px, 16px 112px, 16px 138px, calc(100% - 64px) 108px, calc(100% - 16px) 108px, 0 172px, 16px 192px, 16px 218px, calc(100% - 64px) 188px, calc(100% - 16px) 188px; animation: sp-wait-hide 0s 3s forwards; }
+    html:not(.page-drawn) body.page-waits::after { content: ''; position: fixed; z-index: 0; left: 19px; top: 90px; width: 48px; height: 48px; border-radius: var(--radius-button); background: color-mix(in oklab, var(--primary-blue) 7%, var(--surface)); animation: sp-wait-hide 0s 3s forwards; }
     body[class*="satin"] .login-field .fieldpick { height: auto; }
     body[class*="satin"] .login-field .fieldpick-face { white-space: normal; overflow: visible; text-overflow: clip; }
     body[class*="satin"] .sp-door-lead { margin: 14px 0 20px; color: var(--text-dark); font-size: var(--type-body); line-height: 1.4; text-wrap: pretty; }
@@ -1014,8 +1015,7 @@ label.field-eyebrow { display: block; }
         body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { aspect-ratio: 16 / 10; min-height: 84px; }
         /* …WITHIN ITS COLUMN: through the 16:10, the 84px floor asked every day for 134px across, wider than a column
            under about 1400px, so the days ran 10px past their columns, over the gaps and each other, and the grid landed
-           off the skeleton that drew it (found on the Calendar's move to Satin only, SATIN_ONLY_PLAN.md 2.11;
-           e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). The day takes its column's width. */
+           off the skeleton that drew it (e2e/calendar-access.spec.js → "the grid lands where the skeleton drew it"). The day takes its column's width. */
         body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { min-width: 0; justify-self: stretch; }
         body.satinnav.satinpage #calendarDisplay .calendar-day:not(.other-month), body.satinnav.satinpage #calendarSnapshot .calendar-day:not(.other-month) { display: flex; flex-direction: column; justify-content: center; }
         body.satinnav.satinpage #calendarDisplay .sf-body, body.satinnav.satinpage #calendarSnapshot .sf-body { margin-top: 10px; padding-bottom: 0; }
@@ -1110,7 +1110,7 @@ label.field-eyebrow { display: block; }
        only the controls that had been given a press of their own said anything in its place: on a phone two in three did
        nothing under a finger — the arrows, a day, a menu row, a section's ▾. One rule, by what a thing IS, so a new control
        has it already; an act that also moves in (`--press-scale`) keeps that. Opacity, so it shows on paper, navy and a tint
-       alike and moves nothing. Safari draws `:active` only on a page that listens for a touch: satin-common.js.
+       alike and moves nothing. Safari draws `:active` only on a page that listens for a touch: page-shell.js.
        Held by e2e/press.spec.js. ── */
     body[class*="satin"] :where(button, a[href], summary, [role="button"], [role="option"], [role="gridcell"][tabindex], .calendar-day, .month-year):not(:disabled, [aria-disabled="true"], .other-month):active { opacity: 0.72; }
     /* …AND THE WORDS THAT ACT TINT AS WELL. On an iPhone's engine a button set in a line of words (`inline-block`) takes the
@@ -1148,7 +1148,7 @@ label.field-eyebrow { display: block; }
 @media print {
     body.satinadmin .sp-page-head { display: none !important; }
 }
-/* Satin's page head (satin-common.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,
+/* The page head (page-shell.js → `.sp-door-head`, and the sign-in card's lead line) is screen furniture: printed,
    it pushed a filled pay estimate onto a third sheet. Paper keeps each page's own printed heading (10 Dec 2026). It sat
    in shared-base.css, marked to move with the shared layer, until 2.10; scoped since as the lead line's screen rule is
    (every page that draws either wears a Satin class). */

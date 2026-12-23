@@ -12,6 +12,7 @@
 import { test, expect } from './fixtures.js';
 import { collectFatalErrors, waitForReadsToLand } from './helpers.js';
 import { payPageReady, openInvented, variedPayslips } from './paycalc-helpers.js';
+import { SITUATIONS } from '../test-fixtures/premium-situations.mjs';
 
 const CEA = { name: 'P. Premiumexample', currentWeek: 1, rosterType: 'main', role: 'CEA' };
 const JOINER = { name: 'J. Premiumjoiner', currentWeek: 1, rosterType: 'main', role: 'CEA', startDate: new Date(2026, 8, 7) };
@@ -240,3 +241,61 @@ test('premium (C3): "No extra entries are needed" is gone from the Pay Calculato
     expect(words).not.toMatch(/No extra entries/i);
     expect(words).not.toMatch(/this year[’']s figure/i);
 });
+
+// EVERY SITUATION THE CARD CAN BE IN, ON THE REAL PAGE (owner, 23 Dec 2026): test-fixtures/premium-situations.mjs lists them
+// and works the figures by hand; paycalc-hpp-view.test.mjs proves the deciding, and this that the page asks it with the
+// right year and payslip and shows what it answers. One page for several, their storage laid from a page that is not the
+// Pay Calculator (which saves as it closes); a failure names its situation.
+/** What the card shows of one ask: the box or button that must be there, and the ones that must not. */
+const ASK_SHOWS = /** @type {const} */ ({ 'fill': '#hppFillBtn', 'taxable-here': '#hppYtdPayIn', 'taxable-held': '#hppYtdNeeds',
+    'taxable-there': '#hppYtdNeeds', 'taxable-later': '#hppYtdNeeds', 'figure': '#hppExactAmt', 'nothing': null });
+const PER_PAGE = 6;
+const groups = [SITUATIONS.filter(s => !s.fields), SITUATIONS.filter(s => s.fields)]
+    .flatMap(list => Array.from({ length: Math.ceil(list.length / PER_PAGE) }, (_, i) => list.slice(i * PER_PAGE, (i + 1) * PER_PAGE)));
+for (const [i, group] of groups.entries()) {
+    test(`premium: every situation, on the page — ${i + 1} of ${groups.length} (${group[0].name}, and ${group.length - 1} more)`, async ({ page }) => {
+        test.setTimeout(20_000 + group.length * 15_000);
+        const errors = collectFatalErrors(page);
+        const pc = await openInvented(page, { name: CEA.name, fields: { ...CEA, ...group[0].fields }, clock: group[0].clock, payday: group[0].payday });
+        const settings = await keys(page, pc, '^(setup.*|code)$');
+        for (const s of group) await test.step(s.name, async () => {
+            await page.goto('/manifest.json');
+            await page.clock.setFixedTime(new Date(s.clock));
+            await page.evaluate(([prefix, seed]) => {
+                for (const k of Object.keys(localStorage)) if (k.startsWith(/** @type {string} */ (prefix))) localStorage.removeItem(k);
+                for (const [k, v] of Object.entries(seed)) localStorage.setItem(`${prefix}${k}`, v);
+            }, /** @type {[string, Record<string, string>]} */ ([pc, { ...settings, ...s.seed }]));
+            await page.goto(`/paycalc.html?payday=${s.payday}`);
+            await payPageReady(page);
+            await openCard(page);
+            const year = s.year ?? '2025/26', say = (/** @type {string} */ what) => `${s.name}: ${what}`;
+            await expect(page.locator('#hppAmount'), say('the figure')).toHaveText(s.figure);
+            await expect(page.locator('#hppLabel'), say('its title')).toHaveText(s.title ?? `${year} premium`);
+            await expect(page.locator('#hppBasis'), say('what it is made from')).toHaveText(s.says);
+            if (s.notSays) await expect(page.locator('#hppBasis'), say('what it must not say')).not.toHaveText(s.notSays);
+            expect(await page.locator('#hppTile').evaluate(el => !el.classList.contains('hpp-result--none')), say('green or not')).toBe(s.green);
+            const shows = ASK_SHOWS[s.ask];
+            for (const id of new Set(Object.values(ASK_SHOWS))) {
+                // The words under the rough source stay beside the box typed into, so they are its label's company, not another ask.
+                if (!id || (id === '#hppYtdNeeds' && s.ask === 'taxable-here')) continue;
+                if (id === shows) await expect(page.locator(id), say(`it asks: ${s.ask}`)).toBeVisible();
+                else await expect(page.locator(id), say(`it asks nothing else: ${id}`)).toBeHidden();
+            }
+            const before = page.locator('#hppBeforeIn');
+            if (s.before) {
+                await expect(before, say('the premium already inside the pay')).toBeVisible();
+                await expect(before, say('what is typed for it')).toHaveValue(s.before === 'held' ? /\d/ : '');
+            }
+            else await expect(before, say('no question about a premium inside the pay')).toBeHidden();
+            const confirm = page.locator('#priorHppActualInput'), want = s.confirm ?? 'shut';
+            if (want === 'shut') await expect(confirm, say('the payslip is not in hand yet')).toBeHidden();
+            else await expect(confirm, say('the payslip’s own figure')).toBeVisible();
+            if (typeof want === 'object') {
+                for (const [id, text] of [['#hppLedgerEst', want.estimate], ['#hppLedgerPayslip', want.payslip], ['#hppLedgerDiff', want.diff]]) {
+                    await expect(page.locator(id), say(id)).toHaveText(text);
+                }
+            }
+        });
+        expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+    });
+}

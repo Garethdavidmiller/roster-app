@@ -171,7 +171,8 @@ const { _decodeHours, _varPayForPeriod, resolveHppForPeriod, priorHppToStore, re
         savedPeriodPension, premiumStillToEstimate, readPayslipHpp } = await import('../paycalc-hpp-reads.js');
 const { hppFromYtdTaxable, knownYtdLumps, calcHPP, restoreHppState, saveHppState, hppFigureFor, hppLeadYear, hppBlockYear }
     = await import('../paycalc-hpp.js');
-const { commitHppActual, hppDifference } = await import('../paycalc-hpp-confirm.js');
+const { commitHppActual } = await import('../paycalc-hpp-confirm.js');
+const { hppDifference } = await import('../paycalc-hpp-view.js');
 const { HPP_BLOCKS } = await import('../paycalc-hpp-card.js');
 const { setUnread } = await import('../paycalc-store.js');
 const { periodKey, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdTaxKey, ytdSrcKey } = await import('../paycalc-migrations.js');
@@ -654,7 +655,10 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         calcHPP();
         assert.equal(_ls.get(hppEstKey(TY25)), whole, 'the figure the January payslip offers stands');
         _ls.set(ytdSrcKey(TY25), '46'); calcHPP();
-        assert.equal(_els.hppModeHours.checked, true, 'figures from part of the year are no better than hours from part of it');
+        assert.equal(_els.hppModeYtd.checked, true, 'figures that cover ten payslips still beat hours on one');
+        for (let n = 37; n <= 46; n++) saveHours(n, { otH: 2, otM: 0 });
+        calcHPP();
+        assert.equal(_els.hppModeHours.checked, true, 'hours on eleven beat figures that cover ten');
         _ls.set(ytdSrcKey(TY25), '49');
         for (let n = 37; n <= 49; n++) saveHours(n, { otH: 2, otM: 0 });
         calcHPP();
@@ -1374,10 +1378,12 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         saveHours(JAN16.num, { otherAdj: 600 });
         runYtd(t, 49, '49', holding(600));
         assert.match(hint(), /leave this blank: it’s taken out already/);
-        // The tile asked for it all the same, and once typed the warning went: £115 taken out twice (24-hour check, 23 Dec 2026).
-        assert.doesNotMatch(blockEl('basis').textContent, /little high|Type it in the box/);
+        // An adjustment may be something else (a £20 expense took the caution away), so the tile still says it, for both readings.
+        assert.match(blockEl('basis').textContent, /little high.*Unless it’s the adjustment you added there, type it in the box below/);
         _ls.set(KEY24, '600.00'); calcHPP();
-        assert.match(hint(), /leave this blank: it’s taken out already/, 'and still says so once something is typed');
+        assert.match(hint(), /Remove it there, or it’s taken out twice/, 'typed as well: £115 came out twice (24-hour check, 23 Dec 2026)');
+        _ls.delete(KEY24); _ls.set(hppEstKey({ label: '2024/25' }), '600.00'); calcHPP();
+        assert.match(hint(), /Remove it there, or it’s taken out twice/, 'an estimate comes out too, so blank is not enough');
     });
 
     test('no figure, no question: with no Taxable Pay there is nothing to take it out of', (t) => {

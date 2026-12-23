@@ -244,12 +244,11 @@ export function markMilestone(id) {
 let _readyRequested = false;
 
 /**
- * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment Satin's loading sheet may lift (the end of shared-cards.css → `html.page-drawn`).
- * Satin dresses a card page early, before the page's own script has run (satin-early.js), and on a first visit that
- * script waits behind the Firebase download — a sheet lifted at load would show bare headings, then every section
- * below the first moving down at once. So the sheet waits for THIS: `startPage` (page-start.js) once its decision has
- * drawn the page, the sign-in card or
- * the refusal, and `markPageReady` for a page that draws without it. Harmless on a page with no sheet.
+ * THE PAGE HAS DRAWN WHAT IT FIRST SHOWS — the moment a card page's loading sheet may lift (shared-cards.css → THE LOADING SHEET).
+ * On a first visit the page's own script waits behind the Firebase download, so a sheet lifted at load would show bare
+ * headings, then every section below the first moving down at once. So the sheet waits for THIS: `startPage`
+ * (page-start.js) once its decision has drawn the page, the sign-in card or the refusal, and `markPageReady` for a page
+ * that draws without it. Harmless on a page with no sheet.
  */
 export function markPageDrawn() {
     /** @type {boolean} */ let first;
@@ -260,11 +259,11 @@ export function markPageDrawn() {
     for (const fn of _whenDrawn.splice(0)) {
         try { fn(); } catch (err) { console.error('[perf-reporter] a when-drawn step failed:', err); }
     }
-    // Satin's dress listens for this rather than importing this module (satin-common.js → PAGE_DRAWN_EVENT, same name).
+    // page-shell.js listens for this rather than importing this module (its PAGE_DRAWN_EVENT, the same name).
     if (first) document.dispatchEvent(new Event(PAGE_DRAWN_EVENT));
 }
 
-/** The event `markPageDrawn` dispatches on `document` the first time (satin-common.js listens for it). */
+/** The event `markPageDrawn` dispatches on `document` the first time (page-shell.js listens for it). */
 export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
 
 /** @type {Array<() => void>} */

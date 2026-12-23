@@ -363,7 +363,7 @@ test('operations — roster review table, every row state (mobile 390)', async (
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn--skip.is-chosen'))).backgroundColor,
         getComputedStyle(/** @type {Element} */ (document.querySelector('.roster-choice-btn[data-opt="0"].is-chosen'))).backgroundColor,
     ]);
-    // SATIN ONLY SINCE 2.5 (SATIN_ONLY_PLAN.md): a reading you pick is raised paper in its track, Skip included, so the
+    // SATIN ONLY SINCE 2.5: a reading you pick is raised paper in its track, Skip included, so the
     // two fills are the same by design; what must never happen is Skip wearing the green that means "this will be saved".
     const saveGreen = await page.evaluate(() => {
         const probe = document.body.appendChild(document.createElement('i'));

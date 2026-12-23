@@ -11,7 +11,7 @@ const ADMIN = CONFIG.ADMIN_NAMES[0];
 const ME = 'G. Miller';
 /** The switch on, and every first-visit notice answered. @param {import('@playwright/test').Page} p */
 export const on = p => p.addInitScript(() => {
-    for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
+    for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
         'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
 });
 /** @typedef {import('@playwright/test').Page} Page */
@@ -113,7 +113,7 @@ export const STATES = {
     'settings-signin': async p => { await on(p); await p.goto('/settings.html'); await p.locator('#loginCard').waitFor(); },
     // ── Pay ──
     'pay': pay,
-    'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { for (const k of ['myb_satin_calendar', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
+    'pay-first': async p => { await p.clock.setFixedTime(new Date('2026-11-07T09:00:00Z')); await seedMemberSession(p, ME); await p.addInitScript(() => { for (const k of ['myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown']) localStorage.setItem(k, '1'); }); await p.goto('/paycalc.html'); await p.waitForTimeout(1800); },
     'pay-period-sheet': async p => { await pay(p); await tap(p, '#periodSelectTrigger'); },
     'pay-tips': async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); },
     'pay-breakdown': async p => { await pay(p); await tap(p, '#prevBtn'); await tap(p, '#bdBtn'); },

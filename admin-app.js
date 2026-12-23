@@ -98,9 +98,7 @@ function openCollapsibleCard(body, chevron) {
  * in-place sign-in calls the nested initAuthorised(), NOT init(), so module wiring happens once.
  */
 export function init() {
-    // SATIN ONLY since 2.9 (docs/SATIN_ONLY_PLAN.md): markup, admin.css and admin-week-head.js carry the page; what every
-    // card page shares is still started by satin-dress-cards.js (a no-op where satin-early.js already started it).
-    import('./satin-dress-cards.js').then(m => m.startSatinPage('admin')).catch(err => console.error('[satin] could not start:', err));
+    // What every page shares around its content is page-shell.js's, which starts itself.
     initWeekHead();
 
     /** Where an `admin.html#…` arrival scrolls to. Inside init(): at module scope it would touch `window` on import. */

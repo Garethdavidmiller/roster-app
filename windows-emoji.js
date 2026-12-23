@@ -1,19 +1,17 @@
 // @ts-check
 /**
  * windows-emoji.js — the app's own emoji on a Windows computer (owner decision: "on Windows the default looks very
- * poor"). Every app page (satin-common.js → railWhenWide) and every guide (guide-print.js) asks it once at start-up.
+ * poor"). Every app page (page-shell.js → railWhenWide) and every guide (guide-print.js) asks it once at start-up.
  *
  * Owns: whether this is a Windows computer, the `html.sp-win` class that puts Noto Color Emoji in front of the system's
  * (the end of shared-cards.css; guide-shell.css for the guides), and fetching the whole set for offline.
  *
- * ITS OWN MODULE, apart from satin-flag.js, which docs/SATIN_ONLY_PLAN.md Part 3 deletes: the guides need this and
- * nothing else of Satin. Nothing here asks whether a page wears Satin: Windows' emoji are a question of the
- * platform, whatever the design.
+ * Its own module because the guides need this and nothing else page-shell.js does.
  */
 
 /**
  * Is this a Windows computer? Its own emoji (Segoe UI Emoji) are flat outlines beside the rounded, shaded ones every
- * phone draws, so the new design brings its own set there (the end of shared-cards.css). Asked of the browser's own platform
+ * phone draws, so the app brings its own set there (the end of shared-cards.css). Asked of the browser's own platform
  * where it says one, else of its user-agent string — both name Windows plainly; nothing else does.
  * @param {{ userAgent?: string, userAgentData?: { platform?: string } }} [nav]
  * @returns {boolean}

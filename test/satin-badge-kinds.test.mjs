@@ -5,7 +5,7 @@
  *
  * `shared-header.css` gives each kind of shift its badge (`.badge-early` … `.badge-unknown`). Satin re-dresses them as
  * its tile, one rule per kind, in each family that shows a badge: the day sheet's `.ddc-badge` (the end of index-loading.css) and
- * the card pages' `.shift-badge` (the Satin block that closes shared-cards.css: Admin's week AND Operations' roster review wear them, so they stayed shared when Admin's own rules moved, SATIN_ONLY_PLAN.md 2.9). A kind a family leaves out keeps TODAY'S badge inside the Satin page —
+ * the card pages' `.shift-badge` (the Satin block that closes shared-cards.css: Admin's week AND Operations' roster review wear them, so they stayed shared when Admin's own rules moved). A kind a family leaves out keeps TODAY'S badge inside the Satin page —
  * which is how the unreadable value's white badge with its dashed amber edge survived two Satin sweeps (the third
  * Satin check, 12 Dec 2026). So the list of kinds is read from shared-header.css, never written here.
  */

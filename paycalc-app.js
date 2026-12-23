@@ -140,13 +140,6 @@ function _showUnsupportedRole(member) {
 }
 
 export function init() {
-    // SATIN ONLY since 2.8 (docs/SATIN_ONLY_PLAN.md): the page's markup carries its head, classes and each section's datum
-    // on its hint, its stylesheet the rules (paycalc-satin.css), and the period picker its own face
-    // (periodFace, below). What every card page shares is still started by satin-dress-cards.js until the shared layer
-    // moves (step 10); where satin-early.js has already started it, this call does nothing. Safe on the second init() an
-    // in-place sign-in runs: it starts once.
-    import('./satin-dress-cards.js').then(m => m.startSatinPage('pay')).catch(err => console.error('[satin] could not start:', err));
-
     // BEFORE the sign-in gate, as Operations: a signed-out view must still take an update. Held while
     // `_payBusy`, or while a write is on its way to the server (`writesInFlight` — the forced password change can
     // open here); a field that commits only on leaving (the prior-year premium) is let go of first.

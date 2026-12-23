@@ -33,9 +33,10 @@ date, and — critically — whether it is a **National** rule, a **Local** inte
   labelled as such — see the three-layer format in the railcard guide). `Tip`/`Fact` = practical
   guidance or a fixed figure.
 
-## ⚠ Verbatim-clause caveat (railcards + FIP)
+## ⚠ Verbatim-clause caveat (five railcard rows)
 
-Rows still `Reviewed` 2026-07 rest on this. The July 2026 source review reached the official railcard subdomains and the RDG/RST FIP pages via
+Five rows still rest on this: `rc-forces`, `rc-senior-peak`, `rc-gold`, `rc-groupsave` and `rc-minfare`
+(`Reviewed` 2026-07). The July 2026 source review reached the official railcard pages via
 **indexed/summarised T&C content**, not a live full-page fetch (those hosts blocked automated
 fetch). The *substance* below is corroborated across multiple official sources and is safe for
 deciding what a section should say — but before any **National** row is treated as counter-final,
@@ -204,37 +205,14 @@ belongs.
 ## Not certified
 
 - **Per-country FIP carrier details** (operators, phone numbers, reservation rules, acceptance) are
-  time-sensitive. The **nine high-use destinations** — France, Belgium, Netherlands, Ireland,
-  Germany, Austria, Italy, Spain, Switzerland — now each carry their **own** dated row (`fip-fr` …
-  `fip-ch`), anchored to their country card, so each has an individual review record. Every other
-  country and ferry card now carries its own dated row and checked line too; `fip-carrier-accept`
-  certifies only the countries-section intro. Either way,
-  treat the country cards in `fip-guide.html` as "check before travel", not gospel — each sourced card now
-  shows its own "Checked" date to make that freshness visible.
-- **THE RANGERS & ROVERS GUIDE IS NOW PER-PRODUCT, NOT PAGE-WIDE DRAFT** (v20.10, owner). It shipped
-  at v20.05 entirely `Draft`: its content had been triangulated across public summaries because the
-  National Rail pages were then unreachable from the build environment (network egress policy), so nothing
-  in it had been read at its source. The **owner has now checked the products below directly against
-  the live National Rail pages (Aug 2026)**, which is what a page-wide banner could never distinguish:
-  eight well-sourced products and two contradictory ones were being presented as equally uncertain,
-  and that costs the reader the ability to tell which is which.
-  So the page now carries a **status per product** — `✓ National Rail checked · <Mon Year>` (each
-  pill the month of its own row's `Reviewed`: Aug, Nov or Dec 2026 today),
-  `⚠ Source conflict · check retail system`, or `Draft · source not yet verified` — and the banner
-  summarises rather than blankets. Two CLAIMS stay provisional, and each for a stated reason:
-  **`rr-shakespeare-boj`** (National Rail's own page says break of journey IS permitted in its
-  description and IS NOT in its detailed outward/return conditions — re-read Aug 2026, still live)
-  and **`rr-thames-7-operator`**
-  (the current 7-Day promotion page lists Chiltern; the older TR3/TR7 formal ticket page says GWR
-  only). Neither is resolved here — a guide that picks a side of a publisher's contradiction is
-  inventing a rule.
-  **Both were whole-PRODUCT rows until v20.37**, and splitting them is the point: each disagreement
-  affected one line of a card that was otherwise well sourced, so marking the whole product
-  provisional told a reader to distrust eight solid facts to flag one doubtful one. The product half
-  of each now carries its own state — `rr-shakespeare-core` (**National** as of v20.43: the page was
-  re-sourced at its real URL after v20.37 wrongly concluded from a sitemap audit that it had gone,
-  and the split is what let one row be corrected without touching the other) and
-  `rr-thames-7-geography` (**National**: settled, and it is what makes the Marylebone answer a clean
-  no either way).
+  time-sensitive. Every country and ferry card has its own dated row and shows its own "Checked" date;
+  treat them as "check before travel", not gospel.
+- **The Rangers & Rovers guide carries a status per product, not one page-wide banner** (owner):
+  `✓ National Rail checked · <Mon Year>` (the month of its own row's `Reviewed`),
+  `⚠ Source conflict · check retail system`, or `Draft · source not yet verified`. A disagreement is
+  recorded on the one CLAIM it affects, never the whole product, so a reader is not told to doubt eight
+  solid facts for one doubtful one. Two claims stay provisional: **`rr-shakespeare-boj`** and
+  **`rr-thames-7-operator`**. Neither is resolved here — a guide that picks a side of a publisher's
+  contradiction is inventing a rule.
 - **Pay award rates** (`pay-rates`) are the internal Chiltern figures from the payslip / pay award,
   not public T&Cs; their evidence is the payslip, kept device-local (see `.claude/rules/paycalc.md` → Example payslips).

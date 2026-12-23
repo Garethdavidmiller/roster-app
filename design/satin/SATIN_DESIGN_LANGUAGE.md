@@ -2,9 +2,8 @@
 
 Satin is the app's design. This file is its rules; where `.claude/rules/css-tokens.md` describes a base recipe that
 Satin overrides, this file wins. It says what is true **now**. Why a rule came about, what was tried first and the
-owner's words are in git history and in `experiments/livery/README.md` → "Decisions so far". **This is Satin 1.1** (owner, 22 Dec
-2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1). It names only what exists
-(`test/satin-guide.test.mjs`), and moves to `docs/` with Part 3 of `docs/SATIN_ONLY_PLAN.md`.
+owner's words are in git history and, to 10 December 2026, in `experiments/livery/README.md` → "Decisions so far". **This is Satin 1.1** (owner, 22 Dec
+2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1).
 
 **What comes first** (owner, 21 Dec 2026). When two rules pull in different directions, the screen that is **cleaner,
 more cohesive and more compact** wins: one recipe for each role, nothing on screen that is not doing a job, and no space
@@ -18,6 +17,7 @@ and then the reason is written beside the rule.
 | adding or changing a control, a pop-up, a section | §0, and finish with §0.4 |
 | building a whole new screen | §0, then §11, which points at the rest |
 | choosing a colour | §3 — by meaning, never by eye |
+| making a screen less grey, or asked "can it have more colour?" | §3.5 |
 | choosing a shape, a corner, a circle, a tile | §4 |
 | choosing a type size | §5 |
 | drawing a state: chosen, error, today, not saved | §6 |
@@ -54,6 +54,7 @@ page's own sheet (the Calendar's is `index-loading.css`).
 | `satinmast` | every page but the Calendar: the sub-pages' masthead |
 | `satinteam`, `satinday`, `satinal`, `satinonwith` | the pages that draw Team's tiles, the day sheet, the leave sheet, "Who's on with me" |
 | `satinguide` | the guides |
+| `page-waits` | every app page but the Calendar: it waits behind the loading sheet until it is drawn (§6.8) |
 
 **One theme, light.** There is no dark mode. The screen design is wrapped in `@media screen`; paper has its own block
 after it (§6.12).
@@ -152,7 +153,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | A one-time notice | tell staff once | the `/new-notice` skill's template, opened by **`openNoticeIfClear`** | [`calendar-notices.js`](../../calendar-notices.js) |
 | The way back to now | a view that can move away from today | on the heading's quiet line, **under the date it changes**: "● This week", or away "📍 Back to this week" — 28px, `--type-label` 600, navy, no box, 44px reached. **Never a pill floating over the page**: the gold one tried on 21 Dec 2026 covered the key and the "Swipe table" hint, and was the loudest thing on the screen (owner) | Admin's `#thisWeekBtn`, Pay's `#todayPeriodBtn`, the Calendar's `.back-now` ([`index-loading.css`](../../index-loading.css)) |
 | A list of other websites | links that leave the app | a sheet of 48px rows, each a tinted tile, the name 15/600 with a quiet ↗, a 12px line under it, `target="_blank"` and "(opens another website)" read out; a choice closes the sheet | the Travel sheet, [`travel-sheet.js`](../../travel-sheet.js) |
-| The page head, menu, About | every page | the page's own `.sp-page-head` markup; `startSatinPage` ([`satin-dress-cards.js`](../../satin-dress-cards.js)); `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
+| The page head, menu, About | every page | the page's own `.sp-page-head` markup; [`page-shell.js`](../../page-shell.js), which starts itself from `<body data-app-page="…">`; `initNavPanel` ([`nav-panel.js`](../../nav-panel.js)); `initAboutLightbox` ([`about-lightbox.js`](../../about-lightbox.js)) | any card page |
 
 **Present and working, but don't copy them:**
 
@@ -301,11 +302,11 @@ A change is done when **all** of these hold, and not before:
    site or call a live Cloud Function.
 2. **Open everything you added** — the dialog, the dropdown *expanded*, the date picker, the sheet — and photograph it, on
    the page **as it was before your change and after it**.
-   - Each new **page state** joins [`states.spec.mjs`](../../experiments/livery/states.spec.mjs).
-   - Each new **control or pop-up** joins `ITEMS` in [`coverage.spec.mjs`](../../experiments/livery/coverage.spec.mjs): an
+   - Each new **page state** joins `STATES` in [`states-list.mjs`](../../experiments/livery/states-list.mjs).
+   - Each new **control or pop-up** joins `ITEMS` in [`coverage-items.mjs`](../../experiments/livery/coverage-items.mjs): an
      entry is `[name, what opens it, opener]`, for example `['settings-confirm', 'Settings: Remove your work email? (its
-     confirm)', async p => { await settings(p); … }]`. The file's own helpers (`calendar`, `admin`, `settings`, `pay`, `ops`,
-     `tap`, `show`, `dialog`) seed the test data and open the page.
+     confirm)', async p => { await settings(p); … }]`. The helpers it imports from `openers.mjs` (`calendar`, `admin`,
+     `settings`, `pay`, `ops`) seed the test data and open the page; its own (`tap`, `show`, `dialog`) open the control.
 
    Then, from the repository root:
    ```
@@ -372,7 +373,7 @@ A change is done when **all** of these hold, and not before:
    - **A save that FAILED and an act that deletes are red**, a quiet button too (`.btn-destroys`). Work simply not saved YET is
      not a failure: orange, or Pay's dashed gold (§6).
    - **Compare the number, before and after**: the same run prints `COLOUR`, the share of the screen that is tinted and its hues.
-     A hue that has gone, or a share that has fallen, is explained in the PR or put back.
+     A hue that has gone, or a share that has fallen, is explained in the PR or put back. What to do about a low one: §3.5.
 
    Then the meaning joins "the colour register" in `e2e/satin-pages.spec.js`, which reads the paint.
 7. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up test
@@ -452,7 +453,7 @@ Everything else follows from those five clauses:
 | Colour | Means | Never means |
 |---|---|---|
 | **A tint** (a kind's colour, lightly) | *a meaning* — a kind of day (Early, Late, AL…), or a page (Pay, Settings…) | decoration, or "selected" |
-| **Solid navy** `--primary-blue` | *an action* — a button that does something; the arrows | a chosen option; a heading's background |
+| **Solid navy** `--primary-blue` | *an action* — a button that does something (never the arrows: §4.2) | a chosen option; a heading's background |
 | **Gold** `--accent-gold` | *now / where you are* — today, the current page, "This week" | "ready to save", a chosen option, an action |
 | **Paper** `--surface` | *nothing* — the ground everything sits on | — |
 | **A breath of navy** (4–8% navy in white) | *chosen* — a ticked day, the row you picked, the chosen week | an action |
@@ -502,8 +503,8 @@ the month's cell; the leave sheet's year card. A pop-up's `.dialog-input` takes 
 | 4% | a selected row; a neutral box that only frames |
 | 5% | an information box (a page's note, the New CEA Link lead); a navy tile's fill |
 | **7%** | **a quiet act or control circle** — a secondary button, the `?`, the ▾, the ✕, the bell, the guide's PDF |
-| 8% | a disabled act; a chosen row or column (Team's own row, Compare's chosen column) |
-| 12% | a quiet act or control circle under the pointer (hover) |
+| 8% | a disabled act; a chosen row or column (Team's own row, the new link's column in With mine) |
+| 12% | a quiet act or control circle under the pointer (hover); the arrows 14% (§4.2) |
 | 13% | the **edge** of a 4% or 5% box |
 
 **A segmented control** is `--surface-sunken` with the `--border-light` edge, the chosen segment white with `--shadow-1`.
@@ -551,6 +552,53 @@ wherever you meet it (owner, 8 Dec 2026).
    "no colour" the safe answer. So, before a screen is done: every repeated thing with a meaning in this register wears it, and
    no change makes a meaning greyer than it was. Held by `e2e/satin-pages.spec.js` → "the colour register".
 
+### 3.5 Adding colour — how to make a dull screen better
+
+§3.4 says what a colour means; this is how to use more of it well (owner, 23 Dec 2026). **Colour is added by finding a
+meaning that is shown in grey, never by choosing something to brighten.**
+
+**The steps, in order. Stop at the first that fits.**
+
+1. **List what repeats** on the screen: rows, tiles, figures, chips, dots. One-off things rarely need colour.
+2. **For each, ask the four questions.** Is it about a **kind of day**? §3.2's tint. Does it say how something **stands** — done,
+   needs you, failed? Green, orange, red. Is it **now**? Gold. Does it **name another page**? That page's tile. None of
+   them: it stays paper, and that is the right answer.
+3. **Colour the biggest thing that carries the meaning, once.** A whole row in its tint reads from a metre away; a dot in the same
+   row does not. Then nothing inside it is tinted again: a chip on a tinted row is white, or only its edge.
+4. **Let the subject be the strongest** (§1). One solid colour on a screen, on the act or the chosen thing; tints for what things
+   are; quiet tints for what supports them. Where everything is tinted alike, fade the supporting parts rather than deepen the
+   subject.
+5. **Look at it in grey, then at arm's length.** With the colour gone it still says everything (rule 6), and from a distance the
+   first thing seen is the one the screen is for.
+
+**How much is enough.** The share of the first screen that is tinted, measured on the reference phone (`REF=1`, `COLOUR`; 23 Dec 2026).
+It is a comparison, not a target: a screen well under its kind is a reason to do step 1 again.
+
+| Kind of screen | Tinted | Measured |
+|---|---|---|
+| Made of days: the month, a week, a leave sheet | 27–61% | the month 61, the leave sheet 51, Admin's week 27–30, Team 30, the roster review 27 |
+| Figures and settings | 12–22% | the pay estimate 16, its breakdown 22, Settings open 13 |
+| Reading, and folded sections | 2–6% | Operations folded 2, open 5, the Staff Guide 5 |
+
+**Tints that look alike.** Six pairs are near enough to be one colour as a tint, for everybody: **Late, a shift change and Settings'
+indigo**; **Other's green and good news**; **AL's teal and good news**; **Early's orange, a warning and gold**. To a colour-blind
+reader RDW and Absent, and AL and Absent, join them. So two of a pair never sit side by side told apart by the tint alone: each keeps its word
+or emoji, and in a chart its label.
+
+**The words on a tint.** `--ink` on its own tint is 5.9:1 or better for every kind, and `--text-dark` is 8.7:1 or better on all of them, so a long
+line on a tint is `--text-dark` and only the short word that names the thing takes `--ink`. Error red is the exception: `--error-red` on its tint is
+4.0:1, so words there are `--error-text`. White on a solid holds for every kind but **Early's orange and gold (about 2:1)**, which take their ink.
+
+**A tint is quiet on paper**: 1.0–1.4:1, so the inset edge is part of the recipe, not a decoration. A tint without its edge disappears in
+sunlight on a phone.
+
+**A new colour is a new meaning, so it is the owner's decision** (rule 1). Bring them: the meaning in one sentence; why none of §3.4's families
+says it; its tint beside every colour in the list above; and its ink at 4.5:1 on that tint. Then it is a token in `shared.css`, a row in §3.4,
+and a case in "the colour register".
+
+**What this has looked like**: Admin's week rows wear the shift they become; Pay's rate tiles wear the kind of day they pay; New CEA
+Link's weeks are drawn in their shifts' tints. Each replaced grey, and none added a colour the app did not have.
+
 ---
 
 ## 4. Shape
@@ -592,7 +640,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | Size | For |
 |---|---|
 | **40px** | the masthead's menu, the one control on the navy frame |
-| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — **quiet**: a breath of navy (7%), its mark navy, 12% under a pointer (the arrows 14%); switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
+| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — **quiet**: a breath of navy (7%), its mark navy; under a pointer 14% for the arrows, 12% for the rest; switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
 | **28px** | a section's ? and open/close — **the helper key**: filled with a breath of navy (7%), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section), bare on a folded row. Smaller than the other circles, so it never outweighs a section's title (owner, 9 Dec 2026). Reach 44 (§7.1) |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 
@@ -724,7 +772,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 | **A page's pop-up** | the page's **tile** (40px, the page's colour) leads the head — a notice: tile + its page's name and "Posted 16 November 2026", then the title full width beneath; About: the app's tile and name, then **the page you are on as the menu draws it** (its tile, the gold ring, "You are here") |
 | **Body** | prose 14px dark, bold in navy; a section is a quiet 12px label with a hairline above it; a list of things is rows whose icon sits in a **32px tile** |
 | **A list to choose from** | 48px rows under inset hairlines; the group label carries a **count pill** ("CEA 25"); the one you have is **a white card with a navy edge at 3:1, its name bold, its navy ✓**; the search is the app's field with a magnifier. Names stay plain: no coloured initials (§12) |
-| **A month to choose from** | headed like the month: the title between the 36px navy circles; today the navy disc with gold digits; the chosen week a white band with a navy edge across its row, a chosen day ringed in a 2px navy line — a line, never a navy fill; today inside the chosen week keeps its gold ring |
+| **A month to choose from** | headed like the month: the title between the 36px quiet arrow circles; today the navy disc with gold digits; the chosen week a white band with a navy edge across its row, a chosen day ringed in a 2px navy line — a line, never a navy fill; today inside the chosen week keeps its gold ring |
 | **Acts** | 44px, 12px corners, **14px / 600** — a size under a page's 15: navy for the act, a quiet navy tint for "Cancel"/"Not now", red for a destroying act; full width, stacked, in a notice |
 | **Sides** | a sheet 20px either side, its handle spanning the same (`--sheet-pad-x`); a centred pop-up 18. On a computer every pop-up takes one of the set widths: `--modal-standard` (340), `--modal-wide` (380), or the day sheet's 360 by decision |
 | **"More below"** | the fade reaches the panel's edge (with an 18px foot it is moved down by 18px) |
@@ -798,12 +846,8 @@ week does not jump when the script folds it.
 
 The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (`body.satinguide`, screen only — their
 paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) point at Satin's
-meanings and mixes, so all of them change together. The pinned bar is the app's masthead (back a quiet circle, the app's tile and
-name); the sheet opens on the guide's head, a card page's with the question it answers and the PDF as a quiet circle; the page under
-it is one sheet whose 24px corners are drawn under the pinned header. The section chips are grey, the one you are at a breath of
-navy; section titles 18px under a hairline; cards paper at 14px; boxes and callouts quiet-tint tiles at 10px. **A card that carries a
-kind takes a tint of that kind**, never a coloured left bar (the Railcard's green, orange, red and navy; the Rangers' green and
-orange). The glossary is the shared Tips panel (§6.1).
+meanings and mixes, so all of them change together. The recipe — masthead, head, chips, headings, cards and their tints — is
+`.claude/rules/guide-pages.md` → "Unified guide shell". The glossary is the shared Tips panel (§6.1).
 
 ### 6.4 The Links Selector is the Calendar's sister
 
@@ -818,13 +862,13 @@ tables and the shared pop-ups. Its own rules are `links-selector.css`. What only
   it the way to New CEA Link, a quiet act led by that page's tile. The closed field says "Week 21 · cover"; its list and its spoken
   name say "cover week". Where the row is under 20em — 320px, or larger text — the two stack. That who starts on which week is decided
   later is said in the week's own list, where the choice is made.
-- **The bar** is Start, a hairline, then the four views, the one you are on the raised rung. Start is an act and the views a choice;
+- **The bar** is Start, a hairline, then the three views (Month, Year, With mine), the one you are on the raised rung. Start is an act and the views a choice;
   neither is gold.
 - **A day before the link** is a dashed outline on paper; a month's totals are figure tiles in their kinds' tints; a link that named
   nothing here is the orange tile.
-- **In a table** the chosen proposal's column is a breath of navy, and "Your roster today" is ringed in gold: your roster today is
-  the now beside the proposals.
-- **At larger text** (Compare, With mine) a proposal's name wraps in its column head, and a time too wide for its column stands start
+- **In With mine** the new link's column is a breath of navy, and "Your roster today" is ringed in gold: your roster today is the
+  now beside it.
+- **At larger text** (With mine) the new link's name wraps in its column head, and a time too wide for its column stands start
   over end, as a day in the month does — never broken at its dash. Whether it stacks is a container query in em, so at the normal size
   on a 375px phone every time keeps its one line.
 - **On a computer the bar joins that row** (owner, 10 and 22 Dec 2026): from 1024px the same controls move into the sheet, beside the
@@ -926,11 +970,10 @@ its middle a 300px card holding the message, its emoji in a 48px tile. Checking,
 turn the sunken grey and "Try again" is the full-width navy act. The ghost is `aria-hidden` and holds no day, so nothing can be read or pressed
 through it (`calendar-renderer.js` → `buildGhostMonth`).
 
-**A card page waits behind its own sheet.** `satin-early.js` is the **first thing in the head**, straight after the CSP `<meta>`
-(`test/satin-early.test.mjs` holds the order): until the page has drawn, it is hidden behind the navy frame, one paper sheet at 72px, and the
-page's tile, name and two sections as still ghosts. The sheet lifts when `<html>` carries `page-drawn` (`perf-reporter.js` →
-`markPageDrawn`), so the reader sees the page whole, not its headings first. **It can never strand anyone**: the wait is CSS alone and ends itself
-after 3s. Held by `e2e/satin-pages.spec.js` → "a card page waits behind Satin's loading sheet".
+**A card page waits behind its own sheet.** It is CSS alone: until the page has drawn, `<body class="page-waits">` hides it behind
+the navy frame, one paper sheet at 72px, and the page's tile, name and two sections as still ghosts, from the first paint and with no script. The sheet lifts when `<html>` carries `page-drawn` (`perf-reporter.js` →
+`markPageDrawn`), so the reader sees the page whole, not its headings first. **It can never strand anyone**: the wait ends itself
+after 3s. Held by `e2e/satin-pages.spec.js` → "waits behind the loading sheet from its first paint" and "the loading sheet goes the moment the page says it is drawn".
 
 **Nothing moves once the page is shown.** Layout shift stays under 0.1 on every page, and none that a person sees
 (`e2e/satin-pages.spec.js` → "does not move once it is shown"). What that asks of a change:
@@ -938,15 +981,16 @@ after 3s. Held by `e2e/satin-pages.spec.js` → "a card page waits behind Satin'
 - **A panel holds its place while its data loads.** Show it while it waits, but **inert** — no tap, Tab or screen reader reaches it — and hide it
   only when the load failed. Hidden until its data arrives, it pushes everything under it down.
 - **Nothing is fitted after the paint.** What a script does to a drawn row (shortening a title, moving a control) happens before the paint, in the
-  same frame (`satin-common.js` → `watch`).
+  same frame (`page-shell.js` → `watch`).
 - **A control under the sheet takes no focus**, so ask for it again once the page is drawn (`whenPageDrawn`).
 - **Never take out a control the page has not yet found by id**: leave it hidden in the markup, as the Links Selector's month arrows are
   (`.sp-arrow-park`).
 - **One jump is by design**: Settings opens a card that needs attention once that member's data arrives. A member with nothing outstanding sees no
   movement.
 
-**The starter is on its way out.** `satin-flag.js`, `satin-early.js`, `satin-boot.js`, `satin-common.js` and `satin-dress-cards.js` remain from when
-Satin was drawn over the previous design; what is left of them goes in Part 3 of `docs/SATIN_ONLY_PLAN.md`. Build nothing new on them.
+**What every app page shares round its own content is `page-shell.js`**: the menu, the pop-ups' heads, the sign-in cards, the sub-pages' masthead and the
+pills beside section titles. It starts before the page's own script, moves and annotates the page's own elements and never replaces one, and nothing
+calls it. A rule only one page needs goes in that page's own module, which may use `watch`.
 
 ### 6.9 Operations is a card page
 
@@ -982,7 +1026,7 @@ it" and the tests beside it.
 
 A bar that holds its place while the page moves under it is **paper, a hairline under it, and the soft navy shadow**: `--shadow-stuck`
 (`--shadow-stuck-side` for a column stuck at the left, Team's names on a phone). A bar of the app's own at the foot is the **navy frame's**: white words on navy, its act white. A bar's look while it is stuck is a state like
-any other, so each is photographed doing its job (`states.spec.mjs` with `-g "stuck .* satin"`).
+any other, so each is photographed doing its job (`states.spec.mjs` with `-g stuck`).
 
 | Bar | Where it holds | Looks like |
 |---|---|---|
@@ -1005,7 +1049,7 @@ block; each page's paper closes its own sheet (the Calendar's `index-loading.css
 | On paper | Is |
 |---|---|
 | The ground | white paper; nothing from the screen's frame — no navy canvas, rounded cards, shadows, bars, menu, `?`, ▾, "Show more" or empty field |
-| The masthead (every app printout) | `satin-common.js` → `startPrintMast`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is one the page already stamps for its printout. Built at load and kept current, because AirPrint fires no `beforeprint`. The page's own printed header steps aside for it |
+| The masthead (every app printout) | `print-masthead.js` → `startPrintMasthead`, started by `page-shell.js`: "Marylebone Roster · <tool>" and the printed time; the title (the member, the week, "Pay estimate", the proposal) 18pt navy; the context line (roster weeks, grade, pay period, proposal code) 10pt; a 2pt navy rule. Every word is one the page already stamps for its printout. Built at load and kept current, because AirPrint fires no `beforeprint`. The page's own printed header steps aside for it |
 | A section | 11pt/700 navy over a hairline; no filled bar |
 | A table | navy column heads over a navy rule; hairline rows (86% grey: lighter vanishes on a laser printer); figures tabular, right-aligned |
 | A kind of day | its tile (14% tint, 58% edge, its ink) AND its written name, so greyscale keeps the meaning; Rest paper, outlined; today the 2.5pt gold ring |
@@ -1059,7 +1103,7 @@ Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and
   and an act also moves in (`--press-scale`). One rule by what a thing is (`shared-cards.css`, `guide-shell.css` → A PRESS ANSWERS), so a new
   control has it already: never write one a press of its own. The browser's own tap flash is off, so without this a finger is told nothing.
   Held by `e2e/press.spec.js`.
-- **A mouse gets hover**: the thing's own colour a shade deeper (a quiet act 7 → 12%, §3.3), never a new one.
+- **A mouse gets hover**: the thing's own colour a shade deeper (a quiet act 7 → 12%, an arrow 14%: §3.3), never a new one.
 - A control against a sheet's edge reaches **away** from the edge (a sheet's ✕ reaches down).
 - An element already positioned (a pinned ✕) needs **no** `position: relative` — adding one unpins it.
 - **Look for a reach the control already has** before adding one: the shared sheets give some controls an `::after` on a phone
@@ -1187,7 +1231,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
   change to either, search them all for **gold, yellow, cream, amber, blue band, edge, dashed, shaded** and check each still describes what the reader
   sees. Better still, describe the meaning ("shows **Saved** beside its date") rather than the paint.
 - **Every label in a bar stays on one line, and what is spoken starts with what is shown** (WCAG 2.5.3): "With mine", spoken "With mine: my roster beside
-  the proposal". Every place that names the control uses the word on it.
+  the new link". Every place that names the control uses the word on it.
 - **Say it once, in two lines at most.** A section's line is one sentence that fits two lines at 375px; what is longer goes behind the
   **?**, and a line that repeats the title goes. A caution, and Pay's Holiday Pay Premium and Pay Rise Back Pay lines, are never cut to fit. Held by
   `e2e/satin-pages.spec.js` → "a section's line is two lines at most".
@@ -1219,6 +1263,7 @@ The staff copy rules are `.claude/rules/staff-copy.md`. What a DESIGN change add
 | `a11y.spec.mjs` | what a person would meet: axe at WCAG 2.2 AA, contrast measured from the pixels, what a screen reader announces, chosen states said and seen, targets, a Tab walk, reduced motion, 2× text | you changed a surface's colour |
 | `android.spec.mjs` | 360 and 412px, larger text, the system Back | a layout change |
 | `laptop-audit.spec.mjs` | four windows, three zooms, the band edges ±1px, real tasks, the keys | a computer layout change |
+| `sizes.spec.mjs` | every state and pop-up, resized through tablets, split views, laptops, zoom and monitors | a layout change on any screen |
 | `experiments/print/capture.spec.mjs` | every printout, as a PDF | you changed paper (§6.12) |
 
 Run one:
@@ -1253,10 +1298,10 @@ For a whole new screen. A new control on an existing screen needs only §0.
    holds nothing a reader needs.
 9. **Put nothing inside an element a script writes words into.** `textContent` deletes whatever is there: a section's datum chips are the hint's
    neighbours in one line element (`.sp-hintline`), never its children.
-10. **Add it to the checks**: its states to `states.spec.mjs`, its pop-ups to the pop-up test's loop, its head to the card pages' tests, a budget to
+10. **Add it to the checks**: its states to `states-list.mjs`, its pop-ups to the pop-up test's loop, its head to the card pages' tests, a budget to
     `e2e/satin-density.spec.js`. Then §0.4, whole.
 11. **Set it beside its neighbour.** Anything that differs is either in this guide as that page's own, or a fault.
-12. **Write** any new rule here and the decision in `experiments/livery/README.md`'s table, in the same commit.
+12. **Write** any new rule here in the same commit, with "(owner, date)" where it is the owner's.
 
 ---
 

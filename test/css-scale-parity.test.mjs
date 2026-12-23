@@ -370,7 +370,7 @@ test('the corner guard can see: a token value is refused, an off-scale corner an
 // legacy corners Satin replaced were deleted at 2.10; the panels still on `--radius-xl` are DIALOG_PANELS, above.)
 test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)', () => {
     const css = read('shared-cards.css');
-    const block = stripComments(css.slice(css.indexOf('/* ══ THE NEW DESIGN (Satin): the layer every app page shares')));
+    const block = stripComments(css.slice(css.indexOf('/* ══ SATIN: the layer every app page shares')));
     const rules = [...block.matchAll(/([^{}]*)\{([^{}]*)\}/g)].map(m => ({ sels: m[1].split(',').map(x => x.trim()), body: m[2] }));
     const corner = (/** @type {string} */ sel) => rules.filter(r => r.sels.includes(sel))
         .map(r => r.body.match(/border-radius\s*:\s*([^;]+)/)?.[1]?.trim()).filter(Boolean);

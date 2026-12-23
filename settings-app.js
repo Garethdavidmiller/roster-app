@@ -31,6 +31,7 @@ import { watchTyping } from './typed-since.js';
 import { reportWork, workAtRisk } from './unsaved-work.js';
 import { focusStillWith } from './two-tap.js';
 import { signOutAndLeave, askBeforeSignOut } from './page-session.js';
+import { watch } from './page-shell.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { inventoryOf, inventorySummary, keysWithFigures } from './paycalc-inventory.js';
 import { selectBackupKeys } from './paycalc-transfer.js';
@@ -49,13 +50,7 @@ import { markPageReady } from './perf-reporter.js';
  * own-password.js, paycalc-inventory.js).
  */
 export function init() {
-    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.1): its markup carries the body classes, the head and
-    // each section's datum on its hint, and settings.css its rules. What every card page shares is started by
-    // satin-dress-cards.js; where satin-early.js has already started it, this call does nothing. Your data's place is
-    // this page's own rule (yourDataUnderAccount, below).
-    Promise.all([import('./satin-dress-cards.js'), import('./satin-common.js')])
-        .then(([cards, common]) => { cards.startSatinPage('settings'); common.watch(yourDataUnderAccount); })
-        .catch(err => console.error('[satin] could not start:', err));
+    watch(yourDataUnderAccount);   // where Your data stands follows the cards' states (below)
 
     // Listen for the browser's install offer NOW, before the sign-in wait: Chromium fires
     // `beforeinstallprompt` once, early, and the Device card is wired only after sign-in.
@@ -547,8 +542,8 @@ export function init() {
 }
 
 /**
- * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner decision). On a computer Settings is two equal columns (settings.css → the
- * new design's rules), and Your data under Your account balances them. On a phone the order becomes Your account, Your
+ * YOUR DATA STANDS UNDER YOUR ACCOUNT (owner decision). On a computer Settings is two equal columns (settings.css → its
+ * Satin rules), and Your data under Your account balances them. On a phone the order becomes Your account, Your
  * data, This device: the member's own things, then this phone's.
  *
  * …UNLESS YOUR ACCOUNT HAS OPENED ITSELF. Work Email and Password open by themselves when they need the member
@@ -557,7 +552,7 @@ export function init() {
  * right column, where the markup puts it.
  *
  * Moved only when not already in place, and never while focus is inside it, so a control is not moved under the reader.
- * Run on every change to the page (satin-common.js → watch), and NOT UNTIL BOTH TONES HAVE ARRIVED, else the section
+ * Run on every change to the page (page-shell.js → watch), and NOT UNTIL BOTH TONES HAVE ARRIVED, else the section
  * jumps under Your account and back when a card opens itself.
  */
 const OPENS_ITSELF = ['action', 'blocked', 'error'];

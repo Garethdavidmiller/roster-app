@@ -79,7 +79,7 @@ time-sensitive event. "Latest" does not apply; lead with the event and its urgen
 
 | | Title | Body |
 |---|-------|------|
-| Pay | `💷 Pay cut-off today — payday Friday` | `Shifts up to today are paid on 11 December. Tap to open the Pay Calculator.` |
+| Pay | `💷 Pay cut-off today — payday Friday` | `Shifts up to today are paid on 18 December. Tap to open the Pay Calculator.` |
 | Reset request | `🙋 Reset requests — 2 waiting` | `N. Surname asked for a password reset. 1 other waiting.` |
 | Password was reset | `🔑 Password reset — set a new one` | `The admin reset your password. Sign in again, then choose your own.` |
 | Error Log | `🐛 Error Log — 3 new` | `1 error and 2 slow saves. Tap to open the Error Log.` |
@@ -87,8 +87,7 @@ time-sensitive event. "Latest" does not apply; lead with the event and its urgen
 
 ## Who receives it — broadcast or targeted
 
-**Broadcasts** (`fanOutPush`, every subscribed device): the three documents. (The one-off timetable
-reminder of 12 December 2026 was one too; it was retired after the change, 14 Dec 2026.) **Everything else is targeted** (`sendTargetedPush`, to named uids only) — the pay reminder
+**Broadcasts** (`fanOutPush`, every subscribed device): the three documents. **Everything else is targeted** (`sendTargetedPush`, to named uids only) — the pay reminder
 to CEA and CES members only, the grades the Pay Calculator prices (owner, 10 Nov 2026;
 `functions/pay-reminder.js`), and the rest because of what it SAYS:
 
@@ -131,9 +130,7 @@ addressed-to-one-person notification uses `sendTargetedPush` and keeps that shap
   (`reconcileExpiredIdentity`), a session the last password reset refuses, a write page whose identity
   is lost mid-visit (`relogin`, `page-session.js`), a failed typed sign-in that clears ANOTHER member's
   held session (`login-overlay.js`) — releases the record before the session is cleared, through
-  `releasePushForEndingHold` (`session.js`, which says why). (Until the staff PIN's cleanup release,
-  27 Nov 2026, a leftover PIN session was the one exception: it owned no record, so releasing as it
-  dropped the browser's own subscription. The account is deleted, and the exception went with it.)
+  `releasePushForEndingHold` (`session.js`, which says why).
 - **A leaver.** `fanOutPush` consults no owner, so the confirmed leaver sweep in `setupRosterAuth`
   deletes the records the disabled account owns (`releasePushForOwner`, `functions/push.js`) — **and
   every run with the leavers box ticked, the preview included, does it again for the leavers disabled on EARLIER runs** (`disabledLeaverUids`;
@@ -268,9 +265,8 @@ round.
   of collapsed cards). A tap while Operations is ALREADY open re-reads the queue, and the hash is
   stripped once followed, so the next tap is a hash change rather than a repeat that fires nothing —
   `DEEP_LINK_CARDS` in `operations-app.js`.
-- New CEA Link → `newlink.html`. No sender today: the one push to it, before the vote (26 Nov 2026), was removed once
-  it had gone (27 Nov 2026). The page stays allowed, so a tap on that notification still lands there, and the next
-  push to the page needs no change here.
+- New CEA Link → `newlink.html`. No sender today; the page stays allowed, so a tap on a notification already sent still lands
+  there, and the next push to it needs no change here.
 - Error Log → `operations.html#error-log` (opens and scrolls to the Error Log card, through the same
   `DEEP_LINK_CARDS`). A tap while Operations is ALREADY open re-reads the log — `operations-errors.js`,
   from the hash the event carried, because the page strips the hash in the same event.

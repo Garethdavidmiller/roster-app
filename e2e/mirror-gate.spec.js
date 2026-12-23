@@ -30,11 +30,9 @@ test.describe('a computer at the Pages mirror', () => {
         expect(axe.violations.map(v => v.id)).toEqual([]);
     });
 
-    // IN SATIN, as on every device (every page is Satin only since the Calendar's move, 2.11). A card page's satin-early.js
-    // adds Satin's starter just before mirror-gate.js leaves, and the abandoned page reports a change of state with no body:
-    // dressing it threw a console error on every visit (the live check, 11 Dec 2026; satin-flag.js → startWhenParsed). The
-    // Calendar has no early start since 2.11, and is held to leave as cleanly.
-    test('in Satin, the Calendar and a card page leave for “We’ve moved” with no console error', async ({ page }) => {
+    // A card page's head starts page-shell.js, and the page being left reports a change of state with no body: acting on it
+    // threw a console error on every visit (the live check, 11 Dec 2026; page-shell.js → startWhenParsed).
+    test('the Calendar and a card page leave for “We’ve moved” with no console error', async ({ page }) => {
         /** @type {string[]} */
         const errs = [];
         page.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });

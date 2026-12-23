@@ -135,10 +135,10 @@ discussion" decisions that bind only that area. A decision that binds more than 
 |---|---|---|
 | `calendar.md` | the Calendar page | `index.html` · `index-*.css` · `calendar-*` · `e2e/calendar*.spec.js` |
 | `admin.md` | the Admin page, Change a Shift, leave on a rest day | `admin.*` · `admin-*` · `al-contract` · `al-entitlement*` · `al-swapped-days*` · `e2e/admin*.spec.js` |
-| `nav-drawer.md` | the drawer, About, sign-out, the bell, Android Back, the topmost overlay | `nav-panel.js` · `nav-destinations.js` · `nav-guide-search.js` · `overlay.js` · `about-lightbox.js` and their tests |
+| `nav-drawer.md` | the drawer, About, sign-out, the bell, Android Back, the topmost overlay | `nav-*.js` · `overlay*.js` · `drawer-drag.js` · `about-lightbox.js` and their tests |
 | `pwa.md` | the service worker's caching and update lifecycle, the manifest, Firestore's local cache | `service-worker.js` · `sw-register.js` · `sw-*.test.mjs` · `manifest.json` · `firebase-client.js` · the offline lane |
 | `sessions.md` | one local session, re-establishing Firebase on load, write isolation, the claim tiers | the session, sign-in and auth modules · `firestore.rules` · the functions' auth and identity files |
-| `roster-data.md` | the member fields, `rosterChanges`, the cycles and fixed patterns, `APP_VERSION` | `roster-data.js` · `roster-cycle-data.js` · `roster-member-data.js` · `roster-roles.js` |
+| `roster-data.md` | the member fields, `rosterChanges`, the cycles and fixed patterns | `roster-data.js` · `roster-cycle-data.js` · `roster-member-data.js` · `roster-roles.js` |
 | `roster-import.md` | the weekly roster import, and every defence against a week on the wrong days | the import modules and `functions/roster-*` |
 | `paycalc.md` | the Pay Calculator | `paycalc*` |
 | `css-tokens.md` | surfaces, colour, type, motion, spacing, focus, the app-drawn controls | every `*.css` |
@@ -181,6 +181,7 @@ regression somewhere the author was not looking.
 | `christmas-leave.js` (`resolveDayShift`, `boxingDayLieuDays`) | 25/26 December on every surface that draws a day, the leave records, the allowance (`entitlementFor`) and Admin's save checks | `christmas-leave.test.mjs` · `calendar-team-view.test.mjs` · `admin-al-projection.test.mjs` · the `christmas` e2e (`calendar-leave-panel`, `admin-leave-records` specs) |
 | `session.js` · `silent-sign-in.js` · `login-overlay.js` · `login-core.js` · `auth-policy.js` · `page-session.js` · `page-start.js` | every app page at once — `page-session.js` is every page's sign-out, unsaved-work question, Back-after-sign-out guard and session-loss sign-in; `page-start.js` every sign-in page's start-up | `e2e/auth.spec.js` · `page-session.test.mjs` · `page-start.test.mjs` · `page-contract-parity.test.mjs` |
 | `claim-retry.js` / `withClaimRetry` (`firebase-client.js`) | every write, what it reports when its outcome is unknown, and when any page may reload for an update | `claim-retry.test.mjs` · `firebase-client.test.mjs` · `sw-register.test.mjs` · `e2e/admin-saves.spec.js` · `e2e/operations.spec.js` |
+| `page-shell.js` / `print-masthead.js` | the menu, pop-up and sign-in headings and printouts of every app page; it starts first, so it never imports Firebase | `page-shell.test.mjs` · `e2e/satin-pages.spec.js` · `e2e/print.spec.js` |
 | a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors` and the documents; `al-leave-save.test.mjs` pins `alUploads`, `alAllowances`, `leaveMoves`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions` |
 | `firestore.rules` | client and server together — the client copies of ownership rules only drive BUTTONS | `npm run test:rules` **and** `firestore-contract-parity.test.mjs` |
 | `firebase.json` CSP header | every page's `<meta>` CSP, because the Pages mirror serves no headers — run `npm run generate:copies`, which writes them | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` · `npm run test:csp` |
@@ -241,10 +242,6 @@ npm run test:live           # the DEPLOYMENT HEALTH CHECK against the real site,
 and **a cached file is never re-fetched**, so a change reaches devices only through a version bump;
 roster DATA is always live from Firestore. The lifecycle and its do-not-revert decisions:
 `.claude/rules/pwa.md`.
-
-## Brand colours — Chiltern Railways
-
-Full hex table and "never hardcode" rule: see `.claude/rules/css-tokens.md` → Brand colours.
 
 ## Architecture decisions — never change without discussion
 

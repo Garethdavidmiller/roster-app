@@ -2,15 +2,12 @@
    the Pay Calculator's Satin rules for the screen, forced colours included.
    paycalc.css's header names all 9 and says why their order is the cascade. */
 
-/* ══ THE NEW DESIGN (Satin) — the Pay Calculator's own, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.8, 15 Dec 2026) ══
- * What was paycalc-satin.css, joined from design/satin/paycalc/screen.css, then the end of paycalc-fields.css (2.8), and a file of
- * its own again since 22 Dec 2026, when paycalc-fields.css stood at its cap: still straight after it, in the same order and so the
- * same cascade. The `body.satinpay` and `body.satinadmin` prefixes are kept (as the pages before it kept theirs): the page's markup
- * carries the classes, and the card pages' shared recipe (the end of shared-cards.css) is scoped the same way. The pay estimate on
- * Satin's paper is the second half of paycalc-paper.css, which changes how a sheet looks, never what prints.
+/* ══ SATIN — the Pay Calculator's own rules ══
+ * Straight after paycalc-fields.css, before paycalc-paper.css. `body.satinpay` and `body.satinadmin` are on the page's
+ * markup; the card pages' shared recipe (the end of shared-cards.css) is scoped the same way. The pay estimate on paper is
+ * paycalc-paper.css's.
  */
 @media screen {
-    /* ── was design/satin/paycalc/screen.css (Satin's rules, this page's own since its move) ── */
     body.satinpay main { background: var(--surface); border-radius: var(--radius-panel); margin: 0 0 16px; padding: 6px 0 6px; box-shadow: var(--shadow-3); gap: 0; }
     body.satinpay .pc-work, body.satinpay .pc-side { gap: 0; }
     body.satinpay .content-card { background: none; box-shadow: none; border: 0; border-radius: 0; margin: 0; border-top: 1px solid var(--border-light); }

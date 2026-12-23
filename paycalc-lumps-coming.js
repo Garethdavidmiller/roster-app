@@ -27,7 +27,7 @@
  *  - A ROW NEVER SITS BESIDE ITS OWN GREEN NOTE. The note is the fuller surface (the figure and the opt-in tick); it
  *    shows only on the carrier, so the window above already keeps them apart — the check stays, as the belt.
  *  - NEVER A FIGURE THAT IS NOT STORED OR WORKED OUT (invariant 1), AND NEVER A SECOND ONE: the premium's £ is the
- *    card tile's own reading (paycalc-hpp-card.js → hppTileReading), not worked out again here. With no estimate it
+ *    card tile's own reading (paycalc-hpp-view.js → hppTileReading), not worked out again here. With no estimate it
  *    reads "not estimated yet", never £0.00; a back-pay lump shows only once the card has a figure (`state` 'computed' or 'manual', £ > 0),
  *    so never for a joiner, a grade with no rate on record ('needs-rate') or a window with nothing in it.
  *  - NEVER "INCLUDES". A row is about money still to come; only the green note's tick puts a lump in the take-home.
@@ -41,14 +41,14 @@
  * never "this year's" (C10). Each lump's estimate keeps its own card's word: the premium's "about", back pay's
  * "roughly".
  *
- * Pure: no DOM, no storage (the premium's figure is read through paycalc-hpp-card.js's pure `hppTileReading`) — the coordinator (paycalc-price-and-paint.js) gathers the facts, paycalc-money-banner.js paints
+ * Pure: no DOM, no storage (the premium's figure is read through paycalc-hpp-view.js's pure `hppTileReading`) — the coordinator (paycalc-price-and-paint.js) gathers the facts, paycalc-money-banner.js paints
  * the rows and wires their links. Tested by paycalc-lumps-coming.test.mjs, and through the page by
  * e2e/paycalc-lumps-coming.spec.js.
  */
 
 import { fmt, fdLong } from './paycalc-format.js';
 import { pNumAt } from './paycalc-calc.js';
-import { hppTileReading } from './paycalc-hpp-card.js';
+import { hppTileReading } from './paycalc-hpp-view.js';
 
 /** How many payslips BEFORE the one that carries a lump its row shows on (owner, 19 Dec 2026) — never on that
  *  payslip, never after it. */
@@ -115,7 +115,7 @@ function _premiumRow(p, now, hpp, noteShown) {
 }
 
 /** The premium's figure in words — the £ the card's tile headlines, with the words the card puts beside it; never
- *  £0.00 for "nothing to go on". @param {import('./paycalc-hpp-card.js').HppTileReading|null} f @returns {string} */
+ *  £0.00 for "nothing to go on". @param {import('./paycalc-hpp-view.js').HppTileReading|null} f @returns {string} */
 function _premiumFigure(f) {
   if (!f || !f.known) return 'not estimated yet';
   if (f.source === 'confirmed') return `${fmt(f.amount)}, confirmed`;

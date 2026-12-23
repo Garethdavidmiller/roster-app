@@ -46,7 +46,7 @@ nothing**: an installed app opens from its own saved copy even when the live sit
 ## Every month
 
 - **On the 1st:** remove any app notice posted more than 180 days ago. Ask Claude to run `/new-notice`,
-  which holds the list of live notices.
+  which holds the list of live notices. A test blocks every release once one is overdue.
 - **Glance at the Error Log** and the **App Speed** card on Operations.
 
 ---

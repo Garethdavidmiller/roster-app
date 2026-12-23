@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * mirror-gate.js — CLASSIC (non-module) script: at the GitHub Pages mirror the app does not open, on any device
- * (owner decision). The page is replaced by `moved.html`, a page in the new design (Satin) saying the app has moved,
+ * (owner decision). The page is replaced by `moved.html`, a page saying the app has moved,
  * linking to the same page at myb-roster.web.app, with the steps for the device it is on.
  *
  * ONE FILE, TWO JOBS, so the rules below exist once: on every app page and guide it is the GATE; on `moved.html` it
@@ -22,7 +22,7 @@
  *
  * Not `window.stop()` and the message drawn in place: a page stopped in its head never paints in Chromium, so the
  * message would be a blank window. `location.replace` leaves before any stylesheet or module of the app loads (this runs in the
- * head, straight after `satin-early.js`; in a guide, after its policy line), and Back does not return to the gate.
+ * head, straight after its policy line, as in a guide), and Back does not return to the gate.
  *
  * ── THE ONE WAY THROUGH: PAY FIGURES SAVED AT THIS ADDRESS ─────────────────────────────────────────────────────
  *
