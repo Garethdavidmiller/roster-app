@@ -409,26 +409,33 @@ addressed already:** Team Week View shows the whole team by week, and in practic
 enough — supervisors can see the full week at a glance and identify gaps. No new data needed.
 
 ### Dark mode (toggleable)
-**Status:** Idea · **Trigger:** repeated staff request, or evidence of a real low-light usability problem · **Review:** January 2027 · **No work before the trigger**
+**Status:** Idea, prototyped 23 December 2026 · **Trigger:** the owner says go, after asking a few people on earlies and nights whether they would use it · **Owner:** Gareth · **Review:** February 2027 · **No work before the trigger**
 
-**Why it would suit this user base specifically:** staff work early/late/night shifts and check the
-roster at 04:30 in dim mess rooms, on platforms before dawn, or in bed the night before. It is an
-ergonomic fit for the actual use context, not a trend.
+**Why:** staff check shifts at 04:30, in bed or on a dark platform. And Samsung Internet can force a rough dark mode of
+its own, which only a real one could answer (KNOWN_LIMITATIONS.md → "Samsung Internet’s Dark mode").
 
-**Why it is tractable here:** the canvas is already brand navy (half-way conceptually), and the
-palette is **oklch**, so a dark theme is mostly inverting the lightness channel of the surface tokens
-and nudging a few accents — far easier than with hex. The three-surface model (canvas → card →
-sunken) maps cleanly onto dark.
+**What the prototype showed** (three passes over 66 screens, phone and computer; nothing merged):
+- **The design holds.** Words too faint to read: 1,017, then 209, then none of about 7,600 on a phone, or of about 8,500 on a computer.
+- **Light need not change.** About 1,290 declarations in 43 stylesheets write white or navy directly. Rewritten by job (paper,
+  wash, ink, action, page ground), 64 of 65 screens were pixel-identical; the other does not match itself between runs.
+- **Not proved:** a real phone, iOS 16.4, the document viewers, the first paint.
 
-**Written before Satin:** re-scope it first. Every colour now has one meaning on every page, and a dark theme must keep each.
+**The rules of the dark design**, for the Satin guide if it is built: the nearer, the lighter (a shadow barely shows) · a day is a tile, every
+kind at one lightness and only the hue differing, Night the darkest · chosen is lit, with dark words · the main button is a
+brighter blue, because navy vanishes on navy · a tint mixes into near-black grey, never into navy, where orange turns to
+mud · gold still means today and "you are here".
 
-**If it is ever built, a toggle is essential.** Do **not** ship it as a silent `prefers-color-scheme`
-switch: ship it behind an explicit on/off (ideally on/off/auto) control in Settings, defaulting to
-today's light theme, so nobody is surprised by a changed app. Today `shared-base.css` forces
-`color-scheme: only light`; that opt-out is what a dark theme would replace, gated behind the toggle.
+| Stage | What | If it stops here |
+|---|---|---|
+| 1 | Colours by job, one release, no visible change; a test refuses a bare white or navy | Kept: it is tidier |
+| 2 | The dark palette (about 4 KB gzipped) behind a switch only the admin sees; loading sheet, status bar, viewer frames | Remove the switch |
+| 3 | A week on the owner's phone: an early, a late, bright and dim light | Remove dark, keep 1 |
+| 4 | Settings → Appearance: Light (the default), Dark, Match my phone; per device; one notice; the contrast checks run in both | Hide the choice |
+| 5 | A month later, count the devices using it, with no names. **Success:** at least one in ten; under that, it goes | Keep 1 |
 
-**Effort/risk when scoped:** medium effort (every surface/text token needs a dark counterpart, AA
-re-verified in both themes), low risk (additive, behind the toggle).
+**Never a silent `prefers-color-scheme` switch.** Print, PDFs, emails and the documents themselves stay light. The choice must be read before
+the first paint, by a small classic script, because the CSP refuses inline ones. **For good, it costs** a second check of
+every new screen. **Pictures, the full plan and the prototype's files** (the owner's private page): https://claude.ai/artifact/SjXJP7GYDx3F7rG8XQ46Ks
 
 ### Approval workflows (shift swaps)
 **Status:** Conditional · **Trigger:** demonstrated request volume · **Also gated by:** the governance gate
