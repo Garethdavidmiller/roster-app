@@ -170,9 +170,10 @@ export function rolesFor(member) {
 /**
  * Is this member, by the roster, on a normal CEA contract — the colleagues the new link is for? A current member (not a
  * leaver, not a manager's row) whose role is CEA and whose contract is not the bilingual one.
+ * Admin's leave notice asks it by itself (admin-notice.js): `canOpenNewlink` also admits people whose link does not change.
  * @param {string} member
  */
-function isNormalCeaContract(member) {
+export function isNormalCeaContract(member) {
     return teamMembers.some(t => t.name === member && t.role === 'CEA' && !t.bilingualContract && !t.hidden && !t.managerOnly);
 }
 /**

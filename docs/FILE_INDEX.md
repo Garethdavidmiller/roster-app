@@ -368,6 +368,7 @@ roster-app/
 ├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
 ├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
 ├── admin-week-head.js ← what the week's heading decides as the page lives: the hairline while it is stuck, the name and "This week" on one line, Many days at once folded on a computer. Covered by e2e/satin-pages.spec.js
+├── admin-notice.js ← Admin's one-time notice (record your 2027 leave): who it is for, when it may open, its button. Its header. Driven by e2e/admin-leave-notice.spec.js
 ├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
@@ -940,6 +941,7 @@ roster-app/
 │   ├── every-page.spec.js  ← the release gate's iPhone check (deploy-hosting.yml's `safari` job): every page opens, every guide draws, every old address lands. Pages from scripts/app-pages.mjs
 │   ├── admin-unsaved-work.spec.js ← Admin's staged work: leaving or signing out with edits, the kept draft, the week read again on return
 │   ├── admin-leave-booking.spec.js ← booking leave and absence: the AL banner, the leave year, the leave picker, the preview
+│   ├── admin-leave-notice.spec.js ← Admin's 2027 leave notice: who it is for, who is told to check again, what holds it back, its button
 │   ├── admin-leave-spare.spec.js ← leave in a Spare week and what it costs
 │   ├── admin-rest-day-swap.spec.js ← leave on a rest day: the swap question and what each answer writes
 │   ├── admin-leave-records.spec.js ← the Recorded dates list by year, its deletes, and focus after one
@@ -1118,6 +1120,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-feedback.js` — `createFeedback`
 - `admin-leave-year-save.js` — `setLeaveYear`
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`
+- `admin-notice.js` — `showLeaveNotice`
 - `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead`
 - `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `mutateCache` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `removeFromCache` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
 - `admin-overrides.js` — `TYPES` · `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `buildWeekGridInto` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `NOT_ON_ROSTER_LINE` · `initOverrideStore` · `getAllOverrides` · `setAllOverrides` · `removeFromCache` · `whenOverridesReady` · `whenLoadSettled` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
@@ -1157,7 +1160,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `al-swapped-days.js` — `swapDecisionDates` · `restDayLeaveDates` · `replacedTypeForSwap` · `replacedTypeOnWrite` · `absenceHiddenDates` · `rangeWriteDates`
 - `analytics-client.js` — `refuseCachedRead` · `buildAnalyticsClient`
 - `auth-identity.js` — `normaliseSurname` · `nameToEmail` · `surnamePassword` · `credentialCandidatesFor` · `isPasswordMigrated` · `MIN_PASSWORD_LENGTH` · `validateNewPassword` · `newPasswordProblemField` · `PASSWORD_UNCONFIRMED` · `passwordChangeFailure` · `isCredentialRejection` · `sessionPredatesReset` · `resetAtFromRestDoc` · `isRestThrottled` · `isRestCredentialRejection`
-- `auth-policy.js` — `DECISIONS` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `requirePage`
+- `auth-policy.js` — `DECISIONS` · `PAGE_POLICIES` · `requirePageAuth` · `rolesFor` · `isNormalCeaContract` · `canOpenNewlink` · `canOpenSelector` · `navGatesFor` · `requirePage`
 - `auth-state-core.js` — `AUTH_STATUSES` · `INITIAL_STATE` · `reduceAuthState`
 - `auth-state.js` — `getAuthSnapshot` · `dispatchAuth` · `_resetAuthStateForTest`
 - `calendar-about.js` — `calendarShownLine` · `initCalendarAbout` · `initTeamTips`

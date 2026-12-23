@@ -524,6 +524,7 @@ label.field-eyebrow { display: block; }
     body.satinpage .notices-item-section--pay, body.satinadmin .notices-item-section--pay { color: var(--success-text); }
     body.satinpage .notices-item-section--links, body.satinadmin .notices-item-section--links { color: var(--purple); }
     body.satinpage .notices-item-section--settings, body.satinadmin .notices-item-section--settings { color: var(--indigo); }
+    body.satinpage .notices-item-section--admin, body.satinadmin .notices-item-section--admin { color: var(--primary-blue); }
     body.satinpage .notices-item-section--ops, body.satinadmin .notices-item-section--ops { color: var(--orange-text); }
     body.satinpage .notices-item-section--calendar, body.satinadmin .notices-item-section--calendar { color: var(--gold-text); }
     body.satinpage .notices-item-section--trains, body.satinadmin .notices-item-section--trains { color: var(--raspberry); }

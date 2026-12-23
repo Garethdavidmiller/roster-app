@@ -987,10 +987,20 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
             assert.ok(body.includes(`[...${list}]`), `${fn} must hand its init script [...${list}]`);
         }
     });
+    test('a notice on any other page is in the list too', async () => {
+        // Admin's first notice opened over four signed-in journeys, whose lane knew the Calendar's keys alone.
+        const { readdirSync } = await import('node:fs');
+        const { NOTICE_FLAGS } = await import('../e2e/notice-flags.js');
+        const elsewhere = readdirSync(here).filter(f => f.endsWith('.js') && f !== 'calendar-notices.js').flatMap(f =>
+            [...readFileSync(new URL(`./${f}`, here), 'utf8').matchAll(/\bDONE_KEY\s*=\s*'([^']+)'/g)].map(m => m[1]));
+        assert.ok(elsewhere.includes('myb_notice_leave_2027_done'), 'the scan reads the Admin page’s notice');
+        assert.deepEqual(elsewhere.filter(k => !NOTICE_FLAGS.includes(k)), [], 'e2e/notice-flags.js must list it, or it opens over the browser suites');
+    });
     // The other seeders outside helpers.js read the list too, and spell no key of their own.
     const SEEDERS = {
         'e2e/visual-harness.js': readFileSync(new URL('./e2e/visual-harness.js', here), 'utf8'),
         'e2e/calendar-access.spec.js': readFileSync(new URL('./e2e/calendar-access.spec.js', here), 'utf8'),  // heldSessionWithReset
+        'e2e/signed-in.spec.js': readFileSync(new URL('./e2e/signed-in.spec.js', here), 'utf8'),  // quietNotices
     };
     test('the scan is reading real keys', () => {
         assert.ok(KEYS.length >= 3, `found ${KEYS.length} DONE_KEYs in calendar-notices.js`);

@@ -62,6 +62,7 @@ import { initAdminWeekSwipe } from './admin-week-swipe.js';
 import { resolveDeepLink, createDeepLinkLanding } from './admin-deep-link.js';
 import { withSlowSaveNotice, writesInFlight } from './slow-save.js';
 import { initWeekHead } from './admin-week-head.js';
+import { showLeaveNotice } from './admin-notice.js';
 
 /**
  * Admin's sign-in card (login-overlay.js → `about`; owner decision): Pay's arrangement, with Pay's
@@ -905,20 +906,21 @@ export function init() {
         // Loads the SELECTED MEMBER only (admin-override-coverage.js). Drawn FIRST, so the week says
         // "Loading…" while it reads.
         renderWeekGrid();
-        loadOverrides().then(_offerDraft).catch((err) => console.error('[Admin] The unsaved-changes offer failed:', err));
+        loadOverrides().then(_offerDraft).catch((err) => console.error('[Admin] The unsaved-changes offer failed:', err))
+            .finally(() => { showLeaveNotice({ member: currentUser, openLeaveCard: () => _landOn('#book-annual-leave') }); });   // last
         // AN INSTALLED APP STAYS OPEN FOR DAYS, and this week was read once, its "Today" stamped as it
         // drew. Back after five minutes away, with nothing staged and nothing sending, it is read again.
         onReturnToPage(5 * 60_000, () => { if (!hasUnsavedChanges() && writesInFlight() === 0 && !isSaveInFlight()) loadOverrides(); });
 
-        // WHERE A HASH LANDS is `admin-deep-link.js`'s decision — which folds to open (a nested
-        // target needs its card AND its own), and what to scroll to. This opens and scrolls, and
-        // owns neither rule; `openCollapsibleCard` stays here because it is what keeps
-        // `aria-expanded` in step, and a second opener would be a second place to forget that.
-        const _deepLink = resolveDeepLink(location.hash, document);
-        if (_deepLink) {
-            for (const f of _deepLink.folds) openCollapsibleCard(f.body, f.chevron);
-            _landing.arrive(_deepLink);
-        }
+        // WHERE A HASH LANDS is `admin-deep-link.js`'s decision — which folds to open (a nested target needs its card
+        // AND its own), and what to scroll to. This opens and scrolls, and owns neither rule; `openCollapsibleCard`
+        // stays here because it keeps `aria-expanded` in step, and a second opener would be a second place to forget.
+        const _landOn = (/** @type {string} */ hash) => {
+            const link = resolveDeepLink(hash, document);
+            for (const f of link?.folds ?? []) openCollapsibleCard(f.body, f.chevron);
+            if (link) _landing.arrive(link);
+        };
+        _landOn(location.hash);
         // Nav panel — here, on both paths, so it renders once with the signed-in identity (the full-screen
         // card covers the burger while a sign-in is up).
         wireNavPanel();
