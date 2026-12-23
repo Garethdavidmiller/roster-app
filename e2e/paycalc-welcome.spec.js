@@ -234,14 +234,36 @@ test('paycalc welcome: at 2\u00D7 text on a 375px phone it stacks — nothing ru
     expect(await clippedText(page, '#setupBanner'), 'no words cut').toEqual([]);
 });
 
+// NOTHING MOVES AFTER THE TAP (23 Dec 2026): the card folded itself 2.5s after a save and the page jumped ~900px as a finger
+// came down; and where the browser does not anchor the scroll (Safari — switched off here, so every engine is held to it),
+// a first save slid its own "✓ Settings saved" off the top of the screen as the welcome above it went.
+test('paycalc welcome: after a save nothing moves later, and Save settings keeps its place and its receipt in sight', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await firstVisit(page);
+    await page.addStyleTag({ content: '* { overflow-anchor: none !important; }' });
+    const save = page.locator('#saveSettingsBtn'), receipt = page.locator('#settingsSaveFeedback');
+    const top = async (/** @type {import('@playwright/test').Locator} */ l) => (await l.boundingBox())?.y ?? NaN;
+    await save.scrollIntoViewIfNeeded();
+    await atRest(page);
+    const before = await top(save);
+    await save.click();
+    await expect(page.locator('#setupBanner'), 'premise: what stood above it has gone').toBeHidden();
+    await expect(receipt).toHaveText('\u2713 Settings saved');
+    await atRest(page);
+    expect(Math.abs(await top(save) - before), 'the button stays where it was pressed').toBeLessThanOrEqual(2);
+    await expect(receipt).toBeInViewport({ ratio: 1 });
+    const tab = await top(page.locator('#tyTab1'));
+    await page.waitForTimeout(3000);   // past the 2.5s the old fold waited: an absence has no event to wait for
+    expect(await top(page.locator('#tyTab1')), 'the page moved by itself after the save').toBe(tab);
+    await page.locator('#periodSelect').selectOption({ index: 0 });
+    await expect(receipt, 'the receipt was about the payslip left behind').toBeEmpty();
+});
+
 test('paycalc welcome: it returns for a tax year not yet checked', async ({ page }) => {
     await firstVisit(page);
     await page.locator('#setupConfirmBtn').click();
     await expect(page.locator('#setupBanner')).toBeHidden();
-    // Your Settings folds itself 2.5s after a save and moves the tabs up the page: a slow run tapped one as it moved,
-    // and the tap landed on nothing (#2268). So the fold comes first; the receipt outlives it.
-    await expect(page.locator('#settingsBody')).not.toHaveClass(/open/);
-    await atRest(page);
+    await expect(page.locator('#settingsBody'), 'the card folds in the tap itself').not.toHaveClass(/open/, { timeout: 1000 });
     await expect(page.locator('#setupSaveFeedback')).not.toBeEmpty();
     await page.locator('#tyTab0').click();   // 2025/26, never checked
     await expect(page.locator('#setupBanner')).toBeVisible();

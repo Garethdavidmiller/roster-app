@@ -78,5 +78,5 @@ decisions and the reason each must not be undone.
 - **An old address is redirected, never warmed** (`RETIRED_ADDRESSES`, generated): before any cache, online
   or offline. Warmed, Firebase's 301 stored a second copy of the page it leads to.
 - **Anything under `docs/` or `newlink-pack/` is left to the browser**:
-  caching the New link pack's PDFs kept a republished PDF stale until the next release.
+  caching the New CEA Link pack's PDFs kept a republished PDF stale until the next release.
 - **Cache name:** `myb-roster-v{APP_VERSION}` — a version bump auto-invalidates.

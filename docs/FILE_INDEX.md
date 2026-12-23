@@ -17,7 +17,7 @@ need goes into the file's header first, and the row keeps the pointer. Only the 
 `CLAUDE.md · docs/OPERATIONS_REFERENCE.md · …` row are version-stamped, and no `.md` is a runtime
 asset, so the document rows do not say so one by one.
 
-**When you add, remove or rename a module, or change what one exports, run `npm run generate:file-index`
+**When you add, remove or rename a module, or change what one exports, run `npm run generate:copies`
 and commit what it writes, in the same commit.** It writes a new module's row from the opening line of
 its header, among the rows it shares a name with; takes out the row of a module that has gone; and
 rewrites the export list from the code. Improve a written row's words by hand like any other — it is
@@ -83,7 +83,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Annual Leave Booking section | `admin-al.js` |
 | Which AL days consume entitlement, and a member's taken/booked/remaining position | `al-entitlement.js` (pure — no DOM/Firebase; tested by `al-entitlement.test.mjs`) · what a page knows of the clerks' allowances `al-allowance-state.js` |
 | CHRISTMAS LEAVE — who is shown on leave on 25/26 December, never counted, and the Boxing Day day in lieu | `christmas-leave.js` (pure; `christmas-leave.test.mjs`) · the whole allowance `entitlementFor` in `al-entitlement.js` |
-| WHICH YEAR'S ALLOWANCE a day of annual leave comes out of — a January day may be moved to the year before | `leave-year.js` (pure, no imports; `leave-year.test.mjs`) · Admin panel `admin-leave-year.js` · its save `admin-leave-year-save.js` |
+| WHICH YEAR'S ALLOWANCE a day of annual leave comes out of — a January day may be moved to the year before | `leave-year.js` (pure, no imports; `leave-year.test.mjs`) · Admin panel `admin-leave-year.js` · its save `admin-leave-year-save.js` · the Annual Leave sheet's choice `operations-al-save.js` |
 | WHICH YEAR the Admin AL figures describe, when four surfaces each imply one | `admin-al-year.js` (pure — no DOM/Firebase; tested by `admin-al-year.test.mjs`) |
 | The recorded-DATES list on Admin, and which year of it is shown | `admin-booked-periods.js` (tested by `admin-booked-periods.test.mjs`) |
 | Sick Days Recording section | `admin-sick.js` |
@@ -156,7 +156,7 @@ The server-side Firestore security rules, and the authority on access (what the 
 The Firebase Storage rules for the three document folders — `huddles/`, `circulars/`, `newsletters/` — admin-only to read, write and delete, at most 20 MB (`MAX_FILE_BYTES` in `functions/index.js` must match) and PDF or Word only; every other path is denied. Staff never open a file through these rules: the short-lived signed url and the stored url both bypass them. Verify with `npm run test:rules`.
 
 ### `index.css` / `admin.css` / `paycalc.css` / `operations.css` / `settings.css` / `newlink.css` / `links-selector.css`
-Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each, `operations.css` and `paycalc.css` six (`index-*.css` and so on; `STYLESHEET_PARTS`).
+Each app page's own stylesheet, linked after `shared.css`: a visual change specific to one page goes here, and anything two pages share goes in `shared.css`. The Links Selector also loads `index.css`, so a change to the Calendar's grid reaches it too. `index.css` and `admin.css` are seven files each, `operations.css` six, `paycalc.css` nine (`index-*.css` and so on; `STYLESHEET_PARTS`).
 
 ### `guide-shell.css`
 The shared chrome of the five guide pages, linked first on each: the sticky header, the chip bar, the section heading and link style, the footer, the print rules, the Inter `@font-face` and the guides' palette tokens. Change guide chrome here once. The guides do not load `shared.css`, so a rule added only there never reaches them. Full specification: `.claude/rules/guide-pages.md`.
@@ -176,7 +176,7 @@ The CSS every app page shares (the guides load none of it): the `:root` tokens �
 roster-app/
 ├── index.html              ← main PWA app (HTML only)
 ├── admin.html              ← staff self-service portal: AL booking, absence, override list
-├── operations.html         ← admin-only Operations page: the Needs-attention strip, the document upload cards and links, the Roster upload, the Annual Leave sheet, reset requests, account status, Staff Login Accounts, Error Log, Usage and App Speed
+├── operations.html         ← admin-only Operations page: the Needs-attention strip, the document upload cards and links, the Roster upload, Saved link designs, the Annual Leave sheet, Booked leave on a new line, reset requests, account status, Staff Login Accounts, Error Log, Usage and App Speed
 ├── settings.html          ← the Settings STATUS page: Your account, This device, Your data — cards open by their state; what each state means is settings-status.js
 ├── paycalc.html            ← pay calculator (HTML only)
 ├── calendar-app.js         ← coordinator for index.html: event wiring, the Prev/Next arrows, 📍 and the Travel sheet, the access hooks, notification wiring. See also calendar-loading.spec.js, calendar-redraw.test.mjs.
@@ -223,7 +223,7 @@ roster-app/
 ├── notice-archive.js       ← the App Notices archive's rules and its never-throwing read. See also notice-archive.test.mjs.
 ├── notice-photo-viewer.js  ← a notice's photo, whole: one viewer a tap on any notice photo fills and opens over its notice. See also notice-photo-viewer.test.mjs.
 ├── guide-search.js         ← the PURE rules of cross-guide search, including the one tokeniser shared with the index generator. Tested by guide-search.test.mjs
-├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:guide-index` with any guide-content change. Pinned by guide-index-parity.test.mjs
+├── guide-index.js          ← GENERATED cross-guide search index — do NOT hand-edit; `npm run generate:copies` with any guide-content change. Pinned by guide-index-parity.test.mjs
 ├── nav-guide-search.js     ← the drawer's guide search box, lazy-loaded with the index on first focus
 ├── install-prompt.js ← the one-off "add to home screen" strip on the Calendar, plus `installRoute`; never shown with the notification prompt. Its header. See also install-route.test.mjs.
 ├── mirror-move-words.js ← the main address (`MAIN_ADDRESS`), held equal to mirror-gate.js's copy by mirror-gate.test.mjs; no imports
@@ -238,7 +238,7 @@ roster-app/
 ├── notif.js                ← shared Web Push: support and state, enable/disable, sign-out release, the Pages mirror read. See also notif.test.mjs.
 ├── display-mode.js         ← the platform reads: an installed app (`isStandalone`) and iOS (`isIOS`). Tested by display-mode.test.mjs
 ├── select-sheet.js ← the app's OWN dropdown; the native `<select>` stays as the value holder. What an edit can break: its header, select-sheet-parity.test.mjs. Tested by select-sheet.test.mjs, select-sheet-pick.test.mjs. See also calendar-member-picker.spec.js.
-├── overlay.js              ← the overlay layer's front door: `createLightbox`, the scroll lock, `openNoticeIfClear` and the in-app confirm/prompt dialogs; re-exports the four below, so every import comes from here. See also overlay.test.mjs, overlay-history.test.mjs.
+├── overlay.js              ← the overlay layer's front door: `createLightbox`, the scroll lock, `openNoticeIfClear` and the in-app confirm/prompt dialogs; re-exports card-collapse and overlay-history/-focus/-panel-scroll, so every import comes from here. See also overlay.test.mjs, overlay-history.test.mjs.
 ├── overlay-history.js      ← the Android Back stack, `whenHistorySettled` and `followLinkOutOf`; re-exported by overlay.js. Tested by overlay-history.test.mjs
 ├── overlay-focus.js        ← the Tab trap and the guard for focus moves no key reports; re-exported by overlay.js. See also overlay.test.mjs.
 ├── overlay-panel-scroll.js ← a scrolling panel's "more below" fade and its pinned ✕; re-exported by overlay.js. See also overlay.test.mjs.
@@ -525,7 +525,7 @@ roster-app/
 ├── CLAUDE.md · docs/OPERATIONS_REFERENCE.md · docs/KNOWN_LIMITATIONS.md · docs/ROADMAP.md ← the four VERSION-STAMPED docs (re-stamped every 0.10 milestone; enforced by `sw-asset-check.test.mjs`)
 ├── README.md ← the FRONT DOOR: which commands need nothing installed and which lanes need an install. States no counts; checked by doc-parity.test.mjs
 ├── docs/ ← every document except README.md, CLAUDE.md, design/satin/'s and images/notices/CREDITS.md. `docs/**` is excluded from Firebase Hosting; the Pages mirror still serves it. `ARCHITECTURE.md` is the index; start there
-│   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New link page opens COPIES of its eight pack PDFs, in newlink-pack/ (`PACK_BASE`, newlink-config.js)
+│   ├── links-26/ ← the new CEA link, **26 lines**, from January 2027: `RULES.md`, `30-days-off/` (the shortlist's designs), `proposals/`, `presentations/`, `maths/` and `tooling/`; README.md is the current state, HISTORY.md the record. The New CEA Link page opens COPIES of its eight pack PDFs, in newlink-pack/ (`PACK_BASE`, newlink-config.js)
 │   ├── links-bilingual/ ← a shorter bilingual link: the 6-line options sheet (PDF), `RULES.md`, and `tooling/` (`options.json` the rosters; `check.mjs` checks them, `search.mjs` finds them, `sheet.mjs` builds the PDF). A discussion draft; served publicly by the Pages mirror, so it never names a colleague
 │   ├── archive/ ← never the authority: only files a live reader still needs (Overtime's reference, LATENCY's readings, the legacy design). Not kept current, stamped or capped; finished stories are deleted (git keeps them); its README names each file's reader
 │   ├── DECISIONS.md ← what has already been DECIDED, and why, so it is not re-argued. A closed decision whose trigger fires MOVES back to ROADMAP.md
@@ -553,6 +553,8 @@ roster-app/
 ├── design/
 │   └── satin/ ← THE DESIGN's guide, `SATIN_DESIGN_LANGUAGE.md`, and its README. What it names is checked by test/satin-guide.test.mjs. Not served by Hosting (`design/**`)
 ├── experiments/
+│   ├── livery/ ← how Satin was found: its prototypes, log and survey scripts. Not a CI gate
+│   ├── print/ ← every printable document drawn as an A4 PDF, to look at. Not a CI gate
 │   ├── firestore-offline-proof/ ← the proof AUTH_AND_SESSIONS.md → "The local cache does not ask the rules" asked for: the local Firestore cache serves reads the rules would deny. Not a CI gate
 │   ├── auth-firestore-split-proof/ ← does taking Firestore off the auth path speed a saved sign-in? **No** — the wall is network. Not a CI gate
 │   ├── roster-pdf-geometry/ ← does the roster PDF already contain the grid the AI reconstructs? **Yes**. Not a CI gate; needs its own `pdfjs-dist` v4 install
@@ -700,7 +702,7 @@ roster-app/
 │   ├── satin-early.test.mjs ← satin-early.js run against a fake page, held to satin-flag.js's answer on every device
 │   ├── windows-emoji.test.mjs ← only Windows takes the app's emoji, the whole set is warmed for offline, and nothing of Satin's machinery is asked
 │   ├── satin-badge-kinds.test.mjs ← every Satin family that dresses shift badges by kind dresses every kind shared-header.css defines
-│   ├── satin-dress-cards.test.mjs ← one Satin dress module per card page: every one on disk imported, shaped as the dispatcher reads it, and its page name one list with satin-boot.js and the app modules
+│   ├── satin-dress-cards.test.mjs ← no page's own dress module is left or unimported, and the page names are one list with satin-boot.js and the app modules
 │   ├── warm-connections.test.mjs ← the sign-in form re-opens its connections to Google while the member types
 │   ├── satin-join-fresh.test.mjs ← every served stylesheet parses as rules: no prose escaped from a comment (it held the joined Satin sheets to their sources until the join went, 2.11)
 │   ├── admin-week-head.test.mjs ← Admin's week heading on its real markup: the quiet line's order and names, the bulk bar folding on a computer
@@ -795,7 +797,7 @@ roster-app/
 │   ├── immutable-assets.test.mjs ← **a new picture takes a new name**: every `.png` and `.woff2` (served immutable) held to its bytes in `immutable-assets.json`
 │   ├── csp-meta-parity.test.mjs ← the RULE every page's generated `<meta>` CSP follows: the firebase.json header minus what a meta cannot carry
 │   ├── generated-copies.test.mjs ← everything `npm run generate:copies` writes is committed as it would write it now
-│   ├── file-index-generator.test.mjs ← `npm run generate:file-index` adds and removes module rows and touches nothing else; the real index needs nothing
+│   ├── file-index-generator.test.mjs ← `npm run generate:copies` adds and removes module rows and touches nothing else; the real index needs nothing
 │   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
 │   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
 │   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), **day-first dates, 24-hour times, no exclamation marks**, and **RDW has one name on screen: "Rest Day Working"**
@@ -817,6 +819,7 @@ roster-app/
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
 │   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run
 │   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here
+│   ├── owner-decisions.test.mjs ← what the owner decided, in their words: it fails with "ask Gareth" when an edit would undo one
 │   ├── satin-guide.test.mjs ← the design guide names only what exists: its files, tokens, classes, functions, tests and sections, and every section the code cites
 │   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date (London's calendar); the tag's format, and every tag in the repository
 │   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites
@@ -1091,17 +1094,17 @@ roster-app/
     ├── doc-url-core.js            ← who may be handed a document URL, for which document and for how long — a door that MIRRORS firestore.rules, taking a KIND, never a path. Design: AUTH_AND_SESSIONS.md → "The document files (E6)"
     ├── doc-link-rotation.js       ← a new key for the permanent link of every stored document file, so old copies stop opening it (ARCHITECTURE.md EXC-007). Its header. See also doc-link-rotation.test.mjs.
     ├── london-clock.js            ← an ISO date and the instant it names in London. **Requires nothing**. Tested by london-clock.test.mjs
-    ├── roster-members.json       ← generated from roster-data.js — do NOT hand-edit; `npm run generate:roster-members`. The server-owned name and role lists. CI-locked by sw-asset-check.test.mjs
+    ├── roster-members.json       ← generated from roster-data.js — do NOT hand-edit; `npm run generate:copies`. The server-owned name and role lists. CI-locked by sw-asset-check.test.mjs
     └── package.json
 ```
 
 ## Every module's exports
 
 What each module exports, one line each — root modules, then `functions/`. **Generated** from the code by
-`npm run generate:file-index` (`scripts/module-exports.mjs` owns the format); `doc-parity.test.mjs` fails a
+`npm run generate:copies` (`scripts/module-exports.mjs` owns the format); `doc-parity.test.mjs` fails a
 stale line. What a module IS is its row in the tree above; its reasoning is its own header and JSDoc.
 
-<!-- exports:start — written by `npm run generate:file-index` from the code; never edit by hand -->
+<!-- exports:start — written by `npm run generate:copies` from the code; never edit by hand -->
 - `about-lightbox.js` — `UPDATE_STATUS` · `showUpdateStatus` · `initAboutLightbox` · `wireHeaderLogo`
 - `account-calls.js` — `RESET_NOT_SENT` · `buildAccountCalls`
 - `admin-al-banner.js` — `createAlBanner`

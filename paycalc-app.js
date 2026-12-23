@@ -694,11 +694,17 @@ export function init() {
         refreshBackPayCard();
       });
 
-    // Save settings
-    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), () => confirmSettings(calculate, { unread: unreadNow() }), { releaseFocus: true });
+    // Save settings, with its button held where it was pressed: a first save takes the welcome away above it, and Safari,
+    // which does not anchor the scroll, slid the button and its "✓ Settings saved" ~640px off the top of the screen.
+    const keepSaveInPlace = () => {
+      const btn = /** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), top = btn.getBoundingClientRect().top;
+      confirmSettings(calculate, { unread: unreadNow() });
+      window.scrollBy({ top: btn.getBoundingClientRect().top - top, behavior: 'instant' });
+    };
+    wireIosTap(/** @type {HTMLElement} */ (document.getElementById('saveSettingsBtn')), keepSaveInPlace, { releaseFocus: true });
     // The welcome's "Mine match — save them" IS Save settings (paycalc-welcome.js), with its own receipt and focus.
     wireIosTap(/** @type {HTMLElement} */ (document.getElementById('setupConfirmBtn')), () => confirmFromWelcome(
-      () => confirmSettings(calculate, { unread: unreadNow() }), taxYearForPeriod(viewedPeriod())?.label ?? ''), { releaseFocus: true });
+      () => confirmSettings(calculate, { unread: unreadNow(), foldOnSaved: true }), taxYearForPeriod(viewedPeriod())?.label ?? ''), { releaseFocus: true });
 
     /** @type {HTMLElement} */ (document.getElementById('hoursShowMore')).addEventListener('click', toggleHoursExtra);
 

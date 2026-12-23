@@ -241,7 +241,7 @@ complaint about a moved page):
   guide's §10 lists them, and its definition of done runs them.
 - Move `design/satin/SATIN_DESIGN_LANGUAGE.md` to `docs/` as **the** design guide, without its note on the starter (§6.8), and point
   `.claude/rules/css-tokens.md` and CLAUDE.md at it.
-- `npm run generate:copies` and `npm run generate:file-index` (the service worker's file list and the index).
+- `npm run generate:copies` (the service worker's file list and the index).
 
 ---
 

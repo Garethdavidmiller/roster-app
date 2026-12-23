@@ -4,7 +4,7 @@
 Stage 4**, brought forward from February by the owner on 23 December on four conditions, each checked
 (`DECISIONS.md` → "The Link Designer page removed"). The new home is `Garethdavidmiller/Linksdesigner`.*
 
-*Still to come: `docs/links-26` leaves once Balanced V6 is on the roster (owner, 22 December), and the back end closes when
+*Still to come: `docs/links-26` leaves once Balanced V6 is on the roster (owner, 22 December; `links-bilingual`'s tooling reads its `maths/`), and the back end closes when
 the owner says (`ROADMAP.md` → "Link Designer: close the back end").*
 
 *Two changes to the plan. **The new repository is public, not private** (owner, 22 December), so ideas nobody has been shown

@@ -204,7 +204,7 @@ creates a second live database**. Read the whole of this before starting, and do
    exist" but "is the DATA the data". Read from the scratch database, never the live one:
    - `overrides` — the collection that holds every shift change, absence and booked leave. Pick a
      member and a month you can check against the live app, and confirm the documents match.
-   - `linkDesigns` — the workspace's own revision fields should be intact, not reset.
+   - `alAllowances` — each year's figures, as the Annual Leave sheet set them.
    - `staffContact` — present, and still readable only under the rules you expect.
    - The backup's timestamp from step 1: anything written AFTER it must be **absent**. A restore
      that appears to contain today's data is not a restore, and finding that out here is the point.
@@ -302,6 +302,8 @@ Each document is a Firestore doc (`circulars/{date}` etc.) **plus** a Storage fi
 1. **Revert the commit and let the workflow redeploy** (matches the normal WIF/Actions flow):
    ```
    git revert <bad-commit-sha>
+   npm run bump next           # the revert put the old version number back
+   git commit -am "Bump after revert"
    git push origin main        # triggers deploy-functions.yml
    ```
    Watch the Actions run to green. **If `main` carries the status-check ruleset**
@@ -336,6 +338,8 @@ older believes a `name` any anonymous session can give itself.
 2. **Or revert in git** (goes through the gated pipeline):
    ```
    git revert <bad-commit-sha>
+   npm run bump next           # the revert put the old version number back
+   git commit -am "Bump after revert"
    git push origin main        # triggers deploy-rules.yml (rules tests gate it)
    ```
 3. Re-run `npm run test:rules` locally before any forward fix — the rules test suite is the
@@ -397,7 +401,7 @@ has no field for a custom claim; only the Admin SDK can set one.
 1. **First find out why, or it comes straight back.** Set up accounts stamps the tiers from the
    DEPLOYED `functions/roster-members.json`. Check the name is in `CONFIG.ADMIN_NAMES`
    (`roster-data.js`) **and** in `roles.admin` there. If it is not, fix the roster, run
-   `npm run generate:roster-members`, and wait for Deploy Firebase Functions — otherwise the next
+   `npm run generate:copies`, and wait for Deploy Firebase Functions — otherwise the next
    Set up accounts run takes `admin` away again and signs the account out.
 2. **If another account still holds the claim**, sign in as it and press **Set up accounts**. Done —
    no script.
@@ -551,11 +555,11 @@ after step 1 means the condition was mistyped; re-run step 1 with the line exact
 | Bad roster upload | Re-upload correct PDF (self-heals imports) | Operations → Weekly Roster |
 | Link design lost | `git log` in the `Linksdesigner` repository; older ones, Operations → Saved link designs | git / Operations |
 | Doc won't open / wrong date | Re-upload for the correct date | Operations |
-| Bad Functions deploy | `git revert` + push; only if Actions is down, `firebase deploy --only functions` from a pulled checkout of `main` with the revert | git / CLI |
+| Bad Functions deploy | `git revert`, `npm run bump next`, push; only if Actions is down, `firebase deploy --only functions` from a pulled checkout of `main` with the revert | git / CLI |
 | Bad Rules deploy | Console → Rules → Rollback to the previous version (seconds) — never past v24.23 | Firebase Console |
 | Members denied everywhere after a claims change | Set up accounts (read its ❌ Failed and 🔁 Reset lines + audit), then wait ≤1h or bump `CLAIM_EPOCH` — not a rules rollback | Operations |
 | The admin lost the admin claim | Playbook J — the console cannot set a claim; another admin's Set up accounts, or a one-off Admin SDK script | local + Operations |
-| Broken live site | Revert the commit; Console → Hosting → Rollback is the stopgap | git + Firebase Console |
+| Broken live site | Revert the commit and bump; Console → Hosting → Rollback is the stopgap | git + Firebase Console |
 | Everything failing at once | Check status pages; wait; don't redeploy | status.firebase.google.com |
 | Auth silently failing | Check API-key referrer allowlist | GCP → Credentials |
 | Genuine data loss | PITR snapshot export → read → re-enter by hand | gcloud |

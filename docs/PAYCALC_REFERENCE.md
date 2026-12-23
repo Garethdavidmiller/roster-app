@@ -56,15 +56,16 @@ keyed on `TAX_YEARS['2026/27'].londonAllowFrom`. The **arrears** back to 1 Apr 2
 
 ### When the NEXT award is announced
 
-Add its tax year to `TAX_YEARS` with `rateUnconfirmed: true`
+Set `rateUnconfirmed: true` on its `TAX_YEARS` row (the rollover added it)
 and add the announced figure to `PENDING_AWARD_PCT` under that year's label (`paycalc-backpay.js` —
 empty while no award is pending). When its payslip lands: set the year's `AWARD_RATES.rate` (`GRADES.rate`
 follows it), add the following year with `pre` = this rate, set the year's
 `londonAllow`/`londonAllowPre`/`londonAllowFrom` on `TAX_YEARS`, drop `rateUnconfirmed`, and add the
 `PENSION_STEPS` step from the award payslip.
 
-**Before staff see the flagged year, finish the tests for the path only an unconfirmed award reaches**
-(owner, 16 Dec 2026 — extras audit O2). Nothing reaches it while no year carries `rateUnconfirmed`.
+**Before staff see the flagged year, finish the tests for the unconfirmed-award path**
+(owner, 16 Dec 2026 — extras audit O2). The first test below is due
+**by the March 2027 rollover**: a year with no award date is hedged too (`_lumpIsEstimate`).
 Already pinned in `paycalc-backpay.test.mjs` against a year flagged for the case: the lump returned as an
 estimate, the "Pay rise %" field and `#bpEstimateNote` shown, "Pay rise %" never overwriting a corrected
 New box, `#bpOrderWarn` for a London pair typed the wrong way round, and `awardLumpNonPremium` refusing a
@@ -133,13 +134,13 @@ beside it with the difference in words.
   over the covered periods (to the `ytdSrcKey` source, else the last PAID payslip) and the lumps the
   app knows exactly (`knownYtdLumps`: peer-training pay, a POSITIVE "Any other payslip adjustment" — a
   negative one stays in (owner, 16 Dec 2026) — last year's premium, and the back-pay lump's
-  basic and London arrears via `awardLumpNonPremium` — its premium share stays in). **What the record cannot split is SAID on the card, never guessed out**: a year whose old
+  basic and London arrears via `awardLumpNonPremium` — its premium share stays in). **What it cannot split is SAID on the card, never guessed**: a year whose old
   rate is not on record (CES 2025/26 — "may include back pay", owner, 10 Nov 2026), a premium no tax year on record claims
-  (16 Jan 2026 carries 2024/25's — "may be a little high"), and a year ON record with no figure stored
-  for its premium (2025/26's, paid 15 Jan 2027). **The lead block asks
-  for it** (`#hppBeforeIn`), stores it under its own year and takes it out. Why: the doc
-  comments of `knownYtdLumps` and `_premiumInside`. The line says what the figure covers ("up to your …
-  payslip"), and that part of an ended year may be low.
+  (16 Jan 2026 carries 2024/25's — "may be a little high"), and a year ON record with no premium stored
+  (2025/26's, paid 15 Jan 2027). **The lead block asks
+  for it** (`#hppBeforeIn`), stores it under its own year and takes it out. Why: the
+  comments of `knownYtdLumps` and `_premiumInside`. The line says what it covers ("up to your …
+  payslip"), and that an ended year may be low.
   **`_expectedNonPremiumYtd` pro-rates ALL non-premium components by `getProRateFactor(p)`** —
   London and pension as well as basic, mirroring `calculate()` (why: the comment in its loop). Locked
   by a joiner ytd-mode e2e in `e2e/paycalc-notices.spec.js`. Deliberately labelled **rough** (hours mode is

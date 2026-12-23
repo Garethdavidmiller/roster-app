@@ -450,16 +450,12 @@ export function settingsKey(ty) { return `${pcPrefix()}setup_${taxYearSlug(ty.la
 
 /** The card's line while a settings write has not read back. One sentence, shared by the autosave and Save. */
 const SETTINGS_NOT_SAVED = '⚠ Not saved — this device didn\u2019t keep your settings. Try again.';
-/** Save's confirmation — the one line its fold-away timer may take down. */
-const SETTINGS_SAVED = '✓ Settings saved';
 /**
- * Save's fold-away, pending (`confirmSettings`). It takes down ONLY its own "✓ Settings saved", and any later
- * settings save cancels it: a member still editing within 2.5 s keeps the card open, and a "⚠ Not saved" said
- * in that time stays up — else a write the device refused goes unsaid while the screen prices the typed
- * setting and the next load reverts it.
- * @type {ReturnType<typeof setTimeout>|null}
+ * Save's confirmation. NOTHING MOVES ON A TIMER AFTER A SAVE (23 Dec 2026): the card used to fold itself 2.5 s later, and on a
+ * phone everything below it jumped ~900px as a finger came down. The welcome's save folds the card in the tap itself
+ * (`foldOnSaved`); Save settings leaves it open, and the line stays until an edit or another payslip ends it.
  */
-let _foldTimer = null;
+const SETTINGS_SAVED = '✓ Settings saved';
 
 /**
  * Say a line on the Settings card as the app's one receipt (shared.css → THE RECEIPT): a ✓ line is a
@@ -473,8 +469,15 @@ function sayOnSettingsCard(fb, line) {
   setStatus(fb, line);
 }
 
+/** Empty the card's line where it says one of `lines`. @param {...string} lines */
+function clearCardLine(...lines) {
+  const fb = document.getElementById('settingsSaveFeedback');
+  if (fb && lines.includes(fb.textContent ?? '')) fb.textContent = '';
+}
+
 /**
- * Show or withdraw the not-saved line. Withdraws only its OWN line, never Save's confirmation.
+ * Show or withdraw the not-saved line. An edit that kept ends Save's confirmation too, so the next Save is seen to
+ * answer; any other line (a payslip's pension not updated) is the member's to read.
  * @param {boolean} ok
  * @param {string} [line]  what a refusal says (a refusal because something is unread says why)
  */
@@ -482,7 +485,7 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
   const fb = document.getElementById('settingsSaveFeedback');
   if (!fb) return;
   if (!ok) sayOnSettingsCard(fb, line);
-  else { if (fb.textContent === SETTINGS_NOT_SAVED) fb.textContent = ''; clearWelcomeWarning(); }   // a write that kept ends both
+  else { clearCardLine(SETTINGS_NOT_SAVED, SETTINGS_SAVED); clearWelcomeWarning(); }   // a write that kept ends both
 }
 
 /** Persist all field values. Called on every input change (auto-save).
@@ -491,7 +494,6 @@ function reportSettingsWrite(ok, line = SETTINGS_NOT_SAVED) {
  *  never silently, and Save does not report "saved" over it.
  *  @returns {boolean} true only when every write read back */
 export function saveSettings() {
-  if (_foldTimer) { clearTimeout(_foldTimer); _foldTimer = null; }   // a member still editing keeps the card open
   // Settings this page could not read are never written back as the page's defaults (`loadSettings`) — and
   // the card SAYS so (paycalc-unread.js rule 4). Nor while anything else is unread: the write gate would
   // refuse every write below (paycalc-store.js), and this says which part, in the line a read that works
@@ -549,8 +551,7 @@ export function saveSettings() {
 }
 
 /**
- * Called by the Save button. Saves, marks this tax year as confirmed, updates the card header hint, collapses
- * the card.
+ * Called by the Save button and the welcome's. Saves, marks this tax year as confirmed, updates the card header hint.
  *
  * NOTHING while anything the payslip is priced on is unread (paycalc-unread.js rule 4) — above all not the
  * pension patch below: the pension box then holds the period DEFAULT painted over the empty form, and the
@@ -558,11 +559,12 @@ export function saveSettings() {
  * replaced by the default. The card is locked then; this is for a Save that reaches here past it, and it says
  * why.
  * @param {Function} calculate - Coordinator's calculate() callback.
- * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null }} [o]  what of the page is unread
+ * @param {{ unread?: import('./paycalc-unread.js').UnreadPart|null, foldOnSaved?: boolean }} [o]  what of the page is unread;
+ *   and whether a full save folds the card at once — the welcome's, which says its own receipt at the top of the page
  * @returns {{ outcome: 'saved'|'partial'|'refused', line: string }}  what happened, in the card's own words — the
  *   welcome's "Mine match" says the same (paycalc-welcome.js). 'partial': the year is checked, a payslip's pension not.
  */
-export function confirmSettings(calculate, { unread = null } = {}) {
+export function confirmSettings(calculate, { unread = null, foldOnSaved = false } = {}) {
   const fb = document.getElementById('settingsSaveFeedback');
   /** @param {'saved'|'partial'|'refused'} outcome @param {string} line */
   const said = (outcome, line) => { calculate(); return { outcome, line }; };
@@ -618,8 +620,7 @@ export function confirmSettings(calculate, { unread = null } = {}) {
   document.getElementById('settingsNewYearNotice')?.classList.add('hidden');
   // Header hint: periodRate's answer, period-aware, as the rate field and calculate() read it.
   paintSettingsHint(curTy, curP);
-  // Brief "saved" confirmation then collapse — UNLESS the pension patch failed: that line asks the
-  // member to act, so it STAYS and the card stays open.
+  // A pension patch that failed asks the member to act, so its line STAYS and the card stays open.
   const partial = _pensionPatchNotKept ? '⚠ Settings saved, but this payslip\u2019s pension figure couldn\u2019t be updated on this device. Try Save again.'
     : _pensionPatchFailed ? '⚠ Settings saved, but this payslip\u2019s saved data is damaged and kept its old pension figure — clear and re-enter this payslip\u2019s hours.'
       : '';
@@ -627,13 +628,8 @@ export function confirmSettings(calculate, { unread = null } = {}) {
     if (fb) sayOnSettingsCard(fb, partial);
     return said('partial', partial);
   }
-  if (fb) sayOnSettingsCard(fb, SETTINGS_SAVED);
-  _foldTimer = setTimeout(() => {
-    _foldTimer = null;
-    if (!fb || fb.textContent !== SETTINGS_SAVED) return;   // a later line is the member's to read, on an open card
-    fb.textContent = '';
-    setSettingsCardOpen(false);
-  }, 2500);
+  if (foldOnSaved) { if (fb) fb.textContent = ''; setSettingsCardOpen(false); }
+  else if (fb) sayOnSettingsCard(fb, SETTINGS_SAVED);
   return said('saved', SETTINGS_SAVED);
 }
 
@@ -697,7 +693,8 @@ let _settingsHintDefault = null;
  * @param {Period|null|undefined} p   the payslip on screen
  */
 export function paintSettingsForYear(ty, p) {
-  clearWelcomeLine();   // the welcome's "✓ Settings saved" was about the payslip left behind
+  clearWelcomeLine();   // "✓ Settings saved", the welcome's and the card's, was about the payslip left behind
+  clearCardLine(SETTINGS_SAVED);
   const tyConfirmed = lsGet(settingsKey(ty));
   // Always keep the title's year current so the HTML default never shows a stale one. Only the year is
   // written: "take-home" is a span of its own in the markup, kept whole (never "take- / home" at 320px).

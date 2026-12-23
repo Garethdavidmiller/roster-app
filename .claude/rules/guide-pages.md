@@ -517,7 +517,7 @@ country page):
   deleted is not deleted on an absence either: it becomes a check line outside the box ("may not take
   FIP either — ask before you board"), on a `Tip` row (Denmark's GoCollective, owner, 16 Dec 2026).
 
-**Its controls are the app's.** The country finder is the app's field — sunken, a 2px edge, the 12px
+**Its controls are the app's.** The country finder is the app's field — sunken, a 1.5px edge, the 12px
 corner, white with a soft ring while you are in it; the chips under it are the guide bar's chip; and
 the "What you get" emoji lead their titles with no tile, as on every app card. Its notes keep their
 FULL OUTLINE, deliberately, where every other guide's note has a coloured left edge: on this page an

@@ -410,24 +410,21 @@
             padding-left: 10px;
             touch-action: manipulation;
         }
+        @media (min-width: 768px) { .team-table th.tv-name-col { max-width: none; } }   /* a tablet has room for every name in full */
         /* The corner cell sticks both ways, above both bands (its `top` and `left` come from
            the two rules above, its white from Satin). */
         .team-table thead th.tv-name-col {
             position: sticky;
             z-index: 4;
         }
-        /* A NAME THAT DOES NOT FIT TAKES A SECOND LINE, never an ellipsis (accessibility audit, 22 Dec 2026): the longest were
-           cut on every phone, and with a reader's own wider letter spacing (WCAG 1.4.12) one in three was. `width` holds the
-           column, or a name that may wrap lets the table squeeze it and every name does. */
+        /* EVERY NAME ON ONE LINE, a long one ending in "…" on a phone. THE OWNER'S DECISION, taken twice (9 Dec 2026: "Looks terrible
+           on team view squished onto two lines"; put back 23 Dec 2026 after an accessibility audit had wrapped them without asking).
+           ASK THEM before changing it, whatever an audit says: test/owner-decisions.test.mjs. A screen reader reads the whole name. */
         .team-table tbody th.tv-name-col {
-            width: 88px;
-            min-width: 88px;
-            white-space: normal;
-            hyphens: manual;   /* where `breakable` (calendar-team-view.js) says */
-            overflow-wrap: anywhere;
-            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        @media (min-width: 768px) { .team-table tbody th.tv-name-col { width: 108px; min-width: 108px; } }
         .team-table tbody tr:nth-child(even) th.tv-name-col {
             background: var(--bg-faint);
         }
