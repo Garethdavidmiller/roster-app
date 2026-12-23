@@ -67,6 +67,8 @@ function _cleanNumericString(v) {
     // anything else is a DECIMAL comma ("21758,94", ",5", "1.234,56"). Either sign may lead it ("+151,86").
     const one = /^([-+]?)([\d.]*),(\d+)$/.exec(s);
     if (one && !(one[3].length === 3 && /^[1-9]\d{0,2}$/.test(one[2]))) {
+        // Its points are thousands points only where they GROUP ("1.234,56"): "151.86,00" read as £15,186.
+        if (one[2].includes('.') && !/^\d{1,3}(\.\d{3})+$/.test(one[2])) return s;
         return `${one[1]}${one[2].replace(/\./g, '')}.${one[3]}`;
     }
     // More than one comma is read only where they GROUP like thousands — "1,234,567.89". Anything else keeps its

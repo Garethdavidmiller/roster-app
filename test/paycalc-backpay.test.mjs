@@ -1506,6 +1506,24 @@ describe('a tax year with no award on record locks nothing, and its lump is an e
         t.mock.timers.setTime(EARNING.payday.getTime() + 3600e3);
         assert.equal(calcBackPay().missing, 4, 'once paid, it is named');
     }));
+
+    // In April the paid-in payslip defaults to the year's first, so the window is empty BECAUSE of it. With the selector
+    // hidden there, and the default saved with the typed rates, the card stayed at nothing all year.
+    test('an empty window keeps the paid-in selector, and a later payslip chosen there gives the lump', () => rolledOver(() => {
+        openCard({ paidIn: YEAR_PERIODS[0].num });
+        type();
+        els.backPayPeriodWrap.style.display = 'none';
+        assert.equal(calcBackPay().state, 'empty-window');
+        assert.equal(els.backPayPeriodWrap.style.display, 'block', 'the one control that corrects it is hidden');
+        els.backPayPeriod.value = String(YEAR_PERIODS[5].num);
+        assert.equal(calcBackPay().state, 'computed');
+    }));
+    test('…and a decided award, whose payslip is on record, still hides it', (t) => {
+        t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 1, 9) });
+        openCard();
+        assert.equal(calcBackPay().state, 'empty-window');
+        assert.equal(els.backPayPeriodWrap.style.display, 'none');
+    });
 });
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════

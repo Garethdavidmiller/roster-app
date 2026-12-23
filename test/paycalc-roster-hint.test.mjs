@@ -396,6 +396,18 @@ describe('the estimate badge reaches the rendered row', () => {
         assert.match(String(_els.rosterRows.innerHTML), /<span class="roster-row-total">8h entered<\/span>/);
         assert.match(String(_els.rosterRows.innerHTML), /<span>Calendar: 7h 30m<\/span>/);
     });
+
+    // The row read the boxes with a parseInt of its own: "7h30" was a green ✓ against 7h while the price read nothing.
+    test('a box that cannot be read matches nothing, as it prices nothing', () => {
+        setupDom(A);
+        for (const id of HM_IDS) _els[id] = input();
+        Object.assign(_els, { rosterHintBar: { style: {} }, rosterRows: { innerHTML: '' } });
+        _els.rdwH.value = '7h30';
+        _suggestion = () => ({ rdwH: 7, rdwM: 0, rdwCount: 1, defaulted8h: {}, defaulted7h: {} });
+        updateRosterHint();
+        assert.match(String(_els.rosterRows.innerHTML), /roster-row--differs/);
+        assert.doesNotMatch(String(_els.rosterRows.innerHTML), /matches your calendar/);
+    });
 });
 
 // ── THE FILL'S RECEIPT NEVER OFFERS AN UNDO THERE IS NOT (paycalc-3-11) ──────────────────────────

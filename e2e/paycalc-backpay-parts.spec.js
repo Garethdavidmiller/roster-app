@@ -63,6 +63,21 @@ test('back pay (S3): the four parts on the award payslip — April’s days, the
     await expect(rows.nth(1).locator('.bp-row-note')).toHaveCount(0);
     const rowSum = (await rows.locator('.bp-val').allTextContents()).reduce((a, t) => a + poundsOf(t), 0);
     expect(Math.round(rowSum * 100)).toBe(Math.round(estimate * 100));
+    // Opened at one width and resized to the next: the rows rewrap, and the last was clipped by the first width's height.
+    const was = page.viewportSize();
+    const clipped = () => page.locator('#backPayRows').evaluate(async e => {
+        await new Promise(r => setTimeout(r, 500));   // the cards move into columns after the resize, and the height animates
+        return e.scrollHeight - e.clientHeight;
+    });
+    for (const [from, to] of [[568, 320], [1024, 1440]]) {
+        await page.locator('#bpBreakdownBtn').click();
+        await page.setViewportSize({ width: from, height: 900 });
+        await page.locator('#bpBreakdownBtn').click();
+        await expect.poll(clipped, `premise: whole at ${from}px`).toBeLessThanOrEqual(1);
+        await page.setViewportSize({ width: to, height: 900 });
+        expect(await clipped(), `the last row is clipped from ${from}px to ${to}px`).toBeLessThanOrEqual(1);
+    }
+    if (was) await page.setViewportSize(was);
 
     // Every payslip's hours are in, so the result card asks for none (C11).
     await expect(page.locator('#bpActiveBanner')).toBeVisible();

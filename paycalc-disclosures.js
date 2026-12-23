@@ -67,8 +67,29 @@ export function toggleBD() { toggleDisclosure('bdBtn', 'bdBody'); }
 export function toggleBpBreakdown() {
   // Max-height from the rendered height, past the CSS `.bd-body.open` cap; cleared on close to animate shut.
   toggleDisclosure('bpBreakdownBtn', 'backPayRows', {
-    onToggle: (open, body) => { body.style.maxHeight = open ? `${body.scrollHeight}px` : ''; },
+    onToggle: (open, body) => {
+      body.style.maxHeight = open ? `${body.scrollHeight}px` : '';
+      _bpWatch?.disconnect();
+      _bpWatch = null;
+      if (open && typeof ResizeObserver === 'function') {
+        _bpWatch = new ResizeObserver(refitBpBreakdown);
+        _bpWatch.observe(body);
+      }
+    },
   });
+}
+
+/**
+ * The open breakdown's own size, watched: a turned phone or a resized window rewraps the rows, and the height measured at
+ * the old width clipped the last. The PANEL, not the window's `resize`: past 1200px the page moves its cards into
+ * columns after that event, so a height taken then is still the old one's. @type {ResizeObserver|null}
+ */
+let _bpWatch = null;
+
+/** Give the open back-pay breakdown the height its rows need NOW. */
+function refitBpBreakdown() {
+  const body = document.getElementById('backPayRows');
+  if (body?.classList.contains('open')) body.style.maxHeight = `${body.scrollHeight}px`;
 }
 
 /**

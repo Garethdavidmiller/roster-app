@@ -49,7 +49,7 @@ test('money boxes: the Year to Date pair — "21000abc" and "2.1e4" are not £21
         seed: { ...payslips(50, 59), ytd_src_2026_27: '57', ytd_tax_2026_27: '2651.80', ytd_pay_2026_27: '' } });
     await openCard(page, 'payslipCardToggle', 'payslipCardBody');
     await expect(page.locator('#ytdStatusChip'), 'premise: half a pair is not used').not.toHaveText('✓ in use');
-    for (const junk of ['21000abc', '2.1e4']) {
+    for (const junk of ['21000abc', '2.1e4', '210.00,00']) {   // the last: points that do not group, once dropped as if they did
         await type(page, 'ytdPay', junk);
         await saysWhy(page, 'ytdPay');
         await expect(page.locator('#ytdStatusChip'), `${junk} is not read as £21,000`).not.toHaveText('✓ in use');

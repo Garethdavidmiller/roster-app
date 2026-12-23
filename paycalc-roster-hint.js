@@ -23,6 +23,7 @@ import { paySet } from './paycalc-store.js';
 import { pcPrefix, readSavedPeriod } from './paycalc-migrations.js';
 import { fdLong, minutesFieldText } from './paycalc-format.js';
 import { proRateDays } from './paycalc-calc.js';
+import { hmPair } from './paycalc-inputs.js';
 import { unsavedCalendarCats, fillReceiptWords } from './paycalc-calendar-figures.js';
 import { answerWithin, FETCH_TIMEOUT_MS } from './paycalc-fill-year.js';
 
@@ -269,8 +270,9 @@ export function updateRosterHint() {
       const elM = /** @type {HTMLInputElement} */ (document.getElementById(r.cat + 'M'));
       const hv = elH?.value.trim() ?? '';
       const mv = elM?.value.trim() ?? '';
+      const entered = hmPair(r.cat + 'H', r.cat + 'M');
       const enteredMins = (hv === '' && mv === '') ? null
-        : (parseInt(hv) || 0) * 60 + (parseInt(mv) || 0);
+        : entered.h * 60 + entered.m;   // the price's own reader: "7h30" prices nothing, so it matches nothing
 
       const estimateH = s.defaulted8h?.[r.cat] ? 8 : s.defaulted7h?.[r.cat] ? 7 : 0;
       const conf     = _confBadge(r.cat, r.fromOv, estimateH);
