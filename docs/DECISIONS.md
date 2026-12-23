@@ -309,7 +309,7 @@ passes, and a figure a failed refresh leaves is the sheet's as LAST CHECKED (`al
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
-`hpp_2526`, 16 Nov 2026 to 15 Jan 2027, **re-posted 23 Dec 2026** (owner) on a new flag for everybody with a 2025/26 payslip, to
+`hpp_2526`, 16 Nov 2026 to 15 Jan 2027, **re-posted 23 Dec 2026** (owner; twice that day, the second time revised) on a new flag for everybody with a 2025/26 payslip, to
 send those with a rough estimate back to take last January's premium out of it. Run 1 was only for a member with a 2025/26
 payslip and no figure of their own (`premiumStillToEstimate`), a calendar fill included (18 Nov). Since 23 Dec 2026 (owner) the card asks for the premium that
 makes it high, the one already paid inside that year's pay, and takes it out: the app cannot know it, but the payslip says it.
