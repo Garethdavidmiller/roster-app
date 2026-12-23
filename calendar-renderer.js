@@ -451,6 +451,262 @@ export function monthOnScreen(member, year, month, given) {
 const sameShift = (a, b) => a === b || (isRestShift(a) && isRestShift(b));
 
 /**
+ * The month's week numbers, and the word they are counted under ("CES Week"), for its heading.
+ * @param {TeamMember} member @param {Date} firstDay @param {Date} lastDay
+ */
+function monthWeeks(member, firstDay, lastDay) {
+    // Resolved for the displayed month, so the prefix follows any scheduled rosterChanges transition.
+    const { weekPrefix, cycleLength } = getRosterForMember(member, firstDay);
+    // A rosterChanges transition mid-month puts firstDay and lastDay on DIFFERENT rosters, so a
+    // "Weeks X–Y" range would mix two numbering schemes (e.g. "CEA Weeks 6–2"). Detect it from the
+    // resolved roster descriptor at each month end and suppress the week label for that one month —
+    // every day cell is still resolved per-date and correct.
+    const first = member ? resolveMemberRoster(member, firstDay) : null;
+    const last  = member ? resolveMemberRoster(member, lastDay)  : null;
+    const changes = !!first && !!last && (first.rosterType !== last.rosterType || first.currentWeek !== last.currentWeek);
+    return { first: getWeekNumberForDate(firstDay, member), last: getWeekNumberForDate(lastDay, member), prefix: changes ? '' : weekPrefix, cycleLength };
+}
+
+/** The member's own stored copy stands in for a month still loading, drawn `stale` and labelled (`monthOnScreen`). */
+function snapshotNote() {
+    const note = document.createElement('p');
+    note.className = 'calendar-snapshot-note';
+    note.setAttribute('role', 'status');
+    note.textContent = 'Checking for changes…';
+    return note;
+}
+
+/**
+ * A MONTH ANSWERED FROM THIS DEVICE'S CACHE IS LABELLED. `stale` promises "labelled as possibly
+ * out of date, with a retry" (calendar-data-state.js). Where the first load's sync chip is on
+ * screen it speaks alone (index.css).
+ * @param {(() => void)|undefined} onRetry
+ */
+function staleNote(onRetry) {
+    const note = document.createElement('div');
+    note.className = 'calendar-stale-note';
+    const words = document.createElement('span');
+    words.setAttribute('role', 'status');
+    words.textContent = 'Saved copy — couldn’t check for changes';
+    note.appendChild(words);
+    if (onRetry) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'calendar-stale-retry';
+        btn.textContent = 'Try again';
+        btn.addEventListener('click', onRetry);
+        note.appendChild(btn);
+    }
+    return note;
+}
+
+/** A greyed day of the month before or after, filling its week. @param {number} dayNum */
+function fillerCell(dayNum) {
+    const cell = document.createElement('div');
+    cell.className = 'calendar-day other-month';
+    cell.setAttribute('aria-hidden', 'true');
+    cell.innerHTML = `<div class="day-number">${dayNum}</div>`;
+    return cell;
+}
+
+/**
+ * What a member's day IS, before any of it is drawn.
+ * @param {TeamMember} member @param {Date} date @param {Map<string, any>|null} snapshot  the stored copy drawn from, or null
+ */
+function resolveDay(member, date, snapshot) {
+    const iso = formatISO(date);
+    // Before the member joined, `getBaseShift` has already suppressed the shift and no override may apply.
+    const preStart = isBeforeMemberStart(member, date);
+    const override = preStart ? null : snapshot ? snapshot.get(iso) ?? null : rosterOverridesCache.get(`${member.name}|${iso}`);
+    // WHAT THE ROSTER SAID BEFORE THE CHANGE. A rostered turn and a shift given on a SPARE week are different things.
+    // `getBaseShift` has already applied start-date suppression, the Christmas rules and any scheduled roster change, so this
+    // is the member's real base.
+    const baseShift = getBaseShift(member, date);
+    // CHRISTMAS LEAVE (owner decision; CALENDAR_DATA.md 19): due at work on 25 or 26 December by
+    // the pattern shows as annual leave that is never counted, wherever nothing is recorded on the
+    // day — christmas-leave.js has the rules. `isChristmasLeaveDay` already says no before a start date.
+    const christmasDue = isChristmasLeaveDay(member, date);
+    // The override — applied after the Christmas check so the base rule holds for Dec 25, while Dec 26 (Boxing Day) can still
+    // become RDW for overtime. Resolved via the ONE shared ladder (with Team view + the month legend) so the three consumers
+    // can never disagree. An Other day keeps its raw grammar value in `shift` (the badge + label parse it); rdwTime/derivedRdw
+    // drive the hours slot.
+    const { shift, rdwTime, derivedRdw, christmasLeave } = resolveDayShift(override, baseShift, isSunday(iso), christmasDue, isChristmasOrBoxingDay(iso));
+    // WHAT THE MEMBER WAS ROSTERED, for the panel's "changed from" pair. `getBaseShift` makes
+    // both Christmas days a rest day for everybody, so on a day the member was DUE at work the
+    // pair would read "Rest → Annual Leave" about somebody rostered an early turn. The pattern is
+    // what they were rostered.
+    //
+    // …BUT ONCE A RECORD HAS CHANGED THE DAY, WHAT IT CHANGED IS THE LEAVE. Unrecorded, a Christmas
+    // day the member was due to work IS annual leave, so a record making it work changed it from
+    // leave — compared with the pattern, a shift with the pattern's times would read "As rostered"
+    // with no "changed by" line. A record that is itself LEAVE changed nothing from that leave, so
+    // it is compared with the pattern again (against 'AL' it read "✓ As rostered" and lost who
+    // recorded it). The same holds for ANY record that applies and is not leave — a correction to
+    // a rest day, a spare day or an absence over contracted work as well as work — and the panel
+    // then names the left badge as the Christmas leave it is, not as the base roster.
+    const fromChristmasLeave = christmasDue && !christmasLeave && shift !== 'AL';
+    const rosteredShift = !christmasDue ? baseShift : fromChristmasLeave ? 'AL' : getPatternShift(member, date);
+    return { member, date, iso, preStart, override, shift, rdwTime, derivedRdw, christmasLeave, christmasDue, fromChristmasLeave, rosteredShift,
+        // Leave here is never counted, from the pattern or recorded (christmas-leave.js → isUncountedChristmasLeave).
+        christmasNotCounted: isUncountedChristmasLeave(shift, iso, christmasLeave), isWorkedDay: isWorkedShift(shift) };
+}
+/** @typedef {ReturnType<typeof resolveDay>} Day */
+
+/** A member's worked turns may all wear one kind (`permanentShift`), whatever the time. @param {Day} day */
+function shiftClassOf({ shift, isWorkedDay, member }) {
+    const permanent = isWorkedDay && shift !== 'RDW' && !isOtherValue(shift) && (member.permanentShift === 'late' || member.permanentShift === 'early');
+    return permanent ? `${member.permanentShift}-shift` : getShiftClass(shift);
+}
+
+/** A rest day worked says its hours beside its name. @param {Day} day */
+const rdwHours = ({ shift, rdwTime }) => (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
+
+/**
+ * What the panel says of a day whose shift is not the one rostered, or that nothing was changed.
+ * @param {Day} day @param {string} shiftLabel @param {boolean} known  the month is backed by a settled server read
+ * @returns {Record<string, string|undefined>}
+ */
+function changeDetail(day, shiftLabel, known) {
+    const { member, shift, rosteredShift, override, christmasLeave } = day;
+    // Compared on the VALUES, not the words: a permanent-early member's 06:20 and 07:00 both
+    // read "Early shift", so comparing labels would hide exactly the change worth stating.
+    // A suppressed override resolves back to the base, so it correctly produces no line.
+    if (sameShift(rosteredShift, shift)) {
+        // NOTHING WAS CHANGED — AND WE ACTUALLY KNOW THAT: "As rostered" is earned only on `render`, the
+        // one state backed by a settled server read. On a `stale` month the flag is withheld (the claim
+        // calendar-data-state.js exists to stop); silence is not the opposite claim. Decided here, where
+        // the comparison and the knowledge are both in hand.
+        // `preStart` is the other unearned case: before a start date everything is `RD`, so the panel
+        // would confirm a rest day nobody was rostered for. The roster WEEK is still stated (as the
+        // header does; `weekContext`).
+        return { detailAsRostered: known && !day.preStart ? '1' : undefined };
+    }
+    return {
+        detailBase: shiftWords(rosteredShift, member, false, true),
+        // The raw VALUES, not rendered badges: the panel derives colour and emoji from
+        // `shiftBadgeParts`, so it cannot give a shift a different colour from the cell that
+        // was tapped — and nothing writes markup out of a `data-` attribute.
+        detailBaseShift: rosteredShift, detailNowShift: shift,
+        // The left badge is the day's Christmas leave, not its base roster — the panel's caption
+        // and spoken sentence say which (calendar-al-lightbox.js).
+        detailFromChristmas: day.fromChristmasLeave ? '1' : undefined,
+        // The new value in full words WITH its time, for the panel's spoken sentence. The base
+        // side already states its time for a member whose turns all wear one kind (`alwaysTime`);
+        // the headline leaves it out, so "changed to Late shift" said nothing about a change that
+        // is only a time. The same words as the tooltip for every other member.
+        detailNowSaid: (day.christmasNotCounted ? shiftLabel : shiftWords(shift, member, day.derivedRdw, true)) + rdwHours(day),
+        // Christmas leave is nobody's change — it comes from the roster — so a suppressed
+        // document underneath it must not lend it a "changed by" line.
+        detailBy: christmasLeave ? undefined : changeProvenance(override?.source, override?.changedBy) || undefined,
+    };
+}
+
+/** What the panel's one-line explanation needs on 25 and 26 December (christmas-leave.js). @param {Day} day @returns {Record<string, string>} */
+function christmasDetail({ date, christmasLeave, christmasNotCounted, christmasDue, isWorkedDay }) {
+    if (christmasLeave) return { detailChristmas: String(date.getDate()) };
+    // A leave RECORD on a Christmas day — not the pattern's leave, and not counted either.
+    if (christmasNotCounted) return { detailChristmasRecorded: String(date.getDate()) };
+    // On a Boxing Day the member was due to work and DID work, the Boxing Day's year and the year its day in lieu goes to when
+    // that December's leave does not need it (allowanceForBoxingDay; where it is spent is boxingDayLieuYear, al-entitlement.js).
+    const year = date.getFullYear();
+    return christmasDue && date.getDate() === 26 && isWorkedDay ? { detailBoxingLieu: String(allowanceForBoxingDay(year)), detailBoxingYear: String(year) } : {};
+}
+
+/**
+ * Everything the tap-to-view day panel says of a day, as the cell's `data-detail-*` (index of what each is for: the panel,
+ * calendar-al-lightbox.js). One with nothing to say is left out.
+ * @param {Day} day @param {{ markers: ReturnType<typeof dayMarkers>, shiftLabel: string, known: boolean }} drawn
+ * @returns {Record<string, string|undefined>}
+ */
+function panelDetail(day, { markers, shiftLabel, known }) {
+    const { member, date, shift } = day;
+    const said = shiftLabel + rdwHours(day);
+    // Split so the panel can hold the TIME together across a wrap — see `splitShiftLine`.
+    // Christmas leave heads the panel as plain "Annual Leave": the line under it says why, and
+    // the "(Christmas, not counted)" the tooltip and the cell's name need would say it twice.
+    const line = splitShiftLine(day.christmasNotCounted ? shiftWords(shift, member, false) : said);
+    // A January leave day that comes out of LAST year's allowance (leave-year.js). Asked of the
+    // effective value as well as the record, so a suppressed or superseded override can never put
+    // the line under a day that is not leave.
+    const fromYear = shift === 'AL' ? carriedFrom(day.override, day.iso) : null;
+    return {
+        detailDay: `${DAY_NAMES_FULL[date.getDay()]} ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
+        // The year on its own, for the panel's "Leave dates" link — never parsed back out of the words.
+        detailYear: String(date.getFullYear()),
+        // WHOSE DAY THIS IS, for the panel's name line: the member this grid was drawn for, carried
+        // by the cell like every other fact the panel shows, so the two cannot disagree.
+        detailWho: member.name,
+        // The roster week this date falls in — see `weekContext`, which also owns the one case
+        // that must stay silent (a fixed line has no rotating week to state).
+        detailWeek: weekContext(member, date) || undefined,
+        detailShift: said,
+        // The raw effective value, so the panel can lead with the day's OWN kind glyph from
+        // `shiftBadgeParts`. Written on every day, changed or not, so the colour is a property of the
+        // shift, not of "something happened".
+        detailShiftValue: shift,
+        // What a Spare, Rest Day Working or Other day means, for the panel's line under the shift.
+        detailKindNote: shiftExplanation(shift, day.derivedRdw) || undefined,
+        // THE DATE AND THE TIMES WORKED, for the panel's "Who's on with me" (team-overlap.js): offered only
+        // on a day worked WITH times, and read from the same resolved value the cell draws, so the button
+        // cannot appear on a rest day, leave or an absence. The times are the ones the hours slot prints
+        // (`hoursSlotTime`, through `workedTimes`) — rdwTime included, or a Training day on the base shift's
+        // hours would offer no button. The date is ISO, never parsed out of the words.
+        detailIso: day.iso,
+        detailWorkedTimes: workedTimes({ shift, rdwTime: day.rdwTime }) || undefined,
+        // The cell's badge says this kind whatever the time, so the panel is told too, or its glyph and pair would name the time's.
+        detailPermanentShift: member.permanentShift === 'early' || member.permanentShift === 'late' ? member.permanentShift : undefined,
+        detailShiftWords: line.words, detailShiftTime: line.time || undefined,
+        ...changeDetail(day, shiftLabel, known),
+        detailLeaveYear: fromYear ? String(fromYear) : undefined,
+        ...christmasDetail(day),
+        detailExtras: markers.map(m => m.label).join(', ') || undefined,
+        // JSON rather than a re-parse of the sentence above: the panel needs the icons, and
+        // matching them back out of "Bank holiday, Christmas Day" would be a second, silent copy of
+        // the label list. Our own data, and the panel still guards the parse.
+        detailMarkers: markers.length ? JSON.stringify(markers) : undefined,
+    };
+}
+
+/**
+ * One day's cell.
+ * @param {Day} day @param {Date} today @param {boolean} known  the month is backed by a settled server read
+ */
+function buildDayCell(day, today, known) {
+    const { member, date, shift, rdwTime, isWorkedDay } = day;
+    const shiftClass = shiftClassOf(day);
+    const cell = document.createElement('div');
+    cell.className = `calendar-day ${shiftClass}`;
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('tabindex', '-1');
+
+    const on = { isToday: isSameDay(date, today), isBH: isBankHoliday(date), isXmas: isChristmasDay(date), isEaster: isEasterSunday(date),
+        isPay: isPayday(date), isCutoff: isCutoffDate(date) };
+    // ONE list, two renderings: the hover tooltip's comma sentence and the day panel's icon
+    // chips, so they cannot name different days.
+    const markers = dayMarkers(on), extras = markers.map(m => m.label).join(', ');
+    // The FULL word on tap/tooltip/aria (the badge carries the short one). Shared with the
+    // base-roster line, so the two can never describe the same value differently.
+    const shiftLabel = day.christmasNotCounted ? CHRISTMAS_LEAVE_WORDS : shiftWords(shift, member, day.derivedRdw);
+    const { badgeWord, timeShown } = dayCellParts(shift, member.permanentShift, isWorkedDay, rdwTime);
+    cell.setAttribute('aria-label', dayCellName({
+        weekday: DAY_NAMES_FULL[date.getDay()], day: date.getDate(), badgeWord, timeShown,
+        fullWords: shiftLabel, markers: extras, monthYear: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
+    }));
+
+    const detail = panelDetail(day, { markers, shiftLabel, known });
+    cell.dataset.tooltip = [detail.detailShift, extras].filter(Boolean).join(' · ');
+    for (const [name, said] of Object.entries(detail)) if (said !== undefined) cell.dataset[name] = said;
+    if (on.isPay) cell.dataset.paydayIso = day.iso;
+    if (on.isCutoff) cell.dataset.cutoffIso = day.iso;
+    const marks = { today: on.isToday, 'bank-holiday': on.isBH, 'christmas-day': on.isXmas, 'easter-day': on.isEaster, payday: on.isPay, cutoff: on.isCutoff };
+    for (const [mark, is] of Object.entries(marks)) if (is) cell.classList.add(mark);
+
+    cell.innerHTML = createDayCell(date, shift, member.permanentShift, isWorkedDay, rdwTime);
+    drawCellFace(cell, cellFace({ shift, permanentShift: member.permanentShift, isWorkedDay, rdwTime, markers, rest: shiftClass === 'rest-day' }));
+    return cell;
+}
+
+/**
  * Build and return a populated calendar-container div for an explicit month/year (no global display state
  * mutated).
  * @param {number} month - 0-indexed JS month
@@ -474,30 +730,16 @@ export function buildCalendarContainer(month, year, opts = {}) {
     const member = /** @type {import('./roster-data.js').TeamMember} */ (opts.member ?? getCurrentMember());
     const firstDay = new Date(year, month, 1);
     const lastDay  = new Date(year, month + 1, 0);
-    // Resolve the roster descriptor for the displayed month so the week-prefix
-    // label (e.g. "CES Week") follows any scheduled rosterChanges transition.
-    const roster = getRosterForMember(member, firstDay);
-    const today = new Date();
+    // Wrapped only when there IS one — an always-defined arrow would draw a button that calls nothing on the callers that
+    // deliberately omit it.
+    const retry = onRetryMonth ? () => onRetryMonth(year, month) : undefined;
     const calendarContainer = document.createElement('div');
     calendarContainer.className = 'calendar-container';
 
-    const firstWeekNum = getWeekNumberForDate(firstDay, member);
-    const lastWeekNum  = getWeekNumberForDate(lastDay,  member);
-
-    // A rosterChanges transition mid-month puts firstDay and lastDay on DIFFERENT rosters, so a
-    // "Weeks X–Y" range would mix two numbering schemes (e.g. "CEA Weeks 6–2"). Detect it from the
-    // resolved roster descriptor at each month end and suppress the week label for that one month —
-    // every day cell is still resolved per-date and correct.
-    const rFirst = member ? resolveMemberRoster(member, firstDay) : null;
-    const rLast  = member ? resolveMemberRoster(member, lastDay)  : null;
-    const isTransitionMonth = !!(rFirst && rLast)
-        && (rFirst.rosterType !== rLast.rosterType || rFirst.currentWeek !== rLast.currentWeek);
-    const weekPrefix = isTransitionMonth ? '' : roster.weekPrefix;
-
+    const weeks = monthWeeks(member, firstDay, lastDay);
     const header = document.createElement('div');
     header.className = 'calendar-header';
-    header.innerHTML = createCalendarHeader(firstWeekNum, lastWeekNum, weekPrefix, month, year, roster.cycleLength, true,
-        isAwayFromNow(month, year));
+    header.innerHTML = createCalendarHeader(weeks.first, weeks.last, weeks.prefix, month, year, weeks.cycleLength, true, isAwayFromNow(month, year));
     calendarContainer.appendChild(header);
 
     // ── May this month's shifts be drawn at all? (CALENDAR_DATA.md 1, 2) ────────────────────────
@@ -509,43 +751,13 @@ export function buildCalendarContainer(month, year, opts = {}) {
     // The HEADER is deliberately built first and kept in every state: it carries the month label and
     // it is the mount point for the sync chip (calendar-initial-fetch.js watches for it). Withholding
     // it would take the retry away in exactly the states that need one.
-    // The member's own stored copy stands in for a month still loading, drawn `stale` and labelled:
-    // `monthOnScreen` holds the rule and its argument.
-    const { display: _display, snapshot } = monthOnScreen(member, year, month, opts.snapshot);
-    calendarContainer.dataset.overrideState = snapshot ? 'snapshot' : _display;
-    if (snapshot) {
-        const note = document.createElement('p');
-        note.className = 'calendar-snapshot-note';
-        note.setAttribute('role', 'status');
-        note.textContent = 'Checking for changes…';
-        calendarContainer.appendChild(note);
-    }
-    // A MONTH ANSWERED FROM THIS DEVICE'S CACHE IS LABELLED. `stale` promises "labelled as possibly
-    // out of date, with a retry" (calendar-data-state.js). Where the first load's sync chip is on
-    // screen it speaks alone (index.css). NOT WHILE THAT FIRST CHECK IS STILL RUNNING (`checking`):
-    // nothing has failed; the check has not finished.
-    if (_display === 'stale' && !snapshot && !checking) {
-        const note = document.createElement('div');
-        note.className = 'calendar-stale-note';
-        const words = document.createElement('span');
-        words.setAttribute('role', 'status');
-        words.textContent = 'Saved copy — couldn’t check for changes';
-        note.appendChild(words);
-        if (onRetryMonth) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'calendar-stale-retry';
-            btn.textContent = 'Try again';
-            btn.addEventListener('click', () => onRetryMonth(year, month));
-            note.appendChild(btn);
-        }
-        calendarContainer.appendChild(note);
-    }
-    if (_display === 'loading' || _display === 'unavailable') {
-        calendarContainer.appendChild(buildGridPlaceholder(_display,
-            // Wrapped only when there IS one — an always-defined arrow would make the panel
-            // draw a button that calls nothing on the callers that deliberately omit it.
-            onRetryMonth ? () => onRetryMonth(year, month) : undefined, month, year));
+    const { display, snapshot } = monthOnScreen(member, year, month, opts.snapshot);
+    calendarContainer.dataset.overrideState = snapshot ? 'snapshot' : display;
+    if (snapshot) calendarContainer.appendChild(snapshotNote());
+    // NOT WHILE THAT FIRST CHECK IS STILL RUNNING (`checking`): nothing has failed; the check has not finished.
+    else if (display === 'stale' && !checking) calendarContainer.appendChild(staleNote(retry));
+    if (display === 'loading' || display === 'unavailable') {
+        calendarContainer.appendChild(buildGridPlaceholder(display, retry, month, year));
         return calendarContainer;
     }
 
@@ -580,220 +792,10 @@ export function buildCalendarContainer(month, year, opts = {}) {
         grid.appendChild(dayHeader);
     });
 
-    const startDay = firstDay.getDay();
-    const prevMonthLastDay = new Date(year, month, 0);
-    for (let i = 0; i < startDay; i++) {
-        const adjacentMonthCell = document.createElement('div');
-        adjacentMonthCell.className = 'calendar-day other-month';
-        adjacentMonthCell.setAttribute('aria-hidden', 'true');
-        const dayNum = prevMonthLastDay.getDate() - startDay + i + 1;
-        adjacentMonthCell.innerHTML = `<div class="day-number">${dayNum}</div>`;
-        grid.appendChild(adjacentMonthCell);
-    }
-
-    const daysInMonth = lastDay.getDate();
-    for (let day = 1; day <= daysInMonth; day++) {
-        const currentDate = new Date(year, month, day);
-
-        // getBaseShift handles: Christmas RD, startDate suppression, roster lookup.
-        let shift = getBaseShift(member, currentDate);
-
-        // Firestore override — applied after the Christmas check so the base rule holds
-        // for Dec 25, while Dec 26 (Boxing Day) can still become RDW for overtime. Resolved
-        // via the ONE shared ladder (with Team view + the month legend) so the three consumers
-        // can never disagree. An Other day keeps its raw grammar value in `shift` (the badge +
-        // label parse it); rdwTime/otherDerivedRdw drive the hours slot.
-        const dateStr = formatISO(currentDate);
-        // Before the member joined, `getBaseShift` has already suppressed the shift and no override
-        // may apply. A NAMED value because the "As rostered" branch below needs the same answer.
-        const preStart = isBeforeMemberStart(member, currentDate);
-        const override = preStart ? null
-            : snapshot ? snapshot.get(dateStr) ?? null
-            : rosterOverridesCache.get(`${member.name}|${dateStr}`);
-        // WHAT THE ROSTER SAID BEFORE THE CHANGE. Captured here because the next line overwrites
-        // `shift` with the effective value — and a rostered turn and a shift given on a SPARE week are
-        // different things. `getBaseShift` has already applied start-date suppression, the Christmas
-        // rules and any scheduled roster change, so this is the member's real base.
-        const baseShift = shift;
-        // CHRISTMAS LEAVE (owner decision; CALENDAR_DATA.md 19): due at work on 25 or 26 December by
-        // the pattern shows as annual leave that is never counted, wherever nothing is recorded on the
-        // day — christmas-leave.js has the rules. `isChristmasLeaveDay` already says no before a start date.
-        const christmasDue = isChristmasLeaveDay(member, currentDate);
-        const { shift: _effShift, rdwTime, derivedRdw: otherDerivedRdw, christmasLeave } =
-            resolveDayShift(override, shift, isSunday(dateStr), christmasDue, isChristmasOrBoxingDay(dateStr));
-        shift = _effShift;
-        // WHAT THE MEMBER WAS ROSTERED, for the panel's "changed from" pair. `getBaseShift` makes
-        // both Christmas days a rest day for everybody, so on a day the member was DUE at work the
-        // pair would read "Rest → Annual Leave" about somebody rostered an early turn. The pattern is
-        // what they were rostered.
-        //
-        // …BUT ONCE A RECORD HAS CHANGED THE DAY, WHAT IT CHANGED IS THE LEAVE. Unrecorded, a Christmas
-        // day the member was due to work IS annual leave, so a record making it work changed it from
-        // leave — compared with the pattern, a shift with the pattern's times would read "As rostered"
-        // with no "changed by" line. A record that is itself LEAVE changed nothing from that leave, so
-        // it is compared with the pattern again (against 'AL' it read "✓ As rostered" and lost who
-        // recorded it). The same holds for ANY record that applies and is not leave — a correction to
-        // a rest day, a spare day or an absence over contracted work as well as work — and the panel
-        // then names the left badge as the Christmas leave it is, not as the base roster.
-        const fromChristmasLeave = christmasDue && !christmasLeave && shift !== 'AL';
-        const rosteredShift = christmasDue ? (fromChristmasLeave ? 'AL' : getPatternShift(member, currentDate)) : baseShift;
-        // Leave here is never counted, from the pattern or recorded (christmas-leave.js → isUncountedChristmasLeave).
-        const christmasNotCounted = isUncountedChristmasLeave(shift, dateStr, christmasLeave);
-
-        const isWorkedDay = isWorkedShift(shift);
-        const shiftClass = shift === 'RDW' || isOtherValue(shift)          ? getShiftClass(shift)
-                         : isWorkedDay && member.permanentShift === 'late'  ? 'late-shift'
-                         : isWorkedDay && member.permanentShift === 'early' ? 'early-shift'
-                         : getShiftClass(shift);
-        const dayCell = document.createElement('div');
-        dayCell.className = `calendar-day ${shiftClass}`;
-        dayCell.setAttribute('role', 'button');
-
-        // The FULL word on tap/tooltip/aria (the badge carries the short one). Shared with the
-        // base-roster line below, so the two can never describe the same value differently.
-        const shiftLabel = christmasNotCounted ? CHRISTMAS_LEAVE_WORDS
-            : shiftWords(shift, member, otherDerivedRdw);
-
-        const isToday  = isSameDay(currentDate, today);
-        const isBH     = isBankHoliday(currentDate);
-        const isXmas   = isChristmasDay(currentDate);
-        const isEaster = isEasterSunday(currentDate);
-        const isPay    = isPayday(currentDate);
-        const isCutoff = isCutoffDate(currentDate);
-
-        // ONE list, two renderings: the hover tooltip's comma sentence and the day panel's icon
-        // chips, so they cannot name different days.
-        const markers = dayMarkers({ isToday, isBH, isXmas, isEaster, isPay, isCutoff });
-        const extras  = markers.map(m => m.label).join(', ');
-        const { badgeWord, timeShown } = dayCellParts(shift, member.permanentShift, isWorkedDay, rdwTime);
-        dayCell.setAttribute('aria-label', dayCellName({
-            weekday: DAY_NAMES_FULL[currentDate.getDay()], day: currentDate.getDate(), badgeWord, timeShown,
-            fullWords: shiftLabel, markers: extras, monthYear: `${MONTH_NAMES[month]} ${year}`,
-        }));
-        dayCell.setAttribute('tabindex', '-1');
-        const ttShift = shiftLabel + (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
-        const ttParts = [ttShift];
-        if (extras) ttParts.push(extras);
-        dayCell.dataset.tooltip = ttParts.join(' · ');
-        // Structured pieces for the tap-to-view day-detail lightbox (touch devices).
-        dayCell.dataset.detailDay   = `${DAY_NAMES_FULL[currentDate.getDay()]} ${currentDate.getDate()} ${MONTH_NAMES[month]} ${year}`;
-        // The year on its own, for the panel's "Leave dates" link — never parsed back out of the words.
-        dayCell.dataset.detailYear  = String(currentDate.getFullYear());
-        // WHOSE DAY THIS IS, for the panel's name line: the member this grid was drawn for, carried
-        // by the cell like every other fact the panel shows, so the two cannot disagree.
-        dayCell.dataset.detailWho   = member.name;
-        // The roster week this date falls in — see `weekContext`, which also owns the one case
-        // that must stay silent (a fixed line has no rotating week to state).
-        const weekLabel = weekContext(member, currentDate);
-        if (weekLabel) dayCell.dataset.detailWeek = weekLabel;
-        dayCell.dataset.detailShift = ttShift;
-        // The raw effective value, so the panel can lead with the day's OWN kind glyph from
-        // `shiftBadgeParts`. Written on every day, changed or not, so the colour is a property of the
-        // shift, not of "something happened".
-        dayCell.dataset.detailShiftValue = shift;
-        // What a Spare, Rest Day Working or Other day means, for the panel's line under the shift.
-        const kindNote = shiftExplanation(shift, otherDerivedRdw);
-        if (kindNote) dayCell.dataset.detailKindNote = kindNote;
-        // THE DATE AND THE TIMES WORKED, for the panel's "Who's on with me" (team-overlap.js): offered only
-        // on a day worked WITH times, and read from the same resolved value the cell draws, so the button
-        // cannot appear on a rest day, leave or an absence. The times are the ones the hours slot prints
-        // (`hoursSlotTime`, through `workedTimes`) — rdwTime included, or a Training day on the base shift's
-        // hours would offer no button. The date is ISO, never parsed out of the words.
-        dayCell.dataset.detailIso = dateStr;
-        const timesWorked = workedTimes({ shift, rdwTime });
-        if (timesWorked) dayCell.dataset.detailWorkedTimes = timesWorked;
-        // A member whose worked turns all wear one kind (`permanentShift`): the cell's badge says that
-        // kind whatever the time, so the panel is told too, or its glyph and pair would name the time's.
-        if (member.permanentShift === 'early' || member.permanentShift === 'late') dayCell.dataset.detailPermanentShift = member.permanentShift;
-        // Split so the panel can hold the TIME together across a wrap — see `splitShiftLine`.
-        // Christmas leave heads the panel as plain "Annual Leave": the line under it says why, and
-        // the "(Christmas, not counted)" the tooltip and the cell's name need would say it twice.
-        const shiftLine = splitShiftLine(christmasNotCounted ? shiftWords(shift, member, false) : ttShift);
-        dayCell.dataset.detailShiftWords = shiftLine.words;
-        if (shiftLine.time) dayCell.dataset.detailShiftTime = shiftLine.time;
-        // Compared on the VALUES, not the words: a permanent-early member's 06:20 and 07:00 both
-        // read "Early shift", so comparing labels would hide exactly the change worth stating.
-        // A suppressed override resolves back to the base, so it correctly produces no line.
-        if (!sameShift(rosteredShift, shift)) {
-            dayCell.dataset.detailBase = shiftWords(rosteredShift, member, false, true);
-            // The raw VALUES, not rendered badges: the panel derives colour and emoji from
-            // `shiftBadgeParts`, so it cannot give a shift a different colour from the cell that
-            // was tapped — and nothing writes markup out of a `data-` attribute.
-            dayCell.dataset.detailBaseShift = rosteredShift;
-            dayCell.dataset.detailNowShift  = shift;
-            // The left badge is the day's Christmas leave, not its base roster — the panel's caption
-            // and spoken sentence say which (calendar-al-lightbox.js).
-            if (fromChristmasLeave) dayCell.dataset.detailFromChristmas = '1';
-            // The new value in full words WITH its time, for the panel's spoken sentence. The base
-            // side already states its time for a member whose turns all wear one kind (`alwaysTime`);
-            // the headline leaves it out, so "changed to Late shift" said nothing about a change that
-            // is only a time. The same words as `ttShift` for every other member.
-            dayCell.dataset.detailNowSaid = (christmasNotCounted ? shiftLabel : shiftWords(shift, member, otherDerivedRdw, true))
-                + (shift === 'RDW' && rdwTime ? ` ${rdwTime}` : '');
-            // Christmas leave is nobody's change — it comes from the roster — so a suppressed
-            // document underneath it must not lend it a "changed by" line.
-            const by = christmasLeave ? '' : changeProvenance(override?.source, override?.changedBy);
-            if (by) dayCell.dataset.detailBy = by;
-        } else if (_display === 'render' && !preStart) {
-            // NOTHING WAS CHANGED — AND WE ACTUALLY KNOW THAT: "As rostered" is earned only on `render`, the
-            // one state backed by a settled server read. On a `stale` month the flag is withheld (the claim
-            // calendar-data-state.js exists to stop); silence is not the opposite claim. Decided here, where
-            // the comparison and the knowledge are both in hand.
-            // `preStart` is the other unearned case: before a start date everything is `RD`, so the panel
-            // would confirm a rest day nobody was rostered for. The roster WEEK is still stated (as the
-            // header does; `weekContext`).
-            dayCell.dataset.detailAsRostered = '1';
-        }
-        // A January leave day that comes out of LAST year's allowance (leave-year.js). Asked of the
-        // effective value as well as the record, so a suppressed or superseded override can never put
-        // the line under a day that is not leave.
-        const fromYear = shift === 'AL' ? carriedFrom(override, dateStr) : null;
-        if (fromYear) dayCell.dataset.detailLeaveYear = String(fromYear);
-        // Which Christmas day this leave is, for the panel's one-line explanation; and, on a Boxing
-        // Day the member was due to work and DID work, the Boxing Day's year and the year its day in
-        // lieu goes to when that December's leave does not need it (christmas-leave.js →
-        // allowanceForBoxingDay; where it is spent is boxingDayLieuYear, al-entitlement.js).
-        if (christmasLeave) dayCell.dataset.detailChristmas = String(currentDate.getDate());
-        // A leave RECORD on a Christmas day — not the pattern's leave, and not counted either.
-        else if (christmasNotCounted) dayCell.dataset.detailChristmasRecorded = String(currentDate.getDate());
-        else if (christmasDue && currentDate.getDate() === 26 && isWorkedDay) {
-            dayCell.dataset.detailBoxingLieu = String(allowanceForBoxingDay(currentDate.getFullYear()));
-            dayCell.dataset.detailBoxingYear = String(currentDate.getFullYear());
-        }
-        if (extras)       dayCell.dataset.detailExtras = extras;
-        // JSON rather than a re-parse of the sentence above: the panel needs the icons, and
-        // matching them back out of "Bank holiday, Christmas Day" would be a second, silent copy of
-        // the label list. Our own data, and the panel still guards the parse.
-        if (markers.length) dayCell.dataset.detailMarkers = JSON.stringify(markers);
-
-        if (isToday)  dayCell.classList.add('today');
-        if (isBH)     dayCell.classList.add('bank-holiday');
-        if (isXmas)   dayCell.classList.add('christmas-day');
-        if (isEaster) dayCell.classList.add('easter-day');
-        if (isPay) {
-            dayCell.classList.add('payday');
-            dayCell.dataset.paydayIso = dateStr;
-        }
-        if (isCutoff) {
-            dayCell.classList.add('cutoff');
-            dayCell.dataset.cutoffIso = dateStr;
-        }
-
-        dayCell.innerHTML = createDayCell(currentDate, shift, member.permanentShift, isWorkedDay, rdwTime);
-        drawCellFace(dayCell, cellFace({ shift, permanentShift: member.permanentShift, isWorkedDay, rdwTime, markers,
-            rest: shiftClass === 'rest-day' }));
-        grid.appendChild(dayCell);
-    }
-
-    const totalCells = startDay + daysInMonth;
-    const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
-    for (let i = 1; i <= remainingCells; i++) {
-        const adjacentMonthCell = document.createElement('div');
-        adjacentMonthCell.className = 'calendar-day other-month';
-        adjacentMonthCell.setAttribute('aria-hidden', 'true');
-        adjacentMonthCell.innerHTML = `<div class="day-number">${i}</div>`;
-        grid.appendChild(adjacentMonthCell);
-    }
+    const before = firstDay.getDay(), lastOfPrevious = new Date(year, month, 0).getDate(), daysInMonth = lastDay.getDate(), today = new Date();
+    for (let i = 1; i <= before; i++) grid.appendChild(fillerCell(lastOfPrevious - before + i));
+    for (let day = 1; day <= daysInMonth; day++) grid.appendChild(buildDayCell(resolveDay(member, new Date(year, month, day), snapshot), today, display === 'render'));
+    for (let i = 1; i <= (7 - ((before + daysInMonth) % 7)) % 7; i++) grid.appendChild(fillerCell(i));
 
     // Roving tabindex — today's cell is the keyboard entry point; others sit at -1
     // so Tab reaches the calendar in one keystroke, then arrows move between days.

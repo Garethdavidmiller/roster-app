@@ -131,6 +131,169 @@ Object.assign(exports, buildDocumentEndpoints({
 // parseRosterPDF
 // ============================================================================
 /**
+ * Why the request's week or roster type cannot be used, in the 400's words — or null.
+ * @param {string} weekEnding @param {string} rosterType @returns {string|null}
+ */
+function requestProblem(weekEnding, rosterType) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(weekEnding)) return 'Missing or invalid X-Week-Ending header (expected YYYY-MM-DD)';
+    // Also a strict round-trip calendar check: JS normalises impossible dates (e.g. 2025-02-29 → 2025-03-01)
+    // instead of returning NaN, so the format check alone would accept one.
+    const saturday = parseStrictIsoDate(weekEnding);
+    if (!saturday) return 'X-Week-Ending is not a valid calendar date';
+    // Roster weeks always end on Saturday — validated so the day-date mapping is correct.
+    if (saturday.getUTCDay() !== 6) return 'X-Week-Ending must be a Saturday';
+    if (!['cea', 'ces', 'dispatcher'].includes(rosterType)) return 'X-Roster-Type must be cea, ces, or dispatcher';
+    return null;
+}
+
+/**
+ * The PDF in the request body, as bytes and as clean base64 — or the refusal to answer with.
+ * @param {string} body @returns {{ pdf: Buffer, base64: string } | { status: number, error: string }}
+ */
+function decodePdf(body) {
+    if (!body) return { status: 400, error: 'Request body is empty' };
+    // Buffer.from(..., 'base64') silently ignores invalid characters rather than throwing, so an
+    // explicit charset check is the only real guard against garbage being sent to the AI.
+    const base64 = body.replace(/\s/g, '');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64)) return { status: 400, error: 'Body must be valid base64' };
+    const pdf = Buffer.from(base64, 'base64');
+    if (pdf.length === 0) return { status: 400, error: 'Decoded PDF is empty' };
+    // Confirm the decoded bytes are actually a PDF (magic-byte "%PDF-") before spending an AI call on
+    // them — rejects a mislabelled or non-PDF upload.
+    if (!fileSignatureMatches(pdf, 'pdf')) return { status: 400, error: 'Uploaded file is not a valid PDF' };
+    if (pdf.length > MAX_FILE_BYTES) return { status: 413, error: `File exceeds ${MAX_FILE_BYTES / (1024 * 1024)} MB limit` };
+    return { pdf, base64 };
+}
+
+/** Which of the two paths this read takes, for the log — the line to read first when the geometry path goes quiet.
+ *  @param {ReturnType<typeof buildCellTable>} cellTable @param {string} rosterType */
+function pathLine(cellTable, rosterType) {
+    if (cellTable.usable) return `[parseRosterPDF] geometry placed all ${cellTable.rows.length} ${rosterType} rows — the model is normalising cells, not reading a table`;
+    const shared = cellTable.shared?.length ? `; one row matched by ${cellTable.shared.join(', ')}` : '';
+    return `[parseRosterPDF] geometry cannot place every ${rosterType} row (${cellTable.reason}; ${cellTable.unmatched.length} unmatched${shared}) — reading the PDF as before`;
+}
+
+/**
+ * What a failed model call says to the admin.
+ * @param {unknown} err @param {boolean} outOfTime  the call's own deadline passed @returns {string}
+ */
+function modelFailure(err, outOfTime) {
+    if (err instanceof SyntaxError) return 'The AI returned an unreadable response — please try again';
+    if (outOfTime) return 'The AI service did not answer in time — please try again in a moment';
+    // The SDK's HTTP status, when the error carries one.
+    const status = fieldsOf(err).status;
+    // A REFUSAL IS NOT AN OUTAGE. A retired model id, a setting the model rejects, a bad key: each fails
+    // identically every time, so "try again in a moment" would send the admin round a retry that cannot
+    // work. 408/409/429 are the 4xx the SDK retries, below.
+    if (typeof status === 'number' && Number.isInteger(status) && status >= 400 && status < 500 && ![408, 409, 429].includes(status)) {
+        return `The AI service refused the request (HTTP ${status}), so trying again will not help — the function log says why`;
+    }
+    return 'Could not reach the AI service — please try again in a moment';
+}
+
+/**
+ * Ask the model for the roster, and read its JSON (`extractAIJson`: unvalidated — each layer after checks what
+ * it reads) — or the sentence for the admin when there is no answer to read.
+ * @param {ReturnType<typeof buildCellTable>} cellTable @param {string} pdfBase64 @param {string[]} names
+ * @param {number} receivedAt  when the request arrived: the deadline counts from there (PARSE_MODEL_DEADLINE_MS)
+ * @returns {Promise<{ parsed?: any, error?: string }>}  one of the two
+ */
+async function askModel(cellTable, pdfBase64, names, receivedAt) {
+    /** @type {AbortSignal|null} */
+    let deadline = null;
+    try {
+        const { Anthropic } = require('@anthropic-ai/sdk'); // M8: lazy-loaded here only
+        const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
+        // ONE deadline for the whole call. The SDK checks the signal before each attempt, during
+        // it, and in its sleeps between retries, so quick failures are still retried — inside it.
+        deadline = AbortSignal.timeout(Math.max(1_000, PARSE_MODEL_DEADLINE_MS - (Date.now() - receivedAt)));
+
+        // HOW the model is asked (which model, thinking off, the effort) is MODEL_REQUEST in
+        // roster-prompt.js, with its reasons; index-endpoints.test.mjs pins it through this call.
+        // On the PDF path the document itself, so the model reads the table's visual layout — extracting
+        // text first destroys the table and misaligns day columns. The geometry path sends NO document
+        // block: the cells are the input, already placed, so attaching the PDF would put the thing the
+        // model must not re-read back in front of it.
+        /** @type {import('@anthropic-ai/sdk/resources/messages').ContentBlockParam[]} */
+        const content = cellTable.usable
+            ? [{ type: 'text', text: buildCellPrompt(cellTable.rows) }]
+            : [
+                { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: pdfBase64 } },
+                { type: 'text', text: buildPdfPrompt(names) },
+            ];
+        const message = await client.messages.create(
+            { ...MODEL_REQUEST, messages: [{ role: 'user', content }] }, { signal: deadline });
+
+        // A decline is an HTTP 200 with no text. Reported as one: DECLINED_ERROR says why.
+        if (message.stop_reason === 'refusal') {
+            console.error('[parseRosterPDF] The model declined:', message.stop_details?.category || 'no category');
+            return { error: DECLINED_ERROR };
+        }
+
+        // The first TEXT block, not content[0]: a leading non-text block (e.g. thinking) would
+        // yield '' and a spurious "unreadable response" 502.
+        const responseText = (message.content.find(b => b.type === 'text') || {}).text || '';
+        console.log(`[parseRosterPDF] Claude response length: ${responseText.length}`);
+
+        // Extract the JSON object robustly — strips any preamble, fences, or trailing text.
+        return { parsed: extractAIJson(responseText) };
+    } catch (err) {
+        console.error('[parseRosterPDF] Claude AI call failed:', fieldsOf(err).message);
+        return { error: modelFailure(err, !!deadline?.aborted) };
+    }
+}
+
+/**
+ * Why the model's answer cannot be used, before any cell of it is read — or null.
+ * `columnHeaders` IS REQUIRED ONLY ON THE LEGACY PATH: `buildCellPrompt` asks only for `{ parsed }`,
+ * so requiring headers would reject EVERY geometry-path upload. Never synthesised: a fabricated
+ * ['Sun','Mon',…] would pass every check while standing for a table nobody read.
+ * @param {any} parsed  the model's JSON @param {boolean} geometryPath @param {string[]} dates @returns {string|null}
+ */
+function answerProblem(parsed, geometryPath, dates) {
+    if (!parsed || !Array.isArray(parsed.parsed)
+        || (!geometryPath && !Array.isArray(parsed.columnHeaders))) return 'The AI returned an unexpected format — please try again';
+    if (geometryPath) return null;
+    // The server owns all date assignment. `columnDates` feeds the log line and nothing else —
+    // `buildSafeEntries` assigns dates from the headers.
+    const { columnDates, error } = mapColumnHeadersToDates(parsed.columnHeaders, dates);
+    if (error !== null) {   // null exactly when every header mapped (its JSDoc)
+        console.error(`[parseRosterPDF] Column mapping error: ${error}`);
+        return error;
+    }
+    console.log(`[parseRosterPDF] Columns: ${parsed.columnHeaders.join(', ')} → ${columnDates.join(', ')}`);
+    return null;
+}
+
+/** What the geometry witness could not check, and which rows it refused — for the log.
+ *  @param {ReturnType<typeof applyGeometryWitness>} geoStats @param {string|undefined} reason */
+function logWitness(geoStats, reason) {
+    if (geoStats.status !== 'complete') {
+        console.warn(`[parseRosterPDF] geometry witness ${geoStats.status}: ${geoStats.checked}/${geoStats.total} members matched`
+            + (geoStats.unmatched.length ? ` — unmatched: ${geoStats.unmatched.join(', ')}` : '')
+            + (reason ? ` (${reason})` : ''));
+    }
+    if (geoStats.refused.length) console.warn(`[parseRosterPDF] geometry witness REFUSED ${geoStats.refused.length} row(s): ${geoStats.refused.map(r => r.memberName).join(', ')}`);
+}
+
+/**
+ * Cross-check status for the review UI: 'complete' — every member was checked against the column re-read;
+ * 'partial' — some were; 'unavailable' — the AI omitted or garbled columnScan, so the independent check never
+ * ran (fail-open must not be invisible).
+ * `checked` is counted over safeEntries (= `total`), so the denominator must be `total` too — NOT the filtered
+ * rows: mixing them lets a hallucinated row with strong column signal push the ratio to 'complete' while a real
+ * member went unchecked.
+ * 'not-applicable' on the GEOMETRY path: its prompt asks for no column re-read, and 'unavailable' would tell the
+ * admin to double-check by hand exactly where the grid placed each day.
+ * @param {{ checked: number, total: number }} stats @param {boolean} geometryPath
+ */
+function crossCheckStatus({ checked, total }, geometryPath) {
+    if (geometryPath) return 'not-applicable';
+    if (checked === 0) return 'unavailable';
+    return checked >= total ? 'complete' : 'partial';
+}
+
+/**
  * POST /parseRosterPDF — from the roster upload card (operations-roster-upload.js). Sends the model the PDF,
  * or — where the PDF's drawn grid places every member (roster-geometry.js) — those cells already separated,
  * and returns each recognised member's shifts for the week. Writes NOTHING to Firestore.
@@ -178,25 +341,9 @@ exports.parseRosterPDF = onRequest(
         const weekEnding = headerText(req, 'x-week-ending').trim();
         const rosterType = headerText(req, 'x-roster-type').trim().toLowerCase();
 
-        if (!weekEnding || !/^\d{4}-\d{2}-\d{2}$/.test(weekEnding)) {
-            res.status(400).json({ error: 'Missing or invalid X-Week-Ending header (expected YYYY-MM-DD)' });
-            return;
-        }
-        // Roster weeks always end on Saturday — validate so the day-date mapping is correct.
-        // Also apply a strict round-trip calendar check: JS normalises impossible dates
-        // (e.g. 2025-02-29 → 2025-03-01) instead of returning NaN, so the format check
-        // above is not sufficient on its own to reject an impossible date.
-        const weekEndingDate = parseStrictIsoDate(weekEnding);
-        if (!weekEndingDate) {
-            res.status(400).json({ error: 'X-Week-Ending is not a valid calendar date' });
-            return;
-        }
-        if (weekEndingDate.getUTCDay() !== 6) {
-            res.status(400).json({ error: 'X-Week-Ending must be a Saturday' });
-            return;
-        }
-        if (!['cea', 'ces', 'dispatcher'].includes(rosterType)) {
-            res.status(400).json({ error: 'X-Roster-Type must be cea, ces, or dispatcher' });
+        const badRequest = requestProblem(weekEnding, rosterType);
+        if (badRequest) {
+            res.status(400).json({ error: badRequest });
             return;
         }
 
@@ -204,38 +351,12 @@ exports.parseRosterPDF = onRequest(
         const base64Content = await readRawBody(req, res, 'parseRosterPDF');
         if (base64Content === null) return;   // helper already sent the 413/400 response
 
-        if (!base64Content) {
-            res.status(400).json({ error: 'Request body is empty' });
+        const upload = decodePdf(base64Content);
+        if ('error' in upload) {
+            res.status(upload.status).json({ error: upload.error });
             return;
         }
-
-        // ---- Validate the PDF ----
-        // Buffer.from(..., 'base64') silently ignores invalid characters rather than throwing, so an
-        // explicit charset check is the only real guard against garbage being sent to the AI.
-        const cleanBase64 = base64Content.replace(/\s/g, '');
-        if (cleanBase64.length === 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(cleanBase64)) {
-            res.status(400).json({ error: 'Body must be valid base64' });
-            return;
-        }
-        const pdfBuffer = Buffer.from(cleanBase64, 'base64');
-
-        if (pdfBuffer.length === 0) {
-            res.status(400).json({ error: 'Decoded PDF is empty' });
-            return;
-        }
-
-        // Confirm the decoded bytes are actually a PDF (magic-byte "%PDF-") before
-        // spending an AI call on them — rejects a mislabelled or non-PDF upload.
-        if (!fileSignatureMatches(pdfBuffer, 'pdf')) {
-            res.status(400).json({ error: 'Uploaded file is not a valid PDF' });
-            return;
-        }
-        if (pdfBuffer.length > MAX_FILE_BYTES) {
-            res.status(413).json({ error: `File exceeds ${MAX_FILE_BYTES / (1024 * 1024)} MB limit` });
-            return;
-        }
-
-        console.log(`[parseRosterPDF] PDF size: ${pdfBuffer.length} bytes`);
+        console.log(`[parseRosterPDF] PDF size: ${upload.pdf.length} bytes`);
 
         // ---- Build the 7 dates for this week: dates[0] Sunday … dates[6] the Saturday weekEnding ----
         const dates = buildWeekDates(weekEnding);
@@ -253,24 +374,17 @@ exports.parseRosterPDF = onRequest(
             return;
         }
 
-        // ---- The PDF-path prompt (roster-prompt.js → buildPdfPrompt) ----
-        const prompt = buildPdfPrompt(relevantNames);
-
         // ---- The geometry read (roster-geometry.js) ----
         // AWAITED BEFORE THE MODEL, which is the whole of phase 2: when the PDF's drawn grid can place
         // every member this roster covers, the model is handed cells already separated and never
         // assigns a day at all. It cannot fail the request — `extractRosterGeometry` does not throw,
         // and `awaitGeometryWithin` bounds the wait, so an unreadable grid falls through to the path
         // below. The cost: well under a second per real roster, in front of a ~15s model call.
-        const geometryPromise = extractRosterGeometry(pdfBuffer);
+        const geometryPromise = extractRosterGeometry(upload.pdf);
         const geometryEarly = await awaitGeometryWithin(geometryPromise);
         const cellTable = buildCellTable(geometryEarly, relevantNames);
-        if (cellTable.usable) {
-            console.log(`[parseRosterPDF] geometry placed all ${cellTable.rows.length} ${rosterType} rows — the model is normalising cells, not reading a table`);
-        } else {
-            console.log(`[parseRosterPDF] geometry cannot place every ${rosterType} row (${cellTable.reason}; ${cellTable.unmatched.length} unmatched`
-                + `${cellTable.shared?.length ? `; one row matched by ${cellTable.shared.join(', ')}` : ''}) — reading the PDF as before`);
-        }
+        const geometryPath = cellTable.usable;
+        console.log(pathLine(cellTable, rosterType));
 
         // ---- The sheet's own week, from its printed heading: no model involved (roster-week-heading.js) ----
         // A whole week out is the one misplacement the day-drift layers cannot see. Refused here, before
@@ -284,101 +398,14 @@ exports.parseRosterPDF = onRequest(
         };
         if (refusedForWeek(geometryEarly)) return;
 
-        // ---- Call Claude AI ----
-        // On the PDF path the document itself, so the model reads the table's visual layout —
-        // extracting text first destroys the table and misaligns day columns. On the geometry path
-        // the cells arrive already placed, as text.
-
-        /** The model's JSON (`extractAIJson`): `any` until the shape check below, and each layer after it checks what it reads. @type {any} */
-        let parsed;
-        /** @type {AbortSignal|null} */
-        let modelDeadline = null;
-        try {
-            const { Anthropic } = require('@anthropic-ai/sdk'); // M8: lazy-loaded here only
-            const client = new Anthropic({ apiKey: ANTHROPIC_API_KEY.value() });
-            // ONE deadline for the whole call. The SDK checks the signal before each attempt, during
-            // it, and in its sleeps between retries, so quick failures are still retried — inside it.
-            modelDeadline = AbortSignal.timeout(Math.max(1_000, PARSE_MODEL_DEADLINE_MS - (Date.now() - receivedAt)));
-
-            // HOW the model is asked (which model, thinking off, the effort) is MODEL_REQUEST in
-            // roster-prompt.js, with its reasons; index-endpoints.test.mjs pins it through this call.
-            // The geometry path sends NO document block: the cells are the input, so attaching the
-            // PDF would put the thing the model must not re-read back in front of it.
-            /** @type {import('@anthropic-ai/sdk/resources/messages').ContentBlockParam[]} */
-            const content = cellTable.usable
-                ? [{ type: 'text', text: buildCellPrompt(cellTable.rows) }]
-                : [
-                    {
-                        type: 'document',
-                        source: {
-                            type:       'base64',
-                            media_type: 'application/pdf',
-                            data:       cleanBase64,
-                        },
-                    },
-                    { type: 'text', text: prompt },
-                ];
-            const message = await client.messages.create(
-                { ...MODEL_REQUEST, messages: [{ role: 'user', content }] }, { signal: modelDeadline });
-
-            // A decline is an HTTP 200 with no text. Reported as one: DECLINED_ERROR says why.
-            if (message.stop_reason === 'refusal') {
-                console.error('[parseRosterPDF] The model declined:', message.stop_details?.category || 'no category');
-                res.status(502).json({ error: DECLINED_ERROR });
-                return;
-            }
-
-            // The first TEXT block, not content[0]: a leading non-text block (e.g. thinking) would
-            // yield '' and a spurious "unreadable response" 502.
-            const responseText = (message.content.find(b => b.type === 'text') || {}).text || '';
-            console.log(`[parseRosterPDF] Claude response length: ${responseText.length}`);
-
-            // Extract the JSON object robustly — strips any preamble, fences, or trailing text.
-            parsed = extractAIJson(responseText);
-
-        } catch (err) {
-            console.error('[parseRosterPDF] Claude AI call failed:', fieldsOf(err).message);
-            // The SDK's HTTP status, when the error carries one (the `typeof` below is for the checker).
-            const aiStatus = fieldsOf(err).status;
-            if (err instanceof SyntaxError) {
-                res.status(502).json({ error: 'The AI returned an unreadable response — please try again' });
-            } else if (modelDeadline && modelDeadline.aborted) {
-                res.status(502).json({ error: 'The AI service did not answer in time — please try again in a moment' });
-            } else if (typeof aiStatus === 'number' && Number.isInteger(aiStatus) && aiStatus >= 400 && aiStatus < 500
-                && ![408, 409, 429].includes(aiStatus)) {
-                // A REFUSAL IS NOT AN OUTAGE. A retired model id, a setting the model rejects, a bad
-                // key: each fails identically every time, so "try again in a moment" would send the
-                // admin round a retry that cannot work. 408/409/429 are the 4xx the SDK retries, below.
-                res.status(502).json({ error: `The AI service refused the request (HTTP ${aiStatus}), so trying again will not help — the function log says why` });
-            } else {
-                res.status(502).json({ error: 'Could not reach the AI service — please try again in a moment' });
-            }
+        // ---- Ask the model, and check the answer's shape ----
+        const answer = await askModel(cellTable, upload.base64, relevantNames, receivedAt);
+        const answerError = answer.error ?? answerProblem(answer.parsed, geometryPath, dates);
+        if (answerError !== null) {
+            res.status(502).json({ error: answerError });
             return;
         }
-
-        // ---- Validate the response shape ---- (each member an object keyed by day name)
-        // `columnHeaders` IS REQUIRED ONLY ON THE LEGACY PATH: `buildCellPrompt` asks only for `{ parsed }`,
-        // so requiring headers would reject EVERY geometry-path upload. Never synthesised: a fabricated
-        // ['Sun','Mon',…] would pass every check while standing for a table nobody read.
-        const geometryPath = cellTable.usable;
-        if (!parsed || !Array.isArray(parsed.parsed)
-            || (!geometryPath && !Array.isArray(parsed.columnHeaders))) {
-            res.status(502).json({ error: 'The AI returned an unexpected format — please try again' });
-            return;
-        }
-
-        // ---- Map columnHeaders to dates (server owns all date assignment) ----
-        // Legacy path only: on the geometry path the grid decided every cell's day. `columnDates` feeds
-        // the log line and nothing else — `buildSafeEntries` assigns dates from `headers`, below.
-        if (!geometryPath) {
-            const { columnDates, error: colError } = mapColumnHeadersToDates(parsed.columnHeaders, dates);
-            if (colError !== null) {   // null exactly when every header mapped (its JSDoc)
-                console.error(`[parseRosterPDF] Column mapping error: ${colError}`);
-                res.status(502).json({ error: colError });
-                return;
-            }
-            console.log(`[parseRosterPDF] Columns: ${parsed.columnHeaders.join(', ')} → ${columnDates.join(', ')}`);
-        }
+        const { parsed } = answer;
 
         // ---- Build safe entries — map named day keys to dated shifts ----
         // A day the model did not report — or reported as BLANK — is resolved by COLUMN, not by a
@@ -386,7 +413,7 @@ exports.parseRosterPDF = onRequest(
         // day goes to the review as unreadable.
         // The geometry path's keys are the full day names the cell table stamped on every cell, which
         // `headerToDayIndex` accepts exactly as it accepts "Sun"/"Mon".
-        const headers = cellTable.usable ? CELL_DAY_LABELS : parsed.columnHeaders;
+        const headers = geometryPath ? CELL_DAY_LABELS : parsed.columnHeaders;
         const safeEntries = buildSafeEntries(parsed.parsed, headers, dates);
         // On the geometry path the server holds each cell's printed text, so an EMPTY read of a
         // filled cell is a question, not the day's default (the rule is in roster-prompt.js).
@@ -445,12 +472,7 @@ exports.parseRosterPDF = onRequest(
         if (geometry !== geometryEarly && refusedForWeek(geometry)) return;
         const geoStats = applyGeometryWitness(safeEntries, geometry, dates);
         settleDisputedSundays(safeEntries, disputedSundays, geoStats, dates, sundayScan);
-        if (geoStats.status !== 'complete') {
-            console.warn(`[parseRosterPDF] geometry witness ${geoStats.status}: ${geoStats.checked}/${geoStats.total} members matched`
-                + (geoStats.unmatched.length ? ` — unmatched: ${geoStats.unmatched.join(', ')}` : '')
-                + (geometry.reason ? ` (${geometry.reason})` : ''));
-        }
-        if (geoStats.refused.length) console.warn(`[parseRosterPDF] geometry witness REFUSED ${geoStats.refused.length} row(s): ${geoStats.refused.map(r => r.memberName).join(', ')}`);
+        logWitness(geoStats, geometry.reason);
 
         // ---- Filter to known staff names only ----
         // The AI could hallucinate a name not in the prompt list.
@@ -478,17 +500,7 @@ exports.parseRosterPDF = onRequest(
         const missingMembers = relevantNames.filter(n => !returnedNames.has(n));
         if (missingMembers.length) console.warn(`[parseRosterPDF] ${missingMembers.length} roster member(s) absent from the AI output: ${missingMembers.join(', ')}`);
 
-        // Cross-check status for the review UI: 'complete' — every member was checked against the
-        // column re-read; 'partial' — some were; 'unavailable' — the AI omitted or garbled columnScan,
-        // so the independent check never ran (fail-open must not be invisible).
-        // `checked` is counted over safeEntries (= _ccStats.total), so the denominator must be
-        // _ccStats.total too — NOT filteredEntries.length: mixing them lets a hallucinated row with
-        // strong column signal push the ratio to 'complete' while a real member went unchecked.
-        // 'not-applicable' on the GEOMETRY path: its prompt asks for no column re-read, and
-        // 'unavailable' would tell the admin to double-check by hand exactly where the grid placed each day.
-        const crossCheck = geometryPath ? 'not-applicable'
-            : _ccStats.checked === 0 ? 'unavailable'
-            : _ccStats.checked >= _ccStats.total ? 'complete' : 'partial';
+        const crossCheck = crossCheckStatus(_ccStats, geometryPath);
         if (crossCheck !== 'complete' && crossCheck !== 'not-applicable') console.warn(`[parseRosterPDF] column cross-check ${crossCheck}: ${_ccStats.checked}/${_ccStats.total} members covered`);
 
         res.status(200).json({

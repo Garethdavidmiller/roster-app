@@ -235,8 +235,8 @@ const ENTRIES = [
     {
         id: 'setup-dry-run-disables-nothing',
         file: 'functions/auth-endpoints.js',
-        find: 'if (!confirmOrphanRemoval) {\n                        orphansToDisable.push(label);',
-        replace: 'if (false) {\n                        orphansToDisable.push(label);',
+        find: 'if (!confirmOrphanRemoval) {\n                sweep.toDisable.push(label);',
+        replace: 'if (false) {\n                sweep.toDisable.push(label);',
         breaks: 'the leaver PREVIEW disables the accounts it lists, before the admin has confirmed one',
     },
     {
@@ -484,8 +484,8 @@ const ENTRIES = [
     {
         id: 'calendar-sunday-suppression',
         file: 'calendar-renderer.js',
-        find: 'resolveDayShift(override, shift, isSunday(dateStr), christmasDue, isChristmasOrBoxingDay(dateStr));',
-        replace: 'resolveDayShift(override, shift, false, christmasDue, isChristmasOrBoxingDay(dateStr));',
+        find: 'resolveDayShift(override, baseShift, isSunday(iso), christmasDue, isChristmasOrBoxingDay(iso));',
+        replace: 'resolveDayShift(override, baseShift, false, christmasDue, isChristmasOrBoxingDay(iso));',
         breaks: 'a legacy Sunday leave or absence record is drawn on the Calendar — a day nobody can be on leave',
     },
     {
@@ -741,8 +741,8 @@ const ENTRIES = [
     {
         id: 'import-blocked-read-unticked',
         file: 'roster-review-states.js',
-        find: 'chosen:      (drift || alignment.blocked) ? false',
-        replace: 'chosen:      (drift) ? false',
+        find: 'if (drift || rosterBlocked) return false;',
+        replace: 'if (drift) return false;',
         breaks: 'on a read the breaker refuses, the rows of everybody the grid passed start ticked, as if they were about to be saved',
     },
 ];

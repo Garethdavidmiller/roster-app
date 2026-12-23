@@ -320,7 +320,7 @@ describe('the CALLER passes the added sum, not the available one', () => {
 
     /** The `paintBanner({...})` / `xBannerCopy({...})` block for one banner, comments stripped. */
     const callSite = (/** @type {string} */ fn) => {
-        const at = APP.indexOf(`${fn}({`);
+        const at = APP.lastIndexOf(`${fn}({`);   // the call: a helper's own definition comes before it
         assert.ok(at > 0, `${fn} is not called in paycalc-price-and-paint.js — the guard is looking at the wrong file`);
         return APP.slice(at, APP.indexOf('})', at)).replace(/\/\/[^\n]*/g, '');
     };
@@ -344,7 +344,7 @@ describe('the CALLER passes the added sum, not the available one', () => {
 
         // The hand-off, which only the source can show: calculate() takes the two sums, the gross and
         // the pricing from ONE takeHomeInputs call, prices that pricing, and hands the copy builders the
-        // SAME names. Handing them `_bpAmount`/`_hppAmount` — the sums merely AVAILABLE — is the
+        // SAME names (through `_paintGreenNotes`). Handing them `_bp.amount`/`_hppRes.amount` — the sums merely AVAILABLE — is the
         // defect, and it is one identifier apart from correct.
         const decl = CODE.match(/const\s*\{([^}]*)\}\s*=\s*takeHomeInputs\(/);
         assert.ok(decl, 'calculate() no longer takes its inputs from takeHomeInputs — re-read this guard');
@@ -354,30 +354,32 @@ describe('the CALLER passes the added sum, not the available one', () => {
         assert.match(CODE, /\bpricePayslip\(\s*pricing\s*\)/, 'calculate() prices something other than takeHomeInputs\' pricing');
         assert.doesNotMatch(CODE, /const\s+(_bpThisPeriod|_hppForPeriod|grossWithBp)\s*=/,
             'an added sum or the gross is worked out again in calculate(), beside takeHomeInputs\'');
-        assert.match(callSite('backPayBannerCopy'), /thisPeriod:\s*_bpThisPeriod\b/,
+        assert.match(callSite('_paintGreenNotes'), /\bp: _curP\b[^}]*\bbpThisPeriod: _bpThisPeriod\b[^}]*\bhppForPeriod: _hppForPeriod\b/,
+            'the banners are handed a payslip or a sum other than the one priced');
+        assert.match(callSite('backPayBannerCopy'), /thisPeriod:\s*bpThisPeriod\b/,
             'the back-pay banner is told about a different sum from the one in the total');
-        assert.match(callSite('hppBannerCopy'), /forPeriod:\s*_hppForPeriod\b/,
+        assert.match(callSite('hppBannerCopy'), /forPeriod:\s*hppForPeriod\b/,
             'the HPP banner is told about a different sum from the one in the total');
         // …and whether the payslip ON SCREEN may be in hand, by the app's one rule for that. (No
         // `!!_curP &&` in front since Nov 2026: calculate() has returned already when there is none.)
-        assert.match(callSite('backPayBannerCopy'), /inHand:\s*payslipMayBeInHand\(_curP\)/,
-            'the back-pay banner is not told whether its payslip has arrived');
-        assert.match(callSite('hppBannerCopy'), /inHand:\s*payslipMayBeInHand\(_curP\)/, '…nor is the premium\'s');
+        assert.match(CODE, /const inHand = payslipMayBeInHand\(p\);/);
+        for (const copy of ['backPayBannerCopy', 'hppBannerCopy']) assert.match(callSite(copy), /\binHand\b/, `${copy} is not told whether its payslip has arrived`);
         assert.match(callSite('renderActualCheck'), /premiumMissing:\s*_premiumMissing\(_hppTy, _hppForPeriod, _hppRes\)/);
     });
 
     test('2 — and the tick each banner shows is the tick that gated that sum', () => {
         // `included` drives the checkbox, `thisPeriod` drives the sentence. A member who sees a
         // ticked box over "not added to this estimate" has been given two answers to one question.
-        const bp = callSite('paintBanner');
-        assert.match(bp, /included:\s*_bpIncluded\b/, 'the back-pay tick no longer reflects the opt-in state');
+        const bpPaint = APP.slice(APP.indexOf('bpActiveBanner'));
+        assert.match(bpPaint.slice(0, 300), /included:\s*bp\.included\b/, 'the back-pay tick no longer reflects the opt-in state');
         const hppPaint = APP.slice(APP.indexOf('hppActiveBanner'));
-        assert.match(hppPaint.slice(0, 400), /included:\s*_hppIncluded\b/, 'the HPP tick no longer reflects the opt-in state');
+        assert.match(hppPaint.slice(0, 300), /included:\s*hpp\.included\b/, 'the HPP tick no longer reflects the opt-in state');
+        assert.match(callSite('_paintGreenNotes'), /\bbp: _bp\b[^}]*\bhpp: _hppRes\b/);
         // …and those are the ticks takeHomeInputs was handed for the two sums.
         const call = CODE.slice(CODE.search(/=\s*takeHomeInputs\(/));
         const args = call.slice(0, call.indexOf('});'));
-        assert.match(args, /backPay:\s*\{[^}]*included:\s*_bpIncluded\b/, 'the lump is gated on a tick other than the banner\'s');
-        assert.match(args, /premium:\s*\{[^}]*included:\s*_hppIncluded\b/, 'the premium is gated on a tick other than the banner\'s');
+        assert.match(args, /backPay:\s*\{[^}]*included:\s*_bp\.included\b/, 'the lump is gated on a tick other than the banner\'s');
+        assert.match(args, /premium:\s*\{[^}]*included:\s*_hppRes\.included\b/, 'the premium is gated on a tick other than the banner\'s');
     });
 
     // @guards take-home-back-pay-own-payslip, take-home-back-pay-ticked, take-home-premium-ticked

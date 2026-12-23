@@ -1034,8 +1034,6 @@ roster-app/
 │   ├── module-exports.mjs          ← what each module exports, read from its code, and the format of this file's generated export list
 │   ├── update-ratchets.mjs       ← `npm run ratchets:update` — lowers the six ratchet tests' figures in place; never raises one
 │   ├── ratchet-rules.mjs         ← how those ratchets measure a file and round a figure, shared by the tests and that tool
-│   ├── complexity-caps.mjs       ← how tangled one served function may be: a ceiling, and the files already past it held to their worst (read by eslint.config.js)
-│   ├── check-complexity-caps.mjs ← run by `npm run lint`: each complexity cap is its file's worst function today, so a simpler function gives its room back
 │   ├── audit-functions-deps.sh ← the Cloud Functions' production-dependency audit, for the deploy gate and the weekly monitor. Its header
 │   ├── signed-in.mjs             ← `npm run test:signed-in`: a throwaway Firebase project, the emulators and the accounts, then Playwright. Writes nothing into the checkout
 │   ├── test-lanes.mjs            ← which lane each Node suite runs in, read from its own `// @lane` line; `run-tests.mjs --lane` and `test-nodeps.mjs` ask it

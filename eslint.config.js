@@ -1,6 +1,5 @@
 import js from '@eslint/js';
 import globals from 'globals';
-import { CEILING, CAPS, SCOPE } from './scripts/complexity-caps.mjs';
 import { classicScripts } from './scripts/classic-scripts.mjs';
 
 // Files that never run in a page: Node (the Cloud Functions, the scripts, this config, the Node-side
@@ -166,8 +165,8 @@ export default [
             globals: { ...globals.serviceworker, AbortController: 'readonly' },
         },
     },
-    // How tangled one served function may be (scripts/complexity-caps.mjs says what is counted and why): CEILING for
-    // every function, and the few files already past it held to their worst figure, which may only come down.
-    { files: SCOPE, rules: { complexity: ['error', CEILING] } },
-    ...Object.entries(CAPS).map(([file, cap]) => ({ files: [file], rules: { complexity: ['error', cap] } })),
+    // HOW TANGLED ONE SERVED FUNCTION MAY BE: one, plus one for each branch it can take (`if`, `?:`, `&&`, `||`, `??`, each
+    // `case`, loop and `catch`), the paths a reader must hold in their head and a test must reach. Tests and scripts are not
+    // held to it. Past 30, give its steps names; there are no exceptions (39 functions were, until 23 Dec 2026).
+    { files: ['*.js', 'functions/*.js'], rules: { complexity: ['error', 30] } },
 ];

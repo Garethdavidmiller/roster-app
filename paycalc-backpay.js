@@ -551,6 +551,204 @@ function _applyRateLocks(awardTy, grade) {
  */
 const _lumpIsEstimate = (ty) => !!ty?.rateUnconfirmed || !awardFromForYear(ty?.label ?? '');
 
+/** What one pass of the card works from. `from`: the award date on record (null: not decided yet). `paidIn`/`pNum`: the payslip
+ *  the lump lands on, also the cap. `included`: the opt-in tick (OFF by default): the lump is only ADDED to that payslip's
+ *  take-home when ticked; the card works it out and shows it either way, and the coordinator gates the gross.
+ *  @typedef {{ ty: import('./paycalc-calc.js').TaxYear, from: Date|null, paidIn: Period|null, pNum: number, included: boolean }} BpPass */
+/** @typedef {{ oldRate: number, newRate: number, oldLondon: number, newLondon: number, hasRate: boolean, hasLondon: boolean }} BpRates */
+/** @typedef {ReturnType<typeof accrueAwardWindow>} BpEstimate */
+
+const _card = (/** @type {string} */ id) => /** @type {HTMLElement} */ (document.getElementById(id));
+const _box  = (/** @type {string} */ id) => /** @type {HTMLInputElement|null} */ (document.getElementById(id));
+/** @param {string} id @param {string} display */
+const _display = (id, display) => { const el = document.getElementById(id); if (el) el.style.display = display; };
+
+/**
+ * A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN (owner: "that should be automatic"), so DERIVE it
+ * rather than trust a persisted value — one saved before an award-date move would stay pinned to the old payslip with no
+ * control to fix it. The single choke point; _saveBpState heals the blob. Only an undecided award shows the selector.
+ * @param {HTMLSelectElement} sel @param {Date} from
+ */
+function _landOnItsPayslip(sel, from) {
+  // Rule 1 of the ladder (resolvePaidInPeriod) — `savedPNum` is deliberately not passed.
+  const target = resolvePaidInPeriod({ awardDecided: true, derivedPNum: paidInPeriodNum(getPeriods(), from), savedPNum: null, fallbackPNum: null });
+  if (target && +sel.value !== target) _setSelectPeriod(sel, target);
+}
+/** The "which payslip?" selector, for a lump whose payslip the member may still correct. @param {BpPass} pass */
+const _offerPaidIn = pass => _display('backPayPeriodWrap', pass.from ? 'none' : 'block');
+
+/** The story strip — written on EVERY exit so it can never show a stale £. @param {BpPass} pass @param {BpCardState} state */
+function _tellStory({ ty, from, paidIn }, state) {
+  const el = document.getElementById('bpAwardScope');
+  if (el) el.innerHTML = bpStoryHtml({
+    label: ty.label, fromDate: from, payday: paidIn?.payday || null,
+    pNum: paidIn ? payslipPeriodNum(paidIn) : 0, state, inHand: !!paidIn && payslipMayBeInHand(paidIn),
+  });
+}
+/** Part 4 with no typed figure: no rows, and a hint that names the payslip carrying the lump. @param {BpPass} pass */
+const _noLedger = ({ paidIn }) => renderBpLedger({ estimate: null, payslip: null, payday: paidIn?.payday ?? null });
+
+/** Take the breakdown's rows out of the page and fold it. */
+function _clearRows() {
+  _card('backPayRows').innerHTML = '';
+  _resetBreakdown(_card('backPayRows'), _card('bpBreakdownBtn'));
+}
+
+/**
+ * Every exit with NO lump draws the card the same way: the story rewritten, no total, no rows, the
+ * paid-in selector hidden, the notice saying why (or nothing), and a corrupt-state reset still told.
+ * One helper, because an exit that forgot a line left an earlier render's £ on screen.
+ * @param {BpPass} pass @param {BpCardState} state @param {string} [notice]
+ * @returns {BpResult}
+ */
+function _noLump(pass, state, notice) {
+  _tellStory(pass, state);
+  _noLedger(pass);
+  _clearRows();
+  _display('backPayTotal', 'none');
+  _display('backPayPeriodWrap', 'none');
+  const noticeEl = _card('backPayNotice');
+  noticeEl.hidden = !notice;
+  if (notice) setStatus(noticeEl, notice);
+  else noticeEl.innerHTML = '';   // or the reset warning below lands after an earlier render's words
+  _surfaceCorruptReset(noticeEl, pass.ty.label);
+  return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: pass.included, state, missing: 0 };
+}
+
+/** The total and what is said under it. @param {BpPass} pass @param {{ amount: number, basis: string, estimated: boolean }} o */
+function _drawTotal(pass, { amount, basis, estimated }) {
+  _display('backPayTotal', 'block');
+  _card('backPayTotalAmt').textContent = fmt(amount);
+  const query = document.getElementById('backPayTotalQ'), label = document.getElementById('backPayTotalLabel');
+  if (query) query.hidden = !estimated;
+  if (label) label.textContent = pass.paidIn ? `Lump sum · Paid ${fdShort(pass.paidIn.payday)}` : 'Lump sum on one payslip';
+  _card('backPayTotalBasis').textContent = basis;
+  _offerPaidIn(pass);
+  // The tile already names the payslip, so the notice carries only the tax fact, in the past tense once that payslip
+  // may be in hand (its cut-off — `_lumpTaxLine`).
+  const noticeEl = _card('backPayNotice');
+  noticeEl.hidden = false;
+  if (pass.paidIn) noticeEl.innerHTML = _lumpTaxLine(pass.paidIn);
+  else setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
+}
+
+/** The four rate boxes, and which pairs can price anything. @returns {BpRates} */
+function _typedRates() {
+  const [oldRate, newRate, oldLondon, newLondon] = ['oldRate', 'newRateInput', 'oldLondon', 'newLondon'].map(id => parseSmartFloat(/** @type {HTMLInputElement} */ (_box(id)).value));
+  return { oldRate, newRate, oldLondon, newLondon,
+    hasRate:   oldRate   > 0 && newRate   > 0 && newRate   > oldRate,
+    hasLondon: oldLondon > 0 && newLondon > 0 && newLondon > oldLondon };
+}
+
+/**
+ * "Enter the amount from your payslip" needs the paid-in payslip in the member's HAND — from its
+ * CUT-OFF (`payslipMayBeInHand`) — or the option is disabled. A restored manual
+ * selection for a payslip not yet in hand falls back to compute.
+ * @param {Period|null} paidIn
+ */
+function _offerManual(paidIn) {
+  const radio = _box('bpModeManual');
+  if (!radio) return;
+  const inHand = !!paidIn && payslipMayBeInHand(paidIn);
+  radio.disabled = !inHand;
+  const row = radio.closest('.bp-mode-opt');
+  row?.classList.toggle('bp-mode-opt--disabled', !inHand);
+  // The reason is SAID in the row, not a title tooltip (hover-only is wrong on a phone).
+  const why = row && document.getElementById('bpModeManualWhy');
+  if (why) why.hidden = inHand;
+  if (!inHand && _bpMode() === 'manual') applyBpMode('compute');
+}
+
+/**
+ * THE ESTIMATE — the one accrual (accrueAwardWindow, invariant 14), whichever mode the card is in: compute
+ * mode shows it, manual mode keeps it beside the typed figure (part 4, paycalc-backpay-ledger.js). Only with a
+ * usable hourly-rate pair: the London arrears alone are a sliver and are never an estimate (invariant 1).
+ * The window: the award tax year's payslips from its first, none paid on or after the award date (they owe no
+ * arrears), up to — NOT INCLUDING — the paid-in payslip, which already pays the new rate (owner decision),
+ * and no later than TODAY'S, so weeks not yet worked add nothing. A cap of 0 means none here, hence `|| Infinity`.
+ * @param {BpPass} pass @param {BpRates} rates @returns {BpEstimate|null}
+ */
+function _estimate({ ty, from, pNum }, { oldRate, newRate, oldLondon, newLondon, hasRate, hasLondon }) {
+  if (!hasRate) return null;
+  const cap = Math.min(pNum ? pNum - 1 : Infinity, todaysPeriodNum());
+  return accrueAwardWindow({
+    window: awardWindow(getPeriods(), ty, { capNum: cap || Infinity, awardFrom: from }),
+    rateDiff: newRate - oldRate, londonDiff: hasLondon ? newLondon - oldLondon : 0,
+    backdate: _awardBackdateDate(ty), read: p => readSavedPeriod(p.num),
+    effContr: getEffectiveContr, proRateFactor: getProRateFactor, hours: _decodeHours,
+  });
+}
+
+/**
+ * MANUAL MODE — the default for a PRIOR, already-paid award: the member types the lump printed on their payslip, and it is
+ * the lump; the estimate stays beside it in part 4. Still uses the paid-in period + opt-in tick.
+ * @param {BpPass} pass @param {BpEstimate|null} est @returns {BpResult}
+ */
+function _typedLump(pass, est) {
+  const amount = parseSmartFloat(_box('bpManualAmt')?.value || '');
+  // No notice: the story ends "Enter your figure from that payslip below." and the box's own hint says how to add
+  // it up — a third "enter the lump sum" under the box would say it again.
+  if (!(amount > 0)) return _noLump(pass, 'manual-empty');
+  // Reachable only with the paid-in payslip in hand (`_offerManual`), so it is set.
+  const { payday } = /** @type {Period} */ (pass.paidIn);
+  _tellStory(pass, 'manual');
+  _clearRows();   // compute-mode breakdown rows must not linger in the DOM
+  _drawTotal(pass, { amount, basis: `From your ${fdLong(payday)} payslip`, estimated: false });
+  renderBpLedger({ ...ledgerEstimate(est), payslip: amount, payday });
+  _surfaceCorruptReset(_card('backPayNotice'), pass.ty.label);
+  return { bpAmount: amount, bpPNum: pass.pNum, bpIsEstimate: false, bpIncluded: pass.included, state: 'manual', missing: 0 };
+}
+
+/**
+ * COMPUTE MODE, with a usable pair of rates: the lump the award window adds up to, or why it is nothing.
+ * @param {BpPass} pass @param {BpEstimate} est @param {BpRates} rates @param {boolean} allLocked @returns {BpResult}
+ */
+function _workedOutLump(pass, est, rates, allLocked) {
+  const noticeEl = _card('backPayNotice'), rowsEl = _card('backPayRows');
+  // A member who started after the whole window owes nothing and is owed nothing: say THAT, and never "your …
+  // payslip" or "yet" — they had no such payslip, and nothing is coming.
+  /** @type {'computed'|'joined-after'|'empty-window'} */
+  const state = est.total > 0 ? 'computed' : est.inWindow > 0 && est.employed === 0 ? 'joined-after' : 'empty-window';
+  _noLedger(pass);
+  _tellStory(pass, state);
+  if (state === 'computed') {
+    _drawTotal(pass, { amount: est.total, basis: _computedBasis(est, allLocked, rates), estimated: true });
+    if (est.missing.length) {
+      // ITS OWN PARAGRAPH: how the lump is TAXED and which payslips are MISSING HOURS (the only actionable
+      // sentence on the card) are unrelated facts, so two blocks, action last. The plural agreement is per
+      // clause, so a single missing payslip does not read as a list of one.
+      const many = est.missing.length > 1;
+      noticeEl.innerHTML += `<span class="bp-notice-sep">No hours are saved for ${fdList(est.missing)} — ${many ? 'those payslips were' : 'that payslip was'} counted at the basic-rate arrears only, so any overtime or weekend arrears ${many ? 'they' : 'it'} carried are missing. Fill ${many ? 'them' : 'it'} in on the calculator for the full figure.</span>`;
+    }
+    rowsEl.innerHTML = est.rows.map(_rowHtml).join('');
+    _display('bpBreakdownBtn', 'flex');
+    // If the panel is open, re-fit its inline max-height to the fresh rows.
+    if (rowsEl.classList.contains('open')) rowsEl.style.maxHeight = `${rowsEl.scrollHeight}px`;
+  } else {
+    _display('backPayTotal', 'none');
+    // An award not decided yet takes its paid-in payslip from TODAY, so in April the window is empty BECAUSE of it:
+    // hidden here, the one control that corrects it was gone, and the card stayed at nothing all year.
+    if (state === 'empty-window') _offerPaidIn(pass); else _display('backPayPeriodWrap', 'none');
+    noticeEl.hidden = false;
+    setStatus(noticeEl, state === 'joined-after'
+      ? 'ℹ️ You started after the period this award covers, so there is nothing to backdate for you.'
+      : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the payslip the lump sum lands on.');
+    _clearRows();
+  }
+  // A corrupt saved period was excluded, so the lump above may be too low — say so (no-silent-caps).
+  const unread = est.skipped.length;
+  if (unread) noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${unread} saved payslip${unread > 1 ? 's' : ''} (${est.skipped.map(fdShort).join(', ')}), so this total may be too low. ${skippedAdvice({ unread: est.unread, damaged: unread - est.unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
+  // …and a CORRUPT saved-CARD-state reset (Finding #7), until the member changes the card.
+  _surfaceCorruptReset(noticeEl, pass.ty.label);
+
+  const lands = state === 'computed' && pass.pNum > 0;
+  // bpIsEstimate (`_lumpIsEstimate`) — the result card must say "estimated" wherever it surfaces this figure.
+  // `missing` — the payslips the card names as counted at basic-rate arrears; the banner's "fill in your hours"
+  // shows only beside them (C11).
+  return { bpAmount: lands ? est.total : 0, bpPNum: lands ? pass.pNum : 0, bpIsEstimate: _lumpIsEstimate(pass.ty), bpIncluded: pass.included,
+           state, missing: state === 'computed' ? est.missing.length : 0 };
+}
+
 /**
  * Calculate the back-pay lump sum from the card inputs, render the results,
  * and return the new coordinator BP state.
@@ -558,271 +756,57 @@ const _lumpIsEstimate = (ty) => !!ty?.rateUnconfirmed || !awardFromForYear(ty?.l
  * @returns {BpResult}
  */
 export function calcBackPay() {
-  const rowsEl       = /** @type {HTMLElement} */ (document.getElementById('backPayRows'));
-  const totalEl      = /** @type {HTMLElement} */ (document.getElementById('backPayTotal'));
-  const totalAmtEl   = /** @type {HTMLElement} */ (document.getElementById('backPayTotalAmt'));
-  const totalBasEl   = /** @type {HTMLElement} */ (document.getElementById('backPayTotalBasis'));
-  const totalQEl     = document.getElementById('backPayTotalQ');
-  const noticeEl     = /** @type {HTMLElement} */ (document.getElementById('backPayNotice'));
-  const breakdownBtn = /** @type {HTMLElement} */ (document.getElementById('bpBreakdownBtn'));
-
   // Another tab's newer save of this year's card comes first, unless this tab's member changed it since
   // (TWO TABS, above) — before the boxes are read, so this pass prices and saves the adopted card.
   _adoptNewerSave();
 
-  // Derived ONCE and reused (estimate banner, tax-year fence, award-from cap).
-  const awardTy   = viewedAwardTaxYear();
-  // A DECIDED award (payment date on record — awardFromForYear) lands on a KNOWN payslip, so the
-  // "which payslip?" selector is hidden and set automatically (owner: "that should be automatic").
-  // Only an undecided future award shows the selector.
-  const _awardFromDate = awardFromForYear(awardTy?.label);
-  const _awardDecided  = !!_awardFromDate;
-  const _periodDisplay = _awardDecided ? 'none' : 'block';
-  const bpSel = /** @type {HTMLSelectElement} */ (document.getElementById('backPayPeriod'));
-  // A DECIDED award's paid-in payslip is deterministic and its selector HIDDEN, so DERIVE it here rather than
-  // trust a persisted value — one saved before an award-date move would stay pinned to the old payslip with no
-  // control to fix it. The single choke point; _saveBpState heals the blob.
-  if (bpSel && _awardDecided) {
-    // Rule 1 of the ladder (resolvePaidInPeriod) — `savedPNum` is deliberately not passed.
-    const _tgt = resolvePaidInPeriod({
-      awardDecided: true,
-      derivedPNum:  paidInPeriodNum(getPeriods(), awardFromForYear(awardTy.label)),
-      savedPNum:    null,
-      fallbackPNum: null,
-    });
-    if (_tgt && +bpSel.value !== _tgt) _setSelectPeriod(bpSel, _tgt);
-  }
-  const bpPNum = bpSel ? +bpSel.value : 0; // "paid in" period — also the cap
-  const bpP    = bpPNum ? periodByNum(bpPNum) : null;
+  const ty    = viewedAwardTaxYear();
+  const from  = awardFromForYear(ty.label);
+  const grade = awardGrade(ty);
+  const sel   = /** @type {HTMLSelectElement|null} */ (document.getElementById('backPayPeriod'));
+  if (sel && from) _landOnItsPayslip(sel, from);
+  const pNum  = sel ? +sel.value : 0;
+  /** @type {BpPass} */
+  const pass  = { ty, from, pNum, paidIn: (pNum && periodByNum(pNum)) || null, included: !!grade && !!_box('bpIncludeTick')?.checked };
 
-  const labelEl      = document.getElementById('backPayTotalLabel');
-  const periodWrap   = document.getElementById('backPayPeriodWrap');
-  const _showPaidIn  = /** @param {string} d */ (d) => { if (periodWrap) periodWrap.style.display = d; };
-  const estimateNote = document.getElementById('bpEstimateNote');
-  const orderWarn    = document.getElementById('bpOrderWarn');
-
-  // The story strip — written on EVERY exit path below so it can never show a stale £.
-  const _storyEl = /** @type {HTMLElement|null} */ (document.getElementById('bpAwardScope'));
-  const _story = /** @param {BpCardState} state */ (state) => {
-    if (_storyEl) _storyEl.innerHTML = bpStoryHtml({
-      label: awardTy?.label || '', fromDate: _awardFromDate, payday: bpP?.payday || null,
-      pNum: bpP ? payslipPeriodNum(bpP) : 0, state, inHand: !!bpP && payslipMayBeInHand(bpP),
-    });
-  };
-  /** Part 4 with no typed figure: no rows, and a hint that names the payslip carrying the lump. */
-  const _noLedger = () => renderBpLedger({ estimate: null, payslip: null, payday: bpP?.payday ?? null });
-  /**
-   * Every exit with NO lump draws the card the same way: the story rewritten, no total, no rows, the
-   * paid-in selector hidden, the notice saying why (or nothing), and a corrupt-state reset still told.
-   * One helper, because an exit that forgot a line left an earlier render's £ on screen.
-   * @param {Parameters<typeof _story>[0]} state @param {string} [notice]
-   */
-  const _renderNoLump = (state, notice) => {
-    _story(state);
-    _noLedger();
-    rowsEl.innerHTML = '';
-    _resetBreakdown(rowsEl, breakdownBtn);
-    totalEl.style.display = 'none';
-    _showPaidIn('none');
-    if (notice) {
-      noticeEl.hidden = false;
-      setStatus(noticeEl, notice);
-    } else {
-      noticeEl.hidden = true;
-      noticeEl.innerHTML     = '';   // or the reset warning below lands after an earlier render's words
-    }
-    _surfaceCorruptReset(noticeEl, awardTy?.label);
-  };
-
-  const _grade = awardGrade(awardTy);
   // The award's months worked under a role with no rates (pay-audience.js admits by the role AT THE
   // TIME): no lump, and no rate either — awardRatesFor would hand back CEA's, a guess (invariant 13).
   // Every surface that states a rate or an estimate is hidden, not only the total.
-  if (!_grade) {
-    for (const _id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) {
-      const _el = document.getElementById(_id);
-      if (_el) _el.style.display = 'none';
-    }
-    _renderNoLump('no-figures', `ℹ️ No back pay estimate: in the months the ${awardTy?.label ?? ''} award covers, the roster lists you in a grade this calculator has no rates for.`);
-    return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded: false, state: 'no-figures', missing: 0 };
+  if (!grade) {
+    for (const id of ['bpRatesLine', 'bpEstimateNote', 'bpRateField', 'bpLondonField', 'bpRisePctField', 'bpOrderWarn']) _display(id, 'none');
+    return _noLump(pass, 'no-figures', `ℹ️ No back pay estimate: in the months the ${ty.label} award covers, the roster lists you in a grade this calculator has no rates for.`);
   }
-  const _allLocked = _applyRateLocks(awardTy, _grade);
-
-  const oldRate   = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('oldRate')).value);
-  const newRate   = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('newRateInput')).value);
-  const oldLondon = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('oldLondon')).value);
-  const newLondon = parseSmartFloat(/** @type {HTMLInputElement} */ (document.getElementById('newLondon')).value);
-  const hasRate   = oldRate   > 0 && newRate   > 0 && newRate   > oldRate;
-  const hasLondon = oldLondon > 0 && newLondon > 0 && newLondon > oldLondon;
-  // Opt-in tick (OFF by default): the lump is only ADDED to the paid-in payslip's take-home when
-  // ticked. The card still computes and shows the lump either way; the coordinator gates the gross.
-  const bpIncluded = !!(/** @type {HTMLInputElement|null} */ (document.getElementById('bpIncludeTick'))?.checked);
-
-  // "Enter the amount from your payslip" needs the paid-in payslip in the member's HAND — from its
-  // CUT-OFF (`payslipMayBeInHand`) — or the option is disabled. A restored manual
-  // selection for a payslip not yet in hand falls back to compute.
-  const _payslipExists = !!(bpP && payslipMayBeInHand(bpP));
-  const _manualRadio   = /** @type {HTMLInputElement|null} */ (document.getElementById('bpModeManual'));
-  if (_manualRadio) {
-    _manualRadio.disabled = !_payslipExists;
-    const _opt = _manualRadio.closest('.bp-mode-opt');
-    if (_opt) {
-      _opt.classList.toggle('bp-mode-opt--disabled', !_payslipExists);
-      // The reason is SAID in the row, not a title tooltip (hover-only is wrong on a phone).
-      const why = document.getElementById('bpModeManualWhy');
-      if (why) why.hidden = _payslipExists;
-    }
-    if (!_payslipExists && _bpMode() === 'manual') applyBpMode('compute');
-  }
-
+  const allLocked = _applyRateLocks(ty, grade);
+  const rates = _typedRates();
+  _offerManual(pass.paidIn);
   // Persist the raw inputs per member (autosave, like every other paycalc field) so the lump
   // survives a reload — restored by restoreBpState() at init.
   _saveBpState();
 
-  // Estimate banner — while the award's rates are unconfirmed; before the early returns, so it shows
-  // before any figures are entered.
-  if (estimateNote) estimateNote.style.display = awardTy?.rateUnconfirmed ? 'block' : 'none';
-
+  const manual = _bpMode() === 'manual';
+  // Estimate banner — while the award's rates are unconfirmed, before any figures are entered too.
+  _display('bpEstimateNote', ty.rateUnconfirmed && !manual ? 'block' : 'none');
   // An inverted LONDON pair with a good hourly-rate pair: the lump is priced without its London part, and
   // nothing else on the card says so. An inverted RATE pair is said by the story and the notice already
   // ('rate-order', below), so this line stays hidden then — the card says each fact once (paycalc.md).
-  if (orderWarn) {
-    const rateSwapped   = oldRate   > 0 && newRate   > 0 && newRate   <= oldRate;
-    const londonSwapped = oldLondon > 0 && newLondon > 0 && newLondon < oldLondon;   // an equal pair leaves nothing out
-    orderWarn.style.display = (londonSwapped && !rateSwapped) ? 'block' : 'none';
-  }
+  const bothRates = rates.oldRate > 0 && rates.newRate > 0;
+  const rateSwapped = bothRates && rates.newRate <= rates.oldRate;
+  const londonSwapped = rates.oldLondon > 0 && rates.newLondon > 0 && rates.newLondon < rates.oldLondon;   // an equal pair leaves nothing out
+  _display('bpOrderWarn', londonSwapped && !rateSwapped && !manual ? 'block' : 'none');
 
-  // ── THE ESTIMATE — the one accrual (accrueAwardWindow, invariant 14), whichever mode the card is in: compute
-  // mode shows it, manual mode keeps it beside the typed figure (part 4, paycalc-backpay-ledger.js). Only with a
-  // usable hourly-rate pair: the London arrears alone are a sliver and are never an estimate (invariant 1).
-  // The window: the award tax year's payslips from its first, none paid on or after the award date (they owe no
-  // arrears), up to — NOT INCLUDING — the paid-in payslip, which already pays the new rate (owner decision),
-  // and no later than TODAY'S, so weeks not yet worked add nothing. A cap of 0 means none here, hence `|| Infinity`.
-  const _capPNum = Math.min(bpPNum ? bpPNum - 1 : Infinity, todaysPeriodNum());
-  const est = hasRate ? accrueAwardWindow({
-    window: awardWindow(getPeriods(), awardTy, { capNum: _capPNum || Infinity, awardFrom: _awardFromDate }),
-    rateDiff: newRate - oldRate, londonDiff: hasLondon ? newLondon - oldLondon : 0,
-    backdate: _awardBackdateDate(awardTy), read: p => readSavedPeriod(p.num),
-    effContr: getEffectiveContr, proRateFactor: getProRateFactor, hours: _decodeHours,
-  }) : null;
-
-  // ── MANUAL MODE (enter-the-amount-from-your-payslip) ─────────────────────────
-  // The default for a PRIOR, already-paid award: the member types the lump printed on their payslip, and it is
-  // the lump; the estimate stays beside it in part 4. Still uses the paid-in period + opt-in tick.
-  if (_bpMode() === 'manual') {
-    if (estimateNote) estimateNote.style.display = 'none';
-    if (orderWarn)    orderWarn.style.display    = 'none';
-    const manualAmt = parseSmartFloat(/** @type {HTMLInputElement|null} */ (document.getElementById('bpManualAmt'))?.value || '');
-    if (!(manualAmt > 0)) {
-      // No notice: the story ends "Enter your figure from that payslip below." and the box's own hint says how to add
-      // it up — a third "enter the lump sum" under the box would say it again.
-      _renderNoLump('manual-empty');
-      return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: 'manual-empty', missing: 0 };
-    }
-    // Manual mode is reachable only with the paid-in payslip in hand (`_payslipExists`, above), so it is set.
-    const paidIn = /** @type {Period} */ (bpP);
-    _story('manual');
-    rowsEl.innerHTML = '';   // compute-mode breakdown rows must not linger in the DOM
-    _resetBreakdown(rowsEl, breakdownBtn);
-    totalEl.style.display  = 'block';
-    totalAmtEl.textContent = fmt(manualAmt);
-    if (totalQEl) totalQEl.hidden = true;
-    if (labelEl) labelEl.textContent = `Lump sum · Paid ${fdShort(paidIn.payday)}`;
-    totalBasEl.textContent = `From your ${fdLong(paidIn.payday)} payslip`;
-    _showPaidIn(_periodDisplay);
-    renderBpLedger({ ...ledgerEstimate(est), payslip: manualAmt, payday: paidIn.payday });
-    noticeEl.hidden = false;
-    // The tile already names the payslip — the notice carries only the tax fact.
-    noticeEl.innerHTML = _lumpTaxLine(paidIn);
-    _surfaceCorruptReset(noticeEl, awardTy?.label);
-    return { bpAmount: manualAmt, bpPNum, bpIsEstimate: false, bpIncluded, state: 'manual', missing: 0 };
-  }
-
-  if (!hasRate && !hasLondon) {
-    _renderNoLump('no-figures');
-    return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: 'no-figures', missing: 0 };
-  }
-
+  const est = _estimate(pass, rates);
+  if (manual) return _typedLump(pass, est);
+  if (est) return _workedOutLump(pass, est, rates, allLocked);
+  if (!rates.hasLondon) return _noLump(pass, 'no-figures');
   // No usable hourly-rate pair: the London arrears alone are a sliver and must
   // not pose as the lump. No total; the card says what it needs (invariant 1).
   // Two ways in, so two sentences: a rate MISSING (CES 2025/26's unrecorded old rate, untyped), or both
-  // typed with the new one not higher (a typo or swapped boxes) — hence the guard on `hasRate`, not on
-  // presence, else the London part alone is priced as the lump.
-  if (!est) {
-    const _state = oldRate > 0 && newRate > 0 ? 'rate-order' : 'needs-rate';
-    // The story says what to do ("Fill in both hourly rates below…", "Check the two hourly rates below…"); the notice
-    // says only what it does not — why no figure shows, so the instruction is not said twice.
-    _renderNoLump(_state, _state === 'rate-order'
-      ? 'ℹ️ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.'
-      : 'ℹ️ No figure yet: the London Allowance part alone would leave out most of your lump sum.');
-    return { bpAmount: 0, bpPNum: 0, bpIsEstimate: false, bpIncluded, state: _state, missing: 0 };
-  }
-
-  const grandTotal = est.total;
-  // A member who started after the whole window owes nothing and is owed nothing: say THAT, and never "your …
-  // payslip" or "yet" — they had no such payslip, and nothing is coming.
-  /** @type {'computed'|'joined-after'|'empty-window'} */
-  const state = grandTotal > 0 ? 'computed' : est.inWindow > 0 && est.employed === 0 ? 'joined-after' : 'empty-window';
-  _noLedger();
-  if (grandTotal > 0) {
-    _story('computed');
-    totalEl.style.display  = 'block';
-    totalAmtEl.textContent = fmt(grandTotal);
-    if (totalQEl) totalQEl.hidden = false;
-    if (labelEl) labelEl.textContent = bpP ? `Lump sum · Paid ${fdShort(bpP.payday)}` : 'Lump sum on one payslip';
-    totalBasEl.textContent = _computedBasis(est, _allLocked, { oldRate, newRate, oldLondon, newLondon, hasLondon });
-    _showPaidIn(_periodDisplay);
-    noticeEl.hidden = false;
-    // The tile already names the payslip — the notice carries the tax fact, in the past tense once that payslip
-    // may be in hand (its cut-off — `_lumpTaxLine`).
-    if (bpP) noticeEl.innerHTML = _lumpTaxLine(bpP);
-    else setStatus(noticeEl, '⚠️ Choose the payslip the lump sum lands on, above, to see how it is taxed.');
-    if (est.missing.length) {
-      // ITS OWN PARAGRAPH: how the lump is TAXED and which payslips are MISSING HOURS (the only actionable
-      // sentence on the card) are unrelated facts, so two blocks, action last. The plural agreement is per
-      // clause, so a single missing payslip does not read as a list of one.
-      const _many = est.missing.length > 1;
-      noticeEl.innerHTML += `<span class="bp-notice-sep">No hours are saved for ${fdList(est.missing)} — ${_many ? 'those payslips were' : 'that payslip was'} counted at the basic-rate arrears only, so any overtime or weekend arrears ${_many ? 'they' : 'it'} carried are missing. Fill ${_many ? 'them' : 'it'} in on the calculator for the full figure.</span>`;
-    }
-    rowsEl.innerHTML = est.rows.map(_rowHtml).join('');
-    breakdownBtn.style.display = 'flex';
-    // If the panel is open, re-fit its inline max-height to the fresh rows.
-    if (rowsEl.classList.contains('open')) rowsEl.style.maxHeight = `${rowsEl.scrollHeight}px`;
-  } else {
-    _story(state);
-    totalEl.style.display = 'none';
-    // An award not decided yet takes its paid-in payslip from TODAY, so in April the window is empty BECAUSE of it:
-    // hidden here, the one control that corrects it was gone, and the card stayed at nothing all year.
-    _showPaidIn(state === 'empty-window' ? _periodDisplay : 'none');
-    // Explain the empty state in the visible notice element: the award window itself is empty (e.g. the paid-in
-    // payslip is at/before April).
-    noticeEl.hidden = false;
-    setStatus(noticeEl, state === 'joined-after'
-      ? 'ℹ️ You started after the period this award covers, so there is nothing to backdate for you.'
-      : 'ℹ️ Nothing to backdate yet — there are no paid payslips between April and the payslip the lump sum lands on.');
-    rowsEl.innerHTML = '';
-    _resetBreakdown(rowsEl, breakdownBtn);
-  }
-
-  // A corrupt saved period was excluded, so the lump above may be too low — say so (no-silent-caps).
-  // noticeEl is already visible in both branches above, so append to it.
-  const _sk = est.skipped.length;
-  if (_sk) {
-    noticeEl.hidden = false;
-    noticeEl.innerHTML += `<span class="pay-skip-warn"><span aria-hidden="true">⚠️</span> Couldn’t read ${_sk} saved payslip${_sk > 1 ? 's' : ''} (${est.skipped.map(fdShort).join(', ')}), so this total may be too low. ${skippedAdvice({ unread: est.unread, damaged: _sk - est.unread }, { where: ' on the calculator' }).replace(/^o/, 'O')}, then check again.</span>`;
-  }
-
-  // Surface a CORRUPT saved-CARD-state reset (Finding #7) until the member changes the card — shared
-  // helper, also called on the early-return paths above.
-  _surfaceCorruptReset(noticeEl, awardTy?.label);
-
-  const newBpPNum   = (grandTotal > 0 && bpPNum > 0) ? bpPNum : 0;
-  const newBpAmt    = newBpPNum > 0 ? grandTotal    : 0;
-  // bpIsEstimate (`_lumpIsEstimate`) — the result card must say "estimated" wherever it surfaces this figure.
-  // `missing` — the payslips the card names as counted at basic-rate arrears; the banner's "fill in your hours"
-  // shows only beside them (C11).
-  return { bpAmount: newBpAmt, bpPNum: newBpPNum, bpIsEstimate: _lumpIsEstimate(awardTy), bpIncluded, state,
-           missing: grandTotal > 0 ? est.missing.length : 0 };
+  // typed with the new one not higher (a typo or swapped boxes).
+  // The story says what to do ("Fill in both hourly rates below…", "Check the two hourly rates below…"); the notice
+  // says only what it does not — why no figure shows, so the instruction is not said twice.
+  return bothRates
+    ? _noLump(pass, 'rate-order', 'ℹ️ No figure yet: the new rate must be higher than the old one, and the London Allowance part alone would leave out most of your lump sum.')
+    : _noLump(pass, 'needs-rate', 'ℹ️ No figure yet: the London Allowance part alone would leave out most of your lump sum.');
 }
 
 // ── THE CARD'S STATE, AS THE TAKE-HOME READS IT ──────────────────────────────────────────────

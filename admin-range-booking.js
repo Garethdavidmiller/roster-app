@@ -96,6 +96,37 @@ function revealInSideColumn(el) {
     el.scrollIntoView({ block: 'nearest', behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 }
 
+/** What the writer answered: the days it wrote, the Sundays it set as rest days, and the staged changes it cleared.
+ *  @typedef {Awaited<ReturnType<typeof recordRangeOverrides>>} RangeWritten */
+
+/**
+ * What the booking recorded, by the preview's own tally (`bookingTally`) — only when the writer wrote the
+ * plan's days: a receipt may not name a day it did not change. An Absence
+ * card's projection has no leave lists, so its count is the days written.
+ * @param {{ toWrite: number, projection: any }} plan @param {number} workingCount
+ */
+function recordedFigures(plan, workingCount) {
+    const proj = workingCount === plan.toWrite ? plan.projection : null;
+    const tally = proj ? bookingTally(proj) : null;
+    return {
+        recorded: tally?.recorded ?? workingCount, held: tally?.held.length ?? 0, free: tally?.free ?? 0,
+        capFreed: tally?.capFreed ?? 0, lieu: tally?.lieuWritten ?? [], shift: proj ? yearShiftWords(proj.byYear) : '',
+    };
+}
+
+/**
+ * The receipt's lines once the write has answered. The Sundays are named only when the writer set exactly
+ * those — the count it returns is the one fact about them that comes back, and a receipt may not name a day it
+ * did not change. …And a change staged in Change a Shift on a booked day, which the booking cleared (admin-own-write.js).
+ * @param {{ leftAlone: string[], sundays: string[] }} receipt built before the write (`_receipt`)
+ * @param {string[]} planned the Sundays the plan would set @param {RangeWritten} written
+ */
+function writtenLines(receipt, planned, { sundayCount, cleared = [] }) {
+    const sundays = sundayCount === planned.length ? receipt.sundays
+        : sundayCount ? [`${sundayCount === 1 ? '1 Sunday' : `${sundayCount} Sundays`} in the range set as ${sundayCount === 1 ? 'a rest day' : 'rest days'}`] : [];
+    return [...receipt.leftAlone, ...sundays, ...(cleared.length ? [clearedDaysLine(cleared)] : [])];
+}
+
 /**
  * Wire one date-range booking section (AL or sick).
  *
@@ -353,6 +384,60 @@ export function createRangeBookingSection(cfg) {
     const picker = buildRangePicker(cfg.prefix, { onViewYearChange: cfg.onViewYearChange, dayKinds });
     updatePreview();
 
+    /** Is the card still on this member and range? The picker stays live while a save waits. @param {string} member @param {string[]} dates */
+    const _stillOn = (member, dates) => cfg.memberSelect.value === member && String(getDates()) === String(dates);
+
+    /**
+     * The write has answered: say what it recorded, clear the range, and show the days in Change a Shift.
+     * @param {RangeWritten} written @param {string} member @param {string[]} dates
+     * @param {ReturnType<typeof _plan>} plan @param {ReturnType<typeof _receipt>} receipt
+     */
+    function _onWritten(written, member, dates, plan, receipt) {
+        if (!written.workingCount) {
+            _say('error', '⚠ No working days in that range — nothing to record.');
+            feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            return;
+        }
+        const lines = writtenLines(receipt, plan.sundays, written);
+        const { recorded, held, free, capFreed, shift, lieu } = recordedFigures(plan, written.workingCount);
+        _say('success');
+        // Through setStatus even though the string arrives from a CONFIG CALL — `successFeedback`
+        // returns '✓ Recorded …', which no regex in status-glyph-parity can see.
+        _showSaved(cfg.successFeedback(recorded, member, held, free, capFreed, shift, lieu), member, lines);
+        // A receipt that names days does not time out — the week grid's rule: a manager
+        // checking it against a paper request can outlast any number picked here.
+        if (!lines.length) fadeFeedback(feedbackEl, 'feedback', 7000);
+        // The form resets and Change-a-Shift scrolls into view below, so also fire
+        // the bottom toast — confirmation must be visible regardless of scroll.
+        cfg.showSuccess?.(cfg.successToast(recorded, member, held, free, capFreed, shift, lieu));
+
+        // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON (slow, or held offline until the signal came
+        // back, while the admin went on to somebody else). The range and the jump belong to the member it
+        // was for — only while the card is still on them; otherwise the dates being picked for the next
+        // person would be cleared, and the page pulled back. And only while the card still shows THIS
+        // range: the picker stays live during a save, so an admin can already be picking the same member's
+        // next range when a slow one lands, and clearing it would throw that work away.
+        const stillHere = _stillOn(member, dates);
+        // The range clears; the MONTH stays (owner decision): moving the picker
+        // back to today would cross a year after a next-year booking, and switch the banner above to
+        // this year's figures beside "✓ Recorded".
+        // Its `change` redraws the preview (`onDateChange`); the save's `finally` draws it once more for both outcomes.
+        if (stillHere) picker.reset({ keepView: true });
+        cfg.afterSave?.();
+        // Jump the Change a Shift section to show what was just recorded.
+        if (stillHere) cfg.showInChangeAShift?.(member, plan.firstWritten);
+    }
+
+    /**
+     * THE BUTTON GOING DISABLED DOES NOT TAKE THE KEYBOARD WITH IT (the week grid's rule, admin-week-editor.js):
+     * a save that cleared the range leaves Record disabled, so focus goes to the line saying what happened.
+     */
+    function _handFocusOn() {
+        const now = globalThis.document?.activeElement;
+        if (saveBtn.disabled && (!now || now === saveBtn || now === globalThis.document?.body)
+            && feedbackEl.textContent?.trim()) feedbackEl.focus({ preventScroll: true });
+    }
+
     saveBtn.addEventListener('click', async () => {
         // A disabled button ignores a tap AND `.click()` (HTML), so "Save anyway" pressed while this is
         // disabled never arrives here (the cards clear their flag after the press); this guards the listener.
@@ -381,7 +466,7 @@ export function createRangeBookingSection(cfg) {
             // The button says why it is held: the wait can be seconds, and the banner's words sit above the picker.
             saveBtn.textContent = 'Checking…';
             try { await waitFor; } finally { saving = false; saveBtn.textContent = cfg.savingLabel; updatePreview(); }
-            if (cfg.memberSelect.value !== member || String(getDates()) !== String(dates)) return;
+            if (!_stillOn(member, dates)) return;
         }
         // THE SAVE ACTS ON THIS MOMENT'S PLAN, NOT THE PREVIEW'S (header): the receipt names what it skips.
         const plan = _plan(member, dates);
@@ -407,62 +492,10 @@ export function createRangeBookingSection(cfg) {
         const receipt = _receipt(member, plan);
 
         try {
-            const { workingCount, sundayCount, cleared = [] } = await recordRangeOverrides({
+            const written = await recordRangeOverrides({
                 type: cfg.overrideType, value: cfg.overrideValue, memberName: member, dates, changedBy: cfg.getCurrentUser() ?? '',
             });
-
-            if (!workingCount) {
-                _say('error', '⚠ No working days in that range — nothing to record.');
-                feedbackEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                return;
-            }
-
-            // The Sundays are named only when the writer set exactly those — the count it returns is
-            // the one fact about them that comes back, and a receipt may not name a day it did not change.
-            const sundays = sundayCount === plan.sundays.length ? receipt.sundays
-                : sundayCount ? [`${sundayCount === 1 ? '1 Sunday' : `${sundayCount} Sundays`} in the range set as ${sundayCount === 1 ? 'a rest day' : 'rest days'}`] : [];
-            // …and a change staged in Change a Shift on a booked day, which the booking cleared (admin-own-write.js).
-            const lines = [...receipt.leftAlone, ...sundays, ...(cleared.length ? [clearedDaysLine(cleared)] : [])];
-            // What the booking recorded, by the preview's own tally (`bookingTally`) — only when the writer wrote the
-            // plan's days, for the Sundays' reason above: a receipt may not name a day it did not change. An Absence
-            // card's projection has no leave lists, so its count is the days written.
-            const asPlanned = workingCount === plan.toWrite;
-            const proj = asPlanned ? plan.projection : null;
-            const tally = proj ? bookingTally(proj) : null;
-            const held = tally?.held.length ?? 0;
-            const free = tally?.free ?? 0;
-            const capFreed = tally?.capFreed ?? 0;
-            const lieuWritten = tally?.lieuWritten ?? [];
-            const recorded = tally?.recorded ?? workingCount;
-            const shift = proj ? yearShiftWords(proj.byYear) : '';
-            _say('success');
-            // Through setStatus even though the string arrives from a CONFIG CALL — `successFeedback`
-            // returns '✓ Recorded …', which no regex in status-glyph-parity can see.
-            _showSaved(cfg.successFeedback(recorded, member, held, free, capFreed, shift, lieuWritten), member, lines);
-            // A receipt that names days does not time out — the week grid's rule: a manager
-            // checking it against a paper request can outlast any number picked here.
-            if (!lines.length) fadeFeedback(feedbackEl, 'feedback', 7000);
-            // The form resets and Change-a-Shift scrolls into view below, so also fire
-            // the bottom toast — confirmation must be visible regardless of scroll.
-            cfg.showSuccess?.(cfg.successToast(recorded, member, held, free, capFreed, shift, lieuWritten));
-
-            // A SAVE THAT LANDS LATE MAY FIND THE PAGE MOVED ON (slow, or held offline until the signal came
-            // back, while the admin went on to somebody else). The range and the jump belong to the member it
-            // was for — only while the card is still on them; otherwise the dates being picked for the next
-            // person would be cleared, and the page pulled back. And only while the card still shows THIS
-            // range: the picker stays live during a save, so an admin can already be picking the same member's
-            // next range when a slow one lands, and clearing it would throw that work away.
-            const stillHere = cfg.memberSelect.value === member && String(getDates()) === String(dates);
-            if (stillHere) {
-                // The range clears; the MONTH stays (owner decision): moving the picker
-                // back to today would cross a year after a next-year booking, and switch the banner above to
-                // this year's figures beside "✓ Recorded".
-                // Its `change` redraws the preview (`onDateChange`); the `finally` below draws it once more for both outcomes.
-                picker.reset({ keepView: true });
-            }
-            cfg.afterSave?.();
-            // Jump the Change a Shift section to show what was just recorded.
-            if (stillHere) cfg.showInChangeAShift?.(member, plan.firstWritten);
+            _onWritten(written, member, dates, plan, receipt);
         } catch (err) {
             console.error(`[Admin] ${cfg.logLabel} save failed:`, err);
             // Whatever is said, a change staged on a day that DID land was cleared, and is named (admin-own-write.js).
@@ -475,11 +508,7 @@ export function createRangeBookingSection(cfg) {
             saving = false;
             setSaveInFlight(false);
             updatePreview();
-            // THE BUTTON GOING DISABLED DOES NOT TAKE THE KEYBOARD WITH IT (the week grid's rule, admin-week-editor.js):
-            // a save that cleared the range leaves Record disabled, so focus goes to the line saying what happened.
-            const now = globalThis.document?.activeElement;
-            if (hadFocus && saveBtn.disabled && (!now || now === saveBtn || now === globalThis.document?.body)
-                && feedbackEl.textContent?.trim()) feedbackEl.focus({ preventScroll: true });
+            if (hadFocus) _handFocusOn();
         }
     });
 

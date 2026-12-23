@@ -101,8 +101,7 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
   document.addEventListener('keydown', e => {
     const focused = /** @type {HTMLElement|null} */ (document.activeElement);
     if (!focused?.classList.contains('calendar-day') || focused.classList.contains('other-month')) return;
-    // A BROWSER CHORD IS THE BROWSER'S (Alt+← is Back, Ctrl+PageDown the next tab), as the page shortcuts below refuse it.
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (isBrowserChord(e)) return;   // as the page shortcuts below refuse it
 
     // THE FOCUSED DAY'S OWN MONTH: a document-wide list also holds the months a resting finger
     // has parked either side, and the stored copy's, so an arrow could step into a month nobody can see.
@@ -161,6 +160,35 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
   });
 }
 
+/** A browser chord (Ctrl+P, Alt+← is Back, Ctrl+PageDown the next tab) is the browser's. @param {KeyboardEvent} e */
+const isBrowserChord = (e) => e.ctrlKey || e.metaKey || e.altKey;
+
+/** Is the member typing, or choosing, in a box the key belongs to? @param {Element} target */
+const isInField = (target) => target.tagName === 'SELECT' || target.tagName === 'INPUT';
+
+/** Is ANYTHING open over the page? Focus sits on a button there, so `isInField` doesn't help, and arrows/t would
+ *  change (and PERSIST, via persistViewedMonth) the month behind it, p print it. The Huddle viewer and the nav
+ *  drawer are NOT .lb-overlay lightboxes, so they need their own checks. */
+const isPageCovered = () => !!document.querySelector('.lb-overlay.visible')
+  || !!document.getElementById('huddleViewer')?.classList.contains('visible')
+  || !!document.querySelector('.nav-panel.open');
+
+/** @param {KeyboardEvent} e */
+const isTodayKey = (e) => e.key === 't' || e.key === 'T';
+
+/**
+ * A key in Team View: ← → change the week, T jumps to this one.
+ * The week table is a tab stop on a narrow screen so that a keyboard can SCROLL it
+ * (axe scrollable-region-focusable) — and ← → are how it scrolls. Turned into week
+ * changes, they would re-render the grid and leave the off-screen days out of reach.
+ * @param {KeyboardEvent} e @param {() => void} jumpToCurrentWeek
+ */
+function teamViewKey(e, jumpToCurrentWeek) {
+  const arrow = { ArrowLeft: 'tvPrevWeek', ArrowRight: 'tvNextWeek' }[e.key];
+  if (arrow && !(/** @type {Element} */ (e.target).closest?.('#gradeTabPanel'))) document.getElementById(arrow)?.click();
+  if (isTodayKey(e)) jumpToCurrentWeek();
+}
+
 /**
  * The page's keyboard shortcuts, outside the grid: ← → change the month (the week, in Team View), T goes to
  * today, P prints.
@@ -183,28 +211,13 @@ export function initCalendarKeyboard({ navigateToPaycalc, openDayDetail }) {
  */
 export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRun, jumpToCurrentWeek, goToToday, print }) {
   document.addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;   // taken already (a grade tab's arrows), or a browser chord (Ctrl+P, Alt+←)
+    if (e.defaultPrevented || isBrowserChord(e)) return;   // taken already (a grade tab's arrows), or not ours
     // Re-locked (access lost mid-session): the grid is behind the card, and an arrow here moved
     // and PERSISTED the month there, so the member signed back in to a different one.
     if (getAccessType() === 'none') return;
-    // Don't fire if user is typing in an input
-    if (/** @type {Element} */ (e.target).tagName === 'SELECT' || /** @type {Element} */ (e.target).tagName === 'INPUT') return;
-    // Don't fire behind ANY open overlay — focus sits on a button there, so the input check above doesn't
-    // help, and arrows/t would change (and PERSIST, via persistViewedMonth) the month behind it, p print it.
-    // The Huddle viewer and the nav drawer are NOT .lb-overlay lightboxes, so they need their own checks.
-    if (document.querySelector('.lb-overlay.visible')) return;
-    if (document.getElementById('huddleViewer')?.classList.contains('visible')) return;
-    if (document.querySelector('.nav-panel.open')) return;
+    if (isInField(/** @type {Element} */ (e.target)) || isPageCovered()) return;
     if (isSwipeCooldown()) return; // Don't interrupt a swipe animation
-    if (isTeamViewMode()) {
-      // The week table is a tab stop on a narrow screen so that a keyboard can SCROLL it
-      // (axe scrollable-region-focusable) — and ← → are how it scrolls. Turned into week
-      // changes, they would re-render the grid and leave the off-screen days out of reach.
-      const arrow = { ArrowLeft: 'tvPrevWeek', ArrowRight: 'tvNextWeek' }[e.key];
-      if (arrow && !(/** @type {Element} */ (e.target).closest?.('#gradeTabPanel'))) document.getElementById(arrow)?.click();
-      if (e.key === 't' || e.key === 'T') jumpToCurrentWeek();
-      return;
-    }
+    if (isTeamViewMode()) { teamViewKey(e, jumpToCurrentWeek); return; }
     // Below Team View, which draws a first run itself (no "my row"), so its keys work there.
     if (isFirstRun()) return;      // don't drift the hidden month behind the first-run prompt
     // Guard: when a calendar day cell has focus, arrow keys move between cells
@@ -212,9 +225,7 @@ export function initCalendarShortcuts({ getAccessType, isTeamViewMode, isFirstRu
     const onCell = !!document.activeElement?.classList.contains('calendar-day');
     if (e.key === 'ArrowLeft'  && !onCell) monthArrow('prevMonth')?.click();
     if (e.key === 'ArrowRight' && !onCell) monthArrow('nextMonth')?.click();
-    if (e.key === 't' || e.key === 'T') goToToday();
-    // Any open overlay (lightbox / huddle viewer / nav drawer) already returned above, so
-    // print is unguarded here.
+    if (isTodayKey(e)) goToToday();
     if (e.key === 'p' || e.key === 'P') print();
   });
 }

@@ -237,6 +237,38 @@ export const isAbsenceQuestion = d => d.kind === 'leave' && d.state === 'differs
  */
 export const isShiftQuestion = d => d.kind === 'leave' && d.state === 'differs' && d.shiftQuestion === true;
 
+/** Which of a plan's lists a day joins, or the write it makes.
+ *  @typedef {{ write?: Parameters<typeof writeFor>[0]['kind'], joins?: 'removedSince'|'changedSince'|'keptAbsence'|'keptShift'|'leftFree'|'unanswered' }} DayVerdict */
+
+/**
+ * What a Save does about one of the sheet's leave days. A question is asked, never defaulted (header): only "leave",
+ * or "swapped", writes.
+ * @param {import('./al-leave-compare.js').PersonComparison['days'][number]} d @param {string|undefined} answer
+ * @param {boolean} inLineBefore did an earlier Save bring this day into line? @returns {DayVerdict}
+ */
+function leaveDayVerdict(d, answer, inLineBefore) {
+    if (inLineBefore && (d.state === 'not-in-app' || d.state === 'rest-day')) return { joins: 'removedSince' };
+    // Leave an earlier Save brought into line, changed in the app since to a shift or an absence (header).
+    if (inLineBefore && (isAbsenceQuestion(d) || isShiftQuestion(d))) return { joins: 'changedSince' };
+    if (d.state === 'not-in-app') return { write: 'add' };
+    if (isAbsenceQuestion(d)) return answer === 'leave' ? { write: 'add-over-absence' } : { joins: answer === 'absence' ? 'keptAbsence' : 'unanswered' };
+    if (isShiftQuestion(d)) return answer === 'leave' ? { write: 'add-over-shift' } : { joins: answer === 'shift' ? 'keptShift' : 'unanswered' };
+    if (!d.swapQuestion || (d.state !== 'rest-day' && d.state !== 'free-in-app')) return {};
+    if (answer === 'swapped') return { write: d.state === 'rest-day' ? 'add-swapped' : 'swap' };
+    return { joins: answer === 'free' ? 'leftFree' : 'unanswered' };
+}
+
+/**
+ * The lists a day of leave the sheet lacks joins: taken where the comparison says a Save may take it — or, over a
+ * swapped or changed day, where the admin answers that it should go (header): asked, never defaulted, only "remove" writes.
+ * @param {{ removal?: string }} a @param {string|undefined} answer
+ * @returns {Array<'removing'|'removingReplaced'|'keptReplaced'|'unanswered'>}
+ */
+function appOnlyVerdict(a, answer) {
+    if (!isReplacedQuestion(a)) return a.removal === 'remove' ? ['removing'] : [];
+    return answer === 'remove' ? ['removingReplaced', 'removing'] : [answer === 'keep' ? 'keptReplaced' : 'unanswered'];
+}
+
 /**
  * One person's part of a Save.
  * @param {{ person: import('./al-leave-compare.js').PersonComparison, records: any[],
@@ -261,51 +293,18 @@ export function planPerson({ person, records, answers = new Map(), confirmed = f
     }
     for (const d of person.days) {
         if (d.kind !== 'leave' || !writableDate(d.date)) continue;
-        const nothingThere = d.state === 'not-in-app' || d.state === 'rest-day';
-        const inLineBefore = protectedKeys.has(dayKey(name, d.date));
-        if (nothingThere && inLineBefore) { plan.removedSince.push(d.date); continue; }
-        // Leave an earlier Save brought into line, changed in the app since to a shift or an absence (header).
-        if ((isAbsenceQuestion(d) || isShiftQuestion(d)) && inLineBefore) { plan.changedSince.push(d.date); continue; }
-        /** @type {'add'|'add-swapped'|'add-over-absence'|'add-over-shift'|'swap'|null} */ let kind = null;
-        if (d.state === 'not-in-app') kind = 'add';
-        else if (isAbsenceQuestion(d)) {
-            // Asked, never defaulted (header): only "leave" writes.
-            const answer = answers.get(d.date);
-            if (answer === 'leave') kind = 'add-over-absence';
-            else if (answer === 'absence') plan.keptAbsence.push(d.date);
-            else plan.unanswered.push(d.date);
-        } else if (isShiftQuestion(d)) {
-            // Asked, never defaulted (header): only "leave" writes.
-            const answer = answers.get(d.date);
-            if (answer === 'leave') kind = 'add-over-shift';
-            else if (answer === 'shift') plan.keptShift.push(d.date);
-            else plan.unanswered.push(d.date);
-        } else if ((d.state === 'rest-day' || d.state === 'free-in-app') && d.swapQuestion) {
-            const answer = answers.get(d.date);
-            if (answer === 'swapped') kind = d.state === 'rest-day' ? 'add-swapped' : 'swap';
-            else if (answer === 'free') {
-                plan.leftFree.push(d.date);
-                // Answered "rest day" over leave already recorded: the leave stays, costing nothing (header).
-                if (d.state === 'free-in-app') plan.leftFreeHeld.push(d.date);
-            } else plan.unanswered.push(d.date);
-        }
-        if (kind && confirmed) plan.writes.push(writeFor({ kind, name, date: d.date, mine, leaveYear: leaveYears.get(d.date) ?? null, changedBy }));
+        const { write, joins } = leaveDayVerdict(d, answers.get(d.date), protectedKeys.has(dayKey(name, d.date)));
+        if (joins) plan[joins].push(d.date);
+        // Answered "rest day" over leave already recorded: the leave stays, costing nothing (header).
+        if (joins === 'leftFree' && d.state === 'free-in-app') plan.leftFreeHeld.push(d.date);
+        if (write && confirmed) plan.writes.push(writeFor({ kind: write, name, date: d.date, mine, leaveYear: leaveYears.get(d.date) ?? null, changedBy }));
     }
-    // Leave the sheet lacks, where the comparison says a Save may take it — or, over a swapped or changed
-    // day, where the admin answers that it should go (header).
-    for (const a of person.appOnly ?? []) {
+    for (const { date, ...a } of person.appOnly ?? []) {
         // The two guards, as for every write (header). The comparison never lists such a day, so this is
         // the layer behind it, not a stand-in for it.
-        if (!removableDate(a.date)) continue;
-        if (isReplacedQuestion(a)) {
-            // Asked, never defaulted: only "remove" writes.
-            const answer = answers.get(a.date);
-            if (answer === 'keep') { plan.keptReplaced.push(a.date); continue; }
-            if (answer !== 'remove') { plan.unanswered.push(a.date); continue; }
-            plan.removingReplaced.push(a.date);
-        } else if (a.removal !== 'remove') continue;
-        plan.removing.push(a.date);
-        if (confirmed) plan.writes.push(removeFor({ name, date: a.date, mine }));
+        const lists = removableDate(date) ? appOnlyVerdict(a, answers.get(date)) : [];
+        for (const list of lists) plan[list].push(date);
+        if (confirmed && lists.includes('removing')) plan.writes.push(removeFor({ name, date, mine }));
     }
     return plan;
 }

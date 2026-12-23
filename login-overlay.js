@@ -130,6 +130,73 @@ function fillAbout(overlay, about) {
 }
 
 /**
+ * The card, with its words in and not yet on the page.
+ * @param {{ pageLabel: string, inline: boolean, alternative: { label: string, hint?: string, lead?: boolean }|null,
+ *           about: LoginAbout|null, showBackLink: boolean }} o
+ * @returns {HTMLElement}
+ */
+function buildOverlay({ pageLabel, inline, alternative, about, showBackLink }) {
+    const overlay = document.createElement('div');
+    overlay.id = 'loginOverlay';
+    if (inline) {
+        // A card in the page, not a dialog: the drawer, the guides and the rest of the page are
+        // meant to stay reachable around it, and `aria-modal` would tell a screen reader they are not.
+        overlay.classList.add('login-overlay--inline');
+        // The page's main landmark is the slot it stands in (calendar-lock-slot.js).
+    } else {
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-label', `Sign in to ${pageLabel}`);
+        overlay.setAttribute('aria-modal', 'true');
+    }
+    overlay.innerHTML = overlayHtml(pageLabel, alternative, about, showBackLink);
+    // textContent for the three caller-supplied strings, never interpolation: they are the app's own words
+    // today, but the front door is not the place to rely on where a value came from.
+    if (alternative) fillAlternative(overlay, alternative);
+    if (about) {
+        fillAbout(overlay, about);
+        // Static words, not a live region: describing the dialog is what gets them read with it.
+        if (!inline) overlay.setAttribute('aria-describedby', 'loginAbout');
+    }
+    return overlay;
+}
+
+/**
+ * WHO IS THIS CARD FOR? The Calendar's come-back card already names the member in its heading, so the card is preset
+ * to them rather than making them pick grade and name from the whole roster. Otherwise the last-used grade, so
+ * returning users go straight to name → password — only one still offered: a grade emptied since (its last login
+ * removed) would restore a picker showing nothing over an empty name list.
+ *
+ * The preset's grade is found by asking each grade's OWN list whether it holds the name — the same
+ * `getMembersForGrade` that builds the dropdown — never by reading a role off the member record. So the
+ * preset can only select a name the picker would have offered: a hidden member, a leaver or a misspelling
+ * falls through to the ordinary path.
+ * @param {string} presetName @param {readonly string[]} offeredGrades
+ * @returns {{ grade: string, name: string }}  each '' where the person has still to choose it
+ */
+function startingChoice(presetName, offeredGrades) {
+    const presetGrade = presetName && offeredGrades.find(g => getMembersForGrade(g).some(m => /** @type {import('./roster-data.js').TeamMember} */ (m).name === presetName));
+    if (presetGrade) return { grade: presetGrade, name: presetName };
+    const savedGrade = lsGet(GRADE_KEY);
+    return { grade: savedGrade && offeredGrades.includes(savedGrade) ? savedGrade : '', name: '' };
+}
+
+/**
+ * Move focus onto a control of the card. Under Satin's loading sheet the card is still hidden, and a hidden control
+ * takes no focus: ask again once the page shows (perf-reporter.js → whenPageDrawn), unless the reader has put focus
+ * somewhere meanwhile.
+ * @param {HTMLElement|null} control
+ */
+function focusOnceDrawn(control) {
+    if (!control) return;
+    control.focus();
+    if (document.activeElement === control) return;
+    whenPageDrawn(() => { const at = document.activeElement; if (!at || at === document.body) control.focus(); });
+}
+
+/** A device with a real keyboard. */
+const hasKeyboard = () => !!window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+
+/**
  * Mount and show the shared login overlay. Call only when the user is NOT signed in.
  *
  * @param {object} opts
@@ -165,27 +232,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // Inject the overlay (idempotent — never double-mount).
     if (document.getElementById('loginOverlay')) return;
     const inline = !!host;
-    const overlay = document.createElement('div');
-    overlay.id = 'loginOverlay';
-    if (inline) {
-        // A card in the page, not a dialog: the drawer, the guides and the rest of the page are
-        // meant to stay reachable around it, and `aria-modal` would tell a screen reader they are not.
-        overlay.classList.add('login-overlay--inline');
-        // The page's main landmark is the slot it stands in (calendar-lock-slot.js).
-    } else {
-        overlay.setAttribute('role', 'dialog');
-        overlay.setAttribute('aria-label', `Sign in to ${pageLabel}`);
-        overlay.setAttribute('aria-modal', 'true');
-    }
-    overlay.innerHTML = overlayHtml(pageLabel, alternative, about, showBackLink);
-    // textContent for the three caller-supplied strings, never interpolation: they are the app's own words
-    // today, but the front door is not the place to rely on where a value came from.
-    if (alternative) fillAlternative(overlay, alternative);
-    if (about) {
-        fillAbout(overlay, about);
-        // Static words, not a live region: describing the dialog is what gets them read with it.
-        if (!inline) overlay.setAttribute('aria-describedby', 'loginAbout');
-    }
+    const overlay = buildOverlay({ pageLabel, inline, alternative, about, showBackLink });
     (inline ? /** @type {HTMLElement} */ (host) : document.body).appendChild(overlay);
     // From here the page is waiting for a person, so its speed sample must stop (perf-reporter.js → "A sample
     // is time somebody spent waiting"); sign-in has a figure of its own.
@@ -321,40 +368,20 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         syncName();
     }
 
-    // ── WHO IS THIS CARD FOR? ───────────────────────────────────────────────────────────────────
-    //
-    // The Calendar's come-back card already names the member in its heading, so the card is preset to them
-    // rather than making them pick grade and name from the whole roster.
-    //
-    // The grade is found by asking each grade's OWN list whether it holds the name — the same
-    // `getMembersForGrade` that builds the dropdown — never by reading a role off the member record. So the
-    // preset can only select a name the picker would have offered: a hidden member, a leaver or a misspelling
-    // falls through to the ordinary path.
-    const presetGrade = presetName
-        ? (GRADE_ORDER.find(g => getMembersForGrade(g).some(m => /** @type {import('./roster-data.js').TeamMember} */ (m).name === presetName)) || '')
-        : '';
-    const namePreset = !!presetGrade;
-
-    // Restore last-used grade so returning users go straight to name → password — only one still offered: a grade
-    // emptied since (its last login removed) would restore a picker showing nothing over an empty name list.
-    const savedGrade = lsGet(GRADE_KEY);
-    const gradeRestored = namePreset || !!(savedGrade && offeredGrades.includes(savedGrade));
-    if (gradeRestored) {
-        const grade = /** @type {string} */ (namePreset ? presetGrade : savedGrade);
-        gradeSelect.value = grade;
+    const start = startingChoice(presetName, offeredGrades);
+    if (start.grade) {
+        gradeSelect.value = start.grade;
         // Restoring the grade in CODE fires no event and mutates no attribute, so the trigger would keep
         // saying "Select grade". `input` is what the sheet listens for.
         gradeSelect.dispatchEvent(new Event('input', { bubbles: false }));
-        populateNames(grade);
-        if (namePreset) {
-            nameSelect.value = presetName;
-            // The same rule one control down — a value set in code must SAY so — though here BELT AND BRACES:
-            // `populateNames` has just rewritten the options, and the sheet's MutationObserver repaints on
-            // childList after this line. The dispatch stays so the face does not depend on that ordering.
-            nameSelect.dispatchEvent(new Event('input', { bubbles: false }));
-        }
-    } else {
-        populateNames('');
+    }
+    populateNames(start.grade);
+    if (start.name) {
+        nameSelect.value = start.name;
+        // The same rule one control down — a value set in code must SAY so — though here BELT AND BRACES:
+        // `populateNames` has just rewritten the options, and the sheet's MutationObserver repaints on
+        // childList after this line. The dispatch stays so the face does not depend on that ordering.
+        nameSelect.dispatchEvent(new Event('input', { bubbles: false }));
     }
     syncName();
 
@@ -364,17 +391,11 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     //
     // Inline, only on a device with a real keyboard: autofocusing a select on a phone throws the picker up
     // over a card the member has not read yet.
-    if (!inline || (window.matchMedia && window.matchMedia('(pointer: fine)').matches)) {
+    if (!inline || hasKeyboard()) {
         // The native selects are 1px and `aria-hidden`; focusing one puts the caret nowhere.
         // `select-sheet.js` names each trigger `<selectId>Trigger`. With the name preset, focus goes straight
         // to the one field the member has to type in.
-        const first = leadBtn ?? (namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger());
-        first?.focus();
-        // Under Satin's loading sheet the card is still hidden, and a hidden control takes no focus: ask again once
-        // the page shows (perf-reporter.js → whenPageDrawn), unless the reader has put focus somewhere meanwhile.
-        if (first && document.activeElement !== first) {
-            whenPageDrawn(() => { const at = document.activeElement; if (!at || at === document.body) first.focus(); });
-        }
+        focusOnceDrawn(leadBtn ?? (start.name ? passwordInput : start.grade ? nameTrigger() : gradeTrigger()));
     }
 
     /**

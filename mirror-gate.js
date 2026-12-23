@@ -75,15 +75,19 @@
 
     var standalone = false;
     var coarse = true;   // unknown: treat as a phone, and show it the phone steps
-    try {
-        standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-            || /** @type {{ standalone?: boolean }} */ (/** @type {unknown} */ (window.navigator)).standalone === true;
-        if (window.matchMedia) coarse = window.matchMedia('(pointer: coarse)').matches;
-    } catch (_e) { /* keep the defaults */ }
+    readDisplay();
     var computer = !standalone && !coarse;
     var ua = userAgent();
     var androidApp = isAndroidApp();
 
+    /** Is this the installed app, and is its pointer a finger? What cannot be read keeps its default. */
+    function readDisplay() {
+        try {
+            standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                || /** @type {{ standalone?: boolean }} */ (/** @type {unknown} */ (window.navigator)).standalone === true;
+            if (window.matchMedia) coarse = window.matchMedia('(pointer: coarse)').matches;
+        } catch (_e) { /* keep the defaults */ }
+    }
     /** The browser's user agent, or '' where it cannot be read. @returns {string} */
     function userAgent() {
         try { return String((window.navigator && window.navigator.userAgent) || ''); } catch (_e) { return ''; }
@@ -118,29 +122,36 @@
     /** A plain page file name, or '' (the Calendar, or anything else). @param {string} f */
     function plainPage(f) { return /^[a-z0-9-]+\.html$/.test(f) && f !== 'index.html' && f !== 'moved.html' ? f : ''; }
 
-    if (!onMoved) {
-        // THE GATE.
+    if (!onMoved) { gate(); return; }
+
+    /** THE GATE: at the mirror, off to `moved.html`, carrying the page asked for (`askedFor` reads it back there). */
+    function gate() {
         if (!due) return;
         if (file === 'paycalc.html' && pay.here && /[?&]keep=pay(&|$)/.test(loc.search)) return;
         var q = '?p=' + encodeURIComponent(plainPage(file))
             + (loc.search.length > 1 ? '&q=' + encodeURIComponent(loc.search.slice(1)) : '')
             + (loc.hash.length > 1 ? '&h=' + encodeURIComponent(loc.hash.slice(1)) : '');
         loc.replace('./moved.html' + q);
-        return;
     }
 
     // THE MOVED PAGE. Not due (the main address, or anywhere but the mirror): this page is not for them — back to the
     // page they asked for, at this address.
-    var params;
-    try { params = new URLSearchParams(loc.search); } catch (_e) { params = null; }
-    var page = plainPage(String((params && params.get('p')) || '').toLowerCase());
-    var search = String((params && params.get('q')) || '');
-    var hash = String((params && params.get('h')) || '');
-    if (!due) { loc.replace('./' + page + (search ? '?' + search : '') + (hash ? '#' + hash : '')); return; }
+    var asked = askedFor();
+    var hash = asked.hash ? '#' + asked.hash : '';
+    if (!due) { loc.replace('./' + asked.page + (asked.search ? '?' + asked.search : '') + hash); return; }
 
     // `from` tells the app who came in this way (old-address.js): its Calendar says to install it, and what is still here.
     var from = 'from=old' + (payAtRisk ? '-pay' : '');
-    var target = MAIN + page + '?' + (search ? search + '&' : '') + from + (hash ? '#' + hash : '');
+    var target = MAIN + asked.page + '?' + (asked.search ? asked.search + '&' : '') + from + hash;
+
+    /** The page the reader asked for, as `gate` wrote it into this page's address. */
+    function askedFor() {
+        /** @type {URLSearchParams | null} */
+        var params;
+        try { params = new URLSearchParams(loc.search); } catch (_e) { params = null; }
+        var get = function (/** @type {string} */ key) { return String((params && params.get(key)) || ''); };
+        return { page: plainPage(get('p').toLowerCase()), search: get('q'), hash: get('h') };
+    }
 
     /** The installed Android app's way out to the browser (above). @returns {string} */
     function intentHref() {

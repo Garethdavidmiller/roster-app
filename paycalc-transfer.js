@@ -173,6 +173,82 @@ export function buildBackup({ entries, member, slug, appVersion, exportedAt, pre
     };
 }
 
+// THE FOUR QUESTIONS `validateBackup` asks of a file, each answering with the member's words for a refusal, or null.
+
+/** Is this a backup file this version can read? @param {ReturnType<typeof buildBackup>} blob the parsed file, as it claims to be @returns {string|null} */
+function fileRefusal(blob) {
+    if (!blob || typeof blob !== 'object' || Array.isArray(blob)) return "That doesn’t look like a backup file.";
+    if (blob.format !== BACKUP_FORMAT) return 'That file is not a pay calculator backup.';
+    // Every version this app has written is a whole number from 1. Anything else — missing, text, 0 —
+    // is a damaged file, and telling its owner to update their phone would send them the wrong way.
+    // Only a well-formed version ABOVE ours is "newer".
+    if (!Number.isInteger(blob.version) || blob.version < 1) return 'That backup is damaged (its version record). Nothing was changed.';
+    if (blob.version > BACKUP_VERSION) return 'That backup was made by a newer version of the app. Update this device first.';
+    // A FILE shape we understand can still hold values written by a later paycalc (a pension timeline this
+    // version cannot read): refuse rather than restore them faithfully and then silently misread them. Absent
+    // on older backups, and absence means "no later than us" — but a PRESENT one that is not a whole number
+    // cannot be compared at all ("9" slipped past `>`).
+    if (blob.dataGeneration != null && !Number.isInteger(blob.dataGeneration)) return 'That backup is damaged (its data record). Nothing was changed.';
+    if (blob.dataGeneration > PAY_DATA_GENERATION) return 'That backup holds pay figures from a newer version of the app. Update this device first.';
+    if (!blob.data || typeof blob.data !== 'object' || Array.isArray(blob.data)) return 'That backup has no pay data in it.';
+    return null;
+}
+
+/**
+ * THE TRUST BOUNDARY. A backup is a file the member obtained from somewhere; restoring it must
+ * never be a way to write arbitrary localStorage. Only our own namespace, only our own key
+ * shape, never a device flag, and only string values.
+ * @param {Record<string, unknown>} data @returns {string|null}
+ */
+function contentsRefusal(data) {
+    const keys = Object.keys(data);
+    if (!keys.length) return 'That backup is empty — there is nothing to restore.';
+    const badKey = keys.find(k => !KEY_RE.test(k) || DEVICE_KEYS.has(k));
+    if (badKey !== undefined) return `That backup contains something that isn’t pay data (${shownKey(badKey) || 'a line with no name'}). Nothing was changed.`;
+    const badValue = keys.find(k => typeof data[k] !== 'string');
+    return badValue ? `That backup is damaged (${shownKey(badValue)}). Nothing was changed.` : null;
+}
+
+/**
+ * Whose is it? Option A — refuse a different member outright. Staff share devices (which is precisely why
+ * the per-member namespacing exists), and pay history is the most sensitive thing this app
+ * holds. The legitimate cross-member case is rare enough to handle by signing in as that person.
+ * @param {string} srcSlug the slug the file claims, '' when it records none @param {string[]} keys @param {string} currentSlug
+ * @returns {string|null}
+ */
+function ownerRefusal(srcSlug, keys, currentSlug) {
+    if (srcSlug) return srcSlug === currentSlug ? null : belongsTo(srcSlug);
+    // Legacy data saved before per-member namespacing has no owner recorded, and is allowed…
+    // …UNLESS ITS KEYS NAME AN OWNER. Stripping `slug` from another member's backup would make it read as
+    // legacy: re-keyed to `myb_pc_<me>_<them>_…`, and the REPLACE would delete the importer's own history for
+    // keys nothing reads. A genuine legacy key never begins with a member's slug — the same test the
+    // ownership prompt uses (`keyOwnerSlug`).
+    const owned = keys.find(k => keyOwnerSlug(k) !== null);
+    if (!owned) return null;
+    const ownerSlug = keyOwnerSlug(owned);
+    // keyOwnerSlug also names a FORMER member's slug (a key whose tail is one of our kinds).
+    // This is also the door for a name the roster does NOT hold, its slug stripped
+    // (`myb_pc_formername_p50`, or `myb_pc_ZZformer_p50` in a case `memberSlug` never writes): a key
+    // whose remainder is one of our kinds has an owner, and `keyOwnerSlug` alone says so.
+    return ownerSlug === currentSlug ? inconsistent(owned) : belongsTo(ownerSlug);
+}
+
+/**
+ * Another member's backup, in words. An owner this roster does not hold at all — this member under a FORMER name, or
+ * somebody since removed — has nobody to sign in as, so "Sign in as them" would be an instruction nobody could
+ * follow. Still refused: whose figures these are is exactly what cannot be told.
+ *
+ * NAMED FROM THE ROSTER, NEVER FROM THE FILE. `member` is free text the file carries, and quoting it
+ * would let a made-up backup put any words it liked into "That backup belongs to …" in the app's own
+ * voice.
+ * @param {string|null} slug
+ */
+const belongsTo = (slug) => keyOwnerSlug(`myb_pc_${slug}_`) === null ? NOT_ON_ROSTER
+    : `That backup belongs to ${_rosterName(slug)}. Sign in as them to restore it.`;
+
+/** @param {string} key */
+const inconsistent = (key) => `That backup is inconsistent (${shownKey(key)}). Nothing was changed.`;
+
 /**
  * The import validation ladder: nothing is written until this returns ok (a half-applied restore is the worst
  * outcome). Returns a RESULT, so the card words each refusal for the member.
@@ -185,116 +261,35 @@ export function buildBackup({ entries, member, slug, appVersion, exportedAt, pre
  *              damaged: {key:string,tail:string,label:string}[] }}
  */
 export function validateBackup(text, { currentSlug }) {
+    const refuse = (/** @type {string} */ error) => /** @type {const} */ ({ ok: false, error });
     // FAIL CLOSED ON IDENTITY, before anything else. Every rule below is about whose data this is; with no
     // importing identity the caller's namespace would be the bare `myb_pc_`, which spans EVERY member on a
     // shared device — a restore would delete two people's pay history and write the payload unnamespaced.
     // Reachable when the session name is no longer on the roster (a leaver or a rename): `getLoggedMember()`
     // then returns null and the namespace never activates.
-    if (!currentSlug) {
-        return { ok: false, error: "This device can’t tell whose pay data this is, so nothing was changed. Sign in again, or contact the admin." };
-    }
+    if (!currentSlug) return refuse("This device can’t tell whose pay data this is, so nothing was changed. Sign in again, or contact the admin.");
     /** @type {any} */ let blob;
     try {
         blob = JSON.parse(String(text));
     } catch {
-        return { ok: false, error: "That doesn’t look like a backup file — it couldn’t be read." };
+        return refuse("That doesn’t look like a backup file — it couldn’t be read.");
     }
-    if (!blob || typeof blob !== 'object' || Array.isArray(blob)) {
-        return { ok: false, error: "That doesn’t look like a backup file." };
-    }
-    if (blob.format !== BACKUP_FORMAT) {
-        return { ok: false, error: 'That file is not a pay calculator backup.' };
-    }
-    // Every version this app has written is a whole number from 1. Anything else — missing, text, 0 —
-    // is a damaged file, and telling its owner to update their phone would send them the wrong way
-    //. Only a well-formed version ABOVE ours is "newer".
-    if (!Number.isInteger(blob.version) || blob.version < 1) {
-        return { ok: false, error: 'That backup is damaged (its version record). Nothing was changed.' };
-    }
-    if (blob.version > BACKUP_VERSION) {
-        return { ok: false, error: 'That backup was made by a newer version of the app. Update this device first.' };
-    }
-    // A FILE shape we understand can still hold values written by a later paycalc (a pension timeline this
-    // version cannot read): refuse rather than restore them faithfully and then silently misread them. Absent
-    // on older backups, and absence means "no later than us" — but a PRESENT one that is not a whole number
-    // cannot be compared at all ("9" slipped past `>`).
-    if (blob.dataGeneration != null && !Number.isInteger(blob.dataGeneration)) {
-        return { ok: false, error: 'That backup is damaged (its data record). Nothing was changed.' };
-    }
-    if (blob.dataGeneration > PAY_DATA_GENERATION) {
-        return { ok: false, error: 'That backup holds pay figures from a newer version of the app. Update this device first.' };
-    }
-    if (!blob.data || typeof blob.data !== 'object' || Array.isArray(blob.data)) {
-        return { ok: false, error: 'That backup has no pay data in it.' };
-    }
-
-    const keys = Object.keys(blob.data);
-    if (!keys.length) return { ok: false, error: 'That backup is empty — there is nothing to restore.' };
-
-    // THE TRUST BOUNDARY. A backup is a file the member obtained from somewhere; restoring it must
-    // never be a way to write arbitrary localStorage. Only our own namespace, only our own key
-    // shape, never a device flag, and only string values.
-    const badKey = keys.find(k => !KEY_RE.test(k) || DEVICE_KEYS.has(k));
-    if (badKey) {
-        return { ok: false, error: `That backup contains something that isn’t pay data (${shownKey(badKey)}). Nothing was changed.` };
-    }
-    const badValue = keys.find(k => typeof blob.data[k] !== 'string');
-    if (badValue) {
-        return { ok: false, error: `That backup is damaged (${shownKey(badValue)}). Nothing was changed.` };
-    }
+    const unreadable = fileRefusal(blob) ?? contentsRefusal(blob.data);
+    if (unreadable) return refuse(unreadable);
 
     // A slug that is PRESENT but not a string cannot be re-keyed from — `'myb_pc_' + 7 + '_'` names
     // nothing the keys sit under, and treating it as absent (legacy) would re-key every key wrongly.
-    if (blob.slug != null && typeof blob.slug !== 'string') {
-        return { ok: false, error: 'That backup is damaged (its owner record). Nothing was changed.' };
-    }
-    const srcSlug = typeof blob.slug === 'string' ? blob.slug : '';
-
-    // Option A — refuse a different member outright. Staff share devices (which is precisely why
-    // the per-member namespacing exists), and pay history is the most sensitive thing this app
-    // holds. The legitimate cross-member case is rare enough to handle by signing in as that person.
-    if (srcSlug && srcSlug !== currentSlug) {
-        // An owner this roster does not hold at all — this member under a FORMER name, or somebody since
-        // removed — has nobody to sign in as, so "Sign in as them" would be an instruction nobody could
-        // follow. Still refused: whose figures these are is exactly what cannot be told.
-        if (keyOwnerSlug(`myb_pc_${srcSlug}_`) === null) return { ok: false, error: NOT_ON_ROSTER };
-        // NAMED FROM THE ROSTER, NEVER FROM THE FILE. `member` is free text the file carries, and quoting it
-        // would let a made-up backup put any words it liked into "That backup belongs to …" in the app's own
-        // voice.
-        return { ok: false, error: `That backup belongs to ${_rosterName(srcSlug)}. Sign in as them to restore it.` };
-    }
-
-    // Legacy data saved before per-member namespacing has no owner recorded. Allowed, but the caller
-    // must confirm — it is the one case where we cannot tell whose figures these are.
-    const unnamespaced = !srcSlug;
-
-    // …UNLESS ITS KEYS NAME AN OWNER. Stripping `slug` from another member's backup would make it read as
-    // legacy: re-keyed to `myb_pc_<me>_<them>_…`, and the REPLACE would delete the importer's own history for
-    // keys nothing reads. A genuine legacy key never begins with a member's slug — the same test the
-    // ownership prompt uses (`keyOwnerSlug`).
-    if (unnamespaced) {
-        const owned = keys.find(k => keyOwnerSlug(k) !== null);
-        if (owned) {
-            const ownerSlug = keyOwnerSlug(owned);
-            if (ownerSlug === currentSlug) {
-                return { ok: false, error: `That backup is inconsistent (${shownKey(owned)}). Nothing was changed.` };
-            }
-            // keyOwnerSlug also names a FORMER member's slug (a key whose tail is one of our kinds), and
-            // nobody can sign in as a name the roster no longer holds — so say what is true of it.
-            // This is also the door for a name the roster does NOT hold, its slug stripped
-            // (`myb_pc_formername_p50`, or `myb_pc_ZZformer_p50` in a case `memberSlug` never writes): a key
-            // whose remainder is one of our kinds has an owner, and `keyOwnerSlug` alone says so.
-            if (keyOwnerSlug(`myb_pc_${ownerSlug}_`) === null) return { ok: false, error: NOT_ON_ROSTER };
-            return { ok: false, error: `That backup belongs to ${_rosterName(ownerSlug)}. Sign in as them to restore it.` };
-        }
-    }
+    if (blob.slug != null && typeof blob.slug !== 'string') return refuse('That backup is damaged (its owner record). Nothing was changed.');
+    /** @type {string} */
+    const srcSlug = blob.slug ?? '';
+    const keys = Object.keys(blob.data);
+    const notTheirs = ownerRefusal(srcSlug, keys, currentSlug);
+    if (notTheirs) return refuse(notTheirs);
 
     // Every key must actually sit under the slug the blob claims, or re-keying would mangle it.
     const srcPrefix = `myb_pc_${srcSlug ? srcSlug + '_' : ''}`;
     const stray = keys.find(k => !k.startsWith(srcPrefix));
-    if (stray) {
-        return { ok: false, error: `That backup is inconsistent (${shownKey(stray)}). Nothing was changed.` };
-    }
+    if (stray) return refuse(inconsistent(stray));
 
     // SEMANTIC PREFLIGHT: the first question about the CONTENTS — do the entries meant to be JSON parse? It
     // NAMES rather than refuses, as argued in damagedEntries: a corrupt period restored is visible and
@@ -302,7 +297,10 @@ export function validateBackup(text, { currentSlug }) {
     return {
         // `srcSlug` is the slug every rule above CHECKED — the caller re-keys from this, never from
         // `blob.slug` again, so what was validated is what is written.
-        ok: true, blob, unnamespaced, srcSlug,
+        ok: true, blob, srcSlug,
+        // No owner recorded: allowed, but the caller must confirm — it is the one case where we cannot tell whose
+        // figures these are.
+        unnamespaced: !srcSlug,
         counts: summarise(keys, srcPrefix),
         inventory: inventoryOf(keysWithFigures(keys, srcPrefix, k => blob.data[k]), srcPrefix),
         // Each named as the member knows it — a payslip by its payday, never the internal number a member

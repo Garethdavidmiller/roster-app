@@ -114,9 +114,9 @@ const AUTH_READY_TIMEOUT_MS = 20000;
  * `ensureFirebaseSession` call bumps its own.
  */
 let _authGen = 0;
-/** The generation an explicit clearSession() took — see the late-landing check in ensureFirebaseSession. */
+/** The generation an explicit clearSession() took — see `landedUnwanted`. */
 let _clearedGen = -1;
-/** The attempt whose surname recheck got no answer — see the recheck in ensureFirebaseSession. */
+/** The attempt whose surname recheck got no answer — see `weighResetProbe`. */
 let _recheckUnansweredGen = -1;
 /** The member the CURRENT generation is signing in — see the same check. @type {string|null} */
 let _genName = null;
@@ -134,6 +134,9 @@ export function getFirebaseIdentity() { return _fbIdentity; }
  */
 export function firebaseSessionIsNamed() { return _fbIdentity === 'named'; }
 
+/** Is this Firebase user the member's own named account? @param {{ isAnonymous?: boolean, email?: string|null }|null|undefined} user @param {string} name */
+const isAccountOf = (user, name) => !!user && !user.isAnonymous && user.email === nameToEmail(name);
+
 /**
  * True when the LIVE Firebase user (`auth.currentUser`, ground truth — never the shared `_fbIdentity`) is
  * this member's account. The sign-in card asks before opening the page on a late answer: a sign-out since, in
@@ -142,8 +145,7 @@ export function firebaseSessionIsNamed() { return _fbIdentity === 'named'; }
  * @returns {boolean}
  */
 export function signedInAs(name) {
-    const u = auth.currentUser;
-    return !!u && !u.isAnonymous && u.email === nameToEmail(name);
+    return isAccountOf(auth.currentUser, name);
 }
 
 /**
@@ -205,6 +207,94 @@ export function primeAuth() {
 // six-hourly reset recheck, and the unanswered-recheck guard — is decided in silent-sign-in.js (pure, with
 // the reasoning). This module reads and writes the memory.
 
+/** What a failure calls itself, for the console. @param {unknown} err @returns {string|undefined} */
+const codeOrMessage = (err) => /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ message?: string }|null|undefined} */ (err)?.message;
+
+/**
+ * The surname default was definitively REJECTED for an account that exists — a migrated
+ * member. Remember it, so later implicit attempts stop repeating a doomed request.
+ * @param {string} name @param {string} candidate  the password refused @param {string|undefined} code
+ */
+function rememberRefusedSurname(name, candidate, code) {
+    if (candidate === surnamePassword(name) && remembersRefusal(code)) lsSet(noDefaultKey(name), String(Date.now()));
+}
+
+/**
+ * The ordered password candidates (AUTH_AND_SESSIONS.md → "The gated dual-attempt" and "Re-establishing
+ * on page load"): typed → raw, then the surname when the typed value normalises to it; page load → the
+ * surname only, while this device has not seen it refused or a reset recheck is due (silent-sign-in.js
+ * has why).
+ * @param {string} name @param {string|undefined} password  as typed; absent on a page load @param {number} gen  this attempt
+ * @returns {ReturnType<typeof planSilentAttempt>}
+ */
+function passwordPlan(name, password, gen) {
+    if (password != null) return { candidates: credentialCandidatesFor(name, password), recheck: false, held: null };
+    return planSilentAttempt({ surname: surnamePassword(name), stored: lsGet(noDefaultKey(name)), now: Date.now(), unansweredThisAttempt: _recheckUnansweredGen === gen, online: navigator.onLine });
+}
+
+/**
+ * NOT A SESSION THE LAST RESET WAS AIMED AT (AUTH_AND_SESSIONS.md 23): a silent re-sign-in on a session older than the
+ * last admin reset is exactly the lost phone the reset meant to sign out. So the silent path probes for the reset
+ * BEFORE signing in — the sign-in announces the user, and the Calendar's late-identity watcher would grant first — and
+ * this is what the probe's answer means:
+ *   · predates the reset → `end`: refuse, end the local session, make the holder type a password
+ *   · could not be confirmed → `end`: no silent sign-in, but DESTROY NOTHING (treated as unreachable)
+ *   · the probe says the password is wrong → `stop`: remembered, and never re-sent
+ *   · otherwise → `sign-in`.
+ * A TYPED sign-in never comes here.
+ * @param {Awaited<ReturnType<typeof probeResetAtMs>>} resetAt @param {string} name
+ * @param {boolean} recheck  a flagged device asking again @param {number} gen  this attempt
+ * @returns {{ next: 'sign-in'|'stop'|'end', error?: string }}
+ */
+function weighResetProbe(resetAt, name, recheck, gen) {
+    // A flagged device's recheck: noted, stopped at a refused surname, or held (`afterRecheck`).
+    if (recheck) {
+        const after = afterRecheck(resetAt);
+        if (after.note) lsSet(noDefaultKey(name), String(Date.now()));
+        if (after.stop) return { next: 'stop' };
+        if (after.unanswered) _recheckUnansweredGen = gen;
+    }
+    // THE PROBE IS A SIGN-IN, SO ITS REFUSAL IS ONE: going on would send two wrong-password requests
+    // from the station's one address and its shared throttle. 'credential' also covers no account and
+    // a DISABLED one, deliberately (`isRestCredentialRejection` says why).
+    if (resetAt === 'credential') {
+        lsSet(noDefaultKey(name), String(Date.now()));
+        return { next: 'stop', error: 'auth/invalid-credential' };
+    }
+    if (resetAt === null || resetAt === 'throttled') {
+        console.warn('[Auth] silent sign-in held — could not confirm the last password reset');
+        return { next: 'end', error: resetAt === 'throttled' ? 'auth/too-many-requests' : 'auth/reset-check-unavailable' };
+    }
+    if (!sessionPredatesReset(_sessionCreatedMs(), resetAt)) return { next: 'sign-in' };
+    lsDel(AUTH_KEY);
+    lsDel(CALENDAR_SNAPSHOT);
+    // The device the reset was meant to sign out stops receiving that member's notices too.
+    // No identity is current here, so the release drops the browser subscription instead.
+    releasePushForEndingHold();
+    console.warn('[Auth] silent sign-in refused — this device signed in before the last password reset');
+    // NAMED, as every other refusal here is, so getFirebaseAuthError() and Operations'
+    // banner can tell it apart. Not transient — the session is gone, so nothing retries.
+    return { next: 'end', error: 'auth/session-predates-reset' };
+}
+
+/**
+ * Must a sign-in that has just landed be undone? Only a SUPERSEDED attempt's, and only when nobody newer owns the
+ * account.
+ *
+ * LANDED AFTER A SIGN-OUT. The overlay's bound (SIGN_IN_GIVE_UP_MS) gives up and calls clearSession(), but the request
+ * can still land, leaving Firebase signed in with no app session on a shared device. Undo it only when clearSession()
+ * is the LAST thing that happened — a newer attempt owns the account.
+ * Likewise when the superseding attempt is for a DIFFERENT member: this late sign-in replaced theirs on the shared
+ * `auth`, so sign it out (handing their page the identity-loss sign-in) — unless their sign-in has already landed on top.
+ * @param {number} gen  the attempt that landed @param {string} name  whose it was @param {string} email
+ */
+function landedUnwanted(gen, name, email) {
+    if (gen === _authGen) return false;
+    if (_authGen === _clearedGen) return true;
+    const on = auth.currentUser?.email;
+    return _genName !== name && !(on && on.toLowerCase() !== email.toLowerCase());
+}
+
 /**
  * Guarantee a live Firebase Auth session for a logged-in member. A returning member's 60-day local session
  * skips the login handler, so without this no write carries the bound name the rules need
@@ -263,7 +353,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
     // matching-user fast path is safe for a stale gen: commit() no-ops.
     // NOT when a password was TYPED: a restored session is no proof the typed password is right, and would
     // renew an expired session with ANY password during the boot window.
-    const sameMember = !!existing && !existing.isAnonymous && existing.email === nameToEmail(name);
+    const sameMember = isAccountOf(existing, name);
     if (password == null && sameMember) return commit('named', true);
     if (!fresh()) return commit('none', false);
     // Reuse a persisted session only when it is the expected member's; otherwise (anonymous, or another
@@ -280,8 +370,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
         try {
             await firebaseSignOut(auth);
         } catch (err) {
-            console.warn('[Auth] could not sign out the account restored here — sign-in attempt ended:',
-                /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? /** @type {{ message?: string }|null|undefined} */ (err)?.message);
+            console.warn('[Auth] could not sign out the account restored here — sign-in attempt ended:', codeOrMessage(err));
             recordError('auth/previous-user-shed-failed');
             return commit('none', false);
         }
@@ -292,73 +381,25 @@ export async function ensureFirebaseSession(name, _gen, password) {
     }
 
     const email = nameToEmail(name);
-    // The ordered password candidates (AUTH_AND_SESSIONS.md → "The gated dual-attempt" and "Re-establishing
-    // on page load"): typed → raw, then the surname when the typed value normalises to it; page load → the
-    // surname only, while this device has not seen it refused or a reset recheck is due (silent-sign-in.js
-    // has why).
-    const plan = password == null
-        ? planSilentAttempt({ surname: surnamePassword(name), stored: lsGet(noDefaultKey(name)), now: Date.now(), unansweredThisAttempt: _recheckUnansweredGen === gen, online: navigator.onLine })
-        : { candidates: credentialCandidatesFor(name, password), recheck: false, held: null };
+    const plan = passwordPlan(name, password, gen);
     if (plan.held) { recordError(plan.held); return commit('none', false); }
     const { candidates, recheck } = plan;
+    /** @type {string|undefined} */
     let   lastError;
     let   nonCredentialStop = false;   // true → we stopped on a NON-credential error (network etc.)
 
     for (const candidate of candidates) {
         if (!fresh()) return commit('none', false);
-        // NOT A SESSION THE LAST RESET WAS AIMED AT (AUTH_AND_SESSIONS.md 23): a silent re-sign-in on a
-        // session older than the last admin reset is exactly the lost phone the reset meant to sign out.
-        // Asked BEFORE signing in, because the sign-in announces the user and the Calendar's late-identity
-        // watcher would grant first. A TYPED sign-in never reaches this.
-        //   · predates the reset → refuse, end the local session, make the holder type a password
-        //   · could not be confirmed → no silent sign-in, but DESTROY NOTHING (treated as unreachable)
-        //   · the probe says the password is wrong → remembered and stopped (below), never re-sent
         if (password == null) {
             const resetAt = await probeResetAtMs(email, candidate, name, 5000);
             if (!fresh()) return commit('none', false);
-            // A flagged device's recheck: noted, stopped at a refused surname, or held (`afterRecheck`).
-            const after = recheck ? afterRecheck(resetAt) : null;
-            if (after?.note) lsSet(noDefaultKey(name), String(Date.now()));
-            if (after?.stop) break;
-            if (after?.unanswered) _recheckUnansweredGen = gen;
-            // THE PROBE IS A SIGN-IN, SO ITS REFUSAL IS ONE: going on would send two wrong-password requests
-            // from the station's one address and its shared throttle. 'credential' also covers no account and
-            // a DISABLED one, deliberately (`isRestCredentialRejection` says why).
-            if (resetAt === 'credential') {
-                lsSet(noDefaultKey(name), String(Date.now()));
-                lastError = 'auth/invalid-credential';
-                break;
-            }
-            if (resetAt === null || resetAt === 'throttled') {
-                recordError(resetAt === 'throttled' ? 'auth/too-many-requests' : 'auth/reset-check-unavailable');
-                console.warn('[Auth] silent sign-in held — could not confirm the last password reset');
-                return commit('none', false);
-            }
-            if (sessionPredatesReset(_sessionCreatedMs(), resetAt)) {
-                // NAMED, as every other refusal here is, so getFirebaseAuthError() and Operations'
-                // banner can tell it apart. Not transient — the session is gone, so nothing retries.
-                recordError('auth/session-predates-reset');
-                lsDel(AUTH_KEY);
-                lsDel(CALENDAR_SNAPSHOT);
-                // The device the reset was meant to sign out stops receiving that member's notices too.
-                // No identity is current here, so the release drops the browser subscription instead.
-                releasePushForEndingHold();
-                console.warn('[Auth] silent sign-in refused — this device signed in before the last password reset');
-                return commit('none', false);
-            }
+            const { next, error } = weighResetProbe(resetAt, name, recheck, gen);
+            if (next === 'stop') { lastError = error; break; }
+            if (next === 'end') { recordError(error); return commit('none', false); }
         }
         try {
             await signInWithEmailAndPassword(auth, email, candidate);
-            // LANDED AFTER A SIGN-OUT. The overlay's bound (SIGN_IN_GIVE_UP_MS) gives up and calls
-            // clearSession(), but the request can still land, leaving Firebase signed in with no app session
-            // on a shared device. Undo it only when clearSession() is the LAST thing that happened — a newer
-            // attempt owns the account.
-            // Likewise when the superseding attempt is for a DIFFERENT member: this late sign-in replaced
-            // theirs on the shared `auth`, so sign it out (handing their page the identity-loss sign-in) —
-            // unless their sign-in has already landed on top.
-            const supersededByOther = _genName !== name
-                && !(auth.currentUser?.email && auth.currentUser.email.toLowerCase() !== email.toLowerCase());
-            if (!fresh() && (_authGen === _clearedGen || supersededByOther)) {
+            if (landedUnwanted(gen, name, email)) {
                 await firebaseSignOut(auth).catch(() => {});
                 return false;
             }
@@ -372,9 +413,7 @@ export async function ensureFirebaseSession(name, _gen, password) {
             // The code only: the account's email IS the member's name, and the console of a shared PC
             // is readable by whoever opens its developer tools next.
             console.warn('[Auth] signIn failed:', _e.code);
-            // The surname default was definitively REJECTED for an account that exists — a migrated
-            // member. Remember it, so later implicit attempts stop repeating a doomed request.
-            if (candidate === surnamePassword(name) && remembersRefusal(_e.code)) lsSet(noDefaultKey(name), String(Date.now()));
+            rememberRefusedSurname(name, candidate, _e.code);
             // A definitive credential rejection for THIS candidate → try the next one (if any). A
             // NON-credential error (network / provider-disabled) → stop; it isn't a password problem.
             if (!isCredentialRejection(_e.code)) { nonCredentialStop = true; break; }
@@ -451,8 +490,7 @@ export async function ensureNamedSession(name, { retries = 2, delayMs = 300, pas
         // direct `ensureFirebaseSession(name)` can supersede a sign-in that succeeded. Success only if this
         // attempt reached named AND the LIVE user is this member. A clearSession that superseded us signed
         // Firebase out, so this returns false.
-        const u = auth.currentUser;
-        return ok && !!u && !u.isAnonymous && u.email === nameToEmail(name);
+        return ok && signedInAs(name);
     }
     _syncAuthTerminal(name);
     const named = firebaseSessionIsNamed();

@@ -93,6 +93,86 @@ function _storedAnswers(ty) {
   return { unread: !src.ok ? 'ytd' : !stop.ok ? 'settings' : null, ytdSrc: parseInt(src.value ?? '', 10) || 0, slStop: stop.value };
 }
 
+/** What a box holds: null when it is blank or cannot be read, never 0. @param {string} id */
+const _typed = id => parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById(id))?.value);
+
+/** A payslip's payday in words, by its number; '' for none. @param {number} pNum */
+const _paidOn = pNum => { const p = pNum ? periodByNum(pNum) : null; return p ? fdShort(p.payday) : ''; };
+
+/** Show an element, or hide it. @param {string} id @param {boolean} shown */
+const _show = (id, shown) => { const el = document.getElementById(id); if (el) el.hidden = !shown; };
+
+/**
+ * The loan settings as they stand on screen, and the two rows that only a loan has.
+ *
+ * Plan 5 is not repayable before 2026/27: the option is disabled where the year's thresholds have no plan5 key. A pre-existing
+ * plan5 selection is NOT reset (it stays valid for 2026/27): it computes £0 and the summary's loan row explains it.
+ * One undergraduate plan AND a Postgraduate Loan can be repaid together — HMRC deducts each independently; the summary shows a
+ * line per active loan (pricePayslip, buildLoanLines). The "not deducted this period" skip applies to whichever are active, and
+ * so does the loans' stop: both stop together from one payslip, and a member whose loans end apart uses the skip for the gap.
+ * @param {ReturnType<typeof getThresholds>} thresholds
+ * @returns {{ plan: string, planLabel: string, pgLoan: boolean, slSkip: boolean, stopShown: string|null }}
+ *   `stopShown`: the stop select's choice only when it holds one: nothing selected is "not shown", never "No" (takeHomeInputs, rule 4)
+ */
+function _loansOnScreen(thresholds) {
+  const sel  = /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan'));
+  const plan5 = /** @type {HTMLOptionElement|null} */ (sel.querySelector('option[value="plan5"]'));
+  if (plan5) plan5.disabled = !(/** @type {Record<string, any>} */ (thresholds.sl)).plan5;
+  const pgLoan = /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked;
+  const none = sel.value === 'none' && !pgLoan;
+  document.getElementById('slSkipRow')?.classList.toggle('hidden', none);
+  document.getElementById('slPaidOffField')?.classList.toggle('hidden', none);
+  const stop = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
+  return { plan: sel.value, planLabel: sel.selectedOptions[0]?.textContent?.trim() ?? sel.value, pgLoan,
+    slSkip: /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked,
+    stopShown: stop && stop.selectedIndex !== -1 ? stop.value : null };
+}
+
+/**
+ * The two OPT-IN MONEY BANNERS — the green notes (paycalc-money-banner.js): one set of three states — included,
+ * available but not added, nothing to say — right only while "available" never means "added".
+ * @param {{ p: import('./paycalc-periods.js').Period, bp: ReturnType<typeof bpState>, bpAvailable: boolean, bpThisPeriod: number,
+ *   hpp: ReturnType<typeof readPayslipHpp>, hppAvailable: boolean, hppForPeriod: number }} o
+ */
+function _paintGreenNotes({ p, bp, bpAvailable, bpThisPeriod, hpp, hppAvailable, hppForPeriod }) {
+  const inHand = payslipMayBeInHand(p);
+  paintBanner({
+    rootId: 'bpActiveBanner', textId: 'bpBannerText', tickId: 'bpBannerTick', noteId: 'bpBannerNote',
+    available: bpAvailable, included: bp.included,
+    copy: backPayBannerCopy({
+      thisPeriod: bpThisPeriod, amount: bp.amount, isEstimate: bp.isEstimate, fromPayslip: bp.fromPayslip, missing: bp.missing,
+      aprilYear: bpAvailable ? viewedAwardTaxYear().label.slice(0, 4) : '', inHand,
+    }),
+  });
+  paintBanner({
+    rootId: 'hppActiveBanner', textId: 'hppBannerText', tickId: 'hppBannerTick', noteId: 'hppBannerNote',
+    available: hppAvailable, included: hpp.included,
+    copy: hppBannerCopy({ forPeriod: hppForPeriod, amount: hpp.amount, isEstimate: hpp.isEstimate, inHand }),
+    tickYear: hpp.ty?.label,
+  });
+}
+
+/** The badge beside each hours row, and the multiplier it states. @type {[string, number, string][]} */
+const BADGES = [['sat', RATE_125, '1.25'], ['bh', RATE_125, '1.25'], ['bhot', RATE_125, '1.25'], ['ot', RATE_125, '1.25'],
+  ['rdw', RATE_125, '1.25'], ['sun', RATE_150, '1.5'], ['box', RATE_300, '3']];
+/** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
+ *  rate, never CEA's £ or the last payslip's (invariant 13). @param {number|null} rate */
+function updateBadges(rate) {
+  for (const [row, r, mult] of BADGES) {
+    /** @type {HTMLElement} */ (document.getElementById(`badge-${row}`)).textContent = rate == null ? `${mult}×` : `${mult}×  ·  £${(rate * r).toFixed(2)}/hr`;
+  }
+}
+
+/** The share-of-pay bar and its legend above the summary (buildBreakBar); no pay, neither shows.
+ *  @param {{ gross:number, pension:number, tax:number, ni:number, sl:number, net:number }} figures */
+function updateBreakBar(figures) {
+  const bar = document.getElementById('payBreakBar'), legend = document.getElementById('payBreakLegend');
+  const b = bar && legend ? buildBreakBar(figures) : null;
+  bar?.classList.toggle('pbb-visible', !!b);
+  legend?.classList.toggle('pbb-visible', !!b);
+  if (b && bar && legend) { bar.innerHTML = b.bar; legend.innerHTML = b.legend; }
+}
+
 /**
  * The pass, closed over what only the coordinator holds.
  * @param {{ adjNegative: () => boolean, ytdRead: () => boolean,
@@ -117,30 +197,6 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
   let _priced = false;
 
   // ── CALCULATION ENGINE ────────────────────────────────────────────────────────
-  /** The hours rows' badges: the multiplier and its £ an hour on THIS payslip — the multiplier alone with no
-   *  rate, never CEA's £ or the last payslip's (invariant 13). @param {number|null} rate */
-  function updateBadges(rate) {
-    /** @type {(r: number, mult: any) => string} */
-    const f = (r, mult) => (rate == null ? `${mult}×` : `${mult}×  ·  £${(rate * r).toFixed(2)}/hr`);
-    /** @type {HTMLElement} */ (document.getElementById('badge-sat')).textContent = f(RATE_125, '1.25');
-    /** @type {HTMLElement} */ (document.getElementById('badge-bh')).textContent   = f(RATE_125, '1.25');
-    /** @type {HTMLElement} */ (document.getElementById('badge-bhot')).textContent = f(RATE_125, '1.25');
-    /** @type {HTMLElement} */ (document.getElementById('badge-ot')).textContent   = f(RATE_125, '1.25');
-    /** @type {HTMLElement} */ (document.getElementById('badge-rdw')).textContent = f(RATE_125, '1.25');
-    /** @type {HTMLElement} */ (document.getElementById('badge-sun')).textContent = f(RATE_150, '1.5');
-    /** @type {HTMLElement} */ (document.getElementById('badge-box')).textContent = f(RATE_300, '3');
-  }
-
-  /** The share-of-pay bar and its legend above the summary (buildBreakBar); no pay, neither shows.
-   *  @param {{ gross:number, pension:number, tax:number, ni:number, sl:number, net:number }} figures */
-  function updateBreakBar(figures) {
-    const bar = document.getElementById('payBreakBar'), legend = document.getElementById('payBreakLegend');
-    const b = bar && legend ? buildBreakBar(figures) : null;
-    bar?.classList.toggle('pbb-visible', !!b);
-    legend?.classList.toggle('pbb-visible', !!b);
-    if (b && bar && legend) { bar.innerHTML = b.bar; legend.innerHTML = b.legend; }
-  }
-
   function calculate() {
     _coming = ''; _priced = false;
     // Resolve thresholds for the selected period's tax year
@@ -183,8 +239,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     });
 
     // The back-pay lump, its paid-in payslip and the opt-in tick; whether it JOINS is takeHomeInputs' rule.
-    const { amount: _bpAmount, pNum: _bpPNum, isEstimate: _bpIsEstimate, included: _bpIncluded,
-            fromPayslip: _bpFromPayslip, missing: _bpMissing } = bpState();
+    const _bp = bpState();
 
     // The HPP card FIRST: it stores the premiums read below (`keepYearFigure`, paycalc-hpp.js), or the January banner
     // paints from nothing. calcHPP takes no back-pay input (invariant 5), nor anything calculate() works out.
@@ -196,40 +251,13 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     if (!_hppReadFirst || !_hppRes.ok) { becomeUnread('hpp'); return; }
     // The Year to Date card's January pointer shows ONLY on that payslip (owner), where the HPP confirm
     // box can take the figure: employed in the premium's year, and the payslip in hand or confirmed.
-    const _janHint = document.getElementById('ytdJanHppHint');
-    if (_janHint) _janHint.hidden = !(_hppTy && isTaxYearVisible(_hppTy)
-        && (_hppRes.hasActual || payslipMayBeInHand(_curP)));
-    const _hppAmount     = _hppRes.amount;      // the HPP figure landing on this January payslip
-    const _hppIsEstimate = _hppRes.isEstimate;
-    const _hppIncluded   = _hppRes.included;   // OPT-IN, like back pay: the tick for this premium's tax year
+    _show('ytdJanHppHint', !!_hppTy && isTaxYearVisible(_hppTy) && (_hppRes.hasActual || payslipMayBeInHand(_curP)));
 
     // The "updates automatically" hint is for first use: once this payslip has hours it hides, and
     // the provenance chips use the space for facts.
-    const _netHintEl = document.getElementById('netHint');
-    if (_netHintEl) _netHintEl.hidden =
-      satHrs > 0 || bhHrs > 0 || bhOtHrs > 0 || oHrs > 0 || rHrs > 0 || sHrs > 0 || bHrs > 0 || peer > 0;
+    _show('netHint', ![satHrs, bhHrs, bhOtHrs, oHrs, rHrs, sHrs, bHrs, peer].some(n => n > 0));
 
-    // Plan 5 is not repayable before 2026/27: the option is disabled where thresholds.sl has no plan5
-    // key. A pre-existing plan5 selection is NOT reset (it stays valid for 2026/27): it computes £0
-    // here and the row below explains it.
-    const _slSel    = /** @type {HTMLSelectElement} */ (document.getElementById('studentLoan'));
-    const _plan5Allowed = !!(/** @type {Record<string, any>} */ (thresholds.sl)).plan5;
-    const _plan5Opt = /** @type {HTMLOptionElement|null} */ (_slSel.querySelector('option[value="plan5"]'));
-    if (_plan5Opt) _plan5Opt.disabled = !_plan5Allowed;
-
-    const plan   = _slSel.value;
-    const pgLoan = /** @type {HTMLInputElement} */ (document.getElementById('pgLoanCheck')).checked;
-    const slSkip = /** @type {HTMLInputElement} */ (document.getElementById('slSkipCheck')).checked;
-    // One undergraduate plan AND a Postgraduate Loan can be repaid together — HMRC deducts each
-    // independently; the summary shows a line per active loan (pricePayslip, buildLoanLines).
-    const _anyLoan = plan !== 'none' || pgLoan;
-    // The "not deducted this period" skip + its row apply to whichever loan(s) are active.
-    /** @type {HTMLElement} */ (document.getElementById('slSkipRow')).classList.toggle('hidden', !_anyLoan);
-    // The loans' stop: both stop together from one payslip; a member whose loans end apart uses the
-    // per-period skip for the gap. Where it applies is takeHomeInputs' rule 4, below.
-    const _slPaidOffSel   = /** @type {HTMLSelectElement|null} */ (document.getElementById('slPaidOffFrom'));
-    const _slPaidOffField = document.getElementById('slPaidOffField');
-    if (_slPaidOffField) _slPaidOffField.classList.toggle('hidden', !_anyLoan);
+    const { plan, planLabel, pgLoan, slSkip, stopShown } = _loansOnScreen(thresholds);
     // The Year to Date figures and the payslip they came from (cumulative PAYE; W1/M1/X excluded), and the
     // loans' stop on record: read CHECKED, and refused, the page goes unread (`_storedAnswers`).
     const _stored = _storedAnswers(_ty);
@@ -243,20 +271,18 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       slStopFrom: _slPaidOffFromP, slPaidOff, pricing,
     } = takeHomeInputs({
       p: _curP, ty: _ty, gross, plan, pgLoan, slSkip, thresholds,
-      backPay: { pNum: _bpPNum, amount: _bpAmount, included: _bpIncluded },
-      premium: { amount: _hppAmount, included: _hppIncluded },
-      pensionBox: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('pensionAmt'))?.value),
+      backPay: { pNum: _bp.pNum, amount: _bp.amount, included: _bp.included },
+      premium: { amount: _hppRes.amount, included: _hppRes.included },   // OPT-IN, like back pay
+      pensionBox: _typed('pensionAmt'),
       pensionDefault: periodDefaultPension(_curP),
-      // The select's choice only when it holds one: nothing selected is "not shown", never "No" (rule 4).
-      slStopShown: _slPaidOffSel && _slPaidOffSel.selectedIndex !== -1 ? _slPaidOffSel.value : null,
+      slStopShown: stopShown,
       slStopStored: _stored.slStop,
-      ytdPay: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdPay'))?.value),
-      ytdTax: parseSmartFloatOrNull(/** @type {HTMLInputElement|null} */ (document.getElementById('ytdTax'))?.value),
+      ytdPay: _typed('ytdPay'),
+      ytdTax: _typed('ytdTax'),
       ytdSrc: _ytdSrc,
       taxCode: /** @type {HTMLInputElement} */ (document.getElementById('taxCode')).value,
     });
-    const pensionWarn = document.getElementById('pensionWarn');
-    if (pensionWarn) pensionWarn.classList.toggle('show', pension > grossWithBp && pension > 0);
+    document.getElementById('pensionWarn')?.classList.toggle('show', pension > grossWithBp && pension > 0);
     // PRICED by the one pipeline the year so far also uses (pricePayslip). Nothing below re-prices.
     const {
       sacGross, ni, slUnder, slPost, sl, afterPension: _shownAfterPension, net,
@@ -268,10 +294,10 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     updateYtdNote(_ty, _curP, _ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit, premiumSource(_ty));
 
     // The loan rows of the summary, which never leave a £0 unexplained — buildLoanLines says how.
-    const _slPaidOffP = slPaidOff ? periodByNum(_slPaidOffFromP) : null;
+    const paidOffDay = _paidOn(slPaidOff ? _slPaidOffFromP : 0);
     const slLines = buildLoanLines({
-      sacGross, plan, planLabel: _slSel.selectedOptions[0]?.textContent?.trim() ?? plan, pgLoan, slUnder, slPost, slSkip,
-      slPaidOff, paidOffDay: _slPaidOffP ? fdShort(_slPaidOffP.payday) : '', sl: thresholds.sl, tyLabel: _ty.label,
+      sacGross, plan, planLabel, pgLoan, slUnder, slPost, slSkip,
+      slPaidOff, paidOffDay, sl: thresholds.sl, tyLabel: _ty.label,
     });
 
     updateBreakBar({ gross: grossWithBp, pension, tax, ni, sl, net });
@@ -284,9 +310,9 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
     // Check against the real payslip (paycalc-result-headline.js → renderActualCheck): the pension
     // the estimate DEDUCTED (sacGross floors at zero), and the payslip its Year to Date figures came from.
-    const _srcP = _ytdSrc ? periodByNum(_ytdSrc) : null;
+    const ytdFrom = _paidOn(_ytdSrc);
     renderActualCheck({ inHand: payslipMayBeInHand(_curP), net, taxCode: taxCodeUsed, recognised: taxCodeKnown,
-      deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative && _srcP ? fdShort(_srcP.payday) : '',
+      deducted: Math.min(pension, Math.max(0, grossWithBp)), ytdFrom: usingCumulative ? ytdFrom : '',
       premiumMissing: _premiumMissing(_hppTy, _hppForPeriod, _hppRes), ytdHelpsNext: ytdHelpsNextPayslip(_curP, _ty, taxCodeUsed),
       estimate: { gross: _shownAfterPension, pension, tax, ni, net } });
 
@@ -295,7 +321,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     if (_chipsEl) {
       _chipsEl.innerHTML = buildProvChips({
         usingCumulative,
-        srcLabel: _srcP ? fdShort(_srcP.payday) : '',
+        srcLabel: ytdFrom,
         bpAmount: _bpThisPeriod, hppAmount: _hppForPeriod,
         hoursFromCalendar: !!document.querySelector('#hoursCard .roster-suggested'),
       });
@@ -303,9 +329,9 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
 
     // The result markup is paycalc-breakdown.js's, whose fields are named as these locals.
     /** @type {HTMLElement} */ (document.getElementById('summary')).innerHTML = buildSummaryRows({
-      _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate, _hppIsEstimate,
+      _bpThisPeriod, _hppForPeriod, gross, grossWithBp, _bpIsEstimate: _bp.isEstimate, _hppIsEstimate: _hppRes.isEstimate,
       pension, sacGross: _shownAfterPension, usingCumulative, tax, ni, slLines, net, taxRefund,
-      taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
+      taxCode: taxCodeUsed, taxCodeRecognised: taxCodeKnown, taxPayLimited, taxYtdMisfit, ytdFrom,
       // What the Year to Date figures changed: gated on what computeTax DID, never on the boxes (paycalc-ytd-payoff.js).
       ytdPayoffLine: ytdPayoff({ usingCumulative, refund: taxRefund, payLimited: taxPayLimited, tax, taxStandalone }),
       taxStandIn: scottishStandIn(taxCodeUsed, thresholds.scottishTax, _ty.label),
@@ -317,9 +343,8 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
       nonBhNorm, rate, gBasicNorm, satCapped, r125, gBasicSat, bhCapped, gBankHol,
       bhOtHrs, gBhOt, oHrs, gOvertime, rHrs, gRdw, sHrs, r150, gSunday, bHrs, r300, gBoxing,
       peer, gPeer, LONDON, otherAdj, slSkip, slPaidOff, plan, pgLoan, usingCumulative,
-      _bpThisPeriod, _bpIsEstimate, _hppForPeriod, _hppIsEstimate,
-      paidOffDay: _slPaidOffP ? fdShort(_slPaidOffP.payday) : '',
-      ytdFrom: _srcP ? fdShort(_srcP.payday) : '',
+      _bpThisPeriod, _bpIsEstimate: _bp.isEstimate, _hppForPeriod, _hppIsEstimate: _hppRes.isEstimate,
+      paidOffDay, ytdFrom,
       gross, grossWithBp,   // the Total pay the summary shows, for the ledger's penny note
     }) + notEnteredRow(notEnteredNames({ satHrs, sHrs, bhHrs, bhOtHrs, oHrs, rHrs, bHrs, peer, otherAdj,
       hasBh: hasBankHoliday(_curP), hasBox: hasBoxingDay(_curP),
@@ -341,13 +366,11 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     renderResultHeadline({
       actual: _actual, net, payday: _curP.payday,
       bpThisPeriod: _bpThisPeriod, hppForPeriod: _hppForPeriod,
-      bpIsEstimate: _bpIsEstimate, hppIsEstimate: _hppIsEstimate,
+      bpIsEstimate: _bp.isEstimate, hppIsEstimate: _hppRes.isEstimate,
     });
 
-    // The two OPT-IN MONEY BANNERS — the green notes (paycalc-money-banner.js): one set of three states — included,
-    // available but not added, nothing to say — right only while "available" never means "added".
-    const _bpAvailableHere = _bpPNum > 0 && _bpPNum === _pNum && _bpAmount > 0;
-    const _hppAvailableHere = !!_hppTy && _hppAmount > 0;
+    const _bpAvailableHere = _bp.pNum > 0 && _bp.pNum === _pNum && _bp.amount > 0;
+    const _hppAvailableHere = !!_hppTy && _hppRes.amount > 0;
     const _greenNote = { hpp: _hppAvailableHere, bp: _bpAvailableHere };
 
     // The Year to Date line under the £ (owner decision): the rule is ytdUpdateFrom, the words renderYtdLine —
@@ -355,29 +378,15 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     renderYtdLine(_actual ? null : ytdUpdateFrom({ p: _curP, ty: _ty, src: _ytdSrc, inUse: usingCumulative,
       taxCode: taxCodeUsed, recognised: taxCodeKnown, misfit: !!taxYtdMisfit }), ytdNudgeLump(_greenNote));
 
-    paintBanner({
-      rootId: 'bpActiveBanner', textId: 'bpBannerText', tickId: 'bpBannerTick', noteId: 'bpBannerNote',
-      available: _bpAvailableHere, included: _bpIncluded,
-      copy: backPayBannerCopy({
-        thisPeriod: _bpThisPeriod, amount: _bpAmount, isEstimate: _bpIsEstimate, fromPayslip: _bpFromPayslip, missing: _bpMissing,
-        aprilYear: _bpAvailableHere ? viewedAwardTaxYear().label.slice(0, 4) : '',
-        inHand: payslipMayBeInHand(_curP),
-      }),
-    });
-
-    paintBanner({
-      rootId: 'hppActiveBanner', textId: 'hppBannerText', tickId: 'hppBannerTick', noteId: 'hppBannerNote',
-      available: _hppAvailableHere, included: _hppIncluded,
-      copy: hppBannerCopy({ forPeriod: _hppForPeriod, amount: _hppAmount, isEstimate: _hppIsEstimate, inHand: payslipMayBeInHand(_curP) }),
-      tickYear: _hppTy ? _hppTy.label : undefined,
-    });
+    _paintGreenNotes({ p: _curP, bp: _bp, bpAvailable: _bpAvailableHere, bpThisPeriod: _bpThisPeriod,
+      hpp: _hppRes, hppAvailable: _hppAvailableHere, hppForPeriod: _hppForPeriod });
     // "Coming up" (owner decision): in the green-note slot, a row for each lump whose green note is hidden (paycalc-lumps-coming.js).
     _coming = _comingFacts(_curP, _hppCard, _greenNote);
 
     renderYearCard({
       ty: _ty, plan, pgLoan, slPaidOffFromP: _slPaidOffFromP,
       // The OPT-IN back-pay lump, so year-so-far agrees with the result card (see the module).
-      bpLump: (_bpIncluded && _bpPNum > 0 && _bpAmount > 0) ? { pNum: _bpPNum, amount: _bpAmount } : null,
+      bpLump: (_bp.included && _bp.pNum > 0 && _bp.amount > 0) ? { pNum: _bp.pNum, amount: _bp.amount } : null,
     });
     _priced = true;
   }

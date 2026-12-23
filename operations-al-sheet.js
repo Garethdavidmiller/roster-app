@@ -97,6 +97,28 @@ export function alSheetBusy() {
 /** True while answers or confirmations are unsaved, or a Save or an Undo runs — what leaving the page asks about. */
 export const alSheetUnsaved = alSaveUnsaved;
 
+/** The members whose records a check reads: everyone on the sheet the app can record leave for. @param {import('./al-leave-file.js').LeaveFile} file */
+const namesToRead = file => file.people.map(p => p.name).filter(n => leaveRecordability(teamMembers.find(m => m.name === n), file.year) === null);
+
+/**
+ * What the card says when a read failed: offline when only this device's cache answered. The log takes its code alone (header).
+ * @param {string} what @param {unknown} err @param {string} cachedCode the code that read throws for a cached answer
+ */
+function readFailedLine(what, err, cachedCode) {
+    const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
+    console.error(`[AL sheet] reading ${what} failed:`, code ?? 'unknown');
+    return code === cachedCode ? CARD_WORDS.offline : CARD_WORDS.readFailed;
+}
+
+/** The upload logs, or null when they could not be read: they say whether this copy may be saved at all, so unread, the
+ *  card is a check only. @param {number} year */
+async function readLogsOrNull(year) {
+    try { return await readUploadLogs(year); } catch (err) {
+        console.error('[AL sheet] the record of earlier Saves was not read:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
+        return null;
+    }
+}
+
 /**
  * Wire the card. Every element is looked up by id; a page without the card is left alone.
  * @param {{ fileReader?: (f: File) => Promise<string>, today?: () => string }} [opts]
@@ -187,6 +209,19 @@ export function initAlSheetCard(opts = {}) {
         fileInput.focus();
     });
 
+    /** Put a check's answer on screen. `told` is the Save's or Undo's receipt, in place of the check's own line; `finished`, what
+     *  this check did about an earlier Save not yet recorded.
+     *  @param {Omit<Parameters<typeof createReview>[0], 'me'|'hooks'>} answer @param {string[]|null} told @param {'ok'|'err'} tone @param {string|null|undefined} finished */
+    const show = (answer, told, tone, finished) => {
+        const { file, comparison, todayStr } = answer;
+        clearResult();
+        render(result, file, comparison, todayStr, createReview({ ...answer, me: getSession()?.name ?? null, hooks }));
+        result.hidden = false;
+        clearBtn.hidden = false;
+        _shown = true;
+        say([...(told ?? [checkedWords(comparison.totals.people)]), ...(finished ? [finished] : [])], told ? tone : 'ok');
+    };
+
     /**
      * Check a file against the app and draw the answer. After a Save or an Undo it runs again with the
      * receipt to show, and with the records the Save has just read, when it has; the answers come across
@@ -205,59 +240,33 @@ export function initAlSheetCard(opts = {}) {
             if (!read.ok) { clearResult(); say(read.refusals.map(describeRefusal), 'err'); return; }
             const file = read.file;
             await sessionReady;
-            const names = file.people.map((/** @type {import('./al-leave-file.js').LeavePerson} */ p) => p.name)
-                .filter((/** @type {string} */ n) => leaveRecordability(teamMembers.find(m => m.name === n), file.year) === null);
+            const names = namesToRead(file);
             /** @type {Map<string, any[]>} */ let records;
             try {
                 records = given ?? await readMemberRecords(names);
-            } catch (err) {
-                const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
-                console.error('[AL sheet] reading the app’s records failed:', code ?? 'unknown');
-                fail(code === CACHED_READ ? CARD_WORDS.offline : CARD_WORDS.readFailed);
-                return;
-            }
+            } catch (err) { fail(readFailedLine('the app’s records', err, CACHED_READ)); return; }
             if (stale()) return;
             // The allowances stored from earlier sheets, read as the records are (header).
             const years = sheetAllowanceYears(file.year);
             /** @type {any[]} */ let allowanceRows = [];
             try {
                 if (years.length) allowanceRows = await readAllowanceRows({ years });
-            } catch (err) {
-                const code = /** @type {{ code?: string }|null|undefined} */ (err)?.code;
-                console.error('[AL sheet] reading the stored allowances failed:', code ?? 'unknown');
-                fail(code === ALLOWANCES_CACHED ? CARD_WORDS.offline : CARD_WORDS.readFailed);
-                return;
-            }
+            } catch (err) { fail(readFailedLine('the stored allowances', err, ALLOWANCES_CACHED)); return; }
             if (stale()) return;
             setAllowanceFigures(allowanceRows, { years });
-            // The upload logs say whether this copy may be saved at all; unread, the card is a check only.
-            /** @type {any[]|null} */ let logs = null;
-            const readLogs = async () => {
-                try { return await readUploadLogs(file.year); } catch (err) {
-                    console.error('[AL sheet] the record of earlier Saves was not read:', /** @type {{ code?: string }|null|undefined} */ (err)?.code ?? 'unknown');
-                    return null;
-                }
-            };
-            logs = await readLogs();
+            let logs = await readLogsOrNull(file.year);
             if (stale()) return;
             const todayStr = today();
             const comparison = compareLeaveFile({ file, members: teamMembers, recordsByName: records, todayStr });
             // An earlier Save not yet recorded is finished by the NEXT check — not by the one straight
             // after the Save, whose receipt has just said what the record did.
             const finished = logs && !receipt ? await finishPendingLog({ file, comparison, records, allowanceRows }) : null;
-            if (finished) logs = await readLogs();
+            if (finished) logs = await readLogsOrNull(file.year);
             if (stale()) return;
-            clearResult();
-            const review = createReview({ file, comparison, records, logs, todayStr, me: getSession()?.name ?? null, hooks });
-            render(result, file, comparison, todayStr, review);
-            result.hidden = false;
-            clearBtn.hidden = false;
-            _shown = true;
-            const extra = finished ? [finished] : [];
             // Recorded, but with the record of Saves unread the Undo cannot be drawn: the receipt does not
             // promise one it cannot show.
             const told = receipt && !logs ? receipt.map(l => (l === SAVE_WORDS.recorded ? SAVE_WORDS.recordedUndoLater : l)) : receipt;
-            say(told ? [...told, ...extra] : [checkedWords(comparison.totals.people), ...extra], told ? tone : 'ok');
+            show({ file, comparison, records, logs, todayStr }, told, tone, finished);
         } catch (err) {
             // A fault, not a refusal — nothing above is meant to throw. It must not leave "Checking…" on
             // screen for good, and its message is not logged: it could quote the file (header).

@@ -132,6 +132,91 @@ function cellName(date, shift, christmasLeave, markers) {
  */
 const wasLine = (words) => `<span class="selector-was-line" data-t="${escapeHtml(words)}"></span>`;
 
+/** A day of the month either side, filling the grid's first or last week. @param {number} n its date */
+function fillerCell(n) {
+    const cell = document.createElement('div');
+    cell.className = 'calendar-day other-month';
+    cell.setAttribute('aria-hidden', 'true');
+    cell.innerHTML = `<div class="day-number">${n}</div>`;
+    return cell;
+}
+
+/**
+ * A day with no proposal day: today's link still runs. The date, and the reader's own roster that day where they have a
+ * roster line, quietly. Still a stop for the Calendar's arrow keys (calendar-keyboard.js), so it can be
+ * focused and says what it is; Enter opens nothing. `blankDay` lets a redraw give the keyboard back to it.
+ * @param {Date} date @param {TeamMember|null|undefined} mine
+ */
+function beforeStartCell(date, mine) {
+    const d = date.getDate();
+    const cell = document.createElement('div');
+    cell.className = 'calendar-day selector-blank';
+    cell.dataset.blankDay = String(d);
+    const was = mine ? rosterDayOn(mine, date).shift : '';
+    const wasWords = was ? shiftWords(was, mine ?? NO_MEMBER, false) : '';
+    cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`);
+    cell.setAttribute('role', 'img');
+    cell.setAttribute('tabindex', '-1');
+    cell.dataset.tooltip = 'Before the new link starts';
+    let wasHtml = '';
+    if (was) {
+        const badge = shiftBadgeParts(was, mine ?? undefined);
+        cell.classList.add('selector-was');
+        cell.dataset.kind = badge.cls.replace(/^badge-/, '');
+        // The month cell's own short word for a day with no times (the Calendar's "Rest", "AL", "Spare").
+        const lines = /^\d\d:\d\d-\d\d:\d\d$/.test(was) ? was.split('-') : [badge.word];
+        wasHtml = `<span class="selector-was-time" aria-hidden="true">${lines.map(wasLine).join('')}</span>`;
+    }
+    cell.innerHTML = `<div class="day-number">${d}</div>${wasHtml}`;
+    return cell;
+}
+
+/** The class a marked date's cell wears, as on the Calendar. */
+const MARK_CLASS = Object.freeze({ isToday: 'today', isBH: 'bank-holiday', isXmas: 'christmas-day', isEaster: 'easter-day', isPay: 'payday', isCutoff: 'cutoff' });
+
+/**
+ * One day of the proposal, as the Calendar draws a day, carrying the pieces the day panel shows as the Calendar's cells
+ * carry them — read back by links-selector-app.js.
+ * @param {Date} date
+ * @param {{ shift: string, line: number, christmasLeave: boolean }} day
+ * @param {{ proposalName: string, coverLine: boolean, today: Date }} of  `coverLine`: the day's week is a cover week
+ */
+function proposalCell(date, { shift, line, christmasLeave }, { proposalName, coverLine, today }) {
+    const d = date.getDate();
+    const cell = document.createElement('div');
+    const isWorkedDay = isWorkedShift(shift);
+    const marks = { isToday: isSameDay(date, today), isBH: isBankHoliday(date), isXmas: isChristmasDay(date),
+        isEaster: isEasterSunday(date), isPay: isPayday(date), isCutoff: isCutoffDate(date) };
+    const markers = dayMarkers(marks);
+    const extras = markers.map(m => m.label).join(', ');
+    const words = shiftWords(shift, NO_MEMBER, false);   // 'Annual Leave' on Christmas leave too: its shift is 'AL'
+
+    cell.className = `calendar-day ${getShiftClass(shift)}`;
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('tabindex', '-1');
+    cell.setAttribute('aria-label', cellName(date, shift, christmasLeave, extras));
+    cell.dataset.detailDay = `${FULL_DAY_NAMES[date.getDay()]} ${d} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
+    cell.dataset.detailWeek = `Week ${line}`;
+    cell.dataset.detailWho = proposalName;
+    cell.dataset.detailShiftValue = shift;
+    // The Calendar's desktop hover line (calendar-keyboard.js → initCalendarTooltip): the day's words, then its markers.
+    cell.dataset.tooltip = [christmasLeave ? CHRISTMAS_LEAVE_WORDS : words, extras].filter(Boolean).join(' · ');
+    // A spare day in a cover week says what a cover week IS, in the day panel — the word "Spare" alone teaches nothing.
+    if (shift === 'SPARE' && coverLine) cell.dataset.detailCover = date.getDay() === 0 ? 'sunday' : 'week';
+    // A Sunday shift is overtime, never part of the contracted week (CLAUDE.md → "Sundays are non-contracted"), and the
+    // New CEA Link page says so beside its grids. Drawn here as a plain early or late, it would read as a contracted one.
+    else if (date.getDay() === 0 && isWorkedDay) cell.dataset.detailSunday = 'overtime';
+    const split = splitShiftLine(words);
+    cell.dataset.detailShiftWords = split.words;
+    if (split.time) cell.dataset.detailShiftTime = split.time;
+    if (christmasLeave) cell.dataset.detailChristmas = String(d);
+    if (markers.length) cell.dataset.detailMarkers = JSON.stringify(markers);
+    for (const mark of /** @type {(keyof typeof MARK_CLASS)[]} */ (Object.keys(MARK_CLASS))) if (marks[mark]) cell.classList.add(MARK_CLASS[mark]);
+    cell.innerHTML = createDayCell(date, shift, undefined, isWorkedDay, '');
+    drawCellFace(cell, cellFace({ shift, isWorkedDay, markers, rest: getShiftClass(shift) === 'rest-day' }));
+    return cell;
+}
+
 /**
  * One month of `proposal` for somebody starting on `startLine`: a `.calendar-container` the Calendar's swipe and styles
  * already understand.
@@ -176,91 +261,17 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
         grid.appendChild(h);
     }
 
-    const first = new Date(year, month, 1);
+    const lead = new Date(year, month, 1).getDay();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const prevLast = new Date(year, month, 0).getDate();
-    const filler = (/** @type {number} */ n) => {
-        const c = document.createElement('div');
-        c.className = 'calendar-day other-month';
-        c.setAttribute('aria-hidden', 'true');
-        c.innerHTML = `<div class="day-number">${n}</div>`;
-        return c;
-    };
-    for (let i = 0; i < first.getDay(); i++) grid.appendChild(filler(prevLast - first.getDay() + i + 1));
-
+    for (let i = 1; i <= lead; i++) grid.appendChild(fillerCell(prevLast - lead + i));
     for (let d = 1; d <= daysInMonth; d++) {
         const date = new Date(year, month, d);
         const day = dayOn(proposal, startLine, date);
-        const cell = document.createElement('div');
-        const monthYear = `${MONTH_NAMES[month]} ${year}`;
-
-        if (day.blank) {
-            // No proposal day: today's link still runs. The date, and the reader's own roster that day where they have a
-            // roster line, quietly. Still a stop for the Calendar's arrow keys (calendar-keyboard.js), so it can be
-            // focused and says what it is; Enter opens nothing. `blankDay` lets a redraw give the keyboard back to it.
-            cell.className = 'calendar-day selector-blank';
-            cell.dataset.blankDay = String(d);
-            const was = opts.mine ? rosterDayOn(opts.mine, date).shift : '';
-            const wasWords = was ? shiftWords(was, opts.mine ?? NO_MEMBER, false) : '';
-            cell.setAttribute('aria-label', `${FULL_DAY_NAMES[date.getDay()]} ${d} — before the new link starts${wasWords ? ` · your roster today: ${wasWords}` : ''} — ${monthYear}`);
-            cell.setAttribute('role', 'img');
-            cell.setAttribute('tabindex', '-1');
-            cell.dataset.tooltip = 'Before the new link starts';
-            let wasHtml = '';
-            if (was) {
-                cell.classList.add('selector-was');
-                cell.dataset.kind = shiftBadgeParts(was, opts.mine).cls.replace(/^badge-/, '');
-                const [from, to] = /^\d\d:\d\d-\d\d:\d\d$/.test(was) ? was.split('-') : [];
-                // The month cell's own short word for a day with no times (the Calendar's "Rest", "AL", "Spare").
-                wasHtml = `<span class="selector-was-time" aria-hidden="true">${[from, to].filter(Boolean).length ? wasLine(from) + wasLine(to) : wasLine(shiftBadgeParts(was, opts.mine).word)}</span>`;
-            }
-            cell.innerHTML = `<div class="day-number">${d}</div>${wasHtml}`;
-            grid.appendChild(cell);
-            continue;
-        }
-
-        const { shift, line, christmasLeave } = day;
-        const isWorkedDay = isWorkedShift(shift);
-        const isToday = isSameDay(date, today), isBH = isBankHoliday(date), isXmas = isChristmasDay(date);
-        const isEaster = isEasterSunday(date), isPay = isPayday(date), isCutoff = isCutoffDate(date);
-        const markers = dayMarkers({ isToday, isBH, isXmas, isEaster, isPay, isCutoff });
-        const extras = markers.map(m => m.label).join(', ');
-        const words = shiftWords(shift, NO_MEMBER, false);   // 'Annual Leave' on Christmas leave too: its shift is 'AL'
-
-        cell.className = `calendar-day ${getShiftClass(shift)}`;
-        cell.setAttribute('role', 'button');
-        cell.setAttribute('tabindex', '-1');
-        cell.setAttribute('aria-label', cellName(date, shift, christmasLeave, extras));
-        // The pieces the day panel shows, as the Calendar's cells carry them — read back by links-selector-app.js.
-        cell.dataset.detailDay = `${FULL_DAY_NAMES[date.getDay()]} ${d} ${MONTH_NAMES[month]} ${year}`;
-        cell.dataset.detailWeek = `Week ${line}`;
-        cell.dataset.detailWho = proposalName;
-        cell.dataset.detailShiftValue = shift;
-        // The Calendar's desktop hover line (calendar-keyboard.js → initCalendarTooltip): the day's words, then its markers.
-        cell.dataset.tooltip = [christmasLeave ? CHRISTMAS_LEAVE_WORDS : words, extras].filter(Boolean).join(' · ');
-        // A spare day in a cover week says what a cover week IS, in the day panel — the word "Spare" alone teaches nothing.
-        if (shift === 'SPARE' && isCoverLine(proposal, line)) cell.dataset.detailCover = date.getDay() === 0 ? 'sunday' : 'week';
-        // A Sunday shift is overtime, never part of the contracted week (CLAUDE.md → "Sundays are non-contracted"), and the
-        // New CEA Link page says so beside its grids. Drawn here as a plain early or late, it would read as a contracted one.
-        else if (date.getDay() === 0 && isWorkedDay) cell.dataset.detailSunday = 'overtime';
-        const split = splitShiftLine(words);
-        cell.dataset.detailShiftWords = split.words;
-        if (split.time) cell.dataset.detailShiftTime = split.time;
-        if (christmasLeave) cell.dataset.detailChristmas = String(d);
-        if (markers.length) cell.dataset.detailMarkers = JSON.stringify(markers);
-        if (isToday)  cell.classList.add('today');
-        if (isBH)     cell.classList.add('bank-holiday');
-        if (isXmas)   cell.classList.add('christmas-day');
-        if (isEaster) cell.classList.add('easter-day');
-        if (isPay)    cell.classList.add('payday');
-        if (isCutoff) cell.classList.add('cutoff');
-        cell.innerHTML = createDayCell(date, shift, undefined, isWorkedDay, '');
-        drawCellFace(cell, cellFace({ shift, isWorkedDay, markers, rest: getShiftClass(shift) === 'rest-day' }));
-        grid.appendChild(cell);
+        grid.appendChild(day.blank ? beforeStartCell(date, opts.mine)
+            : proposalCell(date, day, { proposalName, coverLine: isCoverLine(proposal, day.line), today }));
     }
-
-    const used = first.getDay() + daysInMonth;
-    for (let i = 1; i <= (7 - (used % 7)) % 7; i++) grid.appendChild(filler(i));
+    for (let i = 1; i <= (7 - ((lead + daysInMonth) % 7)) % 7; i++) grid.appendChild(fillerCell(i));
 
     // Roving tabindex, as the Calendar's: today where it is in the month, else the first day that has a shift, else the 1st.
     const cells = [...grid.querySelectorAll('.calendar-day:not(.other-month)')];

@@ -360,6 +360,12 @@ describe('the trust boundary — a backup must not write arbitrary storage', () 
         }
     });
 
+    test('a line with no name is refused, and does not let a stray one past behind it', () => {
+        const res = validateBackup(makeBlob({ data: { '': 'x', 'evil key!': 'y' } }), { currentSlug: SLUG });
+        assert.equal(res.ok, false);
+        assert.match(res.error, /isn’t pay data \(a line with no name\)/);
+    });
+
     test('a RETIRED device flag is refused too — the set is not the active list', () => {
         // RETIRED_DEVICE_KEYS exists because deleting a flag the app stopped writing reclassifies it
         // as member data (v19.36 → v19.37). The same reclassification happens here, arriving by file

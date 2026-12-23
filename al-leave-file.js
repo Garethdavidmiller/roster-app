@@ -420,6 +420,110 @@ export async function readLeaveFile(text) {
     return refusals.length ? { ok: false, refusals } : { ok: true, file };
 }
 
+// ── What each part of a file must be ────────────────────────────────────────────────────────────
+
+/** @typedef {Record<string, any>} Loose  an object of the file nobody has checked yet: what the rules below are for */
+
+const isObj = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isName = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
+const isCount = (/** @type {unknown} */ v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1000;
+/** Text no longer than `max`. @param {unknown} v @param {number} max */
+const isText = (v, max) => typeof v === 'string' && v.length <= max;
+/** An object with no field but these. @param {Loose} o @param {string[]} keys */
+const holdsOnly = (o, keys) => isObj(o) && Object.keys(o).every(k => keys.includes(k));
+
+/** @param {Loose} s @param {number} year */
+const sourceOk = (s, year) => holdsOnly(s, ['sha256', 'firstDate', 'lastDate', 'clerksLastSaved', 'lastSavedByClerk'])
+    && typeof s.sha256 === 'string' && HEX64.test(s.sha256)
+    && s.firstDate === `${year}-01-01` && isRealIsoDate(s.lastDate) && s.lastDate >= `${year}-12-31` && s.lastDate <= `${year + 1}-01-31`
+    && (s.clerksLastSaved === null || (typeof s.clerksLastSaved === 'string' && ISO_INSTANT.test(s.clerksLastSaved)))
+    && (s.lastSavedByClerk === null || typeof s.lastSavedByClerk === 'boolean');
+
+/** @param {Loose} m */
+const madeOk = m => holdsOnly(m, ['on', 'script', 'appVersion']) && isRealIsoDate(m.on) && isText(m.script, 64) && isText(m.appVersion, 16);
+
+/** Carried for the NEXT run (scripts/make-leave-file.mjs → IT ASKS, NEVER GUESSES); the app never renders it.
+ *  @param {Loose & { version: number }} file */
+function nameMapOk(file) {
+    const maps = nameMapKeys(file);
+    return holdsOnly(file.nameMap, maps) && maps.every(k => isObj(file.nameMap[k]) && Object.entries(file.nameMap[k]).every(
+        ([key, v]) => key.length > 0 && key.length <= 120 && (v === null || isName(v))));
+}
+
+/** One of the rows the sheet has for a person. @param {Loose} r */
+const sheetRowOk = r => holdsOnly(r, ['row', 'spelt', 'grade', 'used', 'why', 'printed'])
+    && Number.isInteger(r.row) && r.row >= 1 && r.row <= 100_000 && isName(r.spelt) && GRADES.includes(r.grade)
+    && typeof r.used === 'boolean' && (r.used ? r.why === undefined : ROW_WHY.includes(r.why))
+    && holdsOnly(r.printed, ['carriedForward', 'allowance', 'used', 'columnE', 'remaining'])
+    && ['carriedForward', 'allowance', 'used', 'columnE'].every(k => isCount(r.printed[k]))
+    && Number.isInteger(r.printed.remaining) && Math.abs(r.printed.remaining) <= 1000;
+
+/** @param {Loose} e @param {number} version */
+const columnEOk = (e, version) => holdsOnly(e, ['datedDays', 'joinerReduction', 'lump', 'unexplained', 'countedTwice'])
+    && ['datedDays', 'joinerReduction', 'lump', 'unexplained'].every(k => isCount(e[k]))
+    // Present only from version 3, and only above 0 (header).
+    && (e.countedTwice === undefined || (version >= 3 && isCount(e.countedTwice) && e.countedTwice > 0));
+
+/** @param {Loose} c */
+const correctedOk = c => holdsOnly(c, ['remaining', 'because']) && Number.isInteger(c.remaining)
+    && Array.isArray(c.because) && c.because.every((/** @type {string} */ b) => CORRECTED_BECAUSE.includes(b));
+
+/**
+ * A person's figures: none without a row. A person's grade is the grade of the row their figures come from (header): the
+ * card draws the grade beside figures that were read from that row's block, and the two must say the same.
+ * @param {Loose} p @param {number} version
+ */
+function figuresOk(p, version) {
+    if (!p.sheetRows.length) return p.columnE === null && p.corrected === null;
+    const usedRows = p.sheetRows.filter((/** @type {Loose} */ r) => r && r.used === true);
+    return usedRows.length === 1 && usedRows[0].grade === p.grade && columnEOk(p.columnE, version) && correctedOk(p.corrected);
+}
+
+/**
+ * A person's rulings (header): absent, or — from version 2 — a non-empty list, each on one of the person's own rows, in that
+ * row's grade and spelling, its key made from them, no ruling twice. A typed Used names the figure that row prints.
+ * @param {{ rulings?: unknown, sheetRows: SheetRow[] }} p a person whose rows have passed
+ * @param {{ version: number, source: LeaveFile['source'] }} file
+ */
+function rulingsOk(p, { version, source }) {
+    if (p.rulings === undefined) return true;
+    if (version < 2 || !Array.isArray(p.rulings) || !p.rulings.length || p.rulings.length > 50) return false;
+    const seen = new Set();
+    return p.rulings.every(r => {
+        if (!isObj(r) || typeof r.kind !== 'string' || !Object.hasOwn(RULING_FIELDS, r.kind)
+            || !RULING_FIELDS[r.kind].every(k => Object.hasOwn(r, k)) || !holdsOnly(r, RULING_FIELDS[r.kind])) return false;
+        const row = p.sheetRows.find(x => x.row === r.row);
+        if (!row || !isName(r.spelt) || keySpelling(r.spelt) !== keySpelling(row.spelt)) return false;
+        const base = `${row.grade}|${keySpelling(r.spelt)}`;
+        const ok = r.kind === 'typed-used'
+            ? r.key === base && isCount(r.typed) && isCount(r.counted) && r.typed === row.printed.used
+            : isRealIsoDate(r.date) && r.date >= source.firstDate && r.date <= source.lastDate && r.key === `${base}|${r.date}`;
+        const id = `${r.kind}|${r.key}|${r.row}`;
+        if (!ok || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+    });
+}
+
+/** A person's own entry, whose name has passed. @param {Loose & { sheetRows: SheetRow[] }} p @param {LeaveFile} file */
+const personOk = (p, file) => holdsOnly(p, ['name', 'grade', 'sheetRows', 'columnE', 'corrected', 'rulings'])
+    && GRADES.includes(p.grade) && Array.isArray(p.sheetRows) && p.sheetRows.length <= 6
+    && p.sheetRows.every(sheetRowOk) && figuresOk(p, file.version) && rulingsOk(p, file);
+
+/**
+ * Why a day, whose person and date have passed, is not one the app can hold; null when it is. In this order: the first that
+ * applies is the one said.
+ * @param {LeaveDay} d @param {LeaveFile} file @returns {string|null}
+ */
+function dayRefusal(d, file) {
+    if (d.date < file.source.firstDate || d.date > file.source.lastDate) return 'outside-sheet';
+    const sunday = isSundayIso(d.date);
+    if (d.kind !== 'leave') return sunday ? wrongYear() : 'bad-day';
+    if (sunday) return 'sunday-leave';
+    return isChristmasIso(d.date) ? 'christmas-leave' : wrongYear();
+    function wrongYear() { return d.leaveYear !== leaveYearDue(d, file.year) ? 'bad-leave-year' : null; }
+}
+
 /**
  * Every structural rule and every sum, for a file already parsed. The seal is NOT checked here
  * (`readLeaveFile` does, and Stage 1 runs this before sealing). At most MAX_REFUSALS are returned,
@@ -434,160 +538,90 @@ export function validateLeaveFile(file) {
     const refuse = r => { if (out.length < MAX_REFUSALS) out.push(r); else more++; };
     /** @param {string} field */
     const bad = field => refuse({ code: 'bad-field', field });
-    const isObj = (/** @type {unknown} */ v) => !!v && typeof v === 'object' && !Array.isArray(v);
-    const isName = (/** @type {unknown} */ v) => typeof v === 'string' && v.trim() === v && v.length > 0 && v.length <= NAME_MAX;
-    const isCount = (/** @type {any} */ v) => Number.isInteger(v) && v >= 0 && v <= 1000;
-    const only = (/** @type {object} */ o, /** @type {string[]} */ keys) => Object.keys(o).every(k => keys.includes(k));
+    const finish = () => (more ? [...out, { code: 'more', field: String(more) }] : out);
 
     if (!isObj(file)) return [{ code: 'not-a-leave-file' }];
     for (const k of Object.keys(file)) if (!TOP_FIELDS.includes(k)) bad(k);
     if (file.format !== LEAVE_FILE_FORMAT) return [{ code: 'not-a-leave-file' }];
     if (!VERSIONS_READ.includes(file.version)) return [{ code: 'unknown-version' }];
-    const year = file.year;
-    if (!Number.isInteger(year) || year < 2020 || year > 2100) return [{ code: 'bad-field', field: 'year' }];
+    if (!Number.isInteger(file.year) || file.year < 2020 || file.year > 2100) return [{ code: 'bad-field', field: 'year' }];
 
-    // source
-    const s = file.source;
-    if (!isObj(s) || !only(s, ['sha256', 'firstDate', 'lastDate', 'clerksLastSaved', 'lastSavedByClerk'])
-        || typeof s.sha256 !== 'string' || !HEX64.test(s.sha256)
-        || s.firstDate !== `${year}-01-01` || !isRealIsoDate(s.lastDate)
-        || s.lastDate < `${year}-12-31` || s.lastDate > `${year + 1}-01-31`
-        || !(s.clerksLastSaved === null || (typeof s.clerksLastSaved === 'string' && ISO_INSTANT.test(s.clerksLastSaved)))
-        || !(s.lastSavedByClerk === null || typeof s.lastSavedByClerk === 'boolean')) {
-        bad('source');
-        return finish();
-    }
-
-    // made
-    const m = file.made;
-    if (!isObj(m) || !only(m, ['on', 'script', 'appVersion']) || !isRealIsoDate(m.on)
-        || typeof m.script !== 'string' || m.script.length > 64 || typeof m.appVersion !== 'string' || m.appVersion.length > 16) bad('made');
-
-    // nameMap — carried for the NEXT run (scripts/make-leave-file.mjs → IT ASKS, NEVER GUESSES); the app never renders it.
-    const nm = file.nameMap;
-    const maps = nameMapKeys(file);
-    if (!isObj(nm) || !only(nm, maps)
-        || !maps.every(k => isObj(nm[k]) && Object.entries(nm[k]).every(
-            ([key, v]) => key.length > 0 && key.length <= 120 && (v === null || isName(v))))) bad('nameMap');
-
+    if (!sourceOk(file.source, file.year)) { bad('source'); return finish(); }
+    if (!madeOk(file.made)) bad('made');
+    if (!nameMapOk(file)) bad('nameMap');
     if (!isCount(file.unplacedSundayTags)) bad('unplacedSundayTags');
 
-    // people
-    /** @type {Map<string, LeavePerson>} */ const people = new Map();
-    // A person refused for their own entry is not refused AGAIN for each of their days.
-    const malformed = new Set();
     if (!Array.isArray(file.people) || file.people.length > 500) { bad('people'); return finish(); }
-    for (const p of file.people) {
-        if (!isObj(p) || !isName(p.name)) { bad('people'); continue; }
-        if (people.has(p.name)) { refuse({ code: 'duplicate-person', name: p.name }); continue; }
-        if (!only(p, ['name', 'grade', 'sheetRows', 'columnE', 'corrected', 'rulings'])
-            || !GRADES.includes(p.grade) || !Array.isArray(p.sheetRows) || p.sheetRows.length > 6) { malformed.add(p.name); bad(`people:${p.name}`); continue; }
-        const rowsOk = p.sheetRows.every((/** @type {any} */ r) => isObj(r)
-            && only(r, ['row', 'spelt', 'grade', 'used', 'why', 'printed'])
-            && Number.isInteger(r.row) && r.row >= 1 && r.row <= 100_000 && isName(r.spelt) && GRADES.includes(r.grade)
-            && typeof r.used === 'boolean' && (r.used ? r.why === undefined : ROW_WHY.includes(r.why))
-            && isObj(r.printed) && only(r.printed, ['carriedForward', 'allowance', 'used', 'columnE', 'remaining'])
-            && ['carriedForward', 'allowance', 'used', 'columnE'].every(k => isCount(r.printed[k]))
-            && Number.isInteger(r.printed.remaining) && Math.abs(r.printed.remaining) <= 1000);
-        const usedRows = p.sheetRows.filter((/** @type {any} */ r) => r && r.used === true);
-        // A person's grade is the grade of the row their figures come from (header): the card draws the
-        // grade beside figures that were read from that row's block, and the two must say the same.
-        const figuresOk = p.sheetRows.length
-            ? usedRows.length === 1 && usedRows[0].grade === p.grade
-              && isObj(p.columnE) && only(p.columnE, ['datedDays', 'joinerReduction', 'lump', 'unexplained', 'countedTwice'])
-              && ['datedDays', 'joinerReduction', 'lump', 'unexplained'].every(k => isCount(p.columnE[k]))
-              // Present only from version 3, and only above 0 (header).
-              && (p.columnE.countedTwice === undefined || (file.version >= 3 && isCount(p.columnE.countedTwice) && p.columnE.countedTwice > 0))
-              && isObj(p.corrected) && only(p.corrected, ['remaining', 'because']) && Number.isInteger(p.corrected.remaining)
-              && Array.isArray(p.corrected.because) && p.corrected.because.every((/** @type {any} */ b) => CORRECTED_BECAUSE.includes(b))
-            : p.columnE === null && p.corrected === null;
-        if (!rowsOk || !figuresOk || !rulingsOk(p)) { malformed.add(p.name); bad(`people:${p.name}`); continue; }
-        people.set(p.name, p);
-    }
-
-    // days
-    /** @type {Map<string, LeaveDay[]>} */ const byName = new Map();
+    const { people, malformed } = readPeople(file, refuse);
     if (!Array.isArray(file.days) || file.days.length > 20_000) { bad('days'); return finish(); }
-    const seen = new Set();
-    for (const d of file.days) {
-        if (!isObj(d) || !only(d, ['name', 'date', 'kind', 'foundIn', 'countedBySheet', 'leaveYear']) || !isName(d.name)) { bad('days'); continue; }
-        const where = { name: d.name, date: typeof d.date === 'string' ? d.date : '' };
-        if (malformed.has(d.name)) continue;
-        if (!isRealIsoDate(d.date)) { refuse({ code: 'bad-date', ...where }); continue; }
-        if (!people.has(d.name)) { refuse({ code: 'unknown-person', name: d.name }); continue; }
-        if (!placeOk(d, file.version)) {
-            refuse({ code: 'bad-day', ...where }); continue;
-        }
-        const key = `${d.name}|${d.date}`;
-        if (seen.has(key)) { refuse({ code: 'duplicate-day', ...where }); continue; }
-        seen.add(key);
-        if (d.date < s.firstDate || d.date > s.lastDate) { refuse({ code: 'outside-sheet', ...where }); continue; }
-        const sunday = isSundayIso(d.date);
-        if (d.kind === 'leave' && sunday) { refuse({ code: 'sunday-leave', ...where }); continue; }
-        if (d.kind !== 'leave' && !sunday) { refuse({ code: 'bad-day', ...where }); continue; }
-        if (d.kind === 'leave' && isChristmasIso(d.date)) { refuse({ code: 'christmas-leave', ...where }); continue; }
-        if (d.leaveYear !== leaveYearDue(d, year)) { refuse({ code: 'bad-leave-year', ...where }); continue; }
-        const list = byName.get(d.name) ?? [];
-        list.push(d);
-        byName.set(d.name, list);
-    }
+    const daysOf = readDays(file, people, malformed, refuse);
 
     // A double slot's date must be one of the person's grid days: the slot kept is the day of leave.
     for (const p of people.values()) {
-        const grid = new Set((byName.get(p.name) ?? []).filter(d => d.foundIn === 'grid').map(d => d.date));
-        if ((p.rulings ?? []).some(r => r.kind === 'double-slot' && !grid.has(r.date))) refuse({ code: 'bad-field', field: `people:${p.name}` });
+        const grid = new Set(daysOf(p.name).filter(d => d.foundIn === 'grid').map(d => d.date));
+        if ((p.rulings ?? []).some(r => r.kind === 'double-slot' && !grid.has(r.date))) bad(`people:${p.name}`);
     }
-
     // the sums, person by person — the file must agree with the sheet's own printed figures
-    for (const p of people.values()) {
-        for (const sum of personSums(p, byName.get(p.name) ?? [])) refuse({ code: `sum-${sum}`, name: p.name });
-    }
+    for (const p of people.values()) for (const sum of personSums(p, daysOf(p.name))) refuse({ code: `sum-${sum}`, name: p.name });
 
-    // who is not in it, and why
-    const listed = new Set(people.keys());
-    if (!Array.isArray(file.notImported) || !file.notImported.every((/** @type {any} */ n) => isObj(n)
-        && only(n, ['name', 'reason']) && isName(n.name) && NOT_IMPORTED_REASONS.includes(n.reason))) bad('notImported');
-    else for (const n of file.notImported) {
-        if (listed.has(n.name)) refuse({ code: 'duplicate-person', name: n.name });
-        listed.add(n.name);
-    }
-    if (!Array.isArray(file.absentFromWorkbook) || !file.absentFromWorkbook.every(isName)) bad('absentFromWorkbook');
-    else for (const n of file.absentFromWorkbook) {
-        if (listed.has(n)) refuse({ code: 'duplicate-person', name: n });
-        listed.add(n);
-    }
+    refuseListedTwice(file, new Set(people.keys()), refuse);
     return finish();
+}
 
-    /**
-     * A person's rulings (header): absent, or — from version 2 — a non-empty list, each on one of the
-     * person's own rows, in that row's grade and spelling, its key made from them, no ruling twice. A
-     * typed Used names the figure that row prints.
-     * @param {{ rulings?: unknown, sheetRows: SheetRow[] }} p a person whose rows have passed
-     */
-    function rulingsOk(p) {
-        if (p.rulings === undefined) return true;
-        if (file.version < 2 || !Array.isArray(p.rulings) || !p.rulings.length || p.rulings.length > 50) return false;
-        const seen = new Set();
-        return p.rulings.every(r => {
-            if (!isObj(r) || typeof r.kind !== 'string' || !Object.hasOwn(RULING_FIELDS, r.kind)
-                || !RULING_FIELDS[r.kind].every(k => Object.hasOwn(r, k)) || !only(r, RULING_FIELDS[r.kind])) return false;
-            const row = p.sheetRows.find(x => x.row === r.row);
-            if (!row || !isName(r.spelt) || keySpelling(r.spelt) !== keySpelling(row.spelt)) return false;
-            const base = `${row.grade}|${keySpelling(r.spelt)}`;
-            const ok = r.kind === 'typed-used'
-                ? r.key === base && isCount(r.typed) && isCount(r.counted) && r.typed === row.printed.used
-                : isRealIsoDate(r.date) && r.date >= s.firstDate && r.date <= s.lastDate && r.key === `${base}|${r.date}`;
-            const id = `${r.kind}|${r.key}|${r.row}`;
-            if (!ok || seen.has(id)) return false;
-            seen.add(id);
-            return true;
-        });
+/**
+ * The people whose own entries pass, by name, and the names whose entry was refused: such a person is not refused AGAIN for
+ * each of their days.
+ * @param {LeaveFile} file @param {(r: Refusal) => void} refuse
+ */
+function readPeople(file, refuse) {
+    /** @type {Map<string, LeavePerson>} */ const people = new Map();
+    /** @type {Set<string>} */ const malformed = new Set();
+    for (const p of file.people) {
+        if (!isObj(p) || !isName(p.name)) refuse({ code: 'bad-field', field: 'people' });
+        else if (people.has(p.name)) refuse({ code: 'duplicate-person', name: p.name });
+        else if (personOk(p, file)) people.set(p.name, p);
+        else { malformed.add(p.name); refuse({ code: 'bad-field', field: `people:${p.name}` }); }
     }
+    return { people, malformed };
+}
 
-    function finish() {
-        if (more) out.push({ code: 'more', field: String(more) });
-        return out;
+/**
+ * The days that pass, by person.
+ * @param {LeaveFile} file @param {Map<string, LeavePerson>} people @param {Set<string>} malformed @param {(r: Refusal) => void} refuse
+ * @returns {(name: string) => LeaveDay[]}
+ */
+function readDays(file, people, malformed, refuse) {
+    /** @type {Map<string, LeaveDay[]>} */ const byName = new Map();
+    const seen = new Set();
+    for (const d of file.days) {
+        if (!holdsOnly(d, ['name', 'date', 'kind', 'foundIn', 'countedBySheet', 'leaveYear']) || !isName(d.name)) { refuse({ code: 'bad-field', field: 'days' }); continue; }
+        if (malformed.has(d.name)) continue;
+        const where = { name: d.name, date: typeof d.date === 'string' ? d.date : '' };
+        if (!isRealIsoDate(d.date)) { refuse({ code: 'bad-date', ...where }); continue; }
+        if (!people.has(d.name)) { refuse({ code: 'unknown-person', name: d.name }); continue; }
+        if (!placeOk(d, file.version)) { refuse({ code: 'bad-day', ...where }); continue; }
+        const key = `${d.name}|${d.date}`;
+        if (seen.has(key)) { refuse({ code: 'duplicate-day', ...where }); continue; }
+        seen.add(key);
+        const code = dayRefusal(d, file);
+        if (code) { refuse({ code, ...where }); continue; }
+        byName.set(d.name, (byName.get(d.name) ?? []).concat(d));
     }
+    return name => byName.get(name) ?? [];
+}
+
+/** Who is not in the file, and why: nobody is in two of its lists. @param {Loose} file @param {Set<string>} listed @param {(r: Refusal) => void} refuse */
+function refuseListedTwice(file, listed, refuse) {
+    /** @param {string} field @param {(v: any) => boolean} ok @param {(v: any) => string} nameOf */
+    const list = (field, ok, nameOf) => {
+        if (!Array.isArray(file[field]) || !file[field].every(ok)) { refuse({ code: 'bad-field', field }); return; }
+        for (const name of file[field].map(nameOf)) {
+            if (listed.has(name)) refuse({ code: 'duplicate-person', name });
+            listed.add(name);
+        }
+    };
+    list('notImported', n => holdsOnly(n, ['name', 'reason']) && isName(n.name) && NOT_IMPORTED_REASONS.includes(n.reason), n => n.name);
+    list('absentFromWorkbook', isName, n => n);
 }
 
 // ── What a refusal says ─────────────────────────────────────────────────────────────────────────
