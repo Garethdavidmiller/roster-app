@@ -93,6 +93,7 @@ mock.module('../ls.js', {
     namedExports: {
         lsGet: (/** @type {string} */ k) => { _reads.push(k); return _store[k] ?? null; },
         lsSet: (/** @type {string} */ k, /** @type {string} */ v) => { _writes.push([k, v]); _store[k] = v; },
+        lsDel: (/** @type {string} */ k) => { delete _store[k]; },
         // Storage that keeps a flag (block 15 turns it off): with none, no notice is wired at all.
         lsAvailable: () => _storageWorks,
     },
@@ -156,6 +157,8 @@ mock.module('../session.js', {
 /** @type {{ how: 'prompt'|'ios'|'menu' } | null} */
 let _route = { how: 'menu' };
 /** @type {string[]} */ let _installCalls = [];
+/** Who came in through the old address (old-address.js), or null. @type {{ pay: boolean } | null} */ let _old = null;
+mock.module('../old-address.js', { namedExports: { cameFromOldAddress: () => _old, answeredOldAddress: () => { _old = null; } } });
 mock.module('../install-prompt.js', {
     namedExports: {
         installRoute: () => _route,
@@ -706,14 +709,14 @@ describe('5 · the install notice: a phone browser, third in line, and the right
 
     /** @type {Array<[NonNullable<typeof _route>, string[], string]>} */
     const ROUTES = [
-        [{ how: 'prompt' }, ['installNoticeActions', 'installNoticeInstall', 'installNoticePayLead'],
+        [{ how: 'prompt' }, ['installNoticeActions', 'installNoticeInstall', 'installNoticeLead', 'installNoticePayLead'],
             'Chromium has handed over its offer: one tap, and no "already installed" line, since it offers only where it is not'],
-        [{ how: 'menu' }, ['installNoticeHave', 'installNoticeMenu', 'installNoticePayLead'],
+        [{ how: 'menu' }, ['installNoticeHave', 'installNoticeLead', 'installNoticeMenu', 'installNoticePayLead'],
             'any other phone browser: its own menu'],
         // Two more lines since the iPhone audit: an email or chat app cannot add it, and the
         // Home Screen app's storage is its own. Android shares one storage, so its routes carry neither.
         // "Already on your home screen?" is folded into the iPhone's own line, so the card fits an SE.
-        [{ how: 'ios' }, ['installNoticeIos', 'installNoticeIosStore', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari'],
+        [{ how: 'ios' }, ['installNoticeIos', 'installNoticeIosStore', 'installNoticeLead', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari'],
             'an iPhone or iPad: Share, then Add to Home Screen — and what does not come with it'],
         // (The GitHub Pages mirror's two routes went with the mirror: from 18 Dec 2026 no app runs there.)
     ];
@@ -726,11 +729,28 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         });
     }
 
+    const NOT_PRICED = /** @type {string} */ (teamMembers.find(m => !m.hidden && !payCalcFor({ name: m.name }))?.name);
+    // THROUGH THE OLD ADDRESS (owner, 23 Dec 2026): asked again on every such arrival, whatever was answered before, and
+    // answering it ends that arrival. The iPhone's own journey is e2e/calendar-notices.spec.js's.
+    test('a member who came in through the old address is asked again, and told what is still there', async () => {
+        for (const [pay, name, line] of /** @type {const} */ ([[true, 'G. Miller', true], [false, 'G. Miller', false], [true, NOT_PRICED, false]])) {
+            _old = { pay };
+            await wire({ ...SHOWN, store: { [DONE]: '1' }, session: { name } });
+            await settleAccess();
+            assert.ok(opened(), 'answered long ago, and asked again');
+            opened()._cfg.onOpen();
+            assert.ok(showing().includes('installNoticeOld'));
+            assert.equal(showing().includes('installNoticeOldPay'), line, `pay left there: ${pay}, ${name}`);
+            assert.equal(showing().some(id => /Lead$|Have$/.test(id) && id !== 'installNoticePayLead'), false, 'the general lines stand down');
+            opened()._cfg.onClose();
+            assert.equal(_old, null, 'answered');
+        }
+    });
+
     // NO PAY WORDS FOR SOMEBODY THE PAY PAGE DOES NOT PRICE. The install notice told an
     // Other Staff login, and a Dispatcher, about "the pay figures you save" and Move Your Pay Data — a page they cannot use.
     // Asked of the Pay page's own function, for the first such member on the roster; on every route, on screen and in
     // App Notices alike.
-    const NOT_PRICED = /** @type {string} */ (teamMembers.find(m => !m.hidden && !payCalcFor({ name: m.name }))?.name);
     for (const route of /** @type {Array<NonNullable<typeof _route>>} */ ([{ how: 'ios' }, { how: 'menu' }, { how: 'prompt' }])) {
         test(`no Pay Calculator words for a member the Pay page does not price — ${route.how}`, async () => {
             assert.ok(NOT_PRICED, 'precondition: the roster has somebody the Pay page does not price');
@@ -775,7 +795,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
         _route = null;
         mock.timers.tick(1600);
         opened()._cfg.onOpen();
-        assert.deepEqual(showing(), ['installNoticeIos', 'installNoticeIosStore', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari']);
+        assert.deepEqual(showing(), ['installNoticeIos', 'installNoticeIosStore', 'installNoticeLead', 'installNoticePayIos', 'installNoticePayLead', 'installNoticeSafari']);
     });
 
     test('the one-tap button spends the offer FIRST, then answers the notice and retires the strip', async () => {

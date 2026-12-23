@@ -711,9 +711,8 @@ export function initCalendarNotices({ after } = {}) {
     // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
     // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
     // keeps the proposals' modules out of the Calendar, which is why the name is written here and in index.html.
-    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
-    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was, after the install
-    // notice, so that one, due on the same load, asks for the screen first.
+    // IN SEQUENCE: waits for the install notice only where that is this device's (never a desktop). Nothing waits for it.
+    // Wired after the install notice, so that one, due on the same load, asks for the screen first.
     // From `STARTS` (before it, unflagged) through the whole of `LAST_DAY`, asked at wiring AND again once access is decided.
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
@@ -880,13 +879,14 @@ const INSTALL_PAY = /** @type {Record<string, string>} */ ({
 function _showInstallRoute({ how, pay = true, old = null }) {
     /** @type {Record<string, boolean>} */
     const shown = {
-        installNoticeOld: !!old, installNoticeOldPay: !!old?.pay && pay, installNoticeLead: !old,
+        installNoticeOld:    !!old,
+        installNoticeOldPay: !!old?.pay && pay,
+        installNoticeLead:   !old,
         installNoticePayLead: pay,
         installNoticeIos:     how === 'ios',
         installNoticeSafari:  how === 'ios' && !old,     // an email or chat app has no Add to Home Screen
         installNoticeMenu:    how === 'menu',
-        // The Home Screen app's storage is its own — Android's is not. The sign-in half is everybody's; only the
-        // pay figures' half is gated (gating the whole line would take "you sign in there once" too).
+        // The Home Screen app's storage is its own (Android's is not): the sign-in half is everybody's, the pay half gated.
         installNoticeIosStore: how === 'ios',
         installNoticePayIos:  pay && how === 'ios' && !old,
         installNoticeHave:    how === 'menu' && !old,     // Chromium offers only where it is not installed; the iPhone's line says it itself
