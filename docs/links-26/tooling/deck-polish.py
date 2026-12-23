@@ -61,7 +61,7 @@ ALL = 'both' if len(SHORTLIST) == 2 else f"all {'zero one two three four five si
 # pack ("keep the other presentations in the pack, just not the shortlist"): fresh.mjs's DECKS_KEPT, read, never typed
 OFF_SHORTLIST = tuple(re.findall(r"'([^']+)'", re.search(r'export const DECKS_KEPT = \[([^\]]*)\]', open(os.path.join(TOOL, 'fresh.mjs'), encoding='utf-8').read()).group(1)))
 # A SHORTLISTED DESIGN WHOSE DECKS ARE BUILT AFTER THE POLISH (5 Nov 2026): Common Ground's are Even Step's finished decks
-# rewritten by common-ground-decks.py, so the polish never writes them; it knows the grid, because every "Why" slide and set
+# rewritten by a builder of their own (in git history since 23 Dec 2026), so the polish never writes them; it knows the grid, because every "Why" slide and set
 # of notes compares a design with the other shortlisted ones, and the lines all three share are checked against it
 BUILT_AFTER = {'Common Ground': 'common-ground.json'}
 GRIDS = {**DESIGNS, **BUILT_AFTER}

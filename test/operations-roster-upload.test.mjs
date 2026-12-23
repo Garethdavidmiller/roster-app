@@ -945,7 +945,7 @@ describe('computeCellStates — review state machine', () => {
         });
 
         test('the row offers both answers, and says "Will record" only once answered swapped', async () => {
-            const { guardedRowHtml } = await import('../roster-review-states.js');
+            const { guardedRowHtml } = await import('../roster-review-rows.js');
             const c = onRestDay('SICK');
             const html = (/** @type {any} */ s) => guardedRowHtml({ key: 'k', s, dayName: 'Mon', dateStr: '15 Jun', badgeHtml: 'B', esc: String });
             const open = html(c);
@@ -962,8 +962,8 @@ describe('computeCellStates — review state machine', () => {
         test('an OLD IMPORT under the row is shown, with what each answer does to it (same-day bug check)', async () => {
             // "Rest day — leave it" deletes it and leaving the row keeps it, and the row used to show
             // neither: the tag said "Not recorded" either way.
-            const { guardedRowHtml } = await import('../roster-review-states.js');
-            const c = { ...onRestDay('SICK'), manualId: 'imp1', manualValue: '07:00-15:00' };
+            const { guardedRowHtml } = await import('../roster-review-rows.js');
+            const c = { ...onRestDay('SICK'), manualId: 'imp1', manualValue: '07:00-15:00', manualSource: 'roster_import' };
             const html = (/** @type {any} */ s) => guardedRowHtml({ key: 'k', s, dayName: 'Mon', dateStr: '15 Jun', badgeHtml: 'B', esc: String });
             assert.match(html(c), /Saved now<\/span><span class="roster-guard-val">07:00-15:00/);
             assert.match(html(c), /Kept as saved/);
@@ -1040,7 +1040,7 @@ describe('computeCellStates — review state machine', () => {
         });
 
         test('what a guarded row SAVES: swapped replaces the old import, rest day removes it, unanswered writes nothing', () => {
-            const base = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', baseShift: 'RD', manualId: 'i9', manualType: 'shift', manualReplacedType: null };
+            const base = { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', baseShift: 'RD', manualId: 'i9', manualType: 'shift', manualReplacedType: null, manualSource: 'roster_import' };
             assert.deepEqual(guardedWrites({ ...base, chosen: null }, 'X', WD), []);
             const sw = guardedWrites({ ...base, chosen: 'swapped' }, 'X', WD);
             assert.equal(sw.length, 1);
@@ -1570,7 +1570,7 @@ describe('reviewOutcome — what the summary and the Save button say', () => {
             { state: 'DIFF', chosen: false, parsedShift: '07:00-15:00' },
             { state: 'REMOVE_IMPORT', chosen: true, manualId: 'i1' },
             // "Rest day — leave it" over an old import DELETES it: a clear, not a shift updated.
-            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'free', manualId: 'i2', manualValue: '10:00-18:00' },
+            { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'free', manualId: 'i2', manualValue: '10:00-18:00', manualSource: 'roster_import' },
             { state: 'GUARDED', guarded: 'rest-day', parsedShift: 'SICK', chosen: 'swapped' },
             { state: 'CONFLICT', chosen: 'pdf', parsedShift: '07:00-15:00', manualId: 'm1' },
             { state: 'CONFLICT', chosen: null, parsedShift: '07:00-15:00', manualId: 'm2' },
@@ -2854,7 +2854,7 @@ describe('an absence ENTERED on a base rest day asks the swap question (D1); lea
     });
 });
 
-describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as what it is (D2)', () => {
+describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as what it is (D2)', async () => {
     const { name, date } = restDayFixture();
     const key = `${name}|${date}`;
     const run = (/** @type {string} */ parsed, /** @type {any[]} */ existing) =>
@@ -2898,6 +2898,29 @@ describe('the roster\'s leave or absence over a HAND-RECORDED swap is shown as w
         assert.equal(c.chosen, null, 'nothing ticked, so nothing written');
         assert.equal(c.manualReplacedType, null, 'premise: the hand-made record says nothing about the contract');
     });
+
+    const { importReplacedType } = await import('../roster-import-save.js');
+    const { swapQuestionApplies } = await import('../roster-review-states.js');
+    const { guardedRowHtml } = await import('../roster-review-rows.js');
+    // THE ROSTER'S ABSENCE OVER A HAND-MADE ENTRY ON A REST DAY IS SHOWN (owner, 23 Dec 2026). It was COVERED, a state with
+    // no row, so the admin was never told the two disagreed. The hand-made entry stays unless the answer is "swapped".
+    for (const [what, type, value] of [['leave', 'annual_leave', 'AL'], ['a rest day', 'correction', 'RD']]) {
+        test(`PDF Absent over ${what} entered by hand on a rest day: shown and asked, and only "swapped" replaces it`, () => {
+            const c = run('SICK', manual(type, value));
+            assert.deepEqual([c.state, c.guarded, c.chosen, swapQuestionApplies(c)], ['GUARDED', 'rest-day', null, true]);
+            const writes = (/** @type {any} */ chosen) => collectRosterWrites(new Map([[key, { ...c, chosen }]]));
+            assert.deepEqual(writes(null), [], 'unanswered: the entry is kept');
+            assert.deepEqual(writes('free'), [], '"Rest day — leave it" deleted an entry somebody made by hand');
+            const [w, ...rest] = writes('swapped');
+            assert.deepEqual([rest.length, w.value, w.replaceId, w.swapped], [0, 'SICK', 'm1', true]);
+            assert.equal(importReplacedType({ replacedFrom: w.replacedFrom, type: 'sick', swapped: true, baseShift: c.baseShift }), 'shift',
+                'without it the Calendar hides an absence on a rest day');
+            const html = (/** @type {any} */ chosen) => guardedRowHtml({ key, s: { ...c, chosen }, dayName: 'Mon', dateStr: '1 Jan', badgeHtml: 'Absent', esc: (/** @type {string} */ v) => v });
+            for (const chosen of [null, 'free']) assert.match(html(chosen), />Kept as saved</, `${chosen}: "Will clear" is untrue of it`);
+            assert.match(html(null), /Saved now[\s\S]*Entered by hand, so it’s kept/);
+            assert.match(html('swapped'), />Will record</);
+        });
+    }
 
     // roster-core-5 (owner, 10 Nov 2026): leave over an Other day or a Spare turn on a base rest day is
     // free, like plain RDW — so neither is a swap, and the review treats the roster's leave or absence there
@@ -3036,6 +3059,7 @@ describe('a roster read that fails in transit says what happened', () => {
 describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
     const { getPatternShift } = await import('../roster-data.js');
     const rs = await import('../roster-review-states.js');
+    const rows = await import('../roster-review-rows.js');
     const ec = await import('../roster-entry-control.js');
     const DATES = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26'];
     const XMAS = '2026-12-25', BOXING = '2026-12-26';
@@ -3083,7 +3107,7 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
             const s = st.get(`${m.name}|${d}`);
             assert.equal(s.state, 'GUARDED', `${d}: shown, not hidden as a MATCH`);
             assert.equal(rs.swapQuestionApplies(s), false, `${d}: nothing is asked`);
-            const html = rs.guardedRowHtml({ key: `${m.name}|${d}`, s, dayName: 'Fri', dateStr: d, badgeHtml: 'AL', esc: (/** @type {string} */ v) => v });
+            const html = rows.guardedRowHtml({ key: `${m.name}|${d}`, s, dayName: 'Fri', dateStr: d, badgeHtml: 'AL', esc: (/** @type {string} */ v) => v });
             assert.ok(!/swapped working day|data-swap/.test(html), `${d}: no question worded as if they were rostered there`);
             assert.ok(html.includes('Christmas leave decides 25 and 26 December'), `${d}: says who decides`);
             assert.ok(!html.includes('A rest day on the base roster'), `${d}: not called a rest day on their roster`);
@@ -3099,7 +3123,7 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
             for (const d of [XMAS, BOXING]) {
                 const s = st.get(`${m.name}|${d}`);
                 assert.deepEqual([s.state, s.guarded], ['GUARDED', 'christmas-spare'], `${d} with ${existing.length} saved`);
-                const html = rs.guardedRowHtml({ key: `${m.name}|${d}`, s, dayName: 'Fri', dateStr: d, badgeHtml: 'Spare', esc: (/** @type {string} */ v) => v });
+                const html = rows.guardedRowHtml({ key: `${m.name}|${d}`, s, dayName: 'Fri', dateStr: d, badgeHtml: 'Spare', esc: (/** @type {string} */ v) => v });
                 assert.ok(html.includes('can’t be spare days'), `${d}: says why`);
             }
             assert.deepEqual(collectRosterWrites(st), [], 'nothing written, and a worked Boxing Day is not turned into rest');
@@ -3113,7 +3137,7 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
             for (const d of [XMAS, BOXING]) {
                 const s = st.get(`${m.name}|${d}`);
                 assert.deepEqual([s.state, s.guarded], ['GUARDED', 'christmas-other'], `${d} with ${existing.length} saved`);
-                const html = rs.guardedRowHtml({ key: `${m.name}|${d}`, s, dayName: 'Fri', dateStr: d, badgeHtml: 'Train', esc: (/** @type {string} */ v) => v });
+                const html = rows.guardedRowHtml({ key: `${m.name}|${d}`, s, dayName: 'Fri', dateStr: d, badgeHtml: 'Train', esc: (/** @type {string} */ v) => v });
                 assert.ok(html.includes('can’t be on Christmas Day or Boxing Day'), `${d}: says why`);
             }
             assert.deepEqual(collectRosterWrites(st), [], 'nothing written, and a worked Boxing Day is left as it is');
@@ -3193,7 +3217,7 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
                 const st = computeCellStates({ parsed: [{ memberName: m.name, shifts }], dates: days27 }, existing);
                 const s = st.get(`${m.name}|${SUN}`);
                 assert.deepEqual([s.state, s.guarded], ['GUARDED', 'christmas-other'], `${v} with ${existing.length} saved`);
-                const html = rs.guardedRowHtml({ key: `${m.name}|${SUN}`, s, dayName: 'Sun', dateStr: SUN, badgeHtml: 'Train', esc: (/** @type {string} */ x) => x });
+                const html = rows.guardedRowHtml({ key: `${m.name}|${SUN}`, s, dayName: 'Sun', dateStr: SUN, badgeHtml: 'Train', esc: (/** @type {string} */ x) => x });
                 assert.ok(html.includes('can’t be on Christmas Day or Boxing Day'), `${v}: the row names Christmas as the reason`);
                 assert.ok(!html.includes('can’t be on a Sunday'), `${v}: not the Sunday reason`);
                 assert.deepEqual(collectRosterWrites(st), [], `${v} with ${existing.length} saved: nothing written`);
@@ -3207,6 +3231,9 @@ describe('a Christmas-week import (week ending Sat 26 Dec 2026)', async () => {
         assert.deepEqual([s.state, s.chosen], ['REMOVE_IMPORT', false]);
         const same = { ...imp, type: 'annual_leave', value: 'AL' };
         assert.equal(states({ [BOXING]: 'AL' }, [same]).get(`${m.name}|${BOXING}`).state, 'COVERED');
+        // …and an absence over leave entered by hand is not asked about here, as it is on another rest day (23 Dec 2026).
+        const hand = { id: 'h1', memberName: m.name, date: BOXING, type: 'annual_leave', value: 'AL' };
+        assert.equal(states({ [BOXING]: 'SICK' }, [hand]).get(`${m.name}|${BOXING}`).state, 'COVERED');
     });
 
     test('the entry control asks nothing there either, and says why nothing is recorded', () => {
@@ -3440,7 +3467,8 @@ describe('upload to review: an uncertain weekday cell is shown as "check the PDF
 // (roster-review-states.js) decides which days get a row, what the badge counts and whether Skip all is
 // offered; `reviewRow` (roster-review-rows.js) draws a row per state. Driven with cell states shaped as
 // computeCellStates makes them, and this module's real `shiftDisplay`.
-const { personSummary, guardedRowHtml: guardedRowHtmlForRows } = await import('../roster-review-states.js');
+const { personSummary } = await import('../roster-review-states.js');
+const { guardedRowHtml: guardedRowHtmlForRows } = await import('../roster-review-rows.js');
 const { reviewRow } = await import('../roster-review-rows.js');
 const { escapeHtml: escapeForRows } = await import('../html-utils.js');
 describe('a person\'s section and its rows', () => {

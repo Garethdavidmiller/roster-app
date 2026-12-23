@@ -374,8 +374,9 @@ computeCellStates(parsedResult, existingOverrides)
                     Sunday, a SPARE or an Other day on Christmas Day or Boxing Day, or anything but a rest day before
                     the member's start date. Shown and explained, never silently dropped. An absence on a rest
                     day ASKS "Was it a swapped working day?": only "Swapped — record it" writes (stamped
-                    `replacedType`); "Rest day — leave it" writes nothing and clears an earlier record
-                    on that day; unanswered writes nothing. "Skip all" takes an answer back. On 25 and
+                    `replacedType`); "Rest day — leave it" writes nothing and clears an earlier
+                    upload's record on that day; unanswered writes nothing. It asks over leave or a rest
+                    day entered BY HAND too, and that entry is kept unless the answer is "Swapped". "Skip all" takes an answer back. On 25 and
                     26 December from 2026 nothing is asked: the app's Christmas leave decides those
                     days, and an earlier import there is offered as an unticked "Back to normal"
     UNREADABLE    = normaliseShift couldn't parse the cell (UNKNOWN| sentinel). Answered on the row:

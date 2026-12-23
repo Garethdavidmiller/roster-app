@@ -4,15 +4,15 @@
  * the imported week, and the controls they answer it with.
  *
  * Owns: `reviewRow` — the row's classes and inner HTML for a DIFF, REMOVE_IMPORT, GUARDED,
- *   UNREADABLE (with or without readings to offer) or CONFLICT cell.
+ *   UNREADABLE (with or without readings to offer) or CONFLICT cell — and `guardedRowHtml`, the GUARDED one's own.
  * Does NOT own: which state a cell is in or what is ticked (`computeCellStates`, roster-review-states.js),
- *   the GUARDED row's own markup (`guardedRowHtml`, beside it there), the entry control
+ *   why a GUARDED row recorded nothing (`guardCopy`, there), the entry control
  *   (roster-entry-control.js), the badges (`shiftDisplay` / `manualShiftDisplay`, operations-roster-upload.js,
  *   handed in), or any click — operations-roster-upload.js draws the row and wires it.
  * Read first: `.claude/rules/roster-import.md` — the import's whole contract.
  * Tested by operations-roster-upload.test.mjs (`reviewRow`).
  *
- * Pure — a cell state in, markup out — so it sits beside `guardedRowHtml`, and the reasoning for each row's
+ * Pure — a cell state in, markup out — and the reasoning for each row's
  * controls sits beside the branch that draws it.
  *
  * ── WHAT A ROW MAY NEVER DO ─────────────────────────────────────────────────────────────────────
@@ -25,7 +25,7 @@
 
 import { escapeHtml as esc } from './html-utils.js';
 import { entryControlHtml, entryLeftAsRest, unreadableTag } from './roster-entry-control.js';
-import { guardedRowHtml, CHRISTMAS_NOTE } from './roster-review-states.js';
+import { CHRISTMAS_NOTE, guardCopy, guardedWriteValue, heldByHand, swapQuestionApplies } from './roster-review-states.js';
 
 /**
  * One review row: its classes and its inner HTML.
@@ -92,7 +92,7 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
             </div>
             <span class="roster-act act-clear">Back to normal</span>`;
     } else if (s.state === 'GUARDED') {
-        // Said / did / why, plus the rest-day swap question — roster-review-states.js.
+        // Said / did / why, plus the rest-day swap question.
         cls.push('roster-change-guarded');
         html = guardedRowHtml({ key, s, dayName, dateStr, badgeHtml: shiftDisplay(s.parsedShift, date), esc, heldDisplay: heldNow });
     } else if (s.state === 'UNREADABLE' && s.options) {
@@ -173,4 +173,41 @@ export function reviewRow({ key, s, date, dayName, dateStr, shiftDisplay, manual
             </div>`;
     }
     return { className: cls.join(' '), html };
+}
+
+/**
+ * The inner HTML of a GUARDED review row. Pure, so the markup the admin answers is tested beside the
+ * rule it asks about.
+ *
+ * THE TAG RIDES IN THE DAY LINE, AND WHAT THE ROSTER SAID GETS A LINE OF ITS OWN (the "Your choice"
+ * card's shape) — a three-column row overlapped on a phone with large text.
+ *
+ * WHAT IS SAVED NOW WEARS ITS BADGE: `heldDisplay` is the review's `manualShiftDisplay`, which
+ * restores the 💼 RDW badge a stored rest-day-working shift loses (its value is the bare time), so "Saved
+ * now" never shows a saved RDW as a plain shift, or a code such as `RD` or `TRG`. Without it, the
+ * escaped value is shown.
+ * @param {{ key: string, s: any, dayName: string, dateStr: string, badgeHtml: string,
+ *           esc: (v: string) => string, heldDisplay?: (s: any) => string }} a
+ * @returns {string}
+ */
+export function guardedRowHtml({ key, s, dayName, dateStr, badgeHtml, esc, heldDisplay }) {
+    const asks = swapQuestionApplies(s);
+    const recording = guardedWriteValue(s) !== null;
+    // WHAT IS SAVED NOW, AND WHAT THE ANSWER DOES TO IT: "Rest day — leave it" DELETES an old import
+    // (guardedWrites → deleteOnly), and leaving the row unanswered keeps it — so both are shown.
+    const held = s.manualId && s.manualValue != null ? String(s.manualValue) : null;
+    const clearing = !recording && !!held && s.chosen === 'free' && !heldByHand(s);
+    const btn = (/** @type {string} */ v, /** @type {boolean} */ on, /** @type {string} */ label) =>
+        `<button type="button" class="roster-choice-btn${on ? ' is-chosen' : ''}" data-key="${esc(key)}" data-swap="${v}" aria-pressed="${on}">${label}</button>`;
+    return `
+        <div class="roster-cb-day">
+            <div class="roster-chg-day"><span class="roster-day-abbr">${dayName}</span><span class="roster-day-date">${dateStr}</span></div>
+            <span class="roster-act ${recording ? 'act-update' : clearing ? 'act-clear' : 'act-none'}">${recording ? 'Will record' : clearing ? 'Will clear' : held ? 'Kept as saved' : 'Not recorded'}</span>
+        </div>
+        <div class="roster-guard-said"><span class="roster-guard-lab">Roster</span><span class="roster-guard-val${recording ? ' is-recorded' : ''}">${badgeHtml}</span></div>
+        ${held ? `<div class="roster-guard-said roster-guard-held"><span class="roster-guard-lab">Saved now</span><span class="roster-guard-val">${heldDisplay ? heldDisplay(s) : esc(held === 'SICK' ? 'Absent' : held)}</span></div>` : ''}
+        <p class="roster-guard-note">${guardCopy(s.guarded, asks, !!s.christmas, heldByHand(s))}</p>
+        ${asks ? `<div class="roster-pick roster-guard-pick" role="group" aria-label="Was this a swapped working day?">
+            ${btn('yes', s.chosen === 'swapped', 'Swapped \u2014 record it')}${btn('no', s.chosen === 'free', 'Rest day \u2014 leave it')}
+        </div>` : ''}`;
 }
