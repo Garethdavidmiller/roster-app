@@ -360,7 +360,7 @@ A change is done when **all** of these hold, and not before:
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
 6. **Check the colour, not only that nothing clashes** (owner, 22 Dec 2026). Admin reads at a glance because everything on it
-   that repeats wears what it means. On every state you photographed:
+   that repeats wears what it means. On every state you photographed, **and in every email sent**:
    - **List what repeats, and what each MEANS in §3.4's words.** `states.spec.mjs` with `REF=1` writes the list for you
      (`<state>.colours.txt`: each repeated thing, its words, and the Satin colour of its fill, edge and ink). "Nothing" stays
      paper; anything else in grey is a fault, but for one: **"couldn't check" is grey**, because it is not a verdict.
@@ -1028,16 +1028,18 @@ hex or px, on tables: **when a token or a recipe here changes, the emails change
 
 | Part | Is |
 |---|---|
-| The frame | navy, the sheet the full width of a phone and at most 600px; its top corners 24px. The masthead is the name at 18/700 and one 12px line saying who it is from, on the same left edge as the words. No app icon: most mail apps hide pictures until asked, and an empty box is worse than none |
+| The frame | navy, the sheet the full width of a phone and at most 600px; its top corners 24px. The masthead is the name at 18/700 and one 12px line saying who it is from. No app icon: most mail apps hide pictures until asked |
 | The words | **15px / 400 at 1.4** — one file is read on a phone (the app's 14) and a computer (its 16), and a pasted email cannot ask which. A note is 14, a caption 12 or 13. A key word is navy 700, wherever it is |
 | A section | a hairline, 12px, a 32px page tile and its name at 18/700, as a guide's. The tile is the page's own colour because it names that page; a section about no page takes the navy information tile |
+| An example week | the month's cells (§3.2), a hairline each, today a 2px gold ring; at large text it wraps to a second row |
+| What is in it | rows in one card, each a 32px tile in the colour the bar or menu gives that thing: gold the calendar, teal AL, blue Team, navy a document |
 | The act | **one navy button, 44px, 15/600 — the loudest thing in the email.** Its hairline ring is for a phone in dark mode, which darkens the sheet round it |
 | Steps | 22px chips on the 7px corner, a breath of navy, as Settings' install steps. Never navy circles: a circle is a control, and three of them were as loud as the button |
 | The password | 24/700 in a breath of navy tile, as Settings draws the tile a password is changed on. Never Settings' indigo: a page's colour is for the page (§3.4 rule 5) |
-| A note · a warning | the information box; the warning's box, its first words in orange ink after ⚠ |
+| A note · a warning · good news | the information box; the orange box, its first words in orange ink after ⚠; the green box, after ✓ |
 | Space | 20px at the sheet's sides, 16px under a section, 12px between its parts, 8px between two cards alike |
 
-Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and line height is Satin's".
+Held by `test/welcome-email-parity.test.mjs` → "every colour, size, corner and line height is Satin's" and "every coloured thing wears the colour of what it means".
 
 ---
 
