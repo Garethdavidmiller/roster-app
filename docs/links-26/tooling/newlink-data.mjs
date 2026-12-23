@@ -12,8 +12,8 @@
 // the committed file by hand. newlink-data.test.mjs pins the frozen data by its digest instead.
 //
 // WHAT IS NOT HERE, ON PURPOSE:
-//   · the grids. The page draws the 26 weeks from link-designer-proposals.js, the copy the Link Designer already builds in and
-//     link-designer-proposals.test.mjs already pins to the proposals' own files — a second copy would be a second thing to drift;
+//   · the grids. The page draws the 26 weeks from newlink-proposals.js, its own copy, which
+//     newlink-proposals.test.mjs already pins to the proposals' own files — a second copy would be a second thing to drift;
 //   · the choice. The figures are the three's, A to Z (owner, 2 Nov 2026: "No, three evenly"); the chosen one is
 //     newlink-config.js → CHOSEN, and the page leads with it;
 //   · anything about a person. The page has no member data, no pay estimate of anyone's own, and no votes.
@@ -289,7 +289,7 @@ const src = `// @ts-check
  *
  * The figures and sentences the New CEA Link page (newlink.html) presents: the three shortlisted proposals against today's
  * link, for six ways of working the roster, and what all three give and cost everyone — the same figures as the pack's
- * one-page sheet. The 26 weeks themselves are not here: the page draws them from link-designer-proposals.js. Nor is the
+ * one-page sheet. The 26 weeks themselves are not here: the page draws them from newlink-proposals.js. Nor is the
  * choice: the three are here A to Z; newlink-config.js → CHOSEN names the chosen one, and the page leads with it.
  *
  * PUBLIC, like every file in this repository: it holds the proposals' published figures and nothing about any person.

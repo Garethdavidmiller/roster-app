@@ -5,7 +5,7 @@
  */
 import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { collectFatalErrors, seedSession, tooWide } from './helpers.js';
+import { clickDialogConfirm, collectFatalErrors, seedSession, tooWide } from './helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from './line-move-fixture.js';
 import { MOVE_WORDS as W, KIND_WORDS, tileDates, movingWords, headline, dayWords, saveWords, savedWords, changedWords, undoneWords, clerksList, allowanceWords } from '../al-line-move-words.js';
 import { manualOverrideId } from '../override-id.js';
@@ -173,6 +173,35 @@ test('operations new line: no answer is never "nothing to do", and a lost answer
     await expect(feedback).not.toContainText('Nothing was saved');
     await expect(page.locator('.al-sheet-overall')).toHaveText(headline(1, 3));
     expect(await records(page, 'leaveMoves')).toHaveLength(1);
+});
+
+test('operations new line: an Undo that cannot read first says it was not done, and a failed check leaves no work unsaved', async ({ page }) => {
+    await openCard(page);
+    const feedback = page.locator('#lineMoveFeedback'), check = page.locator('#lineMoveCheckBtn');
+    await check.click();
+    const b = person(page, swapped.member.name), day = swapped.move.marked[0];
+    await b.locator('.al-sheet-person-head').click();
+    await b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` }).check();
+    expect(await busy(page)).toEqual([true, true]);
+    const failing = (/** @type {boolean} */ on) => page.evaluate(f => { /** @type {any} */ (window).__E2E.failGetDocsByQuery = f ? { overrides: true } : {}; }, on);
+    await failing(true);
+    await check.click();
+    await expect(feedback).toHaveText(W.readFailed);
+    expect(await busy(page), 'the ticks went with the list').toEqual([false, false]);
+    await failing(false);
+    await check.click();
+    const a = person(page, NAME);
+    await a.locator('.al-sheet-person-head').click();
+    await a.locator('.line-move-save').click();
+    await expect(feedback).toHaveClass(/huddle-feedback--ok/);
+    await page.locator('.al-sheet-group-head').filter({ hasText: new RegExp(`^${W.done}`) }).click();
+    await a.locator('.al-sheet-person-head').click();
+    await a.locator('.line-move-undo').click();
+    await failing(true);
+    await clickDialogConfirm(page);
+    await expect(feedback).toContainText(W.undoUnread);
+    await expect(feedback).not.toContainText(W.readFailed);
+    expect((await records(page, 'leaveMoves'))[0].undoneAt, 'nothing was undone').toBeUndefined();
 });
 
 test('operations new line: the list reads on a small phone and passes the accessibility check', async ({ page }) => {

@@ -35,7 +35,7 @@ export const CHANGES = Object.freeze({
         { label: 'Weeks of earlies, or of lates, in a row', today: '2', now: '3', note: 'If a cover week falls badly: 5 (today 3).' },
         { label: 'Breaks of three or four rest days', today: 'about 13', now: 'about 6' },
         { label: 'Single rest days', today: '10', now: '22', note: 'A day off on its own.' },
-        { label: 'Weeks with the same shift every weekday', today: '18', now: '14' },
+        { label: 'Weeks with the same shift every weekday', today: '18', now: '14', note: 'Not counting weeks that mix earlies and lates.' },
         { label: 'Earlies finishing before 14:00', today: '26', now: '20' },
     ]),
     same: Object.freeze([

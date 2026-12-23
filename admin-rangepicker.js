@@ -181,8 +181,7 @@ export function buildRangePicker(prefix, opts = {}) {
     function renderGrid(target) {
         // SUNDAY-FIRST. This picker books leave beside a week grid and a Calendar that run Sunday–Saturday;
         // Monday-first put Sunday, the one day leave can never be booked on, under a different column than
-        // every other view of the same week. Operations' plain date fields stay Monday-first (date-picker.js)
-        // — they pick a day, not a stretch of a roster week.
+        // every other view of the same week. The plain date fields run the same way (date-picker.js).
         const startOff    = new Date(yr, mo, 1).getDay(); // Sun = 0
         const daysInMonth = new Date(yr, mo + 1, 0).getDate();
         const todayISO    = formatISO(new Date());

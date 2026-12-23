@@ -1256,7 +1256,8 @@ released first and the leave put right straight after, well before the start day
 3. Press their button. It saves everything for that one person or nothing: a day changed since the check refuses it, by date.
    **Undo** puts their leave back, and leaves alone a day somebody has changed since.
 4. **Copy the list** for the clerks. Until their workbook is changed, the Annual Leave sheet card reads a day given back as
-   leave on a rest day and asks whether it was swapped: answer no.
+   leave on a rest day and asks whether it was swapped: answer no. A day **added** reads as leave their sheet lacks, and its
+   confirm would take that leave off again: have them write it in first, or don’t confirm that person.
 
 ### Who can open the Links Selector
 

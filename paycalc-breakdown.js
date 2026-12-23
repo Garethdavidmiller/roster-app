@@ -446,7 +446,10 @@ export function buildActualCheck(actual, estimated, used = {}) {
     if (ad <= 2)
         return `<div class="check-actual-line check-ok"><span aria-hidden="true">✓</span> Matches your payslip to within ${fmt(ad)} — normal payroll rounding.</div>`;
     // The one line this estimate is known to be missing, named before any setting: the premium has its own card and tick.
-    const gap = gapWords(diff) + (used.premiumMissing && diff > 25 ? ` A January payslip usually carries the Holiday Pay Premium, and this estimate has none: start with the Holiday Pay Premium card.` : '');
+    // On its own: a setting named beside it as the thing to check "first" is a second first step (23 Dec 2026).
+    const gap = gapWords(diff);
+    if (used.premiumMissing && diff > 25)
+        return `<div class="check-actual-line check-near">Your payslip pays ${gap} A January payslip usually carries the Holiday Pay Premium, and this estimate has none: start with the Holiday Pay Premium card. If the two still differ after that, this line says what to check next.</div>`;
     const knowsCode = typeof used.taxCode === 'string';
     const plainCode = knowsCode ? plainTaxCode(used.taxCode) : null;
     // Shown as a payslip prints it, because this sentence asks the member to compare the two.
