@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v30.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.80 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -759,7 +759,7 @@ workflow, from `main`; it publishes the newest commit Hosting released, never ma
    `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in the
    CSP**: the New CEA Link PDFs are read from there.
 3. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
-   `installNoticeOld*` lines.
+   words for somebody who did (`old`, `install-notice.js`).
 
 **Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
 way through should have had its use first.
