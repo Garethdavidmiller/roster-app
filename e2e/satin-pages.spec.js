@@ -3137,7 +3137,9 @@ for (const url of ['/admin.html', '/settings.html', '/links-selector.html', '/ne
             const shown = [...document.body.children].some(e => getComputedStyle(e).visibility === 'visible' && getComputedStyle(e).display !== 'none' && e.tagName !== 'SCRIPT');
             return { shown, sheet: getComputedStyle(document.body, '::before').backgroundColor, up: getComputedStyle(document.body, '::before').visibility };
         });
-        await page.waitForLoadState('domcontentloaded');
+        // ITS FIRST PAINT, which waits for every stylesheet. Safari can finish the markup first, with the scripts refused: read then,
+        // with one sheet still coming, the page looked uncovered though nothing had been painted (measured in WebKit, 23 Dec 2026).
+        await page.waitForFunction(() => document.body && [...document.querySelectorAll('link[rel="stylesheet"]')].every(l => /** @type {HTMLLinkElement} */ (l).sheet));
         const waiting = await read();
         expect(waiting.shown, 'the page is held back, every part of it').toBe(false);
         expect(waiting.up, 'behind the sheet').toBe('visible');
