@@ -741,7 +741,7 @@ describe('5 · the install notice: a phone browser, third in line, and the right
             opened()._cfg.onOpen();
             assert.ok(showing().includes('installNoticeOld'));
             assert.equal(showing().includes('installNoticeOldPay'), line, `pay left there: ${pay}, ${name}`);
-            assert.equal(showing().some(id => /Lead$|Have$/.test(id) && id !== 'installNoticePayLead'), false, 'the general lines stand down');
+            assert.equal(showing().some(id => /Lead$/.test(id) && id !== 'installNoticePayLead'), false, 'the general lines stand down');
             opened()._cfg.onClose();
             assert.equal(_old, null, 'answered');
         }

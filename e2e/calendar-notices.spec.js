@@ -239,10 +239,12 @@ test.describe('install notice — on an iPhone', () => {
         await page.setViewportSize({ width: 375, height: 667 });
         await memberDueTheInstallNotice(page);
         await page.addInitScript(() => localStorage.setItem('myb_notice_install_app_2026_done', '1'));
-        await page.goto('/?from=old-pay');
+        await page.goto('/settings.html?from=old-pay');   // an old bookmark of another page: read there, said on the Calendar
+        await expect(page).toHaveURL(/\/settings\.html$/);
+        await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#installNoticeOld')).toContainText('You came in through the old app');
+        await expect(page.locator('#installNoticeOld')).toContainText('You came in through the old address');
         await expect(page.locator('#installNoticeOldPay')).toContainText('Your Pay Calculator figures haven’t moved. Before you delete the old app');
         await expect(page.locator('#installNoticeIos')).toBeVisible();
         for (const general of ['#installNoticeLead', '#installNoticeSafari', '#installNoticePayIos']) await expect(page.locator(general)).toBeHidden();

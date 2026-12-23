@@ -44,11 +44,12 @@ test('the button says what it will do, and the receipts what was done', () => {
     assert.equal(saveWords(move({ add: [{}, {}], back: ['a'], leaving: ['b'] })), 'Add 2 days, give back 1 day and leave 1 day as it is for Z. Invented');
     assert.equal(saveWords(move({ leaving: ['a', 'b'] })), 'Leave 2 days as they are for Z. Invented');
     assert.equal(savedWords(NAME, record(['2027-02-10'], [], { left: ['x'] })), 'Saved for Z. Invented: 1 day added and 1 day left as it is.');
-    assert.match(undoAsk(record([], [], { left: ['x'] })), /^No leave changes\. The card asks again about the day you left for Z\. Invented\.$/);
+    assert.match(undoAsk(record([], [], { left: ['x'] })), /^No leave changes for Z\. Invented\. The card asks again about the day left as it is\.$/);
     assert.deepEqual(undoneWords({ undone: [], restored: [], kept: [] }, NAME, 2), ['Undone for Z. Invented: 2 days to look at again.']);
     assert.equal(savedWords(NAME, record(['2027-02-10'], [])), 'Saved for Z. Invented: 1 day added.');
     assert.equal(keptWords(record(['2027-02-10'], ['2027-02-12']), new Date(2026, 11, 22)), 'Tue 22 December 2026, by A. Clerkson: 1 day added and 1 day given back.');
-    assert.match(undoAsk(record(['2027-02-10'], ['2027-02-12'])), /1 day of leave taken off and 1 day put back\. A day changed since is left alone\./);
+    assert.match(undoAsk(record(['2027-02-10'], ['2027-02-12'])), /1 day of leave taken off and 1 day put back\. A day changed since is left alone\.$/);
+    assert.match(undoAsk(record(['2027-02-10'], [], { left: ['x', 'y'] })), /left alone\. The card asks again about the 2 days left as they are\.$/);
     assert.deepEqual(undoneWords({ undone: [`${NAME}|2027-02-10`], restored: [], kept: [`${NAME}|2027-02-12`] }, NAME),
         ['Undone for Z. Invented: 1 day of leave taken off.', 'Left alone, because it has changed since: Fri 12 February 2027.']);
     assert.deepEqual(undoneWords({ undone: [], restored: [], kept: ['x|2027-02-12'] }, NAME), ['Every one of those days has been changed since, so nothing was undone.']);

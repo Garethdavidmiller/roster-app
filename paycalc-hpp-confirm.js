@@ -30,7 +30,7 @@ import { hppActualKey } from './paycalc-migrations.js';
 import { fmt, fdLong } from './paycalc-format.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { priorHppToStore } from './paycalc-hpp-reads.js';
-import { moneyTextComplete } from './number-utils.js';
+import { showTypedFigure } from './paycalc-hpp-card.js';
 /** @typedef {import('./paycalc-calc.js').TaxYear} TaxYear */
 /** @typedef {import('./paycalc-periods.js').Period} Period */
 /** @typedef {import('./paycalc-hpp.js').HppFigure} HppFigure */
@@ -134,12 +134,7 @@ export function renderHppConfirm(ty, r, { hold = false } = {}) {
   if (label) label.textContent = `Holiday Pay Premium on ${on}`;
   const input = /** @type {HTMLInputElement|null} */ ($('priorHppActualInput'));
   if (input) {
-    // Never over the member's own text while it is not a figure: it stays, with its reason under it, until they mend it —
-    // but only on the payslip it was typed for. Carried to another one, a "." hid that payslip's confirmed premium,
-    // and clearing it then deleted that premium (`data-for` names whose text the box holds).
-    const another = input.dataset.for !== on;
-    if (document.activeElement !== input && (another || moneyTextComplete(input.value))) input.value = r.actualRaw || '';
-    input.dataset.for = on;
+    showTypedFigure(input, r.actualRaw, on);
     input.disabled = hold || !open;
   }
   const hint = $('priorHppActualHint');

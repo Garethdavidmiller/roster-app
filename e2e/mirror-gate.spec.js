@@ -74,7 +74,7 @@ test.describe('a computer at the Pages mirror', () => {
         // A copy made there: the page says where to restore it, and its way on is the main button again.
         await page.evaluate((k) => localStorage.setItem(k, '1'), OLD_PAY_SAVED);
         await page.goto('/moved.html?p=');
-        await expect(page.getByRole('heading', { name: 'You’ve saved a copy of your pay figures' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Saved a copy of your pay figures?' })).toBeVisible();
         await expect(page.getByRole('heading', { name: /haven’t moved/ })).toBeHidden();
         await expect(page.locator('#mmGo')).toHaveAttribute('href', 'https://myb-roster.web.app/?from=old');
     });

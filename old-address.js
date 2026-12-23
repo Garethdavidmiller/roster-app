@@ -10,7 +10,8 @@
  *   steps already and shows again for each such arrival — nor the page at the old address (moved.html).
  *
  * KEPT ON THE DEVICE UNTIL ANSWERED, because a first visit may reload for an update before the notice opens; and taken
- * out of the address at once, so no bookmark or home-screen copy carries it.
+ * out of the address at once, so no bookmark or home-screen copy carries it. EVERY page reads it as it starts
+ * (page-start.js; the Calendar's notice reads it itself), because an old bookmark may be of the Pay page.
  */
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { OLD_PAY_SAVED } from './storage-keys.js';

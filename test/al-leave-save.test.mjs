@@ -1342,6 +1342,21 @@ describe('booked leave on a new line: one person, one transaction', () => {
         assert.deepEqual([server.has('leaveMoves/old'), server.has('leaveMoves/recent')], [false, true]);
     });
 
+    test('a day left as it is must still be as the check read it: two admins never get a receipt for a day the other changed', async () => {
+        const left = { ...MOVE, add: [], back: [], leaving: [ADD, BACK] };
+        for (const [what, day, change] of /** @type {[string, string, () => void][]} */ ([
+            ['the swapped day given back since', BACK, () => { server.delete('overrides/old-id'); }],
+            ['the working day booked since', ADD, () => { seed(CEA, ADD, manualOverrideId(NAME, ADD)); }]])) {
+            server.clear();
+            booked();
+            const records = await rowsOf();
+            change();
+            const sent = await saveMove({ move: left, records, changedBy: ADMIN });
+            assert.deepEqual([sent.ok, sent.why, sent.dates], [false, 'changed', [day]], what);
+            assert.equal(await only(), undefined, 'and nothing is recorded');
+        }
+    });
+
     test('the plan is what the check found, and nothing it only named', () => {
         const { writes, record } = planMove({ move: { ...MOVE, held: ['2027-02-11'], beside: ['2027-02-13'] }, records: [], changedBy: ADMIN });
         assert.deepEqual(writes.map(w => [w.kind, w.date]), [['remove', JAN], ['remove', BACK], ['add', ADD]]);

@@ -22,7 +22,7 @@ const DESK = !!process.env.DESK;
 test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 
 const PAGES = ['/', '/admin.html', '/settings.html', '/paycalc.html', '/newlink.html', '/operations.html',
-    '/links-selector.html?proposal=LC-26-T10&line=7', '/link-designer.html'];
+    '/links-selector.html?proposal=LC-26-T10&line=7'];
 const only = process.env.PG?.split(',');
 
 for (const url of PAGES) {
@@ -32,7 +32,7 @@ for (const url of PAGES) {
         await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
         await page.addInitScript(() => {
             for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-                'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+                'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
         });
         await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
         await page.goto(url);

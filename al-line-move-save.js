@@ -9,7 +9,8 @@
  * writes its log afterwards, from what landed: al-leave-save.js.)
  *
  * ── CHECKED ── Each day must still be what the check read (`commitIfUnchanged`, admin-override-store.js): leave gone,
- * changed or booked since refuses the whole person, naming the days. After a lost answer the record itself says whether it
+ * changed or booked since refuses the whole person, naming the days — a day left as it is included, or the receipt would
+ * say "left" of one somebody has just changed. After a lost answer the record itself says whether it
  * landed. Never held offline, for the sheet's reason: it would land unchecked, hours later.
  *
  * ── THE UNDO ── The leave sheet's own planner (`planUndo`, al-leave-log.js): a day still carrying this record's id is
@@ -52,14 +53,17 @@ const adminStore = () => import('./admin-override-store.js').catch((/** @type {u
 /**
  * The writes that put one person right, and the record that undoes them. Pure.
  * @param {{ move: LineMove, records: any[], changedBy: string }} a `records`: the rows `move` was read from
- * @returns {{ writes: PlannedWrite[], record: Omit<MoveRecord, 'id'|'savedAt'> }}
+ * @returns {{ writes: PlannedWrite[], leaves: PlannedWrite[], record: Omit<MoveRecord, 'id'|'savedAt'> }} `leaves`: what the days
+ *   left would have been, never written: only checked
  */
 export function planMove({ move, records, changedBy }) {
     const { name } = move;
     const mine = records.filter(r => r.memberName === name);
     const back = move.back.map(date => removeFor({ name, date, mine }));
     const add = move.add.map(({ date, leaveYear }) => writeFor({ kind: 'add', name, date, mine, leaveYear, changedBy }));
-    return { writes: [...back, ...add], record: { memberName: name, moveFrom: move.from, savedBy: changedBy, appVersion: APP_VERSION,
+    const leaves = move.leaving.map(date => (move.marked.includes(date) ? removeFor({ name, date, mine })
+        : writeFor({ kind: 'add', name, date, mine, leaveYear: null, changedBy })));
+    return { writes: [...back, ...add], leaves, record: { memberName: name, moveFrom: move.from, savedBy: changedBy, appVersion: APP_VERSION,
         added: add.map(w => dayKey(name, w.date)), removed: back.map(w => dayKey(name, w.date)),
         removedReplaced: back.filter(w => w.replacedFrom).map(w => `${dayKey(name, w.date)}|${w.replacedFrom}`),
         removedYears: back.filter(w => typeof w.shown?.leaveYear === 'number').map(w => `${dayKey(name, w.date)}|${w.shown.leaveYear}`),
@@ -108,16 +112,16 @@ const checksFor = writes => ({ rows: writes.flatMap(w => (w.shown?.id === w.fixe
  * @param {{ move: LineMove, records: any[], changedBy: string }} a @returns {Promise<Sent>}
  */
 export async function saveMove(a) {
-    const { writes, record } = planMove(a);
+    const { writes, leaves, record } = planMove(a);
     const ref = doc(collection(db, COLLECTIONS.leaveMoves));   // one id for every attempt: the leave carries it
-    const { rows, mustBeAbsent } = checksFor(writes);
+    const { rows, mustBeAbsent } = checksFor([...writes, ...leaves]);
     const sent = await send(store => store.commitIfUnchanged(rows, tx => {
         for (const w of writes) {
             for (const r of w.replaces) tx.delete(doc(db, COLLECTIONS.overrides, r.id));
             if (w.fields) tx.set(doc(db, COLLECTIONS.overrides, w.fixedId), buildOverrideWrite(w.fields, serverTimestamp(), { uploadId: ref.id }));
         }
         tx.set(ref, { ...record, savedAt: serverTimestamp() });
-    }, { mustBeAbsent, mustExistFirst: writes.filter(w => !w.fields).flatMap(w => w.replaces.map(r => r.id)),
+    }, { mustBeAbsent, mustExistFirst: [...writes, ...leaves].filter(w => !w.fields).flatMap(w => w.replaces.map(r => r.id)),
         record: { ref, landed: now => now !== null } }));
     if (sent.ok) void clearOldRecords();
     return sent;

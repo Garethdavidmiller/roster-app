@@ -35,7 +35,6 @@ test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { i
 const switchOn = page => page.addInitScript(() => {
     localStorage.setItem('myb_satin_calendar', '1');
     localStorage.setItem('myb_links_selector_welcome_seen', '1');
-    localStorage.setItem('myb_links_welcome_seen', '1');
     localStorage.setItem('myb_notif_prompt_done', '1');
 });
 const wait = (page, ms) => page.waitForTimeout(ms);

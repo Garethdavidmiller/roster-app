@@ -23,7 +23,7 @@ import { HPP_FRACTION, RATE_125, RATE_150, RATE_300, capHours } from './paycalc-
 import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay, payslipMayBeInHand } from './paycalc-periods.js';
 import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
 import { lsGet, lsGetChecked } from './ls.js';
-import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
+import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO } from './date-format.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
@@ -178,7 +178,7 @@ export function _hoursEstimate(ty, allPeriods) {
   let pCount       = 0;
   let paidCount    = 0;   // entered periods whose payday has passed (the "N paid + M upcoming" split)
   let usingActuals = false;
-  let extraShifts  = false;   // any overtime or Rest Day Working in them: a calendar fill may have had none to give
+  let extraShifts  = false;   // any overtime or Rest Day Working but a Sunday's: a calendar fill may have had none to give
   const skipped = /** @type {number[]} */ ([]);   // periods whose saved data couldn't be read — surfaced, never dropped silently
   let unread = 0;   // of those, the reads storage refused: their entries are intact (skippedAdvice)
   // Paid payslips with NO saved hours: named on the card so "4 of 13"
@@ -210,8 +210,8 @@ export function _hoursEstimate(ty, allPeriods) {
       }
       pCount++;
       if (p.payday <= _now) paidCount++;
-      const { otHrs, rdwHrs } = _decodeHours(p, parsed.data);
-      if (otHrs > 0 || rdwHrs > 0) extraShifts = true;
+      const { otHrs, rdwHrs, bhOtHrs } = _decodeHours(p, parsed.data);
+      if (otHrs > 0 || rdwHrs > 0 || bhOtHrs > 0) extraShifts = true;
       // Each payslip at ITS settled rate: the grades it was worked under, weighted by their days.
       totalVar += _varPayForPeriod(p, parsed.data, /** @type {number} */ (settledRateFor(p, ty)));
     } catch (e) {
@@ -278,9 +278,10 @@ function _typedByMember(s) {
 
 /**
  * Where a tax year's premium figure comes from: the member's saved choice, or 'unknown' when it is unreadable. With NO
- * choice made it is their payslips ('hours') — except for a year that has ENDED with no hours entered on any of its
- * payslips, which reads its Year to Date pay ('ytd'; premium audit, 23 Dec 2026). That year's whole pay is one figure on
- * its last payslip, while a fill from the calendar misses overtime nobody recorded and so comes out low.
+ * choice made it is their payslips ('hours') — except for a year that has ENDED, which wants the source that covers ALL of
+ * it (premium audit, 23 Dec 2026): its Year to Date pay ('ytd') while any of its payslips has no hours and either none has
+ * or the whole year's Taxable Pay is held. So one payslip filled in later never swaps a whole year's figure for that
+ * payslip's. A payslip that cannot be read keeps 'hours', where the card says so.
  * @param {TaxYear} ty @param {ReturnType<typeof readHppState>} [s] @param {ReturnType<typeof _hoursEstimate>} [hours]
  * @returns {'hours'|'ytd'|'exact'|'unknown'}
  */
@@ -290,5 +291,11 @@ export function premiumSource(ty, s = readHppState(ty), hours = undefined) {
   const last = periodsInTaxYear(ty, getPeriods()).pop();
   if (!last || !payslipMayBeInHand(last)) return 'hours';
   const h = hours ?? _hoursEstimate(ty, getPeriods());
-  return h.pCount === 0 && h.skipped.length === 0 ? 'ytd' : 'hours';
+  if (h.skipped.length > 0 || h.pCount >= h.total) return 'hours';
+  return h.pCount === 0 || _wholeYearHeld(ty, last) ? 'ytd' : 'hours';
+}
+
+/** Is the year's whole Taxable Pay on record — a figure read off its last payslip? @param {TaxYear} ty @param {Period} last */
+function _wholeYearHeld(ty, last) {
+  return (parseSmartFloatOrNull(lsGet(ytdPayKey(ty)) ?? '') ?? 0) > 0 && (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
 }

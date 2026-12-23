@@ -44,7 +44,7 @@ import { ytdPairFor } from './paycalc-ytd-in-place.js';
 // premiums (OT/RDW/Sun/Sat/BH/Boxing) only (see _varPayForPeriod, paycalc-hpp-reads.js).
 
 // ── AMOUNT SOURCE ─────────────────────────────────────────────────────────────
-// Three sources: 'hours' (default — the per-payslip estimator below), 'ytd' (derived FROM the Year to
+// Three sources (premiumSource says which, where none was chosen): 'hours' (the per-payslip estimator below), 'ytd' (derived FROM the Year to
 // Date card's Taxable Pay) or 'exact' (a figure the member enters). Whichever is active, calcHPP
 // writes the figure to hppEstKey(ty), which the January take-home add + prior-year rollover read.
 
@@ -187,10 +187,19 @@ function _premiumInside(ty, covered) {
   const { amount, hasActual } = prior;
   const theirs = covered.some(p => p.num === carrier.num) && getProRateFactor(carrier) > 0;
   if (!theirs) return { carrier, amount, read, unrecorded: null, before: null };
-  const known = hasActual || amount > 0 || (!!onRecord && premiumStillToEstimate(onRecord) === 'none');
+  if (_joinedAfter(ty, onRecord)) return { carrier, amount, read, unrecorded: null, before: null };
+  const known = hasActual || amount > 0;
   const asAdjustment = (Number(readSavedPeriod(carrier.num)?.data?.otherAdj) || 0) > 0;
   return { carrier, amount, read, unrecorded: known ? null : carrier,
     before: { payslip: carrier, ty: from, raw, amount, typed: hasActual, asAdjustment } };
+}
+
+/** Did the member join after the year before `ty` had ended — so its January payslip carries no premium of theirs? On
+ *  record, its own payslips say; otherwise the first of `ty`, part-worked or not theirs. @param {TaxYear} ty @param {TaxYear|null} onRecord */
+function _joinedAfter(ty, onRecord) {
+  if (onRecord) return premiumStillToEstimate(onRecord) === 'none';
+  const first = periodsInTaxYear(ty, getPeriods())[0];
+  return !!first && getProRateFactor(first) < 1;
 }
 
 /** The premium of the year whose January payslip lies inside the figure, read CHECKED: a refused read is not "no

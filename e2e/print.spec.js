@@ -625,7 +625,6 @@ for (const [url, ready] of /** @type {Array<[string, string]>} */ ([
         await seedSession(page, 'G. Miller');
         await page.addInitScript(() => {
             localStorage.setItem('myb_pc_ns_migrated', '1');
-            localStorage.setItem('myb_links_welcome_seen', '1');
             const w = /** @type {any} */ (window);
             w.__E2E = { ...(w.__E2E || {}), authUser: true };
         });

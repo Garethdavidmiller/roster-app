@@ -643,12 +643,24 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         assert.equal(premiumStillToEstimate(TY25), 'done', 'so the January notice has nothing left to ask');
     });
 
-    test('one payslip entered, or a choice made, and that is what the card uses', (t) => {
+    // One payslip filled in later took a whole year's £1,598.95 down to that payslip's £51.85, unsaid (24-hour check, 23 Dec
+    // 2026): the source is the one that covers the year, until the member chooses.
+    test('nothing chosen: part of the year entered never takes over from the whole year’s Taxable Pay; all of it does, and so does a choice', (t) => {
         _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49');
-        saveHours(45, { sunH: 10, sunM: 0 });
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
-        assert.equal(_els.hppModeHours.checked, true, 'hours entered, nothing chosen');
-        assert.match(_els.hppBasis.textContent, /^From your payslips/);
+        const whole = _ls.get(hppEstKey(TY25));
+        for (const one of [{ otH: 2, otM: 0 }, { otherAdj: 1500 }]) { saveHours(48, one); calcHPP(); assert.equal(_els.hppModeYtd.checked, true, JSON.stringify(one)); }
+        saveHours(48, { otH: 2, otM: 0 });
+        calcHPP();
+        assert.equal(_ls.get(hppEstKey(TY25)), whole, 'the figure the January payslip offers stands');
+        _ls.set(ytdSrcKey(TY25), '46'); calcHPP();
+        assert.equal(_els.hppModeHours.checked, true, 'figures from part of the year are no better than hours from part of it');
+        _ls.set(ytdSrcKey(TY25), '49');
+        for (let n = 37; n <= 49; n++) saveHours(n, { otH: 2, otM: 0 });
+        calcHPP();
+        assert.equal(_els.hppModeHours.checked, true, 'every payslip entered: the accurate one');
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' })); calcHPP();
+        assert.equal(_els.hppModeYtd.checked, true, 'a choice always wins');
     });
 
     test('a payslip that cannot be read is not "nothing entered": the card stays on payslips, where it says so', (t) => {
@@ -658,11 +670,12 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
     });
 
     test('payslips with no overtime or Rest Day Working say the figure will be low if there was any — and stop once there is some', (t) => {
-        const LOW = /have no overtime or Rest Day Working in them\. If you did any, add it to them: your real premium will be higher\./;
+        _hasBankHolidayVal = true;                           // so a Bank Holiday Overtime figure counts
+        const LOW = /^.*Apart from Sundays, these payslips have no overtime or Rest Day Working in them\. If you did any, add it to them: your real premium will be higher\./;
         saveHours(45, { sunH: 10, sunM: 0 });
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
         assert.match(_els.hppBasis.textContent, LOW);
-        for (const extra of [{ otH: 2, otM: 0 }, { rdwH: 8, rdwM: 0 }]) {
+        for (const extra of [{ otH: 2, otM: 0 }, { rdwH: 8, rdwM: 0 }, { bhOtH: 8, bhOtM: 0 }]) {
             saveHours(44, extra);
             calcHPP();
             assert.doesNotMatch(_els.hppBasis.textContent, LOW, JSON.stringify(extra));
@@ -1361,6 +1374,10 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         saveHours(JAN16.num, { otherAdj: 600 });
         runYtd(t, 49, '49', holding(600));
         assert.match(hint(), /leave this blank: it’s taken out already/);
+        // The tile asked for it all the same, and once typed the warning went: £115 taken out twice (24-hour check, 23 Dec 2026).
+        assert.doesNotMatch(blockEl('basis').textContent, /little high|Type it in the box/);
+        _ls.set(KEY24, '600.00'); calcHPP();
+        assert.match(hint(), /leave this blank: it’s taken out already/, 'and still says so once something is typed');
     });
 
     test('no figure, no question: with no Taxable Pay there is nothing to take it out of', (t) => {
@@ -1402,6 +1419,11 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.match(blockEl('basis').textContent, /^Rough estimate from your Year to Date pay up to your /, 'premise: the estimate is drawn, not refused');
         assert.doesNotMatch(blockEl('basis').textContent, /little high/);
         assert.equal(field().hidden, true, 'and is never asked for it');
+        // Nor one who joined during the year's first payslip: 2024/25's premium was for work they had not started.
+        _resetDom(); t.mock.timers.reset();
+        _proRate = (/** @type {any} */ p) => (p.num === 37 ? 0.5 : p.num > 37 ? 1 : 0);
+        runYtd(t, 49, '49', 200000);
+        assert.equal(field().hidden, true);
     });
 
     test('2026/27\'s January premium IS on record: it comes out, and nothing is said', (t) => {

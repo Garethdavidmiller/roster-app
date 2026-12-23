@@ -18,7 +18,7 @@ test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: UA }
 
 const PAGES = [['calendar', '/'], ['admin', '/admin.html'], ['settings', '/settings.html'], ['pay', '/paycalc.html'],
     ['newlink', '/newlink.html'], ['selector', '/links-selector.html?proposal=LC-26-T10&line=7'], ['operations', '/operations.html'],
-    ['linkdesigner', '/link-designer.html'], ['guide', '/railcard-guide.html']];
+    ['guide', '/railcard-guide.html']];
 const only = process.env.PG?.split(',');
 
 for (const [w, h] of [[360, 740], [412, 915]]) for (const [name, url] of PAGES) {
@@ -29,7 +29,7 @@ for (const [w, h] of [[360, 740], [412, 915]]) for (const [name, url] of PAGES) 
         await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
         await page.addInitScript(() => {
             for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-                'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+                'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
         });
         await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN); await stubUsageReads(page);
         await page.goto(url);

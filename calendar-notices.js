@@ -889,7 +889,7 @@ function _showInstallRoute({ how, pay = true, old = null }) {
         // The Home Screen app's storage is its own (Android's is not): the sign-in half is everybody's, the pay half gated.
         installNoticeIosStore: how === 'ios',
         installNoticePayIos:  pay && how === 'ios' && !old,
-        installNoticeHave:    how === 'menu' && !old,     // Chromium offers only where it is not installed; the iPhone's line says it itself
+        installNoticeHave:    how === 'menu',     // Chromium offers only where it is not installed; the iPhone's line says it itself
         installNoticeActions: how === 'prompt',
         installNoticeInstall: how === 'prompt',
     };

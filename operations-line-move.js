@@ -96,6 +96,13 @@ export function initLineMoveCard() {
     const toAnswer = (p, m) => m.add.length > 0 || m.back.length > 0 || m.leaving.some(d => !m.marked.includes(d))
         || (m.marked.length > 0 && !standing(p).some(r => !Array.isArray(r.left)));
 
+    /** The ticks for days still asked about STAY, and the rest go: a save that landed asks about none of its days again, and
+     *  after one that did not, an untick that vanished would book, on the next press, a day the person means to work. @param {Mover} p */
+    const keepAnswers = p => {
+        const m = moveOf(p), asked = new Set([...m.marked, ...m.add.map(a => a.date), ...m.leaving]);
+        for (const set of [p.ticked, p.skipped]) for (const d of [...set]) if (!asked.has(d)) set.delete(d);
+    };
+
     async function check() {
         lock(true);
         say([W.checking], 'working');
@@ -135,8 +142,8 @@ export function initLineMoveCard() {
             said = await run(me);
             const [rows, records] = await Promise.all([readMemberRecords([name]), readMoveRecords(since())]);
             const p = people.find(x => x.member.name === name);
-            if (p) { p.records = rows.get(name) ?? []; p.ticked = new Set(); p.skipped = new Set(); }
             kept = records;
+            if (p) { p.records = rows.get(name) ?? []; keepAnswers(p); }
             draw();
         } catch (err) {
             console.error('[leave move] not read again:', /** @type {{ code?: string, name?: string }|null|undefined} */ (err)?.code ?? 'unknown');
@@ -224,7 +231,7 @@ export function initLineMoveCard() {
             row.append(el('p', '', keptWords(r, at > 0 ? londonDate(at) : null)), b);
             body.append(row);
         }
-        if (toAnswer(p, move)) body.append(button);
+        if (toAnswer(p, move) || move.marked.length) body.append(button);   // a day that can still be ticked can be saved
         sync();
         return block;
     }

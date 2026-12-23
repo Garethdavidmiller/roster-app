@@ -52,7 +52,7 @@ export const MOVE_WORDS = Object.freeze({
 /** What the move does to days of one kind, on the tile that lists them. @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
     add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,
-    left: n => (n === 1 ? 'You left this day as it is.' : 'You left these days as they are.'),
+    left: n => `Already answered: left as ${n === 1 ? 'it is' : 'they are'}.`,
     back: n => (n === 1 ? 'Rest day on the new line. The leave day comes back.' : 'Rest days on the new line. The leave days come back.'),
     held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
     beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
@@ -111,9 +111,12 @@ export const savedWords = (name, r) => `Saved for ${name}: ${didWords(r)}.`;
 /** A confirmation kept, by date and who. @param {MoveRecord} r @param {Date|null} at */
 export const keptWords = (r, at) => `${at ? `${formatWeekdayDate(at, true)}, by` : 'By'} ${r.savedBy}: ${didWords(r)}.`;
 /** What the Undo asks. @param {MoveRecord} r */
-export const undoAsk = r => (r.added.length || r.removed.length ? `${r.memberName}’s leave goes back to how it was before: ${andList([
-    r.added.length ? `${days(r.added.length)} of leave taken off` : '', r.removed.length ? `${days(r.removed.length)} put back` : ''].filter(Boolean))}. A day changed since is left alone.`
-    : `No leave changes. The card asks again about the ${r.left?.length === 1 ? 'day' : 'days'} you left for ${r.memberName}.`);
+export const undoAsk = r => {
+    const n = r.left?.length ?? 0, again = n ? ` The card asks again about the ${n === 1 ? 'day' : `${n} days`} left as ${n === 1 ? 'it is' : 'they are'}.` : '';
+    if (!r.added.length && !r.removed.length) return `No leave changes for ${r.memberName}.${again}`;
+    return `${r.memberName}’s leave goes back to how it was before: ${andList([r.added.length ? `${days(r.added.length)} of leave taken off` : '',
+        r.removed.length ? `${days(r.removed.length)} put back` : ''].filter(Boolean))}. A day changed since is left alone.${again}`;
+};
 
 /** What the Undo did. @param {{ undone: string[], restored: string[], kept: string[] }} u @param {string} name @param {number} [left] days the undone confirmation had left as they were @returns {string[]} */
 export function undoneWords({ undone, restored, kept }, name, left = 0) {

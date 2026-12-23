@@ -2407,7 +2407,7 @@ test('satin pages: no paper with nothing on it — every box round its content, 
     await page.addInitScript((keys) => {
         for (const k of keys) localStorage.setItem(k, '1');
     }, ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', SELECTOR_WELCOME_KEY,
-        'myb_links_welcome_seen', 'myb_pc_ns_migrated']);
+        'myb_pc_ns_migrated']);
     await seedCalendarMember(page, ADMIN);
     await suppressCalendarNotices(page);
     /** @type {string[]} */ const found = [];

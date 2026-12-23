@@ -784,6 +784,8 @@ workflow, from `main`; it publishes the newest commit Hosting released, never ma
 3. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`), from
    `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) and from the CSP's `connect-src` in `firebase.json`
    (`npm run generate:copies` writes every page's copy).
+4. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
+   `installNoticeOld*` lines.
 
 **Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
 way through should have had its use first.

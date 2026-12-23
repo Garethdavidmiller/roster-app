@@ -194,6 +194,20 @@ test.describe('call 8: leaving the box', () => {
         });
     }
 
+    // The box for the premium already inside that pay: its hint shortens once it is typed, which moved the page 17px under
+    // the finger and lost the tap (24-hour check, 23 Dec 2026).
+    test('a tap low on "2026/27’s premium" after typing the January premium lands on it', async ({ page }) => {
+        const pc = await open(page, '2026-12-18', { ytd_pay_2025_26: '43250.00', ytd_tax_2025_26: '5900.00', ytd_src_2025_26: String(MAR13) });
+        await page.locator('#hppBeforeIn').fill('1500');
+        const toggle = page.locator('#hppNextToggle');
+        await toggle.scrollIntoViewIfNeeded();
+        const at = /** @type {{ width: number, height: number }} */ (await toggle.boundingBox());
+        await toggle.tap({ position: { x: at.width / 2, y: at.height - 6 } });
+        await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(page.locator('#hppBasis')).toContainText('is taken out first');
+        expect((await stored(page, pc)).hpp_actual_2024_25).toBe('1500.00');
+    });
+
     test('Tab out of the box reaches the next control in order, and stays there once the box has gone', async ({ page }) => {
         const errors = collectFatalErrors(page);
         const pc = await open(page, '2026-12-18');
