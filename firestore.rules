@@ -17,7 +17,8 @@ rules_version = '2';
 //
 // Whenever a rule changes, re-read the file against its comments, collection by collection, and
 // restamp the line below with the release that carries the change.
-// Last swept 22 Dec 2026 (on v30.58): the one block added since, `leaveMoves`, read against its comments, DATA_MODEL.md and its
+// Last swept 23 Dec 2026 (on v30.64): `leaveMoves` takes `left`, read against its comments and DATA_MODEL.md; before that,
+// on 22 Dec (v30.58), the one block added since, `leaveMoves`, read against its comments, DATA_MODEL.md and its
 // client writer (al-line-move-save.js); before that,
 // on 21 Dec (v30.43), every tier read goes through `isAdmin`/`isManager`/`isLinksWriter`, and
 // passwordStatus' update asks `signedInSince` (v30.40); before that,
@@ -1169,9 +1170,9 @@ service cloud.firestore {
 
     // ── leaveMoves — booked leave put right for a new line, and its Undo (owner, 22 Dec 2026) ──
     // One document per person confirmed on Operations → Booked leave on a new line: which days that
-    // confirmation added as leave and which it gave back, so its Undo can put both back. Written in the
+    // confirmation added as leave and which it gave back, so its Undo can put both back, and which were left as they are. Written in the
     // SAME transaction as the leave it describes, so there is never leave changed with no record of it.
-    // The admin only, both ways: it names a colleague against their leave. Every field is REQUIRED —
+    // The admin only, both ways: it names a colleague against their leave. Every field but `left` is REQUIRED —
     // reading a missing one is an evaluation error, which refuses the write. The entries take
     // `alUploads`' forms ("Name|YYYY-MM-DD", and "…|<type>" or "…|<year>"), because one planner undoes both
     // (al-leave-log.js → `planUndo`); a rule has no loop, so it holds their number and not their words.
@@ -1179,7 +1180,7 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
       allow create: if isAdmin() &&
         request.resource.data.keys().hasOnly(['memberName', 'moveFrom', 'savedAt', 'savedBy', 'appVersion',
-          'added', 'removed', 'removedReplaced', 'removedYears']) &&
+          'added', 'removed', 'removedReplaced', 'removedYears', 'left']) &&
         request.resource.data.memberName is string &&
         request.resource.data.memberName.size() >= 3 &&
         request.resource.data.memberName.size() <= 60 &&
@@ -1194,10 +1195,14 @@ service cloud.firestore {
         request.resource.data.appVersion.size() <= 16 &&
         request.resource.data.added is list &&
         request.resource.data.removed is list &&
+        // Days the admin looked at and left as they are: absent on a record written before 23 Dec 2026, and from a page
+        // that is behind. No leave changes for them, so this is only the answer, kept so it is not asked again.
+        (!('left' in request.resource.data) || request.resource.data.left is list) &&
+        request.resource.data.get('left', []).size() <= 200 &&
         // One person's leave: far more than anybody books, and something, or there is nothing to undo.
         request.resource.data.added.size() <= 200 &&
         request.resource.data.removed.size() <= 200 &&
-        request.resource.data.added.size() + request.resource.data.removed.size() > 0 &&
+        request.resource.data.added.size() + request.resource.data.removed.size() + request.resource.data.get('left', []).size() > 0 &&
         // What a returned day's leave had replaced, and a January day's own leave year: so the Undo puts back
         // the leave that was there, not a plainer one. Each at most once per day returned.
         request.resource.data.removedReplaced is list &&

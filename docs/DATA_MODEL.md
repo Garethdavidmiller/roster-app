@@ -365,9 +365,11 @@ memberName        the colleague whose leave it was
 moveFrom          "YYYY-MM-DD" — the day the new line starts for them
 savedAt, savedBy, appVersion   as on alUploads: the server's clock, the admin's own name, the release
 added             list of "Name|YYYY-MM-DD" — days inside a holiday that work on the new line, made leave. At most 200
-removed           the same — booked days that rest on the new line, given back. At most 200; one of the two is not empty
+removed           the same — booked days that rest on the new line, given back. At most 200; one of `added`, `removed` and `left` is not empty
 removedReplaced   list of "Name|YYYY-MM-DD|<type>" — what a returned day's leave had replaced
 removedYears      list of "Name|YYYY-MM-DD|YYYY" — the leave year stored on a returned January day
+left              optional, as added — days the card asked about and the admin left as they are. No leave changes; it is the answer, so
+                  the card does not ask again. At most 200, and a record may hold nothing else
 undoneAt, undoneBy, undone, restored   set once, together, by the Undo: what it took back and what it put back
 ```
 Written in the SAME transaction as the leave it describes (al-line-move-save.js), so neither exists without the other; each

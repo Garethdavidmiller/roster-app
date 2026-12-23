@@ -134,12 +134,13 @@ beside it with the difference in words.
   over the covered periods (to the `ytdSrcKey` source, else the last PAID payslip) and the lumps the
   app knows exactly (`knownYtdLumps`: peer-training pay, a POSITIVE "Any other payslip adjustment" — a
   negative one stays in (owner, 16 Dec 2026) — last year's premium, and the back-pay lump's
-  basic and London arrears via `awardLumpNonPremium` — its premium share stays in). **What the record cannot split is SAID on the card, never guessed out**: a year whose old
+  basic and London arrears via `awardLumpNonPremium` — its premium share stays in). **What it cannot split is SAID on the card, never guessed**: a year whose old
   rate is not on record (CES 2025/26 — "may include back pay", owner, 10 Nov 2026), a premium no tax year on record claims
-  (16 Jan 2026 carries 2024/25's — "may be a little high"), and a year ON record with no figure stored
-  for its premium (2025/26's, paid 15 Jan 2027). The doc comments of `knownYtdLumps` and
-  `_expectedNonPremiumYtd` hold the reasoning. The line says what the figure covers ("up to your …
-  payslip"), and that a part-year figure for a year that has ended may be low.
+  (16 Jan 2026 carries 2024/25's — "may be a little high"), and a year ON record with no premium stored
+  (2025/26's, paid 15 Jan 2027). **The lead block asks
+  for it** (`#hppBeforeIn`), stores it under its own year and takes it out. Why: the
+  comments of `knownYtdLumps` and `_premiumInside`. The line says what it covers ("up to your …
+  payslip"), and that an ended year may be low.
   **`_expectedNonPremiumYtd` pro-rates ALL non-premium components by `getProRateFactor(p)`** —
   London and pension as well as basic, mirroring `calculate()` (why: the comment in its loop). Locked
   by a joiner ytd-mode e2e in `e2e/paycalc-notices.spec.js`. Deliberately labelled **rough** (hours mode is

@@ -28,7 +28,7 @@ import { lsGetChecked } from './ls.js';
 import { paySet, payDel } from './paycalc-store.js';
 import { readSavedPeriod, hppEstKey, hppActualKey, hppModeKey, ytdSrcKey, ytdPayKey } from './paycalc-migrations.js';
 import { parseSmartFloat } from './number-utils.js';
-import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear, hppLeadTaxYear } from './paycalc-hpp-schedule.js';
+import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear, hppLeadTaxYear, yearBefore } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
 import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
@@ -105,10 +105,11 @@ export function knownYtdLumps({ covered, readSaved, rateFor, hppCarrier, priorHp
  * YTD Taxable Pay to leave the premium pay that accrues HPP. Reads live grade/rate/pension via the
  * settings + calc helpers, so it tracks the mid-year rate/London steps. @param {TaxYear} ty
  * @param {string|null} raw  the year's Year to Date source as stored (`ytdSrcKey`), read CHECKED by the caller
- * @returns {{ nonPremium: number, count: number, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any, early: boolean, priorRead: boolean }}
+ * @returns {{ nonPremium: number, count: number, upTo: any, unpricedAward: any, unrecordedPremium: any, before: PremiumBefore|null, unpriced: any, early: boolean, priorRead: boolean }}
  *   `upTo` — the last payslip the figure covers. `unpricedAward` — the payslip carrying a back-pay
  *   lump inside the figure that the record cannot split, else null. `unrecordedPremium` — the January
- *   payslip carrying a Holiday Pay Premium inside the figure that no record holds, else null.
+ *   payslip carrying a Holiday Pay Premium inside the figure that no record holds, else null. `before` — that January
+ *   payslip whether its premium is recorded or not: what the card asks for (owner, 23 Dec 2026).
  *   `unpriced` — a covered payslip worked under a role with no rates, whose basic pay cannot come out.
  *   `early` — the figures were typed before any payslip of the year could be in hand (`YTD_SRC_EARLY`).
  */
@@ -117,7 +118,7 @@ function _expectedNonPremiumYtd(ty, raw) {
   // year's totals typed in March. Read as "no source" they were capped at the last paid payslip and taken
   // as this year's pay so far — a whole year of last year's pay priced as premium. They cover nothing here.
   if (raw === YTD_SRC_EARLY) {
-    return { nonPremium: 0, count: 0, upTo: null, unpricedAward: null, unrecordedPremium: null, unpriced: null, early: true, priorRead: true };
+    return { nonPremium: 0, count: 0, upTo: null, unpricedAward: null, unrecordedPremium: null, before: null, unpriced: null, early: true, priorRead: true };
   }
   const srcNum      = parseInt(raw ?? '', 10) || 0;
   // Cap at the YTD source payslip. With none recorded — or the figures detached, the stored '0' —
@@ -128,7 +129,7 @@ function _expectedNonPremiumYtd(ty, raw) {
   const covered = periodsInTaxYear(ty, getPeriods()).filter(/** @param {Period} p */ p => p.num <= capNum);
   const upTo = covered[covered.length - 1] ?? null;
   const unpriced = covered.find(/** @param {Period|null|undefined} p */ p => !isPeriodPriced(p)) ?? null;
-  if (unpriced) return { nonPremium: 0, count: covered.length, upTo, unpricedAward: null, unrecordedPremium: null, unpriced, early: false, priorRead: true };
+  if (unpriced) return { nonPremium: 0, count: covered.length, upTo, unpricedAward: null, unrecordedPremium: null, before: null, unpriced, early: false, priorRead: true };
   let nonPremium = 0;
   for (const p of covered) {
     // Pro-rate EVERY non-premium component by the joining factor, mirroring calculate() and the real
@@ -147,42 +148,57 @@ function _expectedNonPremiumYtd(ty, raw) {
     nonPremium += basic + london - pension;
   }
   // …plus the lumps the figure holds that are neither basic nor premium (see knownYtdLumps).
-  const _paid  = hppPaidInTaxYear(ty, getPeriods(), CONFIG.TAX_YEARS);
   // The award's lump is priced at the grade its backdated months were worked under (awardGrade).
   const _grade = awardGrade(ty);
   const _award = _grade ? _awardLumpInYear(ty, _grade) : null;
-  const { prior: _prior, read: priorRead } = _priorPremiumRead(_paid?.taxYear ?? null);
+  const _inside = _premiumInside(ty, covered);
   nonPremium += knownYtdLumps({
     covered, readSaved: readSavedPeriod,
     rateFor: (/** @type {Period} */ p) => /** @type {number} */ (periodRate(ty, p).rate),
-    hppCarrier: _paid?.payslip ?? null,
-    priorHppAmount: _prior?.amount ?? 0,
+    hppCarrier: _inside.carrier,
+    priorHppAmount: _inside.amount,
     awardCarrier: _award?.carrier ?? null,
     awardNonPremium: _award?.nonPremium ?? 0,
   });
   // A lump inside the figure that the record cannot split is NAMED on the card, never guessed.
   const unpricedAward = (_award && _award.nonPremium == null
     && covered.some(/** @param {Period} p */ p => p.num === _award.carrier.num)) ? _award.carrier : null;
-  // So is a PREMIUM inside the figure that no tax year on record claims: the first year's
-  // January payslip carries the year before's, which TAX_YEARS does not hold (16 Jan 2026, 2024/25's),
-  // so it cannot come out. Nor can a year ON record whose premium the member has not recorded (no
-  // confirmed figure and no estimate) — read as £0, it went uncaveated. A member with no payslip in
-  // that year (premiumStillToEstimate's 'none') had none to record.
-  // This year's January payslip, from the one schedule (invariant 4) — inside the figure only once covered.
-  const _janOfYear = januaryPayslipInTaxYear(ty, getPeriods());
-  const _jan = _janOfYear && covered.some(/** @param {Period} p */ p => p.num === _janOfYear.num) ? _janOfYear : null;
-  const _priorKnown = !!_paid && (!!_prior?.hasActual || (_prior?.amount ?? 0) > 0 || premiumStillToEstimate(_paid.taxYear) === 'none');
-  const unrecordedPremium = (_jan && !_priorKnown && getProRateFactor(_jan) > 0) ? _jan : null;
-  return { nonPremium, count: covered.length, upTo, unpricedAward, unrecordedPremium, unpriced: null, early: false, priorRead };
+  return { nonPremium, count: covered.length, upTo, unpricedAward, unrecordedPremium: _inside.unrecorded, before: _inside.before,
+    unpriced: null, early: false, priorRead: _inside.read };
+}
+
+/**
+ * The premium a year's own January payslip carries INTO its Year to Date pay: the year before's, which must come out
+ * before this year's is worked out (invariant 4: the payslip is the one schedule's). TAX_YEARS may not hold that year
+ * (16 Jan 2026 carries 2024/25's), so it comes out only once the member types it in the card's box (_paintBefore), kept
+ * under that year's own key. A year ON record whose premium nobody has recorded (no confirmed figure and no estimate) is
+ * the same: read as £0, it went uncaveated. A member with no payslip in that year (premiumStillToEstimate's 'none') had
+ * none to record, and one who joined after that payslip has none to be asked for.
+ * @param {TaxYear} ty @param {Period[]} covered the payslips the figure covers
+ * @returns {{ carrier: Period|null, amount: number, read: boolean, unrecorded: Period|null, before: PremiumBefore|null }}
+ *   `unrecorded` — that payslip while nobody has said what it paid; `before` — recorded or not, what the card asks for
+ */
+function _premiumInside(ty, covered) {
+  const carrier = januaryPayslipInTaxYear(ty, getPeriods());
+  if (!carrier) return { carrier: null, amount: 0, read: true, unrecorded: null, before: null };
+  const onRecord = hppPaidInTaxYear(ty, getPeriods(), CONFIG.TAX_YEARS)?.taxYear ?? null;
+  const from = onRecord ?? yearBefore(ty);
+  const { prior, read, raw } = _priorPremiumRead(from);
+  const { amount, hasActual } = prior;
+  const theirs = covered.some(p => p.num === carrier.num) && getProRateFactor(carrier) > 0;
+  if (!theirs) return { carrier, amount, read, unrecorded: null, before: null };
+  const known = hasActual || amount > 0 || (!!onRecord && premiumStillToEstimate(onRecord) === 'none');
+  const asAdjustment = (Number(readSavedPeriod(carrier.num)?.data?.otherAdj) || 0) > 0;
+  return { carrier, amount, read, unrecorded: known ? null : carrier,
+    before: { payslip: carrier, ty: from, raw, amount, typed: hasActual, asAdjustment } };
 }
 
 /** The premium of the year whose January payslip lies inside the figure, read CHECKED: a refused read is not "no
- *  premium", so the figure built on it is partial. @param {TaxYear|null} ty
- *  @returns {{ prior: ReturnType<typeof resolveHppForPeriod>|null, read: boolean }} */
+ *  premium", so the figure built on it is partial. @param {{ label: string }} ty
+ *  @returns {{ prior: ReturnType<typeof resolveHppForPeriod>, read: boolean, raw: string|null }} `raw`: the typed figure as stored */
 function _priorPremiumRead(ty) {
-  if (!ty) return { prior: null, read: true };
   const a = lsGetChecked(hppActualKey(ty)), e = lsGetChecked(hppEstKey(ty));
-  return { prior: resolveHppForPeriod(a.value, e.value), read: a.ok && e.ok };
+  return { prior: resolveHppForPeriod(a.value, e.value), read: a.ok && e.ok, raw: a.value };
 }
 
 /**
@@ -208,6 +224,10 @@ function _awardLumpInYear(ty, grade) {
   return { carrier, nonPremium };
 }
 
+/** @typedef {{ payslip: Period, ty: { label: string }, raw: string|null, amount: number, typed: boolean, asAdjustment: boolean }} PremiumBefore
+ *  the premium already paid inside a year's Year to Date pay: the January payslip carrying it, whose year it was, the figure
+ *  the member typed for it, and whether that payslip also has a positive adjustment (where some had put it) */
+
 /** The rough Year to Date figure for a tax year and its ingredients, read from STORAGE — the year's own Year to
  *  Date pair (`ytdPayKey`, `ytdSrcKey`), never the `#ytdPay` box, which holds the VIEWED payslip's year and so
  *  would price 2025/26's premium from 2026/27's pay on a 2026/27 payslip. Both reads are CHECKED: `read`
@@ -215,16 +235,16 @@ function _awardLumpInYear(ty, grade) {
  *  can't estimate (no Taxable Pay, figures typed before the year's first payslip, no covered payslip, or one
  *  under a role with no rates — the card says which). @param {TaxYear} ty
  *  @returns {{ read: boolean, empty: boolean, taxable: number, nonPremium: number, count: number, extra: number, hpp: number,
- *              below: boolean, upTo: any, unpricedAward: any, unrecordedPremium: any, unpriced: any, early: boolean }} */
+ *              below: boolean, upTo: any, unpricedAward: any, unrecordedPremium: any, before: PremiumBefore|null, unpriced: any, early: boolean }} */
 function _ytdRoughHpp(ty) {
   const pay = lsGetChecked(ytdPayKey(ty)), src = lsGetChecked(ytdSrcKey(ty));
   const taxable  = Math.max(0, parseSmartFloat(pay.value ?? '') || 0);
-  const { nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early, priorRead } = _expectedNonPremiumYtd(ty, src.value);
+  const { nonPremium, count, upTo, unpricedAward, unrecordedPremium, before, unpriced, early, priorRead } = _expectedNonPremiumYtd(ty, src.value);
   return {
     read: pay.ok && src.ok && priorRead,
     // Nothing in either box, both read: the only pair the premium card may type into (paycalc-ytd-in-place.js).
     empty: ytdPairFor(ty).empty,
-    taxable, nonPremium, count, upTo, unpricedAward, unrecordedPremium, unpriced, early,
+    taxable, nonPremium, count, upTo, unpricedAward, unrecordedPremium, before, unpriced, early,
     extra: Math.max(0, taxable - nonPremium),
     // "Lower than the expected basic" is a refusal, so it needs to BE lower: a figure that matches
     // the expected non-premium pay to the penny is a member with no premium pay — £0.00, not a

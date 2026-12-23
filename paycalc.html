@@ -1056,6 +1056,15 @@
           <div class="val-warn" id="hppYtdPayWarn" role="status"></div>
         </div>
         <div class="field-hint hpp-ytd-needs" id="hppYtdNeeds" tabindex="-1"></div>
+        <!-- The premium already inside that pay, from the year's own January payslip: optional, taken out first (paycalc-hpp-card.js → _paintBefore). -->
+        <div class="field hpp-ytd-field" id="hppBeforeField" hidden>
+          <label for="hppBeforeIn" id="hppBeforeLabel">Holiday Pay Premium on your January payslip</label>
+          <div class="pfx">
+            <span class="pfx-sym">£</span>
+            <input type="text" id="hppBeforeIn" placeholder="e.g. 1,500.00" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="hppBeforeHint">
+          </div>
+          <div class="field-hint" id="hppBeforeHint"></div>
+        </div>
       </div>
       <div class="field hpp-act" id="hppExactWrap" hidden>
         <label for="hppExactAmt" id="hppExactLabel">Holiday Pay Premium figure</label>
