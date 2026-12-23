@@ -75,7 +75,8 @@ test('back pay (S3): the four parts on the award payslip — April’s days, the
         await page.locator('#bpBreakdownBtn').click();
         await expect.poll(clipped, `premise: whole at ${from}px`).toBeLessThanOrEqual(1);
         await page.setViewportSize({ width: to, height: 900 });
-        expect(await clipped(), `the last row is clipped from ${from}px to ${to}px`).toBeLessThanOrEqual(1);
+        // Polled: the watch rides the rendering loop, which headless WebKit throttles (overlay-panel-scroll.js).
+        await expect.poll(clipped, { message: `the last row is clipped from ${from}px to ${to}px`, timeout: 10_000 }).toBeLessThanOrEqual(1);
     }
     if (was) await page.setViewportSize(was);
 
