@@ -41,7 +41,7 @@ import { CONFIG } from './roster-data.js';
 import { getPasswordStatus, changeOwnPassword, reauthenticateWithPassword } from './firebase-client.js';
 import { trackBackgroundWrite } from './claim-retry.js';
 import { runPasswordSave } from './own-password.js';
-import { isPasswordMigrated, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure } from './auth-identity.js';
+import { isPasswordMigrated, validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure, PASSWORD_UNCONFIRMED } from './auth-identity.js';
 import { getAuthSnapshot } from './auth-state.js';
 import { lockBodyScroll, unlockBodyScroll } from './overlay.js';
 import { markFault } from './status-text.js';
@@ -335,7 +335,7 @@ function _show(member, { askCurrent = false } = {}) {
             _indeterminate = true;
             saveBtn.disabled = true;                 // no racing second write
             saveBtn.textContent = 'Still saving…';
-            setError('We couldn’t confirm whether your password was updated. Remember the new password you just entered: try it first the next time you sign in, and your old one if it doesn’t work.');
+            setError(PASSWORD_UNCONFIRMED);
             offerEscape();
             settled.then(late => {
                 if (!overlay.isConnected) return;    // they left; nothing to update
@@ -344,12 +344,12 @@ function _show(member, { askCurrent = false } = {}) {
                     onWriteConfirmed();              // it landed after all — finish normally
                     return;
                 }
-                // It genuinely failed. NOW a retry is safe, and they get the real reason.
+                // It answered, so a retry is safe, and they get the real reason — a lost connection is still "we don't know".
                 _indeterminate = false;
                 saveBtn.disabled = false;
                 saveBtn.textContent = 'Set password →';
                 holdFields(false);
-                setError('Your password wasn’t updated — try again.');
+                setError(passwordChangeFailure(late.error?.code ?? '', true).message);
             });
         }
 

@@ -609,15 +609,21 @@ describe('a run tells the page, and a failed one says why in words', () => {
         assert.doesNotMatch(text, /Server responded|\{"error"/);
     });
 
-    test('a reply with no sentence, or markup, gives the status and a next step', async () => {
+    test('a reply with no sentence, or markup: a refusal gives the status; a gateway\'s 5xx says the run may have finished', async () => {
         for (const body of ['', '<html><body>Bad gateway</body></html>', '{"error":"<b>x</b>"}']) {
-            await wire(CLEAN);
-            _setupReply = { status: 502, body };
-            await els.authSetupBtn.fire('click');
-            await drain();
-            const text = els.authSetupResult.textContent;
-            assert.match(text, /Couldn’t set up the accounts: the server answered 502\. Try again in a few minutes\./, body);
-            assert.doesNotMatch(text, /<html|<b>/, body);
+            for (const [status, says] of /** @type {Array<[number, RegExp]>} */ ([
+                [404, /Couldn’t set up the accounts: the server answered 404\. Try again in a few minutes\./],
+                [502, /The server didn’t say whether it finished — account setup may still have run\. Reload the page and read the check/],
+                [504, /The server didn’t say whether it finished/]])) {
+                await wire(CLEAN);
+                _setupReply = { status, body };
+                await els.authSetupBtn.fire('click');
+                await drain();
+                const text = els.authSetupResult.textContent;
+                assert.match(text, says, `${status} ${body}`);
+                assert.doesNotMatch(text, /<html|<b>/, body);
+                if (status >= 500) assert.doesNotMatch(text, /Couldn’t set up/, 'reported as a run that did not happen');
+            }
         }
     });
 

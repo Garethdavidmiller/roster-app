@@ -74,6 +74,7 @@ const UNNAMED_BY_DESIGN = {
     'paycalc-boot.js':    'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'links-selector-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
 
+    'role-card.js': 'driven through the card it draws by e2e/links-selector.spec.js ("an Other Staff login is told the page is for the CEA roster, and offered no way to New CEA Link")',
     'settings-install-card.js': 'driven through its card by e2e/settings.spec.js ("settings: an iPhone in a browser is told to install, not that it is all set"); its rule is installNeed, held by settings-status.test.mjs',
 
     // ── Added at the v24.28 review, when the corpus stopped counting COMMENTS as coverage ──────
@@ -148,10 +149,10 @@ const runtimeModules = () => (modulesOnce ??= [
     ...readdirSync(here('functions/')).filter(f => f.endsWith('.js')).map(f => `functions/${f}`),
 ]);
 /** Does the corpus name `m`? A Functions module is required without its `.js` (`require('../functions/push')`), so it
- *  counts with or without it — but never as the start of a longer name. @param {string} corpus @param {string} m */
+ *  counts with or without it — but never as the start of a longer name, nor any module as the END of one. @param {string} corpus @param {string} m */
 const names = (corpus, m) => (m.startsWith('functions/')
     ? new RegExp(`${m.replace(/\.js$/, '').replace(/[.*+?^${}()|[\]\\/-]/g, '\\$&')}(?:\\.js)?(?![\\w-])`).test(corpus)
-    : corpus.includes(m));
+    : new RegExp(`(?<![\\w-])${m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`).test(corpus));
 
 describe('every runtime module is known to the test estate', () => {
     test('a module nothing names is either a boot shim or declared, with a reason', () => {

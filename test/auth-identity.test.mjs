@@ -14,7 +14,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { teamMembers } from '../roster-data.js';
 import { normaliseSurname, nameToEmail, surnamePassword, credentialCandidatesFor, isPasswordMigrated, isCredentialRejection, sessionPredatesReset, resetAtFromRestDoc, isRestCredentialRejection, isRestThrottled,
-         validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure } from '../auth-identity.js';
+         validateNewPassword, MIN_PASSWORD_LENGTH, newPasswordProblemField, passwordChangeFailure, PASSWORD_UNCONFIRMED } from '../auth-identity.js';
 
 /** Firestore Timestamp-like stub: an object exposing toMillis(). */
 const ts = (/** @type {number} */ ms) => ({ toMillis: () => ms });
@@ -302,12 +302,12 @@ describe('passwordChangeFailure — what a failed password change says, and wher
         assert.equal(r.message, 'Couldn’t verify your current password — try again shortly.');
         assert.equal(r.focus, null);
     });
-    test('the network, a time limit and a rate limit say what happened, whatever the stage', () => {
-        for (const reauthed of [false, true]) {
-            assert.match(passwordChangeFailure('auth/network-request-failed', reauthed).message, /Couldn’t connect/);
-            assert.match(passwordChangeFailure('myb/timeout', reauthed).message, /Couldn’t connect/);
-            assert.match(passwordChangeFailure('auth/too-many-requests', reauthed).message, /Too many attempts/);
+    test('a rate limit says so whatever the stage; a lost connection is "couldn’t connect" only BEFORE the change was sent', () => {
+        for (const code of ['auth/network-request-failed', 'myb/timeout']) {
+            assert.match(passwordChangeFailure(code, false).message, /Couldn’t connect/);
+            assert.equal(passwordChangeFailure(code, true).message, PASSWORD_UNCONFIRMED, 'sent, and it may have landed');
         }
+        for (const reauthed of [false, true]) assert.match(passwordChangeFailure('auth/too-many-requests', reauthed).message, /Too many attempts/);
     });
     test('only a failure no retyping gets past offers the forced change its way out (review, 11 Nov 2026)', () => {
         for (const reauthed of [false, true]) {

@@ -31,7 +31,7 @@ function find(fits) {
     throw new Error('premise: no line of that shape');
 }
 
-test('a booked day that becomes rest comes back, and a rest day inside the holiday that now works is added', () => {
+test('a booked day that becomes rest has its leave taken off, and a rest day inside the holiday that now works is added', () => {
     // Worked Monday and Friday with rest between on the old line; on the new, one of the booked days is rest.
     const { m, o, mon } = find((a, b) => /^W.*-.*W/.test(a) && [...a].some((c, i) => c === 'W' && b[i] === '-')
         && [...a].some((c, i) => c === '-' && b[i] === 'W' && i > 0 && i < a.lastIndexOf('W')));

@@ -1,5 +1,7 @@
 # 30 days off for 14 days' leave
 
+*`HISTORY.md`, cited below, is kept in git: `git show e2a33b139:docs/links-26/HISTORY.md`.*
+
 The links in this folder are the 26-line proposals where **14 days' annual leave buys 30 days off in a row, and four
 complete weeks off take 14 days' leave — as on today's link** (on Balanced V8, V9 and V10, 13). Every other proposal in the pack
 buys 28 or 29 days, and needs 14 or 15 days' leave for four weeks off.

@@ -174,9 +174,10 @@ meanwhile: every write needs a claim the rules accept (invariant 9). The store d
 
 ### Reads hydrate optimistically; writes authorise strictly
 
-- **Reads** may proceed once there is a Firebase user, even while `resolving`; a `permission-denied`
-  goes through `withClaimRetry` (`firebase-client.js`, over `runWithClaimRetry` in `claim-retry.js`):
-  one forced token refresh, one retry.
+- **Reads** may proceed once there is a Firebase user, even while `resolving`. **Operations' and Settings'
+  reads** put a `permission-denied` through `withClaimRetry` (`firebase-client.js`, over `runWithClaimRetry` in
+  `claim-retry.js`): one forced token refresh, one retry. **The Calendar's and the Pay Calculator's do not**, so a read
+  rule cannot be tightened on the word of a retry there (`SECURITY_RELEASE_PLAN.md` → E5).
 - **Writes** wait for a confirmed `named` identity with fresh-enough claims.
 - **A local session alone is never sufficient for a privileged cloud write** (invariant 17).
 

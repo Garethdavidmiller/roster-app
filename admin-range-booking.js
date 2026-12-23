@@ -220,7 +220,9 @@ export function createRangeBookingSection(cfg) {
         const toWrite = projection ? projection.counts.writing : workDays;
         // The worked Sundays the writer sets as rest days — only ever alongside a day of the booking.
         const sundays = toWrite > 0 ? rangeSundayCorrections({ dates, memberObj, ovByDate }) : [];
-        return { memberObj, ovByDate, restCount, workDays, projection, toWrite, sundays };
+        // The first day WRITTEN, for Change a Shift to show once saved: a range can start on a rest day the week before.
+        const firstWritten = projection?.writing?.[0] ?? dates.find(d => !!memberObj && !!ovByDate && isWorkingDate(memberObj, d, ovByDate)) ?? dates[0];
+        return { memberObj, ovByDate, restCount, workDays, projection, toWrite, sundays, firstWritten };
     }
 
     function updatePreview() {
@@ -460,7 +462,7 @@ export function createRangeBookingSection(cfg) {
             }
             cfg.afterSave?.();
             // Jump the Change a Shift section to show what was just recorded.
-            if (stillHere) cfg.showInChangeAShift?.(member, dates[0]);
+            if (stillHere) cfg.showInChangeAShift?.(member, plan.firstWritten);
         } catch (err) {
             console.error(`[Admin] ${cfg.logLabel} save failed:`, err);
             // Whatever is said, a change staged on a day that DID land was cleared, and is named (admin-own-write.js).

@@ -21,9 +21,9 @@ const DPR = VP === 'phone' ? 2 : 1;   // coverage.spec.mjs's own scale for each
 const GROUPS = [
     ['Dialogs — confirm, prompt, choice, unsaved', ['settings-confirm', 'pay-restore-confirm', 'pay-prompt', 'ops-reset-choice', 'admin-unsaved']],
     ['Information pop-ups — About, Tips, notices, App Notices', ['about-calendar', 'about-pay', 'tips-admin', 'tips-pay', 'tips-settings', 'tips-ops', 'tips-newlink', 'tips-selector', 'calendar-notice-std', 'pay-notice', 'pay-data-owner', 'pay-actuals', 'menu-notices']],
-    ['Sheets — a day, leave, the month', ['calendar-day', 'selector-day', 'calendar-leave', 'calendar-month-jump', 'selector-month-jump']],
+    ['Sheets — a day, leave, the month', ['calendar-day', 'selector-day', 'calendar-leave', 'calendar-travel', 'calendar-month-jump', 'selector-month-jump']],
     ['Pickers — names, options, dates', ['calendar-name-sheet', 'admin-name-sheet', 'pay-period-sheet', 'pay-grade-sheet', 'admin-month-filter', 'ops-grade-filter', 'admin-week-picker', 'calendar-team-week', 'ops-date-picker']],
-    ['Viewers, menus and messages', ['calendar-circular', 'calendar-notice', 'newlink-pdf', 'menu', 'admin-toast']],
+    ['Viewers, menus and messages', ['calendar-circular', 'calendar-huddle', 'calendar-photo', 'calendar-notice', 'newlink-pdf', 'menu', 'admin-toast']],
 ];
 
 const metrics = existsSync(`${DIR}metrics.json`) ? JSON.parse(readFileSync(`${DIR}metrics.json`, 'utf8')) : {};

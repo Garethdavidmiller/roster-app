@@ -1082,6 +1082,17 @@ describe('buildCalendarContainer — the base-roster line', () => {
             + 'both noise and an invitation to query a shift nobody altered');
     });
 
+    test('a rest day recorded over a day the roster writes "OFF" is still a rest day: no change', () => {
+        // Bilingual and fixed lines spell some rest days OFF; a saved one is always RD (whole-app review, 23 Dec 2026).
+        _mockGetBaseShift = () => 'OFF';
+        _overrideCache.set('G. Miller|2026-01-02', { type: 'correction', value: 'RD', note: '', source: 'manual', changedBy: 'S. Siexample' });
+        const cell = getDayCell(buildCalendarContainer(0, 2026), 2);
+        assert.equal(cell?.dataset.detailNowShift, undefined, 'premise and rule: "Rest day, changed from Rest day" said nothing');
+        assert.equal(cell?.dataset.detailBase, undefined);
+        _overrideCache.set('G. Miller|2026-01-02', { type: 'shift', value: '07:00-16:00', note: '', source: 'manual' });
+        assert.equal(getDayCell(buildCalendarContainer(0, 2026), 2)?.dataset.detailBaseShift, 'OFF', 'work on it is still a change');
+    });
+
     test('an override that resolves BACK to the base claims no change', () => {
         // A SICK override on a Sunday is display-suppressed, so the effective shift IS the base.
         _mockGetBaseShift = () => '06:00-14:00';

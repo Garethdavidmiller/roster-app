@@ -56,12 +56,13 @@ function withinLimit(job) {
  */
 export async function requestSignedDocumentUrl(kind, getToken, doFetch = fetchWithTimeout) {
     try {
+        const started = Date.now();
         const token = await withinLimit(getToken());
         const r = await doFetch(DOCUMENT_URL_ENDPOINT, {
             method:  'POST',
             headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
             body:    JSON.stringify({ kind }),
-        }, DOCUMENT_URL_TIMEOUT_MS);
+        }, Math.max(1, DOCUMENT_URL_TIMEOUT_MS - (Date.now() - started)));   // what the token left of the one limit
         if (!r.ok) {
             // Logged, never surfaced: the member is about to get their document either way.
             console.warn(`[documentUrl] ${kind}: server said ${r.status} — using the stored url`);

@@ -194,6 +194,9 @@ function hearAnsweredLeave() {
     if (_hearingAnsweredLeave) return;
     _hearingAnsweredLeave = true;
     window.addEventListener(LEAVE_ANSWERED, () => { _leaving = true; });
+    // BACK can bring the page out of the browser's memory with that work still on it: the answer was for the visit that
+    // ended, and what is on screen is unsaved again. (After a sign-out `reloadIfRestoredForSomeoneElse` reloads it.)
+    window.addEventListener('pageshow', (e) => { if (/** @type {PageTransitionEvent} */ (e).persisted) _leaving = false; });
 }
 
 /**

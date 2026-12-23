@@ -592,7 +592,7 @@ included, and is never repeated in the corner. The day sheet lists every marker.
 | Size | For |
 |---|---|
 | **40px** | the masthead's menu, the one control on the navy frame |
-| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — **quiet**: a breath of navy (7%), its mark navy, 14% under a pointer; switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
+| **36px** | every control circle that MOVES or CLOSES — the arrows, a sheet's ✕, the bell, edit and delete, the pin to today — **quiet**: a breath of navy (7%), its mark navy, 12% under a pointer (the arrows 14%); switched off, a hairline with no fill and light ink. **Solid navy is for the act** (Save, Sign in, Fill from calendar), so the arrows are never the darkest thing on the screen |
 | **28px** | a section's ? and open/close — **the helper key**: filled with a breath of navy (7%), no edge, its ? navy 700, its open/close a **drawn chevron** (two 2px strokes, turned with the section), bare on a folded row. Smaller than the other circles, so it never outweighs a section's title (owner, 9 Dec 2026). Reach 44 (§7.1) |
 | 26px | the member's initials in the menu (an avatar, not a control) |
 

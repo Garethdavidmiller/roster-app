@@ -2894,8 +2894,8 @@ describe('analytics', () => {
         await assertSucceeds(setDoc(doc(memberDb(), 'analytics', pvId()), {
             month: monthAt(), counts: { 'train-board': 1, 'train-rtt': 2, 'train-disruptions': 3, 'train-tfl': 4, 'train-planner': 5, 'train-signals': 6, 'travel-sheet': 7 },
         }));
-        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(2)), {
-            month: monthAt(2), counts: { 'travel-sheet': 'one' },
+        await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(1)), {
+            month: monthAt(1), counts: { 'travel-sheet': 'one' },
         }));
         await assertFails(setDoc(doc(memberDb(), 'analytics', pvId(1)), {
             month: monthAt(1), counts: { 'train-board': 'one' },
@@ -3350,7 +3350,7 @@ describe('a leftover staff-PIN session — refused everywhere', () => {
     });
 
     test('it CANNOT upload or alter a Huddle, Circular or Newsletter', async () => {
-        await assertFails(setDoc(doc(viewerDb(), 'huddles', '2026-08-12'), VALID_HUDDLE()));
+        await assertFails(setDoc(doc(viewerDb(), 'huddles', '2026-08-12'), VALID_HUDDLE('2026-08-12')));
         await assertFails(setDoc(doc(viewerDb(), 'circulars', '2026-08-12'), VALID_CIRCULAR('2026-08-12')));
         await assertFails(setDoc(doc(viewerDb(), 'newsletters', '2026-08-12'), VALID_CIRCULAR('2026-08-12')));
     });

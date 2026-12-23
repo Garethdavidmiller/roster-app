@@ -243,9 +243,9 @@ reason of its own, when its tests are being rewritten anyway. Not tidiness.
 ## The 11 November 2026 external review: what was taken up, and what was not (owner, 11 Nov 2026)
 
 Taken up: the signed-in journeys through the real SDK, rules and functions (`npm run test:signed-in`, in the
-Hosting gate), the seeded sequence test and the Android checklist. **Not done:** signed-in journeys against
+Hosting gate), the seeded sequence test and the phone checklist. **Not done:** signed-in journeys against
 production (a standing credential and test records in the live roster); forcing the back/forward cache (checked
-by hand on both phone checklists); a broad rewrite of the large controllers (the size ratchet is the gradual
+by hand on the phone checklist); a broad rewrite of the large controllers (the size ratchet is the gradual
 route). The three standing compromises are as recorded in `AUTH_AND_SESSIONS.md` and KNOWN_LIMITATIONS.md.
 **Only the owner can:** run the phone checklists, `npm run test:payslip-local` before a pay change, and confirm
 a document opens by its short-lived address.

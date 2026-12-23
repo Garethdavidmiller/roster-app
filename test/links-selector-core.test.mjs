@@ -12,10 +12,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine, lineOptions,
-    monthLines, inRange, openingMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
+    monthLines, inRange, openingMonth, stepMonth, initialChoice, choiceQuery, MONTH_PARAM, monthParam, parseMonthParam, shiftTypesInMonth, hasBlankDays, ignoredWords, refusalWords,
     tableRows, VIEW_PARAM, MINE_VIEW, MONTH_VIEW, YEAR_VIEW, rosterDayOn, shiftTypesInYear,
     countedDates, dayTotals, totalsWords, totalsRows, dayKind, WEEK_WHY, preferenceAsk } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
+import { teamMembers, getBaseShift, isOtherStaff } from '../roster-data.js';
 import { START_DAY, chosenProposal } from '../newlink-config.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { DAYS, ROTATING_LINES } from '../newlink-proposals.js';
@@ -304,7 +305,6 @@ test('the opening month: the address\'s when it names one the page shows, else n
 });
 
 test('"Your roster today" is the member\'s base roster by the Calendar\'s own rules — the pattern, and Christmas leave on top — and nothing recorded', async () => {
-    const { teamMembers, getBaseShift, isOtherStaff } = await import('../roster-data.js');
     const { isChristmasLeaveDay } = await import('../christmas-leave.js');
     const members = teamMembers.filter(m => !m.hidden && !isOtherStaff(m)).slice(0, 12);
     assert.ok(members.length >= 5, 'premise: real members to ask');
@@ -324,6 +324,32 @@ test('"Your roster today" is the member\'s base roster by the Calendar\'s own ru
     const imports = [...src.matchAll(/from\s+'\.\/([\w.-]+)'/g)].map(m => m[1]);
     assert.deepEqual(imports.filter(f => /firebase|firestore|override|calendar-|session|auth/.test(f)), [],
         `the rules module reads nothing recorded — it imports ${imports.join(', ')}`);
+});
+
+// The moves onto the new link go into the roster weeks before it starts; read as they stand, "Your roster today" would
+// have become the new link, compared with itself.
+test('With mine: "your roster today" stays today\'s link once the move onto the new one is in the roster', () => {
+    const m = /** @type {any} */ (teamMembers.find(x => !x.hidden && x.rosterType === 'main' && !x.rosterChanges));
+    const other = 'bilingual';
+    const start = startDate(), before = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 7);
+    const moved = { ...m, rosterChanges: [{ from: start, rosterType: other, currentWeek: 1 }] };
+    const days = Array.from({ length: 28 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    assert.ok(days.some(d => getBaseShift(moved, d) !== getBaseShift(m, d)), 'premise: the move changes these days');
+    for (const d of days) assert.equal(rosterDayOn(moved, d).shift, rosterDayOn(m, d).shift, d.toDateString());
+    // A move that has already happened, or comes before the new link, is theirs.
+    const earlier = { ...m, rosterChanges: [{ from: before, rosterType: other, currentWeek: 1 }, moved.rosterChanges[0]] };
+    assert.ok(days.some(d => rosterDayOn(earlier, d).shift !== rosterDayOn(m, d).shift), 'an earlier move was dropped too');
+});
+
+test('a step: a month moves by one; a year lands in every year the page shows, however late in it the page begins', () => {
+    assert.deepEqual(stepMonth({ year: 2027, month: 11 }, 1, false), { year: 2028, month: 0 });
+    assert.deepEqual(stepMonth({ year: 2028, month: 0 }, -1, false), { year: 2027, month: 11 });
+    // A start in March: the year before it was refused from January and February of the next, so the first year could not be reached.
+    const march = { year: 2027, month: 2 }, last = { year: 2028, month: 9 };
+    assert.deepEqual(stepMonth({ year: 2028, month: 0 }, -1, true, march, last), march);
+    assert.deepEqual(stepMonth({ year: 2027, month: 11 }, 1, true, march, last), last);
+    assert.deepEqual(stepMonth({ year: 2028, month: 5 }, -1, true, march, last), { year: 2027, month: 5 });
+    assert.ok(!inRange(...Object.values(stepMonth({ ...LAST_MONTH }, 1, true))), 'and it still stops at the end');
 });
 
 test('With mine\'s rows: every date once, in order, each week headed by the new link\'s number, and the days before the start folded into one row', () => {

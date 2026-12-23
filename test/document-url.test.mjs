@@ -116,6 +116,16 @@ describe('EVERY refusal falls back, because every one of them is ordinary', () =
         assert.equal(asked, 0);
     });
 
+    test('a slow token and a slow answer share ONE limit, not one each', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+        /** @type {number[]} */ const budgets = [];
+        const answer = requestSignedDocumentUrl('circular', () => new Promise(r => setTimeout(() => r('T'), 6000)),
+            /** @type {any} */ (async (/** @type {any} */ _u, /** @type {any} */ _o, /** @type {number} */ ms) => { budgets.push(ms); throw new Error('stop'); }));
+        t.mock.timers.tick(6000);
+        assert.equal(await answer, null);
+        assert.deepEqual(budgets, [DOCUMENT_URL_TIMEOUT_MS - 6000]);
+    });
+
     test('a token that cannot be obtained falls back', async () => {
         assert.equal(await requestSignedDocumentUrl('huddle', () => Promise.reject(new Error('no token')), res(200, { url: 'x' })), null);
     });

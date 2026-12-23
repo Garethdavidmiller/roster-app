@@ -12,8 +12,9 @@ import { collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
 import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
-import { dayOn } from '../links-selector-core.js';
-import { chosenProposal } from '../newlink-config.js';
+import { dayOn, startDate } from '../links-selector-core.js';
+import { chosenProposal, startQualifier } from '../newlink-config.js';
+import { formatDayMonthYear } from '../date-format.js';
 import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN as WELCOME_KEY } from '../storage-keys.js';
 
 /** The new link, as the page reads it (newlink-config.js → CHOSEN), its name and its address code. */
@@ -431,7 +432,7 @@ test.describe('links selector', () => {
         await page.emulateMedia({ media: 'print' });
         // The words the page writes for paper (#selectorPrintChoice), which are never shown themselves: the printed
         // masthead reads them (satin-common.js → printDocument) — the design its title, the reference and week beneath.
-        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 5 · the new link, not on your roster yet`);
+        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 5, from ${formatDayMonthYear(startDate())}${startQualifier()} · the new link, not on your roster yet`);
         await expect(page.locator('#selectorPrintHead')).toBeHidden();
         await expect(page.locator('.pr-mast')).toBeVisible();
         await expect(page.locator('.pr-mast .pr-title')).toHaveText(NAME);
@@ -1045,7 +1046,7 @@ test.describe('links selector — the new link alone', () => {
         await expect(page.locator('#dayDetailWho')).toHaveText(NAME);
         await expect(page.locator('#selectorDayNote')).toHaveText('The new link, not on your roster yet.');
         await page.locator('#dayDetailClose').click();
-        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 7 · the new link, not on your roster yet`);
+        await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 7, from ${formatDayMonthYear(startDate())}${startQualifier()} · the new link, not on your roster yet`);
         await expect(page.locator('#selectorNewlinkWords')).toHaveText('Read about the new link on New CEA Link');
         await page.locator('#selectorNoteBox .btn-card-tips').click();
         const tips = page.locator('#tipsLightbox');

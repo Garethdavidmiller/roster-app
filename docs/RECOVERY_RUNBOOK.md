@@ -357,8 +357,9 @@ look fine **even when the live site is completely broken**. Always verify in a *
 private window** (no cache, no SW): does `https://myb-roster.web.app` load *past* the splash
 to the calendar, with no red console errors?
 
-1. **Revert the commit** and let `deploy-hosting.yml` redeploy (the closed Pages mirror follows it through
-   `deploy-mirror.yml`; a Console rollback runs neither).
+1. **Revert the commit, bump, and let `deploy-hosting.yml` redeploy** — E's four commands. Without the bump the revert
+   puts the old version number back, and a phone that already holds that version's cache is never given the fix. (The
+   closed Pages mirror follows through `deploy-mirror.yml`; a Console rollback runs neither.)
 2. **Hosting rollback (fastest, `myb-roster.web.app` ONLY):** **Console → Hosting → release history →
    Rollback** to the previous release — a stopgap while the revert deploys, never the whole fix.
    (There is **no `firebase hosting:rollback` CLI command** — the Console button is the rollback
@@ -589,9 +590,7 @@ rule**; the step numbers are cited elsewhere, so they are kept.
 phone a roster that is *wrong*, not obviously broken (the base roster with a "Couldn't update" chip).
 **The three deploy workflows fire in parallel from one push**, so a merge carrying the function, the
 client and the rules runs steps 2, 3 and 4 simultaneously. Ship them as separate pushes, and hold the
-old rule open with a declared hold line that a parity test pins (the PIN's was `allow read;` beside
-`OVERRIDES_READ_HELD_OPEN` in `firestore.rules.test.mjs`, held to it by
-`calendar-viewer-parity.test.mjs`), so the hold cannot outlive the rollout quietly.
+old rule open with a declared hold line that a parity test pins, so the hold cannot outlive the rollout quietly.
 
 1. **Secrets — BEFORE the merge.** `firebase deploy --only functions` throws if any secret bound to a
    deploying endpoint has no version, and the check covers the WHOLE deploy: one unset secret ships no

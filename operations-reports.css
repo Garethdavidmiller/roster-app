@@ -493,6 +493,7 @@
     body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
     body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: white; box-shadow: inset 0 0 0 2px var(--primary-blue); color: var(--primary-blue); }
     body.satinops .roster-entry-swap-btn { min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+    body.satinops .roster-entry-swap-btn.is-on { background: var(--al); color: white; }
     /* 40px drawn, 44px reached, as Admin's own pair (admin.css → `.al-swap-btn`); the rows stand 6px apart, so two reaches never meet. */
     body.satinops :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour) { position: relative; }
     body.satinops :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour)::before { content: ''; position: absolute; inset: -2px; }

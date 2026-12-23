@@ -303,7 +303,7 @@ const MEANING = {
             '.roster-entry-pill.is-on[data-entry-type="other"]',
         ],
         'an answer about ANNUAL LEAVE (was this day swapped?), in leave\'s own colour, as on Admin': [
-            '.roster-entry-swap-btn.is-on',
+            '.roster-entry-swap-btn.is-on', 'body.satinops .roster-entry-swap-btn.is-on',
         ],
         // The legacy fills of an Other flavour, an answer and a blocked answer went on 16 Dec 2026 (the Operations
         // drawing audit): Satin's rules below restated every one of them, so none had painted anything since 2.5.

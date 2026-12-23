@@ -1,7 +1,7 @@
-// OPERATIONS IN SATIN — today's beside Satin's, every section and state, on the REAL app (owner, 9 Dec 2026: "Can you
+// OPERATIONS IN SATIN — every section and state, on the REAL app (owner, 9 Dec 2026: "Can you
 // start satin design work in operations please. It must be highly designed. Cohesive. Consistent and polished. Do
 // several passes, use screenshots for aesthetic polish and aesthetic consistency with other pages. Check all of the
-// page, states and buttons."). Writes out/ops/<scene>-<today|satin>.png (gitignored: colleagues' names) and prints each
+// page, states and buttons."). Writes out/ops/<scene>.png (gitignored: colleagues' names) and prints each
 // Satin scene's dead space (e2e/satin-space.js). Run one scene with SC=<scene>.
 //
 //   LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test --config=experiments/livery/playwright.config.mjs \
@@ -20,9 +20,8 @@ test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
 const W = Number(process.env.OPS_W || 375);
 
 /** @param {import('@playwright/test').Page} p @param {boolean} on */
-async function open(p, on, { signedOut = false, review = false, e2e = null, gaps = false } = {}) {
+async function open(p, { signedOut = false, review = false, e2e = null, gaps = false } = {}) {
     await p.setViewportSize({ width: W, height: 812 });
-    if (on) await p.addInitScript(() => localStorage.setItem('myb_satin_calendar', '1'));
     if (e2e) await p.addInitScript(x => { const w = /** @type {any} */ (window); w.__E2E = Object.assign(w.__E2E || {}, x); }, e2e);
     if (gaps) await p.route('https://europe-west2-myb-roster.cloudfunctions.net/getAccountSetupGaps', r => r.fulfill({ status: 200, contentType: 'application/json',
         headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ setUp: [], leavers: [] }) }));
@@ -74,24 +73,22 @@ const S = {
     'speed': { a: p => openCard(p, 'pageSpeedCard'), shot: '#pageSpeedCard' },
 };
 const only = process.env.SC?.split(',');
-for (const [k, s] of Object.entries(S)) for (const mode of (process.env.MODES || 'today,satin').split(',')) {
+for (const [k, s] of Object.entries(S)) {
     if (only && !only.includes(k)) continue;
-    test(`ops ${k} ${mode}`, async ({ page }) => {
+    test(`ops ${k}`, async ({ page }) => {
         test.setTimeout(90_000);
-        await open(page, mode === 'satin', s.o);
+        await open(page, s.o);
         if (s.a) { await s.a(page); await page.waitForTimeout(700); }
-        if (s.shot?.startsWith('#')) await shootCard(page, s.shot.slice(1), `${OUT}${k}-${mode}.png`);
+        if (s.shot?.startsWith('#')) await shootCard(page, s.shot.slice(1), `${OUT}${k}.png`);
         else {
             if (s.shot !== 'view') await page.evaluate(() => scrollTo(0, 0));
-            await page.screenshot({ path: `${OUT}${k}-${mode}.png`, fullPage: s.shot === 'full' });
+            await page.screenshot({ path: `${OUT}${k}.png`, fullPage: s.shot === 'full' });
         }
-        if (mode === 'satin') {
-            const res = await legacyResidue(page);
-            const rs = new Set();
-            console.log(`RESIDUE ops ${k}: ${res.length ? '' : 'clear'}\n` + res.filter(x => { const key = x.kind + x.box; if (rs.has(key)) return false; rs.add(key); return true; }).map(x => `  ${x.kind} ${x.box}: ${x.detail}`).join('\n'));
-            const f = await deadSpace(page);
-            const seen = new Set();
-            console.log(`OPS ${k}: ${f.length ? '' : 'clear'}\n` + f.filter(x => { const key = x.kind + x.box + x.detail.replace(/\(y=\d+\)/, ''); if (seen.has(key)) return false; seen.add(key); return true; }).map(x => `  ${x.kind} ${x.box}: ${x.detail}`).join('\n'));
-        }
+        const res = await legacyResidue(page);
+        const rs = new Set();
+        console.log(`RESIDUE ops ${k}: ${res.length ? '' : 'clear'}\n` + res.filter(x => { const key = x.kind + x.box; if (rs.has(key)) return false; rs.add(key); return true; }).map(x => `  ${x.kind} ${x.box}: ${x.detail}`).join('\n'));
+        const f = await deadSpace(page);
+        const seen = new Set();
+        console.log(`OPS ${k}: ${f.length ? '' : 'clear'}\n` + f.filter(x => { const key = x.kind + x.box + x.detail.replace(/\(y=\d+\)/, ''); if (seen.has(key)) return false; seen.add(key); return true; }).map(x => `  ${x.kind} ${x.box}: ${x.detail}`).join('\n'));
     });
 }

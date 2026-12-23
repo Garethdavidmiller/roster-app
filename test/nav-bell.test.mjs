@@ -113,6 +113,24 @@ test('a tap names its direction while in flight, from the state before it', asyn
     enable = async () => 'on';
 });
 
+test('a turn-OFF the browser refused says so, in its own words, and the bell stays on', async () => {
+    const { wireNavBell } = await import(R + 'nav-bell.js');
+    const { DISABLE_FAILED_LINE } = await import(R + 'notif-card-core.js');
+    for (const [answer, opens] of [['on', true], ['off-default', false]]) {
+        const bell = el(); els.set('navNotifBell', bell); els.set('navNotifIcon', el());
+        /** @type {any[]} */ const calls = [];
+        const refresh = wireNavBell({ currentPage: 'admin', _closePanelVisualOnly() {},
+            _openComingSoon: (/** @type {any} */ t, /** @type {any} */ body) => calls.push([t?.dataset?.csTitle, body]) });
+        peek = async () => 'on';
+        await refresh();
+        disable = async () => answer;
+        await bell.on.click();
+        assert.deepEqual(calls, opens ? [['Couldn’t turn notifications off', DISABLE_FAILED_LINE]] : [], answer);
+        assert.equal(bell.dataset.notifState, answer);
+    }
+    disable = async () => 'off-default';
+});
+
 test('a turn-on that ends "off-lapsed" opens the info panel with the card\'s failure line; other answers open nothing', async () => {
     const { wireNavBell } = await import(R + 'nav-bell.js');
     const { ENABLE_FAILED_LINE } = await import(R + 'notif-card-core.js');

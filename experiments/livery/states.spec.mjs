@@ -21,15 +21,12 @@ import { colourShare } from './colour-share.mjs';
 import { colourCensus, colourTokens, summarise } from './colour-census.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-// LEGACY=1 photographs the same states in today's design, to set beside Satin's (owner, 10 Dec 2026: "review each satin
-// page in each state against the legacy version to ensure it is an obvious step up"): out/states[-desk]-legacy/.
-const LEGACY = !!process.env.LEGACY;
 // REF=1 is the REFERENCE PHONE (SATIN_DESIGN_LANGUAGE.md §0.4 step 5): 412×915, the owner's width, and SATIN_TEXT=1.15 or 1.3
 // sets Android's "Large"/"Larger" text. Each state then also writes <state>.first.png (the first screen) and prints SPACE:
 // the page head's height, an act on a band of its own, and every line spent on a lone word (e2e/satin-lone.js).
 const REF = !!process.env.REF;
 const TEXT = Number(process.env.SATIN_TEXT) || 1;
-const OUT = new URL(`./out/states${process.env.DESK ? '-desk' : ''}${LEGACY ? '-legacy' : ''}${REF ? `-ref-${TEXT}` : ''}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
+const OUT = new URL(`./out/states${process.env.DESK ? '-desk' : ''}${REF ? `-ref-${TEXT}` : ''}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 // DESK=1 walks them on a computer (1366×768, a mouse) — the large-screen layout's own audit (owner, 9 Dec 2026).
 const DESK = !!process.env.DESK;
 test.use(DESK ? { isMobile: false, hasTouch: false, deviceScaleFactor: 1 } : { isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
@@ -40,8 +37,6 @@ for (const [state, open] of Object.entries(STATES)) {
     test(`state ${state}`, async ({ page }) => {
         test.setTimeout(60_000);
         await page.setViewportSize(DESK ? { width: 1366, height: 768 } : REF ? { width: 412, height: 915 } : { width: 375, height: 812 });
-        // Today's design: the switch can never be set, whichever state's opener sets it.
-        if (LEGACY) await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
         await open(page);
         await page.waitForTimeout(600);
         if (TEXT !== 1) { await scaleText(page, TEXT); await page.waitForTimeout(200); }
@@ -86,8 +81,8 @@ for (const [state, open] of Object.entries(STATES)) {
 
 // EVERY BAR THAT STAYS PUT, STUCK (owner, 9 Dec 2026: "Have the sticky bars been designed for Satin?"). A whole-page
 // photo starts from the top, where no sticky bar is stuck, so none of them had ever been photographed doing its job:
-// each of these scrolls until its bar holds, and photographs the screen, Satin and today's side by side
-// (out/states/stuck-<name>-satin.png / -today.png).
+// each of these scrolls until its bar holds, and photographs the screen
+// (out/states/stuck-<name>.png).
 /** @type {Record<string, (p: Page) => Promise<void>>} */
 const STUCK = {
     'admin-staged': async p => { await admin(p); const r = p.locator('.day-row[data-date="2026-12-10"]'); await p.locator(`#day-cb-${await r.getAttribute('data-date')}`).check({ force: true });
@@ -101,15 +96,14 @@ const STUCK = {
     'guide': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); await p.evaluate(() => scrollBy(0, 900)); },
     'tips': async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); await p.evaluate(() => document.querySelector('.tips-lb-content, .lb-content')?.scrollBy(0, 400)); },
 };
-for (const [name, open] of Object.entries(STUCK)) for (const mode of ['satin', 'today']) {
+for (const [name, open] of Object.entries(STUCK)) {
     if (only && !only.some(o => `stuck-${name}`.startsWith(o))) continue;
-    test(`stuck ${name} ${mode}`, async ({ page }) => {
+    test(`stuck ${name}`, async ({ page }) => {
         test.setTimeout(60_000);
         await page.setViewportSize(DESK ? { width: 1366, height: 768 } : { width: 375, height: 812 });
-        if (mode === 'today') await page.addInitScript(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k !== 'myb_satin_calendar') s.call(this, k, v); }; });
         await open(page);
         await page.waitForTimeout(700);
         await anonymise(page);
-        await page.screenshot({ path: `${OUT}stuck-${name}-${mode}.png` });
+        await page.screenshot({ path: `${OUT}stuck-${name}.png` });
     });
 }

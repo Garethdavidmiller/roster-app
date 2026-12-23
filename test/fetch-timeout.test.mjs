@@ -49,9 +49,8 @@ describe('fetchWithTimeout', () => {
     });
 
     test('a NETWORK failure is not reported as a timeout', () => {
-        // The distinction the callers' copy depends on: a network error means the request did not
-        // land, a timeout means it may have. Collapsing the two would tell an admin to go and check
-        // Account status after a failure that never reached the server.
+        // The caller words each: what a timeout means is known here, what a dropped connection means depends on
+        // whether the request was a read or a write (fetch-timeout.js).
         globalThis.fetch = () => Promise.reject(new TypeError('Failed to fetch'));
         return assert.rejects(
             () => fetchWithTimeout('https://example.test', {}, 1000),

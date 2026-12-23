@@ -405,8 +405,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     const { taken, booked, entitlement } = alPosition({ overrides, member, year, todayStr });
     const counted = countedAlDates({ overrides, member, year });
     // ACROSS NEW YEAR, BOTH WAYS. In: days dated next January that count towards this year. Out: this
-    // January's days counted towards LAST year. The read starts on last year's Boxing Day, so leave in the
-    // last days of December is last year's own and left out: only this year's dates are carried out.
+    // January's days counted towards LAST year. The read starts in an earlier December, so leave in the
+    // last days of it is last year's own and left out: only this year's dates are carried out.
     const carriedIn  = [...counted].filter(d => d.startsWith(`${year + 1}-`)).length;
     const carriedOut = [...countedAlDates({ overrides, member, year: year - 1 })]
       .filter(d => d.startsWith(`${yearStr}-`)).length;

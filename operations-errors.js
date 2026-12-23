@@ -397,8 +397,11 @@ async function initErrorLog(opts = {}) {
                     resolveBtn.disabled = true;
                     // Every report of the fault at once. withSlowSaveNotice: a write the server has not answered
                     // says so, as Admin's and Settings' do, rather than sitting on a disabled button.
-                    const results = await Promise.allSettled(g.ids.map(id => withSlowSaveNotice(resolveClientError(id))));
-                    const okIds = g.ids.filter((_, i) => results[i].status === 'fulfilled');
+                    // The list is taken ONCE: "Resolve all shown", landing during the wait, replaces `g.ids`, and the
+                    // answers below are matched to it by position.
+                    const ids = g.ids;
+                    const results = await Promise.allSettled(ids.map(id => withSlowSaveNotice(resolveClientError(id))));
+                    const okIds = ids.filter((_, i) => results[i].status === 'fulfilled');
                     // Prune what landed from the resolve-all snapshot: without this, a later "Resolve all shown"
                     // re-stamps it (fresh resolvedAt → a NEW 90-day retention clock) and overcounts.
                     unresolvedShown = unresolvedShown.filter(u => !okIds.includes(u.id));

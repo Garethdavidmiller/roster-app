@@ -34,6 +34,8 @@ const blockedBellText = (currentPage) => 'Notifications are blocked for this app
  * (it brings settings-status.js), and every page draws the bell.
  */
 const ENABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications on', csIcon: '🔕' }) });
+/** …and one to turn them OFF that failed: the bell stays 🔔. */
+const DISABLE_FAILED_PANEL = Object.freeze({ dataset: Object.freeze({ csTitle: 'Couldn’t turn notifications off', csIcon: '🔔' }) });
 
 /**
  * What the info panel is headed when an OFF bell is tapped on the GitHub Pages mirror (owner decision).
@@ -181,14 +183,15 @@ export function wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoo
         // and need no telling. Only while the drawer is still open: the panel reuses the drawer's history
         // entry, which a drawer closed during a slow toggle has given up — the bell's 🔕 says the rest when
         // it is next opened.
-        else if (turning === 'on' && answer === 'off-lapsed' && drawerStillOpen()) {
+        // …and a turn-OFF the browser refused: still on, so still receiving.
+        else if (answer === (turning === 'on' ? 'off-lapsed' : 'on') && drawerStillOpen()) {
             // Caught as the mirror panel's import is: offline on a first visit the fetch rejects, and an
             // uncaught rejection here would reach the error log as an app fault — the 🔕 already says it.
             try {
-                const { ENABLE_FAILED_LINE } = await import('./notif-card-core.js');
+                const { ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } = await import('./notif-card-core.js');
                 if (!drawerStillOpen()) return;   // …and asked again once the import has landed
                 _closePanelVisualOnly();
-                _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (ENABLE_FAILED_PANEL)), ENABLE_FAILED_LINE);
+                _openComingSoon(/** @type {HTMLElement} */ (/** @type {unknown} */ (turning === 'on' ? ENABLE_FAILED_PANEL : DISABLE_FAILED_PANEL)), turning === 'on' ? ENABLE_FAILED_LINE : DISABLE_FAILED_LINE);
             } catch (err) {
                 console.warn('[Nav] Bell enable-failed panel failed:', err);
             }

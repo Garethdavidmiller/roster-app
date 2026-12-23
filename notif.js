@@ -328,12 +328,12 @@ async function _enableNotifications(beforeSubscribe) {
 }
 
 /**
- * Turn notifications off — unsubscribe locally and remove the server record.
- * @returns {Promise<'off-default'|'denied'|'unsupported'>}
+ * Turn notifications off — unsubscribe locally and remove the server record. 'on': the browser would not let go.
+ * @returns {Promise<'on'|'off-default'|'denied'|'unsupported'>}
  */
 export async function disableNotifications() { return _announce(await _disableNotifications()); }
 
-/** @returns {Promise<'off-default'|'denied'|'unsupported'>} */
+/** @returns {Promise<'on'|'off-default'|'denied'|'unsupported'>} */
 async function _disableNotifications() {
     if (!notifSupported()) return 'unsupported';
     lsSet(USER_OFF_KEY, '1');   // a CHOICE — read back as off, never as "stopped"
@@ -350,7 +350,11 @@ async function _disableNotifications() {
             deletePushSubscription(endpoint).catch(() => {});
         }
     } catch (err) {
+        // STILL ON, and said: "off" over a browser still subscribed goes on receiving, and the choice kept would hide a
+        // later real lapse. 'on' without asking the service worker again, which may be what failed.
         console.warn('[Notifications] Disable failed:', /** @type {{ message?: string }} */ (err).message);
+        lsDel(USER_OFF_KEY);
+        if (Notification.permission === 'granted') return 'on';
     }
     return Notification.permission === 'denied' ? 'denied' : 'off-default';
 }

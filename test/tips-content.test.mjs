@@ -359,10 +359,10 @@ describe('the pay reminder is promised only to the grades it is sent to, everywh
     // through the real `notifCardWords` for every device it can meet (29 Nov 2026), rather than read as
     // two exact literals from its source — which broke on every rewording and could not see a new state.
     test('Settings: the status lines promise nothing the member\'s own list does not', () => {
-        const { notifCardWords, STILL_ASKING_LINE, ENABLE_FAILED_LINE, MIRROR_OFF_LINE } = NOTIF_CARD_CORE;
+        const { notifCardWords, STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE, MIRROR_OFF_LINE } = NOTIF_CARD_CORE;
         const kinds = [...settings.matchAll(/<span class="notif-kind"[^>]*>([^<]+?)(?: ·)?<\/span>/g)].map(m => m[1].trim());
         assert.ok(kinds.length >= 6 && kinds.includes('Pay reminder'), `premise: the card's list was read (${kinds.join(', ')})`);
-        /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, MIRROR_OFF_LINE];
+        /** @type {string[]} */ const lines = [STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE, MIRROR_OFF_LINE];
         let pointsAtList = 0;
         for (const state of /** @type {const} */ (['on', 'off-default', 'off-lapsed', 'denied', 'unsupported']))
             for (const offByChoice of [false, true]) for (const installed of [false, true])

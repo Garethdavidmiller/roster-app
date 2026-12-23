@@ -223,8 +223,8 @@ test('the push notification names the BADGE asset, the ICON asset, and re-bases 
     //
     //   2 · BOTH MUST RESOLVE AGAINST `registration.scope`, NOT THE BARE ORIGIN. On the GitHub Pages
     //       install the app is served from `/roster-app/`, and the bare origin is a DIFFERENT, empty
-    //       site that 404s. A root-relative `/icon-192.png` therefore resolves to nothing for the
-    //       staff on the mirror — which is still where a large share of them open the app — and iOS
+    //       site that 404s. A root-relative `/icon-192.png` therefore resolves to nothing for a
+    //       device subscribed on the mirror, and iOS
     //       falls back to a generic globe glyph in the Notification Centre. `scope` ends in '/'.
     //
     // WHAT THIS DOES NOT PROVE: that `icon-badge.png` is actually monochrome. Asserting that needs a

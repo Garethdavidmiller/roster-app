@@ -55,7 +55,7 @@
     var back = document.querySelector('.btn-back');
     if (!back) return;
 
-    var from;
+    var from = '';
     try {
         from = new URLSearchParams(window.location.search).get('from') || '';
     } catch (_e) {
@@ -64,6 +64,12 @@
 
     var dest = Object.prototype.hasOwnProperty.call(DESTINATIONS, from) ? DESTINATIONS[from] : null;
     var footer = document.querySelector('.guide-back-link');
+
+    // An old bookmark of a guide, sent on by "We've moved" (old-address.js): its mark goes on to the app page, which reads
+    // it. A guide loads no module, so it was lost here.
+    if (from === 'old' || from === 'old-pay') {
+        [back, footer].forEach(function (a) { if (a) a.setAttribute('href', a.getAttribute('href') + '?from=' + from); });
+    }
 
     if (dest) {
         back.setAttribute('href', dest.href);

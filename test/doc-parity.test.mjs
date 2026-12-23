@@ -211,8 +211,8 @@ test('a doc that says "`symbol` in `file.js`" is right about the file', () => {
     }
     assert.ok(claims.length >= 20, `expected many routing claims, found ${claims.length}`);
     const wrong = claims
-        .filter(({ file }) => rootFiles.includes(file) || file.startsWith('functions/'))
-        .filter(({ sym, file }) => !new RegExp(`\\b${sym.replace(/\$/g, '\\$')}\\b`).test(read('./' + file)))
+        .map(c => ({ ...c, path: SOURCE_ROOTS.map(r => r + c.file).find(f => existsSync(new URL(f, REPO_ROOT_URL))) }))
+        .filter(({ sym, path }) => path && !new RegExp(`\\b${sym.replace(/\$/g, '\\$')}\\b`).test(read('./' + path)))
         .map(({ doc, sym, file }) => `${doc}: \`${sym}\` is not in ${file}`);
     assert.deepEqual(wrong, [],
         'these routing claims send a reader to the wrong file:\n  ' + wrong.join('\n  '));
@@ -725,7 +725,7 @@ const LOCATION_CLAIM = new RegExp(
 const NOT_A_LOCATION_CLAIM = /\b(never|not|no|don't|cannot|can't|nothing|instead|rather|without|moved|used to|removed|retired|unlike)\b/i;
 
 /** Where a bare filename in a doc could live. */
-const SOURCE_ROOTS = ['', 'functions/', 'e2e/', 'scripts/', 'test-fixtures/'];
+const SOURCE_ROOTS = ['', 'functions/', 'e2e/', 'scripts/', 'test-fixtures/', 'test/'];
 
 /** Every markdown file that is not about the past. */
 function locatableDocs(dir = '.', out = []) {
@@ -916,12 +916,13 @@ test('the count patterns still match something somewhere — guard the guard', (
 // Deliberately narrow: it matches a number attached to TESTS or TEST FILES, not any number near the
 // word "test". A doc may say "the suite is broad", may name a single suite, and may state a
 // threshold a test enforces — what it may not do is write down how many there are.
+/** What a suite size looks like: a count of tests, of test files, of specs or suites. */
+const SUITE_SIZE = [
+    /(?<![.\d])\b(?:~|approx\.?\s*|about\s+)?[\d,]{2,}\s*(?:passing\s+)?tests?\b/gi,
+    /\b[\d,]{2,}\s*(?:root\s+)?test\s+files?\b/gi,
+    /\b[\d,]{2,}\s*(?:spec|suite)s?\b/gi,
+];
 test('no live doc states how many tests or test files exist', () => {
-    const SUITE_SIZE = [
-        /(?<![.\d])\b(?:~|approx\.?\s*|about\s+)?[\d,]{2,}\s*(?:passing\s+)?tests?\b/gi,
-        /\b[\d,]{2,}\s*(?:root\s+)?test\s+files?\b/gi,
-        /\b[\d,]{2,}\s*(?:spec|suite)s?\b/gi,
-    ];
     const problems = [];
     for (const doc of LIVE_DOCS) {
         // RAW, not prose(). CONTRACT 2 strips fenced code because a filename inside an example is
@@ -956,14 +957,12 @@ test('the suite-size patterns still match their own examples — guard the guard
     // missed" matched as "95 tests", which is how a guard earns an exemption list and stops guarding.
     const notCounts = ['the v18.95 tests missed', 'fixed in v20.35 tests'];
     for (const fixture of shipped) {
-        const hit = [/(?<![.\d])\b(?:~|approx\.?\s*|about\s+)?[\d,]{2,}\s*(?:passing\s+)?tests?\b/gi,
-                     /\b[\d,]{2,}\s*(?:root\s+)?test\s+files?\b/gi]
-            .some(re => { re.lastIndex = 0; return re.test(fixture); });
+        const hit = SUITE_SIZE.some(re => { re.lastIndex = 0; return re.test(fixture); });
         assert.ok(hit, `the suite-size patterns no longer match "${fixture}" — they have stopped guarding`);
     }
     for (const fixture of notCounts) {
-        const re = /(?<![.\d])\b(?:~|approx\.?\s*|about\s+)?[\d,]{2,}\s*(?:passing\s+)?tests?\b/gi;
-        assert.equal(re.test(fixture), false, `"${fixture}" is a VERSION, not a suite size — the pattern must not fire`);
+        const hit = SUITE_SIZE.some(re => { re.lastIndex = 0; return re.test(fixture); });
+        assert.equal(hit, false, `"${fixture}" is a VERSION, not a suite size — the pattern must not fire`);
     }
 });
 

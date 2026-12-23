@@ -321,7 +321,7 @@ service cloud.firestore {
       // one and show every staff phone the BASE ROSTER under a "Couldn't update" chip: a roster
       // that is wrong rather than obviously broken.
       //
-      // Closed on the runbook's own criteria (RECOVERY_RUNBOOK.md → "The Calendar PIN" step 4):
+      // Closed on the runbook's own criteria (RECOVERY_RUNBOOK.md → "Tightening a read rule"):
       // the App Speed version breakdown showed most real loads had moved off the pre-v20.51
       // client, and page views were broadly level with July, which is the signal that unlocks are
       // NOT silently failing — a locked Calendar has no identity, so a failed PIN exchange never
@@ -1341,7 +1341,6 @@ service cloud.firestore {
            (!('paycalc'    in request.resource.data.counts) || request.resource.data.counts.paycalc    is int) &&
            (!('operations' in request.resource.data.counts) || request.resource.data.counts.operations is int) &&
            (!('settings'   in request.resource.data.counts) || request.resource.data.counts.settings   is int) &&
-           (!('links'      in request.resource.data.counts) || request.resource.data.counts.links      is int) &&
            (!('newlink'    in request.resource.data.counts) || request.resource.data.counts.newlink    is int) &&
            (!('selector'   in request.resource.data.counts) || request.resource.data.counts.selector   is int) &&
            (!('huddle'     in request.resource.data.counts) || request.resource.data.counts.huddle     is int) &&

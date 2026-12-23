@@ -59,7 +59,7 @@ export const LEAVE_FILE_FORMAT = 'myb-annual-leave';
  * file with no rulings, and may not carry any — so a file made before stays readable; an app copy older
  * than version 2 refuses a new file as "made by a newer method", never as a malformed one.
  * Version 3 adds column E's `countedTwice`: a comment date the grid already counts, so the sheet takes that
- * day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5), rather than an undated day. The
+ * day off twice and the corrected figure gives it back (AL_WORKBOOK.md §5), rather than an undated day.
  * Version 4 adds leave named only in a COMMENT on a slot the clerks closed (`slot-comment`, and the name map's
  * `slots`). No figure on the sheet counts it. In the sheet's own January it is leave the YEAR BEFORE pays for,
  * and its `leaveYear` says so (AL_WORKBOOK.md §5); the card lets the admin choose again (al-leave-plan.js).

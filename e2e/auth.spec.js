@@ -1233,7 +1233,7 @@ test('forced overlay: the password boxes cannot change while the change is out, 
     await expect(page.locator('#pwfError')).toContainText('couldn’t confirm', { timeout: 15_000 });
     await expect(page.locator('#pwfConfirm'), 'still held while the outcome is unknown').toHaveJSProperty('readOnly', true);
     await page.evaluate(() => window.__E2E_releasePasswordWrite(false));
-    await expect(page.locator('#pwfError')).toHaveText('Your password wasn’t updated — try again.');
+    await expect(page.locator('#pwfError')).toHaveText('Your password wasn’t updated — try again shortly.');
     await expect(page.locator('#pwfNew')).toHaveJSProperty('readOnly', false);
 });
 

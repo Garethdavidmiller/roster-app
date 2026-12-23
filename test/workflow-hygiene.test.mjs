@@ -1079,16 +1079,10 @@ describe('the Hosting deploy skips only what the PR lane proved, on the same tre
 
 // ── THE WEBKIT LANE RUNS EVERY PROJECT, AND EVERY SHARD OF EACH (3 Nov 2026) ─────────────────────
 //
-// The webkit job lists its jobs one by one, each project cut its own number of ways — since 12 Nov
-// 2026 each device is two projects, the Link Designer specs apart (e2e.yml says why). So the hazard the
-// Chromium guard above names has a second form here, a shard left out of the list. List shards 1
-// and 3 of 3 and a third of the iPhone tests never run, while both jobs go green; leave a project
-// out and none of its tests run at all. The list is held to playwright.webkit.mjs's projects, and
-// each project's shards to 1 to N of N.
-//
-// Since 29 Nov 2026 (owner) the lane is TWO lists: the iPhone's projects in e2e.yml, on every push, and
-// desktop Safari's in webkit-nightly.yml, every night. Together they must name exactly the config's
-// projects, each in one list only, so a project can drop out of neither without this failing.
+// The webkit job lists its jobs one by one: the iPhone's in e2e.yml, on every push, and desktop Safari's in
+// webkit-nightly.yml, every night (owner, 29 Nov 2026). A project or a shard left out of a list never runs, with every
+// job green — so the lists are WRITTEN from playwright.webkit.mjs by scripts/generate-copies.mjs and held by
+// generated-copies.test.mjs. What is held here is that each job runs the entry it was given.
 describe('each WebKit job runs its own entry', () => {
     for (const file of ['e2e.yml', 'webkit-nightly.yml']) test(`${file}: each job runs its own shard, and a failure never cancels another`, () => {
         const { start, block: job } = jobBlock(file, 'webkit');
@@ -3310,11 +3304,13 @@ describe('every Playwright cache key a workflow restores is warmed on main', () 
         const restores = src.split(/\n(?= {6}- )/).filter(step => /uses: actions\/cache@/.test(step) && /ms-playwright/.test(step));
         if (!restores.length) continue;
         test(`${file}: each browser cache key is warmed, and its job installs that key's browsers`, () => {
+            let from = 0;   // jobs share a key and so an identical step: each is read from where the last one ended
             for (const step of restores) {
                 const key = KEY.exec(step)?.[1];
                 assert.ok(key, `${file}: a Playwright cache step whose key is not playwright-<os>-<browsers>-<lockfile hash>:\n${step}`);
                 assert.ok(warmed.has(key), `${file}: restores the "${key}" browser cache, which warm-browser-cache.yml never saves under main — add { key: ${key}, browsers: ${key.replace(/-/g, ' ')} } to its matrix`);
-                const after = src.slice(src.indexOf(step) + step.length);
+                from = src.indexOf(step, from) + step.length;
+                const after = src.slice(from);
                 const install = /npx playwright install ([a-z ]+)$/m.exec(after)?.[1].trim();
                 assert.equal(install, key.replace(/-/g, ' '), `${file}: the "${key}" cache is filled by \`npx playwright install ${install}\``);
             }

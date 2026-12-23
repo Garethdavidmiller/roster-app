@@ -46,13 +46,15 @@ mock.module('../firebase-client.js', {
         currentUserAfterBoot: async () => ({ uid: 'u1' }),   // the drawer bell asks (v25.06)
     },
 });
+/** Whether this browser has push at all: only the test that reads the bell turns it on. */
+let bellSupported = false;
 /** What the bell's read and its turn-on answer — a test that races them replaces them. @type {() => Promise<string>} */
 let peekState = async () => 'off-default';
 /** @type {() => Promise<string>} */
 let enableNotif = async () => 'on';
 mock.module('../notif.js', {
     namedExports: {
-        notifSupported:      () => false,
+        notifSupported:      () => bellSupported,
         peekNotifState:      () => peekState(),
         enableNotifications: () => enableNotif(),
         disableNotifications: async () => 'off-default',
@@ -1125,12 +1127,13 @@ describe('nav-latest-doc.js — a late answer acts only while the drawer is the 
 
 describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ONE history entry', () => {
     /** Build both over a fake page; `log` records every move on the entry, every Back and the focus's return. */
-    async function build({ pushed = false } = {}) {
+    async function build({ pushed = false, railed = false } = {}) {
         const { createDrawerLightboxes } = await import('../nav-drawer-lightboxes.js');
         /** @type {Map<string, any>} */ const els = new Map();
         global.document = /** @type {any} */ ({
             getElementById: (/** @type {string} */ id) => { if (!els.has(id)) els.set(id, fakeEl()); return els.get(id); },
             addEventListener() {}, removeEventListener() {}, querySelectorAll: () => [],
+            activeElement: { isConnected: true, focus: () => log.push('row focus') },
         });
         /** @type {string[]} */ const log = [];
         global.window = /** @type {any} */ ({ matchMedia: () => ({ matches: false }) });
@@ -1138,7 +1141,7 @@ describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ON
         global.requestAnimationFrame = /** @type {any} */ (() => 0);
         let entry = pushed, csOpen = false, noticesOpen = false;
         const lbs = createDrawerLightboxes({
-            burger: /** @type {any} */ ({ focus: () => log.push('burger focus') }),
+            burger: /** @type {any} */ ({ focus: () => log.push('burger focus'), getClientRects: () => (railed ? [] : [{}]) }),
             entry: { isPushed: () => entry, push: () => { entry = true; log.push('push'); }, forget: () => { entry = false; log.push('forget'); } },
             comingSoon: { isOpen: () => csOpen, setOpen: v => { csOpen = v; } },
             notices: { isOpen: () => noticesOpen, setOpen: v => { noticesOpen = v; } },
@@ -1164,6 +1167,13 @@ describe('nav-drawer-lightboxes.js — the two lightboxes share the drawer\'s ON
         assert.deepEqual(log, ['push']);
         lbs.csLb.closeFromBack();
         assert.deepEqual(log, ['push', 'forget', 'burger focus'], 'the browser already popped it: no history.back()');
+    });
+
+    test('beside the page as a rail, where the burger is not drawn, focus goes back to the row that opened it', async () => {
+        const { lbs, els, log } = await build({ railed: true });
+        lbs.openComingSoon(undefined, 'x');
+        els.get('navComingSoonClose').on.click();
+        assert.deepEqual(log, ['push', 'forget', 'back', 'row focus'], 'focus was sent to a button that is not on screen, so it fell to the page');
     });
 });
 
@@ -1299,6 +1309,28 @@ describe('the drawer on a real page', () => {
         assert.equal(tapped.defaultPrevented, true);
         assert.deepEqual(p.went.assigned, [`${new URL(guide.getAttribute('href'), p.location.href).href}?from=admin.html`], 'with no entry to replace, the guide is simply gone to');
         assert.deepEqual([opens, p.went.replaced, p.went.backs], [[[guide.dataset.openId, 'A. Test']], [], 0]);
+    });
+
+    // A rail never opens, so the open's re-read never comes: after a turn-on in the Settings card the bell beside it said 🔕 until the next page.
+    test('a rail\'s bell follows a change made elsewhere on the page, and a drawer torn down stops listening', async (t) => {
+        t.after(() => { bellSupported = false; peekState = async () => 'off-default'; });
+        bellSupported = true;
+        let reads = 0;
+        peekState = async () => { reads += 1; return 'on'; };
+        const p = realPage(t, { rail: true });
+        Object.defineProperty(p.document, 'visibilityState', { value: 'visible', configurable: true });
+        const settle = async () => { for (let i = 0; i < 20; i++) await Promise.resolve(); };
+        await settle();
+        const before = reads;
+        p.document.dispatchEvent(new Event('myb:notif-changed'));
+        await settle();
+        assert.ok(reads > before, 'the bell was not read again');
+        assert.equal(p.$('#navNotifBell').dataset.notifState, 'on');
+        resetNavPanel();
+        const after = reads;
+        p.document.dispatchEvent(new Event('myb:notif-changed'));
+        await settle();
+        assert.equal(reads, after, 'a drawer that is gone still answered');
     });
 
     test('the rows that change while the page is open are brought up to date on opening, and when the page comes back into view', (t) => {

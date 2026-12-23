@@ -529,6 +529,26 @@ describe('4 · the screen says something untrue', () => {
         assert.equal(calls.grid, 1, 'and is repainted once nothing is staged');
     });
 
+    test('a refresh leaves a TICKED list standing until it lands; the first read of a member draws the skeleton', async () => {
+        const { store } = await freshStore();
+        const body = el('overrideTableBody');
+        let ticked = false;
+        body.querySelector = () => (ticked ? {} : null);   // the store asks one thing of it: is a row ticked?
+        const load = async (/** @type {string} */ member) => {
+            const g = gate(); _handler = () => g.promise;
+            body.innerHTML = 'THE LIST';
+            const done = store.loadOverrides({ everyone: false, member });
+            await tick();
+            const during = body.innerHTML;
+            g.release([]); await done;
+            return during;
+        };
+        assert.notEqual(await load('A. One'), 'THE LIST', 'premise: the first read shows it is loading');
+        ticked = true;
+        assert.equal(await load('A. One'), 'THE LIST', 'the ticks were wiped before the list could keep them');
+        assert.notEqual(await load('B. Two'), 'THE LIST', 'somebody else\'s ticked rows never stand for a member not read');
+    });
+
     test('a failed load repaints the week grid into its OWN failed state', async () => {
         const { store, calls } = await freshStore();
         el('overrideTableBody');
