@@ -196,7 +196,7 @@ describe('ABSENCE copy is the one that still skips, and must not be swept with t
         // find-and-replace over the phrase above would have broken it.
         // Sundays left this sentence (R2-3, Nov 2026): a Sunday is skipped only where the roster already rests it,
         // and the same item says what happens to a rostered one. Rest days are still skipped, unasked.
-        assert.match(sick, /rest days,[^.]{0,160}skipped automatically/i,
+        assert.match(sick, /rest days,[^.]{0,200}skipped for you/i,
             'the Absence tips no longer state the rule that flow actually follows');
     });
 
@@ -213,7 +213,7 @@ describe('ABSENCE copy is the one that still skips, and must not be swept with t
         assert.ok(item, 'the Record Absence tip about a rest day holding RDW or leave is no longer in this block');
         assert.doesNotMatch(item, /Rest Day Working or leave is left as it is/, 'states the rule with no exception');
         assert.match(item, /leave on a rest day that used a leave day/, 'the leave that is recorded over is not named');
-        assert.match(item, /Rest Day Working that earned a day of leave in lieu/, 'the work that loses its day in lieu is not named');
+        assert.match(item, /worked Boxing Day that earned a day of leave in lieu/, 'the work that loses its day in lieu is not named');
     });
 });
 

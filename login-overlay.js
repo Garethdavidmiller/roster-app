@@ -97,6 +97,12 @@ export function dismissLoginOverlay() {
  * @typedef {{ lines: readonly string[], link?: Readonly<{ href: string, label: string }>, footnote?: string }} LoginAbout
  */
 
+/** Write the caller's other way in onto its button. @param {HTMLElement} overlay @param {{ label: string, hint?: string }} alternative */
+function fillAlternative(overlay, alternative) {
+    const a = overlay.querySelector('#loginAlternative'); if (a) a.textContent = alternative.label;
+    const h = overlay.querySelector('#loginAlternativeHint'); if (h && alternative.hint) h.textContent = alternative.hint;
+}
+
 /**
  * Write the explanation into the card. Nodes and textContent only, as for the notice: the words are the app's
  * own today, and the front door is not the place to rely on that. The link must pass `isAboutLinkAllowed`.
@@ -133,9 +139,11 @@ function fillAbout(overlay, about) {
  *   local session is saved. Typically the page's in-place start, with a reload as the fallback.
  * @param {HTMLElement|null} [opts.host]  Mount INLINE inside this element instead of as a fixed
  *   modal over the page (see the module header). No scroll lock, no focus trap, no Escape.
- * @param {{ label: string, hint?: string, onSelect: () => void }|null} [opts.alternative]  Replaces
+ * @param {{ label: string, hint?: string, lead?: boolean, onSelect: () => void }|null} [opts.alternative]  Replaces
  *   the "← Back to calendar" link with a button — the other way in, where there is one. Ignored while
- *   a sign-in is in flight, for the same reason the link is.
+ *   a sign-in is in flight, for the same reason the link is. `lead`: the notice asks for THIS button, not a
+ *   password, so it stands straight under the notice and takes the focus (the password box would raise a phone's
+ *   keyboard over it), and the link stays at the foot.
  * @param {boolean} [opts.showBackLink]  false hides the "← Back to calendar" link: for the Calendar's own
  *   front door, where the roster IS the page and the link would only reload the card. Default true.
  * @param {string} [opts.notice]  One line under the subtitle saying why the card is up, when it is
@@ -172,10 +180,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     overlay.innerHTML = overlayHtml(pageLabel, alternative, about, showBackLink);
     // textContent for the three caller-supplied strings, never interpolation: they are the app's own words
     // today, but the front door is not the place to rely on where a value came from.
-    if (alternative) {
-        const a = overlay.querySelector('#loginAlternative'); if (a) a.textContent = alternative.label;
-        const h = overlay.querySelector('#loginAlternativeHint'); if (h && alternative.hint) h.textContent = alternative.hint;
-    }
+    if (alternative) fillAlternative(overlay, alternative);
     if (about) {
         fillAbout(overlay, about);
         // Static words, not a live region: describing the dialog is what gets them read with it.
@@ -208,6 +213,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     const resetStatusEl = /** @type {HTMLElement} */ (overlay.querySelector('#loginResetStatus'));
     const statusEl      = /** @type {HTMLElement} */ (overlay.querySelector('#loginStatus'));
     const backLink      = /** @type {HTMLElement} */ (overlay.querySelector('.login-back'));
+    const leadBtn       = /** @type {HTMLButtonElement|null} */ (overlay.querySelector('.login-lead'));
 
     // Show/hide the password. Typing it blind on a phone is the main cause of the 3-strikes 30s lockout. It
     // IS a secret, so it starts masked, shows only when asked, and is masked again whenever the person in the
@@ -362,7 +368,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
         // The native selects are 1px and `aria-hidden`; focusing one puts the caret nowhere.
         // `select-sheet.js` names each trigger `<selectId>Trigger`. With the name preset, focus goes straight
         // to the one field the member has to type in.
-        const first = namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger();
+        const first = leadBtn ?? (namePreset ? passwordInput : gradeRestored ? nameTrigger() : gradeTrigger());
         first?.focus();
         // Under Satin's loading sheet the card is still hidden, and a hidden control takes no focus: ask again once
         // the page shows (perf-reporter.js → whenPageDrawn), unless the reader has put focus somewhere meanwhile.
@@ -764,8 +770,9 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
     // down under a sign-in that may then succeed into a page that has moved on.
     backLink.addEventListener('click', e => {
         if (_signingIn) { e.preventDefault(); return; }
-        if (alternative) alternative.onSelect();
+        if (alternative && !leadBtn) alternative.onSelect();
     });
+    leadBtn?.addEventListener('click', () => { if (!_signingIn) alternative?.onSelect(); });
     // The explanation's guide link is a second way OFF this card, so it takes the same guard: a guide
     // opened mid-submit is the half signed-in escape the Back link was made inert to close.
     overlay.querySelector('.login-about-link')?.addEventListener('click', e => { if (_signingIn) e.preventDefault(); });

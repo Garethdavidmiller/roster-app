@@ -206,6 +206,7 @@ describe('guardNamedSession', () => {
         assert.equal(lastLoginOpts?.notice, ps.NO_CONNECTION_NOTICE, 'the card did not say the connection was the problem');
         assert.match(ps.NO_CONNECTION_NOTICE, /still signed in/);
         assert.equal(lastLoginOpts?.alternative?.label, 'Try again', 'no way to try again from the card');
+        assert.equal(lastLoginOpts?.alternative?.lead, true, 'the button the notice names is at the foot of the card');
         log = [];
         fire('online');
         assert.deepEqual(log, ['reload'], 'the connection came back and the page did not try again');

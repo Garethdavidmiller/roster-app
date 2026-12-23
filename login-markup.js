@@ -24,7 +24,8 @@ export const RESET_BTN_LABEL = '<span class="login-reset-clause">Can’t get in?
  * EVERY card carries the notice line (WHY the card is up, when not obvious — "access has expired"), empty
  * unless there is one; an empty one takes no room (shared-login.css).
  *  @param {string} pageLabel
- *  @param {{ label: string, hint?: string }|null} alternative
+ *  @param {{ label: string, hint?: string, lead?: boolean }|null} alternative  `lead`: drawn first, under the notice, and
+ *    the "← Back to calendar" link stays at the foot
  *  @param {import('./login-overlay.js').LoginAbout|null} about
  *  @param {boolean} [showBackLink]  false on the page the link would lead to (the Calendar's own front
  *    door), where "Back to calendar" only reloads the card it is on. The link is still drawn, `hidden`:
@@ -38,6 +39,7 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
         <div class="login-subtitle" id="loginSubtitle">${pageLabel} · Sign in</div>
         ${about ? '<div class="login-about" id="loginAbout"></div>' : ''}
         <p class="login-hint login-notice" id="loginNotice" role="status"></p>
+        ${alternative?.lead ? '<button type="button" class="login-lead" id="loginAlternative"></button>' : ''}
         <!-- A REAL FORM, for the password manager. With no <form> and no username
              field, Safari, Chrome and Android saved the password with no account attached — so it
              was offered on nobody's name. The username is the member's roster name, set from the
@@ -78,7 +80,7 @@ export function overlayHtml(pageLabel, alternative, about, showBackLink = true) 
              doc id (so the queue can never exceed the roster) are what make the open door safe. -->
         <button type="button" id="loginResetRequest" class="login-reset-request">${RESET_BTN_LABEL}</button>
         <div aria-live="polite"><div id="loginResetStatus" class="login-receipt"></div></div>
-        ${alternative
+        ${alternative && !alternative.lead
             ? `<button type="button" class="login-back" id="loginAlternative"></button>` +
               (alternative.hint ? `<p class="login-help" id="loginAlternativeHint"></p>` : '')
             : `<a href="./" class="login-back"${showBackLink ? '' : ' hidden'}>← Back to calendar</a>`}

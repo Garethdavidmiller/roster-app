@@ -235,6 +235,30 @@
     cursor: default;
     opacity: 1;
 }
+/* The act the card's notice asks for ("press Try again", page-session.js): straight under it, in the primary's
+   face, and Sign in steps back to the secondary's — one primary on a card. */
+.login-lead {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 12px 0 0;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: var(--primary-blue);
+    color: white;
+    font: 600 var(--type-button) / 1.2 var(--font-sans);
+    cursor: pointer;
+    touch-action: manipulation;
+}
+.login-lead:active { transform: scale(var(--press-scale)); }
+.login-lead:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
+#loginCard:has(.login-back--busy) .login-lead { opacity: .4; cursor: default; }
+#loginCard:has(.login-lead) #loginSubmit { background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
+@media (hover: hover) and (pointer: fine) {
+    .login-lead:hover { background: var(--primary-blue-dark); }
+    #loginCard:has(.login-lead) #loginSubmit:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
+}
 /* The refusal card's way out has a class of its own: sharing `.login-back` put two on Admin. */
 .login-back, .role-card-back {
     font-size: var(--type-label);

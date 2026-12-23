@@ -406,15 +406,15 @@ export function guardNamedSession({ page, pageLabel, member, established, about 
     const showSignIn = (why) => { import('./login-overlay.js')
         .then(({ initLoginOverlay, dismissLoginOverlay }) => {
             // BACK, ON A TAB THAT CANNOT RELOAD BY ITSELF (`lateReloadAllowed` → 'no-memory'): the card is
-            // drawn again saying so, with Try again in place of "Back to calendar". Never under a sign-in in
+            // drawn again saying so, with Try again. Never under a sign-in in
             // flight, which reloads into the page itself when it lands. "In flight" is the card's busy Back
             // link, marked for exactly the round trip (login-overlay.js; the Calendar asks the same,
             // `signInInFlight`) — NOT a disabled button: the 30-second wrong-password lock disables it too.
             if (why === 'back') { if (document.querySelector('#loginOverlay .login-back--busy')) return; dismissLoginOverlay(); }
             initLoginOverlay({ pageLabel, about, presetName: member,
                 notice: CARD_NOTICE[why], onSuccess: reloadForIdentity,
-                alternative: why === 'back' ? { label: 'Try again', hint: 'Opens the page again, now your sign-in is back.', onSelect: reloadForIdentity }
-                    : why === 'no-answer' ? { label: 'Try again', hint: 'Opens the page again once you have a signal.', onSelect: reloadForIdentity } : null });
+                // Its notice says to press this, so it LEADS: at the foot, under a password box, it read as a way out.
+                alternative: why === 'back' || why === 'no-answer' ? { label: 'Try again', lead: true, onSelect: reloadForIdentity } : null });
         })
         .catch((err) => { console.error('[page-session] sign-in could not load:', err); reloadForIdentity(); }); };
     // The sign-in waits for the reset's history step to land: it pushes an entry of its own. This device's
