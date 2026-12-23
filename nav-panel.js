@@ -183,6 +183,9 @@ function opensOverFor(target) {
     return Object.hasOwn(OPENS_OVER, kind) ? OPENS_OVER[kind] : null;
 }
 
+/** A click that follows a link here, not into a new tab or window. @param {MouseEvent} e */
+const _isPlainClick = e => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
+
 /**
  * Initialise the navigation panel for the current page.
  * @param {{ currentPage?: 'calendar'|'admin'|'paycalc'|'operations'|'settings'|'newlink'|'selector', memberName?: string|null, onSignOut?: (() => void)|null, beforeSignOut?: (() => boolean|Promise<boolean>)|null, isAdmin?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean, onLogoClick?: (() => void)|null, onReadNotice?: ((id: string) => boolean)|null, authReady?: Promise<any>, canReadDocuments?: () => boolean }} opts
@@ -350,103 +353,100 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     // Close the panel before navigating so it doesn't flash behind the new page. The document rows, Travel and "App
     // Notices" are buttons: they open the latest issue or a lightbox instead.
     panel.addEventListener('click', e => {
-        const readAgainLink = /** @type {HTMLAnchorElement|null} */ (/** @type {Element} */ (e.target).closest('a.nav-panel-read-again'));
+        const target = /** @type {Element} */ (e.target);
+        const on = (/** @type {string} */ row) => /** @type {HTMLElement|null} */ (target.closest(row));   // the row tapped, or null
+        const readAgainLink = /** @type {HTMLAnchorElement|null} */ (on('a.nav-panel-read-again'));
         if (readAgainLink) { e.preventDefault(); _leaveToReadAgain(readAgainLink.href); return; }
-        const circular = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--circular'));
+        const circular = on('.nav-panel-link--circular');
         if (circular) { _openLatestDoc(circular, getLatestCircular, 'circular'); return; }
-        const newsletter = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--newsletter'));
+        const newsletter = on('.nav-panel-link--newsletter');
         if (newsletter) { _openLatestDoc(newsletter, getLatestNewsletter, 'newsletter'); return; }
         // THE DAILY HUDDLE, IN ONE TAP WHEN IT IS A FILE (owner decision): else the row is the link to the viewer.
         // Why on the tap, from what the device last heard: doc-dates.js. Locked, the viewer says why it cannot.
-        const huddle = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--huddle'));
+        const huddle = on('.nav-panel-link--huddle');
         if (huddle && huddleOpensAsFile() && canReadDocuments()) { e.preventDefault(); _openLatestDoc(huddle, getLatestHuddle, 'huddle'); return; }
         // The glossary (the page's own ? panel, tips-lightbox.js) and the Travel sheet (travel-sheet.js) open over this
         // page once the drawer's popped entry has landed, as About does. Imported at the tap: the drawer keeps no
         // dependency on either. Each counts its own opening.
-        const openOver = opensOverFor(/** @type {Element} */ (e.target));
+        const openOver = opensOverFor(target);
         if (openOver) {
             closePanel();
             whenHistorySettled(() => { openOver(authReady).catch(err => console.error('[nav-panel] opening over the page:', err)); });
             return;
         }
-        if (/** @type {Element} */ (e.target).closest('.nav-panel-link--notices')) {
-            _closePanelVisualOnly();
-            _openNotices();
-            return;
-        }
-        // Guide links navigate IN THE SAME WINDOW: from the installed PWA a new tab leaves the standalone
-        // window (Android's Custom Tab, iOS's in-app Safari sheet). The same replace-the-drawer-entry dance
-        // as the page pills below; an unsaved-changes guard intercepts these like any same-tab navigation.
-        const guideLink = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-link--guide'));
-        if (guideLink) {
-            // Anonymous open-counter (admin-excluded) — the guides have no Firebase. The ~120ms defer below lets
-            // the write reach the LOCAL queue; counted when the navigation COMMITS, by `data-open-id`, never the href.
-            const _countGuideOpen = () => {
-                const openId = guideLink.dataset.openId;
-                if (openId) recordOpen(openId, _usageId);
-            };
-            const plainGuideClick = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-            // `from`: the guide's ← comes back HERE (guide-back.js) — only this page's filename, which the guide allowlists.
-            const dest = new URL(/** @type {HTMLAnchorElement} */ (guideLink).href);
-            dest.searchParams.set('from', _currentPageFile());
-            if (plainGuideClick && _historyPushed) {
-                e.preventDefault();
-                // KEEP the drawer's claim on its entry until the navigation fires, or a Back in the ~120ms runs
-                // an UNRELATED overlay's close; Back cancels the navigation instead, which is what Back means.
-                _closePanelVisualOnly();   // already unlocks body scroll — do not unlock again here
-                let _navTimer = 0;
-                const _cancelNav = () => {
-                    clearTimeout(_navTimer);
-                    window.removeEventListener('popstate', _cancelNav);
-                };
-                _navTimer = window.setTimeout(() => {
-                    window.removeEventListener('popstate', _cancelNav);
-                    _countGuideOpen();                       // committed — count it now, not on click
-                    _historyPushed = false;                  // consumed by the replace below
-                    location.replace(dest.href);             // overwrite the drawer's same-URL entry
-                }, 120);
-                window.addEventListener('popstate', _cancelNav);
-                return;
-            }
-            // Counted at once. A new tab: this page stays, so the drawer closes properly and pops its entry, or a dead
-            // entry swallows the next Back. A plain click with no pushed entry (the rail) goes now, carrying `from`.
-            _countGuideOpen();
-            if (plainGuideClick) { e.preventDefault(); closePanelForNavigation(); location.assign(dest.href); }
-            else if (_panelOpen) closePanel();
-            return;
-        }
-        // Same-tab page navigation (pills, Settings, real info links). The drawer's pushed entry has THIS
-        // page's URL, and a plain <a> nav would stack the destination on top of it — a phantom duplicate that
-        // swallows one Back. So a plain left-click REPLACES that entry via location.replace (no race, unlike
-        // history.back()+nav).
-        // THE OTHER TWO WAYS OUT POP THE ENTRY INSTEAD. A `./#…` link on the Calendar (the Daily Huddle) is a
-        // hash change: the drawer closes properly and the hash is set once that close's Back echo has landed.
-        // A click that leaves this page where it is — a new tab, or the inert "you are here" pill — closes it
-        // properly too, or a dead Back press is left behind.
-        const navTarget = /** @type {HTMLElement|null} */ (/** @type {Element} */ (e.target).closest('.nav-panel-pill, .nav-panel-link'));
-        if (navTarget) {
-            const anchor  = navTarget.tagName === 'A' ? /** @type {HTMLAnchorElement} */ (navTarget) : null;
-            const rawHref = anchor?.getAttribute('href') || '';
-            const plainClick = e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
-            const navigatesHere = !!anchor && !!rawHref && plainClick && anchor.target !== '_blank';
-            if (navigatesHere && rawHref.startsWith('./#') && _onCalendarPage()) {
-                e.preventDefault();
-                if (_panelOpen) closePanel();
-                whenHistorySettled(() => { location.hash = rawHref.slice(2); });
-                return;
-            }
-            if (navigatesHere && _panelOpen && _historyPushed) {
-                e.preventDefault();
-                closePanelForNavigation();      // clear _historyPushed + visually close (no history.back)
-                location.replace(/** @type {HTMLAnchorElement} */ (anchor).href);   // overwrite the drawer's same-URL entry with the destination
-                return;
-            }
-            if (!_panelOpen) return;            // a hand-off click can come with the drawer shut
-            if (navigatesHere) closePanelForNavigation();   // no entry of ours to replace: the <a> navigates
-            else closePanel();                  // this page stays: pop the entry, as ✕ does
-            return;
-        }
+        if (on('.nav-panel-link--notices')) { _closePanelVisualOnly(); _openNotices(); return; }
+        const guideLink = /** @type {HTMLAnchorElement|null} */ (on('.nav-panel-link--guide'));
+        if (guideLink) { _followGuide(e, guideLink); return; }
+        const navTarget = on('.nav-panel-pill, .nav-panel-link');
+        if (navTarget) _followNav(e, navTarget);
     });
+
+    /**
+     * Guide links navigate IN THE SAME WINDOW: from the installed PWA a new tab leaves the standalone
+     * window (Android's Custom Tab, iOS's in-app Safari sheet). The same replace-the-drawer-entry dance
+     * as the page pills below; an unsaved-changes guard intercepts these like any same-tab navigation.
+     * @param {MouseEvent} e @param {HTMLAnchorElement} guideLink
+     */
+    function _followGuide(e, guideLink) {
+        // Anonymous open-counter (admin-excluded) — the guides have no Firebase. The ~120ms defer below lets
+        // the write reach the LOCAL queue; counted when the navigation COMMITS, by `data-open-id`, never the href.
+        const { openId } = guideLink.dataset;
+        const _countGuideOpen = () => { if (openId) recordOpen(openId, _usageId); };
+        const plainClick = _isPlainClick(e);
+        // `from`: the guide's ← comes back HERE (guide-back.js) — only this page's filename, which the guide allowlists.
+        const dest = new URL(guideLink.href);
+        dest.searchParams.set('from', _currentPageFile());
+        if (plainClick && _historyPushed) {
+            e.preventDefault();
+            // KEEP the drawer's claim on its entry until the navigation fires, or a Back in the ~120ms runs
+            // an UNRELATED overlay's close; Back cancels the navigation instead, which is what Back means.
+            _closePanelVisualOnly();   // already unlocks body scroll — do not unlock again here
+            let _navTimer = 0;
+            const _cancelNav = () => { clearTimeout(_navTimer); window.removeEventListener('popstate', _cancelNav); };
+            _navTimer = window.setTimeout(() => {
+                window.removeEventListener('popstate', _cancelNav);
+                _countGuideOpen();                       // committed — count it now, not on click
+                _historyPushed = false;                  // consumed by the replace below
+                location.replace(dest.href);             // overwrite the drawer's same-URL entry
+            }, 120);
+            window.addEventListener('popstate', _cancelNav);
+            return;
+        }
+        // Counted at once. A new tab: this page stays, so the drawer closes properly and pops its entry, or a dead
+        // entry swallows the next Back. A plain click with no pushed entry (the rail) goes now, carrying `from`.
+        _countGuideOpen();
+        if (plainClick) { e.preventDefault(); closePanelForNavigation(); location.assign(dest.href); }
+        else if (_panelOpen) closePanel();
+    }
+
+    /**
+     * Same-tab page navigation (pills, Settings, real info links). The drawer's pushed entry has THIS
+     * page's URL, and a plain <a> nav would stack the destination on top of it — a phantom duplicate that
+     * swallows one Back. So a plain left-click REPLACES that entry via location.replace (no race, unlike
+     * history.back()+nav).
+     * THE OTHER TWO WAYS OUT POP THE ENTRY INSTEAD. A `./#…` link on the Calendar (the Daily Huddle) is a
+     * hash change: the drawer closes properly and the hash is set once that close's Back echo has landed.
+     * A click that leaves this page where it is — a new tab, or the inert "you are here" pill — closes it
+     * properly too, or a dead Back press is left behind.
+     * @param {MouseEvent} e @param {HTMLElement} navTarget
+     */
+    function _followNav(e, navTarget) {
+        const anchor  = navTarget.tagName === 'A' ? /** @type {HTMLAnchorElement} */ (navTarget) : null;
+        const rawHref = anchor?.getAttribute('href') || '';
+        const navigatesHere = !!anchor && !!rawHref && _isPlainClick(e) && anchor.target !== '_blank';
+        if (navigatesHere && rawHref.startsWith('./#') && _onCalendarPage()) {
+            e.preventDefault();
+            if (_panelOpen) closePanel();
+            whenHistorySettled(() => { location.hash = rawHref.slice(2); });
+        } else if (navigatesHere && _panelOpen && _historyPushed) {
+            e.preventDefault();
+            closePanelForNavigation();      // clear _historyPushed + visually close (no history.back)
+            location.replace(anchor.href);   // overwrite the drawer's same-URL entry with the destination
+        } else if (_panelOpen) {            // a hand-off click can come with the drawer shut
+            if (navigatesHere) closePanelForNavigation();   // no entry of ours to replace: the <a> navigates
+            else closePanel();              // this page stays: pop the entry, as ✕ does
+        }
+    }
 
     // Sign-out footer button
     const signOutBtn = document.getElementById('navSignOutBtn');

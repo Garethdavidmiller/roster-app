@@ -340,6 +340,73 @@ function entriesOf(list, value) {
     return out;
 }
 
+/** One log, read for its Undo: from when its Save began (`savedAt`), and what each day's entries say (`planUndo`).
+ *  @param {UploadLog} log @param {string} undoneBy */
+function readForUndo(log, undoneBy) {
+    return {
+        log, undoneBy,
+        // From when the Save BEGAN, where the log says (`startedAt`): a log written late, from a later check, has a
+        // `savedAt` after changes made in between. The earlier of the two, so a fast clock changes nothing (`logBegan`, header).
+        savedAt: logBegan(log),
+        fromAbsence: new Set(Array.isArray(log.fromAbsence) ? log.fromAbsence : []),
+        // Each added day's shift, and what each removed day's leave replaced (`planUndo`). A shift is bounded as firestore.rules
+        // bounds its value (`TIMED_SHIFT`): one the rules would refuse is as no entry, so its day is deleted, not sent to a refusal.
+        shiftOf: entriesOf(log.fromShift, TIMED_SHIFT), replacedOf: entriesOf(log.removedReplaced, /^[a-z_]+$/),
+        // The year each returned day was paid from, where the log keeps one per day (`leaveMoves`: one person's days can span
+        // two sheets' years); otherwise the log's own `year` stands.
+        yearOf: entriesOf(log.removedYears, /^\d{4}$/),
+    };
+}
+/** @typedef {ReturnType<typeof readForUndo>} Undoing */
+/** @typedef {{ key: string, name: string, date: string, fixedId: string, onDay: any[] }} UndoDay  a day the log lists, with its records now */
+
+/** Stamped after the Save, or with no stamp to tell (`planUndo`). @param {Undoing} undoing @param {{ createdAt?: unknown }|null|undefined} r */
+const writtenSince = ({ savedAt }, r) => { const at = tsToMillis(r?.createdAt); return !(at > 0) || !(savedAt > 0) || at > savedAt; };
+
+/** @param {{ source?: string }} r */
+const isManual = r => (r.source ?? '') === 'manual';
+
+/** One day put back, at its fixed id, as Admin's own cards write it. @param {'add'|'reabsence'|'reshift'} kind @param {UndoDay} day @param {PlannedWrite['shown']} shown
+ *  @param {string} undoneBy @param {{ type: string, value: string, replacedType: string|null, leaveYear: number|null }} what @returns {PlannedWrite} */
+function putBack(kind, { name, date, fixedId }, shown, undoneBy, { type, value, replacedType, leaveYear }) {
+    return { kind, date, fixedId, shown, replaces: [],
+        fields: { memberName: name, date, type, value, note: '', source: 'manual', changedBy: undoneBy, replacedType, leaveYear } };
+}
+
+/** A day the Save REMOVED: put back, already back, or kept as it is now. @param {Undoing} undoing @param {UndoDay} day @returns {[string, any]} which list, and what joins it */
+function undoRemoved(undoing, day) {
+    const { log, undoneBy, replacedOf, yearOf } = undoing, { key, date, fixedId, onDay } = day;
+    // This Undo's own restore, from a press cut short (`planUndo`): plain manual leave carrying the log's mark.
+    const back = onDay.find(r => r.id === fixedId && r.type === LEAVE && isManual(r) && markedBy(r, log.id));
+    if (back && onDay.every(r => r === back || !writtenSince(undoing, r))) return ['already', key];
+    if (onDay.some(r => writtenSince(undoing, r))) return ['kept', key];
+    const year = Number(yearOf.get(key) ?? log.year);
+    return ['restore', putBack('add', day, null, undoneBy,
+        { type: LEAVE, value: 'AL', replacedType: replacedOf.get(key) ?? null, leaveYear: isValidLeaveYear(date, year) ? year : null })];
+}
+
+/** A day the Save ADDED: taken back, put back under the absence or shift it replaced, already so, gone, or kept.
+ *  @param {Undoing} undoing @param {UndoDay} day @returns {[string, any]} which list, and what joins it */
+function undoAdded(undoing, day) {
+    const { log, undoneBy, savedAt, fromAbsence, shiftOf } = undoing, { key, name, date, fixedId, onDay } = day;
+    const r = onDay.find(x => x?.id === fixedId), shift = shiftOf.get(key);
+    if (!r) return ['gone', key];
+    if (r.type === LEAVE && r.memberName === name && r.date === date && isManual(r) && r.changedBy === log.savedBy && markedBy(r, log.id)) {
+        // The absence, or the shift, the Save's leave replaced, put back at the fixed id (`planUndo`). `shown` is the leave
+        // row, which the checked commit requires to be there still, unchanged.
+        if (fromAbsence.has(key)) return ['reabsence', putBack('reabsence', day, r, undoneBy,
+            { type: ABSENCE, value: 'SICK', replacedType: r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null, leaveYear: null })];
+        if (shift !== undefined) return ['reshift', putBack('reshift', day, r, undoneBy, { type: SHIFT, value: shift, replacedType: null, leaveYear: null })];
+        return ['remove', r];
+    }
+    // An earlier press's own rewrite, which carries no mark, known by its shape (`planUndo`).
+    const rewritten = isManual(r) && r.changedBy === undoneBy && savedAt > 0 && tsToMillis(r.createdAt) > savedAt
+        && onDay.every(x => x === r || !writtenSince(undoing, x));
+    if (rewritten && shift !== undefined && r.type === SHIFT && r.value === shift) return ['alreadyShift', key];
+    if (rewritten && fromAbsence.has(key) && r.type === ABSENCE) return ['alreadyAbsent', key];
+    return ['kept', key];
+}
+
 /**
  * What an Undo of `log` may take back: each day the Save ADDED whose record is still its own (fixed id, AL,
  * by the log's author, carrying the log's id). Rewritten since → kept; gone → neither. A pre-mark log takes
@@ -375,67 +442,20 @@ function entriesOf(list, value) {
  *   replaced; `alreadyAbsent`: those an earlier press rewrote; `reshift` and `alreadyShift`: the same for a shift
  */
 export function planUndo({ log, recordsByName, undoneBy = '' }) {
-    /** @type {any[]} */ const remove = [];
-    /** @type {string[]} */ const kept = [];
-    /** @type {string[]} */ const gone = [];
-    /** @type {PlannedWrite[]} */ const restore = [];
-    /** @type {string[]} */ const already = [];
-    /** @type {PlannedWrite[]} */ const reabsence = [];
-    /** @type {string[]} */ const alreadyAbsent = [];
-    /** @type {PlannedWrite[]} */ const reshift = [];
-    /** @type {string[]} */ const alreadyShift = [];
-    const fromAbsence = new Set(Array.isArray(log.fromAbsence) ? log.fromAbsence : []);
-    // Each added day's shift, and what each removed day's leave replaced (above). A shift is bounded as firestore.rules
-    // bounds its value (`TIMED_SHIFT`): one the rules would refuse is as no entry, so its day is deleted, not sent to a refusal.
-    const shiftOf = entriesOf(log.fromShift, TIMED_SHIFT), replacedOf = entriesOf(log.removedReplaced, /^[a-z_]+$/);
-    // The year each returned day was paid from, where the log keeps one per day (`leaveMoves`: one person's days can span
-    // two sheets' years); otherwise the log's own `year` stands.
-    const yearOf = entriesOf(log.removedYears, /^\d{4}$/);
-    // From when the Save BEGAN, where the log says (`startedAt`): a log written late, from a later check, has a
-    // `savedAt` after changes made in between. The earlier of the two, so a fast clock changes nothing (`logBegan`, header).
-    const savedAt = logBegan(log);
-    /** Stamped after the Save, or with no stamp to tell (above). @param {any} r */
-    const writtenSince = r => !(tsToMillis(r?.createdAt) > 0) || !(savedAt > 0) || tsToMillis(r.createdAt) > savedAt;
-    for (const key of log.removed ?? []) {
-        const day = parseDayKey(key);
-        if (!day || !writableDate(day.date)) continue;
-        const fixedId = manualOverrideId(day.name, day.date);
-        const onDay = (recordsByName.get(day.name) ?? []).filter(x => x?.date === day.date && x?.memberName === day.name);
-        // This Undo's own restore, from a press cut short (above): plain manual leave carrying the log's mark.
-        const back = onDay.find(r => r.id === fixedId && r.type === LEAVE && (r.source ?? '') === 'manual' && markedBy(r, log.id));
-        if (back && onDay.every(r => r === back || !writtenSince(r))) { already.push(key); continue; }
-        if (onDay.some(writtenSince)) { kept.push(key); continue; }
-        const year = Number(yearOf.get(key) ?? log.year);
-        restore.push({ kind: 'add', date: day.date, fixedId, shown: null, replaces: [],
-            fields: { memberName: day.name, date: day.date, type: LEAVE, value: 'AL', note: '', source: 'manual',
-                changedBy: undoneBy, replacedType: replacedOf.get(key) ?? null, leaveYear: isValidLeaveYear(day.date, year) ? year : null } });
-    }
-    for (const key of log.added ?? []) {
-        const day = parseDayKey(key);
-        if (!day) continue;
-        const fixedId = manualOverrideId(day.name, day.date);
-        const onDay = (recordsByName.get(day.name) ?? []).filter(x => x?.date === day.date && x?.memberName === day.name);
-        const r = onDay.find(x => x?.id === fixedId);
-        if (!r) { gone.push(key); continue; }
-        const own = r.type === LEAVE && r.memberName === day.name && r.date === day.date && (r.source ?? '') === 'manual'
-            && r.changedBy === log.savedBy && markedBy(r, log.id);
-        if (own && fromAbsence.has(key)) {
-            // The absence the Save's leave replaced, put back at the fixed id (above). `shown` is the leave
-            // row, which the checked commit requires to be there still, unchanged.
-            reabsence.push({ kind: 'reabsence', date: day.date, fixedId, shown: r, replaces: [],
-                fields: { memberName: day.name, date: day.date, type: ABSENCE, value: 'SICK', note: '', source: 'manual',
-                    changedBy: undoneBy, replacedType: r.replacedType && r.replacedType !== ABSENCE ? r.replacedType : null, leaveYear: null } });
-        } else if (own && shiftOf.has(key)) {
-            // The shift the Save's leave replaced, put back at the fixed id (above), checked against the leave row.
-            reshift.push({ kind: 'reshift', date: day.date, fixedId, shown: r, replaces: [],
-                fields: { memberName: day.name, date: day.date, type: SHIFT, value: /** @type {string} */ (shiftOf.get(key)), note: '',
-                    source: 'manual', changedBy: undoneBy, replacedType: null, leaveYear: null } });
-        } else if (own) remove.push(r);
-        else if (shiftOf.has(key) && r.type === SHIFT && r.value === shiftOf.get(key) && (r.source ?? '') === 'manual' && r.changedBy === undoneBy
-            && savedAt > 0 && tsToMillis(r.createdAt) > savedAt && onDay.every(x => x === r || !writtenSince(x))) alreadyShift.push(key);
-        else if (fromAbsence.has(key) && r.type === ABSENCE && (r.source ?? '') === 'manual' && r.changedBy === undoneBy
-            && savedAt > 0 && tsToMillis(r.createdAt) > savedAt && onDay.every(x => x === r || !writtenSince(x))) alreadyAbsent.push(key);
-        else kept.push(key);
-    }
-    return { remove, kept, gone, restore, already, reabsence, alreadyAbsent, reshift, alreadyShift };
+    /** @type {ReturnType<typeof planUndo>} */
+    const plan = { remove: [], kept: [], gone: [], restore: [], already: [], reabsence: [], alreadyAbsent: [], reshift: [], alreadyShift: [] };
+    const undoing = readForUndo(log, undoneBy);
+    /** @param {string[]|undefined} keys @param {typeof undoAdded} judge @param {(date: string) => boolean} [may] */
+    const each = (keys, judge, may = () => true) => {
+        for (const key of keys ?? []) {
+            const day = parseDayKey(key);
+            if (!day || !may(day.date)) continue;
+            const onDay = (recordsByName.get(day.name) ?? []).filter(x => x?.date === day.date && x?.memberName === day.name);
+            const [list, what] = judge(undoing, { key, ...day, fixedId: manualOverrideId(day.name, day.date), onDay });
+            /** @type {any[]} */ (plan[/** @type {keyof typeof plan} */ (list)]).push(what);
+        }
+    };
+    each(log.removed, undoRemoved, writableDate);
+    each(log.added, undoAdded);
+    return plan;
 }

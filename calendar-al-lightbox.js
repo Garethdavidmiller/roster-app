@@ -35,6 +35,88 @@ import { wireSheetDrag } from './sheet-drag.js';
 import { liftDayAboveSheet, daySheetKind } from './calendar-day-sheet.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
+/** Write a line, or take it off the panel when there is nothing to say. @param {HTMLElement|null} el @param {string|null|undefined} text */
+function line(el, text) {
+  if (!el) return;
+  el.textContent = text || '';
+  el.hidden = !text;
+}
+
+/** A four-figure year from a cell, or ''. @param {string|undefined} v */
+const asYear = v => /^\d{4}$/.test(v || '') ? /** @type {string} */ (v) : '';
+
+/** A member whose worked turns all wear ONE kind: the cell's badge says that kind whatever the time (calendar-renderer.js), so
+ *  the panel's glyph and pair say it too — naming the time's kind opened a ☀️ panel from a 🌙 Late cell.
+ *  @param {DOMStringMap} d */
+const oneKindOnly = d => d.detailPermanentShift ? /** @type {Partial<TeamMember>} */ ({ permanentShift: d.detailPermanentShift }) : undefined;
+
+/** @param {string|undefined} date  '25' or '26' */
+const christmasName = date => date === '25' ? 'Christmas Day' : date === '26' ? 'Boxing Day' : '';
+
+/**
+ * CHRISTMAS LEAVE (owner decision) — why a Christmas day reads as leave that costs nothing, or why a
+ * worked Boxing Day adds a day. The renderer decides which (christmas-leave.js has the rules); the
+ * wording is neutral because the panel also shows a colleague's calendar.
+ * @param {DOMStringMap} d
+ */
+function christmasDayLine(d) {
+  const day = christmasName(d.detailChristmas);
+  if (day) return christmasDueLine(day);
+  // Leave RECORDED on a Christmas day: not counted either, and not the pattern's — so it is not "due at work", only free.
+  const kept = christmasName(d.detailChristmasRecorded);
+  if (kept) return `${kept}: annual leave recorded here does not come off the allowance.`;
+  // The day can be taken from 27 December (owner decision): leave after it that December which the
+  // year's allowance cannot cover uses it, and otherwise it is in the next year's (boxingDayLieuYear,
+  // al-entitlement.js). Every grade alike, a Dispatcher included (owner decision).
+  const lieu = asYear(d.detailBoxingLieu), worked = asYear(d.detailBoxingYear);
+  if (!lieu) return '';
+  const extra = 'Boxing Day worked when due at work: one extra day of annual leave, in place of this one,';
+  return !worked || lieu === worked
+    ? `${extra} is added to the ${lieu} allowance.`
+    : `${extra} can be taken from 27 December. If leave later in December ${worked} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
+}
+
+/**
+ * WHAT A PAY CUT-OFF IS. The key and the chip name it, and nothing on the Calendar said what one is, so the day that
+ * carries it says so: name, then one plain sentence, with the payday it feeds. Neutral: the panel shows a colleague's day too.
+ * @param {string|null} payday
+ */
+function cutoffLine(payday) {
+  const when = payday
+    ? parseISODate(payday).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+    : 'the coming payday';
+  return `Pay cut-off: shifts up to and including this day are paid on ${when}. Shifts after it are paid on the payday after that.`;
+}
+
+/**
+ * A change in ONE sentence, for a screen reader: read individually the badges would be "Spare, right arrow, Early", three
+ * fragments of one fact. Who changed it joins the sentence. The new value is said WITH its time (`detailNowSaid`): the
+ * headline leaves it out for a member whose turns all wear one kind, and the change may be only the time.
+ * TEXT, NOT A LABEL: an aria-label on the block's <div> has no role a label can name, so a screen
+ * reader may ignore it and read the fragments. The parts are aria-hidden in index.html; this visually hidden line is what is read.
+ * @param {DOMStringMap} d
+ */
+function changeSaid(d) {
+  const now = d.detailNowSaid || d.detailShift || '';
+  const said = d.detailFromChristmas === '1' ? `Changed from Christmas leave to ${now}` : `Base roster ${d.detailBase}, changed to ${now}`;
+  return said.trim() + (d.detailBy ? `. ${d.detailBy}` : '');
+}
+
+/** One day marker: its icon and its name. @param {{icon?:string,label?:string}} m */
+function _markerChip(m) {
+  const chip = document.createElement('span');
+  chip.className = 'ddm-chip';
+  if (m.label === 'Today') chip.classList.add('sp-now');   // gold, as today is everywhere (index-loading.css)
+  const ic = document.createElement('span');
+  ic.className = 'ddm-icon';
+  ic.setAttribute('aria-hidden', 'true');
+  ic.textContent = m.icon || '';
+  const tx = document.createElement('span');
+  tx.textContent = m.label || '';
+  chip.append(ic, tx);
+  return chip;
+}
+
 /**
  * Initialise the Annual Leave lightbox and the day-detail lightbox.
  * Returns handles that the coordinator needs to pass to other modules.
@@ -237,23 +319,30 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     noteLine(sheetLineFor(drawn, known));
   });
 
-  async function loadALStats() {
-    const myGen   = ++_alLoadGen;
-    _drawnUnchecked = null;
-    // A FIRST RUN IS NOBODY'S LEAVE: the selector falls back to a default member nobody
-    // picked, which the grid, the print header and the usage counter already refuse to show as anyone's.
-    const firstRun = isFirstRun();
-    const member  = firstRun ? null : getCurrentMember();
-    const year    = alYear;
-    const yearStr = String(year);
+  /**
+   * In Team View the name picker is not on screen (index.css hides it there), so the hint says where it is: back in the
+   * month view. "📅 Month" is that view's button, word for word. A signed-in login on a first run has no roster row of its
+   * own (Other Staff, a hidden manager — `isFirstRun`), so its name is not in the list and it has no leave here: it is
+   * asked for A name, and told whose leave that shows, never sent looking for "your name". Signed out, a new visitor is
+   * still asked for their own, as the first-run prompt asks (calendar-member-messages.js).
+   */
+  function chooseNameLine() {
+    const [aName, thatLeave] = getSession()?.name ? ['a name', 'that person’s leave'] : ['your name', 'your leave'];
+    return isTeamView?.()
+      ? `Go back to 📅 Month and choose ${aName} to see ${thatLeave}.`
+      : `Choose ${aName} first to see ${thatLeave}.`;
+  }
 
+  /** Whose leave and which year, with the year's two arrows and the link to Admin's list. @param {TeamMember|null|undefined} member @param {number} year */
+  function drawHeading(member, year) {
+    const yearStr = String(year);
     // WHOSE LEAVE THIS IS (owner: "the AL screen doesn't tell me whose AL I'm looking at"). The panel shows
     // the member the Calendar has chosen — a colleague's as readily as the reader's own — and four bare
     // figures read as the reader's. So it names them on every open, from the same `member` the figures are
     // counted for, and the dialog's name carries it too: onOpen runs this before the panel is shown or
     // focused, so a screen reader announces whose balance it is on arrival.
     const whoName = member?.name ?? '';
-    if (whoEl) { whoEl.textContent = whoName; whoEl.hidden = !whoName; }
+    line(whoEl, whoName);
     lb?.setAttribute('aria-label', whoName ? `Annual Leave balance, ${whoName}` : 'Annual Leave balance');
 
     yearEl.textContent = yearStr;
@@ -271,26 +360,45 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       viewLink.href = `admin.html?alYear=${yearStr}#alBookedBox`;
       viewLink.hidden = !ownPanel;
     }
+  }
+
+  /**
+   * Narrowed to THIS member: a date-range-only query downloaded the whole year of overrides for EVERY member on each open
+   * (the main slow-load cause). Its (memberName ASC, date ASC) composite index is declared in firestore.indexes.json and
+   * deployed by deploy-rules.yml. …TO THE END OF NEXT JANUARY: a day there may come out of THIS year's allowance (leave-
+   * year.js), and a panel that never read it would show this year a day too generous. …AND FROM THE FIRST CHRISTMAS THE
+   * RULES APPLY TO. A worked Boxing Day's day in lieu is in this year's allowance unless the leave of the December it was
+   * earned in needed it, which turns on the day carried in from the Boxing Day before, and so back to the first
+   * (boxingDayLieuYear, al-entitlement.js); from last year's Boxing Day alone, a day spent that December would still be
+   * counted here. Its Boxing Day week before is read too, for a Spare week over New Year (countedAlDates).
+   * @param {string} name @param {number} year
+   */
+  function readLeaveRecords(name, year) {
+    return getDocs(query(
+      collection(db, COLLECTIONS.overrides),
+      where('memberName', '==', name),
+      where('date', '>=', `${Math.min(boxingDayForAllowance(year), CHRISTMAS_LEAVE_FROM_YEAR - 1)}-12-26`),
+      where('date', '<=', `${year + 1}-01-31`)
+    ));
+  }
+
+  async function loadALStats() {
+    const myGen   = ++_alLoadGen;
+    _drawnUnchecked = null;
+    // A FIRST RUN IS NOBODY'S LEAVE: the selector falls back to a default member nobody
+    // picked, which the grid, the print header and the usage counter already refuse to show as anyone's.
+    const firstRun = isFirstRun();
+    const member  = firstRun ? null : getCurrentMember();
+    const year    = alYear;
+
+    drawHeading(member, year);
     // A saved balance is the READER'S OWN or none: signed in by name, on their own panel.
     const keepsBalance = keepsBalanceFor(member?.name);
     noteLine(null);
 
-    // In Team View the name picker is not on screen (index.css hides it there), so the hint says where
-    // it is: back in the month view. "📅 Month" is that view's button, word for word.
-    // A signed-in login on a first run has no roster row of its own (Other Staff, a hidden manager —
-    // `isFirstRun`), so its name is not in the list and it has no leave here: it is asked for A name, and
-    // told whose leave that shows, never sent looking for "your name". Signed out, a new
-    // visitor is still asked for their own, as the first-run prompt asks (calendar-member-messages.js).
     if (!member) {
       paintPlaceholder('—');
-      if (firstRun) {
-        const noRowOfItsOwn = !!getSession()?.name;
-        noteLine(isTeamView?.()
-          ? (noRowOfItsOwn ? 'Go back to 📅 Month and choose a name to see that person’s leave.'
-                           : 'Go back to 📅 Month and choose your name to see your leave.')
-          : (noRowOfItsOwn ? 'Choose a name first to see that person’s leave.'
-                           : 'Choose your name first to see your leave.'));
-      }
+      if (firstRun) noteLine(chooseNameLine());
       return;
     }
 
@@ -332,23 +440,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
       /** @type {any[]} */
       const memberOverrides = [];
       const snap = await Promise.race([
-        // Narrowed to THIS member: a date-range-only query downloaded the whole year of overrides for EVERY
-        // member on each open (the main slow-load cause). Its (memberName ASC, date ASC) composite index is
-        // declared in firestore.indexes.json and deployed by deploy-rules.yml.
-        // …TO THE END OF NEXT JANUARY: a day there may come out of THIS year's allowance (leave-year.js), and
-        // a panel that never read it would show this year a day too generous.
-        // …AND FROM THE FIRST CHRISTMAS THE RULES APPLY TO. A worked Boxing Day's day in lieu is in this
-        // year's allowance unless the leave of the December it was earned in needed it, which turns on the
-        // day carried in from the Boxing Day before, and so back to the first (boxingDayLieuYear,
-        // al-entitlement.js); from last year's Boxing Day alone, a day spent that December would still be
-        // counted here. Its Boxing Day week before is read too, for a Spare week over New Year
-        // (countedAlDates).
-        getDocs(query(
-          collection(db, COLLECTIONS.overrides),
-          where('memberName', '==', /** @type {TeamMember} */ (member).name),
-          where('date', '>=', `${Math.min(boxingDayForAllowance(year), CHRISTMAS_LEAVE_FROM_YEAR - 1)}-12-26`),
-          where('date', '<=', `${year + 1}-01-31`)
-        )),
+        readLeaveRecords(/** @type {TeamMember} */ (member).name, year),
         new Promise((_, reject) => { _alTimer = setTimeout(() => reject(new Error('AL load timeout')), 15_000); }),
       ]);
       if (myGen !== _alLoadGen) return;   // a newer load started while this was in flight — discard
@@ -540,7 +632,7 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // change month), so the same day in the new grid takes it, or the grid's own entry cell.
   /** @type {HTMLElement|null} */
   let _focusedCell = null;
-  /** The day the panel is about, ringed on the grid while a phone sheet is up (index.css, `.dd-open-day`). @type {any} */
+  /** The day the panel is about, ringed on the grid while a phone sheet is up (index.css, `.dd-open-day`). @type {HTMLElement|null} */
   let _openCell = null;
   /** Re-rings the open day when a read redraws the grid behind the sheet (the ring was on the old cell). @type {MutationObserver|null} */
   let _ringWatch = null;
@@ -551,8 +643,8 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     _ringWatch = new MutationObserver(() => {
       if (!_openCell || _openCell.isConnected) return;
       const day = _openCell.dataset?.detailDay;
-      const next = [...grid.querySelectorAll('.calendar-day:not(.other-month)')]
-        .find(c => /** @type {HTMLElement} */ (c).dataset.detailDay === day);
+      const next = /** @type {HTMLElement[]} */ ([...grid.querySelectorAll('.calendar-day:not(.other-month)')])
+        .find(c => c.dataset.detailDay === day);
       if (!next) return;
       _openCell = next;
       next.classList.add('dd-open-day');
@@ -587,157 +679,121 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
   // "Leave dates" leaves through `followLinkOutOf`, for the leave panel's reason (above).
   if (detailLb) document.getElementById('dayDetailContent')?.addEventListener('click', (e) => { followLinkOutOf(detailLb, e); });
 
-  /** @param {any} cell */
+  /** Open the panel on a day: every fact on it is read off the cell. @param {HTMLElement} cell */
   function openDayDetail(cell) {
     if (!detailLb) return;
     _focusedCell = document.activeElement === cell ? cell : null;
     const d = cell.dataset;
-    dateEl.textContent  = d.detailDay   || '';
+    sayWhichDay(d);
+    sayWhatItIs(d);
+    drawChange(d);
+    drawMarkers(d);
+    // A cut-off day resolves to its own payday.
+    const cutoffPayday = d.cutoffIso ? paydayForCutoff(d.cutoffIso) : null;
+    line(cutoffEl, d.cutoffIso ? cutoffLine(cutoffPayday) : '');
+    offerActions(d, d.paydayIso || cutoffPayday);
+    // On a phone the tapped day stays in view above the sheet (calendar-day-sheet.js), measured before the open.
+    liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
+    _openCell?.classList?.remove('dd-open-day');
+    _openCell = cell;
+    cell.classList?.add('dd-open-day');
+    keepRingOnRebuiltDay();
+    dressSheet(cell);
+    detailLb.open();
+  }
+
+  /** Whose day, which day, and its roster week. @param {DOMStringMap} d */
+  function sayWhichDay(d) {
+    dateEl.textContent = d.detailDay || '';
     // The roster week for THIS date, or nothing. Which members have one is `weekContext`'s call in
     // the renderer, so the panel never has to know which rosters rotate.
-    if (weekEl) {
-      weekEl.textContent = d.detailWeek || '';
-      weekEl.hidden = !d.detailWeek;
-    }
+    line(weekEl, d.detailWeek);
     // WHOSE DAY IT IS — the leave panel's rule (above) on this panel. The Calendar shows a colleague's days
     // as readily as the reader's, and on a phone the glass blurs the picker that says whose, so the panel
-    // names them under the date, and the dialog's name carries it — set before the open below, so a screen
+    // names them under the date, and the dialog's name carries it — set before the open, so a screen
     // reader hears whose day as focus moves in. From the cell (the member its grid was drawn for), as every fact here is.
     const whose = d.detailWho || '';
-    if (dayWhoEl) { dayWhoEl.textContent = whose; dayWhoEl.hidden = !whose; }
+    line(dayWhoEl, whose);
     dayLb?.setAttribute('aria-label', whose ? `Day details, ${whose}` : 'Day details');
+  }
+
+  /** The shift, and the sentences that explain it. @param {DOMStringMap} d */
+  function sayWhatItIs(d) {
     // The words and the TIME are separate spans so a 320px wrap breaks between them, never inside the value
     // (`splitShiftLine`, calendar-renderer.js), which writes both on every day. No fall-back for an older renderer's
     // dataset: a release's modules are served together from one version-named cache, so a renderer and this panel are
     // never of two releases.
     wordsEl.textContent = d.detailShiftWords || '';
-    if (timeEl) {
-      timeEl.textContent = d.detailShiftTime || '';
-      timeEl.hidden = !d.detailShiftTime;
-    }
+    line(timeEl, d.detailShiftTime);
+    // What a Spare, Rest Day Working or Other day means — the renderer's sentence (`shiftExplanation`).
+    line(kindNoteEl, d.detailKindNote);
     // A January leave day moved back to last year's allowance says so (leave-year.js); the renderer writes
     // the year only for such a day, and anything else here is ignored.
-    // What a Spare, Rest Day Working or Other day means — the renderer's sentence (`shiftExplanation`).
-    if (kindNoteEl) {
-      kindNoteEl.textContent = d.detailKindNote || '';
-      kindNoteEl.hidden = !d.detailKindNote;
+    const from = asYear(d.detailLeaveYear);
+    line(leaveYrEl, from && `From the ${from} allowance`);
+    line(xmasEl, christmasDayLine(d));
+    line(glyphEl, d.detailShiftValue ? shiftBadgeParts(d.detailShiftValue, oneKindOnly(d)).emoji : '');
+  }
+
+  /**
+   * THE CHANGE, AS THE TWO BADGES THE MEMBER ALREADY READS IN THE GRID. Present only when an override
+   * actually changed the day, so its absence is not a claim that nothing changed — the renderer found the
+   * two values equal.
+   * Built as real elements with `textContent`, never `innerHTML`: stashing `getShiftBadge`'s markup in the
+   * dataset and writing it in is how a `data-` attribute becomes an injection surface. The parts come from
+   * the function that builds every badge, so a shift cannot be one colour in the cell and another here.
+   * @param {DOMStringMap} d
+   */
+  function drawChange(d) {
+    const from = d.detailBaseShift, to = d.detailNowShift;
+    const changed = !!(from && to);
+    if (changed) {
+      const who = oneKindOnly(d);
+      // THE ARROW TRAVELS WITH THE BADGE IT POINTS AT. The pair wraps at 320px, and with three loose flex
+      // children the wrap fell after the arrow ("08:00-16:30 →" / "07:00-16:00", a sentence that lost its
+      // end). Grouped, line two reads "→ 07:00-16:00"; identical when it does not wrap.
+      const to_ = document.createElement('span');
+      to_.className = 'ddc-to';
+      to_.append(
+        Object.assign(document.createElement('span'),
+          { className: 'ddc-arrow', textContent: '→', ariaHidden: 'true' }),
+        _badge(to, who),
+      );
+      pairEl.replaceChildren(_badge(from, who), to_);
+      line(byEl, d.detailBy);
+      // It is the BASE ROSTER on the left, not the previous value, so the caption leads with what that badge is —
+      // and on 25 or 26 December, where a record changed a day of Christmas leave, the left badge IS that
+      // leave, and caption and sentence say so (the renderer decides).
+      if (fromEl) fromEl.textContent = d.detailFromChristmas === '1' ? 'Changed from Christmas leave' : FROM_BASE;
     }
-    if (leaveYrEl) {
-      const from = /^\d{4}$/.test(d.detailLeaveYear || '') ? d.detailLeaveYear : '';
-      leaveYrEl.textContent = from ? `From the ${from} allowance` : '';
-      leaveYrEl.hidden = !from;
-    }
-    // CHRISTMAS LEAVE (owner decision) — why a Christmas day reads as leave that costs nothing, or why a
-    // worked Boxing Day adds a day. The renderer decides which (christmas-leave.js has the rules); the
-    // wording is neutral because this panel also shows a colleague's calendar.
-    if (xmasEl) {
-      const name = (/** @type {string|undefined} */ n) => n === '25' ? 'Christmas Day' : n === '26' ? 'Boxing Day' : '';
-      const day  = name(d.detailChristmas);
-      // Leave RECORDED on a Christmas day: not counted either, and not the
-      // pattern's — so it is not "due at work", only free.
-      const kept = name(d.detailChristmasRecorded);
-      const lieu = /^\d{4}$/.test(d.detailBoxingLieu || '') ? d.detailBoxingLieu : '';
-      const boxingYear = /^\d{4}$/.test(d.detailBoxingYear || '') ? d.detailBoxingYear : '';
-      // The day can be taken from 27 December (owner decision): leave after it that December which the
-      // year's allowance cannot cover uses it, and otherwise it is in the next year's (boxingDayLieuYear,
-      // al-entitlement.js). Every grade alike, a Dispatcher included (owner decision).
-      const lieuLine = !lieu ? ''
-        : !boxingYear || lieu === boxingYear ? `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, is added to the ${lieu} allowance.`
-        : `Boxing Day worked when due at work: one extra day of annual leave, in place of this one, can be taken from 27 December. If leave later in December ${boxingYear} runs past that year’s allowance, it covers that; otherwise it is added to the ${lieu} allowance.`;
-      xmasEl.textContent = day ? christmasDueLine(day)
-        : kept ? `${kept}: annual leave recorded here does not come off the allowance.`
-        : lieuLine;
-      xmasEl.hidden = !(day || kept || lieu);
-    }
-    // A member whose worked turns all wear ONE kind (`permanentShift`): the cell's badge says that kind
-    // whatever the time (calendar-renderer.js), so the glyph and the pair below say it too — naming the
-    // time's kind opened a ☀️ panel from a 🌙 Late cell.
-    const who = d.detailPermanentShift ? { permanentShift: d.detailPermanentShift } : undefined;
-    const kindEmoji = d.detailShiftValue ? shiftBadgeParts(d.detailShiftValue, who).emoji : '';
-    if (glyphEl) {
-      glyphEl.textContent = kindEmoji;
-      glyphEl.hidden = !kindEmoji;
-    }
-    // THE CHANGE, AS THE TWO BADGES THE MEMBER ALREADY READS IN THE GRID. Present only when an override
-    // actually changed the day, so its absence is not a claim that nothing changed — the renderer found the
-    // two values equal.
-    // Built as real elements with `textContent`, never `innerHTML`: stashing `getShiftBadge`'s markup in the
-    // dataset and writing it in is how a `data-` attribute becomes an injection surface. The parts come from
-    // the function that builds every badge, so a shift cannot be one colour in the cell and another here.
-    if (changeEl && pairEl) {
-      const from = d.detailBaseShift, to = d.detailNowShift;
-      if (from && to) {
-        // THE ARROW TRAVELS WITH THE BADGE IT POINTS AT. The pair wraps at 320px, and with three loose flex
-        // children the wrap fell after the arrow ("08:00-16:30 →" / "07:00-16:00", a sentence that lost its
-        // end). Grouped, line two reads "→ 07:00-16:00"; identical when it does not wrap.
-        const to_ = document.createElement('span');
-        to_.className = 'ddc-to';
-        to_.append(
-          Object.assign(document.createElement('span'),
-            { className: 'ddc-arrow', textContent: '→', ariaHidden: 'true' }),
-          _badge(to, who),
-        );
-        pairEl.replaceChildren(_badge(from, who), to_);
-        // ONE sentence for a screen reader. The badges are decorative here — read individually they would be
-        // "Spare, right arrow, Early", three fragments of one fact. The headline above states the shift in full.
-        if (byEl) {
-          if (d.detailBy) { byEl.textContent = d.detailBy; byEl.hidden = false; }
-          else              byEl.hidden = true;
-        }
-        // The provenance joins the SENTENCE, so a screen reader gets one fact, not two fragments. It is the
-        // BASE ROSTER on the left, not the previous value, so the sentence leads with what that badge is —
-        // and on 25 or 26 December, where a record changed a day of Christmas leave, the left badge IS that
-        // leave, and caption and sentence say so (the renderer decides).
-        // The new value is said WITH its time (`detailNowSaid`): the headline leaves it out for a member
-        // whose turns all wear one kind, and the change may be only the time.
-        // TEXT, NOT A LABEL: an aria-label on the block's <div> has no role a label can name, so a screen
-        // reader may ignore it and read the fragments. The parts are aria-hidden in index.html; this visually
-        // hidden line is what is read.
-        const fromChristmas = d.detailFromChristmas === '1';
-        if (fromEl) fromEl.textContent = fromChristmas ? 'Changed from Christmas leave' : FROM_BASE;
-        if (saidEl) {
-          const now = d.detailNowSaid || d.detailShift || '';
-          saidEl.textContent = (fromChristmas ? `Changed from Christmas leave to ${now}` : `Base roster ${d.detailBase}, changed to ${now}`).trim()
-            + (d.detailBy ? `. ${d.detailBy}` : '');
-        }
-        changeEl.hidden = false;
-      } else {
-        changeEl.hidden = true;
-        if (saidEl) saidEl.textContent = '';
-      }
-    }
+    if (saidEl) saidEl.textContent = changed ? changeSaid(d) : '';
+    changeEl.hidden = !changed;
     // "As rostered" — the change block's other state, ONLY where the renderer saw a server read settle for
     // the month. Its ABSENCE is not the opposite claim: on a last-known-good month neither line renders, the
-    // honest state (calendar-data-state.js). The renderer writes it only where it wrote no change, so the two never
-    // meet (its guard for an older renderer's dataset went with D6, above).
+    // honest state (calendar-data-state.js). The renderer writes it only where it wrote no change, so the two never meet.
     if (asRostEl) asRostEl.hidden = !d.detailAsRostered;
-    // THE DAY MARKERS, AS THE CALENDAR'S OWN ICONS. `detailMarkers` is the structured form of the list the
-    // tooltip's sentence comes from, so the two cannot name different days. The parse is guarded and falls
-    // back to the sentence: a chip row is a nicety, the FACT is not.
-    let markers;
+  }
+
+  /**
+   * THE DAY MARKERS, AS THE CALENDAR'S OWN ICONS. `detailMarkers` is the structured form of the list the
+   * tooltip's sentence comes from, so the two cannot name different days. The parse is guarded and falls
+   * back to the sentence: a chip row is a nicety, the FACT is not.
+   * @param {DOMStringMap} d
+   */
+  function drawMarkers(d) {
+    /** @type {{icon?:string,label?:string}[]} */ let markers;
     try { markers = d.detailMarkers ? JSON.parse(d.detailMarkers) : []; } catch { markers = []; }
-    if (markers.length) {
-      extrasEl.replaceChildren(...markers.map(/** @param {{icon?:string,label?:string}} m */ (m) => {
-        const chip = document.createElement('span');
-        chip.className = 'ddm-chip';
-        if (m.label === 'Today') chip.classList.add('sp-now');   // gold, as today is everywhere (index-loading.css)
-        const ic = document.createElement('span');
-        ic.className = 'ddm-icon';
-        ic.setAttribute('aria-hidden', 'true');
-        ic.textContent = m.icon || '';
-        const tx = document.createElement('span');
-        tx.textContent = m.label || '';
-        chip.append(ic, tx);
-        return chip;
-      }));
-      extrasEl.hidden = false;
-    } else if (d.detailExtras) {
-      extrasEl.textContent = d.detailExtras;
-      extrasEl.hidden = false;
-    } else {
-      extrasEl.hidden = true;
-    }
-    // ALL THREE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner
+    if (markers.length) extrasEl.replaceChildren(...markers.map(_markerChip));
+    else extrasEl.textContent = d.detailExtras || '';
+    extrasEl.hidden = !markers.length && !d.detailExtras;
+  }
+
+  /**
+   * The panel's buttons, each only on a day and for a reader it is true for.
+   * @param {DOMStringMap} d @param {string|null} payTarget  the payday a pay-marked day leads to
+   */
+  function offerActions(d, payTarget) {
+    // THREE ACTIONS ARE ADDRESSED TO A PERSON, AND THE PANEL MUST NOT OFFER THEM TO SOMEBODY ELSE (owner
     // report). "Leave dates" and "Absence dates" open Admin's record of YOUR days and "Pay estimate" YOUR
     // calculator, so on a colleague's calendar each silently changes subject. The rule is `personalActionsAllowed`
     // (calendar-access-core.js, pure, with the argument). Asked per open, never cached: the member selector
@@ -756,67 +812,38 @@ export function initCalendarLightboxes({ navigateToPaycalc, isTeamView, openWhoI
     // shows 🏠) offers nothing. `?absenceYear=`, not `sickYear`: the address bar is staff-facing copy.
     recordedDatesLink(absenceBtn, personal && d.detailShiftValue === 'SICK', d.detailYear, 'absenceYear', 'sickBookedBox');
     // Pay-marked day (payday or cut-off): an explicit route to the calculator, so a tap on such a day never
-    // teleports to paycalc (touch has no hover). A cut-off day resolves to its own payday.
-    const cutoffPayday = d.cutoffIso ? paydayForCutoff(d.cutoffIso) : null;
-    const payTarget = d.paydayIso || cutoffPayday;
-    // WHAT A PAY CUT-OFF IS. The key and the chip name it, and nothing on the Calendar
-    // said what one is, so the day that carries it says so: name, then one plain sentence, with the
-    // payday it feeds. The words are neutral — the panel shows a colleague's day too.
-    if (cutoffEl) {
-      const when = cutoffPayday
-        ? parseISODate(cutoffPayday).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-        : 'the coming payday';
-      cutoffEl.textContent = d.cutoffIso
-        ? `Pay cut-off: shifts up to and including this day are paid on ${when}. Shifts after it are paid on the payday after that.`
-        : '';
-      cutoffEl.hidden = !d.cutoffIso;
-    }
-    if (payBtn) {
-      if (personal && payTarget && navigateToPaycalc) {
-        payBtn.hidden = false;
-        // THE JUMP WAITS FOR THE CLOSE'S BACK. `close()` takes the panel's history entry off with a
-        // `history.back()` the browser answers LATER; a navigation started before it raced it, leaving an
-        // entry nothing answers or the jump undone. `whenHistorySettled` runs it once the Back has landed, so
-        // the calculator stacks on the Calendar and one Back returns there.
-        payBtn.onclick = () => { detailLb.close(); whenHistorySettled(() => navigateToPaycalc(payTarget)); };
-      } else {
-        payBtn.hidden = true;
-        payBtn.onclick = null;
-      }
-    }
+    // teleports to paycalc (touch has no hover).
+    actionButton(payBtn, personal && payTarget && navigateToPaycalc ? () => navigateToPaycalc(payTarget) : null);
     // WHO'S ON WITH ME (owner decision) — a day worked WITH times, the renderer's call
     // (`detailWorkedTimes`), on a Calendar the reader is admitted to: Team View is everybody's who is, so
     // this is not a personal action. From today to the Saturday ending the week three weeks on, and Boxing
-    // Day (owner decision): the card's own rule, `onWithOffered`, asked here too so no button opens
-    // nothing. It waits for the close's Back like the pay jump: pushed before the panel's `history.back()`
-    // has landed, Team View's entry is the one that Back takes.
-    if (teamBtn) {
-      const name = d.detailWho || '';
-      if (openWhoIsOn && d.detailWorkedTimes && d.detailIso && onWithOffered(d.detailIso, new Date()) && name && getAccessType() === 'named') {
-        teamBtn.hidden = false;
-        if (teamLabel) teamLabel.textContent = name === getSession()?.name ? 'Who’s on with me' : `Who’s on with ${name}`;
-        const iso = d.detailIso;
-        teamBtn.onclick = () => { detailLb.close(); whenHistorySettled(() => openWhoIsOn({ name, iso })); };
-      } else {
-        teamBtn.hidden = true;
-        teamBtn.onclick = null;
-      }
-    }
-    // On a phone the tapped day stays in view above the sheet (calendar-day-sheet.js), measured before the open.
-    liftDayAboveSheet(cell, /** @type {HTMLElement} */ (dayLb), dayPanel);
-    _openCell?.classList?.remove('dd-open-day');
-    _openCell = cell;
-    cell.classList?.add('dd-open-day');
-    keepRingOnRebuiltDay();
-    // THE SHEET WEARS THE DAY IT OPENED FROM (index-loading.css): its kind's tint (`daySheetKind`, from the cell's own
-    // class), today's gold, and a change's mark.
-    if (dayPanel) {
-      dayPanel.dataset.kind = daySheetKind(cell, wordsEl.textContent ?? '');
-      for (const [mark, on] of /** @type {[string, boolean][]} */ ([['data-today', !!cell.classList?.contains('today')], ['data-changed', !!changeEl && !changeEl.hidden]])) {
-        if (on) dayPanel.setAttribute(mark, ''); else dayPanel.removeAttribute(mark);
-      }
-    }
-    detailLb.open();
+    // Day (owner decision): the card's own rule, `onWithOffered`, asked here too so no button opens nothing.
+    const name = d.detailWho, iso = d.detailIso;
+    const onWith = openWhoIsOn && name && iso && d.detailWorkedTimes && onWithOffered(iso, new Date()) && getAccessType() === 'named';
+    actionButton(teamBtn, onWith ? () => openWhoIsOn({ name, iso }) : null);
+    if (onWith && teamLabel) teamLabel.textContent = name === getSession()?.name ? 'Who’s on with me' : `Who’s on with ${name}`;
+  }
+
+  /**
+   * Offer a button that leaves the panel for somewhere else, or put it away. THE JUMP WAITS FOR THE CLOSE'S BACK:
+   * `close()` takes the panel's history entry off with a `history.back()` the browser answers LATER. A navigation started
+   * before it raced it (an entry nothing answers, or the jump undone), and Team View's entry, pushed before it landed, is
+   * the one that Back takes. `whenHistorySettled` runs it after, so one Back returns to the Calendar.
+   * @param {HTMLButtonElement|null} btn @param {(() => void)|null} go
+   */
+  function actionButton(btn, go) {
+    if (!btn) return;
+    btn.hidden = !go;
+    btn.onclick = go && (() => { detailLb?.close(); whenHistorySettled(go); });
+  }
+
+  /** THE SHEET WEARS THE DAY IT OPENED FROM (index-loading.css): its kind's tint (`daySheetKind`, from the cell's own
+   *  class), today's gold, and a change's mark. @param {HTMLElement} cell */
+  function dressSheet(cell) {
+    if (!dayPanel) return;
+    dayPanel.dataset.kind = daySheetKind(cell, wordsEl.textContent ?? '');
+    dayPanel.toggleAttribute('data-today', !!cell.classList?.contains('today'));
+    dayPanel.toggleAttribute('data-changed', !changeEl.hidden);
   }
 
   // ACCESS LOST WITH A PANEL OPEN. Both panels show what only access may

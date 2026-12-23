@@ -30,6 +30,42 @@ export function getDateRange(fromVal, toVal) {
     return dates;
 }
 
+/** What a drawn month says about its days: the range picked so far (`hover`, the end being pointed at), today, the
+ *  day holding the Tab stop, and each day's kind. Dates are ISO, '' for none.
+ *  @typedef {{ from: string, to: string, hover: string, today: string, stop: string, kinds: Map<string, string> }} RangeMarks */
+
+/** @param {string} className @param {string} [text] */
+function gridPart(className, text = '') {
+    const el = document.createElement('div');
+    el.className = className;
+    if (text) el.textContent = text;
+    return el;
+}
+
+/** One day of the month: its number, its full-date name, and where it stands in the range.
+ *  @param {string} iso @param {RangeMarks} marks */
+function dayCell(iso, { from, to, hover, today, stop, kinds }) {
+    const date = parseISODate(iso);
+    const inRange   = !!(from && to && iso > from && iso < to);
+    const inPreview = !!from && !to && iso > from && iso <= hover;
+    const el   = gridPart('rp-day', String(date.getDate()));
+    const kind = kinds.get(iso);
+    if (kind) el.dataset.kind = kind;
+    el.dataset.iso = iso;
+    el.tabIndex    = iso === stop ? 0 : -1;
+    el.setAttribute('role', 'button');
+    // Full-date accessible name — the bare day number alone gives a screen
+    // reader no month/weekday/year context.
+    const place = iso === from ? ', selected start' : iso === to ? ', selected end' : inRange ? ', in selected range' : '';
+    el.setAttribute('aria-label', `${DAY_NAMES[date.getDay()]} ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}${place}${iso === today ? ', today' : ''}`);
+    el.setAttribute('aria-pressed', String(iso === from || iso === to || inRange));
+    for (const [cls, on] of /** @type {Array<[string, boolean]>} */ ([
+        ['rp-today', iso === today], ['rp-from', iso === from], ['rp-to', iso === to],
+        ['rp-in-range', inRange], ['rp-preview', inPreview], ['rp-preview-end', inPreview && iso === hover],
+    ])) if (on) el.classList.add(cls);
+    return el;
+}
+
 /**
  * Builds an inline date-range calendar inside #{prefix}RangePicker and wires it to the hidden <input
  * type="date"> elements #{prefix}From / #{prefix}To. It moves between CONFIG.MIN_YEAR and MAX_YEAR only, as
@@ -177,75 +213,35 @@ export function buildRangePicker(prefix, opts = {}) {
     }
 
     // Renders a month grid into any target element for the current yr/mo state.
-    /** @param {any} target */
+    /** @param {HTMLElement} target */
     function renderGrid(target) {
-        // SUNDAY-FIRST. This picker books leave beside a week grid and a Calendar that run Sunday–Saturday;
-        // Monday-first put Sunday, the one day leave can never be booked on, under a different column than
-        // every other view of the same week. The plain date fields run the same way (date-picker.js).
-        const startOff    = new Date(yr, mo, 1).getDay(); // Sun = 0
-        const daysInMonth = new Date(yr, mo + 1, 0).getDate();
-        const todayISO    = formatISO(new Date());
-        const previewEnd  = !toISO && fromISO && hoverISO > fromISO ? hoverISO : toISO;
+        const month = `${yr}-${String(mo + 1).padStart(2, '0')}-`;
+        const isos  = Array.from({ length: new Date(yr, mo + 1, 0).getDate() }, (_, i) => month + String(i + 1).padStart(2, '0'));
+        const today = formatISO(new Date());
         // Every pick and every hover rebuilds, which would take a keyboard user's focus to <body>; the same
         // date gets it back, below.
-        const active      = /** @type {HTMLElement|null} */ (document.activeElement);
-        const focusedIso  = active && target.contains(active) ? active.dataset.iso || '' : '';
+        const active     = /** @type {HTMLElement|null} */ (document.activeElement);
+        const focusedIso = active && target.contains(active) ? active.dataset.iso || '' : '';
         // ONE TAB STOP PER CALENDAR — a roving tabindex, as the Calendar's own grid (calendar-keyboard.js); a
         // stop per day cost ~62 Tab presses to cross the two open cards. The stop sits on the day the
         // keyboard last reached, else the chosen start, else today, else the 1st; arrows move it (the keydown
         // handler below). A swipe's off-screen neighbour (`buildAdjPanel`) gets no stop at all.
-        const inView      = (/** @type {string} */ iso) => !!iso && iso.startsWith(`${yr}-${String(mo + 1).padStart(2, '0')}-`);
-        const stop        = target === grid
-            ? [focusISO, focusedIso, fromISO, todayISO].find(inView) || `${yr}-${String(mo + 1).padStart(2, '0')}-01` : '';
-        target.innerHTML  = '';
-        ['S','M','T','W','T','F','S'].forEach(d => {
-            const el = document.createElement('div');
-            el.className = 'rp-dow';
-            el.textContent = d;
-            target.appendChild(el);
-        });
-        for (let i = 0; i < startOff; i++) {
-            const el = document.createElement('div');
-            el.className = 'rp-day rp-filler';
-            target.appendChild(el);
-        }
-        /** @type {Map<string, string>} */ let kinds = new Map();
-        if (opts.dayKinds) {
-            const isos = Array.from({ length: daysInMonth }, (_, i) => `${yr}-${String(mo + 1).padStart(2, '0')}-${String(i + 1).padStart(2, '0')}`);
-            try { kinds = opts.dayKinds(isos) ?? kinds; } catch (e) { console.warn('[rangepicker] dayKinds failed:', e); }
-        }
-        for (let d = 1; d <= daysInMonth; d++) {
-            const iso = `${yr}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-            const el  = document.createElement('div');
-            el.className  = 'rp-day';
-            const kind = kinds.get(iso);
-            if (kind) el.dataset.kind = kind;
-            el.textContent = String(d);
-            el.dataset.iso = iso;
-            el.tabIndex    = iso === stop ? 0 : -1;
-            el.setAttribute('role', 'button');
-            // Full-date accessible name — the bare day number alone gives a screen
-            // reader no month/weekday/year context.
-            const isSel = iso === fromISO || iso === toISO;
-            const inRange = !!(fromISO && toISO && iso > fromISO && iso < toISO);
-            const dow = parseISODate(iso).getDay();
-            let aria = `${DAY_NAMES[dow]} ${d} ${MONTH_NAMES[mo]} ${yr}`;
-            if (iso === fromISO) aria += ', selected start';
-            else if (iso === toISO) aria += ', selected end';
-            else if (inRange) aria += ', in selected range';
-            if (iso === todayISO) aria += ', today';
-            el.setAttribute('aria-label', aria);
-            el.setAttribute('aria-pressed', String(isSel || inRange));
-            if (iso === todayISO) el.classList.add('rp-today');
-            if (iso === fromISO)  el.classList.add('rp-from');
-            if (iso === toISO)    el.classList.add('rp-to');
-            if (fromISO && previewEnd && iso > fromISO && iso < previewEnd)
-                el.classList.add(toISO ? 'rp-in-range' : 'rp-preview');
-            if (!toISO && fromISO && iso === hoverISO && iso > fromISO)
-                el.classList.add('rp-preview', 'rp-preview-end');
-            target.appendChild(el);
-        }
+        const stop = target === grid ? [focusISO, focusedIso, fromISO, today].find(iso => iso.startsWith(month)) || isos[0] : '';
+        target.innerHTML = '';
+        // SUNDAY-FIRST. This picker books leave beside a week grid and a Calendar that run Sunday–Saturday;
+        // Monday-first put Sunday, the one day leave can never be booked on, under a different column than
+        // every other view of the same week. The plain date fields run the same way (date-picker.js).
+        ['S','M','T','W','T','F','S'].forEach(d => target.appendChild(gridPart('rp-dow', d)));
+        for (let i = new Date(yr, mo, 1).getDay(); i > 0; i--) target.appendChild(gridPart('rp-day rp-filler'));
+        const marks = { from: fromISO, to: toISO, hover: hoverISO, today, stop, kinds: kindsOf(isos) };
+        isos.forEach(iso => target.appendChild(dayCell(iso, marks)));
         if (focusedIso) /** @type {HTMLElement|null} */ (target.querySelector(`[data-iso="${focusedIso}"]`))?.focus({ preventScroll: true });
+    }
+
+    /** Each day's kind, by the caller's `dayKinds`; none when it is not asked for, or throws. @param {string[]} isos @returns {Map<string, string>} */
+    function kindsOf(isos) {
+        try { return opts.dayKinds?.(isos) ?? new Map(); }
+        catch (e) { console.warn('[rangepicker] dayKinds failed:', e); return new Map(); }
     }
 
     function render() {

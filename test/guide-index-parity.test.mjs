@@ -168,7 +168,7 @@ test('contract 7 — result rows ride nav-panel\'s delegated guide-link handler'
     // The class the delegated handler dispatches on, present in BOTH files: the renderer must
     // stamp it and the handler must still listen for it.
     assert.ok(ui.includes("'nav-panel-link nav-panel-link--guide"), 'result rows no longer carry the guide-link class');
-    assert.ok(nav.includes(".closest('.nav-panel-link--guide')"), 'the delegated handler no longer dispatches on the class');
+    assert.ok(nav.includes("on('.nav-panel-link--guide')"), 'the delegated handler no longer dispatches on the class');
     assert.ok(ui.includes('dataset.openId'), 'results no longer stamp data-open-id — opens would stop counting');
     // And the lazy boundary: the drawer must import the UI dynamically, never statically — a
     // static import would put the ~100KB index into every page boot. Neither drawer module may.

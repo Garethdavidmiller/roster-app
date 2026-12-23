@@ -14,6 +14,7 @@ import { getSession } from './session.js';
 import { lsGet, lsSet, lsDel } from './ls.js';
 import { SELECTED_MEMBER } from './storage-keys.js';
 import { allowanceRole } from './al-contract.js';
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
 // Set when getSelectedMemberIndex() finds a saved name that is no longer in the roster.
 // Consumed by renderCalendar() via takeStaleMemberName() to show a one-time banner.
@@ -272,6 +273,108 @@ export function getCurrentMember() {
 const isMidnightDate = (d) => d instanceof Date && !isNaN(+d) && d.getHours() === 0 && d.getMinutes() === 0
     && d.getSeconds() === 0 && d.getMilliseconds() === 0;
 
+/** How long each roster type's cycle is; a `fixed` line has none. A type not listed here is unknown.
+ *  @type {Readonly<Record<string, number|undefined>>} */
+const CYCLE_WEEKS = Object.freeze({ main: CONFIG.MAIN_ROSTER_WEEKS, bilingual: CONFIG.BILINGUAL_ROSTER_WEEKS, ces: CONFIG.CES_ROSTER_WEEKS,
+                                    dispatcher: CONFIG.DISPATCHER_ROSTER_WEEKS, fixed: undefined });
+const knownType = (/** @type {string} */ type) => Object.hasOwn(CYCLE_WEEKS, type);
+const knownRole = (/** @type {string} */ role) => /** @type {string[]} */ (CONFIG.GRADE_ORDER).includes(role);
+/** A whole number from 1: a `2.5` named no week of any cycle. */
+const isWeekNumber = (/** @type {number} */ week) => Number.isInteger(week) && week >= 1;
+const pastCycle = (/** @type {string} */ type, /** @type {number} */ week) => { const weeks = CYCLE_WEEKS[type]; return !!weeks && week > weeks; };
+/** A FIXED member's currentWeek names a `fixedRoster` pattern, not a week of a cycle, so it is bounded
+ *  by the patterns that exist — unchecked, a missing one drew every day blank. */
+const noFixedPattern = (/** @type {string} */ type, /** @type {number} */ week) => type === 'fixed' && !Object.hasOwn(fixedRoster ?? {}, String(week));
+
+// Each of the next five answers what is wrong with one part of a member's row, in the order the log lists it.
+
+/** @param {TeamMember} member @returns {string[]} */
+function lineErrors({ currentWeek, role, rosterType, startDate }) {
+    /** @type {string[]} */
+    const errors = [];
+    if (!isWeekNumber(currentWeek)) errors.push('Invalid currentWeek');
+    if (!role) errors.push('Missing role field (expected "CEA", "CES" etc.)');
+    else if (!knownRole(role)) errors.push(`Unknown role "${role}"`);
+    if (!knownType(rosterType)) errors.push(`Unknown rosterType "${rosterType}" (expected "main", "bilingual", "fixed", "ces" or "dispatcher")`);
+    if (pastCycle(rosterType, currentWeek)) errors.push(`currentWeek ${currentWeek} exceeds ${rosterType} roster weeks (${CYCLE_WEEKS[rosterType]})`);
+    if (currentWeek && noFixedPattern(rosterType, currentWeek)) errors.push(`currentWeek ${currentWeek} names no fixed pattern`);
+    if (startDate !== undefined && !isMidnightDate(startDate)) errors.push('startDate must be a Date at midnight');
+    return errors;
+}
+
+const isYear = (/** @type {string} */ y) => /^\d{4}$/.test(y);
+/** The entries of a year → days table, or null for anything that is no table. @param {unknown} table @returns {[string, unknown][]|null} */
+const yearEntries = (table) => table && typeof table === 'object' ? Object.entries(table) : null;
+const isYearsToDays = (/** @type {[string, unknown][]|null} */ entries) =>
+    !!entries && entries.every(([y, n]) => isYear(y) && Number.isInteger(n) && Number(n) >= 0);
+
+/** @param {TeamMember} member @returns {string[]} */
+function allowanceErrors(member) {
+    /** @type {string[]} */
+    const errors = [];
+    if (member.proRatedAL !== undefined && !isYearsToDays(yearEntries(member.proRatedAL))) errors.push('proRatedAL must map a year to a whole number of days');
+    // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year
+    // whose allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be
+    // a figure nothing shows — refused rather than ignored. Asked per YEAR: "ever a Dispatcher" would let
+    // a former Dispatcher's later year through, silently dropped.
+    if (member.lieuDays !== undefined) {
+        const entries = Array.isArray(member.lieuDays) ? null : yearEntries(member.lieuDays);
+        if (!isYearsToDays(entries)) errors.push('lieuDays must map a year to a whole number of days');
+        for (const [y] of entries ?? []) {
+            if (isYear(y) && allowanceRole(member, Number(y)) !== 'Dispatcher') errors.push(`lieuDays ${y} is read only for a year whose allowance is a Dispatcher's`);
+        }
+    }
+    return errors;
+}
+
+/**
+ * `rosterChanges` and `roleHistory` share a shape: dated entries, ascending, each naming something known.
+ * @param {string} field @param {any} list the member's `field`, or undefined @param {string} dateKey the entry's date
+ * @param {(e: any) => string|null} check what is wrong with the rest of an entry
+ * @returns {string[]}
+ */
+function datedErrors(field, list, dateKey, check) {
+    if (list === undefined) return [];
+    if (!Array.isArray(list)) return [`${field} must be an array`];
+    /** @type {string[]} */
+    const errors = [];
+    list.forEach((e, i) => {
+        if (!e || !isMidnightDate(e[dateKey])) errors.push(`${field}[${i}].${dateKey} must be a Date at midnight`);
+        else if (i > 0 && isMidnightDate(list[i - 1]?.[dateKey]) && +e[dateKey] <= +list[i - 1][dateKey]) errors.push(`${field} must be sorted ascending by ${dateKey}`);
+        const wrong = e ? check(e) : 'is empty';
+        if (wrong) errors.push(`${field}[${i}] ${wrong}`);
+    });
+    return errors;
+}
+
+/** @param {{ rosterType: string, currentWeek: number }} change a `rosterChanges` entry @returns {string|null} */
+function rosterChangeWrong({ rosterType, currentWeek }) {
+    if (!knownType(rosterType)) return `has an unknown rosterType "${rosterType}"`;
+    return !isWeekNumber(currentWeek) || pastCycle(rosterType, currentWeek) || noFixedPattern(rosterType, currentWeek)
+        ? `has an invalid currentWeek ${currentWeek}` : null;
+}
+
+/**
+ * AN "OTHER STAFF" LOGIN IS ONE SHAPE, AND HOLDS NO ROLE (owner decision: no roster, no admin rights).
+ * The flag and the grade travel together, because the sign-in groups by the flag and the Pay Calculator and
+ * Operations read the grade; `hidden` keeps the row off every staff list, as it does a manager's; and a
+ * name on a role list would carry that role's claim from Set up accounts, which this grade exists not to.
+ * @param {TeamMember} member @returns {string[]}
+ */
+function otherStaffErrors(member) {
+    const flagged = isOtherStaff(member), graded = member.role === 'Other Staff';
+    if (!flagged && !graded) return [];
+    /** @type {string[]} */
+    const errors = [];
+    if (!flagged) errors.push('role "Other Staff" needs otherStaff: true');
+    else if (!graded) errors.push('otherStaff needs role "Other Staff"');
+    if (member.hidden !== true) errors.push('otherStaff needs hidden: true');
+    for (const list of ['ADMIN_NAMES', 'MANAGER_NAMES', 'LINKS_DESIGNERS', 'NEWLINK_PREVIEW']) {
+        if ((/** @type {any} */ (CONFIG)[list] || []).includes(member.name)) errors.push(`Other Staff cannot be on CONFIG.${list}`);
+    }
+    return errors;
+}
+
 /**
  * Shape checks on the roster table, logged on the Calendar's start-up (calendar-app.js). Cheap and structural
  * (the field reference is .claude/rules/roster-data.md), and they read the optional fields too: a
@@ -280,90 +383,21 @@ const isMidnightDate = (d) => d instanceof Date && !isNaN(+d) && d.getHours() ==
  * @returns {string[]}
  */
 export function validateTeamMembers() {
-    /** @type {string[]} */
-    const errors = [];
-    if (!teamMembers || teamMembers.length === 0) {
-        errors.push('No team members defined');
-        return errors;
-    }
-    /** @type {Record<string, number|undefined>} */
-    const cycle = { main: CONFIG.MAIN_ROSTER_WEEKS, bilingual: CONFIG.BILINGUAL_ROSTER_WEEKS, ces: CONFIG.CES_ROSTER_WEEKS,
-                    dispatcher: CONFIG.DISPATCHER_ROSTER_WEEKS, fixed: undefined };
-    const grades = /** @type {string[]|undefined} */ (CONFIG.GRADE_ORDER);
-    const knownType = (/** @type {string} */ t) => Object.prototype.hasOwnProperty.call(cycle, t);
-    // A FIXED member's currentWeek names a `fixedRoster` pattern, not a week of a cycle, so it is bounded
-    // by the patterns that exist — unchecked, a missing one drew every day blank.
-    const fixedPatterns = new Set(Object.keys(fixedRoster ?? {}));
-    const fixedWeekOk = (/** @type {unknown} */ type, /** @type {unknown} */ week) => type !== 'fixed' || fixedPatterns.has(String(week));
+    if (!teamMembers || teamMembers.length === 0) return ['No team members defined'];
     // One name, one member: `memberName` keys every override, so a second row of a name shares the first's.
     const seen = new Set();
-    teamMembers.forEach((member, index) => {
-        const who = member.name || `Index ${index}`;
-        if (!member.name) errors.push(`Team member at index ${index} has no name`);
-        else if (seen.has(member.name)) errors.push(`${who}: the name appears more than once`);
-        else seen.add(member.name);
-        // A whole number, as a `rosterChanges` entry's must be: a `2.5` named no week of any cycle.
-        if (!Number.isInteger(member.currentWeek) || member.currentWeek < 1) errors.push(`${who}: Invalid currentWeek`);
-        if (!member.role) errors.push(`${who}: Missing role field (expected "CEA", "CES" etc.)`);
-        else if (grades && !grades.includes(member.role)) errors.push(`${who}: Unknown role "${member.role}"`);
-        if (!knownType(member.rosterType)) {
-            errors.push(`${who}: Unknown rosterType "${member.rosterType}" (expected "main", "bilingual", "fixed", "ces" or "dispatcher")`);
-        }
-        const weeks = cycle[member.rosterType];
-        if (weeks && member.currentWeek > weeks) errors.push(`${who}: currentWeek ${member.currentWeek} exceeds ${member.rosterType} roster weeks (${weeks})`);
-        if (member.currentWeek && !fixedWeekOk(member.rosterType, member.currentWeek)) errors.push(`${who}: currentWeek ${member.currentWeek} names no fixed pattern`);
-        if (member.startDate !== undefined && !isMidnightDate(member.startDate)) errors.push(`${who}: startDate must be a Date at midnight`);
-        if (member.proRatedAL !== undefined) {
-            const entries = member.proRatedAL && typeof member.proRatedAL === 'object' ? Object.entries(member.proRatedAL) : null;
-            if (!entries || entries.some(([y, n]) => !/^\d{4}$/.test(y) || !Number.isInteger(n) || n < 0)) {
-                errors.push(`${who}: proRatedAL must map a year to a whole number of days`);
-            }
-        }
-        // `lieuDays` is a Dispatcher's days in lieu as the clerks credit them (al-contract.js); only a year
-        // whose allowance is a Dispatcher's reads it (`allowanceRole`), so a year of anybody else's would be
-        // a figure nothing shows — refused rather than ignored. Asked per YEAR: "ever a Dispatcher" would let
-        // a former Dispatcher's later year through, silently dropped.
-        if (member.lieuDays !== undefined) {
-            const entries = member.lieuDays && !Array.isArray(member.lieuDays) && typeof member.lieuDays === 'object' ? Object.entries(member.lieuDays) : null;
-            if (!entries || entries.some(([y, n]) => !/^\d{4}$/.test(y) || !Number.isInteger(n) || n < 0)) {
-                errors.push(`${who}: lieuDays must map a year to a whole number of days`);
-            }
-            for (const [y] of entries ?? []) {
-                if (/^\d{4}$/.test(y) && allowanceRole(member, Number(y)) !== 'Dispatcher') {
-                    errors.push(`${who}: lieuDays ${y} is read only for a year whose allowance is a Dispatcher's`);
-                }
-            }
-        }
-        // `rosterChanges` and `roleHistory` share a shape: dated entries, ascending, each naming something known.
-        const dated = (/** @type {string} */ field, /** @type {string} */ dateKey, /** @type {(e: any) => string|null} */ check) => {
-            const list = /** @type {any} */ (member)[field];
-            if (list === undefined) return;
-            if (!Array.isArray(list)) { errors.push(`${who}: ${field} must be an array`); return; }
-            list.forEach((/** @type {any} */ e, /** @type {number} */ i) => {
-                if (!e || !isMidnightDate(e[dateKey])) errors.push(`${who}: ${field}[${i}].${dateKey} must be a Date at midnight`);
-                else if (i > 0 && isMidnightDate(list[i - 1]?.[dateKey]) && +e[dateKey] <= +list[i - 1][dateKey]) errors.push(`${who}: ${field} must be sorted ascending by ${dateKey}`);
-                const wrong = e ? check(e) : 'is empty';
-                if (wrong) errors.push(`${who}: ${field}[${i}] ${wrong}`);
-            });
-        };
-        dated('rosterChanges', 'from', (c) => !knownType(c.rosterType) ? `has an unknown rosterType "${c.rosterType}"`
-            : (!Number.isInteger(c.currentWeek) || c.currentWeek < 1 || (cycle[c.rosterType] && c.currentWeek > /** @type {number} */ (cycle[c.rosterType]))
-               || !fixedWeekOk(c.rosterType, c.currentWeek))
-                ? `has an invalid currentWeek ${c.currentWeek}` : null);
-        dated('roleHistory', 'until', (h) => (!h.role || (grades && !grades.includes(h.role))) ? `has an unknown role "${h.role}"` : null);
-        // AN "OTHER STAFF" LOGIN IS ONE SHAPE, AND HOLDS NO ROLE (owner decision: no roster, no admin rights).
-        // The flag and the grade travel together, because the sign-in groups by the flag and the Pay Calculator and
-        // Operations read the grade; `hidden` keeps the row off every staff list, as it does a manager's; and a
-        // name on a role list would carry that role's claim from Set up accounts, which this grade exists not to.
-        if (isOtherStaff(member) || member.role === 'Other Staff') {
-            if (!isOtherStaff(member)) errors.push(`${who}: role "Other Staff" needs otherStaff: true`);
-            else if (member.role !== 'Other Staff') errors.push(`${who}: otherStaff needs role "Other Staff"`);
-            if (member.hidden !== true) errors.push(`${who}: otherStaff needs hidden: true`);
-            const lists = ['ADMIN_NAMES', 'MANAGER_NAMES', 'LINKS_DESIGNERS', 'NEWLINK_PREVIEW'];
-            for (const list of lists) {
-                if ((/** @type {any} */ (CONFIG)[list] || []).includes(member.name)) errors.push(`${who}: Other Staff cannot be on CONFIG.${list}`);
-            }
-        }
+    return teamMembers.flatMap((member, index) => {
+        const { name } = member;
+        const repeated = !!name && seen.has(name);
+        seen.add(name);
+        const errors = [
+            ...(repeated ? ['the name appears more than once'] : []),
+            ...lineErrors(member),
+            ...allowanceErrors(member),
+            ...datedErrors('rosterChanges', member.rosterChanges, 'from', rosterChangeWrong),
+            ...datedErrors('roleHistory', member.roleHistory, 'until', (h) => !h.role || !knownRole(h.role) ? `has an unknown role "${h.role}"` : null),
+            ...otherStaffErrors(member),
+        ].map(wrong => `${name || `Index ${index}`}: ${wrong}`);
+        return name ? errors : [`Team member at index ${index} has no name`, ...errors];
     });
-    return errors;
 }

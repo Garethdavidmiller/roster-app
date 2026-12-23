@@ -195,7 +195,7 @@ export async function finishPendingLog({ file, comparison, records, allowanceRow
  * @param {Pick<ReviewCtx, 'file'|'todayStr'>} ctx @param {string} name @param {any[]} records
  */
 function compareOver({ file, todayStr }, name, records) {
-    return comparePerson({ person: file.people.find(p => p.name === name), days: file.days.filter(d => d.name === name),
+    return comparePerson({ person: /** @type {import('./al-leave-file.js').LeavePerson} */ (file.people.find(p => p.name === name)), days: file.days.filter(d => d.name === name),
         member: teamMembers.find(m => m.name === name), records, year: file.year, todayStr,
         firstDate: file.source.firstDate, lastDate: file.source.lastDate, clerksLastSaved: file.source.clerksLastSaved });
 }

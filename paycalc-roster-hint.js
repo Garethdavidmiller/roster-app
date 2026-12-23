@@ -219,6 +219,9 @@ export function _restoreRosterSuggested(pNum) {
 
 // ── ROSTER HINT BAR ───────────────────────────────────────────────────────────
 
+/** One row of the bar: a category the calendar has hours for.
+ *  @typedef {{ cat: string, icon: string, h: number, m: number, count: number, fromOv: unknown, label: string }} HintRow */
+
 /** Render the roster hint bar for the currently selected period. */
 export function updateRosterHint() {
   const card = document.getElementById('rosterHintBar');
@@ -231,162 +234,179 @@ export function updateRosterHint() {
   // A "none" answer is drawn only when there is a stale figure for Replace to CLEAR.
   if (!s || (s.none && ![...CLEARABLE_CATS].some(_hasEntry))) { card.style.display = 'none'; return; }
 
-  const badge = document.getElementById('rosterStateBadge');
-  if (badge) {
-    if (getOverridesFetchState(p) === 'loaded') {
-      setStatus(badge, '✓ Includes recorded changes');
-      badge.className    = 'roster-state-badge loaded';
-    } else if (getOverridesFetchState(p) === 'base-only') {
-      setStatus(badge, '⚠ Usual pattern only');
-      badge.className    = 'roster-state-badge base-only';
-    } else {
-      badge.textContent  = '';
-      badge.className    = 'roster-state-badge';
-    }
-  }
-
+  const state = getOverridesFetchState(p);
+  showStateBadge(state);
   const rows = document.getElementById('rosterRows');
   if (rows) {
     // The rows whose figure is the calendar's and not saved — the one derivation the boxes' dashed edge and the save
     // line's count use (paycalc-calendar-figures.js), so the three never disagree.
     const unsaved = unsavedCalendarCats(p.num);
-    const cats = [
-      // The Hours rows' own emoji and titles (HOURS_LABELS), so a row here names the box it fills —
-      // 🏦 is the ? panel's pension, not a bank holiday.
-      { cat: 'sat',  icon: '🗓️', h: s.satH,  m: s.satM,  count: s.satCount,  fromOv: s.satFromOv },
-      { cat: 'sun',  icon: '☀️', h: s.sunH,  m: s.sunM,  count: s.sunCount,  fromOv: s.sunFromOv },
-      { cat: 'bh',   icon: '🏛️', h: s.bhH,   m: s.bhM,   count: s.bhCount,   fromOv: s.bhFromOv  },
-      { cat: 'bhOt', icon: '🏛️', h: s.bhOtH, m: s.bhOtM, count: s.bhOtCount, fromOv: true        },
-      { cat: 'ot',   icon: '⏰', h: s.otH,   m: s.otM,   count: s.otCount,   fromOv: true        },
-      { cat: 'rdw',  icon: '💼', h: s.rdwH,  m: s.rdwM,  count: s.rdwCount,  fromOv: true        },
-      { cat: 'box',  icon: '🎁', h: s.boxH,  m: s.boxM,  count: s.boxCount,  fromOv: s.boxFromOv },
-    ].map(r => ({ ...r, label: HOURS_LABELS[r.cat] })).filter(r => r.count > 0);
-
-    const html = cats.map(r => {
-      const suggestMins = r.h * 60 + r.m;
-      const dayStr = r.count === 1 ? '1 day' : `${r.count} days`;
-
-      const elH = /** @type {HTMLInputElement} */ (document.getElementById(r.cat + 'H'));
-      const elM = /** @type {HTMLInputElement} */ (document.getElementById(r.cat + 'M'));
-      const hv = elH?.value.trim() ?? '';
-      const mv = elM?.value.trim() ?? '';
-      const entered = hmPair(r.cat + 'H', r.cat + 'M');
-      const enteredMins = (hv === '' && mv === '') ? null
-        : entered.h * 60 + entered.m;   // the price's own reader: "7h30" prices nothing, so it matches nothing
-
-      const estimateH = s.defaulted8h?.[r.cat] ? 8 : s.defaulted7h?.[r.cat] ? 7 : 0;
-      const conf     = _confBadge(r.cat, r.fromOv, estimateH);
-      const confHtml = conf ? `<span class="conf-badge ${conf.cls}">${conf.text}</span>` : '';
-
-      // The meta column is a wrapping flex row (paycalc.css .roster-row-meta), so its text and the chip are
-      // SIBLINGS with no typed separator: when the column is too narrow, the chip drops to its own line
-      // whole, with no " · " left dangling.
-      //
-      // THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does (WCAG 2.5.3 Label in Name; axe checks
-      // it): a voice user says what they see, so the name comes from the row's own text, and `action` adds
-      // the part only the ✓ or → said, in a visually hidden phrase at the end.
-      let rowClass, totalText, metaText, arrowHtml, action;
-      if (enteredMins === null) {
-        rowClass  = 'roster-row';
-        totalText = fmtH(r.h, r.m);
-        metaText  = `<span>${dayStr}</span>${confHtml}`;
-        arrowHtml = `<span class="roster-cat-arrow" aria-hidden="true">→</span>`;
-        action    = 'fill these hours from your calendar';
-      } else if (enteredMins === suggestMins && unsaved.has(r.cat)) {
-        // THE FOURTH TILE (owner decision): the calendar's figure is in the boxes and counted, and NOT
-        // saved — viewing saves nothing (invariant 11). Selecting the row fills it, which saves it.
-        rowClass  = 'roster-row roster-row--unsaved';
-        totalText = fmtH(r.h, r.m);
-        metaText  = `<span>${dayStr}</span><span class="roster-row-unsaved">Suggested, not saved</span>${estimateH ? confHtml : ''}`;
-        arrowHtml = `<span class="roster-cat-arrow" aria-hidden="true">→</span>`;
-        action    = 'select to save the figures from your calendar';
-      } else if (enteredMins === suggestMins) {
-        rowClass  = 'roster-row roster-row--matched';
-        totalText = fmtH(r.h, r.m);
-        // A figure that holds a DEFAULT says so here too: matching the calendar does not
-        // make it a record, and this is the state the page reaches by itself on view. The other chips
-        // only describe a figure still to be checked against the calendar, so the calm ✓ drops them.
-        metaText  = `<span>${dayStr}</span>${estimateH ? confHtml : ''}`;
-        arrowHtml = `<span class="roster-cat-match" aria-hidden="true">✓</span>`;
-        action    = 'matches your calendar';
-      } else {
-        const entH = Math.floor(enteredMins / 60), entM = enteredMins % 60;
-        rowClass  = 'roster-row roster-row--differs';
-        totalText = `${fmtH(entH, entM).replace(' ', '\u00a0')} entered`;   // at larger text "entered" may wrap, "16h 30m" never
-        metaText  = `<span>Calendar: ${fmtH(r.h, r.m)}</span>${confHtml}`;
-        arrowHtml = `<span class="roster-cat-arrow roster-cat-arrow--differs" aria-hidden="true">→</span>`;
-        action    = 'use the calendar values';
-      }
-
-      return `<button class="${rowClass}" type="button" data-cat="${r.cat}">` +
-        `<span class="roster-row-icon" aria-hidden="true">${r.icon}</span>` +
-        `<span class="roster-row-label">${r.label}</span>` +
-        `<span class="roster-row-total">${totalText}</span>` +
-        `<span class="roster-row-meta">${metaText}</span>` +
-        arrowHtml +
-        `<span class="visually-hidden"> — ${action}</span>` +
-        `</button>`;
-    }).join('');
-    const body = html || (s.none ? '<p class="roster-none-note">Your calendar has no Saturday, Sunday or bank holiday shifts on this payslip.</p>' : '');
-    if (body !== _lastRosterRowsHtml) {
-      // Rewriting the rows destroys the button that had focus — a row filled from the keyboard — and
-      // drops the keyboard on the page body; it goes back to that category's new row.
-      const active = /** @type {Element|null} */ (document.activeElement ?? null);
-      const focusedCat = active && rows.contains?.(active) ? active.closest('[data-cat]')?.getAttribute('data-cat') : null;
-      rows.innerHTML = body;
-      _lastRosterRowsHtml = body;
-      if (focusedCat) /** @type {HTMLElement|null} */ (rows.querySelector(`[data-cat="${focusedCat}"]`))?.focus({ preventScroll: true });
-    }
+    redrawRows(rows, hintRows(s).map(r => rowHtml(r, estimateHours(s, r.cat), unsaved)).join('')
+      || (s.none ? '<p class="roster-none-note">Your calendar has no Saturday, Sunday or bank holiday shifts on this payslip.</p>' : ''));
   }
-
   const hintTextEl = document.getElementById('rosterHintText');
   if (hintTextEl) {
-    hintTextEl.textContent = getOverridesFetchState(p) === 'loaded'
+    hintTextEl.textContent = state === 'loaded'
       ? 'Likely special-rate hours only — Saturday, Sunday, bank holidays, overtime, Rest Day Working and Boxing Day. Check against what you actually worked.'
       : 'Your usual shift pattern only — the changes recorded on your calendar haven’t loaded yet. Special-rate hours only; check against what you actually worked.';
     // "Contracted hours are already in basic pay" is the card's own opening line, just above, so it is not said twice.
   }
-
-  const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
-  if (fillBtn) {
-    // Nothing fillable → the button says so and refuses, instead of sitting enabled over an empty list and
-    // doing nothing when tapped: an enabled control that no-ops is indistinguishable from a broken one.
-    //
-    // But "nothing to fill" is not "nothing to DO", and two states need the button most:
-    //
-    //   1. There is something to CLEAR — a bank holiday taken off the roster leaving a stale 7h: the
-    //      calendar's answer is zero for every category, so `fillable` is false, but the button exists
-    //      to remove it.
-    //   2. The recorded shift changes have NOT loaded. Then zero is the absence of an answer, a disabled
-    //      "Nothing to fill this payslip" states a fact the app has not established, and the
-    //      tap-retries-the-fetch recovery would be unreachable in exactly the state it was written for.
-    //
-    // So: refuse only when the data is complete AND there is nothing to write AND nothing to remove.
-    const _loaded = getOverridesFetchState(p) === 'loaded';
-    const _entered = _hasEntry;
-    const byId = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s));   // a figure by its field id
-    const _zeroInCalendar = (/** @type {string} */ cat) =>
-      !((Number(byId[cat + 'H']) || 0) > 0 || (Number(byId[cat + 'M']) || 0) > 0);
-    const fillable = ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box'].some(cat => !_zeroInCalendar(cat));
-    // Only the categories a Replace may actually clear count as work to do — the same set the
-    // clear itself is scoped to, so the button can never promise a removal that will not happen.
-    const clearable = _loaded && [...CLEARABLE_CATS].some(cat => _entered(cat) && _zeroInCalendar(cat));
-    // "Replace" promises to replace the MEMBER'S figures, so it asks what is theirs — never the gold boxes
-    // the background refresh only shows (`_hasMembersOwn`). `clearable` above keeps reading the boxes.
-    const hasEntries = _hasMembersOwn(p.num, ['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box']);
-    const nothing = _loaded && !fillable && !clearable;
-    // …and BUSY while a tap's own fetch is in flight: a refresh meanwhile — every
-    // keystroke in an hours box asks for one — re-enabled the button, and the in-flight guard then
-    // swallowed the next tap without a word: the enabled control that no-ops, back again.
-    fillBtn.disabled = nothing || _fillInFlight;
-    fillBtn.textContent = nothing ? 'Nothing to fill this payslip'
-      : hasEntries ? 'Replace with calendar values' : 'Fill from calendar';
-  }
+  updateFillButton(p.num, s, state === 'loaded');
 
   const daysToggle = document.getElementById('rosterDaysToggle');
   if (daysToggle) daysToggle.style.display = s.days.length ? '' : 'none';
   renderRosterDayList(s.days);
   card.style.display = '';
+}
+
+/** Whether the figures count the recorded changes, or the pattern alone. @param {string} state `getOverridesFetchState`'s */
+function showStateBadge(state) {
+  const badge = document.getElementById('rosterStateBadge');
+  if (!badge) return;
+  if (state === 'loaded') {
+    setStatus(badge, '✓ Includes recorded changes');
+    badge.className    = 'roster-state-badge loaded';
+  } else if (state === 'base-only') {
+    setStatus(badge, '⚠ Usual pattern only');
+    badge.className    = 'roster-state-badge base-only';
+  } else {
+    badge.textContent  = '';
+    badge.className    = 'roster-state-badge';
+  }
+}
+
+/** @param {RosterSuggestion} s @returns {HintRow[]} */
+function hintRows(s) {
+  return [
+    // The Hours rows' own emoji and titles (HOURS_LABELS), so a row here names the box it fills —
+    // 🏦 is the ? panel's pension, not a bank holiday.
+    { cat: 'sat',  icon: '🗓️', h: s.satH,  m: s.satM,  count: s.satCount,  fromOv: s.satFromOv },
+    { cat: 'sun',  icon: '☀️', h: s.sunH,  m: s.sunM,  count: s.sunCount,  fromOv: s.sunFromOv },
+    { cat: 'bh',   icon: '🏛️', h: s.bhH,   m: s.bhM,   count: s.bhCount,   fromOv: s.bhFromOv  },
+    { cat: 'bhOt', icon: '🏛️', h: s.bhOtH, m: s.bhOtM, count: s.bhOtCount, fromOv: true        },
+    { cat: 'ot',   icon: '⏰', h: s.otH,   m: s.otM,   count: s.otCount,   fromOv: true        },
+    { cat: 'rdw',  icon: '💼', h: s.rdwH,  m: s.rdwM,  count: s.rdwCount,  fromOv: true        },
+    { cat: 'box',  icon: '🎁', h: s.boxH,  m: s.boxM,  count: s.boxCount,  fromOv: s.boxFromOv },
+  ].map(r => ({ ...r, label: HOURS_LABELS[r.cat] })).filter(r => r.count > 0);
+}
+
+/** The hours of a DEFAULT inside a category's figure, for `_confBadge`; 0 for none. @param {RosterSuggestion} s @param {string} cat */
+const estimateHours = (s, cat) => s.defaulted8h?.[cat] ? 8 : s.defaulted7h?.[cat] ? 7 : 0;
+
+/** The minutes in a category's two boxes, or null when both are blank — by the price's own reader: "7h30" prices
+ *  nothing, so it matches nothing. @param {string} cat */
+function enteredMinutes(cat) {
+  if (!_hasEntry(cat)) return null;
+  const { h, m } = hmPair(cat + 'H', cat + 'M');
+  return h * 60 + m;
+}
+
+/**
+ * What a row says and wears, by how its boxes stand to the calendar's figure.
+ *
+ * The meta column is a wrapping flex row (paycalc.css .roster-row-meta), so its text and the chip are
+ * SIBLINGS with no typed separator: when the column is too narrow, the chip drops to its own line
+ * whole, with no " · " left dangling.
+ * @param {HintRow} r @param {number} estimateH @param {ReadonlySet<string>} unsaved
+ * @returns {{ state: string, total: string, meta: string, mark: string, action: string }}  `state` and `mark`: the
+ *   row's extra class, and its ✓ or →
+ */
+function rowLook(r, estimateH, unsaved) {
+  const entered  = enteredMinutes(r.cat);
+  const calendar = fmtH(r.h, r.m);
+  const days     = `<span>${r.count === 1 ? '1 day' : `${r.count} days`}</span>`;
+  const conf     = _confBadge(r.cat, r.fromOv, estimateH);
+  const confHtml = conf ? `<span class="conf-badge ${conf.cls}">${conf.text}</span>` : '';
+  const arrow    = '<span class="roster-cat-arrow" aria-hidden="true">→</span>';
+
+  if (entered === null) return { state: '', total: calendar, meta: days + confHtml, mark: arrow, action: 'fill these hours from your calendar' };
+  if (entered !== r.h * 60 + r.m) return {
+    state: ' roster-row--differs',
+    total: `${fmtH(Math.floor(entered / 60), entered % 60).replace(' ', '\u00a0')} entered`,   // at larger text "entered" may wrap, "16h 30m" never
+    meta: `<span>Calendar: ${calendar}</span>${confHtml}`,
+    mark: '<span class="roster-cat-arrow roster-cat-arrow--differs" aria-hidden="true">→</span>',
+    action: 'use the calendar values',
+  };
+  // A figure that holds a DEFAULT says so when it matches too: matching the calendar does not
+  // make it a record, and this is the state the page reaches by itself on view. The other chips
+  // only describe a figure still to be checked against the calendar, so the calm ✓ drops them.
+  const estimate = estimateH ? confHtml : '';
+  // THE FOURTH TILE (owner decision): the calendar's figure is in the boxes and counted, and NOT
+  // saved — viewing saves nothing (invariant 11). Selecting the row fills it, which saves it.
+  if (unsaved.has(r.cat)) return {
+    state: ' roster-row--unsaved', total: calendar, meta: `${days}<span class="roster-row-unsaved">Suggested, not saved</span>${estimate}`,
+    mark: arrow, action: 'select to save the figures from your calendar',
+  };
+  return { state: ' roster-row--matched', total: calendar, meta: days + estimate,
+    mark: '<span class="roster-cat-match" aria-hidden="true">✓</span>', action: 'matches your calendar' };
+}
+
+/**
+ * THE ROW'S NAME IS WHAT IT SHOWS, then what pressing it does (WCAG 2.5.3 Label in Name; axe checks
+ * it): a voice user says what they see, so the name comes from the row's own text, and `action` adds
+ * the part only the ✓ or → said, in a visually hidden phrase at the end.
+ * @param {HintRow} r @param {number} estimateH @param {ReadonlySet<string>} unsaved
+ */
+function rowHtml(r, estimateH, unsaved) {
+  const { state, total, meta, mark, action } = rowLook(r, estimateH, unsaved);
+  return `<button class="roster-row${state}" type="button" data-cat="${r.cat}">` +
+    `<span class="roster-row-icon" aria-hidden="true">${r.icon}</span>` +
+    `<span class="roster-row-label">${r.label}</span>` +
+    `<span class="roster-row-total">${total}</span>` +
+    `<span class="roster-row-meta">${meta}</span>` +
+    mark +
+    `<span class="visually-hidden"> — ${action}</span>` +
+    `</button>`;
+}
+
+/**
+ * Rewriting the rows destroys the button that had focus — a row filled from the keyboard — and
+ * drops the keyboard on the page body; it goes back to that category's new row.
+ * @param {HTMLElement} rows @param {string} body
+ */
+function redrawRows(rows, body) {
+  if (body === _lastRosterRowsHtml) return;
+  const active = /** @type {Element|null} */ (document.activeElement ?? null);
+  const focusedCat = active && rows.contains?.(active) ? active.closest('[data-cat]')?.getAttribute('data-cat') : null;
+  rows.innerHTML = body;
+  _lastRosterRowsHtml = body;
+  if (focusedCat) /** @type {HTMLElement|null} */ (rows.querySelector(`[data-cat="${focusedCat}"]`))?.focus({ preventScroll: true });
+}
+
+/**
+ * Nothing fillable → the button says so and refuses, instead of sitting enabled over an empty list and
+ * doing nothing when tapped: an enabled control that no-ops is indistinguishable from a broken one.
+ *
+ * But "nothing to fill" is not "nothing to DO", and two states need the button most:
+ *
+ *   1. There is something to CLEAR — a bank holiday taken off the roster leaving a stale 7h: the
+ *      calendar's answer is zero for every category, so `fillable` is false, but the button exists
+ *      to remove it.
+ *   2. The recorded shift changes have NOT loaded. Then zero is the absence of an answer, a disabled
+ *      "Nothing to fill this payslip" states a fact the app has not established, and the
+ *      tap-retries-the-fetch recovery would be unreachable in exactly the state it was written for.
+ *
+ * So: refuse only when the data is complete AND there is nothing to write AND nothing to remove.
+ * @param {number} pNum @param {RosterSuggestion} s @param {boolean} loaded the recorded changes are in `s`
+ */
+function updateFillButton(pNum, s, loaded) {
+  const fillBtn = /** @type {HTMLButtonElement|null} */ (document.getElementById('fillFromRosterBtn'));
+  if (!fillBtn) return;
+  const byId = /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (s));   // a figure by its field id
+  const inCalendar = (/** @type {string} */ cat) => [cat + 'H', cat + 'M'].some(id => (Number(byId[id]) || 0) > 0);
+  const cats = HM_PAIRS.map(hm => hm.cat);
+  // Only the categories a Replace may actually clear count as work to do — the same set the
+  // clear itself is scoped to, so the button can never promise a removal that will not happen.
+  const clearable = [...CLEARABLE_CATS].some(cat => _hasEntry(cat) && !inCalendar(cat));
+  const nothing = loaded && !cats.some(inCalendar) && !clearable;
+  // …and BUSY while a tap's own fetch is in flight: a refresh meanwhile — every
+  // keystroke in an hours box asks for one — re-enabled the button, and the in-flight guard then
+  // swallowed the next tap without a word: the enabled control that no-ops, back again.
+  fillBtn.disabled = nothing || _fillInFlight;
+  // "Replace" promises to replace the MEMBER'S figures, so it asks what is theirs — never the gold boxes
+  // the background refresh only shows (`_hasMembersOwn`). `clearable` above keeps reading the boxes.
+  fillBtn.textContent = nothing ? 'Nothing to fill this payslip'
+    : _hasMembersOwn(pNum, cats) ? 'Replace with calendar values' : 'Fill from calendar';
 }
 
 /**

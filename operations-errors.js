@@ -51,6 +51,139 @@ function _rereadOnNotificationTap(opts) {
     });
 }
 
+/** One record as the reader hands it over. @typedef {Awaited<ReturnType<typeof getClientErrors>>['errors'][number]} Entry */
+/** One fault: every record of it, newest first (client-errors.js → groupClientErrors). @typedef {ReturnType<typeof groupClientErrors<Entry>>[number]} Group */
+
+/** @template {keyof HTMLElementTagNameMap} K @param {K} tag @param {string} className @param {string} [text] */
+function make(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;   // never an empty class attribute
+    if (text !== undefined) el.textContent = text;
+    return el;
+}
+
+/** Who it happened to — null for a session that named nobody, which records 'unknown'. @param {Entry} e @returns {string|null} */
+const namedMember = (e) => (typeof e.memberName === 'string' && e.memberName && e.memberName !== 'unknown' ? e.memberName : null);
+/** …and in words: said as what it is, not as a name. @param {Entry} e */
+const memberWords = (e) => namedMember(e) ?? 'Name not known';
+
+/** The row's title: the message, less the prefix a diagnostic's chip already says ("Slow save").
+ *  @param {Entry} err @param {boolean} diagnostic */
+function rowTitle(err, diagnostic) {
+    const msg = String(err.message ?? '—');
+    if (!diagnostic) return msg;
+    const title = msg.slice(DIAGNOSTIC_PREFIX.length).replace(/^[\s:—-]+/, '') || msg;
+    return title.charAt(0).toUpperCase() + title.slice(1);
+}
+
+/** The row's tile: where the fault was, or what became of it. @param {Entry} err @param {boolean} diagnostic @param {{ emoji: string }|null} pageMeta */
+function tileIcon(err, diagnostic, pageMeta) {
+    if (err.resolved) return '✓';
+    if (diagnostic) return '⏱';
+    return pageMeta ? pageMeta.emoji : '⚠';
+}
+
+/**
+ * The head: the page's tile, the message as the row's title, and one quiet line of where and when.
+ * @param {Group} g @param {boolean} diagnostic
+ * @param {{ emoji: string, label: string }|null} pageMeta  the page's, from the one table both other reporting cards read
+ * @returns {{ summary: HTMLElement, tile: HTMLElement }}
+ */
+function rowHead(g, diagnostic, pageMeta) {
+    const err = g.first;
+    const tile = make('span', 'error-tile', tileIcon(err, diagnostic, pageMeta));
+    tile.setAttribute('aria-hidden', 'true');
+    const meta = make('span', 'error-meta');
+    meta.append(
+        make('span', 'error-page', pageMeta ? pageMeta.label : (err.page ?? '—')),
+        make('span', 'error-version', `v${err.appVersion ?? '—'}`),
+        make('span', 'error-when', err.timestamp?.toDate ? relativeTime(err.timestamp.toDate()) : '—'),
+    );
+    const who = make('span', 'error-who');
+    who.append(make('span', 'error-member', memberWords(err)));
+    if (g.count > 1) who.append(make('span', 'error-others', ` and ${g.count - 1} more`));
+    const head = make('div', 'error-head');
+    head.append(make('span', 'error-msg', rowTitle(err, diagnostic)), meta, who);
+    const summary = make('div', 'error-summary');
+    summary.append(tile, head);
+    return { summary, tile };
+}
+
+/**
+ * What the admin needs at a glance: how often, on what, and the context that changes the diagnosis.
+ * @param {Group} g @param {boolean} diagnostic @returns {{ text: string, kind: string }[]}
+ */
+function chipsFor(g, diagnostic) {
+    const err = g.first;
+    const ctx = g.entries.map(e => parseErrorContext(e.context));
+    const devices = [...new Set(g.entries.map(e => deviceLabel(e.userAgent)))];
+    const resolvedAt = err.resolved && err.resolvedAt?.toDate ? relativeTime(err.resolvedAt.toDate()).split(' · ')[0] : '';
+    return [
+        { text: groupSeenLine(g), kind: 'seen' },
+        { text: diagnostic ? 'Slow save' : '', kind: 'diagnostic' },
+        ...devices.map(d => ({ text: d ?? '', kind: 'device' })),
+        { text: ctx.some(c => c.installed === true) ? 'Installed app' : '', kind: 'context' },
+        { text: ctx.some(c => c.address === 'pages') ? 'GitHub Pages copy' : '', kind: 'context' },
+        { text: ctx.some(c => c.early) ? 'During start-up' : '', kind: 'context' },
+        // A browser refusing to link two scripts: a new version took over while the page was still loading, and the
+        // reload that follows an update cured it (client-errors.js → isMidLoadUpdateError). Said, so it is not chased.
+        { text: ctx.some(c => c.midLoad) ? 'Update arrived mid-load' : '', kind: 'update' },
+        { text: resolvedAt && `Resolved ${resolvedAt}`, kind: 'resolved' },
+    ].filter(c => c.text);
+}
+
+/** One report's line: when, who, on what, and which version. @param {Entry} e */
+function reportLine(e) {
+    const at = e.timestamp?.toDate ? e.timestamp.toDate() : null;
+    return [at ? `${formatDayMonth(at)}, ${formatClock(at)}` : '—', memberWords(e),
+        deviceLabel(e.userAgent) ?? 'Device not known', `v${e.appVersion ?? '—'}`].join(' · ');
+}
+
+/** Everything else, folded: each report's time, device and version, and the stack. @param {Group} g */
+function rowDetails(g) {
+    const details = make('details', 'error-stack-details');
+    details.append(make('summary', '', g.count > 1 ? `Details · ${g.count} reports` : 'Details'));
+    const list = make('ul', 'error-reports');
+    for (const e of g.entries.slice(0, 10)) list.append(make('li', '', reportLine(e)));
+    if (g.count > 10) list.append(make('li', '', `and ${g.count - 10} earlier`));
+    details.append(list);
+    if (g.first.stack) {
+        const pre = make('pre', 'error-stack', g.first.stack);
+        // The stack scrolls inside its own box (Satin §6.9), so a keyboard must be able to reach it:
+        // a named region in the Tab order (axe: scrollable-region-focusable). Its
+        // ring is the page's `.error-stack:focus-visible` (operations-accounts.css).
+        pre.tabIndex = 0;
+        pre.setAttribute('role', 'region');
+        pre.setAttribute('aria-label', 'Technical details');
+        details.append(pre);
+    }
+    return details;
+}
+
+/** An action button in the row's foot. @param {string} className @param {string} text */
+function actionButton(className, text) {
+    const btn = make('button', `btn-action btn-secondary ${className}`, text);
+    btn.type = 'button';
+    return btn;
+}
+
+/** "Copy details": the fault as Claude is to read it. @param {Group} g */
+function copyButton(g) {
+    const btn = actionButton('error-copy-btn', '⎘ Copy details');
+    const say = (/** @type {string} */ text) => {
+        btn.textContent = text;
+        setTimeout(() => { btn.textContent = '⎘ Copy details'; }, 2000);
+    };
+    btn.addEventListener('click', () => {
+        // Guard first: on iOS (and any non-secure context) `navigator.clipboard` can be
+        // undefined, so `navigator.clipboard.writeText` would throw synchronously — the
+        // `.catch()` below only handles a rejected Promise, not that throw.
+        if (!navigator.clipboard?.writeText) { say('✗ Copy unavailable'); return; }
+        navigator.clipboard.writeText(_formatForClaude(g.first, g)).then(() => say('✓ Copied')).catch(() => say('✗ Copy failed'));
+    });
+    return btn;
+}
+
 /**
  * @param {{onAttention?: (count: number, extra: {truncated: boolean}) => void, onWithdraw?: () => void}} [opts]
  *   `onWithdraw` — the count has become UNKNOWN (a refresh failed): the strip withdraws its
@@ -235,205 +368,99 @@ async function initErrorLog(opts = {}) {
             content.appendChild(h);
             labelled = state;
         };
+        /**
+         * The row's own Resolve: every report of the fault at once.
+         * @param {Group} g @param {{ row: HTMLElement, tile: HTMLElement, actions: HTMLElement, diagnostic: boolean }} at
+         */
+        const addResolve = (g, { row, tile, actions, diagnostic }) => {
+            const labelFor = (/** @type {number} */ n) => (n > 1 ? `✓ Resolve all ${n}` : '✓ Resolve');
+            const resolveBtn = actionButton('error-resolve-btn', labelFor(g.count));
+            let rowResolved = false;
+            /** Draw the row resolved where it stands, and take the group's count down now rather than at the
+             *  next read. Once only, whichever Resolve landed it. */
+            const markResolved = () => {
+                if (rowResolved) return;
+                rowResolved = true;
+                row.classList.add('error-row--resolved');
+                tile.textContent = '✓';
+                openCount = Math.max(0, openCount - 1);
+                if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}`;
+            };
+            settleOpenRows.push(ok => {
+                if (rowResolved) return;
+                g.ids = g.ids.filter(id => !ok.has(id));
+                if (g.ids.length) { resolveBtn.textContent = labelFor(g.ids.length); return; }
+                markResolved();
+                resolveBtn.remove();
+            });
+            resolveBtn.addEventListener('click', async () => {
+                // Read BEFORE the button is disabled: disabling a focused control drops the focus to <body>.
+                const hadFocus = document.activeElement === resolveBtn;
+                resolveBtn.disabled = true;
+                // Every report of the fault at once. withSlowSaveNotice: a write the server has not answered
+                // says so, as Admin's and Settings' do, rather than sitting on a disabled button.
+                // The list is taken ONCE: "Resolve all shown", landing during the wait, replaces `g.ids`, and the
+                // answers below are matched to it by position.
+                const ids = g.ids;
+                const results = await Promise.allSettled(ids.map(id => withSlowSaveNotice(resolveClientError(id))));
+                const okIds = ids.filter((_, i) => results[i].status === 'fulfilled');
+                // Prune what landed from the resolve-all snapshot: without this, a later "Resolve all shown"
+                // re-stamps it (fresh resolvedAt → a NEW 90-day retention clock) and overcounts.
+                unresolvedShown = unresolvedShown.filter(u => !okIds.includes(u.id));
+                _syncResolveAllBtn();
+                const failed = results.filter(r => r.status === 'rejected');
+                if (!failed.length) {
+                    markResolved();
+                    // Focus moves on BEFORE the button goes — to the next fault still waiting, else to the
+                    // list — so a keyboard user carries on from here rather than from the top of the page.
+                    if (hadFocus && focusDropped(resolveBtn)) focusAfterResolve(content, row);
+                    resolveBtn.remove();
+                    errStatus.textContent = resolvedLine({ count: g.count, diagnostic, name: namedMember(g.first) });
+                    return;
+                }
+                // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and
+                // the page's write gate refuses the next one — so it says which, and Resolve stays off
+                // rather than inviting a press that can only be refused.
+                const reason = /** @type {PromiseRejectedResult} */ (failed[0]).reason;
+                const unknown = unconfirmedWriteLine(reason, 'this resolve', 'the Error Log');
+                if (unknown) { actions.append(writeLine(unknown)); return; }
+                // Only the ones that failed are tried again.
+                g.ids = g.ids.filter(id => !okIds.includes(id));
+                resolveBtn.disabled = false;
+                if (hadFocus && focusDropped(resolveBtn)) resolveBtn.focus();
+                resolveBtn.textContent = '✗ Failed — try again';
+                setTimeout(() => { resolveBtn.textContent = labelFor(g.ids.length); }, 3000);
+            });
+            actions.appendChild(resolveBtn);
+        };
         const groups = groupClientErrors(errors);
         const groupsIn = (/** @type {boolean} */ resolved) => groups.filter(g => (g.first.resolved === true) === resolved).length;
-        groups.forEach(g => {
+        for (const g of groups) {
             const err = g.first;
             const state = err.resolved ? 'resolved' : 'open';
             if (labelled !== state) sayLabel(state, groupsIn(state === 'resolved'));
             if (err.resolved && !resolvedCapSaid) sayResolvedCap();
             const diagnostic = isDiagnosticEntry(err);
             const pageId = errorPageId(err.page);
-            // The page's emoji and name from the one table both other reporting cards read (operations-reports.js).
-            const pageMeta = metaFor(PAGE_META, pageId);
 
-            const row = document.createElement('div');
-            row.className = 'error-row' + (err.resolved ? ' error-row--resolved' : '') + (diagnostic ? ' error-row--diagnostic' : '');
+            const row = make('div', 'error-row' + (err.resolved ? ' error-row--resolved' : '') + (diagnostic ? ' error-row--diagnostic' : ''));
             row.setAttribute('data-page', pageId ?? 'other');
             row.setAttribute('data-row', err.id);
-
-            // The head: the page's tile, the message as the row's title, and one quiet line of where and when.
-            const summary = document.createElement('div');
-            summary.className = 'error-summary';
-            const tile = document.createElement('span');
-            tile.className = 'error-tile';
-            tile.setAttribute('aria-hidden', 'true');
-            tile.textContent = err.resolved ? '✓' : diagnostic ? '⏱' : (pageMeta ? pageMeta.emoji : '⚠');
-            const head = document.createElement('div');
-            head.className = 'error-head';
-            const addSpan = (/** @type {HTMLElement} */ into, /** @type {string} */ cls, /** @type {string} */ text) => {
-                const sp = document.createElement('span');
-                sp.className = cls;
-                sp.textContent = text;
-                into.appendChild(sp);
-                return sp;
-            };
-            // A diagnostic's title drops the prefix its chip already says ("Slow save").
-            const msg = String(err.message ?? '—');
-            const title = diagnostic ? msg.slice(DIAGNOSTIC_PREFIX.length).replace(/^[\s:—-]+/, '') || msg : msg;
-            addSpan(head, 'error-msg', diagnostic ? title.charAt(0).toUpperCase() + title.slice(1) : title);
-            const meta = document.createElement('span');
-            meta.className = 'error-meta';
-            addSpan(meta, 'error-page', pageMeta ? pageMeta.label : (err.page ?? '—'));
-            addSpan(meta, 'error-version', `v${err.appVersion ?? '—'}`);
-            addSpan(meta, 'error-when', err.timestamp?.toDate ? relativeTime(err.timestamp.toDate()) : '—');
-            head.appendChild(meta);
-            const who = document.createElement('span');
-            who.className = 'error-who';
-            // A session that named nobody records 'unknown' — said as what it is, not as a name.
-            const named = typeof err.memberName === 'string' && err.memberName && err.memberName !== 'unknown';
-            addSpan(who, 'error-member', named ? err.memberName : 'Name not known');
-            const others = g.count - 1;
-            if (others > 0) addSpan(who, 'error-others', ` and ${others} more`);
-            head.appendChild(who);
-            summary.append(tile, head);
+            const { summary, tile } = rowHead(g, diagnostic, metaFor(PAGE_META, pageId));
             row.appendChild(summary);
-
-            // What the admin needs at a glance: how often, on what, and the context that changes the diagnosis.
-            const chips = document.createElement('div');
-            chips.className = 'error-chips';
-            const chip = (/** @type {string} */ text, /** @type {string} */ kind) => addSpan(chips, `error-chip error-chip--${kind}`, text);
-            const seen = groupSeenLine(g);
-            if (seen) chip(seen, 'seen');
-            if (diagnostic) chip('Slow save', 'diagnostic');
-            for (const d of [...new Set(g.entries.map(e => deviceLabel(e.userAgent)).filter(Boolean))]) chip(/** @type {string} */ (d), 'device');
-            const ctx = g.entries.map(e => parseErrorContext(e.context));
-            if (ctx.some(c => c.installed === true)) chip('Installed app', 'context');
-            if (ctx.some(c => c.address === 'pages')) chip('GitHub Pages copy', 'context');
-            if (ctx.some(c => c.early)) chip('During start-up', 'context');
-            // A browser refusing to link two scripts: a new version took over while the page was still loading, and the
-            // reload that follows an update cured it (client-errors.js → isMidLoadUpdateError). Said, so it is not chased.
-            if (ctx.some(c => c.midLoad)) chip('Update arrived mid-load', 'update');
-            if (err.resolved && err.resolvedAt?.toDate) chip(`Resolved ${relativeTime(err.resolvedAt.toDate()).split(' · ')[0]}`, 'resolved');
-            if (chips.children.length) row.appendChild(chips);
-
-            // Everything else, folded: each report's time, device and version, and the stack.
-            const details = document.createElement('details');
-            details.className = 'error-stack-details';
-            const sum = document.createElement('summary');
-            sum.textContent = g.count > 1 ? `Details · ${g.count} reports` : 'Details';
-            details.appendChild(sum);
-            const list = document.createElement('ul');
-            list.className = 'error-reports';
-            for (const e of g.entries.slice(0, 10)) {
-                const li = document.createElement('li');
-                const at = e.timestamp?.toDate ? e.timestamp.toDate() : null;
-                const nm = typeof e.memberName === 'string' && e.memberName && e.memberName !== 'unknown' ? e.memberName : 'Name not known';
-                li.textContent = [at ? `${formatDayMonth(at)}, ${formatClock(at)}` : '—', nm,
-                    deviceLabel(e.userAgent) ?? 'Device not known', `v${e.appVersion ?? '—'}`].join(' · ');
-                list.appendChild(li);
+            const chips = chipsFor(g, diagnostic);
+            if (chips.length) {
+                const strip = make('div', 'error-chips');
+                strip.append(...chips.map(c => make('span', `error-chip error-chip--${c.kind}`, c.text)));
+                row.appendChild(strip);
             }
-            if (g.count > 10) { const li = document.createElement('li'); li.textContent = `and ${g.count - 10} earlier`; list.appendChild(li); }
-            details.appendChild(list);
-            if (err.stack) {
-                const pre = document.createElement('pre');
-                pre.className = 'error-stack';
-                // The stack scrolls inside its own box (Satin §6.9), so a keyboard must be able to reach it:
-                // a named region in the Tab order (axe: scrollable-region-focusable). Its
-                // ring is the page's `.error-stack:focus-visible` (operations-accounts.css).
-                pre.tabIndex = 0;
-                pre.setAttribute('role', 'region');
-                pre.setAttribute('aria-label', 'Technical details');
-                pre.textContent = err.stack;
-                details.appendChild(pre);
-            }
-            row.appendChild(details);
-
-            // Action buttons
-            const actions = document.createElement('div');
-            actions.className = 'error-actions';
-
-            const copyBtn = document.createElement('button');
-            copyBtn.type = 'button';
-            copyBtn.className = 'btn-action btn-secondary error-copy-btn';
-            copyBtn.textContent = '⎘ Copy details';
-            copyBtn.addEventListener('click', () => {
-                // Guard first: on iOS (and any non-secure context) `navigator.clipboard` can be
-                // undefined, so `navigator.clipboard.writeText` would throw synchronously — the
-                // `.catch()` below only handles a rejected Promise, not that throw.
-                if (!navigator.clipboard?.writeText) {
-                    copyBtn.textContent = '✗ Copy unavailable';
-                    setTimeout(() => { copyBtn.textContent = '⎘ Copy details'; }, 2000);
-                    return;
-                }
-                navigator.clipboard.writeText(_formatForClaude(err, g)).then(() => {
-                    copyBtn.textContent = '✓ Copied';
-                    setTimeout(() => { copyBtn.textContent = '⎘ Copy details'; }, 2000);
-                }).catch(() => {
-                    copyBtn.textContent = '✗ Copy failed';
-                    setTimeout(() => { copyBtn.textContent = '⎘ Copy details'; }, 2000);
-                });
-            });
-            actions.appendChild(copyBtn);
-
-            if (!err.resolved) {
-                const labelFor = (/** @type {number} */ n) => (n > 1 ? `✓ Resolve all ${n}` : '✓ Resolve');
-                const resolveBtn = document.createElement('button');
-                resolveBtn.type = 'button';
-                resolveBtn.className = 'btn-action btn-secondary error-resolve-btn';
-                resolveBtn.textContent = labelFor(g.count);
-                let rowResolved = false;
-                /** Draw the row resolved where it stands, and take the group's count down now rather than at the
-                 *  next read. Once only, whichever Resolve landed it. */
-                const markResolved = () => {
-                    if (rowResolved) return;
-                    rowResolved = true;
-                    row.classList.add('error-row--resolved');
-                    tile.textContent = '✓';
-                    openCount = Math.max(0, openCount - 1);
-                    if (openLabel) openLabel.textContent = `Waiting on you · ${openCount}`;
-                };
-                settleOpenRows.push(ok => {
-                    if (rowResolved) return;
-                    g.ids = g.ids.filter(id => !ok.has(id));
-                    if (g.ids.length) { resolveBtn.textContent = labelFor(g.ids.length); return; }
-                    markResolved();
-                    resolveBtn.remove();
-                });
-                resolveBtn.addEventListener('click', async () => {
-                    // Read BEFORE the button is disabled: disabling a focused control drops the focus to <body>.
-                    const hadFocus = document.activeElement === resolveBtn;
-                    resolveBtn.disabled = true;
-                    // Every report of the fault at once. withSlowSaveNotice: a write the server has not answered
-                    // says so, as Admin's and Settings' do, rather than sitting on a disabled button.
-                    // The list is taken ONCE: "Resolve all shown", landing during the wait, replaces `g.ids`, and the
-                    // answers below are matched to it by position.
-                    const ids = g.ids;
-                    const results = await Promise.allSettled(ids.map(id => withSlowSaveNotice(resolveClientError(id))));
-                    const okIds = ids.filter((_, i) => results[i].status === 'fulfilled');
-                    // Prune what landed from the resolve-all snapshot: without this, a later "Resolve all shown"
-                    // re-stamps it (fresh resolvedAt → a NEW 90-day retention clock) and overcounts.
-                    unresolvedShown = unresolvedShown.filter(u => !okIds.includes(u.id));
-                    _syncResolveAllBtn();
-                    const failed = results.filter(r => r.status === 'rejected');
-                    if (!failed.length) {
-                        markResolved();
-                        // Focus moves on BEFORE the button goes — to the next fault still waiting, else to the
-                        // list — so a keyboard user carries on from here rather than from the top of the page.
-                        if (hadFocus && focusDropped(resolveBtn)) focusAfterResolve(content, row);
-                        resolveBtn.remove();
-                        errStatus.textContent = resolvedLine({ count: g.count, diagnostic, name: named ? err.memberName : null });
-                        return;
-                    }
-                    // An UNKNOWN outcome is not a failure (AUTH_AND_SESSIONS 22): the write may still land, and
-                    // the page's write gate refuses the next one — so it says which, and Resolve stays off
-                    // rather than inviting a press that can only be refused.
-                    const reason = /** @type {PromiseRejectedResult} */ (failed[0]).reason;
-                    const unknown = unconfirmedWriteLine(reason, 'this resolve', 'the Error Log');
-                    if (unknown) { actions.append(writeLine(unknown)); return; }
-                    // Only the ones that failed are tried again.
-                    g.ids = g.ids.filter(id => !okIds.includes(id));
-                    resolveBtn.disabled = false;
-                    if (hadFocus && focusDropped(resolveBtn)) resolveBtn.focus();
-                    resolveBtn.textContent = '✗ Failed — try again';
-                    setTimeout(() => { resolveBtn.textContent = labelFor(g.ids.length); }, 3000);
-                });
-                actions.appendChild(resolveBtn);
-            }
-
+            row.appendChild(rowDetails(g));
+            const actions = make('div', 'error-actions');
+            actions.appendChild(copyButton(g));
+            if (!err.resolved) addResolve(g, { row, tile, actions, diagnostic });
             row.appendChild(actions);
             content.appendChild(row);
-        });
+        }
         if (!resolvedCapSaid) sayResolvedCap();
         putBack();
 

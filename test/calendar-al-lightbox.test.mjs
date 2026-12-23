@@ -67,6 +67,7 @@ function fakeEl(id, tag = 'div') {
         getAttribute(/** @type {string} */ k) { return attrs[k] ?? null; },
         hasAttribute(/** @type {string} */ k) { return k in attrs; },
         removeAttribute(/** @type {string} */ k) { delete attrs[k]; },
+        toggleAttribute(/** @type {string} */ k, /** @type {boolean} */ on) { if (on) attrs[k] = ''; else delete attrs[k]; },
         addEventListener(/** @type {string} */ t, /** @type {Function} */ fn) { (listeners[t] ||= []).push(fn); },
         fire(/** @type {string} */ t, /** @type {any} */ e = {}) { for (const fn of listeners[t] || []) fn(e); },
         replaceChildren(/** @type {any[]} */ ...kids) { el.children = kids; },
@@ -1025,6 +1026,12 @@ describe('panels audit: the panels’ remaining guards (G4–G8)', () => {
         assert.equal(byId('alLbYear').textContent, String(CONFIG.MAX_YEAR));
     });
 
+    test('what a kind means is the cell\'s own sentence, and a day without one leaves no line', () => {
+        openDayDetail(cell({ detailShiftValue: 'SPARE', detailShiftWords: 'Spare day', detailKindNote: 'On standby.' }));
+        assert.deepEqual([byId('dayDetailKindNote').textContent, byId('dayDetailKindNote').hidden], ['On standby.', false]);
+        openDayDetail(cell({ detailShiftValue: 'RD', detailShiftWords: 'Rest day' }));
+        assert.equal(byId('dayDetailKindNote').hidden, true);
+    });
     test('G6 — "From the … allowance" only for a four-digit year', () => {
         openDayDetail(cell({ detailShiftValue: 'AL', detailShiftWords: 'Annual Leave', detailLeaveYear: '2025' }));
         assert.equal(byId('dayDetailLeaveYear').textContent, 'From the 2025 allowance', 'premise');

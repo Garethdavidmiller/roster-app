@@ -48,7 +48,6 @@ describe('workedTimes: the times of a resolved day, or none', () => {
         const src = readFileSync(new URL('../calendar-renderer.js', import.meta.url), 'utf8');
         const body = src.slice(src.indexOf('export function dayCellParts'), src.indexOf('export function dayCellName'));
         assert.match(body, /const displayTime = hoursSlotTime\(shift, rdwTime\);/, 'dayCellParts no longer reads hoursSlotTime');
-        assert.match(src, /const timesWorked = workedTimes\(\{ shift, rdwTime \}\);/, 'the day panel\'s times are not the ladder\'s');
     });
     test('rest, spare, leave and an absence are never worked', () => {
         for (const shift of ['RD', 'OFF', 'SPARE', 'AL', 'SICK']) assert.equal(workedTimes({ shift }), null, shift);

@@ -173,53 +173,63 @@ function typedOverPart(now, before, typed) {
     return kept > 0 && now.length <= before.length;
 }
 
+/** @typedef {{ inputType?: string, data?: string | null } | null | undefined} ClockInputEvent */
+
+/** Do these digits make a whole time? @param {string} d */
+const isWholeTime = d => isClockTime(formatClockInput(d));
+/** @param {ClockInputEvent} event */
+const isDeletion = event => String(event?.inputType ?? '').startsWith('delete');
+
+/**
+ * Rule 7: what the box held, and what the change replaced, are known — an EDIT is a complete time, or an unfinished
+ * edit of one, of which some digits survive.
+ * @param {{ value: string, from: number|null, to: number|null }} held what the box held before the change
+ * @param {{ last: string, edited: boolean }|undefined} seen @param {ClockInputEvent} event
+ */
+function editsWhatWasHeld({ value, from, to }, seen, event) {
+    const digits = digitsOf(value);
+    const heldTime = digits.length === 4 && isWholeTime(digits);
+    const heldEdit = seen !== undefined && seen.last === digits && seen.edited;
+    if (!heldTime && !heldEdit) return false;
+    // A deletion leaves the rest; anything else replaced its selection. Unknown selection: the safe reading.
+    if (isDeletion(event) || from === null || to === null) return true;
+    return digitsOf(value.slice(0, from) + value.slice(to)).length > 0;
+}
+
+/**
+ * Rules 3–5: a box whose caller never reported `beforeinput`, read from what it was last seen to hold.
+ * @param {string} d the digits it holds now
+ * @param {{ last: string, edited: boolean }|undefined} seen @param {ClockInputEvent} event
+ */
+function editsWhatWasSeen(d, seen, event) {
+    if (isDeletion(event)) return seen === undefined || seen.edited || !leftAfterDeleting(d, seen.last) || isWholeTime(seen.last);
+    const keystroke = event?.inputType === 'insertText';
+    // What was typed: the event's own `data` — one digit when a browser leaves it out of a keystroke.
+    const typed = event?.data == null ? (keystroke ? 'x' : '') : digitsOf(event.data);
+    // Rule 5: a memory the box's digits cannot have come from is the page's writing, not the member's — and a
+    // keystroke into a box the page filled is over its stored time.
+    if (seen === undefined || !couldFollow(d, seen.last, typed)) return keystroke && typed !== '' && typedOverPart(d, '9999', typed);
+    return seen.edited || (isWholeTime(seen.last) && typed !== '' && typedOverPart(d, seen.last, typed));
+}
+
 /**
  * What a text clock box should show after an INPUT event: `formatClockInput`, told whether this entry is
  * an edit of a time the box held — and, while it is one and unfinished, the box as the member left it
  * (rule 1). Call it from the box's `input` handler, with the event.
  * @param {{ value: string }} box  the input element
- * @param {{ inputType?: string, data?: string | null } | null} [event]  the `input` event: `inputType` says
+ * @param {ClockInputEvent} [event]  the `input` event: `inputType` says
  *   whether this was a deletion, `data` what was typed
  * @returns {string}
  */
 export function shapeClockBox(box, event) {
     const d = digitsOf(box.value);
     const seen = boxes.get(box);
-    const kind = String(event?.inputType ?? '');
-    const prev = heldBefore.get(box);
+    const held = heldBefore.get(box);
     heldBefore.delete(box);
-    let edited = false;
-    if (d.length > 1 && prev !== undefined) {
-        // Rule 7: what the box held, and what the change replaced, are known.
-        const pd = digitsOf(prev.value);
-        const heldTime = pd.length === 4 && isClockTime(formatClockInput(pd));
-        const heldEdit = seen !== undefined && seen.last === pd && seen.edited;
-        if (heldTime || heldEdit) {
-            // A deletion leaves the rest; anything else replaced its selection. Unknown selection: the safe reading.
-            const survivors = kind.startsWith('delete') || prev.from === null || prev.to === null
-                ? 1
-                : digitsOf(prev.value.slice(0, prev.from) + prev.value.slice(prev.to)).length;
-            edited = survivors > 0;
-        }
-    } else if (d.length > 1) {
-        if (kind.startsWith('delete')) {
-            const before = seen?.last;
-            edited = before === undefined || !leftAfterDeleting(d, before)
-                || isClockTime(formatClockInput(before)) || seen?.edited === true;
-        } else {
-            // What was typed: the event's own `data` — one digit when a browser leaves it out of a keystroke.
-            const typed = event?.data == null ? (kind === 'insertText' ? 'x' : '') : digitsOf(event.data);
-            // Rule 5: a memory the box's digits cannot have come from is the page's writing, not the member's.
-            const before = seen !== undefined && couldFollow(d, seen.last, typed) ? seen.last : undefined;
-            const overTime = before === undefined
-                ? kind === 'insertText'                       // a keystroke into a box the page filled: its stored time
-                : isClockTime(formatClockInput(before));
-            edited = (before !== undefined && seen?.edited === true)
-                || (overTime && typed !== '' && typedOverPart(d, before ?? '9999', typed));
-        }
-    }
+    // Rule 4: a box emptied to one digit or none is how a new time starts.
+    const edited = d.length > 1 && (held ? editsWhatWasHeld(held, seen, event) : editsWhatWasSeen(d, seen, event));
     const shaped = keepsAsLeft(box.value, d, edited) ? asLeft(box.value) : formatClockInput(box.value, { edited });
-    // Rule 4: a complete time again ends the edit.
+    // …and a complete time again ends the edit.
     boxes.set(box, { last: digitsOf(shaped), edited: edited && !isClockTime(shaped) });
     return shaped;
 }
@@ -228,7 +238,7 @@ export function shapeClockBox(box, event) {
  * `shapeClockBox`, WRITTEN INTO the box with its caret kept beside its digits (rule 6) — what every text clock box's
  * `input` handler calls. A value that does not change is not written, so the caret is not touched at all.
  * @param {{ value: string, selectionStart?: number | null, setSelectionRange?: (a: number, b: number) => void }} box
- * @param {{ inputType?: string, data?: string | null } | null} [event]
+ * @param {ClockInputEvent} [event]
  * @returns {string} what the box now holds
  */
 export function shapeClockBoxInPlace(box, event) {

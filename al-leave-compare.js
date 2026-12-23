@@ -214,8 +214,120 @@ export function removalVerdict({ rows, date, year, clerksMs, undated, weekStart,
 }
 
 /**
+ * One day of the sheet beside the app: what it is there, and what may be asked about it (header).
+ * @param {{ d: any, member: any, winners: Map<string, any>, year: number, weekStart: string, clerksMs: number }} a
+ * @returns {DayComparison}
+ */
+function compareSheetDay({ d, member, winners, year, weekStart, clerksMs }) {
+    const { date, kind, foundIn, countedBySheet } = d;
+    const ov = winners.get(date) ?? null, sheetYear = d.leaveYear ?? year;
+    const day = parseISODate(date), pattern = getBaseShift(member, day);
+    const drawn = drawnDay({ member, day, date, ov, pattern });
+    const s = kind === 'leave' ? leaveDayState({ member, date, ov, winners, chargedTo: sheetYear })
+        : { state: 'sunday', appYear: null, swapQuestion: false };
+    // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
+    // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
+    const overAbsence = s.state === 'differs' && ov?.type === 'sick' && drawn.type === 'sick';
+    // A timed shift — never RDW, an Other day or a Spare turn, which are `worked` — and not a roster
+    // upload's in a week not yet worked, which the next upload would put back (header). No display check,
+    // unlike an absence's: the display rule never hides a shift (`isOverrideDisplaySuppressed`), and a
+    // day before the start date is `before-start`, so one would decide nothing (mutation-checked).
+    const overShift = s.state === 'differs' && ov?.type === 'shift' && TIMED_SHIFT.test(String(ov.value ?? ''))
+        && !(date >= weekStart && (ov.source ?? '') === 'roster_import');
+    // Asked only of a record the sheet could have known of: written before the clerks saved, both times
+    // known (header). Otherwise it is `newerRecord`, unasked — the mirror of `removalVerdict`'s `newer`.
+    const atMs = tsToMillis(ov?.createdAt);
+    const older = clerksMs > 0 && atMs > 0 && atMs < clerksMs;
+    return { date, kind, foundIn, countedBySheet, sheetYear, ...s,
+        absenceQuestion: overAbsence && older, shiftQuestion: overShift && older, newerRecord: (overAbsence || overShift) && !older,
+        app: ov && { type: String(ov.type ?? ''), value: String(ov.value ?? ''), source: ov.source ?? null }, pattern, drawn };
+}
+
+/**
+ * The carry-over (header): the earliest moved-back days first, as many as the sheet carries. They become `carried` in place.
+ * @param {DayComparison[]} days in date order @param {number} carriedForward @param {number} year @returns {number} how many
+ */
+function markCarried(days, carriedForward, year) {
+    const moved = days.filter(d => d.state === 'other-year' && d.appYear === year - 1).slice(0, Math.max(0, carriedForward));
+    for (const d of moved) d.state = 'carried';
+    return moved.length;
+}
+
+/**
+ * Could the sheet have held this leave of the app's? A record no surface SHOWS is left out: leave on a Sunday (display layer 5,
+ * `isOverrideDisplaySuppressed`) or before the start date — neither costs anything or appears anywhere, so listing one would
+ * flag a person for a record nobody could find. Nor Christmas Day or Boxing Day, in ANY year: the sheet marks both Closed and
+ * never counts them, and the leave file refuses leave there in every year (al-leave-file.js → `isChristmasIso`), so no sheet
+ * could ever have held it — a sheet that could not hold a day is no authority on it (header). The app's own rule
+ * (`isChristmasClosureDate`) begins only in 2026, so it cannot stand in for this one.
+ * @param {TeamMember} member @param {string} date @param {{ type: string, value?: string }} record @param {number} year
+ */
+function sheetCouldHold(member, date, record, year) {
+    const day = parseISODate(date);
+    if (isBeforeMemberStart(member, day) || isChristmasOrBoxingDay(date)
+        || isOverrideDisplaySuppressed(record, getBaseShift(member, day), isSunday(date), false)) return false;
+    // Next January belongs here only when the app takes it from THIS year (header).
+    return date <= `${year}-12-31` || leaveYearOf({ ...record, date }) === year;
+}
+
+/**
+ * Leave the app holds that the sheet does not — the pass a loop over the sheet can never make — and what a Save may do with it.
+ * @param {{ winners: Map<string, any>, mine: any[], member: any, year: number, firstDate: string, lastDate: string, onSheet: Set<string>,
+ *           columnE: { lump: number, unexplained: number }|null, clerksMs: number, weekStart: string }} a
+ * @returns {PersonComparison['appOnly']}
+ */
+function appOnlyLeave({ winners, mine, member, year, firstDate, lastDate, onSheet, columnE, clerksMs, weekStart }) {
+    return [...winners].sort(([a], [b]) => a.localeCompare(b))
+        .filter(([date, w]) => w.type === 'annual_leave' && date >= firstDate && date <= lastDate && !onSheet.has(date) && sheetCouldHold(member, date, w, year))
+        .map(([date, w]) => {
+            const rows = mine.filter(r => r.date === date && r.type === 'annual_leave');
+            const asked = { rows, date, year, clerksMs, undated: columnE ? columnE.lump + columnE.unexplained : 0, noTotals: !columnE };
+            const removal = removalVerdict({ ...asked, weekStart });
+            return { date, source: w.source ?? null, rows, removal,
+                // WHICH year's allowance it costs, not only whether: a this-January day moved back costs last
+                // year a day, and "costs nothing" would say otherwise.
+                chargedTo: consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null,
+                // What a roster week not yet worked becomes once it has been: the same question, with the week over (header).
+                afterWeek: removal === 'roster-week' ? removalVerdict({ ...asked, weekStart: WEEK_NEVER }) : null };
+        });
+}
+
+/**
+ * The figures of the row a person's come from, or null when the sheet has none for them.
+ * @param {import('./al-leave-file.js').LeavePerson} person @param {ReturnType<typeof usedRow>} row @returns {PersonComparison['sheet']}
+ */
+function sheetFigures(person, row) {
+    const e = person.columnE;
+    if (!row || !e) return null;
+    const { allowance, carriedForward, used, columnE, remaining } = row.printed;
+    return { allowance, carriedForward, used, columnE, remaining, corrected: person.corrected?.remaining ?? remaining,
+        undated: e.lump + e.unexplained, joinerReduction: e.joinerReduction, countedTwice: e.countedTwice ?? 0,
+        // The owner's rulings on this row's defects, which move `corrected` (al-leave-file.js → `rulings`):
+        // a Used typed over its count, and the dates its Used counts one name twice.
+        ...rulingsOn(person, row.row) };
+}
+
+/**
+ * How many days are in each state, and whether that is a reason to look — with the safety net (header): the two figures differ
+ * and no reason says why.
+ * @param {{ days: DayComparison[], appOnly: unknown[], beyond: unknown[], undated: number, allowanceDiffers: boolean, figuresGap: number }} a
+ */
+function countReasons({ days, appOnly, beyond, undated, allowanceDiffers, figuresGap }) {
+    /** @type {Record<string, number>} */ const counts = Object.fromEntries(COUNT_KEYS.map(s => [s, 0]));
+    for (const d of days) counts[d.state]++;
+    Object.assign(counts, { 'app-only': appOnly.length, beyond: beyond.length, undated });
+    const reasons = allowanceDiffers || appOnly.length > 0 || beyond.length > 0 || undated > 0 || NEEDS_A_LOOK.some(s => counts[s] > 0);
+    // …except a gap the Spare week's rule explains: the sheet charges a day the app leaves
+    // free past the week's four, so the sheet's balance is lower by exactly those days. The days are
+    // still listed, and the summary names them for the clerks (AL_WORKBOOK.md §10 question 17).
+    const spareExplained = days.filter(d => d.state === 'spare-week' && d.countedBySheet).length;
+    counts.figures = !reasons && figuresGap !== 0 && figuresGap !== -spareExplained ? 1 : 0;
+    return { counts, needsALook: reasons || counts.figures > 0 };
+}
+
+/**
  * One person: their sheet days against their records.
- * @param {{ person: any, days: any[], member: any, records: any[], year: number, todayStr: string,
+ * @param {{ person: import('./al-leave-file.js').LeavePerson, days: any[], member: any, records: any[], year: number, todayStr: string,
  *           firstDate: string, lastDate: string, clerksLastSaved?: string|null }} args
  *   `clerksLastSaved`: when the clerks last saved the copy (the file's `source.clerksLastSaved`), which
  *   decides whether app-only leave may be removed (header); unknown, none may
@@ -226,122 +338,35 @@ export function comparePerson({ person, days, member, records, year, todayStr, f
     const mine = (records || []).filter(r => r && r.memberName === member.name);
     const weekStart = weekStartOf(todayStr);
     const clerksMs = typeof clerksLastSaved === 'string' ? Date.parse(clerksLastSaved) : NaN;
-    /** @type {DayComparison[]} */ const out = [];
-    const sheetLeave = new Set();
-    for (const d of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
-        const ov = winners.get(d.date) ?? null;
-        const sheetYear = d.leaveYear ?? year;
-        const app = ov ? { type: String(ov.type ?? ''), value: String(ov.value ?? ''), source: ov.source ?? null } : null;
-        const day = parseISODate(d.date);
-        const pattern = getBaseShift(member, day);
-        const drawn = drawnDay({ member, day, date: d.date, ov, pattern });
-        /** @type {{ state: string, appYear: number|null, swapQuestion: boolean }} */ let s;
-        if (d.kind !== 'leave') {
-            s = { state: 'sunday', appYear: null, swapQuestion: false };
-        } else {
-            sheetLeave.add(d.date);
-            s = leaveDayState({ member, date: d.date, ov, winners, chargedTo: sheetYear });
-        }
-        // An absence the Calendar DRAWS (header): `drawn.type` is the record shown, so an absence on a
-        // Sunday or on a rest day it took no contracted work from — drawn as the rest day — is never asked.
-        const overAbsence = s.state === 'differs' && ov?.type === 'sick' && drawn.type === 'sick';
-        // A timed shift — never RDW, an Other day or a Spare turn, which are `worked` — and not a roster
-        // upload's in a week not yet worked, which the next upload would put back (header). No display check,
-        // unlike an absence's: the display rule never hides a shift (`isOverrideDisplaySuppressed`), and a
-        // day before the start date is `before-start`, so one would decide nothing (mutation-checked).
-        const overShift = s.state === 'differs' && ov?.type === 'shift' && TIMED_SHIFT.test(String(ov.value ?? ''))
-            && !(d.date >= weekStart && (ov.source ?? '') === 'roster_import');
-        // Asked only of a record the sheet could have known of: written before the clerks saved, both times
-        // known (header). Otherwise it is `newerRecord`, unasked — the mirror of `removalVerdict`'s `newer`.
-        const atMs = tsToMillis(ov?.createdAt);
-        const older = clerksMs > 0 && atMs > 0 && atMs < clerksMs;
-        out.push({ date: d.date, kind: d.kind, foundIn: d.foundIn, countedBySheet: d.countedBySheet, sheetYear, ...s,
-            absenceQuestion: overAbsence && older, shiftQuestion: overShift && older, newerRecord: (overAbsence || overShift) && !older,
-            app, pattern, drawn });
-    }
-    // The carry-over (header): the earliest moved-back days first, as many as the sheet carries.
-    const row = usedRow(person);
-    const carriedForward = row?.printed.carriedForward ?? 0;
-    let carried = 0;
-    for (const d of out) {
-        if (carried >= carriedForward) break;
-        if (d.state === 'other-year' && d.appYear === year - 1) { d.state = 'carried'; carried++; }
-    }
 
-    // Leave the app holds that the sheet does not — the pass a loop over the sheet can never make. A record
-    // no surface SHOWS is left out: leave on a Sunday (display layer 5, `isOverrideDisplaySuppressed`) or
-    // before the start date — neither costs anything or appears anywhere, so listing one would flag a person
-    // for a record nobody could find. Nor Christmas Day or Boxing Day, in ANY year: the sheet marks both
-    // Closed and never counts them, and the leave file refuses leave there in every year (al-leave-file.js →
-    // `isChristmasIso`), so no sheet could ever have held it — a sheet that could not hold a day is no
-    // authority on it (header). The app's own rule (`isChristmasClosureDate`) begins only in 2026, so it
-    // cannot stand in for this one.
-    const appOnly = [];
-    const e0 = person.columnE;
-    const undatedDays = e0 ? e0.lump + e0.unexplained : 0;
-    for (const [date, w] of [...winners].sort(([a], [b]) => a.localeCompare(b))) {
-        if (w.type !== 'annual_leave' || date < firstDate || date > lastDate || sheetLeave.has(date)) continue;
-        const day = parseISODate(date);
-        if (isBeforeMemberStart(member, day) || isOverrideDisplaySuppressed(w, getBaseShift(member, day), isSunday(date), isChristmasOrBoxingDay(date))) continue;
-        if (isChristmasOrBoxingDay(date)) continue;
-        // Next January belongs here only when the app takes it from THIS year (header).
-        if (date > `${year}-12-31` && leaveYearOf({ ...w, date }) !== year) continue;
-        // WHICH year's allowance it costs, not only whether: a this-January day moved back costs last
-        // year a day, and "costs nothing" would say otherwise.
-        const chargedTo = consumesEntitlement(member, date, winners) ? leaveYearOf({ ...w, date }) : null;
-        const rows = mine.filter(r => r.date === date && r.type === 'annual_leave');
-        const verdict = { rows, date, year, clerksMs, undated: undatedDays, noTotals: !e0 };
-        const removal = removalVerdict({ ...verdict, weekStart });
-        // What a roster week not yet worked becomes once it has been: the same question, with the week over (header).
-        appOnly.push({ date, chargedTo, source: w.source ?? null, rows, removal,
-                       afterWeek: removal === 'roster-week' ? removalVerdict({ ...verdict, weekStart: WEEK_NEVER }) : null });
-    }
+    const out = [...days].sort((a, b) => a.date.localeCompare(b.date)).map(d => compareSheetDay({ d, member, winners, year, weekStart, clerksMs }));
+    const row = usedRow(person), carriedForward = row?.printed.carriedForward ?? 0;
+    const carried = markCarried(out, carriedForward, year);
+    const appOnly = appOnlyLeave({ winners, mine, member, year, firstDate, lastDate, onSheet: new Set(out.filter(d => d.kind === 'leave').map(d => d.date)),
+        columnE: person.columnE, clerksMs, weekStart });
     // Leave the app takes from this year's allowance after the sheet's last date — a January day
     // moved back (leave-year.js). The sheet cannot hold it, and `alPosition` counts it, so it is part
     // of the gap between the two figures and is listed on its own. The app's own count decides it.
     const beyond = [...countedAlDates({ overrides: mine, member, year })].filter(d => d > lastDate).sort();
 
-    const e = person.columnE;
-    const sheet = row && e ? {
-        allowance: row.printed.allowance, carriedForward: row.printed.carriedForward, used: row.printed.used,
-        columnE: row.printed.columnE, remaining: row.printed.remaining,
-        corrected: person.corrected?.remaining ?? row.printed.remaining,
-        undated: e.lump + e.unexplained, joinerReduction: e.joinerReduction, countedTwice: e.countedTwice ?? 0,
-        // The owner's rulings on this row's defects, which move `corrected` (al-leave-file.js → `rulings`):
-        // a Used typed over its count, and the dates its Used counts one name twice.
-        ...rulingsOn(person, row.row),
-    } : null;
+    const sheet = sheetFigures(person, row);
     const position = alPosition({ overrides: mine, member, year, todayStr });
     // What the sheet allows, set against the app: the joiner's reduction in column E comes off the
     // printed allowance, the days carried forward go on (AL_WORKBOOK.md §5) — less the ones already
     // explained by the carry-over above.
     const allowanceDiffers = !!sheet && position.entitlement !== null
         && sheet.carriedForward - carried + sheet.allowance - sheet.joinerReduction !== position.entitlement;
-    const allowanceSet = allowanceDiffers && sheet ? allowanceSetFor({ sheet, member, year, entitlement: /** @type {number} */ (position.entitlement), records: mine }) : null;
-
-    /** @type {Record<string, number>} */ const counts = Object.fromEntries(COUNT_KEYS.map(s => [s, 0]));
-    for (const d of out) counts[d.state]++;
-    counts['app-only'] = appOnly.length;
-    counts.beyond = beyond.length;
-    counts.undated = sheet?.undated ?? 0;
-    const reasons = allowanceDiffers || counts['app-only'] > 0 || counts.beyond > 0 || counts.undated > 0
-        || NEEDS_A_LOOK.some(s => counts[s] > 0);
-    // The safety net (header): the two figures differ and no reason above says why.
     const figuresGap = sheet && position.remaining !== null ? sheet.corrected - position.remaining : 0;
-    // …except a gap the Spare week's rule explains: the sheet charges a day the app leaves
-    // free past the week's four, so the sheet's balance is lower by exactly those days. The days are
-    // still listed, and the summary names them for the clerks (AL_WORKBOOK.md §10 question 17).
-    const spareExplained = out.filter(d => d.state === 'spare-week' && d.countedBySheet).length;
-    counts.figures = !reasons && figuresGap !== 0 && figuresGap !== -spareExplained ? 1 : 0;
+    const otherRows = (person.sheetRows ?? []).filter(r => r !== row);
     return { name: person.name, grade: person.grade, sheet,
              app: { ...position, note: entitlementNote({ member, year, overrides: mine }) },
-             allowanceDiffers, carried, days: out, appOnly, beyond, counts, figuresGap,
-             needsALook: reasons || counts.figures > 0, otherRows: Math.max(0, (person.sheetRows?.length ?? 0) - 1),
+             allowanceDiffers, carried, days: out, appOnly, beyond, figuresGap,
+             ...countReasons({ days: out, appOnly, beyond, undated: sheet?.undated ?? 0, allowanceDiffers, figuresGap }),
+             otherRows: Math.max(0, (person.sheetRows?.length ?? 0) - 1),
              // Each other row of theirs that carries a different number of days forward: the row used
              // here may have lost them, and only the clerks can say which is right.
-             otherCarry: (person.sheetRows ?? []).filter((/** @type {any} */ r) => r && r !== row && r.printed
-                 && r.printed.carriedForward !== (row?.printed?.carriedForward ?? 0)).map((/** @type {any} */ r) => r.printed.carriedForward),
-             allowanceSet };
+             otherCarry: otherRows.map(r => r?.printed?.carriedForward).filter(n => n !== undefined && n !== carriedForward),
+             allowanceSet: allowanceDiffers && sheet ? allowanceSetFor({ sheet, member, year, entitlement: /** @type {number} */ (position.entitlement), records: mine }) : null };
 }
 
 /**

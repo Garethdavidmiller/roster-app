@@ -227,12 +227,6 @@ describe('the three kinds whose name does not explain them get a sentence that d
             assert.equal(shiftExplanation(v, false), '', v);
         }
     });
-    test('the renderer writes the sentence onto the cell the panel reads, from the day\'s own resolved value', () => {
-        assert.match(RENDERER, /dataset\.detailKindNote = kindNote/, 'the cell no longer carries the sentence');
-        assert.match(RENDERER, /shiftExplanation\(shift, otherDerivedRdw\)/, 'the sentence is not asked of the effective value');
-        const PANEL = readFileSync('./calendar-al-lightbox.js', 'utf8');
-        assert.match(PANEL, /kindNoteEl\.textContent = d\.detailKindNote/, 'the panel no longer shows the sentence');
-    });
 });
 
 describe('the panel has somewhere to put each explanation', () => {

@@ -223,14 +223,117 @@ const BARE_DAY_LABEL = `${BARE_TRAINING_DAY_MINS / 60}h default — adjust to ac
  * }} RosterSuggestion
  */
 
+/** @typedef {'sat'|'sun'|'bh'|'bhOt'|'ot'|'rdw'|'box'} BoxType */
+/** What a day adds to one Hours box; a day that splits adds two. `guessed`: its minutes are a DEFAULT, not a record.
+ *  @typedef {{ type: BoxType, mins: number, shift: string, source: 'base'|'override', guessed: boolean }} DayPart */
+
+const BOX_TYPES = /** @type {const} */ (['sat', 'sun', 'bh', 'bhOt', 'ot', 'rdw', 'box']);
+
+/** @param {string|null|undefined} v */
+const _hasTimes = v => !!v && v.includes('-') && v.includes(':');
+
+/**
+ * What a day is priced as, once what was recorded on it is read: the value, the kind of record (null for the base roster's own
+ * day), and whether a record set it.
+ *
+ * ABSENCE = FULL PAY (owner decision): a sick/absent day (incl. HA hospital appointments and OD long-term-sick markings) pays
+ * exactly as the day underneath — a rostered Saturday/BH keeps its premium at base hours; a weekday contributes nothing extra
+ * (basic pay already covers it); a BASE REST DAY contributes nothing at all (the overpay guard for blanket Mon–Fri OD weeks).
+ * AL is deliberately NOT changed — leave pay is payroll's own mechanism. A SWAPPED-IN day (a rest-day base whose absence
+ * records contracted work in `replacedType`) is shown as Absent by the calendar, and pays as the day underneath here too — but
+ * that day's TIMES were never kept (only its type is), so it contributes nothing rather than a guessed figure (paycalc.md
+ * invariant 1). A weekday is exact either way: basic pay covers it.
+ *
+ * PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner decision). A record the Calendar does not draw is priced as the day underneath, by
+ * the Calendar's own rule — `isOverrideDisplaySuppressed`, asked rather than restated: leave or an Other day on a Sunday, an
+ * Other day or a Spare on 25 or 26 December. Every write path refuses those (CLAUDE.md, the Sunday layers), so only legacy data
+ * reaches this; restated inline, a case goes missing, and a rostered Sunday the Calendar draws as worked pays nothing. (Skipping
+ * the whole day would silently DROP a worked base Sunday's 1.5× hours while the calendar still showed them.)
+ *
+ * An OTHER day (OTHER_DAYS.md) is the only record that means "fall back to the day underneath"; every other one REPLACES the
+ * base. Its pay lives in ONE place, resolveOtherPay (other-day.js): timed → classified like a recorded shift, `other` marking the
+ * never-less floor (`dayParts`); as-base → exactly the base shift; a rest day → `restDay`, its minutes (actual, or the 8h default).
+ * @param {{ type: string, value: string }|undefined} ov  the day's record, if any @param {string} baseValue @param {Date} day @param {string} iso
+ * @returns {{ value: string, type: string|null, recorded: boolean, other: boolean, restDay?: { mins: number, time: string|null } }}
+ */
+function pricedAs(ov, baseValue, day, iso) {
+  const underneath = { value: baseValue, type: null, recorded: false, other: false };
+  if (!ov || ov.type === 'sick' || isOverrideDisplaySuppressed(ov, baseValue, day.getDay() === 0, isChristmasOrBoxingDay(iso))) return underneath;
+  const other = ov.type === 'other' ? parseOtherValue(ov.value) : null;
+  if (!other) return { value: ov.value, type: ov.type, recorded: true, other: false };
+  const pay = resolveOtherPay(other, baseValue);
+  if (pay.mode === 'rdw') return { ...underneath, restDay: { mins: pay.mins, time: other.time } };
+  return pay.mode === 'timed' ? { value: pay.time, type: 'shift', recorded: true, other: true } : underneath;
+}
+
+/**
+ * What one day adds to the Hours boxes. THE ORDER IS THE RULE: Boxing Day (3×) before anything, then Sunday (1.5× whether or not
+ * it is also a bank holiday: the higher rate), then a bank holiday, a rest day worked, Saturday, a weekday.
+ *
+ * THE SPLIT: a record longer than the rostered shift gives its rostered hours to the rostered category and the excess to
+ * overtime. A shift recorded on a REST DAY has no rostered shift to cap against (nor has a SPARE: "rostered but shift TBC"), and is
+ * a working day moved there (owner decision): every hour is that day's own rostered category ("Ord Basic Pay @1.25", "Bank
+ * Holiday Rostered 1.25"), inside the contracted hours, never Rest Day Working or Bank Holiday Overtime on top, which is about a
+ * day's basic pay too much. A day that IS rest-day working is recorded as RDW.
+ *
+ * A TRAINING DAY FROM THE PATTERN HAS NO TIMES (fixed pattern 3, a trainee's weeks). On a bank holiday it is the contracted
+ * 7-hour day (owner decision, like the Monday-to-Friday 09:00-16:00 line), whether or not times are recorded on it, flagged as a
+ * default the member checks (paycalc.md, invariant 1); else the member would lose their "Bank Holiday Rostered" hours, or have
+ * the whole day paid as overtime on top of contracted ones. ONLY a bank holiday: a weekday is contracted basic pay, a Sunday or
+ * Boxing Day cannot be a training day, and no pattern has a bare Training Saturday; an overtime split on a weekday would be a
+ * category nobody decided. (The Boxing Day and Sunday tests beside the bank holiday's cannot change the answer today:
+ * `bhsForYear` holds neither. Kept as belt and braces, so invariant 9's order survives a change to that list.)
+ * @param {Date} day @param {string} baseValue @param {ReturnType<typeof pricedAs>} as
+ * @returns {DayPart[]}
+ */
+function dayParts(day, baseValue, as) {
+  const dow = day.getDay();   // 0 = Sun, 6 = Sat
+  const isBoxing = day.getMonth() === 11 && day.getDate() === 26;
+  const isBH = !isBoxing && dow !== 0 && _isDateBH(day);
+  /** @param {BoxType} type @param {number} mins @param {string} shift @param {'base'|'override'} source @returns {DayPart} */
+  const part = (type, mins, shift, source, guessed = false) => ({ type, mins, shift, source, guessed });
+
+  // An Other day on a rest day: a bank holiday pays as BH overtime ("Bank Holiday Overtime 1.25"), anything else is RDW. The
+  // actual times, or the 8h default the member adjusts; never split into overtime.
+  if (as.restDay) {
+    const { mins, time } = as.restDay;
+    return [part(isBH ? 'bhOt' : 'rdw', mins, time ?? `${OTHER_RDW_DEFAULT_MINS / 60}h default — adjust to actual`, 'override', !time)];
+  }
+  const baseOther = parseOtherValue(baseValue);
+  const bareTraining = isBH && !!baseOther && !baseOther.time && !baseOther.rdw;
+  if (bareTraining && as.value === baseValue) return [part('bh', BARE_TRAINING_DAY_MINS, BARE_DAY_LABEL, 'base', true)];
+  if (!_hasTimes(as.value)) return [];
+
+  /** The rostered shift's minutes; null where there is none to cap against. */
+  const rostered = bareTraining ? BARE_TRAINING_DAY_MINS : _hasTimes(baseValue) ? _spanMins(baseValue) : null;
+  // NEVER-LESS floor (OTHER_DAYS.md decision 5): a timed Other day that ran SHORT of the rostered shift still pays the FULL shift
+  // (training 12:00-16:00 on a base Saturday 13:30-21:00 is 7.5h, not 4h). On a bare Training base that shift is the DEFAULT.
+  const worked = _spanMins(as.value);
+  const lifted = as.other && rostered !== null && worked < rostered;
+  const mins = lifted ? rostered : worked;
+  const source = as.recorded ? 'override' : 'base';
+
+  if (isBoxing) return [part('box', mins, as.value, source)];
+  if (dow === 0) return [part('sun', mins, as.value, source)];
+  if (as.type === 'rdw') {
+    if (!isBH) return [part('rdw', mins, as.value, 'override')];
+    // A rest day worked on a rostered bank holiday shows both: the rostered hours, and the overtime.
+    const overtime = part('bhOt', mins, as.value, 'override');
+    return rostered === null ? [overtime] : [part('bh', rostered, bareTraining ? BARE_DAY_LABEL : baseValue, 'base', bareTraining), overtime];
+  }
+  const over = as.recorded && rostered !== null ? Math.max(0, mins - rostered) : 0;
+  /** @param {BoxType} type */
+  const excess = type => over > 0 ? [part(type, over, _fmtOt(over), 'override')] : [];
+  if (isBH) return [part('bh', mins - over, as.value, source, lifted && bareTraining), ...excess('bhOt')];
+  if (dow === 6) return [part('sat', mins - over, as.value, source), ...excess('ot')];
+  // A weekday's rostered hours are contracted basic pay, so only the excess counts. A shift recorded on a weekday rest day (a
+  // swap, an ambiguous type) is ignored: it has no predictable pay category, and suggesting one was wrong.
+  return excess('ot');
+}
+
 /**
  * Scan the period window using the logged-in member's base roster, merged with
- * any admin-entered overrides from Firestore. Categorises each worked shift into:
- * sat, sun, bh (rostered BH), bhOt (BH overtime), rdw, ot (general overtime), box.
- *
- * Split rule for extended shifts: if an admin override is longer than the base
- * roster (overtime recorded by extending the shift time), the base hours go to
- * the rostered category and the excess goes to the overtime category.
+ * any admin-entered overrides from Firestore, and add up what each day gives each Hours box (`dayParts`).
  *
  * Returns null if there are no special-category shifts in the period.
  *
@@ -240,256 +343,42 @@ const BARE_DAY_LABEL = `${BARE_TRAINING_DAY_MINS / 60}h default — adjust to ac
  */
 export function getRosterSuggestion(p, member) {
   if (!member) return null;
-
-  let satMins = 0, sunMins = 0, bhMins = 0, bhOtMins = 0, otMins = 0, boxMins = 0, rdwMins = 0;
-  let satCount = 0, sunCount = 0, bhCount = 0, bhOtCount = 0, otCount = 0, boxCount = 0, rdwCount = 0;
-  let satFromOv = false, sunFromOv = false, bhFromOv = false, boxFromOv = false;
-  // Which buckets contain an 8h ESTIMATE from an untimed Other rest-day (the default routes by day:
-  // BH → bhOt, else rdw — the flag must follow the minutes; an Other day on 25/26 December is priced
-  // as the day underneath, so it never reaches either bucket).
-  const defaulted8h = { rdw: false, bhOt: false };
-  // …and which hold the 7h DEFAULT for a bare Training day from the pattern on a bank holiday.
-  const defaulted7h = { bh: false };
-  /** @type {RosterDay[]} */ const days = [];
   // This payslip's own recorded changes (see `_byPayslip`); none where it has no fetch back since the
   // reset, unless a unit test injected some (`_testChanges`).
   const key = _payslipKey(p);
   const changes = _byPayslip.has(key) ? (_byPayslip.get(key) || _NO_CHANGES) : _testChanges;
 
-  const cur = new Date(p.start);
-  while (cur <= p.cutoff) {
+  /** @type {(DayPart & { date: Date })[]} */ const parts = [];
+  for (const cur = new Date(p.start); cur <= p.cutoff; cur.setDate(cur.getDate() + 1)) {
     const noon = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), 12);
     const iso  = formatISO(cur);
     // A record dated before the member's start date is suppressed, exactly as every display layer
     // suppresses it — the base there is already RD (getBaseShift), and the Calendar shows a rest day,
     // so the suggestion must not pay for one.
     const ov   = isBeforeMemberStart(member, noon) ? undefined : changes.get(iso);
-
-    // Always read baseValue independently so the split logic can compare
-    // the override duration against the rostered duration.
-    const baseValue = getBaseShift(member, noon);
-    let effValue  = ov ? ov.value : baseValue;
-    let effType   = ov ? ov.type  : null;
-
-    // Training / Induction / Assessment (OTHER_DAYS.md) — the ONLY override that means
-    // "fall back to the day underneath" (every other override REPLACES the base). The pay
-    // mapping lives in ONE place: resolveOtherPay (other-day.js, re-exported by override-utils.js).
-    //   rdw     → an Other-family rest-day: credit the RDW bucket (actual times, or the 8h
-    //             default the member adjusts) and move on — never split into overtime.
-    //   timed   → actual times on a rostered day: classify like a shift override, so the
-    //             existing base-cap + excess→overtime split applies unchanged below.
-    //   as-base → no times: pay exactly as the base shift (weekday → contracted basic,
-    //             Sat/BH/Boxing → that day's premium bucket; never less than the shift).
-    // ABSENCE = FULL PAY (owner decision): a sick/absent day (incl. HA hospital appointments
-    // and OD long-term-sick markings) pays exactly as the day underneath — a rostered Saturday/
-    // BH keeps its premium at base hours; a weekday contributes nothing extra (basic pay already
-    // covers it); a BASE REST DAY contributes nothing at all (the overpay guard for blanket
-    // Mon–Fri OD weeks). AL is deliberately NOT changed — leave pay is payroll's own mechanism.
-    // A SWAPPED-IN day (a rest-day base whose absence records contracted work in `replacedType`) is
-    // shown as Absent by the calendar, and pays as the day underneath here too — but that day's
-    // TIMES were never kept (only its type is), so it contributes nothing rather than a guessed
-    // figure (paycalc.md invariant 1). A weekday is exact either way: basic pay covers it.
-    //
-    // PAY FOLLOWS WHAT THE CALENDAR SHOWS (owner decision). A record the Calendar does not draw is priced
-    // as the day underneath, by the Calendar's own rule — `isOverrideDisplaySuppressed`, asked here rather
-    // than restated: leave or an Other day on a Sunday, an Other day or a Spare on 25 or 26 December. Every
-    // write path refuses those (CLAUDE.md, the Sunday layers), so only legacy data reaches this; restated
-    // inline, a case goes missing, and a rostered Sunday the Calendar draws as worked pays nothing.
-    // (Skipping the whole day would silently DROP a worked base Sunday's 1.5× hours while the calendar
-    // still showed them.) Absence always pays as the day underneath, whether or not the Calendar draws it.
-    const _underneath = !!ov && (ov.type === 'sick'
-      || isOverrideDisplaySuppressed(ov, baseValue, cur.getDay() === 0, isChristmasOrBoxingDay(iso)));
-    if (_underneath) {
-      effValue = baseValue; effType = null;
-    }
-    const _otherParsed = ov && !_underneath && ov.type === 'other' ? parseOtherValue(ov.value) : null;
-    let _otherFromOv = null;   // null = not an Other day; boolean = fromOv override below
-    if (_otherParsed) {
-      const _pay = resolveOtherPay(_otherParsed, baseValue);
-      if (_pay.mode === 'rdw') {
-        // Route the rest-day-worked minutes by the DAY, mirroring a plain rdw override: a bank
-        // holiday pays as BH overtime ("Bank Holiday Overtime 1.25"), anything else is RDW. (Boxing
-        // Day never reaches here: an Other day there is priced as the day underneath, above.)
-        const _mins     = _pay.mins;
-        const _labelTxt = _otherParsed.time ?? `${OTHER_RDW_DEFAULT_MINS / 60}h default — adjust to actual`;
-        if (_isDateBH(cur)) {
-          bhOtMins += _mins; bhOtCount++;
-          if (!_otherParsed.time) defaulted8h.bhOt = true;
-          days.push({ date: new Date(cur), shift: _labelTxt, type: 'bhOt', source: 'override' });
-        } else {
-          rdwMins += _mins; rdwCount++;
-          if (!_otherParsed.time) defaulted8h.rdw = true;
-          days.push({ date: new Date(cur), shift: _labelTxt, type: 'rdw', source: 'override' });
-        }
-        cur.setDate(cur.getDate() + 1);
-        continue;
-      }
-      if (_pay.mode === 'timed') { effValue = _pay.time;  effType = 'shift'; _otherFromOv = true; }
-      else                       { effValue = baseValue;  effType = null;    _otherFromOv = false; }
-    }
-
-    // A TRAINING DAY FROM THE PATTERN HAS NO TIMES (fixed pattern 3, a trainee's weeks), so the timed branch
-    // below would price it as nothing, and on a bank holiday the member would lose their "Bank Holiday
-    // Rostered" hours. It is the contracted 7-hour day there (owner decision, like the
-    // Monday-to-Friday 09:00-16:00 line), flagged as a default the member checks (paycalc.md, invariant 1).
-    // Only a bank holiday: a weekday is contracted basic pay, a Sunday or Boxing Day cannot be a training
-    // day, and no pattern has a bare Training Saturday. Absence and an untimed Other day on top pay as the
-    // day underneath, so they reach this too (effValue is the base).
-    const _baseOther = parseOtherValue(baseValue);
-    const baseIsBareOther = !!_baseOther && !_baseOther.time && !_baseOther.rdw;
-    // The Sunday and 26 December tests cannot change the answer today — `bhsForYear` holds neither (a
-    // substitute day moves to the Monday, and Boxing Day is priced at 3× on its own) — and are kept on
-    // purpose, as belt and braces: they state invariant 9's order (a Sunday is a Sunday before it is a bank
-    // holiday) where the branch is, and survive a change to the bank-holiday list.
-    if (effValue === baseValue && baseIsBareOther && cur.getDay() !== 0
-        && !(cur.getMonth() === 11 && cur.getDate() === 26) && _isDateBH(cur)) {
-      bhMins += BARE_TRAINING_DAY_MINS; bhCount++; defaulted7h.bh = true;
-      days.push({ date: new Date(cur), shift: BARE_DAY_LABEL, type: 'bh', source: 'base' });
-      cur.setDate(cur.getDate() + 1);
-      continue;
-    }
-
-    if (effValue && effValue.includes('-') && effValue.includes(':')) {
-      let mins = _spanMins(effValue);
-
-      const dow      = cur.getDay(); // 0 = Sun, 6 = Sat
-      const isBoxing = cur.getMonth() === 11 && cur.getDate() === 26;
-      const isBH     = !isBoxing && _isDateBH(cur);   // `!isBoxing`: belt and braces, as the bare-Training test above
-      const fromOv   = _otherFromOv !== null ? _otherFromOv : (!!ov && !_underneath);
-
-      // A BARE TRAINING DAY FROM THE PATTERN IS THE ROSTERED 7-HOUR DAY ON A BANK HOLIDAY — with times
-      // recorded on it as much as without. The no-times case is the branch above; a record WITH times (a
-      // timed Training day, a plain shift, a rest day worked on top) would find no rostered shift to cap
-      // against, and the rest-day branch below would pay the whole day as Bank Holiday Overtime on top of
-      // contracted hours. Only on a bank holiday, the one day the owner's decision covers (paycalc.md):
-      // inferring an overtime split on a weekday would be a category nobody decided.
-      const bareRostered = isBH && dow !== 0 && baseIsBareOther;
-      // Pre-compute base duration to cap rostered hours and detect overtime
-      // when admin extends a shift beyond the base roster.
-      const baseWorked = bareRostered || (baseValue && baseValue.includes('-') && baseValue.includes(':'));
-      const baseMins = bareRostered ? BARE_TRAINING_DAY_MINS : baseWorked ? _spanMins(baseValue) : 0;
-      // NEVER-LESS floor (OTHER_DAYS.md decision 5): a timed Other day that ran SHORT of the rostered shift
-      // still pays the FULL shift — else the split below (Math.min(mins, baseMins)) credits only the
-      // Other-day duration (training 12:00-16:00 on a base Saturday 13:30-21:00 would suggest 4h sat instead
-      // of 7.5h). Over-runs are unaffected; weekdays are excess-only. On a bare Training base the shift it
-      // lifts to is the 7-hour DEFAULT, not a record, so it says so.
-      if (_otherFromOv === true && baseWorked && mins < baseMins) {
-        mins = baseMins;
-        if (bareRostered) defaulted7h.bh = true;
-      }
-
-      if (isBoxing) {
-        boxMins += mins; boxCount++;
-        if (fromOv) boxFromOv = true;
-        days.push({ date: new Date(cur), shift: effValue, type: 'box', source: fromOv ? 'override' : 'base' });
-
-      } else if (dow === 0) {
-        // Sunday check comes before isBH: Chiltern pays Sunday at 1.5× regardless of
-        // whether the day is also a bank holiday — the higher rate takes precedence.
-        sunMins += mins; sunCount++;
-        if (fromOv) sunFromOv = true;
-        days.push({ date: new Date(cur), shift: effValue, type: 'sun', source: fromOv ? 'override' : 'base' });
-
-      } else if (isBH) {
-        if (effType === 'rdw') {
-          // RDW override on a BH day: if there was also a rostered base shift,
-          // show both (rostered hours → bhRow, overtime → bhOtRow).
-          if (baseWorked) {
-            bhMins   += baseMins; bhCount++;
-            bhOtMins += mins;     bhOtCount++;
-            if (bareRostered) defaulted7h.bh = true;   // its rostered hours are the 7-hour default
-            days.push({ date: new Date(cur), shift: bareRostered ? BARE_DAY_LABEL : baseValue, type: 'bh', source: 'base' });
-            days.push({ date: new Date(cur), shift: effValue,  type: 'bhOt', source: 'override' });
-          } else {
-            bhOtMins += mins; bhOtCount++;
-            days.push({ date: new Date(cur), shift: effValue, type: 'bhOt', source: 'override' });
-          }
-        } else if (fromOv && baseWorked) {
-          // Shift override on a rostered BH: cap at base, excess to bhOt.
-          const rostered = Math.min(mins, baseMins);
-          const ot       = mins - rostered;
-          bhMins += rostered; bhCount++;
-          bhFromOv = true;
-          days.push({ date: new Date(cur), shift: effValue, type: 'bh', source: 'override' });
-          if (ot > 0) {
-            bhOtMins += ot; bhOtCount++;
-            days.push({ date: new Date(cur), shift: _fmtOt(ot), type: 'bhOt', source: 'override' });
-          }
-        } else {
-          // The base roster's own bank holiday shift, or a SHIFT RECORDED ON A REST-DAY BANK HOLIDAY — a
-          // working day moved there, priced as the Saturday rule below prices one on a Saturday off (owner
-          // decision): "Bank Holiday Rostered 1.25", inside the contracted hours, not Bank Holiday
-          // Overtime on top (about a day's basic pay too much). A bank holiday worked as rest day working is
-          // recorded as RDW and took the effType === 'rdw' branch above ("Bank Holiday Overtime 1.25"). With
-          // no rostered shift to cap against (a rest day, or SPARE), every hour is the bank holiday's.
-          bhMins += mins; bhCount++;
-          if (fromOv) bhFromOv = true;
-          days.push({ date: new Date(cur), shift: effValue, type: 'bh', source: fromOv ? 'override' : 'base' });
-        }
-
-      } else if (effType === 'rdw') {
-        rdwMins += mins; rdwCount++;
-        days.push({ date: new Date(cur), shift: effValue, type: 'rdw', source: 'override' });
-
-      } else if (dow === 6) {
-        // A SHIFT RECORDED ON A REST-DAY SATURDAY IS A WORKING DAY MOVED THERE (owner decision) — a
-        // weekday swapped for the Saturday — and pays as a rostered Saturday ("Ord Basic Pay @1.25", inside
-        // the contracted hours), never Rest Day Working on top (about a day's basic pay too much). A Saturday
-        // that IS rest-day working is recorded as RDW (Admin's RDW pill, or the roster's RDW marker on an
-        // import) and took the effType === 'rdw' branch above; a rest-day Other day left through
-        // resolveOtherPay. With no rostered shift to cap against (a rest day, or SPARE — "rostered but shift
-        // TBC", which carries no times either) every hour is the Saturday's.
-        const noShiftToCap = !baseWorked;
-        if (fromOv) {
-          // A rostered Saturday caps at its shift, the excess going to general overtime.
-          const rostered = noShiftToCap ? mins : Math.min(mins, baseMins);
-          const ot       = noShiftToCap ? 0    : mins - rostered;
-          satMins += rostered; satCount++;
-          satFromOv = true;
-          days.push({ date: new Date(cur), shift: effValue, type: 'sat', source: 'override' });
-          if (ot > 0) {
-            otMins += ot; otCount++;
-            days.push({ date: new Date(cur), shift: _fmtOt(ot), type: 'ot', source: 'override' });
-          }
-        } else {
-          // Base roster Saturday — contracted shift at 1.25×
-          satMins += mins; satCount++;
-          days.push({ date: new Date(cur), shift: effValue, type: 'sat', source: 'base' });
-        }
-
-      } else {
-        // Mon–Fri non-BH non-RDW: base hours are contracted basic pay.
-        // Only the excess beyond the base roster counts as overtime.
-        // Rest-day weekday shifts via override (swaps, ambiguous types) are ignored here —
-        // they don't generate a predictable pay category and were causing false suggestions.
-        if (fromOv && baseWorked) {
-          const ot = Math.max(0, mins - baseMins);
-          if (ot > 0) {
-            otMins += ot; otCount++;
-            days.push({ date: new Date(cur), shift: _fmtOt(ot), type: 'ot', source: 'override' });
-          }
-        }
-      }
-    }
-    cur.setDate(cur.getDate() + 1);
+    const base = getBaseShift(member, noon);
+    for (const part of dayParts(cur, base, pricedAs(ov, base, cur, iso))) parts.push({ ...part, date: new Date(cur) });
   }
+  if (!parts.length) return null;
 
-  if (!satCount && !sunCount && !bhCount && !bhOtCount && !otCount && !rdwCount && !boxCount) return null;
-
-  return {
-    satH:  Math.floor(satMins  / 60), satM:  satMins  % 60,
-    sunH:  Math.floor(sunMins  / 60), sunM:  sunMins  % 60,
-    bhH:   Math.floor(bhMins   / 60), bhM:   bhMins   % 60,
-    bhOtH: Math.floor(bhOtMins / 60), bhOtM: bhOtMins % 60,
-    otH:   Math.floor(otMins   / 60), otM:   otMins   % 60,
-    rdwH:  Math.floor(rdwMins  / 60), rdwM:  rdwMins  % 60,
-    boxH:  Math.floor(boxMins  / 60), boxM:  boxMins  % 60,
-    satCount, sunCount, bhCount, bhOtCount, otCount, rdwCount, boxCount,
-    satFromOv, sunFromOv, bhFromOv,
-    // bhOtFromOv is always true: BH overtime only arises from an explicit override on a BH day,
-    // never from the base roster alone. rdwFromOv likewise — base roster never schedules RDW.
-    bhOtFromOv: true, boxFromOv, rdwFromOv: true, defaulted8h, defaulted7h,
+  /** @param {BoxType} type */
+  const of = type => parts.filter(x => x.type === type);
+  /** @param {BoxType} type */
+  const guessed = type => of(type).some(x => x.guessed);
+  /** @param {BoxType} type */
+  const fromOv = type => of(type).some(x => x.source === 'override');
+  const boxes = Object.fromEntries(BOX_TYPES.flatMap(type => {
+    const mins = of(type).reduce((sum, x) => sum + x.mins, 0);
+    return [[`${type}H`, Math.floor(mins / 60)], [`${type}M`, mins % 60], [`${type}Count`, of(type).length]];
+  }));
+  return /** @type {RosterSuggestion} */ (/** @type {unknown} */ ({
+    ...boxes,
+    satFromOv: fromOv('sat'), sunFromOv: fromOv('sun'), bhFromOv: fromOv('bh'), boxFromOv: fromOv('box'),
+    // BH overtime only arises from an explicit override on a BH day, never from the base roster alone; likewise RDW.
+    bhOtFromOv: true, rdwFromOv: true,
+    // Which boxes hold an ESTIMATE from an untimed Other rest day, and which the 7h DEFAULT for a bare Training day.
+    defaulted8h: { rdw: guessed('rdw'), bhOt: guessed('bhOt') }, defaulted7h: { bh: guessed('bh') },
     memberName: member.name,
-    days: days.sort((a, b) => +a.date - +b.date),
-  };
+    days: parts.map(({ date, shift, type, source }) => ({ date, shift, type, source })),
+  }));
 }

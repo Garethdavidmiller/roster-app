@@ -77,6 +77,66 @@ function leaverPushLines({ disabledLeaverPushRemoved: n = 0, leaverPushFailed = 
     return lines;
 }
 
+/**
+ * What a run did, a line for each kind of account it touched.
+ * @param {Record<string, any>} data  setupRosterAuth's answer @param {boolean} appended  this goes beneath an earlier run's report
+ * @param {Map<string, string>} previewLabels  the last preview's labels by uid — what `confirmSkipped`'s uids are named by
+ * @returns {string[]}
+ */
+function runLines(data, appended, previewLabels) {
+    const { created = [], skipped = [], reclaimed = [], disabled = [], failed = [], demoted = [],
+            confirmSkipped = [], notPreviewed = [] } = data;
+    /** @type {[string[], string, string?][]}  the names, the line's opening, and what follows them */
+    const named = [
+        [created, '✅ Created'],
+        // A re-run's "already existed" list is the whole roster again, so it is left out of an appended part.
+        [appended ? [] : skipped, '⏭️ Already existed'],
+        // An account the server reset to the member's default password and signed out of every
+        // session: one it never stamped, taken back from whoever registered it, or a DISABLED one it
+        // re-enabled — a returning leaver, from whom nothing was taken back. So the line says what
+        // happened to the account, true of both, never "taken back". The admin is the only person who
+        // can tell the member, so the names are the point of the line.
+        [reclaimed, '🔁 Reset to the default password and signed out', ' — tell them their password is their surname'],
+        // A tier taken away (off the admin or manager list) is signed out of every
+        // device at once, so its old access stops now rather than when the sign-in renews. Their
+        // password is untouched, so they sign back in as usual — said, because a member signed out
+        // unasked will ask why.
+        [demoted, '🔒 Access reduced and signed out of every device', ' — they sign back in with the password they already use'],
+        [disabled, '🚫 Disabled leavers'],
+        // A confirm disables only what the preview named AND is still a leaver
+        // (`sweepAgainstPreview`, functions/account-lifecycle.js). The two it left alone are named.
+        // An older server sends neither, and disables every leaver it finds.
+        [confirmSkipped.map(/** @param {string} uid */ uid => previewLabels.get(uid) || uid),
+            '⏭️ Not disabled — no longer found as a leaver since the preview'],
+        [notPreviewed, '⚠️ Not disabled — not in the preview you confirmed',
+            ' — press Set up accounts again with the leavers box ticked to preview them.'],
+    ];
+    const lines = named.filter(([names]) => names.length)
+        .map(([names, opening, after = '']) => `${opening} (${names.length}): ${names.join(', ')}${after}`);
+    lines.push(...leaverPushLines(data));
+    if (failed.length) lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
+    // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it.
+    if (data.orphanSweepFailed) lines.push('⚠️ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
+    if (!lines.length && !data.orphanDryRun) lines.push('Nothing to do — all accounts already up to date.');
+    return lines;
+}
+
+/**
+ * A preview's leavers by uid. The uids are what the confirm sends back, so it disables what is listed here and nothing
+ * else. Sent ALWAYS: a server older than them ignores the field and disables as before, and a preview from that server
+ * confirmed by a newer one sends none — so it disables nobody and says to preview again, rather than every leaver it
+ * finds. Misaligned is treated as none.
+ * @param {unknown} uids @param {string[]} labels @returns {Map<string, string>}
+ */
+function labelsByUid(uids, labels) {
+    /** @type {Map<string, string>} */
+    const byUid = new Map();
+    if (Array.isArray(uids) && uids.length === labels.length) uids.forEach((uid, i) => {
+        if (typeof uid === 'string' && uid) byUid.set(uid, labels[i]);
+    });
+    return byUid;
+}
+
 /** Runs of Set up accounts waiting for their answer. Its report is on this card and nowhere else (who was reset, who was
  *  demoted, what failed), so an update's reload waits for it, as Document links' does (operations-doc-links.js). */
 let _running = 0;
@@ -382,102 +442,70 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 }
             });
 
-            /** The last preview's labels by uid — what a confirm's `confirmSkipped` uids are named by. @type {Map<string, string>} */
-            const previewLabels = new Map();
+            /** The last preview's labels by uid. @type {Map<string, string>} */
+            let previewLabels = new Map();
+
+            /**
+             * The dry run's second step: the server previewed which accounts WOULD be disabled, and only an explicit
+             * confirm disables any (no accidental leaver sweeps).
+             * @param {string[]} leavers  their labels, as previewed
+             */
+            const offerConfirm = (leavers) => {
+                const n = leavers.length;
+                const previewedUids = [...previewLabels.keys()];
+                resultEl.insertAdjacentHTML('beforeend',
+                    `<p class="auth-result-line">🔍 <strong>${n}</strong> account${n !== 1 ? 's' : ''} would be disabled as leaver${n !== 1 ? 's' : ''}: ${escapeHtml(leavers.join(', '))}</p>`);
+                // Built, not written as HTML and then looked up by id: the handler holds THIS button, so no
+                // lookup can reach another preview's.
+                const confirmBtn = document.createElement('button');
+                confirmBtn.type = 'button';
+                confirmBtn.className = 'btn-action';
+                const confirmLabel = `Confirm — disable ${n} leaver${n !== 1 ? 's' : ''}`;
+                confirmBtn.textContent = confirmLabel;
+                resultEl.append(confirmBtn);
+                confirmBtn.addEventListener('click', async () => {
+                    confirmBtn.disabled = true;
+                    confirmBtn.textContent = 'Disabling…';
+                    try {
+                        renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), confirmBtn);
+                        // The confirm provisions too — the server walks the roster on EVERY call, before the
+                        // sweep — so it can reset somebody, and Account status must read again as after the
+                        // first run, or their row goes on saying "Own".
+                        onRun?.();
+                        loadGaps().catch(() => {});   // the leavers line above should now clear (loadGaps shows its own failures)
+                    } catch (e) {
+                        // Re-enable so a transient/expired-token failure (the dry-run may be
+                        // confirmed >1h later) is retryable — never strand the button on
+                        // "Disabling…". Pressing it again is offered only when nothing ran: after a run
+                        // nobody knows the end of, the line's own next step is to look first, and a
+                        // second instruction to press at once would contradict it.
+                        const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Press Confirm to try again.';
+                        resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
+                        confirmBtn.disabled = false;
+                        confirmBtn.textContent = confirmLabel;
+                    }
+                });
+            };
 
             /**
              * Render a setupRosterAuth response, wiring the dry-run → confirm step for leaver removal.
              * `afterConfirm` APPENDS beneath the first run's report rather than replacing it, keeping the
-             * "reset — tell them" names the admin is the only person able to act on. The re-run's "already
-             * existed" list is the whole roster again, so it is left out of the appended part.
+             * "reset — tell them" names the admin is the only person able to act on.
              * @param {any} data @param {HTMLElement|null} [afterConfirm]  the Confirm that was pressed, which goes —
              *        THAT one, never "the" Confirm by id: a confirm still out when the admin runs Set up accounts again
              *        lands under the newer preview, and removing by id would take the newer preview's Confirm
              */
             const renderResult = (data, afterConfirm = null) => {
-                const { created = [], skipped = [], reclaimed = [], disabled = [], failed = [], demoted = [],
-                        orphanSweepFailed = false, orphanDryRun = false, orphansToDisable = [], orphanUids = [],
-                        confirmSkipped = [], notPreviewed = [] } = data;
-                const lines = [];
-                if (created.length)  lines.push(`✅ Created (${created.length}): ${created.join(', ')}`);
-                if (skipped.length && !afterConfirm) lines.push(`⏭️ Already existed (${skipped.length}): ${skipped.join(', ')}`);
-                // An account the server reset to the member's default password and signed out of every
-                // session: one it never stamped, taken back from whoever registered it, or a DISABLED one it
-                // re-enabled — a returning leaver, from whom nothing was taken back. So the line says what
-                // happened to the account, true of both, never "taken back". The admin is the only person who
-                // can tell the member, so the names are the point of the line.
-                if (reclaimed.length) lines.push(`🔁 Reset to the default password and signed out (${reclaimed.length}): ${reclaimed.join(', ')} — tell them their password is their surname`);
-                // A tier taken away (off the admin or manager list) is signed out of every
-                // device at once, so its old access stops now rather than when the sign-in renews. Their
-                // password is untouched, so they sign back in as usual — said, because a member signed out
-                // unasked will ask why.
-                if (demoted.length)  lines.push(`🔒 Access reduced and signed out of every device (${demoted.length}): ${demoted.join(', ')} — they sign back in with the password they already use`);
-                if (disabled.length) lines.push(`🚫 Disabled leavers (${disabled.length}): ${disabled.join(', ')}`);
-                // A confirm disables only what the preview named AND is still a leaver
-                // (`sweepAgainstPreview`, functions/account-lifecycle.js). The two it left alone are named.
-                // An older server sends neither, and disables every leaver it finds.
-                if (confirmSkipped.length) {
-                    const named = confirmSkipped.map(/** @param {string} uid */ uid => previewLabels.get(uid) || uid);
-                    lines.push(`⏭️ Not disabled — no longer found as a leaver since the preview (${named.length}): ${named.join(', ')}`);
-                }
-                if (notPreviewed.length) lines.push(`⚠️ Not disabled — not in the preview you confirmed (${notPreviewed.length}): ${notPreviewed.join(', ')} — press Set up accounts again with the leavers box ticked to preview them.`);
-                lines.push(...leaverPushLines(data));
-                if (failed.length)   lines.push(`❌ Failed (${failed.length}): ${failed.join(', ')}`);
-                // Leaver-sweep failure is a FLAG on an otherwise-200 response — surface it.
-                if (orphanSweepFailed) lines.push('⚠️ The leaver check failed — leavers were not disabled. Run Set up accounts again.');
-                if (!lines.length && !orphanDryRun) lines.push('Nothing to do — all accounts already up to date.');
-
+                const { orphanSweepFailed = false, orphanDryRun = false, orphansToDisable = [], orphanUids = [] } = data;
+                const lines = runLines(data, !!afterConfirm, previewLabels);
                 const html = lines.map(l => `<p class="auth-result-line">${escapeHtml(l)}</p>`).join('');
                 if (afterConfirm) { afterConfirm.remove(); resultEl.insertAdjacentHTML('beforeend', html); }
                 else resultEl.innerHTML = html;
 
-                // Dry-run: the server previewed which accounts WOULD be disabled — require an
-                // explicit confirm before any account is disabled (no accidental leaver sweeps).
                 if (orphanDryRun) {
-                    // The uids the confirm sends back, so it disables what is listed here and nothing else. Sent
-                    // ALWAYS: a server older than them ignores the field and disables as before, and a preview
-                    // from that server confirmed by a newer one sends none — so it disables nobody and says
-                    // to preview again, rather than every leaver it finds. Misaligned is treated as none.
-                    const aligned = Array.isArray(orphanUids) && orphanUids.length === orphansToDisable.length;
-                    previewLabels.clear();
-                    if (aligned) orphanUids.forEach(/** @param {any} uid @param {number} i */ (uid, i) => {
-                        if (typeof uid === 'string' && uid) previewLabels.set(uid, orphansToDisable[i]);
-                    });
-                    const previewedUids = [...previewLabels.keys()];
+                    previewLabels = labelsByUid(orphanUids, orphansToDisable);
                     if (orphansToDisable.length) {
-                        const n = orphansToDisable.length;
-                        resultEl.insertAdjacentHTML('beforeend',
-                            `<p class="auth-result-line">🔍 <strong>${n}</strong> account${n !== 1 ? 's' : ''} would be disabled as leaver${n !== 1 ? 's' : ''}: ${escapeHtml(orphansToDisable.join(', '))}</p>`);
-                        // Built, not written as HTML and then looked up by id: the handler holds THIS button, so no
-                        // lookup can reach another preview's.
-                        const confirmBtn = document.createElement('button');
-                        confirmBtn.type = 'button';
-                        confirmBtn.className = 'btn-action';
-                        const confirmLabel = `Confirm — disable ${n} leaver${n !== 1 ? 's' : ''}`;
-                        confirmBtn.textContent = confirmLabel;
-                        resultEl.append(confirmBtn);
-                        confirmBtn.addEventListener('click', async () => {
-                            confirmBtn.disabled = true;
-                            confirmBtn.textContent = 'Disabling…';
-                            try {
-                                renderResult(await doSetup({ removeOrphans: true, confirmOrphanRemoval: true, confirmUids: previewedUids }), confirmBtn);
-                                // The confirm provisions too — the server walks the roster on EVERY call, before the
-                                // sweep — so it can reset somebody, and Account status must read again as after the
-                                // first run, or their row goes on saying "Own".
-                                onRun?.();
-                                loadGaps().catch(() => {});   // the leavers line above should now clear (loadGaps shows its own failures)
-                            } catch (e) {
-                                // Re-enable so a transient/expired-token failure (the dry-run may be
-                                // confirmed >1h later) is retryable — never strand the button on
-                                // "Disabling…". Pressing it again is offered only when nothing ran: after a run
-                                // nobody knows the end of, the line's own next step is to look first, and a
-                                // second instruction to press at once would contradict it.
-                                const again = /** @type {{ unknown?: boolean }} */ (e)?.unknown ? '' : ' Press Confirm to try again.';
-                                resultEl.insertAdjacentHTML('beforeend', `<p class="auth-result-error">❌ ${escapeHtml(sentenceOf(e))}${again}</p>`);
-                                confirmBtn.disabled = false;
-                                confirmBtn.textContent = confirmLabel;
-                            }
-                        });
+                        offerConfirm(orphansToDisable);
                     } else if (!orphanSweepFailed) {
                         // Not after a FAILED check: "none" is not known then, and the two lines side
                         // by side would contradict each other.

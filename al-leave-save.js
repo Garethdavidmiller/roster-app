@@ -203,6 +203,44 @@ function stopFor(err, refused) {
     return { stopped: 'failed', partial: false };
 }
 
+/** @typedef {{ code?: string, name?: string, dates?: string[] }|null|undefined} SendError  what a refused or failed send throws */
+
+/**
+ * The Save's answer when a failure ends it early: what it had done, why it stopped, and the error's code.
+ * @param {SaveOutcome} out @param {SendError} e @param {NonNullable<ReturnType<typeof stopFor>>} stop @param {'a part'|'an allowance'} what
+ * @returns {SaveOutcome}
+ */
+function stoppedEarly(out, e, stop, what) {
+    console.error(`[AL sheet] ${what} of the Save failed:`, e?.code ?? e?.name ?? 'unknown');
+    return { ...out, stopped: stop.stopped, code: typeof e?.code === 'string' ? e.code : null, partial: stop.partial };
+}
+
+/**
+ * One part, as the checked commit takes it: what it writes, and what each day must still hold.
+ * @param {import('./al-leave-plan.js').PlannedWrite[]} part @param {string} uploadId
+ */
+function checkedPart(part, uploadId) {
+    const shownByDate = new Map(part.map(w => [w.date, w.shown]));
+    return {
+        /** The part's writes, onto the recorder and then the transaction — which may run again. @param {import('./admin-override-store.js').DayWriter} w */
+        fill: (w) => {
+            for (const pw of part) {
+                for (const r of pw.replaces) w.delete(doc(db, COLLECTIONS.overrides, r.id));
+                // A removal writes no record: its deletes are the whole of it (al-leave-plan.js).
+                if (pw.fields) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(pw.fields, serverTimestamp(), { uploadId }));
+            }
+        },
+        check: {
+            shownFor: (/** @type {string} */ _name, /** @type {string} */ date) => shownByDate.get(date) ?? null,
+            removed: part.flatMap(w => w.replaces),
+            // The rows a removal deletes, which must still be there when the check first reads (header) —
+            // not the copies an add replaces, which may go by any hand: the add lands over the day either way.
+            mustExistFirst: part.filter(w => w.kind === 'remove').flatMap(w => w.replaces.map(r => r.id)),
+            line: REFUSED_LINE, holdOffline: false, lostAnswerOnly: true,
+        },
+    };
+}
+
 /**
  * Send the planned writes, person by person, part by part, each part checked (header). Every record
  * written carries `uploadId`, the id of the log this Save will write (al-leave-log.js → header): it
@@ -228,40 +266,25 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
     for (const plan of writing) {
         let personRefused = false;
         for (const part of saveParts(plan.writes)) {
-            const shownByDate = new Map(part.map(w => [w.date, w.shown]));
-            const removed = part.flatMap(w => w.replaces);
-            // The rows a removal deletes, which must still be there when the check first reads (header) —
-            // not the copies an add replaces, which may go by any hand: the add lands over the day either way.
-            const mustExistFirst = part.filter(w => w.kind === 'remove').flatMap(w => w.replaces.map(r => r.id));
-            /** The part's writes, onto the recorder and then the transaction — which may run again. @param {import('./admin-override-store.js').DayWriter} w */
-            const fill = (w) => {
-                for (const pw of part) {
-                    for (const r of pw.replaces) w.delete(doc(db, COLLECTIONS.overrides, r.id));
-                    // A removal writes no record: its deletes are the whole of it (al-leave-plan.js).
-                    if (pw.fields) w.set(doc(db, COLLECTIONS.overrides, pw.fixedId), buildOverrideWrite(pw.fields, serverTimestamp(), { uploadId }));
-                }
-            };
+            const dates = part.map(w => w.date), { fill, check } = checkedPart(part, uploadId);
             // Tried from here on, whatever it ends with (`attempted`, above).
-            out.attempted.set(plan.name, [...(out.attempted.get(plan.name) ?? []), ...part.map(w => w.date)]);
+            out.attempted.set(plan.name, [...(out.attempted.get(plan.name) ?? []), ...dates]);
             try {
-                await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(fill, {
-                    shownFor: (/** @type {string} */ _name, /** @type {string} */ date) => shownByDate.get(date) ?? null,
-                    removed, line: REFUSED_LINE, holdOffline: false, lostAnswerOnly: true, mustExistFirst })), { batched: true, held: false });
+                await withSlowSaveNotice(writeWithClaimRetry(() => commitChecked(fill, check)), { batched: true, held: false });
             } catch (err) {
-                const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
+                const e = /** @type {SendError} */ (err);
                 const stop = stopFor(e, DELETE_REFUSED);
                 if (!stop) {
-                    out.refused.set(plan.name, Array.isArray(e?.dates) && e.dates.length ? e.dates : part.map(w => w.date));
+                    out.refused.set(plan.name, Array.isArray(e?.dates) && e.dates.length ? e.dates : dates);
                     personRefused = true;
                     break;   // this person stops; the others go on (header)
                 }
-                console.error('[AL sheet] a part of the Save failed:', e?.code ?? e?.name ?? 'unknown');
                 // The part that stopped may or may not have committed, and the read cannot tell a removal of it
                 // from a manager's cancellation: it is in doubt, like a refused part (al-leave-log.js → `landedWrites`).
-                out.unconfirmed.set(plan.name, part.map(w => w.date));
-                return { ...out, stopped: stop.stopped, code: typeof e?.code === 'string' ? e.code : null, partial: stop.partial };
+                out.unconfirmed.set(plan.name, dates);
+                return stoppedEarly(out, e, stop, 'a part');
             }
-            out.saved.set(plan.name, [...(out.saved.get(plan.name) ?? []), ...part.map(w => w.date)]);
+            out.saved.set(plan.name, [...(out.saved.get(plan.name) ?? []), ...dates]);
             done += part.length;
             onProgress?.(done, total);
         }
@@ -272,11 +295,9 @@ export async function saveLeavePlans(plans, { uploadId, onProgress } = /** @type
             await withSlowSaveNotice(writeWithClaimRetry(() => setAllowanceChecked(plan.name, /** @type {import('./al-leave-plan.js').AllowanceWrite} */ (plan.allowance))), { batched: true, held: false });
             out.allowancesSet.push(plan.name);
         } catch (err) {
-            const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
+            const e = /** @type {SendError} */ (err);
             if (e?.code === ALLOWANCE_REFUSED) { out.allowancesRefused.push(plan.name); continue; }
-            const stop = stopFor(e, DELETE_REFUSED) ?? { stopped: 'failed', partial: false };
-            console.error('[AL sheet] an allowance of the Save failed:', e?.code ?? e?.name ?? 'unknown');
-            return { ...out, stopped: stop.stopped, code: typeof e?.code === 'string' ? e.code : null, partial: stop.partial };
+            return stoppedEarly(out, e, stopFor(e, DELETE_REFUSED) ?? { stopped: 'failed', partial: false }, 'an allowance');
         }
     }
     return out;
@@ -354,7 +375,7 @@ function partsSender(kept, { commitChecked, DELETE_REFUSED }) {
                         done.push(...these.map(it => dayKey(name, it.date)));
                         break;
                     } catch (err) {
-                        const e = /** @type {{ code?: string, name?: string, dates?: string[] }|null|undefined} */ (err);
+                        const e = /** @type {SendError} */ (err);
                         if (e?.code !== DELETE_REFUSED) throw err;
                         const changed = new Set(Array.isArray(e.dates) ? e.dates : []);
                         const rest = part.filter(it => !changed.has(it.date));

@@ -460,14 +460,131 @@ function reviewLabel(v) {
     return s.replace('RDW|', 'RDW ').slice(0, 20);
 }
 
+/** A value the cross-check can weigh: a string that was read, not an `UNKNOWN|…` already bound for review. @param {unknown} v */
+const isRead = (v) => typeof v === 'string' && !v.startsWith('UNKNOWN|');
+
+/** Row cell against column cell. The scan normalises OFF → 'RD' while the row keeps 'OFF', so OFF folds to RD on
+ *  the row side, or every CES/bilingual rest day would false-flag. @param {string} rowV @param {string|undefined} colV */
+const cellsAgree = (rowV, colV) => (rowV === 'OFF' ? 'RD' : rowV) === colV;
+
+/**
+ * The scan's columns by DAY, the way `buildSafeEntries` finds a row's cells: a header's own spelling is tried first
+ * (`readMemberColumns`), then whichever scan key names the same day ("Sunday" beside a "Sun" header).
+ * @param {Record<string, unknown>} columnScan @returns {Record<number, unknown>}
+ */
+function scanColumnsByDay(columnScan) {
+    /** @type {Record<number, unknown>} */
+    const byDay = Object.create(null);
+    for (const key of Object.keys(columnScan)) {
+        const dayIndex = headerToDayIndex(key);
+        if (dayIndex !== undefined && !(dayIndex in byDay)) byDay[dayIndex] = columnScan[key];
+    }
+    return byDay;
+}
+
+/**
+ * One member's column reads: date → normalised value (signalled cells only), and which of those the scan read
+ * as an EMPTY cell rather than a printed rest code.
+ *
+ * THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused): it uses 'blank', 'OFF' and '-'
+ * INTERCHANGEABLY within one real CES row, so a rule on it would flag ordinary rest days across a whole CES
+ * roster (the fixtures in roster-parse-helpers.test.mjs refuse it). The witness is the PDF's geometry
+ * (`reviewRestReadsOfEmptyCells`, roster-prompt.js); the PDF fallback's residual is in KNOWN_LIMITATIONS.md.
+ * @param {string} memberName @param {Record<string, unknown>} columnScan @param {Record<number, unknown>} scanByDay
+ * @param {string[]} columnHeaders @param {string[]} dates
+ * @returns {{ colRead: Record<string, string>, scanBlank: Set<string> }}
+ */
+function readMemberColumns(memberName, columnScan, scanByDay, columnHeaders, dates) {
+    /** @type {Record<string, string>} */
+    const colRead = Object.create(null);
+    /** @type {Set<string>} */
+    const scanBlank = new Set();
+    for (const header of columnHeaders) {
+        const dayIndex = headerToDayIndex(header);
+        if (dayIndex === undefined) continue;
+        const column = columnScan[header] !== undefined ? columnScan[header] : scanByDay[dayIndex];
+        if (!column || typeof column !== 'object') continue;
+        const raw = /** @type {Record<string, unknown>} */ (column)[memberName];
+        const v = normaliseScanValue(raw);
+        if (v === null) continue;
+        colRead[dates[dayIndex]] = v;
+        if (isBlankReading(raw)) scanBlank.add(dates[dayIndex]);
+    }
+    return { colRead, scanBlank };
+}
+
+/**
+ * Per-cell RDW repair (in place, on both reads), BEFORE the disagreement count: RDW-stripping is a known
+ * one-sided failure (the reads agree on the TIME, only the RDW marker differs). Column has RDW, row lost it →
+ * upgrade the row (the scan kept the marker — same authority as Case B). Row has RDW, scan lost it → keep the
+ * row. Neither counts as a disagreement.
+ * @param {SafeEntry} entry @param {Record<string, string>} colRead
+ */
+function settleRdwMarkers(entry, colRead) {
+    for (const d of Object.keys(colRead)) {
+        const rowV = entry.shifts[d];
+        if (!isRead(rowV)) continue;
+        if (colRead[d] === `RDW|${rowV}`) {
+            console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — upgraded to "${colRead[d]}"`);
+            entry.shifts[d] = colRead[d];
+        } else if (rowV === `RDW|${colRead[d]}`) {
+            colRead[d] = rowV;   // row kept the marker the scan dropped — align the comparison
+        }
+    }
+}
+
+/**
+ * The week put right, where the disagreement PROVABLY is a one-day drift — or null. A dropped blank cell shifts
+ * only the SUFFIX of the row after it, so anchor at the FIRST disagreeing day k and try both one-day suffix shifts:
+ *   delta +1 (undo a DROPPED cell): days after k take the row value one slot earlier, and day k — VACATED —
+ *            takes the column scan's reading.
+ *   delta -1 (undo an INSERTED/ghost cell): days from k take the row value one slot later, and the vacated
+ *            Saturday takes the column scan's reading.
+ * Adopted ONLY if the repaired row then agrees with the column scan on EVERY signalled day — two-source
+ * consensus (a non-drift disagreement scrambles the tail and fails this).
+ * @param {Record<string, string>} shifts @param {{ colRead: Record<string, string>, scanBlank: Set<string> }} columns
+ * @param {string[]} disagree @param {string[]} dates
+ * @returns {{ week: Record<string, string>, from: string, direction: 'RIGHT'|'LEFT' }|null}
+ */
+function realignedWeek(shifts, { colRead, scanBlank }, disagree, dates) {
+    const signalDates = Object.keys(colRead);
+    if (disagree.length < 2 || signalDates.length < 5) return null;
+    const k = dates.findIndex(d => disagree.includes(d));
+    for (const delta of [1, -1]) {
+        const vacated = delta === 1 ? k : 6;
+        /** @type {Record<string, string>} */
+        const week = Object.create(null);
+        for (let i = 0; i < 7; i++) {
+            week[dates[i]] = i === vacated ? colRead[dates[i]] : shifts[dates[i < k ? i : i - delta]];
+        }
+        if (!signalDates.every(d => cellsAgree(week[d], colRead[d]))) continue;
+        // What is WRITTEN in the vacated slot is what an honest read of that cell gives: Monday to Saturday
+        // a blank (or a slot no scan read) is a question, never a rest day.
+        const d = dates[vacated];
+        if (colRead[d] === undefined || scanBlank.has(d)) week[d] = blankCellMeaning(vacated, DAY_LABELS[vacated]);
+        return { week, from: dates[k], direction: delta > 0 ? 'RIGHT' : 'LEFT' };
+    }
+    return null;
+}
+
+/**
+ * REST ↔ ABSENCE: exactly one read is 'SICK' (a positive OD/HA/SC/ML/CL code) and the other a rest day.
+ * @param {string} rowV @param {string} colV
+ */
+function isRestAgainstAbsence(rowV, colV) {
+    const isRest = (/** @type {string} */ x) => x === 'RD' || x === 'OFF';
+    return (rowV === 'SICK' && isRest(colV)) || (isRest(rowV) && colV === 'SICK');
+}
+
 /**
  * Cross-check the row read against the column scan, cell by cell (in place). The ONLY entry for a one-day
  * shift is the visual ROW read; sundayScan anchors only Sunday. The columnScan is a SECOND, column-wise read
  * (roster-import.md, layer 2):
  *   • Row and column AGREE → keep it.
  *   • The whole disagreement realigns EXACTLY under a ±1-day shift (≥ 2 disagreements, ≥ 5 signalled days) → adopt the
- *     shifted row: two-source consensus, as the validated Sunday Case-A repair.
- *   • Any OTHER disagreement → `UNKNOWN|…` (skip-only UNREADABLE, both readings shown), NEVER silently written.
+ *     shifted row: two-source consensus, as the validated Sunday Case-A repair (`realignedWeek`).
+ *   • Any OTHER disagreement → `UNKNOWN|…` (skip-only UNREADABLE, both readings shown), NEVER silently written —
+ *     but for Rest ↔ Absent, which records the absence.
  * Fail-open: no scan / column / member / readable value → no signal for that cell.
  * ⚠️ ORDER IS LOAD-BEARING: BEFORE applySundayScanCorrections. A columnScan COPIED from the drifted row
  * agrees with it (a no-op) when run first; run after, it would silently REVERSE a correct Case-A repair. A
@@ -489,111 +606,33 @@ function applyColumnScanCrossCheck(safeEntries, columnScan, columnHeaders, dates
     if (!columnScan || typeof columnScan !== 'object') return stats;
     if (!Array.isArray(columnHeaders) || dates.length < 7) return stats;
 
-    // The scan's columns are found by DAY, the way `buildSafeEntries` finds a row's cells: its own
-    // spelling first, then whichever scan key names the same day ("Sunday" beside a "Sun" header).
-    /** @type {Record<number, any>} */
-    const scanByDay = Object.create(null);
-    for (const key of Object.keys(columnScan)) {
-        const dayIndex = headerToDayIndex(key);
-        if (dayIndex !== undefined && !(dayIndex in scanByDay)) scanByDay[dayIndex] = columnScan[key];
-    }
-
+    const scanByDay = scanColumnsByDay(columnScan);
     for (const entry of safeEntries) {
-        // Build this member's column-read map: date → normalised value (signalled cells only), and
-        // which of those the scan read as an EMPTY cell rather than a printed rest code.
-        const colRead = Object.create(null);
-        const scanBlank = new Set();
-        for (const header of columnHeaders) {
-            const dayIndex = headerToDayIndex(header);
-            if (dayIndex === undefined) continue;
-            const colObj = columnScan[header] !== undefined ? columnScan[header] : scanByDay[dayIndex];
-            if (!colObj || typeof colObj !== 'object') continue;
-            const v = normaliseScanValue(colObj[entry.memberName]);
-            if (v === null) continue;
-            colRead[dates[dayIndex]] = v;
-            if (isBlankReading(colObj[entry.memberName])) scanBlank.add(dates[dayIndex]);
-        }
-
-        // ── THE COLUMN SCAN IS NOT A WITNESS TO BLANKNESS (tried and refused) ── It uses 'blank', 'OFF'
-        // and '-' INTERCHANGEABLY within one real CES row, so a rule on it would flag ordinary rest days
-        // across a whole CES roster (the fixtures in roster-parse-helpers.test.mjs refuse it). The
-        // witness is the PDF's geometry (`reviewRestReadsOfEmptyCells`, roster-prompt.js); the PDF
-        // fallback's residual is in KNOWN_LIMITATIONS.md.
-
+        const columns = readMemberColumns(entry.memberName, columnScan, scanByDay, columnHeaders, dates);
+        const { colRead } = columns;
         const signalDates = Object.keys(colRead);
         if (signalDates.length >= 5) stats.checked++;
-        if (signalDates.length === 0) continue;
 
-        // Comparison equality: the scan normalises OFF → 'RD' while the row keeps 'OFF', so fold OFF
-        // to RD on the row side, or every CES/bilingual rest day would false-flag.
-        const rowEq = (/** @type {string} */ v) => (v === 'OFF' ? 'RD' : v);
-        const cellsAgree = (/** @type {string} */ rowV, /** @type {string} */ colV) => rowEq(rowV) === colV;
-
-        // Per-cell RDW repair BEFORE the disagreement count: RDW-stripping is a known one-sided
-        // failure (the reads agree on the TIME, only the RDW marker differs). Column has RDW, row
-        // lost it → upgrade the row (the scan kept the marker — same authority as Case B). Row has
-        // RDW, scan lost it → keep the row. Neither counts as a disagreement.
-        for (const d of signalDates) {
-            const rowV = entry.shifts[d];
-            if (typeof rowV !== 'string' || rowV.startsWith('UNKNOWN|')) continue;
-            if (colRead[d] === `RDW|${rowV}`) {
-                console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: column scan kept an RDW marker the row read dropped — upgraded to "${colRead[d]}"`);
-                entry.shifts[d] = colRead[d];
-            } else if (rowV === `RDW|${colRead[d]}`) {
-                colRead[d] = rowV;   // row kept the marker the scan dropped — align the comparison
-            }
-        }
-
-        const disagree = signalDates.filter(d =>
-            typeof entry.shifts[d] === 'string'
-            && !entry.shifts[d].startsWith('UNKNOWN|')
-            && !cellsAgree(entry.shifts[d], colRead[d]));
+        settleRdwMarkers(entry, colRead);
+        const disagree = signalDates.filter(d => isRead(entry.shifts[d]) && !cellsAgree(entry.shifts[d], colRead[d]));
         if (disagree.length === 0) continue;
 
-        // Provable realignment. A dropped blank cell shifts only the SUFFIX of the row after it.
-        // Anchor at the FIRST disagreeing day k and try both one-day suffix shifts:
-        //   delta +1 (undo a DROPPED cell): days after k take the row value one slot earlier, and
-        //            day k — VACATED — takes the column scan's reading.
-        //   delta -1 (undo an INSERTED/ghost cell): days from k take the row value one slot later,
-        //            and the vacated Saturday takes the column scan's reading.
-        // Adopt ONLY if the repaired row then agrees with the column scan on EVERY signalled day —
-        // two-source consensus (a non-drift disagreement scrambles the tail and fails this).
-        let repaired = false;
-        if (disagree.length >= 2 && signalDates.length >= 5) {
-            const k = dates.findIndex(d => disagree.includes(d));
-            for (const delta of [1, -1]) {
-                const shifted = Object.create(null);
-                for (let i = 0; i < 7; i++) shifted[dates[i]] = entry.shifts[dates[i]];
-                const vacated = delta === 1 ? k : 6;
-                if (delta === 1) for (let i = 6; i >= k + 1; i--) shifted[dates[i]] = entry.shifts[dates[i - 1]];
-                else for (let i = k; i <= 5; i++) shifted[dates[i]] = entry.shifts[dates[i + 1]];
-                shifted[dates[vacated]] = colRead[dates[vacated]];
-                if (signalDates.every(d => cellsAgree(shifted[d], colRead[d]))) {
-                    // What is WRITTEN in the vacated slot is what an honest read of that cell gives:
-                    // Monday to Saturday a blank (or a slot no scan read) is a question, never a rest day.
-                    const d = dates[vacated];
-                    if (colRead[d] === undefined || scanBlank.has(d)) shifted[d] = blankCellMeaning(vacated, DAY_LABELS[vacated]);
-                    for (let i = 0; i < 7; i++) entry.shifts[dates[i]] = shifted[dates[i]];
-                    console.warn(`[parseRosterPDF] ${entry.memberName}: row read disagreed with the column scan on ${disagree.length} day(s) and realigns exactly under a one-day suffix ${delta > 0 ? 'RIGHT' : 'LEFT'}-shift from ${dates[k]} — day-drift repaired (repaired row matches the column scan everywhere)`);
-                    repaired = true;
-                    break;
-                }
-            }
+        const realigned = realignedWeek(entry.shifts, columns, disagree, dates);
+        if (realigned) {
+            Object.assign(entry.shifts, realigned.week);
+            console.warn(`[parseRosterPDF] ${entry.memberName}: row read disagreed with the column scan on ${disagree.length} day(s) and realigns exactly under a one-day suffix ${realigned.direction}-shift from ${realigned.from} — day-drift repaired (repaired row matches the column scan everywhere)`);
+            continue;
         }
-        if (repaired) continue;
 
         // No provable realignment. Resolve one disagreement kind; flag the rest for review.
         for (const d of disagree) {
             const rowV = entry.shifts[d];
             const colV = colRead[d];
-            // REST ↔ ABSENCE: exactly one read is 'SICK' (a positive OD/HA/SC/ML/CL code) and the other
-            // a rest day. RECORD THE ABSENCE: dropping a real absence is the dangerous SILENT failure
-            // (the person appears to be working); a false absence is visible and correctable, and an
-            // absence code is not hallucinated on a blank cell. Not on Sunday (dates[0]). The ONLY
-            // disagreement auto-resolved. The SICK moves with the row if applySundayScanCorrections
-            // (run after this) shifts it.
-            const isRest = (/** @type {string} */ x) => x === 'RD' || x === 'OFF';
-            if (d !== dates[0] && ((rowV === 'SICK' && isRest(colV)) || (isRest(rowV) && colV === 'SICK'))) {
+            // RECORD THE ABSENCE: dropping a real absence is the dangerous SILENT failure (the person appears
+            // to be working); a false absence is visible and correctable, and an absence code is not
+            // hallucinated on a blank cell. Not on Sunday (dates[0]). The ONLY disagreement auto-resolved. The
+            // SICK moves with the row if applySundayScanCorrections (run after this) shifts it.
+            if (d !== dates[0] && isRestAgainstAbsence(rowV, colV)) {
                 console.warn(`[parseRosterPDF] ${entry.memberName} ${d}: row/column read disagreed Rest↔Absent — recorded as Absent (an absence code was read on one pass; never silently drop an absence)`);
                 entry.shifts[d] = 'SICK';
                 continue;

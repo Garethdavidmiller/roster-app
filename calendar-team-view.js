@@ -41,6 +41,50 @@ const _unknownShiftWarned = new Set();
 const TEAM_SCROLL_SEEN = 'myb_team_scroll_seen';
 
 /**
+ * The one row drawn in place of a week whose shifts may not be shown yet, or '' for a week that may.
+ * @param {string} display `decideDisplay`'s answer
+ */
+function withheldRow(display) {
+    if (display === 'unavailable') {
+        return '<tr><td colspan="8" class="tv-empty tv-pending" role="alert"><span aria-hidden="true">⚠️</span> Couldn’t check this week — annual leave, absences '
+            + 'and shift changes couldn’t be loaded.<button type="button" class="tv-retry" id="tvRetry">Try again</button></td></tr>';
+    }
+    return display === 'loading'
+        ? '<tr><td colspan="8" class="tv-empty tv-pending" role="status"><span aria-hidden="true">⏳</span> Checking this week — loading annual leave, absences and shift changes.</td></tr>'
+        : '';
+}
+
+/**
+ * Bring today's column to the edge of the names. @param {HTMLElement} tableWrap the week's box
+ * @returns {boolean} did it scroll: false when the table has no such column
+ */
+function scrollToToday(tableWrap) {
+    const todayTh = tableWrap.querySelector('th.tv-today-col');
+    const nameTh  = tableWrap.querySelector('th.tv-name-col');
+    if (!todayTh || !nameTh) return false;
+    const wrapLeft  = tableWrap.getBoundingClientRect().left;
+    const cellLeft  = todayTh.getBoundingClientRect().left;
+    const nameWidth = nameTh.getBoundingClientRect().width;
+    // When today is late in the week this lands mid-column, so a sliver of the previous day
+    // shows beside the sticky names. Not snapped to the nearest column start: that
+    // pushes today itself off-screen, the point of this scroll. With a sticky
+    // first column a partial column somewhere is unavoidable; on the far side, away from
+    // today, is the better trade.
+    tableWrap.scrollLeft = cellLeft - wrapLeft - nameWidth;
+    // A table drawn with GAPS between its cells (`border-spacing`, under the names'
+    // paper) keeps that gap between the names and today, so today's own gold edge is never under
+    // the names (owner decision: the edge had been lifted above them, and then scrolled across
+    // the names). Measured once the names have stuck.
+    const cs = getComputedStyle(/** @type {Element} */ (tableWrap.querySelector('table') ?? tableWrap));
+    const gap = cs.borderCollapse === 'separate' ? parseFloat(cs.borderSpacing) || 0 : 0;
+    if (gap > 0) {
+        const under = nameTh.getBoundingClientRect().right + gap - todayTh.getBoundingClientRect().left;
+        if (under > 0) tableWrap.scrollLeft -= under;
+    }
+    return true;
+}
+
+/**
  * Initialises the Team Week View.
  *
  * @param {object} deps
@@ -221,6 +265,22 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         return { left: wrap.scrollLeft, top: keepPlace ? wrap.scrollTop : 0 };
     }
 
+    /** A row for everybody on `grade`, their week across it. @param {string} grade @param {Date[]} weekDates @param {number} todayIndex */
+    function gradeRows(grade, weekDates, todayIndex) {
+        // THE READER'S OWN ROW, distinguished — the member SIGNED IN, never the picker's choice (which marked
+        // a colleague as "you"). With nobody signed in by name there is no "you", and no row is marked.
+        const myName = ownName?.() || null;
+        // Who has a line on a team grade (`hasTeamGradeLine`, shared with "Who's on with me"), then this tab's grade.
+        return teamMembers.filter(m => hasTeamGradeLine(m) && m.role === grade).sort((a, b) => a.name.localeCompare(b.name)).map(member => {
+            const cells = weekDates.map((date, i) => {
+                const { text, cls, label } = getTeamCellDisplay(member, date);
+                const aria = label ? ` aria-label="${escapeHtml(label)}"` : '';
+                return `<td class="tv-cell ${cls}${i === todayIndex ? ' tv-today-col' : ''}"${aria}>${text}</td>`;
+            }).join('');
+            return `<tr${member.name === myName ? ' class="tv-my-row"' : ''}><th scope="row" class="tv-name-col">${escapeHtml(member.name)}</th>${cells}</tr>`;
+        }).join('') || '<tr><td colspan="8" class="tv-empty">No staff in this grade</td></tr>';
+    }
+
     /**
      * Renders the team week grid for the given grade into #calendarDisplay.
      * Safe to call multiple times (re-render on week/grade change or after Firestore loads).
@@ -255,11 +315,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // background redraw. Week navigation deliberately resets scroll to today, so none is kept there.
         const place = placeHeld(calendarDisplay.querySelector('.team-table-wrap'), opts);
 
-        // Who has a line on a team grade (`hasTeamGradeLine`, shared with "Who's on with me"), then this tab's grade.
-        const gradeMembers = teamMembers
-            .filter(m => hasTeamGradeLine(m) && m.role === grade)
-            .sort((a, b) => a.name.localeCompare(b.name));
-
         // NO "Printed …" HERE: the masthead's stamp, taken at print time (`stampPrintDate`, calendar-app.js),
         // is the true one; a second, taken when the grid was drawn, printed two times on a week left open
         // since the morning.
@@ -271,10 +326,6 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             `<th scope="col" class="tv-day-header${i === todayIndex ? ' tv-today-col' : ''}">${DAY_NAMES[i]}<span class="tv-day-num">${d.getDate()}</span></th>`
         ).join('');
 
-        // THE READER'S OWN ROW, distinguished — the member SIGNED IN, never the picker's choice (which marked
-        // a colleague as "you"). With nobody signed in by name there is no "you", and no row is marked.
-        const myName = ownName?.() || null;
-
         // ── May this week's shifts be drawn? ──────────────────────────────────────────
         // A Sun–Sat week can straddle two months and is only as trustworthy as its LESS-known one — hence
         // worstKnowledge rather than a per-cell check; the best, or the first month's, would render a
@@ -283,29 +334,11 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         // data is withheld, so a reader can still move to a week that IS known.
         const _weekMonths  = [...new Set(weekDates.map(d => monthKey(d.getFullYear(), d.getMonth())))];
         const _weekDisplay = decideDisplay(worstKnowledge(_weekMonths));
-        const _withheld    = _weekDisplay === 'loading' || _weekDisplay === 'unavailable';
         // Remembered so the page-ready metric asks THIS surface what is on screen: the Calendar's own answer
         // is per DISPLAY MONTH, and a team week often spans two, which would time the wrong thing in both directions.
         _lastRenderDisplay = _weekDisplay;
 
-        const tableBody = _withheld
-            ? `<tr><td colspan="8" class="tv-empty tv-pending" role="${_weekDisplay === 'unavailable' ? 'alert' : 'status'}">`
-              + (_weekDisplay === 'unavailable'
-                  ? '<span aria-hidden="true">⚠️</span> Couldn’t check this week — annual leave, absences '
-                    + 'and shift changes couldn’t be loaded.<button type="button" class="tv-retry" id="tvRetry">Try again</button>'
-                  : '<span aria-hidden="true">⏳</span> Checking this week — loading annual leave, absences and shift changes.')
-              + '</td></tr>'
-            : gradeMembers.length === 0
-            ? `<tr><td colspan="8" class="tv-empty">No staff in this grade</td></tr>`
-            : gradeMembers.map(member => {
-                const cells = weekDates.map((date, i) => {
-                    const { text, cls, label } = getTeamCellDisplay(member, date);
-                    const aria = label ? ` aria-label="${escapeHtml(label)}"` : '';
-                    return `<td class="tv-cell ${cls}${i === todayIndex ? ' tv-today-col' : ''}"${aria}>${text}</td>`;
-                }).join('');
-                const myRow = member.name === myName ? ' class="tv-my-row"' : '';
-                return `<tr${myRow}><th scope="row" class="tv-name-col">${escapeHtml(member.name)}</th>${cells}</tr>`;
-            }).join('');
+        const tableBody = withheldRow(_weekDisplay) || gradeRows(grade, weekDates, todayIndex);
 
         const gradeBtns = TEAM_GRADES.map(g =>
             `<button class="grade-tab${g === grade ? ' active' : ''}" role="tab" id="gradeTab-${g}" aria-selected="${g === grade}" tabindex="${g === grade ? '0' : '-1'}" aria-controls="gradeTabPanel" data-grade="${g}">${g}</button>`
@@ -342,30 +375,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                 <p class="tv-scroll-hint touch-only">← Swipe table to see all 7 days →</p>
             </div>`;
 
-        // Grade tabs — click or arrow key switches grade without a new fetch (← → cycle, Home and End go to the first
-        // and the last: the ARIA tabs keyboard pattern); after the re-render the newly active tab
-        // takes focus.
-        const gradeTabList = calendarDisplay.querySelector('.grade-tabs');
-        if (gradeTabList) {
-            gradeTabList.addEventListener('click', e => {
-                const tab = /** @type {Element} */ (e.target).closest('.grade-tab');
-                if (tab) { _gradeChosen = true; renderTeamView(/** @type {HTMLElement} */ (tab).dataset.grade ?? '', { skipFetch: true }); }
-            });
-            gradeTabList.addEventListener('keydown', e => {
-                const ke = /** @type {KeyboardEvent} */ (e);
-                if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ke.key)) return;
-                e.preventDefault();
-                const tabs = [...gradeTabList.querySelectorAll('.grade-tab')];
-                const idx  = tabs.findIndex(t => t === document.activeElement);
-                if (idx === -1) return;
-                const to = ke.key === 'Home' ? 0 : ke.key === 'End' ? tabs.length - 1
-                    : (idx + (ke.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
-                const next = /** @type {HTMLElement} */ (tabs[to]);
-                _gradeChosen = true;
-                renderTeamView(next.dataset.grade ?? '', { skipFetch: true });
-                /** @type {HTMLElement} */ (calendarDisplay.querySelector(`.grade-tab[data-grade="${next.dataset.grade ?? ''}"]`))?.focus();
-            });
-        }
+        wireGradeTabs(calendarDisplay);
 
         // "Try again" for a week whose overrides couldn't be read. Releases the claim on each month the week
         // touches AND forgets what was known, so the next render withholds on a wait state rather than
@@ -379,136 +389,11 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
         };
         for (const id of ['#tvRetry', '#tvOnWithRetry']) calendarDisplay.querySelector(id)?.addEventListener('click', retry);
 
-        const tvPrev  = calendarDisplay.querySelector('#tvPrevWeek');
-        const tvNext  = calendarDisplay.querySelector('#tvNextWeek');
         wireNowLine(calendarDisplay);
-        if (tvPrev) tvPrev.addEventListener('click', () => {
-            const d = new Date(currentTeamWeekStart);
-            d.setDate(d.getDate() - 7);
-            // Clamp on the week's END (Saturday), not its start: the week containing 1 Jan of MIN_YEAR starts
-            // the previous December (Sun 31 Dec 2023 for Mon 1 Jan 2024), so a week-start check made 1–6 Jan
-            // of MIN_YEAR unreachable.
-            const end = new Date(d);
-            end.setDate(end.getDate() + 6);
-            if (end.getFullYear() < CONFIG.MIN_YEAR) return;
-            currentTeamWeekStart = d;
-            renderTeamView(currentTeamGrade);
-            announceTeamWeek();
-            /** @type {HTMLElement} */ (calendarDisplay.querySelector('#tvPrevWeek'))?.focus();
-        });
-        if (tvNext) tvNext.addEventListener('click', () => {
-            const d = new Date(currentTeamWeekStart);
-            d.setDate(d.getDate() + 7);
-            if (d.getFullYear() > CONFIG.MAX_YEAR) return;
-            currentTeamWeekStart = d;
-            renderTeamView(currentTeamGrade);
-            announceTeamWeek();
-            /** @type {HTMLElement} */ (calendarDisplay.querySelector('#tvNextWeek'))?.focus();
-        });
-        // THE WEEK LABEL IS THE JUMP TRIGGER. Prev/Next move one week, so a week three months out was ~13
-        // taps. The Calendar's MONTH+YEAR picker cannot answer this surface's question (a month names four or
-        // five weeks; the grid shows one), so this follows ADMIN's week jump: the app's own calendar
-        // (date-picker.js), on a label reading "8–14 Sep 2026", a hidden `<input type="date">` holding the value.
-        // `min`/`max` are set HERE, not in the markup, because they are the SAME bound Prev/Next enforce — a
-        // picker offering a week the arrows refuse would be the app disagreeing with itself. They are read at
-        // open time (openDatePicker), so setting them on every render keeps them true.
-        const tvJump = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector('#tvWeekJump'));
-        const tvDate = /** @type {HTMLInputElement|null} */ (calendarDisplay.querySelector('#tvWeekDate'));
-        if (tvJump && tvDate) {
-            tvDate.value = formatISO(currentTeamWeekStart);
-            tvDate.min   = `${CONFIG.MIN_YEAR}-01-01`;
-            tvDate.max   = `${CONFIG.MAX_YEAR}-12-31`;
-            // LAZY, for two reasons. `date-picker.js` reaches `overlay.js`, which touches `window` at module
-            // scope, so a static import would make this module unloadable in Node — and
-            // `hidden-member-visibility.test.mjs` EXECUTES the real grid because this graph has no such
-            // dependency. It also keeps the picker off the Calendar's boot path (`nav-guide-search.js`'s argument).
-            tvJump.addEventListener('click', async () => {
-                // After a release has claimed the page, a failed load reloads onto it (lazyImport).
-                try {
-                    const { openDatePicker } = await lazyImport(() => import('./date-picker.js'));
-                    openDatePicker(tvDate, { title: 'Jump to a week', week: true });   // Sunday-first, week banded — Team View's week is Sun–Sat, like Admin's
-                } catch (err) { console.error('[TeamView] the week picker could not load', err); }
-            });
-            // `change` is what the picker dispatches once a day is picked. Parsed with `parseISODate` (local
-            // NOON), never `new Date(str)`: UTC midnight lands on the previous day — and WEEK — anywhere behind UTC.
-            tvDate.addEventListener('change', () => {
-                if (!tvDate.value) return;
-                const picked = getSunday(parseISODate(tvDate.value));
-                if (picked.getTime() === currentTeamWeekStart.getTime()) return;
-                currentTeamWeekStart = picked;
-                renderTeamView(currentTeamGrade);
-                announceTeamWeek();
-                // The row is rebuilt by that render, so focus goes to the NEW node, not this one.
-                /** @type {HTMLElement} */ (calendarDisplay.querySelector('#tvWeekJump'))?.focus();
-            });
-        }
-
-        // Scroll hint — shown once per device, until the MEMBER first swipes the week sideways. Three scrolls
-        // are not that swipe and must not retire it: the APP's own (putting the week back or bringing today
-        // into view below — a pixel or two even on a Sunday, so the hint went within a frame, unread); a
-        // scroll DOWN the names, which below 1024px happens inside this box (index.css); and the box CLAMPING
-        // its scroll when a change of size leaves the app's place past its new end (a tablet turned round, a
-        // window widened until the week fits). So a scroll that leaves the week where the app last put it is
-        // none of them: `appLeft` is that place, re-read after each of the app's moves and after a clamp. A
-        // ResizeObserver did not see the clamp in time (measured, Chromium), so the clamp is recognised here:
-        // the app's place is past the box's end.
-        const tableWrap = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector('.team-table-wrap'));
-        const scrollHint = /** @type {HTMLElement|null} */ (calendarDisplay.querySelector('.tv-scroll-hint'));
-        let appLeft = tableWrap ? tableWrap.scrollLeft : 0;
-        if (scrollHint && lsGet(TEAM_SCROLL_SEEN)) {
-            /** @type {HTMLElement} */ (scrollHint).style.display = 'none';
-        } else if (tableWrap && scrollHint) {
-            const onScroll = () => {
-                if (tableWrap.scrollLeft === appLeft) return;   // the app's own move, or down the names
-                if (appLeft > tableWrap.scrollWidth - tableWrap.clientWidth + 1) {   // the place is gone: a clamp
-                    appLeft = tableWrap.scrollLeft;
-                    return;
-                }
-                tableWrap.removeEventListener('scroll', onScroll);
-                /** @type {HTMLElement} */ (scrollHint).style.display = 'none';
-                lsSet(TEAM_SCROLL_SEEN, '1');
-            };
-            tableWrap.addEventListener('scroll', onScroll, { passive: true });
-        }
-        // …and only while the week is wider than its box (see `watchHintFit`).
-        watchHintFit(tableWrap, scrollHint);
-
-        // Restore scroll: keep position on grade-tab/fetch re-render; scroll today into view on open/week-nav.
-        if (place && tableWrap) {
-            tableWrap.scrollTop = place.top;
-            tableWrap.scrollLeft = place.left;
-            appLeft = tableWrap.scrollLeft;          // read back: the box clamps and rounds what it is given
-        } else if (todayIndex >= 0 && tableWrap) {
-            _toToday = true;
-            requestAnimationFrame(() => {
-                if (!tableWrap.isConnected) return;   // redrawn since: that draw's own frame does this
-                _toToday = false;
-                const todayTh = tableWrap.querySelector('th.tv-today-col');
-                const nameTh  = tableWrap.querySelector('th.tv-name-col');
-                if (todayTh && nameTh) {
-                    const wrapLeft  = tableWrap.getBoundingClientRect().left;
-                    const cellLeft  = todayTh.getBoundingClientRect().left;
-                    const nameWidth = nameTh.getBoundingClientRect().width;
-                    // When today is late in the week this lands mid-column, so a sliver of the previous day
-                    // shows beside the sticky names. Not snapped to the nearest column start: that
-                    // pushes today itself off-screen, the point of this scroll. With a sticky
-                    // first column a partial column somewhere is unavoidable; on the far side, away from
-                    // today, is the better trade.
-                    tableWrap.scrollLeft = cellLeft - wrapLeft - nameWidth;
-                    // A table drawn with GAPS between its cells (`border-spacing`, under the names'
-                    // paper) keeps that gap between the names and today, so today's own gold edge is never under
-                    // the names (owner decision: the edge had been lifted above them, and then scrolled across
-                    // the names). Measured once the names have stuck.
-                    const cs = getComputedStyle(/** @type {Element} */ (tableWrap.querySelector('table') ?? tableWrap));
-                    const gap = cs.borderCollapse === 'separate' ? parseFloat(cs.borderSpacing) || 0 : 0;
-                    if (gap > 0) {
-                        const under = nameTh.getBoundingClientRect().right + gap - todayTh.getBoundingClientRect().left;
-                        if (under > 0) tableWrap.scrollLeft -= under;
-                    }
-                    appLeft = tableWrap.scrollLeft;
-                }
-            });
-        }
+        calendarDisplay.querySelector('#tvPrevWeek')?.addEventListener('click', () => stepWeek(-7, '#tvPrevWeek'));
+        calendarDisplay.querySelector('#tvNextWeek')?.addEventListener('click', () => stepWeek(7, '#tvNextWeek'));
+        wireWeekJump(calendarDisplay);
+        settlePlace(calendarDisplay, place, todayIndex >= 0);
 
         // Hide: the plain week grid, in place; focus to the week's label, the button being gone.
         calendarDisplay.querySelector('#tvOnWithHide')?.addEventListener('click', () => {
@@ -526,6 +411,148 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
             // The card's day before and day after through the SAME shared fetch: a Sunday's overnight
             // from Saturday can sit in last month, outside the week (CALENDAR_DATA.md 6 — no fetcher of its own).
             ensureTeamWeekCached([...weekDates, ...onWithCard.dates]);
+        }
+    }
+
+    // ── THE DRAWN WEEK'S CONTROLS ─────────────────────────────────────────────
+
+    /** Grade tabs — click or arrow key switches grade without a new fetch (← → cycle, Home and End go to the first
+     *  and the last: the ARIA tabs keyboard pattern); after the re-render the newly active tab
+     *  takes focus. @param {HTMLElement} display */
+    function wireGradeTabs(display) {
+        const gradeTabList = display.querySelector('.grade-tabs');
+        if (!gradeTabList) return;
+        gradeTabList.addEventListener('click', e => {
+            const tab = /** @type {Element} */ (e.target).closest('.grade-tab');
+            if (tab) { _gradeChosen = true; renderTeamView(/** @type {HTMLElement} */ (tab).dataset.grade ?? '', { skipFetch: true }); }
+        });
+        gradeTabList.addEventListener('keydown', e => {
+            const ke = /** @type {KeyboardEvent} */ (e);
+            if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(ke.key)) return;
+            e.preventDefault();
+            const tabs = [...gradeTabList.querySelectorAll('.grade-tab')];
+            const idx  = tabs.findIndex(t => t === document.activeElement);
+            if (idx === -1) return;
+            const to = ke.key === 'Home' ? 0 : ke.key === 'End' ? tabs.length - 1
+                : (idx + (ke.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+            const next = /** @type {HTMLElement} */ (tabs[to]);
+            _gradeChosen = true;
+            renderTeamView(next.dataset.grade ?? '', { skipFetch: true });
+            /** @type {HTMLElement} */ (display.querySelector(`.grade-tab[data-grade="${next.dataset.grade ?? ''}"]`))?.focus();
+        });
+    }
+
+    /** Draw another week, announce it, and give the keyboard back to the control that asked: the render rebuilds the
+     *  row, so focus goes to the NEW node. @param {Date} start @param {string} control its selector */
+    function showWeek(start, control) {
+        currentTeamWeekStart = start;
+        renderTeamView(currentTeamGrade);
+        announceTeamWeek();
+        /** @type {HTMLElement|null} */ (document.getElementById('calendarDisplay')?.querySelector(control) ?? null)?.focus();
+    }
+
+    /**
+     * ‹ and ›, stopping at the calendar's first and last year. Back is clamped on the week's END (Saturday), not its
+     * start: the week containing 1 Jan of MIN_YEAR starts the previous December (Sun 31 Dec 2023 for Mon 1 Jan 2024),
+     * so a week-start check made 1–6 Jan of MIN_YEAR unreachable.
+     * @param {-7|7} days @param {string} control the arrow's selector
+     */
+    function stepWeek(days, control) {
+        const start = new Date(currentTeamWeekStart);
+        start.setDate(start.getDate() + days);
+        const end = new Date(start);
+        end.setDate(end.getDate() + 6);
+        if (days < 0 ? end.getFullYear() < CONFIG.MIN_YEAR : start.getFullYear() > CONFIG.MAX_YEAR) return;
+        showWeek(start, control);
+    }
+
+    /**
+     * THE WEEK LABEL IS THE JUMP TRIGGER. Prev/Next move one week, so a week three months out was ~13
+     * taps. The Calendar's MONTH+YEAR picker cannot answer this surface's question (a month names four or
+     * five weeks; the grid shows one), so this follows ADMIN's week jump: the app's own calendar
+     * (date-picker.js), on a label reading "8–14 Sep 2026", a hidden `<input type="date">` holding the value.
+     * `min`/`max` are set HERE, not in the markup, because they are the SAME bound Prev/Next enforce — a
+     * picker offering a week the arrows refuse would be the app disagreeing with itself. They are read at
+     * open time (openDatePicker), so setting them on every render keeps them true.
+     * @param {HTMLElement} display
+     */
+    function wireWeekJump(display) {
+        const tvJump = /** @type {HTMLElement|null} */ (display.querySelector('#tvWeekJump'));
+        const tvDate = /** @type {HTMLInputElement|null} */ (display.querySelector('#tvWeekDate'));
+        if (!tvJump || !tvDate) return;
+        tvDate.value = formatISO(currentTeamWeekStart);
+        tvDate.min   = `${CONFIG.MIN_YEAR}-01-01`;
+        tvDate.max   = `${CONFIG.MAX_YEAR}-12-31`;
+        // LAZY, for two reasons. `date-picker.js` reaches `overlay.js`, which touches `window` at module
+        // scope, so a static import would make this module unloadable in Node — and
+        // `hidden-member-visibility.test.mjs` EXECUTES the real grid because this graph has no such
+        // dependency. It also keeps the picker off the Calendar's boot path (`nav-guide-search.js`'s argument).
+        tvJump.addEventListener('click', async () => {
+            // After a release has claimed the page, a failed load reloads onto it (lazyImport).
+            try {
+                const { openDatePicker } = await lazyImport(() => import('./date-picker.js'));
+                openDatePicker(tvDate, { title: 'Jump to a week', week: true });   // Sunday-first, week banded — Team View's week is Sun–Sat, like Admin's
+            } catch (err) { console.error('[TeamView] the week picker could not load', err); }
+        });
+        // `change` is what the picker dispatches once a day is picked. Parsed with `parseISODate` (local
+        // NOON), never `new Date(str)`: UTC midnight lands on the previous day — and WEEK — anywhere behind UTC.
+        tvDate.addEventListener('change', () => {
+            if (!tvDate.value) return;
+            const picked = getSunday(parseISODate(tvDate.value));
+            if (picked.getTime() === currentTeamWeekStart.getTime()) return;
+            showWeek(picked, '#tvWeekJump');
+        });
+    }
+
+    /**
+     * Where the freshly drawn week stands in its box, and the swipe hint under it.
+     *
+     * Scroll hint — shown once per device, until the MEMBER first swipes the week sideways. Three scrolls
+     * are not that swipe and must not retire it: the APP's own (putting the week back or bringing today
+     * into view below — a pixel or two even on a Sunday, so the hint went within a frame, unread); a
+     * scroll DOWN the names, which below 1024px happens inside this box (index.css); and the box CLAMPING
+     * its scroll when a change of size leaves the app's place past its new end (a tablet turned round, a
+     * window widened until the week fits). So a scroll that leaves the week where the app last put it is
+     * none of them: `appLeft` is that place, re-read after each of the app's moves and after a clamp. A
+     * ResizeObserver did not see the clamp in time (measured, Chromium), so the clamp is recognised here:
+     * the app's place is past the box's end.
+     * @param {HTMLElement} display @param {{ left: number, top: number }|null} place  `placeHeld`'s
+     * @param {boolean} holdsToday
+     */
+    function settlePlace(display, place, holdsToday) {
+        const tableWrap = /** @type {HTMLElement|null} */ (display.querySelector('.team-table-wrap'));
+        const scrollHint = /** @type {HTMLElement|null} */ (display.querySelector('.tv-scroll-hint'));
+        let appLeft = tableWrap ? tableWrap.scrollLeft : 0;
+        if (scrollHint && lsGet(TEAM_SCROLL_SEEN)) {
+            scrollHint.style.display = 'none';
+        } else if (tableWrap && scrollHint) {
+            const onScroll = () => {
+                if (tableWrap.scrollLeft === appLeft) return;   // the app's own move, or down the names
+                if (appLeft > tableWrap.scrollWidth - tableWrap.clientWidth + 1) {   // the place is gone: a clamp
+                    appLeft = tableWrap.scrollLeft;
+                    return;
+                }
+                tableWrap.removeEventListener('scroll', onScroll);
+                scrollHint.style.display = 'none';
+                lsSet(TEAM_SCROLL_SEEN, '1');
+            };
+            tableWrap.addEventListener('scroll', onScroll, { passive: true });
+        }
+        // …and only while the week is wider than its box (see `watchHintFit`).
+        watchHintFit(tableWrap, scrollHint);
+
+        // Restore scroll: keep position on grade-tab/fetch re-render; scroll today into view on open/week-nav.
+        if (place && tableWrap) {
+            tableWrap.scrollTop = place.top;
+            tableWrap.scrollLeft = place.left;
+            appLeft = tableWrap.scrollLeft;          // read back: the box clamps and rounds what it is given
+        } else if (holdsToday && tableWrap) {
+            _toToday = true;
+            requestAnimationFrame(() => {
+                if (!tableWrap.isConnected) return;   // redrawn since: that draw's own frame does this
+                _toToday = false;
+                if (scrollToToday(tableWrap)) appLeft = tableWrap.scrollLeft;
+            });
         }
     }
 

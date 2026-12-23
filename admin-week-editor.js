@@ -43,6 +43,9 @@ import { initBulkBar, updateBulkSelCount, resetBulkPills } from './admin-bulk-ba
 import { initTimeInputs } from './admin-time-inputs.js';
 import { previewChanges, gridPreviewHtml, stagedCountWords, nowShows } from './admin-day-change.js';
 
+/** @typedef {import('./roster-data.js').TeamMember} TeamMember */
+/** @typedef {Parameters<typeof prefillRow>[1]} OverrideRow  a saved change, as the store keeps it */
+
 /** What a member still signed in after leaving the roster is told, on every card (admin-app.js). */
 export const NOT_ON_ROSTER_LINE = 'Your account is no longer on the roster — please contact the admin.';
 
@@ -181,6 +184,185 @@ export function updateWeekNavLabel(dateStr) {
     for (const [id, n] of /** @type {Array<[string, number]>} */ ([['prevWeekBtn', -7], ['nextWeekBtn', 7]])) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = !weekStepAllowed(dateStr, n); }
 }
 
+/** What one day's row is drawn from. @param {TeamMember} member @param {Date} date @param {OverrideRow|undefined} existing the record that wins the day */
+function gridDay(member, date, existing) {
+    const dateISO = formatISO(date), baseShift = getBaseShift(member, date), sunday = isSunday(dateISO), xmasDue = isChristmasLeaveDay(member, date);
+    // CHRISTMAS LEAVE — the Base roster column shows AL, as the Calendar does (christmas-leave.js, the
+    // SAME resolver), never the REST `getBaseShift` makes it (owner decision). Only the badge
+    // changes: every rule below reads `baseShift` (work there is RDW).
+    const drawn = (/** @type {OverrideRow|null} */ ov) => resolveDayShift(ov, baseShift, sunday, true, isChristmasOrBoxingDay(dateISO)).shift;
+    return { member, date, dateISO, existing, baseShift, sunday, baseIsRest: isRestShift(baseShift), xmasDue, xmasDay: christmasDayName(dateISO),
+        xmasShows: xmasDue ? drawn(existing ?? null) : '', baseShown: xmasDue ? drawn(null) : baseShift };
+}
+/** @typedef {ReturnType<typeof gridDay>} GridDay */
+
+/** What a row says about 25 or 26 December: an old entry the Calendar hides, leave there that is never counted, or a
+ *  worked Boxing Day's day in lieu. @param {GridDay} day */
+function christmasNote({ date, existing, xmasDue, xmasDay, xmasShows }) {
+    // A Spare or an Other day saved on such a day is not drawn on the Calendar
+    // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one act.
+    const hiddenKind = !xmasDay ? '' : existing?.type === 'spare_shift' ? 'Spare' : existing?.type === 'other' ? 'Other day' : '';
+    if (hiddenKind) return `${xmasDay}: an old ${hiddenKind} entry is saved here but doesn’t show on the Calendar — select Other to remove it`;
+    if (!xmasDue) return '';
+    if (xmasShows === 'AL') return `${xmasDay}: due at work, so on annual leave that is never counted — nothing to record`;
+    return date.getDate() === 26 && isWorkedShift(xmasShows) ? boxingLieuNote(date.getFullYear()) : '';
+}
+
+/** LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner decision): the Base roster column
+ *  shows the PATTERN, so such leave would read as leave on that shift, contradicting the leave sheet's
+ *  "costs nothing". The record's own evidence (`contractEvidence`) is what `consumesEntitlement`
+ *  reads, so the row says so too. The pattern day is named as the Base roster column names it (`rosteredWords`):
+ *  a time, Spare, or an Other day such as the training pattern's — never "Spare day" for every non-time day.
+ *  @param {GridDay} day */
+function freeLeaveNote({ existing, baseShift, baseIsRest, xmasDue, sunday }) {
+    if (existing?.type !== 'annual_leave' || baseIsRest || xmasDue || sunday
+        || isContractedWorkOverride(contractEvidence(existing), baseShift) !== false) return '';
+    const words = rosteredWords(baseShift).replace('-', '–');
+    return `This leave was saved over a rest day, not the ${/\d\d:\d\d| day$/i.test(words) ? words : `${words} day`} on the pattern, so it uses none of the allowance`;
+}
+
+/** The lines under a row's pills: what the day cannot take, and what its record means. @param {GridDay} day */
+function rowNotesHtml(day) {
+    const { member, date, sunday, xmasDay } = day;
+    const note = (/** @type {string} */ cls, /** @type {string} */ html) => html ? `<span class="${cls}">${html}</span>` : '';
+    return [
+        note('sunday-note', sunday ? `Sunday isn’t a contracted day — work is recorded as Rest Day Working (RDW); leave, absence and Other days can’t be recorded${xmasDay ? `, nor a Spare turn on ${xmasDay}` : ', but a Spare turn can'}` : ''),
+        note('christmas-note', escapeHtml(christmasNote(day))),
+        note('free-leave-note', escapeHtml(freeLeaveNote(day))),
+        // TWO DAYS THAT TAKE NO CHANGE, refused at the pills with the reason in the row (backstop: checkDayRules):
+        // before the start date, and an Other day or Spare turn on 25 or 26 December (owner; admin-day-pills.js).
+        isBeforeMemberStart(member, date)
+            ? note('start-note', `Before the start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded`)
+            : note('christmas-note', xmasDay && !sunday ? `${xmasDay} can’t be an Other day — training, meetings and the rest — or a Spare turn` : ''),
+    ].join('\n                ');
+}
+
+/** The Other pill's own choices, under the row until it is picked. @param {GridDay} day @param {string} their */
+function otherChoicesHtml({ baseShift, baseIsRest, xmasDue, xmasDay }, their) {
+    return `
+                <span class="other-flavour-group" role="group" aria-label="Type of day">
+                    ${Object.entries(OTHER_FLAVOURS).map(([k, f]) =>
+                        `<button type="button" class="other-flavour-btn" data-flavour="${k}" aria-pressed="false">${f.full}</button>`
+                    ).join('\n                    ')}
+                    <button type="button" class="other-flavour-btn other-flavour-spare" data-flavour="SPARE" aria-pressed="false"><span aria-hidden="true">📋</span> Spare</button>
+                </span>
+                <label class="other-rdw-label"><input type="checkbox" class="other-rdw-cb"${baseIsRest ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
+                ${baseIsRest ? `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${their} base roster`}, so this day is paid as Rest Day Working</span>` : ''}
+                <span class="other-rdw-warn" hidden>Originally rostered ${escapeHtml(rosteredWords(baseShift))} this day — RDW pays it as Rest Day Working instead</span>
+                <span class="other-opts-hint">Pick a type above. The times are optional: leave them blank to pay the rostered shift, or eight hours on a rest day.</span>`;
+}
+
+/** A row's markup. @param {GridDay} day @param {boolean} isToday @param {string} badgeHTML the day's markers */
+function rowHtml(day, isToday, badgeHTML) {
+    const { member, date, dateISO, existing, baseShown, baseIsRest, xmasDue, xmasDay } = day;
+    // Whose roster the row talks about: a member booking for themselves reads "your", a manager "their".
+    const [their, they] = _canPickMember ? ['their', 'they'] : ['your', 'you'];
+    const name = DAY_NAMES[date.getDay()], number = date.getDate(), month = MONTH_ABB[date.getMonth()];
+    // A per-row id links the time inputs to their inline error message (aria-describedby).
+    const timeErrId = `timeErr-${dateISO}`;
+    const timeBox = (/** @type {string} */ cls, /** @type {string} */ label) => `<input type="text" class="time-input ${cls}" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="${label} time (HH:MM)" aria-describedby="${timeErrId}">`;
+    // TODAY'S DATE: its number in the navy pill, as the month's cell and Team's day head draw it (admin.css,
+    // `.sp-today-num`); the words read "3 Nov" all the same.
+    // The overwrite badge is drawn empty: `prefillRow` writes its words before the row is painted.
+    return `
+            <div class="col-check">
+                <input type="checkbox" class="day-cb" id="day-cb-${dateISO}" aria-label="${name} ${number} ${month}">
+            </div>
+            <label class="col-day" for="day-cb-${dateISO}">
+                <span class="day-name">${name}</span>
+                <span class="day-date">${isToday ? `<span class="sp-today-num">${number}</span>` : number} ${month}${isToday ? '<span class="day-today-tag">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
+            </label>
+            <div class="col-base">${getShiftBadge(baseShown, { showTime: true, member })}</div>
+            <div class="col-pills">
+                ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
+                ${rowNotesHtml(day)}
+            </div>
+            <div class="col-time">
+                ${timeBox('day-start', 'Start')}
+                <span class="time-sep">–</span>
+                ${timeBox('day-end', 'End')}
+                <span class="time-note">No time needed</span>
+                <span class="time-hint">24-hour clock · up to 12 hours</span>
+                <span class="time-error-msg" id="${timeErrId}" role="alert">That isn’t a time — use 00:00 to 23:59, e.g. 07:00</span>
+            </div>
+            <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`
+                : `On ${their} roster this is a rest day — if ${they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
+            <!-- Rest-day warning (owner, 30 Nov 2026): never pre-pressed, and Save refuses the day until it is accepted. -->
+            <div class="col-al-swap" role="group" aria-label="Leave on a rest day" hidden>
+                <span class="al-swap-q">${restDayWarning(existing?.type === 'correction' && !baseIsRest, their)}</span>
+                <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">${USE_A_LEAVE_DAY}</button></span>
+            </div>
+            <div class="other-opts" hidden>${otherChoicesHtml(day, their)}
+            </div>`;
+}
+
+/** Everything a row answers to: its pills, tick, time boxes, rest-day warning and Other choices. @param {HTMLElement} row @param {GridDay} day */
+function wireRow(row, { existing, baseShift }) {
+    const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
+    const pills    = /** @type {NodeListOf<HTMLButtonElement>} */ (row.querySelectorAll('.type-pill-btn'));
+    const [startEl, endEl] = ['.day-start', '.day-end'].map(q => /** @type {HTMLInputElement} */ (row.querySelector(q)));
+    /** The row is no longer an untouched prefill; `also`, what follows the edit. @param {() => void} [also] */
+    const edited = (also) => { row.classList.remove('prefilled-existing'); also?.(); _markChanged(); updateSaveBtn(); };
+
+    /** @param {HTMLButtonElement} pill @param {string} type */
+    const pick = (pill, type) => {
+        // The rest-day Shift hint and the rest-day leave warning follow the row from _activateRow /
+        // _deactivateRow, on this path and every other (bulk apply, a kept draft, unticking).
+        if (pill.classList.contains('active')) {
+            _deactivateRow(row, checkbox, pills, startEl, endEl);
+            // Time inputs return to tabindex=-1, so focus stays on the pill — unless it was on only
+            // to remove a record the day no longer takes, and is off again (admin-week-row-state.js).
+            if (pill.disabled) checkbox?.focus(); else pill.focus();
+            return;
+        }
+        _activateRow(row, checkbox, pills, startEl, endEl, type);
+        if (TYPES[type]?.fixed) return;
+        // Shift or RDW pre-fill the base shift's times, unless something is already entered.
+        if ((type === 'shift' || type === 'rdw') && !startEl.value && !endEl.value && baseShift.includes('-')) [startEl.value, endEl.value] = baseShift.split('-');
+        // timesOptional (Other): no focus on the time input, whose keyboard covers the flavour controls.
+        if (!TYPES[type]?.timesOptional) startEl.focus();
+    };
+    pills.forEach(pill => pill.addEventListener('click', () => {
+        const type = pill.dataset.type ?? '', turnsOn = !pill.classList.contains('active');
+        edited(() => pick(pill, type));
+        if (type === 'other' && turnsOn) revealOtherChoices(row);
+    }));
+
+    checkbox?.addEventListener('change', () => {
+        // Ticking stages nothing (the collector keys off dataset.type), so it is not a change.
+        if (checkbox.checked) { if (!row.dataset.type) row.classList.add('selected'); }
+        else {
+            // UNTICKING NEVER DELETES A SAVED CHANGE (owner decision): a saved day goes back to its
+            // record; any other is cleared. Removal is its type selected again, or ✕ in Saved Changes.
+            const hadStaged = isStagedRow(row);
+            if (existing) prefillRow(row, existing); else _deactivateRow(row, checkbox, pills, startEl, endEl);
+            if (hadStaged) _markChanged();
+        }
+        updateSaveBtn();   // …which recounts the bulk bar too
+    });
+
+    // 'input' as well: the auto-format sets .value per keystroke, so WebKit never fires 'change' on leaving.
+    for (const box of [startEl, endEl]) for (const ev of ['input', 'change']) box?.addEventListener(ev, () => edited());
+
+    // The rest-day warning's ONE answer, a toggle: pressed accepts (the leave uses a leave day), pressed
+    // again takes it back, and the day is refused at Save once more. There is no "no" — an unaccepted
+    // warning is the day not saved (owner decision).
+    row.querySelectorAll('.al-swap-btn').forEach(btn => btn.addEventListener('click', () => {
+        const accepted = row.dataset.alSwap !== 'yes';
+        if (accepted) row.dataset.alSwap = 'yes'; else delete row.dataset.alSwap;
+        btn.setAttribute('aria-pressed', String(accepted));
+        _markChanged(); updateSaveBtn();
+    }));
+
+    // Other-family sub-controls (the flavour toggle, the RDW tick) mark the grid changed like any edit.
+    const flavours = row.querySelectorAll('.other-flavour-btn');
+    flavours.forEach(btn => btn.addEventListener('click', () => {
+        flavours.forEach(b => { b.classList.toggle('active', b === btn); b.setAttribute('aria-pressed', String(b === btn)); });
+        edited(() => _syncOtherSpareMode(row));   // Spare hides RDW/times; Other-family flavours restore them
+    }));
+    row.querySelector('.other-rdw-cb')?.addEventListener('change', () => edited(() => _syncOtherRdwWarn(row)));
+}
+
 /**
  * Build the 7-day grid into container for dateStr's week (renderWeekGrid, and the swipe carousel's
  * neighbours). Reads fieldMember.value and _allOverrides; no side-effects on other state.
@@ -188,15 +370,10 @@ export function updateWeekNavLabel(dateStr) {
  * @param {string}      dateStr  YYYY-MM-DD
  */
 export function buildWeekGridInto(container, dateStr) {
-    const fieldMember = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'));
-    const memberName  = fieldMember?.value;
-    const member      = teamMembers.find(m => m.name === memberName);
-    if (!member || !memberName || !dateStr) return;
-
-    const sunday = getSundayOfWeek(dateStr);
-    if (!sunday) return;
-    // Whose roster the rows talk about: a member booking for themselves reads "your", a manager "their".
-    const who = _canPickMember ? { their: 'their', they: 'they' } : { their: 'your', they: 'you' };
+    const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value;
+    const member     = teamMembers.find(m => m.name === memberName);
+    const sunday     = member && dateStr ? getSundayOfWeek(dateStr) : null;
+    if (!member || !sunday) return;
 
     const header = document.createElement('div');
     header.className = 'week-grid-header';
@@ -208,226 +385,36 @@ export function buildWeekGridInto(container, dateStr) {
 
     // Compute once for the whole 7-row loop instead of allocating a Date per row.
     const todayISO      = formatISO(new Date());
-    const memberDateMap = buildMemberDateMap(memberName);   // priority-correct: manual beats roster_import
+    const memberDateMap = buildMemberDateMap(member.name);   // priority-correct: manual beats roster_import
     /** Icon → meaning, for the legend below the grid; a Map, so a repeat lists once.
      *  @type {Map<string, string>} */
     const weekBadges = new Map();
 
     for (let i = 0; i < 7; i++) {
-        const date    = new Date(sunday);
+        const date = new Date(sunday);
         date.setDate(sunday.getDate() + i);
-        const dateISO = formatISO(date);
-        const baseShift = getBaseShift(member, date);
-
-        const badges    = getSpecialDayBadges(date);
+        const day = gridDay(member, date, memberDateMap.get(formatISO(date)));
+        const { dateISO, existing, baseShift } = day, isToday = dateISO === todayISO;
+        const badges = getSpecialDayBadges(date);
         badges.forEach(b => weekBadges.set(b.icon, b.title));
-        const badgeHTML = badges.map(b => `<span class="day-badge" role="img" aria-label="${b.title}">${b.icon}</span>`).join('');
-
-        const existing = memberDateMap.get(dateISO);
-        // TWO DAYS THAT TAKE NO CHANGE, refused at the pills with the reason in the row (backstop: checkDayRules):
-        // before the start date, and an Other day or Spare turn on 25 or 26 December (owner; admin-day-pills.js).
-        const beforeStart = isBeforeMemberStart(member, date);
-        // CHRISTMAS LEAVE — the Base roster column shows AL, as the Calendar does (christmas-leave.js, the
-        // SAME resolver), never the REST `getBaseShift` makes it (owner decision). Only the badge
-        // changes: every rule below reads `baseShift` (work there is RDW).
-        const xmasDue   = isChristmasLeaveDay(member, date);
-        const xmasShows = xmasDue ? resolveDayShift(existing ?? null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : '';
-        const baseShown = xmasDue ? resolveDayShift(null, baseShift, isSunday(dateISO), true, isChristmasOrBoxingDay(dateISO)).shift : baseShift;
-        const xmasDay   = christmasDayName(dateISO);
-        // A Spare or an Other day saved on such a day is not drawn on the Calendar
-        // (`isOverrideDisplaySuppressed`), so the row says so, and how it goes: its pill is on for that one
-        // act.
-        const hiddenKind = !isChristmasOrBoxingDay(dateISO) ? '' : existing?.type === 'spare_shift' ? 'Spare' : existing?.type === 'other' ? 'Other day' : '';
-        const christmasNote = hiddenKind
-                ? `${xmasDay}: an old ${hiddenKind} entry is saved here but doesn’t show on the Calendar — select Other to remove it`
-            : !xmasDue ? ''
-            : xmasShows === 'AL'
-                ? `${xmasDay}: due at work, so on annual leave that is never counted — nothing to record`
-            : date.getDate() === 26 && isWorkedShift(xmasShows)
-                ? boxingLieuNote(date.getFullYear())
-            : '';
-
-        // LEAVE SAVED OVER A REST DAY THE PATTERN DOES NOT HAVE (owner decision): the Base roster column
-        // shows the PATTERN, so such leave would read as leave on that shift, contradicting the leave sheet's
-        // "costs nothing". The record's own evidence (`contractEvidence`) is what `consumesEntitlement`
-        // reads, so the row says so too. The pattern day is named as the Base roster column names it (`rosteredWords`):
-        // a time, Spare, or an Other day such as the training pattern's — never "Spare day" for every non-time day.
-        const patternWords = rosteredWords(baseShift).replace('-', '–');
-        const freeLeaveNote = existing?.type === 'annual_leave' && !isRestShift(baseShift) && !xmasDue && !isSunday(dateISO)
-            && isContractedWorkOverride(contractEvidence(existing), baseShift) === false
-            ? `This leave was saved over a rest day, not the ${/\d\d:\d\d/.test(patternWords) || / day$/i.test(patternWords) ? patternWords : `${patternWords} day`} on the pattern, so it uses none of the allowance`
-            : '';
 
         const row = document.createElement('div');
-        const isToday = dateISO === todayISO;
-        // The overwrite badge is drawn empty: `prefillRow` below writes its words before the row is painted.
-        // A per-row id links the time inputs to their inline error message (aria-describedby).
-        const timeErrId = `timeErr-${dateISO}`;
-        row.className   = 'day-row' + (existing ? ' has-override' : '') + (isToday ? ' today' : '');
-        row.dataset.date = dateISO;
-        row.dataset.baseIsRd = isRestShift(baseShift) ? '1' : '';
-        // LEAVE ON A DAY THE CALENDAR SHOWS AS REST IS WARNED ABOUT (owner decision): a base rest day with
+        row.className = 'day-row' + (existing ? ' has-override' : '') + (isToday ? ' today' : '');
+        // LEAVE ON A DAY THE CALENDAR SHOWS AS REST IS WARNED ABOUT (owner decision, `alSwapAsk`): a base rest day with
         // nothing settling it, or a rest day recorded on the day. Accepted, it uses a leave day (al-swapped-days.js).
-        row.dataset.alSwapAsk = restDayLeaveDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '';
-        if (existing) row.dataset.existingId = existing.id;
-        // What the day shows NOW, for the before → after line (`stagedDayChanges`), from the Calendar's resolver.
-        row.dataset.nowShows = nowShows(existing, baseShift, dateISO, xmasDue);
-        row.dataset.baseShift = baseShift;
-        row.dataset.xmasDue = xmasDue ? '1' : '';
-
-        // TODAY'S DATE: its number in the navy pill, as the month's cell and Team's day head draw it (admin.css,
-        // `.sp-today-num`); the words read "3 Nov" all the same.
-        row.innerHTML = `
-            <div class="col-check">
-                <input type="checkbox" class="day-cb" id="day-cb-${dateISO}" aria-label="${DAY_NAMES[date.getDay()]} ${date.getDate()} ${MONTH_ABB[date.getMonth()]}">
-            </div>
-            <label class="col-day" for="day-cb-${dateISO}">
-                <span class="day-name">${DAY_NAMES[date.getDay()]}</span>
-                <span class="day-date">${isToday ? `<span class="sp-today-num">${date.getDate()}</span> ` : `${date.getDate()} `}${MONTH_ABB[date.getMonth()]}${isToday ? '<span class="day-today-tag">Today</span>' : ''}${badgeHTML}${existing ? ' <span class="overwrite-badge"></span>' : ''}</span>
-            </label>
-            <div class="col-base">${getShiftBadge(baseShown, { showTime: true, member })}</div>
-            <div class="col-pills">
-                ${PILL_TYPES.map(t => typePillHtml(t)).join('\n                ')}
-                ${isSunday(dateISO) ? `<span class="sunday-note">Sunday isn’t a contracted day — work is recorded as Rest Day Working (RDW); leave, absence and Other days can’t be recorded${christmasDayName(dateISO) ? `, nor a Spare turn on ${christmasDayName(dateISO)}` : ', but a Spare turn can'}</span>` : ''}
-                ${christmasNote ? `<span class="christmas-note">${escapeHtml(christmasNote)}</span>` : ''}
-                ${freeLeaveNote ? `<span class="free-leave-note">${escapeHtml(freeLeaveNote)}</span>` : ''}
-                ${beforeStart ? `<span class="start-note">Before the start date (${formatDisplay(formatISO(/** @type {Date} */ (member.startDate)))}) — the Calendar doesn’t show changes here, so none can be recorded</span>`
-                    : christmasDayName(dateISO) && !isSunday(dateISO) ? `<span class="christmas-note">${christmasDayName(dateISO)} can’t be an Other day — training, meetings and the rest — or a Spare turn</span>` : ''}
-            </div>
-            <div class="col-time">
-                <input type="text" class="time-input day-start" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="Start time (HH:MM)" aria-describedby="${timeErrId}">
-                <span class="time-sep">–</span>
-                <input type="text" class="time-input day-end" inputmode="numeric" placeholder="HH:MM" maxlength="5" tabindex="-1" aria-label="End time (HH:MM)" aria-describedby="${timeErrId}">
-                <span class="time-note">No time needed</span>
-                <span class="time-hint">24-hour clock · up to 12 hours</span>
-                <span class="time-error-msg" id="${timeErrId}" role="alert">That isn’t a time — use 00:00 to 23:59, e.g. 07:00</span>
-            </div>
-            <div class="col-rd-hint" hidden>${xmasDue ? `The station is closed on ${xmasDay} — use <strong>RDW</strong> if this day was worked`
-                : `On ${who.their} roster this is a rest day — if ${who.they} worked it, choose <strong>RDW</strong> (Rest Day Working)`}</div>
-            <!-- Rest-day warning (owner, 30 Nov 2026): never pre-pressed, and Save refuses the day until it is accepted. -->
-            <div class="col-al-swap" role="group" aria-label="Leave on a rest day" hidden>
-                <span class="al-swap-q">${restDayWarning(existing?.type === 'correction' && !isRestShift(baseShift), who.their)}</span>
-                <span class="al-swap-opts"><button type="button" class="al-swap-btn" data-swap="yes" aria-pressed="false">${USE_A_LEAVE_DAY}</button></span>
-            </div>
-            <div class="other-opts" hidden>
-                <span class="other-flavour-group" role="group" aria-label="Type of day">
-                    ${Object.entries(OTHER_FLAVOURS).map(([k, f]) =>
-                        `<button type="button" class="other-flavour-btn" data-flavour="${k}" aria-pressed="false">${f.full}</button>`
-                    ).join('\n                    ')}
-                    <button type="button" class="other-flavour-btn other-flavour-spare" data-flavour="SPARE" aria-pressed="false"><span aria-hidden="true">📋</span> Spare</button>
-                </span>
-                <label class="other-rdw-label"><input type="checkbox" class="other-rdw-cb"${isRestShift(baseShift) ? ' checked disabled' : ''}> Pay as Rest Day Working (RDW)</label>
-                ${!isRestShift(baseShift) ? '' : `<span class="other-rdw-auto">Always ticked here: ${xmasDue ? `the station is closed on ${xmasDay}` : `it’s a rest day on ${who.their} base roster`}, so this day is paid as Rest Day Working</span>`}
-                <span class="other-rdw-warn" hidden>Originally rostered ${escapeHtml(rosteredWords(baseShift))} this day — RDW pays it as Rest Day Working instead</span>
-                <span class="other-opts-hint">Pick a type above. The times are optional: leave them blank to pay the rostered shift, or eight hours on a rest day.</span>
-            </div>`;
-
+        // `nowShows`: what the day shows NOW, for the before → after line (`stagedDayChanges`), from the Calendar's resolver.
+        Object.assign(row.dataset, { date: dateISO, baseShift, baseIsRd: day.baseIsRest ? '1' : '', xmasDue: day.xmasDue ? '1' : '',
+            alSwapAsk: restDayLeaveDates({ dates: [dateISO], memberObj: member, ovByDate: memberDateMap }).length ? '1' : '',
+            nowShows: nowShows(existing, baseShift, dateISO, day.xmasDue), ...(existing ? { existingId: existing.id } : {}) });
+        row.innerHTML = rowHtml(day, isToday, badges.map(b => `<span class="day-badge" role="img" aria-label="${b.title}">${b.icon}</span>`).join(''));
         container.appendChild(row);
 
         // What this day cannot take is off at its pills, with the reason — the Sunday rule's layer 1, 25 and 26
         // December, before the start date; Other offers Spare alone on an ordinary Sunday.
         restrictDayPills(row, { dateISO, member });
-
-        const checkbox = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-cb'));
-        const pills    = row.querySelectorAll('.type-pill-btn');
-        const startEl  = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-start'));
-        const endEl    = /** @type {HTMLInputElement|null} */ (row.querySelector('.day-end'));
-
         // Pre-fill with existing override — mark as prefilled so Save button stays disabled until user edits
         if (existing) prefillRow(row, existing);
-
-        pills.forEach(pillEl => {
-            const pill = /** @type {HTMLButtonElement} */ (pillEl);
-            pill.addEventListener('click', () => {
-                const type    = pill.dataset.type ?? '';
-                const already = pill.classList.contains('active');
-                row.classList.remove('prefilled-existing');
-                if (already) {
-                    _deactivateRow(row, checkbox, pills, startEl, endEl);
-                    // Time inputs return to tabindex=-1, so focus stays on the pill — unless it was on only
-                    // to remove a record the day no longer takes, and is off again (admin-week-row-state.js).
-                    if (pill.disabled) /** @type {HTMLElement|null} */ (checkbox)?.focus(); else pill.focus();
-                } else {
-                    _activateRow(row, checkbox, pills, startEl, endEl, type);
-                    // Shift or RDW pre-fill the base shift's times, unless something is already entered.
-                    if (!TYPES[type]?.fixed && !/** @type {HTMLInputElement} */ (startEl).value && !/** @type {HTMLInputElement} */ (endEl).value) {
-                        if ((type === 'shift' || type === 'rdw') && baseShift && baseShift.includes('-')) {
-                            const [prefillS, prefillE] = baseShift.split('-');
-                            /** @type {HTMLInputElement} */ (startEl).value = prefillS;
-                            /** @type {HTMLInputElement} */ (endEl).value   = prefillE;
-                        }
-                    }
-                    // timesOptional (Other): no focus on the time input, whose keyboard covers the flavour controls.
-                    if (!TYPES[type]?.fixed && !TYPES[type]?.timesOptional) /** @type {HTMLInputElement} */ (startEl).focus();
-                }
-                // The rest-day Shift hint and the rest-day leave warning follow the row from _activateRow /
-                // _deactivateRow, on this path and every other (bulk apply, a kept draft, unticking).
-                _markChanged();
-                updateSaveBtn();
-                if (type === 'other' && !already) revealOtherChoices(row);
-            });
-        });
-
-        if (checkbox) {
-            checkbox.addEventListener('change', () => {
-                if (/** @type {HTMLInputElement} */ (checkbox).checked) {
-                    if (!row.dataset.type) row.classList.add('selected');
-                    // Ticking stages nothing (the collector keys off dataset.type), so it is not a change.
-                } else {
-                    // UNTICKING NEVER DELETES A SAVED CHANGE (owner decision): a saved day goes back to its
-                    // record; any other is cleared. Removal is its type selected again, or ✕ in Saved Changes.
-                    const hadStaged = isStagedRow(row);
-                    if (existing) prefillRow(row, existing); else _deactivateRow(row, checkbox, pills, startEl, endEl);
-                    if (hadStaged) _markChanged();
-                }
-                updateSaveBtn();   // …which recounts the bulk bar too
-            });
-        }
-
-        // 'input' as well: the auto-format sets .value per keystroke, so WebKit never fires 'change' on leaving.
-        const onTimeEdit = () => { row.classList.remove('prefilled-existing'); _markChanged(); updateSaveBtn(); };
-        if (startEl) {
-            startEl.addEventListener('input',  onTimeEdit);
-            startEl.addEventListener('change', onTimeEdit);
-        }
-        if (endEl) {
-            endEl.addEventListener('input',    onTimeEdit);
-            endEl.addEventListener('change',   onTimeEdit);
-        }
-
-        // Other-family sub-controls (the flavour toggle, the RDW tick) mark the grid changed like any edit.
-        // The rest-day warning's ONE answer, a toggle: pressed accepts (the leave uses a leave day), pressed
-        // again takes it back, and the day is refused at Save once more. There is no "no" — an unaccepted
-        // warning is the day not saved (owner decision).
-        row.querySelectorAll('.al-swap-btn').forEach(btnEl => {
-            btnEl.addEventListener('click', () => {
-                const accepted = row.dataset.alSwap !== 'yes';
-                if (accepted) row.dataset.alSwap = 'yes'; else delete row.dataset.alSwap;
-                btnEl.setAttribute('aria-pressed', String(accepted));
-                _markChanged();
-                updateSaveBtn();
-            });
-        });
-
-        row.querySelectorAll('.other-flavour-btn').forEach(btnEl => {
-            const btn = /** @type {HTMLButtonElement} */ (btnEl);
-            btn.addEventListener('click', () => {
-                row.querySelectorAll('.other-flavour-btn').forEach(b => {
-                    const on = b === btn;
-                    b.classList.toggle('active', on);
-                    b.setAttribute('aria-pressed', String(on));
-                });
-                row.classList.remove('prefilled-existing');
-                _syncOtherSpareMode(row);   // Spare hides RDW/times; Other-family flavours restore them
-                _markChanged(); updateSaveBtn();
-            });
-        });
-        const otherRdwCb = /** @type {HTMLInputElement|null} */ (row.querySelector('.other-rdw-cb'));
-        if (otherRdwCb) otherRdwCb.addEventListener('change', () => {
-            row.classList.remove('prefilled-existing');
-            _syncOtherRdwWarn(row);
-            _markChanged(); updateSaveBtn();
-        });
+        wireRow(row, day);
     }
 
     // The day markers' meaning, for everybody (not only an `aria-label`): THIS week's icons only. admin.css.
@@ -538,6 +525,33 @@ export function isSaveInFlight() { return _saveInFlight; }
 /** What the week's save in flight is sending, or null between saves: kept with a draft taken mid-save (unsaved-draft.js rule 6). @returns {null|import('./admin-week-row-state.js').SendingDay[]} */
 export function sendingDays() { return _sending; }
 
+/** The staged bar — the save state as a fixed bottom affordance, so nobody scrolls back up to save. @param {number} total @param {string} words */
+function syncStagedBar(total, words) {
+    const stagedBar   = document.getElementById('stagedBar');
+    const stagedCount = document.getElementById('stagedCount');
+    if (!stagedBar) return;
+    // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT: focus goes to the receipt, else the week's date button.
+    const leaving = total === 0 && !stagedBar.hidden && !!stagedBar.contains?.(globalThis.document?.activeElement ?? null);
+    stagedBar.hidden = total === 0;
+    if (leaving) {
+        const receipt = document.getElementById('formFeedback');
+        (receipt?.textContent?.trim() ? receipt : document.getElementById('weekNavLabel'))?.focus({ preventScroll: true });
+    }
+    if (stagedCount) stagedCount.textContent = words;
+}
+
+/** The change preview — what you are about to do, and what each day becomes (admin-day-change.js); a live region, asked on every
+ *  keystroke: rewritten (re-announced) only on a change. @param {ReturnType<typeof gridPreviewHtml>|null} preview @returns {boolean} is it shown? */
+function syncPreview(preview) {
+    const gridPreview = document.getElementById('gridPreview');
+    if (!gridPreview) return false;
+    gridPreview.hidden = !preview;
+    if (!preview) { gridPreview.textContent = ''; delete gridPreview.dataset.sig; }
+    else if (gridPreview.dataset.sig !== preview.sig) { gridPreview.innerHTML = preview.html; gridPreview.dataset.sig = preview.sig; }
+    return !!preview;
+}
+
+/** Everything that says what is staged: Save, both sticky bars' buttons, the staged bar, the preview and Save's hint. */
 export function updateSaveBtn() {
     const weekGrid = document.getElementById('weekGrid');
     const saveBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('saveBtn'));
@@ -552,53 +566,18 @@ export function updateSaveBtn() {
     for (const id of ['stagedSaveBtn', 'stagedDiscardBtn', 'unsavedDiscardBtn']) { const b = /** @type {HTMLButtonElement|null} */ (document.getElementById(id)); if (b) b.disabled = _saveInFlight; }
 
     // The save's own plan, asked ONCE for the bar and the preview, so the two count from one answer.
-    const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value;
-    const planned = total > 0 && memberName
-        ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName)) : null;
+    const memberName = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value ?? '';
+    const planned = total > 0 && memberName ? previewChanges(rows, memberName, weekGrid, buildMemberDateMap(memberName)) : null;
+    const { changes, leftAlone, waiting = [] } = planned ?? { changes: new Map(), leftAlone: [] };
+    const counts = { saveCount, delCount, leftAlone: leftAlone.length, waiting: waiting.length };
+    syncStagedBar(total, stagedCountWords(counts));
+    // The plan runs for every save, so the count says what it writes; the day lines only for a few days.
+    const lines = saveCount <= 4 || counts.leftAlone + counts.waiting === saveCount ? changes : new Map();
+    const previewShown = syncPreview(planned && gridPreviewHtml({ ...counts, memberName, changes: lines }));
 
-    // Staged bar — the save state as a fixed bottom affordance, so nobody scrolls back up to save.
-    const stagedBar   = document.getElementById('stagedBar');
-    const stagedCount = document.getElementById('stagedCount');
-    if (stagedBar) {
-        // THE BAR GOING DOES NOT TAKE THE KEYBOARD WITH IT: focus goes to the receipt, else the week's date button.
-        const leaving = total === 0 && !stagedBar.hidden && !!stagedBar.contains?.(globalThis.document?.activeElement ?? null);
-        stagedBar.hidden = total === 0;
-        if (leaving) {
-            const receipt = document.getElementById('formFeedback');
-            /** @type {HTMLElement|null} */ ((receipt?.textContent?.trim() ? receipt : null) ?? document.getElementById('weekNavLabel'))
-                ?.focus({ preventScroll: true });
-        }
-        if (stagedCount) stagedCount.textContent = stagedCountWords({ saveCount, delCount,
-            leftAlone: planned?.leftAlone.length ?? 0, waiting: planned?.waiting?.length ?? 0 });
-    }
-
-    // Inline change preview — what you are about to do, and what each day becomes (admin-day-change.js).
-    const gridPreview = document.getElementById('gridPreview');
-    let previewShown = false;
-    if (gridPreview) {
-        if (planned && memberName) {
-            // For a few days, what each becomes, by the save's own plan. A live region, asked on every keystroke:
-            // rewritten (re-announced) only on a change.
-            // The plan runs for every save, so the count says what it writes; the day lines only for a few days.
-            const { changes, leftAlone, waiting = [] } = planned;
-            const lines = saveCount <= 4 || leftAlone.length + waiting.length === saveCount ? changes : new Map();
-            const { html, sig } = gridPreviewHtml({ saveCount, delCount, memberName, changes: lines,
-                leftAlone: leftAlone.length, waiting: waiting.length });
-            if (gridPreview.dataset.sig !== sig) { gridPreview.innerHTML = html; gridPreview.dataset.sig = sig; }
-            gridPreview.hidden = false;
-            previewShown = true;
-        } else {
-            gridPreview.hidden = true;
-            gridPreview.textContent = '';
-            delete gridPreview.dataset.sig;
-        }
-    }
-
+    // Blank only while the preview carries the summary: never an enabled Save with no explanation.
+    // While the week is held for its own save, a tap on it does nothing, and this says why.
     const hint = document.getElementById('saveBtnHint');
-    if (hint) {
-        // Blank only while the preview carries the summary: never an enabled Save with no explanation.
-        // While the week is held for its own save, a tap on it does nothing, and this says why.
-        hint.textContent = _weekHeld ? 'You can change this week again once the save has finished.'
-            : previewShown ? '' : 'Select a type on at least one day, then save your changes';
-    }
+    if (hint) hint.textContent = _weekHeld ? 'You can change this week again once the save has finished.'
+        : previewShown ? '' : 'Select a type on at least one day, then save your changes';
 }

@@ -122,99 +122,99 @@ export function resetTableMemberFilter() {
 /** Whether the list is showing every member rather than the selected one. */
 let _tableShowAllOverrides = false;
 
-/** Renders the Saved Changes table from the cache: the selected member (or all staff) and the month filter. */
-export function renderTable() {
-    const fieldMember        = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'));
-    const tableBody          = document.getElementById('overrideTableBody');
-    const listCount          = document.getElementById('listCount');
-    const overridesMonthFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('overridesMonthFilter'));
-    const countChip          = document.getElementById('overridesCountChip');
-    const selectedMember     = fieldMember?.value;
-    // THE TICKS GO WITH THE RECORDS: this runs whenever a load or write lands, and an unticked rebuild would throw
-    // away a selection and an armed "Delete N?". Re-ticked by id; armed only if all came back.
-    const ticked = new Set([...(tableBody?.querySelectorAll('.row-select:checked') ?? [])]
-        .map(cb => /** @type {HTMLElement} */ (cb).dataset.id ?? ''));
-    /** @param {number} kept the ticked rows listed again */
-    const settleToolbar = (kept) => _updateBulkDeleteVisibility(kept !== ticked.size);
-    // The header's invariant: `coversAllStaff()` is the LIST's question; `hasOverrideAuthorityFor` every WRITE's.
-    const showAll            = _tableShowAllOverrides && coversAllStaff();
-    // One member on screen → named once, at the top. Keyed on the FILTER (with nobody selected the rows are everyone's).
-    const memberFilter       = showAll ? '' : (selectedMember || '');
-    if (tableBody) { if (memberFilter) tableBody.classList.add('oc-single-member'); else tableBody.classList.remove('oc-single-member'); }
-    const memberRows         = (memberFilter
-        ? getAllOverrides().filter(o => o.memberName === memberFilter)
-        : getAllOverrides()).slice().sort(_newestFirst);
+const _mayViewAll = () => _currentIsAdmin || _currentIsManager;   // every member's rows, never self-service
 
+/** The "All staff" button: whether it is there, and what a tap would do. @param {string|undefined} selectedMember @param {boolean} showAll */
+function _drawAllStaffButton(selectedMember, showAll) {
     const showAllBtn = document.getElementById('showAllOverridesBtn');
-    if (showAllBtn) {
-        // Only admin/manager may see every member's — never on selectedMember alone, which self-service has.
-        showAllBtn.hidden = !selectedMember || !(_currentIsAdmin || _currentIsManager);
-        showAllBtn.textContent = showAll ? 'This member only' : 'All staff';
-    }
+    if (!showAllBtn) return;
+    // Never on selectedMember alone, which self-service has.
+    showAllBtn.hidden = !selectedMember || !_mayViewAll();
+    showAllBtn.textContent = showAll ? 'This member only' : 'All staff';
+}
 
-    // NOT READ IS NOT "NO CHANGES" — and before the month filter, which would take its default from
-    // nothing. Rows a capped all-staff read left in the cache are still listed, under the cap note.
-    if (memberFilter && !showAll && !memberRows.length && !hasOverrideAuthorityFor(memberFilter)) {
-        const failed = loadFailedFor(memberFilter);
-        if (listCount) listCount.textContent = failed ? 'Error' : 'Loading…';
-        if (countChip) countChip.textContent = '';
-        if (tableBody) tableBody.innerHTML = unreadListHtml(failed, globalThis.navigator?.onLine === false);
-        settleToolbar(0);
-        return;
-    }
+/** The months these rows fall in, newest first, the chosen one kept — or the role's default on a new list.
+ *  @param {HTMLSelectElement} overridesMonthFilter @param {any[]} memberRows @returns {string} the month now chosen, '' for all */
+function _rebuildMonthFilter(overridesMonthFilter, memberRows) {
+    const months = [...new Set(memberRows.map(o => (o.date || '').substring(0, 7)))]
+        .filter(Boolean).sort((a, b) => b.localeCompare(a));
+    const isFirstRender = !overridesMonthFilter.dataset.initialized;
+    const today         = new Date();
+    const currentMonth  = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+    // Self-service staff check FUTURE leave, so start on "All months"; admin and managers on this month.
+    const defaultMonth  = _mayViewAll() ? currentMonth : '';
+    const prevValue     = isFirstRender ? defaultMonth : overridesMonthFilter.value;
+    overridesMonthFilter.dataset.initialized = '1';
+    overridesMonthFilter.innerHTML = '<option value="">All months</option>';
+    months.forEach(ym => {
+        const opt    = document.createElement('option');
+        opt.value    = ym;
+        opt.textContent = monthLabel(ym);
+        if (ym === prevValue) opt.selected = true;
+        overridesMonthFilter.appendChild(opt);
+    });
+    return overridesMonthFilter.value || '';
+}
 
-    if (overridesMonthFilter) {
-        const months = [...new Set(memberRows.map(o => (o.date || '').substring(0, 7)))]
-            .filter(Boolean).sort((a, b) => b.localeCompare(a));
-        const isFirstRender = !overridesMonthFilter.dataset.initialized;
-        const today         = new Date();
-        const currentMonth  = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-        // Self-service staff check FUTURE leave, so start on "All months"; admin and managers on this month.
-        const defaultMonth  = (_currentIsAdmin || _currentIsManager) ? currentMonth : '';
-        const prevValue     = isFirstRender ? defaultMonth : overridesMonthFilter.value;
-        overridesMonthFilter.dataset.initialized = '1';
-        overridesMonthFilter.innerHTML = '<option value="">All months</option>';
-        months.forEach(ym => {
-            const opt    = document.createElement('option');
-            opt.value    = ym;
-            opt.textContent = monthLabel(ym);
-            if (ym === prevValue) opt.selected = true;
-            overridesMonthFilter.appendChild(opt);
-        });
-    }
-
-    const monthFilter = overridesMonthFilter?.value || '';
-    const rows = monthFilter
-        ? memberRows.filter(o => (o.date || '').startsWith(monthFilter))
-        : memberRows;
-    // The cap note only on a list the CAPPED read drew — a member's own read is complete.
-    const capped = isTruncated() && (showAll || !memberFilter || !hasOverrideAuthorityFor(memberFilter));
-    if (listCount) listCount.textContent = listCountText(rows.length, showAll, capped ? OVERRIDES_QUERY_CAP : 0);
-    // Header chip: the count while collapsed, empty at zero (:empty hides it), "+" when capped.
-    if (countChip) countChip.textContent = rows.length ? String(rows.length) + (capped ? '+' : '') : '';
-
-    if (!rows.length) {
-        if (tableBody) tableBody.innerHTML = emptyListHtml(memberFilter, !!monthFilter);
-        settleToolbar(0);
-        return;
-    }
-
-    if (tableBody) tableBody.innerHTML = '';
-
+/** One card per row, the ticks put back by id; returns how many were. @param {HTMLElement|null} tableBody @param {any[]} rows @param {Set<string>} ticked */
+function _drawCards(tableBody, rows, ticked) {
+    if (!tableBody) return 0;
+    tableBody.innerHTML = '';
     rows.forEach(o => {
         const card = document.createElement('div');
         card.className = 'override-card';
         // Its kind, as a day row carries it (data-type), so a design can draw the change in its kind's colour.
         card.dataset.type = o.type || '';
         card.innerHTML = savedChangeCardHtml(o, formatDisplay);
-        if (tableBody) tableBody.appendChild(card);
+        tableBody.appendChild(card);
     });
-    let kept = 0;
-    if (ticked.size) tableBody?.querySelectorAll('.row-select').forEach(cb => {
-        const box = /** @type {HTMLInputElement} */ (cb);
-        if (ticked.has(box.dataset.id ?? '')) { box.checked = true; kept++; }
-    });
-    settleToolbar(kept);
+    if (!ticked.size) return 0;
+    const back = /** @type {HTMLInputElement[]} */ ([...tableBody.querySelectorAll('.row-select')]).filter(box => ticked.has(box.dataset.id ?? ''));
+    back.forEach(box => { box.checked = true; });
+    return back.length;
+}
+
+/** Renders the Saved Changes table from the cache: the selected member (or all staff) and the month filter. */
+export function renderTable() {
+    const tableBody            = document.getElementById('overrideTableBody');
+    const overridesMonthFilter = /** @type {HTMLSelectElement|null} */ (document.getElementById('overridesMonthFilter'));
+    const selectedMember       = /** @type {HTMLSelectElement|null} */ (document.getElementById('fieldMember'))?.value;
+    const say = (/** @type {string} */ id, /** @type {string} */ text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+    // THE TICKS GO WITH THE RECORDS: this runs whenever a load or write lands, and an unticked rebuild would throw
+    // away a selection and an armed "Delete N?". Re-ticked by id; armed only if all came back.
+    const ticked = new Set(/** @type {HTMLElement[]} */ ([...(tableBody?.querySelectorAll('.row-select:checked') ?? [])]).map(cb => cb.dataset.id ?? ''));
+    const drawNoRows = (/** @type {string} */ html) => { if (tableBody) tableBody.innerHTML = html; _updateBulkDeleteVisibility(ticked.size > 0); };
+    // The header's invariant: `coversAllStaff()` is the LIST's question; `hasOverrideAuthorityFor` every WRITE's.
+    const showAll      = _tableShowAllOverrides && coversAllStaff();
+    // One member on screen → named once, at the top. Keyed on the FILTER (with nobody selected the rows are everyone's).
+    const memberFilter = showAll ? '' : (selectedMember || '');
+    if (memberFilter) tableBody?.classList.add('oc-single-member'); else tableBody?.classList.remove('oc-single-member');
+    const memberRows   = getAllOverrides().filter(o => !memberFilter || o.memberName === memberFilter).sort(_newestFirst);
+
+    _drawAllStaffButton(selectedMember, showAll);
+
+    // NOT READ IS NOT "NO CHANGES" — and before the month filter, which would take its default from
+    // nothing. Rows a capped all-staff read left in the cache are still listed, under the cap note.
+    const unread = !!memberFilter && !hasOverrideAuthorityFor(memberFilter);
+    if (unread && !memberRows.length) {
+        const failed = loadFailedFor(memberFilter);
+        say('listCount', failed ? 'Error' : 'Loading…');
+        say('overridesCountChip', '');
+        drawNoRows(unreadListHtml(failed, globalThis.navigator?.onLine === false));
+        return;
+    }
+
+    const monthFilter = overridesMonthFilter ? _rebuildMonthFilter(overridesMonthFilter, memberRows) : '';
+    const rows = memberRows.filter(o => !monthFilter || (o.date || '').startsWith(monthFilter));
+    // The cap note only on a list the CAPPED read drew — a member's own read is complete.
+    const capped = isTruncated() && (!memberFilter || unread);
+    say('listCount', listCountText(rows.length, showAll, capped ? OVERRIDES_QUERY_CAP : 0));
+    // Header chip: the count while collapsed, empty at zero (:empty hides it), "+" when capped.
+    say('overridesCountChip', rows.length ? String(rows.length) + (capped ? '+' : '') : '');
+
+    if (!rows.length) { drawNoRows(emptyListHtml(memberFilter, !!monthFilter)); return; }
+    const kept = _drawCards(tableBody, rows, ticked);
+    _updateBulkDeleteVisibility(kept !== ticked.size);
 }
 
 /** The bulk toolbar after the ticks changed. @param {boolean} [disarm] false only when the very same rows are ticked */
@@ -428,7 +428,7 @@ function _initOverridesTable() {
     }
 
     document.getElementById('showAllOverridesBtn')?.addEventListener('click', () => {
-        if (!(_currentIsAdmin || _currentIsManager)) return;  // defence-in-depth: self-service can't view all staff
+        if (!_mayViewAll()) return;  // defence-in-depth: self-service can't view all staff
         // ONE TAP DOES WHAT THE LABEL SAYS: flip the state the button SHOWS (renderTable's `showAll`), never the
         // flag alone. A failed or unfinished all-staff read leaves the flag on under an "All staff" label, and
         // flipping the flag then turned it off with nothing to see: the manager's first tap did nothing.
