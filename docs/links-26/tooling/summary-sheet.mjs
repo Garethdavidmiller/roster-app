@@ -16,7 +16,7 @@ import { folderStats, today, assess, sheetRules as currentRules, dutyMinutes, st
 import { chromium } from '../../../node_modules/playwright/index.mjs';
 import fs from 'node:fs';
 import { waivedRows, WAIVERS, waiveShort, SHORTLIST } from './fresh.mjs';
-import { scoreOrder } from '../../../link-designer-adjacency.js';
+import { scoreOrder } from '../maths/link-designer-adjacency.js';
 import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 const DIR = new URL('../proposals/', import.meta.url);
 const DAYS=['sun','mon','tue','wed','thu','fri','sat'];

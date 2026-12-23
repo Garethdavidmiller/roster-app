@@ -71,7 +71,6 @@ const UNNAMED_BY_DESIGN = {
     'settings-boot.js':   'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     // These were named by sw-asset-check's preload table until the preloads became generated
     // (scripts/generate-copies.mjs reads them from scripts/app-pages.mjs, which names no file).
-    // (link-designer-boot.js left on 18 Dec 2026: link-designer-paused.test.mjs drives the page through it.)
     'paycalc-boot.js':    'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
     'links-selector-boot.js':     'boot shim — 12 lines, no branches; page-contract-parity asserts it exists',
 
@@ -84,9 +83,6 @@ const UNNAMED_BY_DESIGN = {
     'admin-time-inputs.js':  'driven by e2e/admin-week-grid.spec.js ("admin: a week-grid time box formats as typed, moves on, and flags an impossible time"); its typing rule is clock-input.js, unit-tested by clock-input.test.mjs',
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
     // paycalc-card-inputs.js (the two money cards' listeners, 1 Dec 2026) left this list on 19 Dec 2026: paycalc-money-boxes.test.mjs names it.
-    // Added 1 Dec 2026: a piece of the Link Designer's page, moved out of link-designer-app.js verbatim. (Its twin,
-    // link-designer-paused.js, left this list on 18 Dec 2026 for a suite of its own.)
-    'link-designer-save-row.js': 'driven by e2e/link-designer.spec.js ("links: after a save with no server stamp, the masthead and the save row show the same new time", "links: \\"Start with a blank grid\\" says what happened on the empty state, and the line goes once a design opens")',
 
     // ── THE CLOUD FUNCTIONS (whole-app check, 18 Dec 2026) — the auth, reset and roster-parse endpoints live there,
     // and the sweep read root modules only. A Functions module is NAMED as `functions/<name>` (with or without `.js`).
@@ -209,7 +205,7 @@ describe('every runtime module is known to the test estate', () => {
                 if (!existsSync(here('test/' + suite))) stale.push(`${m}: test/${suite} is gone`);
             }
         }
-        assert.ok(quoted >= 6, `premise: only ${quoted} quoted spec titles were read out of the reasons`);
+        assert.ok(quoted >= 4, `premise: only ${quoted} quoted spec titles were read out of the reasons`);
         assert.deepEqual(stale, [],
             'these reasons name a test that is no longer there, so the module they excuse may have no test at all:\n  '
             + stale.join('\n  '));

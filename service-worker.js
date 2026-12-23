@@ -6,7 +6,7 @@
 //   Anything under docs/ or newlink-pack/ → left to the browser.
 // install does ONLY skipWaiting(); activate claims every tab; the precache is a detached warm-up after.
 
-const APP_VERSION = '30.60';
+const APP_VERSION = '30.61';
 const CACHE_NAME  = `myb-roster-v${APP_VERSION}`;
 
 // '/' on Firebase Hosting, '/roster-app/' on the Pages mirror: asset matching and notification
@@ -80,7 +80,6 @@ const APP_FILES = [
     'paycalc.html',
     'operations.html',
     'settings.html',
-    'link-designer.html',
     'newlink.html',
     'links-selector.html',
     'admin-bulk.css',
@@ -97,11 +96,6 @@ const APP_FILES = [
     'index-team.css',
     'index-viewers.css',
     'index.css',
-    'link-designer-grid.css',
-    'link-designer-panels.css',
-    'link-designer-satin.css',
-    'link-designer-tools.css',
-    'link-designer.css',
     'links-selector.css',
     'newlink.css',
     'operations-accounts.css',
@@ -258,12 +252,6 @@ const APP_FILES = [
     'install-prompt.js',
     'last-error.js',
     'leave-year.js',
-    'link-designer-boot.js',
-    'link-designer-design-naming.js',
-    'link-designer-design.js',
-    'link-designer-orientation.js',
-    'link-designer-paused.js',
-    'link-designer-proposals.js',
     'links-selector-app.js',
     'links-selector-boot.js',
     'links-selector-core.js',
@@ -289,6 +277,7 @@ const APP_FILES = [
     'newlink-config.js',
     'newlink-data.js',
     'newlink-guide.js',
+    'newlink-proposals.js',
     'newlink-render.js',
     'newlink-tips.js',
     'newsletter-recency.js',
@@ -310,6 +299,7 @@ const APP_FILES = [
     'operations-doc-uploads.js',
     'operations-errors.js',
     'operations-line-move.js',
+    'operations-link-designs.js',
     'operations-reports.js',
     'operations-reset.js',
     'operations-roster-upload.js',
@@ -461,11 +451,12 @@ const MANAGED_FILES = [
 // GENERATED retired addresses: npm run generate:copies writes every line down to the END marker, from REDIRECT_PAGES and RETIRED_REDIRECTS (scripts/app-pages.mjs). Never edit them by hand.
 /** @type {Readonly<Record<string, string>>} */
 const RETIRED_ADDRESSES = Object.freeze({
-    'links.html': './link-designer.html',
     'overtime.html': './',
     'trains.html': './',
+    'link-designer.html': './',
     'guide.html': './staff-guide.html',
     'fip.html': './fip-guide.html',
+    'links.html': './',
 });
 // END GENERATED retired addresses
 
@@ -786,7 +777,6 @@ self.addEventListener("fetch", event => {
             ['paycalc',    './paycalc.html',    'Pay Calculator'],
             ['operations', './operations.html', 'Operations'],
             ['settings',   './settings.html',   'Settings'],
-            ['link-designer', './link-designer.html', 'The Link Designer'],
             ['newlink',    './newlink.html',    'New CEA Link'],
             ['links-selector', './links-selector.html', 'The Links Selector'],
             ['admin',      './admin.html',       'Admin'],

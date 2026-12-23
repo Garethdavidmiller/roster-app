@@ -271,9 +271,8 @@ const PUBLIC_CONFIG_KEYS = /** @type {const} */ ({
     ADMIN_NAMES:                      'Who holds the admin claim. Published because the client draws its '
         + 'buttons from it; the claim itself is set server-side and is what the rules check, so '
         + 'reading the name grants nothing.',
-    LINKS_DESIGNERS:                  'Who may open the Link Designer. Same standing: the '
+    LINKS_DESIGNERS:                  'Who may still write the removed Link Designer page\'s saved designs. Same standing: the '
         + '`linksDesigner` claim is set server-side and is the control.',
-    LINK_DESIGNER_ENABLED:            'Whether the Link Designer page is open. A switch.',
     NEWLINK_PREVIEW:                  'Who may open the New link besides its audience (its preview until '
         + 'v25.60). Page access only, over files that are public anyway.',
     MANAGER_NAMES:                    'Who holds the manager claim. Same standing as ADMIN_NAMES.',

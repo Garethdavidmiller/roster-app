@@ -37,7 +37,7 @@ that is information, not an omission.
 
 ### Evidence class — required on operational rules
 
-Adopted after the v19.94 review, where the Link Designer panel printed a hard limit in red on a sheet for an
+Adopted after the v19.94 review, where the Link Designer (since removed) printed a hard limit in red on a sheet for an
 assessing manager, sourced to a conversation. **Code can be mathematically perfect while its premise
 is wrong**, and no amount of unit testing detects that.
 
@@ -50,9 +50,8 @@ is wrong**, and no amount of unit testing detects that.
 
 **Anything rendered to a manager as "must be met", or to staff as a rule they could be refused
 travel or pay by, requires A or B.** C and D may inform a tool; they may not be printed as a
-requirement. The 13-day Link Designer limit would have been flagged as *hard limit → evidence C* and failed
+requirement. The 13-day limit would have been flagged as *hard limit → evidence C* and failed
 this gate before it was coded, which is stronger than adding another test after the fact.
-(`link-designer-limits.test.mjs` and `link-designer-analysis.test.mjs` now enforce the rendered half of this.)
 
 ---
 
@@ -67,8 +66,7 @@ built. Until it is answered, the answer is assumed to be "informal staff utility
 **If Marylebone Roster remains an informal staff utility** — the position today — then it must not become
 the authoritative system for annual-leave approval, payroll, mandatory safety decisions, or official
 staffing approval. It may *assist* all of those. That is the current boundary, and it is why the
-Link Designer panel reports a design against a limit rather than approving it, and why the pay calculator
-is an estimator.
+pay calculator is an estimator, and why a link design is reported against a limit, never approved.
 
 **If Chiltern adopts it formally**, then a body of work starts that is currently in nobody's plan: a
 named system owner, business continuity if the owner is unavailable, the data controller/processor
@@ -100,12 +98,12 @@ builds toward it, and so that nobody is surprised later that the custom work was
 the link follows, and today's link carries on until then; 8 Nov 2026: the day is not yet known). It is for everyone on the
 normal CEA contract; those on a CEA bilingual contract keep their own links (owner, 8 Nov 2026). It is 26 weeks with five cover weeks
 (`docs/links-26/RULES.md`), and the shortlist is three — **Balanced V6**, **Level Crossing** and **Middle Ground**, A to
-Z, with no recommendation (owner, 8 Nov 2026, drawn for no two closing weeks side by side) — built into the link designer read-only (`link-designer-proposals.js`) and drawn
+Z, with no recommendation (owner, 8 Nov 2026, drawn for no two closing weeks side by side) — held in `newlink-proposals.js` and drawn
 in the pack (`docs/links-26/`). The New CEA Link page (`newlink.html`, renamed from "New link" at v27.15) presented them
 evenly until the vote, and since 22 Dec 2026 is the guide to the chosen one, to everyone on the normal CEA contract and the managers —
 **open since v25.60** (owner, 9 Nov 2026). The **Links Selector** (`links-selector.html`, v27.18) draws the new link as
 the Calendar's months from a chosen start line — the
-admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.selector`, `auth-policy.js`). The Link Designer is paused (v27.13).
+admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.selector`, `auth-policy.js`).
 
 **What remains is decisions, not code:**
 
@@ -119,21 +117,18 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
 - **The management review meeting** is not scheduled. The plan's backwards dates, counted from the
   timetable change (the review at T−6 weeks), have passed; the link's start day in January 2027 is not set.
 - **A controlled source for the company hard limits** — Gareth: the policy's title, clause, staff group
-  and effective date (`KNOWN_LIMITATIONS.md` → Link Designer design workspace; `POLICY_SOURCE_CONFIRMED`).
+  and effective date (`POLICY_SOURCE_CONFIRMED`, `docs/links-26/maths/link-designer-limits.js`).
   Then, whether the other limits in that family (turn length, rest between turns, weekly hours) become
   hard limits rather than advisory rows.
 - **The run cap's weight** — a shorter longest run against fewer full weekends off, a question for the
-  room (`KNOWN_LIMITATIONS.md` → Link Designer design workspace).
-- Smaller, with no trigger yet: Saturday's window could split from Mon–Fri's (the setting allows it);
-  the generator's table of near-identical rows could be redesigned (its reason for waiting, the uplift
-  control, lapsed when that was declined); and nobody has said whether other grades cover the 05:55
+  room, and for the next link.
+- Smaller, with no trigger yet: nobody has said whether other grades cover the 05:55
   first departure and the post-midnight last trains, which would settle whether those ends are gaps.
 
 ### The new design (Satin) — on every device, the previous design gone from every page
 **Status:** Committed — on by default since v28.77 (a switch until then, v28.36–v28.76), on every device since v29.17 (the switch retired) · **Owner:** the owner, page by page
 
-Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Pay, Operations and
-the Link Designer — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
+Every app page wears it — the Calendar, Admin, Settings, the Links Selector, New CEA Link, Pay and Operations — with the menu and every pop-up, the sign-in screens and the guides; the welcome email is in its frame.
 Larger screens have their own layout since v28.63 — the menu a rail, the Calendar's buttons a dock, the sheet centred,
 the type a step up, and Windows' emoji drawn in Noto Color Emoji. Satin 1.1 (v30.50) says what is seen first, and since v30.60
 a colour means the same on every page. Its rules are
@@ -278,54 +273,6 @@ Travel sheet (`travel-sheet.js`). What is left, each decided on the counts:
 
 **Success:** more taps a month on the links than under the menu alone.
 
-### Link Designer generator — Recommended settings, with the five objectives behind Advanced
-
-**Status:** Blocked — the Link Designer is paused (`LINK_DESIGNER_REFERENCE.md` → Paused).
-
-**Raised twice by external review.** Nothing here is a defect: the card works, and the objectives
-are correctly implemented and tested (`link-designer-adjacency.js`). The problem is the order it asks
-things in.
-
-The generator card opens with all five optimisation switches — *Vary the shift type · Most shifts in
-a row · Gentle week-to-week change · Full weekends off · Long weekends* (a sixth, *Rest across the
-week boundary*, became a fixed rule: minimum rest is a gate, not a preference). A designer therefore has to understand the optimisation engine before they have built
-anything, which is the wrong way round: the first design is the one that teaches them what the
-objectives are for.
-
-The proposed shape, unchanged from the review:
-
-> **How should the weeks be arranged?**
-> **Recommended settings ✓** — Balances shift variety, consecutive working days and useful rest.
-> **Advanced settings ▾** — today's five controls, collapsed.
-
-**The algorithms do not change.** This is disclosure order, and it is the app's own documented rule
-applied to a card that predates it: progressive disclosure may hide the fourth thing a surface owes
-a member (deep dive) and may never hide the first (that the thing exists). "Recommended settings"
-names what is happening; the five switches are depth.
-
-**The trigger is the owner.** It is a visible change to the card a designer uses most, the new
-link's proposals are judged against its checks (drawn by the `docs/links-26/tooling` scripts
-running the Link Designer modules under Node, or supplied as grids and imported — not in this card), and two
-of this app's collapse decisions have been reverted after shipping (the admin task navigator, the
-drawer's notification row). It wants a
-decision, not a sweep. If it goes ahead, `link-designer-tips.js`'s "The default table" section and the
-generator card's one `.link-designer-desc` sentence move with it — the desktop left-edge e2e check counts
-that sentence.
-
-**A second, smaller item travels with it:** the generator's target table loses its day context on a
-narrow screen — Mon–Fri / Sat / Sun are column headers, and a long table scrolls them out of sight.
-This is NOT the compare-grid case already declined (DECISIONS.md): that grid is two designs side by side and its
-cells are self-describing once the columns are in step, whereas here a designer is typing numbers
-into a cell whose meaning is off-screen. Worth solving with a sticky header row rather than
-per-cell labels — **but note what that costs, because the obvious version cannot work**: below
-768px the wrapper sets `overflow-x: auto`, and per spec the other axis then computes to `auto`
-too, so the wrapper is a vertical scroll container as tall as its own content and `position:
-sticky` sticks to a box that never scrolls. The declaration is already there and already inert
-(KNOWN_LIMITATIONS records it; `e2e/link-designer.spec.js` pins both states). Making it stick needs a
-`max-height` and a NESTED SCROLLBOX around the primary creation path — which is precisely what
-the review said it would rather avoid. So the two candidate remedies are a nested scrollbox or
-per-cell labels, and the owner is choosing between them, not approving the cheaper-sounding one.
-
 ### Track D — App Check, monitor mode
 **Status:** Blocked on an owner decision — deferred, not closed · **Owner:** Gareth · **Status of record:** `SECURITY_RELEASE_PLAN.md`
 
@@ -435,15 +382,22 @@ comes**, has three parts, each bound by a rule found while planning it:
 
 ## LATER — conditional; no work before the trigger
 
-### The Link Designer as a standalone app
-**Status:** Idea · **Owner:** Gareth · **Trigger:** the link tools leave the main app (end of January 2027) ·
-**Review:** when a link needs designing again
+### Link Designer: close the back end
+**Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** the owner says the saved designs are downloaded and may go ·
+**Review:** 31 March 2027 (the card's `@removeAfter`)
 
-The Link Designer is used only when a link is being redesigned, and between times its code, rules and tests are
-carried by every release of the main app. The idea (owner, 20 Dec 2026): move it, with whatever of the link tools'
-code it needs, into an app of its own, detached from the roster until the next redesign calls for it. To settle
-first: where its saved designs live, and which shared modules (the roster data, the design system, sign-in) it
-takes a copy of rather than shares.
+The page went on 23 December 2026 (DECISIONS.md → "The Link Designer page removed"). What is left behind it, in order,
+each its own release:
+
+1. **Download.** The owner presses Operations → Saved link designs → Download the designs, and keeps the file. It
+   leaves out who saved each one, but may hold ideas nobody has been shown, so it does not go into a public repository.
+2. **Delete the data**, on the owner's word only: `linkDesigns` and `linkTargetSets`, the bin included.
+3. **Remove the card** (`operations-link-designs.js`), then the two collections' rules, their rules tests and their
+   DATA_MODEL.md entries.
+4. **Remove the permission:** `CONFIG.LINKS_DESIGNERS`, the server's copy, the `linksDesigner` claim and the wording that
+   names it (`functions/account-rules.js`, `nav-panel.js`, AUTH_AND_SESSIONS.md). Set up accounts then clears it from the tokens.
+5. **Two shared helpers that page alone called:** `promptDialog` (`overlay.js`) and `openOptionSheet` (`select-sheet.js`).
+   Remove them, or keep them for the next page that needs one.
 
 ### Calendar export — WebCal subscription
 **Status:** Conditional · **Trigger:** at least a few staff ask · **Effort:** small-to-medium (not "~1 day")
@@ -563,11 +517,11 @@ Native, native platform development and the then-current alternatives if the tri
 reached** — a 2026 implementation preference must not become a 2028 architectural requirement.
 Distribution costs an Apple Developer account ($99/year) and Google Play ($25) whatever is chosen.
 
-### Split the three largest page controllers — each when it is next changed
-**Status:** Conditional — the first seam is out of two of the three: `paycalc-app.js`'s pricing (`pricePayslip`, `paycalc-calc.js`, v26.42) and `admin-app.js`'s week-grid Save (`collectWeekRows`, `admin-week-collect.js`, v26.44); `link-designer-app.js` was split in v26.50 (Progress, below) · **Trigger:** the next change to that page's rules (a wiring-only edit, like v26.16's to `paycalc-app.js` or v26.19's to `admin-app.js`, is not one) · **Owner:** the developer · **Review:** at that change, not before
+### Split the largest page controllers — each when it is next changed
+**Status:** Conditional — the first seams are out: `paycalc-app.js`'s pricing (`pricePayslip`, `paycalc-calc.js`, v26.42) and `admin-app.js`'s week-grid Save (`collectWeekRows`, `admin-week-collect.js`, v26.44) · **Trigger:** the next change to that page's rules (a wiring-only edit, like v26.16's to `paycalc-app.js` or v26.19's to `admin-app.js`, is not one) · **Owner:** the developer · **Review:** at that change, not before
 
-**Why:** an external review (10 Nov 2026) named `link-designer-app.js`, `admin-app.js` and `paycalc-app.js`
-(2,657, 1,729 and 1,597 lines when it measured them) as the files where one edit is hardest to
+**Why:** an external review (10 Nov 2026) named `admin-app.js` and `paycalc-app.js` (1,729 and 1,597
+lines when it measured them), with a page since removed, as the files where one edit is hardest to
 review. Each mixes the page's wiring, its drawing and its rules, so a change to one part is read
 beside all the rest, and a rule can only be tested by standing the whole page up.
 
@@ -583,14 +537,10 @@ generate:file-index`; the pre-commit hook enforces it).
 **Success:** the touched file is smaller, what moved has Node tests of its own, and no browser test
 had to change.
 
-**Progress:** `link-designer-app.js` was split in v26.50, inside the Link Designer review that changed its rules: 2,742
-lines to about 1,860, with the Build press, one shared analysis, the grid cells, today's link and print
-preparation each in a Node-tested module of its own (`FILE_INDEX.md`). Its ratchet cap moved down with it.
-`admin-app.js` and `paycalc-app.js` each lost a second seam in v27.72, split at their size caps with no
+**Progress:** `admin-app.js` and `paycalc-app.js` each lost a second seam in v27.72, split at their size caps with no
 behaviour change: Admin's leave banner (`admin-al-banner.js`) and one press of Save (`admin-week-save-flow.js`),
 and Pay's payslip header (`paycalc-payslip-header.js`). v27.83 moved the rest that had a seam, with no behaviour change:
-Calendar 1,068 → 853 lines, Pay 1,185 → 909 (`calculate()` whole), Link Designer 1,365 → 1,216. What is left of the
-Link Designer shares one working state; the next cut there is that state, a refactor rather than a move.
+Calendar 1,068 → 853 lines, Pay 1,185 → 909 (`calculate()` whole).
 
 ### Build tooling — trigger-based; no action currently
 **Status:** Conditional · **Do nothing until a trigger occurs**
@@ -644,9 +594,8 @@ conversation.
 Same reasoning, same gate.
 
 ### The app as the authoritative source for payroll or mandatory safety decisions
-The pay calculator is an **estimator** and says so. The Link Designer hard-limit check reports against a
-policy limit and does not approve a design. Both are correct as they stand for an informal utility;
-both would need the governance gate answered before that changed.
+The pay calculator is an **estimator** and says so. That is correct as it stands for an informal
+utility, and would need the governance gate answered before it changed.
 
 ---
 

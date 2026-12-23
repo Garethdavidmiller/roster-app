@@ -5,7 +5,7 @@
  * member's page on Back after sign-out, or stay on a revoked session whose every save fails.
  *
  * `warnOnUnload(isDirty)` — the browser's "Leave site?" for unsaved work; stands down once a sign-out has
- * been ANSWERED, and for an update reload the page has asked about (`reloadKeepingDraft`, which keeps the draft).
+ * been ANSWERED.
  * `askBeforeLeavingByDrawer(isDirty)` — the same question IN the page before a drawer or About link leaves
  * (phones never show the browser's). `leaveAfterAsking` asks it for one control; `LEAVE_ANSWERED` says
  * another surface asked.
@@ -49,7 +49,7 @@ import { heldLockReason } from './calendar-access-core.js';
  *  `keepDraftWhenHidden` keeps nothing of the work the member chose to leave. */
 let _leaving = false;
 /** Set when the page reloads with no leave answered: the IDENTITY changed under it
- *  (`reloadIfRestoredForSomeoneElse`), or an update reload the page has already asked about (`reloadKeepingDraft`).
+ *  (`reloadIfRestoredForSomeoneElse`).
  *  That reload must not be stoppable — "Stay" kept a page up for somebody who had signed out in another
  *  tab — but nobody answered a leave, so a draft is still kept (`_leaving` is not). */
 let _identityReload = false;
@@ -161,7 +161,7 @@ export function askBeforeLeavingByDrawer(isDirty) {
 
 /**
  * Ask before ONE control leaves the page with unsaved work, as a drawer link does — the header logos on
- * Operations, Admin and the Link Designer, since a phone never shows the browser's own question. On "Leave" the unload
+ * Operations and Admin, since a phone never shows the browser's own question. On "Leave" the unload
  * warning stands aside, as it does for the drawer, so leaving a page is one question wherever it starts.
  * @param {() => boolean} isDirty @param {() => void} go what leaving does
  * @returns {Promise<void>}
@@ -179,19 +179,6 @@ export async function leaveAfterAsking(isDirty, go) {
 function leaveNow(go) {
     _leaving = true;
     go();
-}
-
-/**
- * Reload for an UPDATE the page has just asked about and promised keeps the work (the Link Designer's "Update
- * available → Reload"): the browser's "Leave site?" stands aside, because a second question, in the browser's words
- * and saying the changes "may not be saved", contradicted the first. NOT a leave: nobody chose to throw the work away,
- * so the draft is still kept on the way out — `_identityReload`'s meaning, never `_leaving`'s, and never
- * `LEAVE_ANSWERED`, which would forget the very draft the question promised to keep.
- * @param {() => void} [reload]
- */
-export function reloadKeepingDraft(reload = () => window.location.reload()) {
-    _identityReload = true;
-    reload();
 }
 
 /**

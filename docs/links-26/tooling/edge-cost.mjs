@@ -15,7 +15,7 @@
 import { TC, C, BV, LC, MG, H, first, mins, perYear, claim } from './what-it-means-data.mjs';
 import { h55Worst, assess } from './report-data.mjs';
 import { leaveRuns } from './leave.mjs';
-import { DAYS as GRID_DAYS } from '../../../link-designer-design.js';
+import { DAYS as GRID_DAYS } from '../maths/link-designer-design.js';
 
 /** The margin, named once: the page states it beside the points (newlink-data.mjs → DIFFER_RULE), so it cannot name another. */
 export const MARGIN = 0.05;

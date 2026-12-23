@@ -8,17 +8,17 @@
  * redraw what they say they do, and that a proposal's weeks are drawn as a proposal. The words and figures themselves
  * are pinned in Node (newlink-render.test.mjs, newlink-data.test.mjs); this drives the real page through them.
  */
-import { test, expect, withLinksDesigners } from './fixtures.js';
+import { test, expect } from './fixtures.js';
 import { collectFatalErrors, isTouchProject, scaleText, seedSession, signInThroughOverlay, waitForPageSettled } from './helpers.js';
 import { PACK } from '../newlink-data.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { chosenProposal } from '../newlink-config.js';
-import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
+import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 
 /** The design the vote chose, as the page reads it (newlink-config.js → CHOSEN), and one that was not chosen. */
 const WON = chosenProposal();
 const NAME = proposalDisplayName(WON);
-const OTHER = /** @type {import('../link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
+const OTHER = /** @type {import('../newlink-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
 
 /**
  * Somebody on the roster who fits, found rather than named so a leaver cannot break a test, and never the admin or a named
@@ -879,9 +879,7 @@ test.describe('new link', () => {
     }
 
     // WHO IT IS NOT FOR (owner, 8 Nov 2026: "This link will only apply to people with the normal CEA contract and NOT the
-    // bilingual contract who will still have their own links"), nor a CES or a Dispatcher, who have links of their own. The
-    // bilingual contract is ALSO made a link designer, on a designer list of its own (the real one is the admin alone),
-    // because being a designer must not be a way in either: the gate is the contract, not the Link Designer role.
+    // bilingual contract who will still have their own links"), nor a CES or a Dispatcher, who have links of their own.
     //
     // TOLD, NOT SENT AWAY (sign-in audit B1, 13 Nov 2026): a link to this page travels in group chats, and a colleague it is
     // not for was sent to the Calendar with no word of why. They stay on newlink.html, with its header, drawer and sign-out,
@@ -907,15 +905,14 @@ test.describe('new link', () => {
         await expect(page.locator('.nav-panel-pill--newlink')).toHaveCount(0);
         await expect(page.locator('#navSignOutBtn')).toBeVisible();
     }
-    for (const [who, fits, designer] of /** @type {const} */ ([
-        ['a CEA bilingual contract', (/** @type {any} */ m) => m.role === 'CEA' && m.bilingualContract, true],
-        ['a CES', (/** @type {any} */ m) => m.role === 'CES', false],
-        ['a Dispatcher', (/** @type {any} */ m) => m.role === 'Dispatcher', false],
+    for (const [who, fits] of /** @type {const} */ ([
+        ['a CEA bilingual contract', (/** @type {any} */ m) => m.role === 'CEA' && m.bilingualContract],
+        ['a CES', (/** @type {any} */ m) => m.role === 'CES'],
+        ['a Dispatcher', (/** @type {any} */ m) => m.role === 'Dispatcher'],
     ])) {
         test(`${who} signed in is told who the page is for, and never sees the pill`, async ({ page }) => {
             const errors = collectFatalErrors(page);
             const member = someone(who, fits);
-            if (designer) await withLinksDesigners(page, ['G. Miller', member]);
             await seedSession(page, member);
             await page.goto('/newlink.html');
             await expectNotForYou(page);

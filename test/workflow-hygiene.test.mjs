@@ -20,12 +20,12 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, rmSync, realpathSync, writeFileSync, symlinkSync } from 'node:fs';
-import { join, dirname, matchesGlob } from 'node:path';
+import { join, dirname } from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { createHash } from 'node:crypto';
 import { SPREAD, BASES, BROWSER_REFUSED_PORTS, portFor, devServerPort, devServer } from '../e2e/dev-server.mjs';
-import { STILL_BUMPS, configProjects, shardEntries } from '../scripts/generate-copies.mjs';
+import { STILL_BUMPS, configProjects, shardEntries, specList } from '../scripts/generate-copies.mjs';
 import { SHARD_WEIGHTS, LANE_JOBS, laneFor } from '../scripts/ci-shards.mjs';
 
 // Tests live in test/ but address files from the repository root (moved 24 Nov 2026).
@@ -675,12 +675,12 @@ describe('e2e.yml runs once per branch, and only on new work', () => {
 // ── EVERY SHARD LIST IS WRITTEN FROM ONE TABLE (18 Dec 2026) ──────────────────────────────────────
 //
 // Each browser lane is a matrix of `{ project, shard, shards, weights }` jobs — e2e.yml's smoke and webkit,
-// deploy-hosting.yml's smoke (the release gate), paused-nightly.yml and webkit-nightly.yml. They were written
+// deploy-hosting.yml's smoke (the release gate) and webkit-nightly.yml. They were written
 // out by hand, and this file held them to the configs and to each other with about twenty tests: a project
 // added to a config but not to a list, or one shard of one left out, stopped running while every job stayed
 // green (3 and 10 Nov 2026); the PR lane and the gate had to cut the suite in the same places, weights included
 // (12 and 17 Nov); each weight list had to have one weight per shard, none zero; the iPhone had to run on every
-// push and desktop Safari nightly (29 Nov); the paused page's projects nightly only while it is paused (4 Dec).
+// push and desktop Safari nightly (29 Nov).
 // Since 18 Dec 2026 `npm run generate:copies` WRITES every list from each config's projects and
 // scripts/ci-shards.mjs — the weights, and `laneFor`, which decides where each project runs — and
 // generated-copies.test.mjs holds them current. So none of those failures can happen any more, and the tests
@@ -703,16 +703,12 @@ function smokeJob(file) {
 }
 
 describe('the shard lists are written from one table, by a rule', () => {
-    test('where each project runs (owner, 29 Nov and 4 Dec 2026)', () => {
-        const on = { linkDesignerPaused: false }, off = { linkDesignerPaused: true };
-        for (const [project, engine, paused, lane] of /** @type {const} */ ([
-            ['chromium', 'chromium', off, 'smoke'], ['mobile-chrome', 'chromium', off, 'smoke'],
-            ['chromium-paused', 'chromium', off, 'paused-nightly'],
-            ['mobile-safari', 'webkit', off, 'webkit-push'],               // the iPhone, which staff use: every push
-            ['mobile-safari-links', 'webkit', off, 'webkit-nightly'],      // …but its Link Designer project while paused
-            ['mobile-safari-links', 'webkit', on, 'webkit-push'],          // …and back on every push once it is not
-            ['webkit', 'webkit', on, 'webkit-nightly'], ['webkit-links', 'webkit', on, 'webkit-nightly'],
-        ])) assert.equal(laneFor(project, { engine, ...paused }), lane, `${project} (${paused === off ? 'paused' : 'live'})`);
+    test('where each project runs (owner, 29 Nov 2026)', () => {
+        for (const [project, engine, lane] of /** @type {const} */ ([
+            ['chromium', 'chromium', 'smoke'], ['mobile-chrome', 'chromium', 'smoke'],
+            ['mobile-safari', 'webkit', 'webkit-push'],               // the iPhone, which staff use: every push
+            ['webkit', 'webkit', 'webkit-nightly'],
+        ])) assert.equal(laneFor(project, { engine }), lane, project);
         // The PR lane and the release gate are one lane: one list, written into both.
         assert.deepEqual(LANE_JOBS.smoke.map(j => j.file).sort(), ['.github/workflows/deploy-hosting.yml', '.github/workflows/e2e.yml']);
     });
@@ -728,35 +724,6 @@ describe('the shard lists are written from one table, by a rule', () => {
         const extra = (/** @type {string} */ f) => (f === 'playwright.webkit.mjs'
             ? read(f).replace("{ name: 'webkit',", "{ name: 'webkit-new', use: {} },\n        { name: 'webkit',") : read(f));
         assert.throws(() => shardEntries(extra), /no SHARD_WEIGHTS for webkit-new/, 'a project with no weights would never run in CI');
-    });
-});
-
-// ── THE PAUSED PAGES' PROJECTS RUN NIGHTLY, ONLY WHILE THE PAGES ARE PAUSED (owner, 4 Dec 2026) ──────────
-// playwright.config.mjs gives the Link Designer's specs projects of their own (`-paused`), which run in
-// paused-nightly.yml instead of on every push. Read from roster-data.js's SOURCE, as this suite reads every file.
-const ROSTER_CONFIG = readFileSync('roster-data.js', 'utf8');
-/** Whether `CONFIG.<key>` is `true` in roster-data.js; null when the line is not found. @param {string} key */
-const configSwitch = (key) => {
-    const m = new RegExp(`^\\s*${key}:\\s*(true|false)\\s*,`, 'm').exec(ROSTER_CONFIG);
-    return m ? m[1] === 'true' : null;
-};
-const LINK_DESIGNER_ON = configSwitch('LINK_DESIGNER_ENABLED');
-test('the pause switch is found in roster-data.js', () => {
-    assert.notEqual(LINK_DESIGNER_ON, null, 'CONFIG.LINK_DESIGNER_ENABLED not found: the nightly lanes below cannot be checked');
-});
-
-describe('the paused page\'s Chromium projects run nightly, and only while it is paused', () => {
-    const nightly = smokeJob('paused-nightly.yml');
-
-    test('the nightly job passes each entry\'s project and shard to Playwright', () => {
-        assert.match(nightly.block, /--project=\$\{\{ matrix\.project \}\} --shard=\$\{\{ matrix\.shard \}\}\/\$\{\{ matrix\.shards \}\}/,
-            'the nightly job must pass its project and shard to Playwright, read from the entry');
-    });
-
-    test('a page switched back on brings its specs back to every push', () => {
-        assert.equal(LINK_DESIGNER_ON, false,
-            'the Link Designer is switched on again, but its specs still run only at night. Drop the -paused '
-            + 'projects (playwright.config.mjs, scripts/ci-shards.mjs, paused-nightly.yml) so chromium and mobile-chrome run every spec again.');
     });
 });
 
@@ -910,11 +877,9 @@ describe('a few Safari tests gate the Hosting release', () => {
         // rename left checking a name no spec had, and the project line by its key order and its constant's name.
         const wk = readFileSync('playwright.webkit.mjs', 'utf8');
         const project = wk.split('\n').find(l => /\bname:\s*'mobile-safari'\s*,/.test(l)) ?? '';
-        const ref = project.match(/\btestMatch:\s*(\w+|'[^']+')/)?.[1] ?? '';
-        const glob = ref.startsWith("'") ? ref.slice(1, -1) : wk.match(new RegExp(`const ${ref}\\s*=\\s*'([^']+)'`))?.[1];
-        assert.ok(project && glob, `premise: the mobile-safari project's testMatch was read as one glob (read: ${ref || 'nothing'})`);
-        assert.ok(matchesGlob(SPEC.split('/').pop() ?? '', glob),
-            `${SPEC} is not a spec the mobile-safari project runs (its testMatch is ${glob}), so the gate's step would find no tests`);
+        assert.ok(project, 'premise: the mobile-safari project was read');
+        assert.doesNotMatch(project, /testMatch|testIgnore/, 'the iPhone project narrows its specs, so this must check it still runs the gate\'s');
+        assert.ok(!specList(wk, 'testIgnore')?.includes(SPEC.split('/').pop() ?? ''), `the WebKit lane leaves ${SPEC} out, so the gate's step would find no tests`);
     });
 
     test('and WebKit runs in no other gate job', () => {

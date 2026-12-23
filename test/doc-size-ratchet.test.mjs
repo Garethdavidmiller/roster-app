@@ -70,7 +70,6 @@ const CAPS = {
     '.claude/rules/calendar.md':             18_100,   // 21 Dec 2026: the bar's new decision (Travel in, Today out); before, 17 Dec: the Calendar check's
     '.claude/rules/css-tokens.md':           60_200,   // 7 Dec 2026: the chosen-fill rule narrowed to SOLID navy (a named tint allowed)
     '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
-    '.claude/rules/link-designer.md':         21_000,
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
     '.claude/rules/operations.md':            6_350,   // the Booked leave on a new line card's row
@@ -93,21 +92,22 @@ const CAPS = {
     'docs/ARCHITECTURE.md':                  19_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/AUTH_AND_SESSIONS.md':             62_000,
     'docs/BRASS_PLAN.md':                    14_000,
+    'docs/LINK_DESIGNER_MOVE_PLAN.md':       20_500,
     'docs/CALENDAR_DATA.md':                 16_600,   // 17 Dec 2026: invariants 3, 4, 11, 16, 17, 20 restated by the Calendar check (access gate on the leave read, no-answer keeps the own copy, months stamped as answered)
-    'docs/DATA_MODEL.md':                    59_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
-    'docs/DECISIONS.md':                    40_500,   // 22 Dec 2026: RAISED 39,900 -> 40,500 for the five "Fill from calendar" behaviours the owner kept. 22 Dec 2026: comments stripped at publish, and why that is not the build step. 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
-    'docs/FILE_INDEX.md':                   232_400,   // the ONE catalogue: one row per file, so it grows with every new module or suite (history in git log). RAISED 232,200 -> 232,400 for comment-size-ratchet.test.mjs's row (20 Dec 2026)
+    'docs/DATA_MODEL.md':                    55_000,   // 30 Nov 2026: the alAllowances collection and alUploads.allowances
+    'docs/DECISIONS.md':                    41_700,   // 23 Dec 2026: RAISED 40,500 -> 41,700 for the Link Designer page's removal: what stayed, where it went, what waits. 22 Dec 2026: RAISED 39,900 -> 40,500 for the five "Fill from calendar" behaviours the owner kept. 22 Dec 2026: comments stripped at publish, and why that is not the build step. 1 Dec 2026: lowered, the settled history moved to docs/archive/. 17 Dec 2026: the access gate, not a cache wipe, protects the next person on a device. 18 Dec 2026: the roster-data.js split reversed (owner) 19 Dec 2026: three decisions moved in from KNOWN_LIMITATIONS.md (whole-app docs check).
+    'docs/FILE_INDEX.md':                   219_000,   // the ONE catalogue: one row per file, so it grows with every new module or suite (history in git log). RAISED 232,200 -> 232,400 for comment-size-ratchet.test.mjs's row (20 Dec 2026)
     'docs/GUIDE_SOURCES.md':                144_000,   // guides check 16 Dec 2026: 14 new sourced register rows, and many re-read rows' findings
     'docs/IPHONE_RELEASE_CHECKLIST.md':      12_000,
-    'docs/KNOWN_LIMITATIONS.md':             84_000,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/KNOWN_LIMITATIONS.md':             76_000,   // 15 Dec 2026: lowered, the Link Designer's specs fixed (v29.33) and their entry gone. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/LATENCY.md':                       3_800,   // 22 Dec 2026: the tap and download findings, both still binding
     'docs/links-26/30-days-off/README.md':     23_000,
     'docs/links-26/HISTORY.md':               685_000,
     'docs/links-26/README.md':                 30_000,
     'docs/links-26/RULES.md':                  12_000,
+    'docs/links-26/maths/README.md':           1_000,
     'docs/links-bilingual/README.md':          4_000,
     'docs/links-bilingual/RULES.md':           6_000,
-    'docs/LINK_DESIGNER_REFERENCE.md':              4_000,   // 1 Dec 2026: a stub while the Link Designer is paused; the reference is docs/archive/
     'docs/MAINTENANCE_CALENDAR.md':          17_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OPERATIONS_REFERENCE.md':          94_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OTHER_DAYS.md':                    11_000,
@@ -115,7 +115,7 @@ const CAPS = {
     'docs/PAYCALC_BACKPAY.md':               16_700,   // 29 Nov 2026: split out of PAYCALC_REFERENCE.md, so the next award has room. 19 Dec 2026: the card's four parts and its one accrual (Release 2 of the evolution plan)
     'docs/PAYCALC_REFERENCE.md':             58_000,   // 29 Nov 2026: lowered, back pay moved to PAYCALC_BACKPAY.md. 19 Dec 2026: one figure per tax year and the lead year (Release 1 of the evolution plan)
     'docs/RECOVERY_RUNBOOK.md':              41_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
-    'docs/ROADMAP.md':                       50_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/ROADMAP.md':                       48_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/SATIN_ONLY_PLAN.md':              21_500,   // 12 Dec 2026: + how the code is laid out for removal (where each page's Satin is, when it goes). 11 Dec 2026: new — from Satin by default to Satin only, three passes; + why legacy is not kept switched off, and the settling window (owner's question); + a fourth and fifth pass
     'docs/SECURITY_RELEASE_PLAN.md':         32_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/VALIDATION_REGISTER.md':           16_000,

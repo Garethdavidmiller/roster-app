@@ -823,10 +823,8 @@ jobs:
   # Windows. The seven desktop jobs (`webkit` in five, `webkit-links` in two) moved to webkit-nightly.yml, which
   # runs them on main every night: here they took seven of the account's twenty slots, so other jobs queued 2 to 5
   # minutes on every run. A fault only a Mac's Safari shows is now found the next morning, not before merging.
-  # THE IPHONE'S LINK DESIGNER PROJECT RUNS THERE TOO WHILE THE PAGE IS PAUSED (owner, 4 Dec 2026; playwright.config.mjs
-  # → the paused projects): `mobile-safari-links` is two of these jobs for a page nobody can open; it comes back
-  # here the moment `CONFIG.LINK_DESIGNER_ENABLED` is true again. Which project runs where is `laneFor` in
-  # scripts/ci-shards.mjs, and `npm run generate:copies` writes both lists from it, so none can drop out of both.
+  # Which project runs where is `laneFor` in scripts/ci-shards.mjs, and `npm run generate:copies` writes both lists from it, so none
+  # can drop out of both. (The Link Designer's projects, above, went with that page on 23 Dec 2026.)
   #
   # THE COST, STATED: one job per shard (fifteen until 29 Nov 2026) pays the ~1m18s setup instead of two, so total runner minutes go up
   # while wall clock comes down. That is the trade being made deliberately — the scarce thing here

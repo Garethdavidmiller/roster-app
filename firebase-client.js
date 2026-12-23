@@ -55,7 +55,7 @@ export {
     // evaluation. That lets the calendar paint before an auth SESSION exists (AUTH_AND_SESSIONS.md → "The
     // two-phase load (E1)") — but not before Auth has initialised, which for a stored user is after
     // `accounts:lookup` (CALENDAR_DATA.md 10). REJECTS on a miss.
-    // getDocFromCache is the single-document form, for the Link Designer store's offline consult: offline,
+    // getDocFromCache is the single-document form: offline,
     // plain getDoc rejects alike for a document the cache KNOWS was deleted and one it never held; this
     // resolves a recorded deletion as not existing, and REJECTS a miss.
     getDocs, getDocsFromCache, getDoc, getDocFromCache, onSnapshot,

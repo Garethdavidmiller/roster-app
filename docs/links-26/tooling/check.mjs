@@ -13,7 +13,7 @@
 //    rule that stays green when its condition is broken is documented, not checked (CLAUDE.md → "the rule tested,
 //    the wiring not").
 import { readFileSync } from 'node:fs';
-import { DAYS } from '../../../link-designer-design.js';
+import { DAYS } from '../maths/link-designer-design.js';
 import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, DAYS_CEILING, COVER_LINES, HEADS, daysAYear, coverSpread, monSatMinutes } from './link.mjs';
 import { assess, today, sheetRules, flexibleRules } from './report-data.mjs';
 

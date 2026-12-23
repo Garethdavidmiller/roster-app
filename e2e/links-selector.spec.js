@@ -11,7 +11,7 @@ import { test, expect, appTab, withOtherStaff } from './fixtures.js';
 import { collectFatalErrors, seedSession, scaleText } from './helpers.js';
 import { CONFIG, teamMembers, getBaseShift } from '../roster-data.js';
 import { isChristmasLeaveDay } from '../christmas-leave.js';
-import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
+import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
 import { dayOn } from '../links-selector-core.js';
 import { chosenProposal } from '../newlink-config.js';
 import { SELECTOR_CHOICE, SELECTOR_WELCOME_SEEN as WELCOME_KEY } from '../storage-keys.js';
@@ -21,7 +21,7 @@ const WON = chosenProposal();
 const NAME = proposalDisplayName(WON);
 const CODE = WON.code;
 /** A proposal that is not the new link: a link to it was most likely sent before the vote. */
-const OTHER = /** @type {import('../link-designer-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
+const OTHER = /** @type {import('../newlink-proposals.js').Proposal} */ (PROPOSALS.find(p => p !== WON));
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 

@@ -45,7 +45,7 @@ function reach(entry) {
 
 /** The proposals, and everything that exists only to show them — the Links Selector's modules too (27 Nov 2026), which put a
  *  proposal on DATES and so are the likelier of the two to be mistaken for a roster if one ever reached a roster page. */
-const PROPOSAL_MODULES = ['link-designer-proposals.js', ...pageModules('newlink'), ...pageModules('links-selector')];
+const PROPOSAL_MODULES = [...pageModules('newlink'), ...pageModules('links-selector')];
 
 /** Each roster page, and the surfaces in it a member reads as their own roster — named so the walk is checked to cover them. */
 const ROSTER_PAGES = {
@@ -69,7 +69,7 @@ for (const [page, surfaces] of Object.entries(ROSTER_PAGES)) {
 
 test('the page\'s own modules are loaded by the page alone', () => {
     // A module beside the coordinator that something else starts importing is the first step of the leak above, taken
-    // somewhere this file does not walk. link-designer-proposals.js is the Link Designer's too, which is where it began.
+    // somewhere this file does not walk.
     const own = pageModules('newlink');
     assert.ok(own.includes('newlink-tips.js') && own.includes('newlink-config.js'), `premise: the page's modules are found by name — ${own.join(', ')}`);
     const importers = /** @type {Record<string, string[]>} */ ({});
@@ -79,10 +79,10 @@ test('the page\'s own modules are loaded by the page alone', () => {
     }
     // THE SHARED DECISIONS (6 and 18 Dec 2026): which proposal was chosen (newlink-config.js → `chosenProposal`) and the day
     // it starts (`START_DAY`, `startQualifier`) are read by the Links Selector too, so the two pages cannot disagree about them — and that page is behind this same boundary (the
-    // walks above). Its settings file alone: the page's words, figures and coordinator stay its own.
-    const shared = (/** @type {string} */ f, /** @type {string} */ m) => m === 'newlink-config.js' && f.startsWith('links-selector');
+    // walks above). Its settings and the proposals alone: the page's words, figures and coordinator stay its own.
+    const shared = (/** @type {string} */ f, /** @type {string} */ m) => ['newlink-config.js', 'newlink-proposals.js'].includes(m) && f.startsWith('links-selector');
     const strangers = Object.entries(importers).flatMap(([m, fs]) => fs.filter(f => !f.startsWith('newlink') && !shared(f, m)).map(f => `${f} → ${m}`));
-    assert.deepEqual(strangers, [], 'only the new link page may load its modules (and the Links Selector its settings)');
+    assert.deepEqual(strangers, [], 'only the new link page may load its modules (and the Links Selector its settings and the proposals)');
     assert.ok(importers['newlink-config.js']?.includes('links-selector-app.js'), 'premise: the Links Selector reads the chosen design from the one setting');
     assert.deepEqual(importers['newlink-app.js'], ['newlink-boot.js'], 'the coordinator is started by its boot shim alone');
 });

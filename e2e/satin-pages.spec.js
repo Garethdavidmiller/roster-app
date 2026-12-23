@@ -22,7 +22,7 @@ import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, sheetAction, clickDialogConfirm, waitForOverlayAtRest, paintedColour, paintedContrast, atRest } from './helpers.js';
+import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, waitForOverlayAtRest, paintedColour, paintedContrast, atRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
@@ -2663,127 +2663,6 @@ test('satin pages: the states the sweep found — notes, second acts, locked fie
     }
 });
 
-// THE LINK DESIGNER IN SATIN (owner, 9 Dec 2026: "apply the highly designed, highly polished satin design to the links
-// designer including every state and button. It must be an obvious improvement on the legacy links designer … use colour
-// the way the rest of the satin design does, eliminate unnecessary padding"). A card page, Admin's recipe, with the faults
-// the screenshots found held: the design's masthead was a box inside its section with a gold dashed rule; the cells were
-// today's flat fills; the stuck save bar stood 330px tall after a build (60% of the phone once its report sat beside the
-// buttons) and still 220px at rest; compare drew its names under a coloured rule and its figures in grey boxes.
-/** @param {import('@playwright/test').Page} page */
-const seedDesigns = page => page.addInitScript(() => {
-    localStorage.setItem('myb_links_welcome_seen', '1');
-    /** @type {Record<string, any>} */ const a = {}, b = {};
-    for (let i = 1; i <= 26; i++) {
-        a[String(i)] = i % 2 ? { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: '06:20-14:20', thu: '06:20-14:20', fri: '06:20-14:20', sat: 'RD' }
-            : { sun: '08:00-16:00', mon: 'RD', tue: 'RD', wed: '14:00-22:00', thu: '14:00-22:00', fri: '14:00-22:00', sat: '14:00-22:00' };
-        b[String(i)] = i === 4 ? { ...a[String(i)], mon: 'SPARE' } : a[String(i)];
-    }
-    const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-    w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns: a, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' },
-        { id: 'd2', name: 'Design B', patterns: b, updatedAt: 1_749_000_000_000, updatedBy: 'S. Siexample' }];
-});
-
-test('satin pages: the Link Designer wears it — its head, masthead, cells and bar; its controls still act; nothing today\'s', async ({ page }, info) => {
-    onPhone(info);
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: 375, height: 812 });
-    const errors = collectFatalErrors(page);
-    await seedSession(page, ADMIN);
-    await seedDesigns(page);
-    // Satin only since 2.6 (SATIN_ONLY_PLAN.md): the half that read today's page with the switch off went with it.
-    await page.goto('/link-designer.html');
-    await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satinlinks/);
-    const head = page.locator('main > .sp-page-head');
-    await expect(head.locator('.sp-door-title')).toHaveText('Link Designer');
-    await expect(head.locator('.sp-door-title')).toHaveCSS('font-size', '18px');
-    await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'links');
-    // The design's masthead is a line in its section, not a box with a gold rule; its name no bigger than the section's.
-    const mast = page.locator('.design-masthead');
-    await expect(mast).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await expect(page.locator('.dm-rule')).toBeHidden();
-    await expect(page.locator('.dm-face-name')).toHaveCSS('font-size', '14px');
-    await expect(page.locator('.card-header h2').filter({ visible: true }).first()).toHaveCSS('font-size', '14px');
-    // A cell wears its kind: an early and a late are tinted, and not alike; Rest is paper.
-    const fill = (/** @type {string} */ sel) => page.locator(sel).first().evaluate(c => getComputedStyle(c).backgroundColor);
-    const early = await fill('.shift-cell-btn.type-early'), late = await fill('.shift-cell-btn.type-late');
-    expect(early, 'an early is not paper').not.toBe('rgb(255, 255, 255)');
-    expect(late, 'a late is not an early').not.toBe(early);
-    expect(await fill('.shift-cell-btn.type-rd'), 'Rest is paper').toBe('rgb(255, 255, 255)');
-    // Every pill is the one pill.
-    const pills = await page.locator('.sum-chip, .dm-status').filter({ visible: true }).evaluateAll(ps => [...new Set(ps.map(p =>
-        `${Math.round(p.getBoundingClientRect().height)}px ${getComputedStyle(p).fontSize}/${getComputedStyle(p).fontWeight}`))]);
-    expect(pills, 'the bar\'s figures and the design\'s status').toEqual(['18px 12px/700']);
-    // Every section's contents start on its title's edge — never on the sheet's (a padding rule for the other card pages
-    // once left this page's sections with none, their words against the screen's edge).
-    const edges = await page.locator('#linksGridCard, #generatorCard').evaluateAll(cs => cs.map(c => {
-        const t = /** @type {Element} */ (c.querySelector('.card-header h2')).getBoundingClientRect().left;
-        const drawn = [...c.querySelectorAll('.card-collapsible-body > .card-body > *')].find(k => k.getClientRects().length);
-        return drawn ? Math.round(drawn.getBoundingClientRect().left - t) : null;   // a folded section draws nothing to measure
-    })).then(ds => ds.filter(d => d !== null));
-    expect(edges.length, 'the premise: an open section to measure').toBeGreaterThan(0);
-    for (const d of edges) expect(Math.abs(d), 'a section\'s contents on its title\'s edge').toBeLessThanOrEqual(2);
-    // A control still acts: a cell opens its picker.
-    await page.locator('.shift-cell-btn').nth(9).click();
-    await expect(page.locator('.picker-opt[data-value="RD"]').first()).toBeVisible();
-    await page.keyboard.press('Escape');
-
-    // Nothing drawn today's way — every section open, then compare.
-    await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
-    await atRest(page);
-    const openPage = await legacyResidue(page);
-    expect(openPage.surveyed, 'premise: the page, every section open, was read').toBeGreaterThan(20);
-    expect(openPage.map(f => `${f.kind} ${f.box}`), 'the page, every section open').toEqual([]);
-    await sheetAction(page, 'compareBtn');
-    await expect(page.locator('#compareSummary')).toBeVisible();
-    await atRest(page);
-    const comparing = await legacyResidue(page);
-    expect(comparing.surveyed, 'premise: compare was read').toBeGreaterThan(20);
-    expect(comparing.map(f => `${f.kind} ${f.box}`), 'compare').toEqual([]);
-    await expect(page.locator('#compareHeadB'), 'design B\'s name is a tile, not an underlined label').toHaveCSS('border-bottom-width', '0px');
-    expect(errors).toEqual([]);
-});
-
-test('satin pages: the Link Designer\'s stuck bar keeps to two rows and its figures — a build\'s report is the generator\'s to show in full', async ({ page }, info) => {
-    onPhone(info);
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: 375, height: 812 });
-    await seedSession(page, ADMIN);
-    await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
-    await page.goto('/link-designer.html');
-    await expect(page.locator('body')).toHaveClass(/satinlinks/);
-    // Opened only if folded: with no design open the page may already show it, and a click would fold it.
-    await page.evaluate(() => { if (!document.getElementById('generatorBody')?.classList.contains('open')) document.getElementById('generatorToggleHeader')?.click(); });
-    await page.locator('#genApplyBtn').click();
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');   // "Build" is always asked; a swallowed failure hid its absence
-    const status = page.locator('#linksSaveStatus');
-    await expect(status).toContainText('Link built');
-    await page.evaluate(() => scrollTo(0, 0));
-    await atRest(page);
-    const bar = await page.locator('#linksSaveRow').evaluate(r => Math.round(r.getBoundingClientRect().height));
-    // Today's was 330px here, and Satin's first try 490px. Two acts, two lines of the report, the figures: 230px at most.
-    expect(bar, 'the stuck bar after a build').toBeLessThanOrEqual(230);
-    // Nothing is lost: the live region still holds every word, and the generator shows the same report in full.
-    const full = await status.textContent();
-    await expect(page.locator('#genStatus')).toHaveText(full ?? '');
-    // Two lines DRAWN of a report LONGER than two: measured against an unclamped copy at the same width, not as
-    // scrollHeight > clientHeight — WebKit's own line-clamp (Playwright 1.66's build, 19 Dec 2026) stops laying out
-    // the lines it hides, so the overflow that measure relied on is no longer there to see.
-    const clip = await status.evaluate(s => {
-        const cs = getComputedStyle(s);
-        const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
-        const copy = /** @type {HTMLElement} */ (s.cloneNode(true));
-        copy.removeAttribute('id');
-        copy.style.cssText = `display:block;-webkit-line-clamp:none;line-clamp:none;overflow:visible;position:absolute;visibility:hidden;width:${s.clientWidth}px`;
-        s.parentElement?.appendChild(copy);
-        const unclamped = copy.getBoundingClientRect().height;
-        copy.remove();
-        return { drawn: s.getBoundingClientRect().height, unclamped, lh };
-    });
-    expect(clip.drawn, 'the bar draws two lines of the report').toBeLessThanOrEqual(clip.lh * 2.5);
-    expect(clip.unclamped, 'the report it clips is longer than two lines').toBeGreaterThan(clip.drawn + clip.lh / 2);
-});
-
 // EVERY POP-UP, NOT ONLY THE ONES A TEST REACHES (owner, 9 Dec 2026: "do an audit of any page, screen, state or button
 // that has not been prepared in the satin design"). A one-time notice opens once a device and is past its dates by the
 // next release, so nobody photographs it; the audit (experiments/livery/popups.spec.mjs) opened all 76 and found Pay's
@@ -2970,19 +2849,6 @@ test('satin pages: every page\'s sheet, and every sign-in card, starts at the ma
     await seedSession(page, ADMIN);
     for (const url of ['/links-selector.html', '/admin.html']) await read(url, '.sp-page-head');
     for (const [w, all] of Object.entries(tops)) expect(new Set(all).size, `${w}px: ${all.join(', ')}`).toBe(1);
-});
-
-// A DIALOG WITH A ✕ WEARS THE POP-UPS' ONE (21 Dec 2026). The Link Designer's import box is the only `.dialog-lb-content`
-// with a ✕, so the recipe's list had left it out: a bare glyph and a white Cancel.
-test('satin pages: Link Designer\'s import box has the pop-ups\' ✕ and quiet Cancel', async ({ page }, info) => {
-    onPhone(info);
-    await seedSession(page, ADMIN);
-    await page.goto('/link-designer.html');
-    await expect(page.locator('body')).toHaveClass(/satinlinks/);
-    const look = (/** @type {string} */ sel, /** @type {string[]} */ props) => page.locator(sel).evaluate((e, ps) => ps.map(p => getComputedStyle(e).getPropertyValue(p)), props);
-    const X = ['width', 'height', 'border-radius', 'background-color', 'color'];
-    expect(await look('#linksImportClose', X)).toEqual(await look('#linksWelcomeClose', X));
-    expect((await look('#linksImportCancel', ['background-color']))[0], 'not today\'s white').not.toBe('rgb(255, 255, 255)');
 });
 
 // THE NAME PICKER LOOKS PRESSABLE (owner, 10 Dec 2026: "I'm worried that Satin has a worse ux when actually using it").
@@ -3674,22 +3540,11 @@ test('satin pages: every Pay section leads with its tile, Year to Date\'s in its
     await expect(page.locator('#ytdPayLabel')).toHaveCSS('font-weight', '600');
 });
 
-test('satin pages: nothing under 11px on a phone — the Link Designer\'s marks and Pay\'s calendar days', async ({ page }, info) => {
+test('satin pages: nothing under 11px on a phone — Pay\'s calendar days', async ({ page }, info) => {
     await withInventedMember(page, { name: 'C. Frexample-Chexample', currentWeek: 8 });
     onPhone(info);
     await page.setViewportSize({ width: 393, height: 851 });
-    await seedSession(page, ADMIN);
-    await seedDesigns(page);
-    await page.goto('/link-designer.html');
-    await expect(page.locator('body')).toHaveClass(/satinlinks/);
-    await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
-    await page.evaluate(() => { for (const b of document.querySelectorAll('main [aria-expanded="false"]')) if (b.checkVisibility() && !/help|\?/i.test(b.getAttribute('aria-label') || '')) /** @type {HTMLElement} */ (b).click(); });
-    await atRest(page);
     const small = async () => (await page.evaluate(typeCensus)).text.filter(r => r.size > 0 && r.size < 11).map(r => `${r.size}px ${r.el}: ${r.text}`);
-    expect((await page.evaluate(typeCensus)).text.length, 'premise: the designer\'s words were read').toBeGreaterThan(100);
-    expect(await small(), 'the designer\'s chips, captions, cover counts and heat map').toEqual([]);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), 'and the page still does not scroll sideways').toBeLessThanOrEqual(393);
-
     await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
     await expect(page.locator('body')).toHaveClass(/satinpay/);

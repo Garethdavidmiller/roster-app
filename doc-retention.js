@@ -11,8 +11,8 @@
  *
  * ── THE TWO RULES THAT MATTER ───────────────────────────────────────────────────────────────────
  * **The clock must be the server's.** A cutoff from `new Date()` is a deletion driven by whichever admin
- * device uploaded; one running months fast silently takes months of current documents (the hazard that had
- * the Link Designer bin's automatic purge disarmed). No server time, no sweep: retention is housekeeping and
+ * device uploaded; one running months fast silently takes months of current documents (a hazard met once
+ * already, on the page that is now gone). No server time, no sweep: retention is housekeeping and
  * runs again on the next upload.
  *
  * **Delete only what you read.** The query is a snapshot, and a re-upload for one of those dates between the

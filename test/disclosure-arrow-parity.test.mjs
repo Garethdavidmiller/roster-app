@@ -41,7 +41,7 @@ function withoutComments(/** @type {string} */ file, /** @type {string} */ text)
 }
 
 test('premise: the served files are found', () => {
-    for (const f of ['paycalc.html', 'paycalc-disclosures.js', 'shared.css', 'operations.css', 'link-designer.css']) {
+    for (const f of ['paycalc.html', 'paycalc-disclosures.js', 'shared.css', 'operations.css']) {
         assert.ok(SERVED.includes(f), `${f} is not among the served files read`);
     }
 });

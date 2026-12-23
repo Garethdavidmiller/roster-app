@@ -28,15 +28,13 @@
  * and Settings; drawn for everyone else, signed out included. auth-policy.js refuses the same pages. Its
  * gate, `isNotOtherStaff`, is the one `initNavPanel` defaults to TRUE: a page that passes no gates (signed out) keeps
  * Admin and Pay as it always has, and every page that knows its member spreads `navGatesFor`.
- * @type {ReadonlyArray<{ id: string, label: string, name?: string, url: string, colorClass: string, adminOnly?: boolean, linksDesignerOnly?: boolean, newlinkAudienceOnly?: boolean, selectorAudienceOnly?: boolean, otherStaffHidden?: boolean }>}
+ * @type {ReadonlyArray<{ id: string, label: string, name?: string, url: string, colorClass: string, adminOnly?: boolean, newlinkAudienceOnly?: boolean, selectorAudienceOnly?: boolean, otherStaffHidden?: boolean }>}
  */
 export const NAV_PAGES = Object.freeze([
     { id: 'calendar',   label: '📅 Calendar',   url: './',      colorClass: 'nav-panel-pill--calendar'   },
     { id: 'admin',      label: '📝 Admin',       url: './admin.html',      colorClass: 'nav-panel-pill--admin',      otherStaffHidden: true },
     { id: 'paycalc',    label: '💷 Pay',         name: 'Pay Calculator', url: './paycalc.html',    colorClass: 'nav-panel-pill--pay',        otherStaffHidden: true },
     { id: 'operations', label: '🔧 Operations',   url: './operations.html', colorClass: 'nav-panel-pill--operations', adminOnly: true },
-    // PAUSED (owner decision): `isLinksDesigner` is false for everyone while CONFIG.LINK_DESIGNER_ENABLED is off.
-    { id: 'links',      label: '📐 Link Designer', url: './link-designer.html',      colorClass: 'nav-panel-pill--links',      linksDesignerOnly: true },
     // The new link's shortlisted proposals: every colleague on a normal CEA contract and the managers since it opened, with
     // the admin and the named previewers (`canOpenNewlink`) — the gate and auth-policy.js's role move together (nav-gates.test.mjs).
     { id: 'newlink',    label: '🔁 New CEA Link', url: './newlink.html',    colorClass: 'nav-panel-pill--newlink',    newlinkAudienceOnly: true },
@@ -133,7 +131,7 @@ export const NAV_GUIDES = Object.freeze([
  * One entry per section a notice can archive under, or its App Notices chip falls back to the
  * neutral grey; `calendar-notices.test.mjs` fails on an archived section with no entry here, and on
  * an entry with no `--on-navy-*` colour in shared.css.
- * `Links` stays beside `Link Designer`: a notice archived before the page was renamed keeps the old section name.
+ * `Link Designer` and `Links` are the page removed in December 2026: a notice a device archived from it keeps its section.
  * `History` is the one section with no page: the station's own history (📜, e.g. the Balcombe Street notice).
  * @type {Readonly<Record<string, string>>}
  */
@@ -142,17 +140,16 @@ export const SECTION_MODS = Object.freeze({ Pay: 'pay', 'Link Designer': 'links'
 /**
  * Each flag a `NAV_PAGES` entry may carry, and the gate (an `initNavPanel` option, from `navGatesFor`)
  * that must be true for the pill to be drawn. A new gate is one entry here and one in `navGatesFor`.
- * @type {Readonly<Record<'adminOnly'|'linksDesignerOnly'|'newlinkAudienceOnly'|'selectorAudienceOnly'|'otherStaffHidden', 'isAdmin'|'isLinksDesigner'|'canOpenNewlink'|'canOpenSelector'|'isNotOtherStaff'>>}
+ * @type {Readonly<Record<'adminOnly'|'newlinkAudienceOnly'|'selectorAudienceOnly'|'otherStaffHidden', 'isAdmin'|'canOpenNewlink'|'canOpenSelector'|'isNotOtherStaff'>>}
  */
 export const PILL_GATES = Object.freeze({
     adminOnly:            'isAdmin',
-    linksDesignerOnly:    'isLinksDesigner',
     newlinkAudienceOnly:  'canOpenNewlink',
     selectorAudienceOnly: 'canOpenSelector',
     otherStaffHidden:     'isNotOtherStaff',
 });
 
-/** @typedef {{ isAdmin?: boolean, isLinksDesigner?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean }} NavGates */
+/** @typedef {{ isAdmin?: boolean, canOpenNewlink?: boolean, canOpenSelector?: boolean, isNotOtherStaff?: boolean }} NavGates */
 
 /**
  * The pills a person sees, in menu order, each marked `current` when it is the page they are on. A

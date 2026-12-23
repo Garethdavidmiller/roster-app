@@ -147,7 +147,7 @@
     border-radius: var(--radius-field);
     padding: 8px 12px;
     margin-bottom: 12px;
-    resize: none;            /* see .li-paste in link-designer-panels.css for the reasoning */
+    resize: none;            /* it grows with its text (below), so the grip has nothing to do */
     field-sizing: content;
     min-height: 3lh;
     max-height: 40vh;

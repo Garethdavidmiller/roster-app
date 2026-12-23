@@ -405,49 +405,6 @@ test.describe('Windows High Contrast — a filled button keeps its shape', () =>
     });
 });
 
-// THE LINK DESIGNER KEEPS ITS EDGES (link audit, 16 Dec 2026). Satin draws the page's buttons as fills on `border: 0` and
-// its tiles' edges as inset shadows, and the theme drops both: Save, Print, ···, ✎, Build, the setup buttons, the paint
-// chips and all 182 grid cells were bare words, the grid with no cell edges at all — Build's own shared edge lost to
-// `#genApplyBtn { border: 0 }`. link-designer.css now draws each in the theme's colours. Counted as above.
-test.describe('Windows High Contrast — the Link Designer keeps its edges', () => {
-    test('Save, Print, ···, ✎, Build, a setup button, a paint chip and a grid cell', async ({ page }) => {
-        await page.emulateMedia({ forcedColors: 'active' });
-        await page.setViewportSize({ width: 1280, height: 900 });
-        await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => {
-            localStorage.setItem('myb_links_welcome_seen', '1');
-            const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-            /** @type {any} */ const pat = {};
-            for (let i = 1; i <= 26; i++) pat[String(i)] = { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD', thu: '15:15-23:55', fri: '15:15-23:55', sat: 'RD' };
-            w.__E2E.docs = [{ id: 'd1', name: 'Option A', patterns: pat, updatedAt: 1750000000000, updatedBy: 'Q. Example' }];
-        });
-        await page.goto('/link-designer.html');
-        await expectForced(page);
-        await expect(page.locator('#linksGridBodyRows tr').first()).toBeVisible();
-        await page.evaluate(() => { document.getElementById('generatorBody')?.classList.add('open'); });
-        await stillPage(page);
-        for (const [name, loc, least] of /** @type {Array<[string, import('@playwright/test').Locator, number]>} */ ([
-            ['the masthead\'s Save', page.locator('#linksSaveBtnTop'), 100],
-            ['···', page.locator('#designMoreBtn'), 60],
-            ['✎', page.locator('#designRenameBtn'), 40],
-            ['an unarmed paint chip', page.locator('#brushBar .brush-chip:not([aria-pressed="true"])').first(), 60],
-            ['a grid cell', page.locator('#linksGridBodyRows .shift-cell-btn').first(), 100],
-            ['Build the link', page.locator('#genApplyBtn'), 100],
-            ['a setup button', page.locator('.gen-sets-actions .btn-set').first(), 60],
-        ])) {
-            const n = await edgePixels(page, loc);
-            expect(n, `${name} has ${n} px of edge under forced colours — it reads as bare words`).toBeGreaterThan(least);
-        }
-        // The sticky row's two, read where the row stands (the foot of the window).
-        for (const [name, loc] of /** @type {Array<[string, import('@playwright/test').Locator]>} */ ([
-            ['the sticky row\'s Save', page.locator('#linksSaveBtn')], ['Print', page.locator('#linksPrintBtn')],
-        ])) {
-            const n = await edgePixels(page, loc);
-            expect(n, `${name} has ${n} px of edge under forced colours — it reads as bare words`).toBeGreaterThan(100);
-        }
-    });
-});
-
 // A GUIDE KEEPS ITS EDGES (guides check, 16 Dec 2026). Satin draws every edge on the guides as an inset box-shadow over
 // `border: 0`, and the theme removes every box-shadow: the section chips were bare words, the ⤓ had no outline, and every
 // card, box and pill lost its edge, the cards running into each other. guide-shell.css now gives each a thin border in the

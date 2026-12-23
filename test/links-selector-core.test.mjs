@@ -17,8 +17,8 @@ import { STARTS, FIRST_MONTH, LAST_MONTH, startDate, lineOn, dayOn, isCoverLine,
     countedDates, dayTotals, totalsWords, totalsRows, dayKind, WEEK_WHY, preferenceAsk } from '../links-selector-core.js';
 import { readFileSync } from 'node:fs';
 import { START_DAY, chosenProposal } from '../newlink-config.js';
-import { PROPOSALS, proposalDisplayName } from '../link-designer-proposals.js';
-import { DAYS, ROTATING_LINES } from '../link-designer-design.js';
+import { PROPOSALS, proposalDisplayName } from '../newlink-proposals.js';
+import { DAYS, ROTATING_LINES } from '../newlink-proposals.js';
 
 const day = (/** @type {number} */ y, /** @type {number} */ m, /** @type {number} */ d) => new Date(y, m - 1, d);
 /** The new link, as the page reads it. */

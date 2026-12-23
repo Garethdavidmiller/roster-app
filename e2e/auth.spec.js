@@ -183,7 +183,7 @@ for (const [kind, code, locks] of /** @type {[string, string|undefined, boolean]
 
 // ── B1 NAMED-SESSION ENFORCEMENT ──────────────────────────────────────────────
 // These run with sign-in forced to fail (window.__E2E.failSignIn). They prove the per-page matrix:
-// admin, settings, operations and the Link Designer each show the in-place sign-in even though a valid
+// admin, settings and operations each show the in-place sign-in even though a valid
 // LOCAL session was seeded; paycalc stays soft (calculator still renders). (They used to
 // rewrite roster-data.js to force `ENFORCE_NAMED_SESSION` on; that switch was retired v24.34 and
 // enforcement is simply how every page behaves.)
@@ -225,14 +225,6 @@ test('B1: operations clears the session and shows the in-place login on a failed
     await expect(page).toHaveURL(/operations\.html$/);
 });
 
-test('B1: links clears the session and shows the in-place login on a failed named session', async ({ page }) => {
-    await armEnforcementWithFailingSignIn(page);
-    await page.goto('/link-designer.html');
-    // B1 re-auth now shows the in-place login (clears the session, no redirect to admin).
-    await expectSignedOutCard(page);
-    await expect(page).toHaveURL(/link-designer\.html$/);
-});
-
 test('B1: paycalc stays SOFT — the calculator still renders, no redirect', async ({ page }) => {
     await armEnforcementWithFailingSignIn(page);
     // Suppress the one-time notices so nothing overlays the calculator.
@@ -263,15 +255,6 @@ test('B1 + sign-in OK: operations loads (not redirected)', async ({ page }) => {
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
 });
 
-test('B1 + sign-in OK: links loads for a designer (not redirected)', async ({ page }) => {
-    await seedSession(page, 'G. Miller');   // G. Miller is a links designer
-    await page.goto('/link-designer.html');
-    // The page's own surface, then its address (test audit, 22 Dec 2026). The address alone was read the moment the page
-    // loaded, before the page had decided anything: with the designer refused and sent to Admin it still passed.
-    await expect(page.locator('#generatorToggleHeader')).toBeVisible();
-    await expect(page.locator('#loginOverlay')).toHaveCount(0);
-    await expect(page).toHaveURL(/link-designer\.html$/);
-});
 // ── IN-PLACE SIGN-IN — Phase 9 (the INPLACE_LOGIN flag was retired at v24.32; this is the only path) ──
 // The init()-wrapped coordinators (operations/links/paycalc) initialise the page
 // IN PLACE after a confirmed sign-in instead of window.location.reload(). The discriminator is a
@@ -313,17 +296,6 @@ test('in-place sign-in on Settings is timed as a sign-in, and writes no "Usable"
         { timeout: 25_000, message: 'the sign-in is timed, ending when the page is usable' }).toBe(true);
     await page.waitForTimeout(3000);   // a "Usable" sample, if one were written, would follow within a batch
     expect((await sampleKeys()).filter(k => k.includes('|settings|ready|'))).toEqual([]);
-});
-
-test('in-place sign-in: links initialises without a reload', async ({ page }) => {
-    await page.goto('/link-designer.html');
-    await page.evaluate(() => { window.__noReload = 1; });
-    await signInThroughOverlay(page, 'G. Miller');  // designer → passes the links gate
-
-    await expect(page.locator('#loginOverlay')).toHaveCount(0);
-    await expect(page.locator('body.auth-ready')).toBeVisible();   // authorised body ran in place
-    await expect(page).toHaveURL(/link-designer\.html$/);
-    expect(await page.evaluate(() => window.__noReload), 'page must not have reloaded').toBe(1);
 });
 
 test('in-place sign-in: paycalc initialises (period selector built) without a reload', async ({ page }) => {
@@ -1050,7 +1022,7 @@ test('login overlay geometry is identical across every page that shows it', asyn
 // (Admin, Settings and the Calendar spec each had a test of one page's share of this until the test audit, 21 Dec 2026.)
 test('every page\'s sign-in card says what the page is, and none mentions the retired staff PIN', async ({ page }) => {
     const errors = collectFatalErrors(page);
-    const SAYS_SIGN_IN_AS_YOURSELF = ['/admin.html', '/paycalc.html', '/settings.html', '/operations.html', '/link-designer.html'];
+    const SAYS_SIGN_IN_AS_YOURSELF = ['/admin.html', '/paycalc.html', '/settings.html', '/operations.html'];
     const PAGES = APP_PAGES.filter(p => p.file !== 'index.html').map(p => p.url);
     for (const url of PAGES) {
         await page.goto(url);
@@ -1488,7 +1460,6 @@ for (const [name, url, ready, init] of /** @type {Array<[string, string, string,
     ['operations', '/operations.html', '#huddleUploadCard'],
     ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
     ['settings', '/settings.html', '#contactToggleHeader'],
-    ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
     ['newlink', '/newlink.html', '[data-persona="all"]'],
 ])) {
     test(`Back to ${name} after a sign-out reloads the page instead of showing it`, async ({ page }) => {
@@ -1554,7 +1525,7 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
 
     // Admin SAYS why it is not for them, as the Pay Calculator does (owner, 24 Nov 2026): it used to send them back to
     // the Calendar with nothing said, and the Calendar's 📝 Admin button and "Record leave" both land there.
-    test('Admin and the Pay Calculator each say why they are not for them; Operations and Link Designer go to Admin', async ({ page }) => {
+    test('Admin and the Pay Calculator each say why they are not for them; Operations goes to Admin', async ({ page }) => {
         await withOtherStaff(page, NAME);
         await seedSession(page, NAME);
         await page.goto('/admin.html#book-annual-leave');
@@ -1571,14 +1542,12 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
         }
         // The ☰, or on a computer Satin's rail (Admin's only design since 2.9), always open.
         await expect(page.locator('#navMenuBtn, body.sp-rail #navPanel').filter({ visible: true }), 'the drawer is the way out').toHaveCount(1);
-        // Operations and Link Designer send this login to Admin's card, which says why (owner, 26 Nov 2026): a message, never a
+        // Operations sends this login to Admin's card, which says why (owner, 26 Nov 2026): a message, never a
         // silent hop back to the Calendar.
         await page.goto('/operations.html');
         await expect(page.locator('#adminRoleCard')).toBeVisible();
         await page.goto('/paycalc.html');
         await expect(page.locator('#unsupportedGradeTitle')).toHaveText('The Pay Calculator is for CEAs and CESs');
-        await page.goto('/link-designer.html');
-        await expect(page.locator('#adminRoleCard')).toBeVisible();
     });
 
     // …AND THE SAME WHEN THE LOGIN IS MADE ON ADMIN'S OWN SIGN-IN CARD (24-hour review, 25 Nov 2026). The gate ran
@@ -1662,9 +1631,9 @@ test.describe('an Other Staff login — the Calendar and Settings, under their o
     });
 });
 
-// ── OPERATIONS IS THE ADMIN'S AND THE LINK DESIGNER A DESIGNER'S (test audit, 22 Dec 2026) ───────────────────────
-// `PAGE_POLICIES` gives each a role (auth-policy.js), and anybody else who is signed in is sent to Admin
-// (operations-app.js, link-designer-app.js → `refuse`). The only signed-in person a browser test had turned away from
+// ── OPERATIONS IS THE ADMIN'S (test audit, 22 Dec 2026) ───────────────────────
+// `PAGE_POLICIES` gives it a role (auth-policy.js), and anybody else who is signed in is sent to Admin
+// (operations-app.js → `refuse`). The only signed-in person a browser test had turned away from
 // either page was an Other Staff login, and that login is refused by a different line (its grade, before any role is
 // asked): with the role taken off either page's policy, an ordinary member and a manager were each shown that page and
 // every test here that opens it stayed green. Both seats are invented and served into the real roster (fixtures.js); a
@@ -1674,16 +1643,16 @@ for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */
     ['an ordinary member', { name: 'S. Siexample', currentWeek: 17 }],
     ['a manager', { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }],
 ])) {
-    test(`${who} who opens Operations or the Link Designer is sent to Admin, which opens for them`, async ({ page }) => {
+    test(`${who} who opens Operations is sent to Admin, which opens for them`, async ({ page }) => {
         const name = await withInventedMember(page, row);
         if (row.managerOnly) await withManagers(page, [name]);
         await seedSession(page, name);
-        for (const url of ['/operations.html', '/link-designer.html']) {
+        for (const url of ['/operations.html']) {
             await page.goto(url);
             await expect(page, `${url} opened for ${who}`).toHaveURL(/\/admin\.html$/);
             await expect(page.locator('body.auth-ready'), 'Admin opens for them').toBeVisible();
             await expect(page.locator('#adminRoleCard'), 'as their own page, not a refusal').toBeHidden();
-            await expect(page.locator('#huddleUploadCard, #generatorToggleHeader'), `nothing of ${url} is on the page`).toHaveCount(0);
+            await expect(page.locator('#huddleUploadCard'), `nothing of ${url} is on the page`).toHaveCount(0);
         }
     });
 }
@@ -1833,7 +1802,7 @@ test.describe('sign-in audit: nobody is told something untrue, or loses what the
 // the Links Selector the page was drawn beneath it and only covered, so Pay's 21 controls — the hours boxes among them —
 // stood in the accessibility tree before anybody had signed in. shared-cards.css → THE PAGE BEHIND A FULL-PAGE DOOR.
 test('signed out: nothing behind the sign-in card can be reached, on any page', async ({ page }) => {
-    for (const url of ['/', '/admin.html', '/settings.html', '/paycalc.html', '/operations.html', '/link-designer.html', '/newlink.html', '/links-selector.html']) {
+    for (const url of ['/', '/admin.html', '/settings.html', '/paycalc.html', '/operations.html', '/newlink.html', '/links-selector.html']) {
         await page.goto(url);
         await expect(page.locator('#loginOverlay.visible'), `${url}: premise`).toBeVisible();
         const behind = () => page.evaluate(() => [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')]

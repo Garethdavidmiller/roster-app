@@ -18,7 +18,7 @@ import { LINES, COVER_WEEKS, WORKING_LINES, CONTRACT_MINUTES, DAYS_CEILING, COVE
 import { writeFileSync, readFileSync } from 'node:fs';
 import { chromium } from '../../../node_modules/playwright/index.mjs';
 import { today, assess, sheetRules as currentRules, flexibleRules, folderStats, OFFICE, OFFICE_HELP_TEXT, demand, MAX_CONSECUTIVE_WORKED_DAYS } from './report-data.mjs';
-import { assessFatigue } from '../../../link-designer-fatigue.js';
+import { assessFatigue } from '../maths/link-designer-fatigue.js';
 import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)
 
 const ROOT = new URL('../../../', import.meta.url).href.replace(/\/$/, '');

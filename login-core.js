@@ -203,13 +203,6 @@ const SIGN_IN_ABOUT_BY_PAGE = Object.freeze({
         ]),
         footnote: SHARED_SCREEN,
     }),
-    'Link Designer': Object.freeze({
-        lines: Object.freeze([
-            'The design tool where new roster links are drawn up and checked.',
-            'Only the colleagues designing them can use it, so you sign in as yourself.',
-        ]),
-        footnote: SHARED_SCREEN,
-    }),
 });
 
 /**

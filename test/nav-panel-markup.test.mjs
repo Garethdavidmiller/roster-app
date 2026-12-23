@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 afterEach(() => { restoreDom?.(); restoreDom = null; });
 
-const ALL_GATES = { isAdmin: true, isLinksDesigner: true, canOpenNewlink: true, canOpenSelector: true, isNotOtherStaff: true };
+const ALL_GATES = { isAdmin: true, canOpenNewlink: true, canOpenSelector: true, isNotOtherStaff: true };
 const signOut = () => {};
 /** @param {string} sel */
 const $ = (sel) => /** @type {any} */ (doc.querySelector(sel));
@@ -84,8 +84,8 @@ test('a pill behind a gate the member has not got is not drawn at all', () => {
     injectNavPanel('calendar', 'Q. Examplar', signOut, { isNotOtherStaff: true });
     const hrefs = $$('.nav-panel-pills a').map(a => a.getAttribute('href'));
     // The gated pages are read from the data, not typed here: a page renamed, or a fifth gated one added, is asked about.
-    const gated = NAV_PAGES.filter(p => p.adminOnly || p.linksDesignerOnly || p.newlinkAudienceOnly || p.selectorAudienceOnly).map(p => p.url);
-    assert.deepEqual(gated, ['./operations.html', './link-designer.html', './newlink.html', './links-selector.html'], 'premise: the four gated pages');
+    const gated = NAV_PAGES.filter(p => p.adminOnly || p.newlinkAudienceOnly || p.selectorAudienceOnly).map(p => p.url);
+    assert.deepEqual(gated, ['./operations.html', './newlink.html', './links-selector.html'], 'premise: the three gated pages');
     for (const url of gated) {
         assert.ok(!hrefs.includes(url), `${url} was offered to a member who may not open it`);
     }

@@ -38,8 +38,8 @@ body {
     margin-bottom: 12px;
 }
 
-/* The page's identity: the leave teal, which no other pill or page wears (an accepted overload, as Link Designer wears the
-   Spare purple — the AL badge and this page are never on screen together). The About badge and every chosen control
+/* The page's identity: the leave teal, which no other pill or page wears (an accepted overload:
+   the AL badge and this page are never on screen together). The About badge and every chosen control
    read it (shared.css :root → "Page identity", v25.14). Declared once, here. As text on a pale tint it reads in --al-deep. */
 :root {
     --page-accent:      var(--al);
@@ -214,7 +214,7 @@ body {
    sideways swipe at its edge from passing to the page. It is
    `position: relative` so the hidden " to " in each cell (.visually-hidden, absolutely placed) scrolls inside it: with no
    placed ancestor those escaped the frame and widened the document by the grid's overflow (39px at 320px and 1.3 times). */
-/* THE RIGHT-EDGE CUE (the 22 Nov 2026 review), the Link Designer grid's recipe (link-designer.css → --scroll-cue): at large text Saturday was
+/* THE RIGHT-EDGE CUE (the 22 Nov 2026 review): at large text Saturday was
    simply cut off at the frame with nothing to say it scrolls. `local` masks the fade once the end is reached, `scroll` pins
    the shadow to the frame; it shows in the gaps between cells and the frame's padding, so no listener can go stale. */
 .nl-weeks-wrap {
@@ -457,7 +457,7 @@ body {
     #nlPackCard, .nl-files, #nlOtherPack, .nl-part:has(+ #nlOtherPack), #nlDifferCard:has(> .card-collapsible-body:not(.open)) { display: none !important; }
     body { background: white; padding: 0; color: black; }
     .nl-tiles, .nl-tabs, .nl-daysbar, .nl-back-row { display: none !important; }
-    /* Paper has no tap-to-expand, so a folded card prints OPEN, as on Link Designer (17 Nov 2026): "How the figures are
+    /* Paper has no tap-to-expand, so a folded card prints OPEN (17 Nov 2026): "How the figures are
        worked out" — the method notes — printed as its header alone. Its chevron is a control, and goes. */
     .card-collapsible-body { display: block !important; }
     .collapse-chevron { display: none !important; }
@@ -599,7 +599,7 @@ body.satinnewlink .nl-flag > [aria-hidden="true"] { display: none; }
 @media screen {
     body.satinnewlink .nl-weeks-one { margin-top: 14px; }
     /* RULE 2 ON SCREEN (newlink-render.js): a dashed frame no roster wears, and the right-edge cue that says the grid scrolls
-       (the 22 Nov 2026 review's, the Link Designer grid's recipe) — both went with the move to Satin, and at 320px Saturday
+       (the 22 Nov 2026 review's) — both went with the move to Satin, and at 320px Saturday
        was simply cut off. `local` masks the cue once the end is reached, `scroll` pins it to the frame's right edge; it
        shows in the frame's padding and the gaps between cells, so no listener can go stale. The dashed edge is an OUTLINE:
        Satin draws no grey CSS border (e2e/satin-residue.js reads for one), and an outline takes no room. The frame's 6px of
@@ -735,7 +735,7 @@ body.satinnewlink .nl-daysbar .nl-tabs-days span { line-height: 28px; }
 /* New CEA Link on Satin's paper (ordinary Print).
  *
  * SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack).
- * OUTSIDE the sheet's `@media screen`, as the Link Designer's paper is (the end of link-designer-satin.css). It changes HOW a
+ * OUTSIDE the sheet's `@media screen`. It changes HOW a
  * printout looks, never WHAT prints: the print rules above still decide what is hidden, the breaks and the paper. The
  * conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */

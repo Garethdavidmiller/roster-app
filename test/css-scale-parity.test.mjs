@@ -12,7 +12,6 @@
  *   1. TYPE    — `--type-*`: no font-size literal that duplicates a token; no text field under 16px
  *                on touch; three weights and sentence case.
  *   2. CORNERS — `--radius-*`: no corner literal that duplicates a token.
- *   3. CHIPS   — `--radius-xl` is the dialog corner: no chip wears it, and only a dialog does.
  *   4. SHADOWS — the hand-rolled `box-shadow` count is measured, stated in css-tokens.md, and only
  *                comes down; new depth uses `--shadow-*`.
  *   5. ERROR TEXT — error WORDS are `--error-text`; `--error-red` is for what is not read.
@@ -67,7 +66,7 @@ function redefinitions(re) {
 // keep their stricter premise — each of the four defined EXACTLY once in shared.css, so a second copy in
 // the token file itself is refused too.
 
-const SHADOW_PRESET_NAMES = ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up', '--shadow-stuck', '--shadow-stuck-up'];
+const SHADOW_PRESET_NAMES = ['--shadow-1', '--shadow-2', '--shadow-3', '--shadow-up', '--shadow-stuck'];
 const FOCUS_TOKENS = ['--focus-ring', '--focus-outline', '--focus-outline-gold', '--focus-outline-light'];
 
 /** [family, premise (what is missing from shared.css), redefinition pattern for every other app sheet]. */
@@ -79,14 +78,14 @@ const DEFINED_ONCE = [
     },
     {
         family: '--radius-*',
-        premise: () => ['6', '8', '12', '16', '18', '20', '24'].filter(px => !radiusTokens().has(px)).map(px => `no --radius-* token at ${px}px`),
+        premise: () => ['6', '8', '12', '16', '18', '24'].filter(px => !radiusTokens().has(px)).map(px => `no --radius-* token at ${px}px`),
         redefinition: /--radius[a-z-]*:\s*[0-9.]+px/g,
     },
     {
         family: '--shadow-*',
         premise: () => SHADOW_PRESET_NAMES.filter(t => !new RegExp(`${t}:\\s*[^;]+;`).test(stripComments(read('shared.css'))))
             .map(t => `${t} missing`),
-        redefinition: /--shadow-(?:[123]|up|stuck|stuck-up):/g,
+        redefinition: /--shadow-(?:[123]|up|stuck):/g,
     },
     {
         family: '--focus-*',
@@ -211,8 +210,8 @@ const namesTextField = (/** @type {string} */ sel) => /\b(input|textarea)\b|-inp
 
 test('the markup scan finds the text fields it is there for', () => {
     // If the scan stopped reading the markup, the class-based half of the test below would check
-    // nothing and still pass — so the two classes this was written for must be in it.
-    for (const c of ['li-paste', 'pt-paste']) assert.ok(TEXT_FIELD_CLASSES.has(c), `${c} is not recognised as a text field`);
+    // nothing and still pass — so the class this was written for must be in it.
+    for (const c of ['pt-paste']) assert.ok(TEXT_FIELD_CLASSES.has(c), `${c} is not recognised as a text field`);
 });
 
 /** Each `--type-*` token's PHONE size, in px: shared.css's top-level `:root` alone. The scale is
@@ -365,96 +364,6 @@ test('the corner guard can see: a token value is refused, an off-scale corner an
     assert.ok(APP_CSS.length > 8, 'premise: the page list found the app\'s stylesheets');
 });
 
-// ═══ 3. CHIPS — a chip must not wear the lightbox/panel corner ═══════════════════════════════════════
-//
-// `shared.css` defines `--radius-xl: 20px` for "large lightbox/panel cards" and `--radius-pill: 999px`
-// for "fully-rounded pills/chips". By v19.05, TWELVE chip rules were using the panel token — and nothing
-// noticed, because on a short element the two are indistinguishable: when corner radii exceed the box
-// height CSS scales them proportionally, so on a 20px-tall chip both resolve to the same 10px
-// fully-rounded corner. They only diverge above ~40px tall, which no chip is.
-//
-// That invisibility is the whole problem. It is the same defect v18.90 fixed in the other direction
-// (four overlays wearing `--radius-lg`, the CARD radius), where the note was that "a token hides that in
-// a way a literal wouldn't" — `--radius-lg` reads like it belongs to a large panel. Here it ran the
-// opposite way and stayed hidden a release longer.
-//
-// The contract: a rule whose selector names a badge/chip/pill/tag may not set
-// `border-radius: var(--radius-xl)`. Off-scale literals are NOT policed — `.conf-badge` (3px) and
-// `.source-pill` (8px) are deliberately squarer, which reads as "data tag, not pill", and flattening
-// them would change meaning rather than tidy it.
-
-/** Rule blocks whose SELECTOR names a chip-family element. Comments are stripped first so a
- *  mention of "badge" in prose can't drag an unrelated rule into the check. */
-const CHIP_RULE = /([^{}]*(?:badge|chip|pill|tag)[^{}]*)\{([^}]*)\}/gi;
-
-/** The chip rules in one stylesheet, and the ones wearing the panel radius. @param {string} css */
-function chipRadii(css) {
-    const offenders = [];
-    let rules = 0;
-    for (const m of stripComments(css).matchAll(CHIP_RULE)) {
-        rules++;
-        if (/border-radius\s*:\s*var\(--radius-xl\)/.test(m[2])) {
-            offenders.push(m[1].trim().replace(/\s+/g, ' ').slice(0, 60));
-        }
-    }
-    return { rules, offenders };
-}
-
-test('no chip wears the lightbox/panel radius (--radius-xl)', () => {
-    const offenders = [];
-    for (const file of APP_CSS) {
-        for (const o of chipRadii(read(file)).offenders) offenders.push(`${file}: ${o}`);
-    }
-    assert.deepEqual(offenders, [],
-        'chips using --radius-xl (the lightbox/panel corner) — use --radius-pill. They look identical below ~40px tall, which is exactly why this drifts unnoticed');
-});
-
-test('the chip scan reads the chip rules, and sees a chip on the panel corner — guard the guard', () => {
-    // The test above passes on a scan that finds no chip rules at all (test audit, 7 Nov 2026):
-    // 269 were read that day, so a regex edit that matched none would have read as a clean tree.
-    const rules = APP_CSS.reduce((n, f) => n + chipRadii(read(f)).rules, 0);
-    assert.ok(rules >= 150, `only ${rules} chip/badge/pill/tag rules read — the scan is wrong`);
-    assert.equal(chipRadii('.notice-badge { border-radius: var(--radius-xl); }').offenders.length, 1);
-    assert.equal(chipRadii('.x-chip,\n.y-pill { padding: 2px; border-radius: var(--radius-xl); }').offenders.length, 1);
-    assert.equal(chipRadii('.notice-badge { border-radius: var(--radius-pill); }').offenders.length, 0);
-    assert.equal(chipRadii('/* .badge { border-radius: var(--radius-xl) } */ .panel { border-radius: var(--radius-xl); }').offenders.length, 0,
-        'a comment is not a rule, and a panel is not a chip');
-});
-
-// ── THE CORNER BELONGS TO DIALOGS, WHATEVER A RULE IS CALLED (whole-app check, 10 Nov 2026) ──────
-// The scan above reads a rule only when its NAME says badge, chip, pill or tag, so Link Designer's `.btn-set`
-// buttons wore the panel corner unseen. css-tokens.md gives `--radius-xl` to one family, the compact
-// white dialogs, so this asks the question the other way round: every rule wearing it must be one of
-// them. A new dialog joins the list; a button takes `--radius-button`, a chip `--radius-pill`.
-/** Each dialog panel rule, written as its selector reads in the stylesheet. */
-// The shared pop-ups (the dialog, the picker and date-picker sheets, the sign-in family, Tips) left this list at the
-// shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10): their corner is Satin's `--radius-panel`, drawn by the
-// block that closes shared-cards.css, and the test below holds it there. The Calendar's document viewer and month jump
-// followed (22 Dec 2026).
-const DIALOG_PANELS = new Set([
-    '#designMoreContent, #designPickerContent', '#designBinContent',
-]);
-
-/** The selectors of the rules wearing `--radius-xl`. A body holding no brace is a rule's own, so a
- *  rule inside `@media` is read by itself, never as its wrapper. @param {string} css */
-function panelCornerRules(css) {
-    return [...stripComments(css).matchAll(/([^{}]*)\{([^{}]*)\}/g)]
-        .filter(m => /border-radius\s*:\s*var\(--radius-xl\)/.test(m[2]))
-        .map(m => m[1].trim().replace(/\s+/g, ' '));
-}
-
-test('only a dialog panel wears --radius-xl, whatever its rule is called', () => {
-    const worn = APP_CSS.flatMap(f => panelCornerRules(read(f)).map(sel => ({ f, sel })));
-    assert.deepEqual(worn.filter(w => !DIALOG_PANELS.has(w.sel)).map(w => `${w.f}: ${w.sel}`), [],
-        'not a dialog, on the dialog corner — a button takes --radius-button and a chip --radius-pill; a new dialog joins DIALOG_PANELS');
-    // The list's teeth: an entry nothing wears any more has left the family, and leaves the list.
-    const seen = new Set(worn.map(w => w.sel));
-    assert.deepEqual([...DIALOG_PANELS].filter(s => !seen.has(s)), [],
-        'listed in DIALOG_PANELS but no longer on --radius-xl — remove it from the list');
-    // Guard the guard: the reader finds a rule inside a media query, by itself.
-    assert.deepEqual(panelCornerRules('@media (pointer: coarse) {\n  .btn-x { border-radius: var(--radius-xl); }\n}'), ['.btn-x']);
-});
-
 // The shared pop-ups' corner is Satin's since 2.10, so the opposite mistake — a blanket find-and-replace that dragged the
 // panels' corner onto another token — is guarded where they are now drawn: every one of them, on every page class, wears
 // `--radius-panel` in the Satin block that closes shared-cards.css. (It counted `--radius-xl` uses, at least 8, until the
@@ -482,8 +391,6 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
 // table in css-tokens.md, and it carries meaning. A new grey chip joins a list here.
 const GREY_CHIPS = /** @type {const} */ ([
     ['shared-cards.css', '.card-year-chip', 'standard'],
-    ['link-designer.css', '.sum-chip', 'quiet'],
-    ['link-designer-tools.css', '.design-chip', 'quiet'],
 ]);
 const GREY_TIER = {
     standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },
@@ -648,7 +555,7 @@ test('no NEW hand-rolled shadow — new depth uses the --shadow-* tokens', () =>
     const shadows = handRolledShadows();
     assert.ok(shadows.length <= SHADOW_CEILING,
         `a hand-rolled box-shadow has been added (${shadows.length} against a ceiling of ${SHADOW_CEILING}). New ` +
-        'shadows use var(--shadow-1|2|3|up|stuck|stuck-up) — see css-tokens.md. If another preset is genuinely ' +
+        'shadows use var(--shadow-1|2|3|up|stuck) — see css-tokens.md. If another preset is genuinely ' +
         'needed, add it to shared.css rather than a one-off recipe:\n  ' + shadows.join('\n  '));
 });
 
@@ -664,7 +571,7 @@ test('the shadow ratchet can see: a hand-rolled recipe by any spelling counts, t
         '0 0 0 2px var(--lift)', 'inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white)']) {
         assert.equal(isHandRolled(v), false, `the ratchet wrongly counts ${JSON.stringify(v)}`);
     }
-    assert.ok(SHADOW_PRESETS.has('--shadow-stuck-up') && SHADOW_PRESETS.has('--focus-ring') && !SHADOW_PRESETS.has('--gold-glow'),
+    assert.ok(SHADOW_PRESETS.has('--shadow-stuck') && SHADOW_PRESETS.has('--focus-ring') && !SHADOW_PRESETS.has('--gold-glow'),
         'premise: the presets are read from shared.css');
 });
 

@@ -203,7 +203,7 @@ test('a doc that says "`symbol` in `file.js`" is right about the file', () => {
     // The two area REFERENCE docs joined 26 Nov 2026, the day they were split out of link-designer.md and
     // paycalc.md: the routing claims moved with the text, and this guard follows them, for the reason above.
     for (const doc of ['./CLAUDE.md', './docs/FILE_INDEX.md',
-        './docs/LINK_DESIGNER_REFERENCE.md', './docs/PAYCALC_REFERENCE.md', './docs/PAYCALC_BACKPAY.md',
+        './docs/PAYCALC_REFERENCE.md', './docs/PAYCALC_BACKPAY.md',
         ...readdirSync(new URL('./.claude/rules/', REPO_ROOT_URL)).filter(f => f.endsWith('.md')).sort()
             .map(f => `./.claude/rules/${f}`)]) {
         for (const m of read(doc).matchAll(/`([A-Za-z_$][\w$]*)`\s*(?:\([^)]*\)\s*)?(?:[a-z]+\s+){0,3}in\s+`([\w.-]+\.(?:js|mjs))`/g))
@@ -430,26 +430,12 @@ test('every module has its own FILE_INDEX row, not just a mention', () => {
 
 /** `[constant, its live value, a regex for the prose form that restates it]`. */
 const OWNED_COUNTS = [
-    // ROTATING_LINES already has link-designer-rotation-parity.test.mjs; the others had nothing.
-    // Scoped to a DELETION countdown specifically. The first draft matched any "N-day window" and
-    // flagged the links welcome notice (14 days), the clientErrors retention (90) and the usage
-    // dedup window (30) — three unrelated figures with three different owners. A guard that cries
-    // wolf gets an exemption list, and an exemption list is how a guard stops guarding.
-    // THE ONE ROW HERE THAT NO LONGER HAS A CONSTANT, and it is stronger for it (v24.10). It used
-    // to own `SOFT_DELETE_RETENTION_DAYS` (30, dormant). The bin is now PERMANENT by owner decision
-    // and that constant is deleted, so there is no retention period to restate — which makes any
-    // countdown in a doc not merely unowned but false. Kept and re-pointed rather than removed with
-    // the constant: the prose risk is the whole reason this row existed, and it outlived its
-    // number. Note what this exposes about the guard's shape — it never resolved a constant's live
-    // VALUE, so deleting one could not have made it fail. It would have gone on citing a dead file
-    // for ever if nobody looked. The test below pins the deletion so this row cannot become fiction.
-    ['the deleted Link Designer retention constant', 'link-designer-deletion.js (the bin is permanent)',
-        /\b(?:removed for good|purged|destroyed|restorable|kept in the bin)\s+(?:for\s+|after\s+|in\s+)?(\d+)\s*days?\b|\b(\d+)[- ]day (?:countdown|retention)\b/gi,
-        'nothing expires a binned design — a doc may not promise any removal window'],
-    ['MAX_CONSECUTIVE_WORKED_DAYS', 'link-designer-limits.js',
+    // Scoped tightly: a pattern that matched any "N-day" figure once flagged three unrelated windows with three owners, and
+    // a guard that cries wolf gets an exemption list, which is how a guard stops guarding.
+    ['MAX_CONSECUTIVE_WORKED_DAYS', 'docs/links-26/maths/link-designer-limits.js',
         /\blimit of (\d+) consecutive\b/gi,
         'the consecutive-day limit is owned by link-designer-limits.js'],
-    ['CONTRACTED_HOURS_PER_WEEK', 'link-designer-design.js',
+    ['CONTRACTED_HOURS_PER_WEEK', 'docs/links-26/maths/link-designer-design.js',
         /\bcontracted (?:week|hours) of (\d+)\b/gi,
         'the contracted week is owned by link-designer-design.js'],
 ];
@@ -462,7 +448,7 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     // enough to notice the total is wrong. It passed the rule on arrival, which is the moment to
     // adopt one rather than after it has drifted.
     './docs/DATA_MODEL.md',
-    './docs/OPERATIONS_REFERENCE.md', './.claude/rules/link-designer.md', './.claude/rules/css-tokens.md',
+    './docs/OPERATIONS_REFERENCE.md', './.claude/rules/css-tokens.md',
     // README.md is the only one of these written for somebody who has never seen the repo, which
     // makes it the one most likely to be believed and the least likely to be reread. It joined at
     // v22.32, when it was written to tell an external reviewer which lanes run with nothing
@@ -494,7 +480,7 @@ const LIVE_DOCS = ['./CLAUDE.md', './docs/ROADMAP.md', './docs/KNOWN_LIMITATIONS
     './docs/FILE_INDEX.md',
     // The REFERENCE halves of the two largest rule files joined 26 Nov 2026, on the day they were split
     // out: every line in them was under this guard yesterday as part of link-designer.md and paycalc.md.
-    './docs/LINK_DESIGNER_REFERENCE.md', './docs/PAYCALC_REFERENCE.md',
+    './docs/PAYCALC_REFERENCE.md',
     // PAYCALC_BACKPAY.md joined 29 Nov 2026, the day its sections were split out of PAYCALC_REFERENCE.md.
     './docs/PAYCALC_BACKPAY.md',
     // EVERY `.claude/rules/*.md`, READ FROM THE FOLDER (24 Nov 2026). The list was written out by hand, and
@@ -860,20 +846,6 @@ test('no live doc restates a count that a constant owns', () => {
         'exists, and nothing reads prose for a number:\n  ' + problems.join('\n  '));
 });
 
-// The row above owns a count that no longer has a constant, which only works while the constant
-// really is gone. If a retention period ever comes back it must come back as an owned constant, and
-// this failing is how the row gets re-pointed at it rather than silently describing nothing.
-test('the Link Designer bin has no retention constant to restate', () => {
-    const src = read('./link-designer-deletion.js');
-    assert.equal(/SOFT_DELETE_RETENTION_DAYS\s*=/.test(src), false,
-        'the retention constant is back — re-point the OWNED_COUNTS row at it');
-    for (const gone of ['export function isPurgeable', 'export function purgeableIds',
-                        'export function daysLeft']) {
-        assert.equal(src.includes(gone), false,
-            `${gone} is back in link-designer-deletion.js — the bin was accepted as permanent at v24.10`);
-    }
-});
-
 test('every command README.md tells a reviewer to run actually exists', () => {
     // README.md's whole purpose is to hand a stranger a command that works first time. A command
     // that has been renamed makes the page worse than absent: it reads as authoritative, fails,
@@ -914,7 +886,6 @@ test('the count patterns still match something somewhere — guard the guard', (
     // are checked against text that SHOULD trip them, so a regex broken by an edit fails here
     // rather than going quiet.
     const fixtures = [
-        'each row said removed for good in 30 days',
         'against a limit of 13 consecutive worked days',
         'a contracted week of 35 hours',
     ];

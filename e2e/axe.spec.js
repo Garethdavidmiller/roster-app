@@ -13,7 +13,7 @@
 // installed — otherwise the SDK-dependent pages never render and the scan can't reach them.
 import { test, expect, withRosterRows } from './fixtures.js';
 import AxeBuilder from '@axe-core/playwright';
-import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, sheetAction, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference } from './helpers.js';
+import { openCardTips, seedSession, seedMember, seedMemberSession, seedCalendarMember, clearNoticeFlags, openRosterReview, ROSTER_REVIEW_DATES, isTouchProject, openReference } from './helpers.js';
 import { GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { openAbout } from './calendar-helpers.js';
 import { drawerAsDialog } from './admin-helpers.js';
@@ -817,106 +817,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         expect(v.length, report(v)).toBe(0);
     });
 
-    test('links (designer, signed in)', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
-        await page.goto('/link-designer.html');
-        await expect(page.locator('#generatorToggleHeader')).toBeVisible();
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    /**
-     * The SAME page with a design LOADED (v19.57) — and it is a different page in every way that
-     * matters to this gate.
-     *
-     * The scan above renders the EMPTY state. Measured, it contains **0 grid cells, 0 heat-map cells
-     * and 0 check rows**: the workspace's entire content — a 196-cell grid, an hourly heat map, a
-     * 24-row analysis panel — had never been through the accessibility gate at all, because none of
-     * it exists until a design is in memory. The gate was green on a page with nothing on it.
-     *
-     * Loading one immediately surfaced 29 colour-contrast failures at 10px bold, two of which had
-     * been shipped for months (`heat-b4` at 2.59:1, `heat-b5` at 4.33:1) and one of which was four
-     * days old (`dem-b5` at 3.14:1). All four are fixed; this is what stops them coming back.
-     *
-     * The lesson generalises past this page: a gate that only ever sees a state with no data in it
-     * is measuring the shell, not the app.
-     */
-    test('links WITH a design loaded — the grid, heat map and checks the empty state never renders', async ({ page }) => {
-        await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => {
-            localStorage.setItem('myb_links_welcome_seen', '1');
-            // A shape with real variety: every heat bucket populated (so every contrast pair is
-            // actually rendered), spares, a Sunday, and a rest day — a uniform design would leave
-            // most of the ramp unscanned and pass for the wrong reason.
-            const starts = ['06:20-14:20', '07:00-15:00', '08:00-16:00', '11:00-19:00',
-                '14:00-22:00', '15:55-23:55'];
-            const patterns = /** @type {any} */ ({});
-            for (let i = 1; i <= 28; i++) {
-                const s = starts[i % starts.length];
-                patterns[String(i)] = {
-                    sun: (i % 4 === 0) ? '07:15-15:15' : 'RD',
-                    mon: s, tue: s, wed: s, thu: s,
-                    fri: (i % 5 === 0) ? 'RD' : s,
-                    sat: (i % 3 === 0) ? 'SPARE' : 'RD',
-                };
-            }
-            const w = /** @type {any} */ (window);
-            w.__E2E = w.__E2E || {};
-            w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns,
-                updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' }];
-        });
-        await page.goto('/link-designer.html');
-        // Wait for the content itself, not the shell — the whole point of this test.
-        await expect(page.locator('.cov-heat')).toBeVisible();
-        await expect(page.locator('.cov-demand')).toBeVisible();
-        expect(await page.locator('.shift-cell-btn').count(),
-            'the grid must actually be rendered, or this scan is the empty-state scan again')
-            .toBeGreaterThan(100);
-        expect(await page.locator('#checksContent .check-row').count()).toBeGreaterThan(10);
-
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
-    test('links COMPARE mode, with the differ-only filter applied', async ({ page }) => {
-        // NEVER SCANNED UNTIL v22.78, and it is a whole surface: a summary strip that is a live
-        // region, two read-only grids of several hundred cells, and now a toggle. The v22.60 pass
-        // reasoned its way to rendering those cells as `<span>` rather than `<button>` — correctly
-        // — but nothing checked the result, and the gate cannot promote what it does not look at.
-        // Scanned WITH the filter on, because that state hides rows and changes the strip's text:
-        // hiding table rows is exactly where a screen-reader row/column count can go wrong.
-        await seedSession(page, 'G. Miller');
-        await page.addInitScript(() => {
-            localStorage.setItem('myb_links_welcome_seen', '1');
-            const mk = (/** @type {string} */ s, /** @type {number} */ diffLines) => {
-                const p = /** @type {any} */ ({});
-                for (let i = 1; i <= 26; i++) {
-                    p[String(i)] = { sun: 'RD', mon: i <= diffLines ? s : '06:20-14:20',
-                        tue: '06:20-14:20', wed: '06:20-14:20', thu: '06:20-14:20',
-                        fri: '06:20-14:20', sat: i % 3 === 0 ? 'SPARE' : 'RD' };
-                }
-                return p;
-            };
-            const w = /** @type {any} */ (window);
-            w.__E2E = w.__E2E || {};
-            w.__E2E.docs = [
-                { id: 'd1', name: 'Design A', patterns: mk('06:20-14:20', 0), updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' },
-                { id: 'd2', name: 'Design B', patterns: mk('14:00-22:00', 3), updatedAt: 1_750_000_000_000, updatedBy: 'Q. Example' },
-            ];
-        });
-        await page.goto('/link-designer.html');
-        await sheetAction(page, 'compareBtn');
-        await expect(page.locator('#compareGridBodyRowsA tr').first()).toBeVisible();
-        const filter = page.locator('#compareDiffOnlyBtn');
-        await expect(filter).toBeVisible();
-        await filter.click();
-        await expect(page.locator('#compareGridBodyRowsA tr:visible')).toHaveCount(3);
-
-        const v = await scan(page);
-        expect(v.length, report(v)).toBe(0);
-    });
-
     // ── Open-overlay states (H2, v17.75) — the settled-page scans above never OPEN these
     // surfaces. A11Y_BASELINE.md's promotion path calls for scanning more rendered states
     // ("an open lightbox, an error state") per page; each of these is a full interactive
@@ -1018,7 +918,6 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
         ['operations', '/operations.html', '#huddleUploadCard'],
         ['paycalc', '/paycalc.html', '#settingsCard', () => localStorage.setItem('myb_pc_ns_migrated', '1')],
         ['settings', '/settings.html', '#contactToggleHeader'],
-        ['links', '/link-designer.html', '#generatorToggleHeader', () => localStorage.setItem('myb_links_welcome_seen', '1')],
         ['newlink', '/newlink.html', '[data-persona="all"]'],
         ['selector', '/links-selector.html', '.calendar-grid'],   // past its first visit: helpers.js seeds SELECTOR_WELCOME_SEEN
     ])) {

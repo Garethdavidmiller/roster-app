@@ -29,44 +29,38 @@
  *                         has changed this" v25.96 closed, neither of which a stub can order. The
  *                         same reload proves the draft kept mid-save is not offered back once its
  *                         save is in the queue (v25.97).
- *   9. Link Designer, back online — the designer's own account: a change to a design saved with no signal
- *                         is still in this device's queue when the design is renamed, so the
- *                         rename waits for it, and the queued save cannot then land on top and put
- *                         the old name back. Link Designer store rule 5 (v25.96), on the real SDK and the
- *                         real `linkDesigns` rules. With the wait removed, that is exactly what
- *                         happened here (measured 13 November 2026).
- *  10. an admin reset    — the admin presses Reset in Operations on their own phone, through the real
+ *   9. an admin reset    — the admin presses Reset in Operations on their own phone, through the real
  *                         `resetMemberPassword`. The member's phone, opened again, is refused its silent
  *                         surname sign-in BEFORE it signs in, ends its 60-day session and offers the
  *                         member's own sign-in; a typed sign-in still works (AUTH_AND_SESSIONS.md 23).
- *  11. a refused renewal — a save's commit held on its way, the account disabled, and the ID token's
+ *  10. a refused renewal — a save's commit held on its way, the account disabled, and the ID token's
  *                         renewal refused: the save is reported unconfirmed, never failed, the page
  *                         offers its sign-in, and the save then lands (21). Not after a reset: the Auth
  *                         emulator's renewal ignores the revocation a reset makes.
- *  12. the silent sign-in — a member on the surname default whose stored Firebase sign-in has gone is
+ *  11. the silent sign-in — a member on the surname default whose stored Firebase sign-in has gone is
  *                         signed back in with nothing typed and no card, through the two REST calls
  *                         that ask about the last reset first (17, 23) — the real rules answering them.
- *  13. a leaver          — a disabled account's write page ends the session and shows its sign-in:
+ *  12. a leaver          — a disabled account's write page ends the session and shows its sign-in:
  *                         refused, not taken for a lost connection, which would keep the session (23).
- *  14. can't get in      — the sign-in card's request reaches the real `requestPasswordReset`, the card
+ *  13. can't get in      — the sign-in card's request reaches the real `requestPasswordReset`, the card
  *                         says it was sent, and the admin's queue holds it; nothing is reset.
- *  15. a new password    — Settings re-authenticates first, so a wrong current password is refused as
+ *  14. a new password    — Settings re-authenticates first, so a wrong current password is refused as
  *                         that; after the change the old password is refused and the new one signs in.
  *                         Beside it, the defect it found (fixed v25.98): Settings opened while that
  *                         change's record is still queued on the device says the password is set.
- *  16. two tabs          — a sign-out in one tab sends the other to its sign-in, with nobody's week
+ *  15. two tabs          — a sign-out in one tab sends the other to its sign-in, with nobody's week
  *                         behind it, and neither tab writes as nobody (9, 21).
- *  17. a browser restart — a new browser from the old one's disk (local storage and IndexedDB, not
+ *  16. a browser restart — a new browser from the old one's disk (local storage and IndexedDB, not
  *                         session storage): a member's sign-in survives it (CALENDAR_DATA.md 12). Its
  *                         other half, the staff PIN dying with the browser, went with the PIN.
- *  18. the leave sheet's Save — the admin checks a leave file on Operations, answers a rest day,
+ *  17. the leave sheet's Save — the admin checks a leave file on Operations, answers a rest day,
  *                         confirms a person and saves: each day lands at its fixed id as Admin writes
  *                         it, the upload log passes the `alUploads` rules (written last, in a
  *                         transaction that reads first, `savedAt` the server's clock), each record
  *                         carries the log's id (`uploadId`), and the Undo takes both days back and
  *                         marks the log once — every write through the real rules, where the stub
  *                         would accept a field the rules refuse.
- *  19. another account's leftover — one member's save, made offline, is left in this browser's queue
+ *  18. another account's leftover — one member's save, made offline, is left in this browser's queue
  *                         when they sign out; a second member, whose account id sorts ABOVE theirs,
  *                         signs in online. The SDK's whole-queue wait then never drains (its
  *                         `getHighestUnacknowledgedBatchId` is not bounded to the signed-in account),
@@ -88,7 +82,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, expectNothingLeftForGoogle, wireToEmulators } from './signed-in-fixtures.js';
 import { resetDatabase, readCollection, seedDocument, EMULATOR, PROJECT } from './signed-in-env.mjs';
 import { resetPasswords, disableAccount } from './signed-in-setup.mjs';
-import { signInThroughOverlay, sheetAction, clickDialogConfirm, activeDesignName, pastDoubleTap } from './helpers.js';
+import { signInThroughOverlay, clickDialogConfirm, pastDoubleTap } from './helpers.js';
 import { teamMembers, getBaseShift, isBankHoliday, CONFIG } from '../roster-data.js';
 import { manualOverrideId } from '../override-id.js';
 import { nameToEmail } from '../auth-identity.js';
@@ -102,8 +96,6 @@ const plain = roster.cea.filter((/** @type {string} */ n) => !withARole.has(n));
 const MEMBER = plain[0];
 const COLLEAGUE = plain[1];
 const MANAGER = roster.roles.manager[0];
-/** Whoever the server's role list makes a link designer: the claim Link Designer saves through. */
-const DESIGNER = roster.roles.designer[0];
 /** Whoever the server's role list makes the admin: the claim an admin reset is made with. */
 const ADMIN = roster.roles.admin[0];
 /** The password each journey's member chooses on the real "set your own password" screen. */
@@ -162,7 +154,7 @@ test.beforeEach(async ({ page }) => {
     expect(NOTICE_KEYS.length, 'calendar-notices.js no longer declares its notices as DONE_KEY — update quietNotices').toBeGreaterThan(0);
     expect(AUTH_KEY, 'session.js no longer declares AUTH_KEY as one quoted string — update AUTH_KEY').not.toBe('');
     await resetDatabase();
-    await resetPasswords([MEMBER, COLLEAGUE, MANAGER, DESIGNER, ADMIN]);
+    await resetPasswords([MEMBER, COLLEAGUE, MANAGER, ADMIN]);
     await quietNotices(page);
 });
 
@@ -626,64 +618,6 @@ test('another account\'s leftover write: a checked save and delete go straight t
     expect(waits.length, 'neither checked write asked whether its records were clear').toBeGreaterThanOrEqual(2);
     expect(waits.filter((/** @type {string} */ o) => o !== 'skipped, its records clear'),
         'a checked write waited for another account\'s leftover, which can never leave').toEqual([]);
-});
-
-test('Link Designer, back online: a rename waits for the save this device has not sent yet, and is not undone by it', async ({ page, context }) => {
-    const NAME = 'Option A';
-    const RENAMED = 'Option A, renamed';
-    /** The design as the database holds it, read past the rules. */
-    const stored = async () => (await readCollection('linkDesigns')).find((d) => d.name === NAME || d.name === RENAMED);
-    await page.addInitScript(() => { try { localStorage.setItem('myb_links_welcome_seen', '1'); } catch { /* private mode */ } });
-    // Switched on through the seam: the Link Designer is paused for staff (auth-policy.js `linkDesignerEnabled`), and this
-    // lane serves the real roster-data.js, so the fixture's switch does not reach it.
-    await page.addInitScript(() => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), linkDesignerEnabled: true }; });
-    await page.goto('/link-designer.html');
-    await signInFirstTime(page, DESIGNER);
-
-    // A design made with a signal, so the database holds it before anything is queued.
-    await sheetAction(page, 'newDesignBtn');
-    await page.locator('.dialog-overlay .dialog-input').fill(NAME);
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
-    await expect(activeDesignName(page)).toHaveText(NAME);
-    await expect.poll(async () => (await stored())?.name, { message: 'the new design must reach the database' }).toBe(NAME);
-
-    // No signal: a change to the staffed window is saved into this device's queue (store rule 4). The
-    // store tries its transaction first, which takes a few seconds to give up offline.
-    await context.setOffline(true);
-    await page.locator('#winMonSatEnd').fill('14:20');
-    await page.locator('#winMonSatEnd').dispatchEvent('change');
-    await page.locator('#linksSaveBtn').click();
-    await expect(page.locator('#linksSaveStatus')).toContainText('Saved in this browser', { timeout: 45_000 });
-
-    // The signal returns with the SDK's write stream HELD, so the queued save cannot land yet, and the
-    // design is renamed meanwhile. A rename is a transaction, which reads the server: without the
-    // wait it read the design before the queued save, committed, and the save — a whole design,
-    // name included — then landed on top and put the old name back. Store rule 5 (v25.96).
-    /** @type {import('@playwright/test').Route[]} */
-    const held = [];
-    let holding = true;
-    await page.route((url) => url.host === EMULATOR.firestore && url.pathname.endsWith('/Write/channel'),
-        (route) => { if (holding) held.push(route); else route.continue().catch(() => { /* the page has moved on */ }); });
-    await context.setOffline(false);
-    await expect.poll(() => held.length, { message: 'the SDK never tried to send the save it had queued', timeout: 30_000 }).toBeGreaterThan(0);
-    await sheetAction(page, 'designRenameMenuBtn');
-    await page.locator('.dialog-overlay .dialog-input').fill(RENAMED);
-    await clickDialogConfirm(page, '.dialog-overlay .dialog-btn-confirm');
-
-    const early = await expect(activeDesignName(page)).toHaveText(RENAMED, { timeout: 2_000 }).then(() => true, () => false);
-    expect(early, 'the rename went ahead before this device\'s own save had reached the database').toBe(false);
-    expect((await stored())?.name, 'nothing of the rename can have reached the database yet').toBe(NAME);
-
-    holding = false;
-    for (const route of held.splice(0)) await route.continue().catch(() => { /* the SDK gave up on it */ });
-    await expect(activeDesignName(page)).toHaveText(RENAMED, { timeout: 30_000 });
-    // Nothing of this device's is left to land on top of the rename…
-    expect(await page.evaluate(() => import('/firebase-client.js').then((m) => m.whenOwnWritesSent(20_000))),
-        'this device still had saves waiting').toBe(true);
-    // …and the database holds both: the save from before the signal returned, and the rename after it.
-    const after = await stored();
-    expect(after?.name, 'the save queued offline landed after the rename and put the old name back').toBe(RENAMED);
-    expect(after?.window?.monSat?.end, 'the change saved offline never reached the database').toBe('14:20');
 });
 
 test('signing out: Back loads the page again with nobody signed in, in the app or in the SDK', async ({ page }) => {

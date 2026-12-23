@@ -9,7 +9,7 @@
  * function, renders the result and arranges persistence. The RULE — the thing that would be wrong
  * if it were wrong — belongs in a module of its own, where it can be tested without a DOM.
  *
- * The app is already good at this: `link-designer-design.js`, `london-clock.js`, `paycalc-calc.js`,
+ * The app is already good at this: `london-clock.js`, `paycalc-calc.js`,
  * `calendar-data-state.js` and a dozen others exist because reasoning was pulled out of a
  * coordinator. But extraction has been an ACT OF WILL each time, and nothing stopped the next
  * feature going straight back into the big file. `link-designer-app.js` stood at 3,200 lines when this was
@@ -95,15 +95,12 @@ const lines = (/** @type {string} */ f) => countLines(readRepoFile(f, REPO_ROOT_
  * to reconsider — that is the whole mechanism.
  */
 const CAPS = {
-    'link-designer-app.js':            1250,   // ← 1 Dec 2026, the working state (1300 earlier that day)
     'paycalc-app.js':           900,   // ← 22 Dec 2026: the Hours and Settings cards' wiring left for paycalc-hours-inputs.js and paycalc-settings-inputs.js
     'admin-overrides.js':      550,
     'login-overlay.js':        850,
     'admin-week-editor.js':    610,
     'admin-saved-changes.js':  444,   // the whole-app audit: a delete that stops part way names what is left
     'admin-app.js':            972,
-    'link-designer-design.js':          650,   // a DOMAIN module: large is less alarming here, but still capped
-    'link-designer-generate.js':        600,
     'override-utils.js':        700,
     'firebase-client.js':       750,
     'session.js':               750,

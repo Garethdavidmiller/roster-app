@@ -139,7 +139,6 @@ discussion" decisions that bind only that area. A decision that binds more than 
 | `roster-data.md` | the member fields, `rosterChanges`, the cycles and fixed patterns, `APP_VERSION` | `roster-data.js` · `roster-cycle-data.js` · `roster-member-data.js` · `roster-roles.js` |
 | `roster-import.md` | the weekly roster import, and every defence against a week on the wrong days | the import modules and `functions/roster-*` |
 | `paycalc.md` | the Pay Calculator | `paycalc*` |
-| `link-designer.md` | the Link Designer | `link-designer*` |
 | `css-tokens.md` | surfaces, colour, type, motion, spacing, focus, the app-drawn controls | every `*.css` |
 | `guide-pages.md` | the guide pages | the guide pages |
 | `notifications.md` | the push notification language and the single builder | the push senders, `notif.js`, `notif-card*.js`, `service-worker.js` |
@@ -154,7 +153,7 @@ discussion" decisions that bind only that area. A decision that binds more than 
 > deployed where that differs from what the documents describe** (the `EXC-*` table), and what the four
 > status words mean.
 
-Four documents state, as numbered invariants, what each feature must never stop doing — routing
+Three documents state, as numbered invariants, what each feature must never stop doing — routing
 tables, each row pointing at the module header that argues it:
 
 | Feature | Contract | What it protects |
@@ -162,7 +161,6 @@ tables, each row pointing at the module header that argues it:
 | Calendar data | `CALENDAR_DATA.md` | what may be SHOWN, and when — knowledge states, the access gate, cache ordering |
 | Authentication | `AUTH_AND_SESSIONS.md` | session ↔ identity ↔ claim, the three ways they disagree, and a write whose account has gone |
 | Pay calculator | `.claude/rules/paycalc.md` → Invariants | round trips, per-member keys, and never guessing a figure |
-| Link Designer | `.claude/rules/link-designer.md` → Invariants | advisory vs hard limits, co-editing, refusing rather than half-loading |
 
 **When an invariant changes, the row changes in the same commit** — a contract nobody updates is
 worse than none, because it is believed.
@@ -181,7 +179,7 @@ regression somewhere the author was not looking.
 | `christmas-leave.js` (`resolveDayShift`, `boxingDayLieuDays`) | 25/26 December on every surface that draws a day, the leave records, the allowance (`entitlementFor`) and Admin's save checks | `christmas-leave.test.mjs` · `calendar-team-view.test.mjs` · `admin-al-projection.test.mjs` · the `christmas` e2e (`calendar-leave-panel`, `admin-leave-records` specs) |
 | `session.js` · `silent-sign-in.js` · `login-overlay.js` · `login-core.js` · `auth-policy.js` · `page-session.js` · `page-start.js` | every app page at once — `page-session.js` is every page's sign-out, unsaved-work question, Back-after-sign-out guard and session-loss sign-in; `page-start.js` every sign-in page's start-up | `e2e/auth.spec.js` · `page-session.test.mjs` · `page-start.test.mjs` · `page-contract-parity.test.mjs` |
 | `claim-retry.js` / `withClaimRetry` (`firebase-client.js`) | every write, what it reports when its outcome is unknown, and when any page may reload for an update | `claim-retry.test.mjs` · `firebase-client.test.mjs` · `sw-register.test.mjs` · `e2e/admin-saves.spec.js` · `e2e/operations.spec.js` |
-| a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors`, `linkDesigns`, `linkTargetSets` and the documents; `al-leave-save.test.mjs` pins `alUploads`, `alAllowances`, `leaveMoves`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions` |
+| a COLLECTION's fields | `docs/DATA_MODEL.md` + `firestore.rules` + the client writer, together | `npm run test:rules` runs the REAL writers of `overrides`, `analytics`, `clientErrors` and the documents; `al-leave-save.test.mjs` pins `alUploads`, `alAllowances`, `leaveMoves`; `firebase-client.test.mjs` the `hasOnly()` of `staffContact`, `passwordStatus` and `pushSubscriptions` |
 | `firestore.rules` | client and server together — the client copies of ownership rules only drive BUTTONS | `npm run test:rules` **and** `firestore-contract-parity.test.mjs` |
 | `firebase.json` CSP header | every page's `<meta>` CSP, because the Pages mirror serves no headers — run `npm run generate:copies`, which writes them | `generated-copies.test.mjs` · `csp-meta-parity.test.mjs` · `npm run test:csp` |
 | the Mammoth version (`functions/package.json`, its one pin) | `huddle.js`'s CDN URL, the CSP `script-src` and every page's `<meta>` — `npm run generate:copies` writes them; then `node scripts/generate-sri.mjs --apply` | `generated-copies.test.mjs` |

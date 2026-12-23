@@ -30,7 +30,7 @@ const record = (/** @type {string} */ name) => (/** @type {any[]} */ ...args) =>
 const noop = () => {};
 const chips = { uploaded: noop, accounts: noop, refresh: () => { (seen.chipsRefresh ||= []).push([]); return Promise.resolve(); } };
 
-mock.module('../firebase-client.js', { namedExports: { auth: {}, getLatestHuddle: noop, getLatestCircular: noop, getLatestNewsletter: noop } });
+mock.module('../firebase-client.js', { namedExports: { auth: {}, getLatestHuddle: noop, getLatestCircular: noop, getLatestNewsletter: noop, db: {}, collection: noop, getDocs: noop, COLLECTIONS: {} } });
 mock.module('../operations-errors.js', { namedExports: { initErrorLog: record('initErrorLog') } });
 mock.module('../operations-attention.js', { namedExports: {
     createAttentionStrip: () => ({ report: noop, withdraw: noop }), reportLoginAccounts: noop, withdrawLoginAccounts: noop } });
@@ -42,6 +42,7 @@ mock.module('../function-url.js', { namedExports: { functionUrl: (/** @type {str
 mock.module('../huddle.js', { namedExports: { initHuddleUpload: record('initHuddleUpload') } });
 mock.module('../operations-doc-uploads.js', { namedExports: { initDocumentUploadCards: record('initDocumentUploadCards') } });
 mock.module('../operations-doc-links.js', { namedExports: { initDocLinksCard: noop, docLinksRequestInFlight: () => state.docLinks } });
+mock.module('../operations-link-designs.js', { namedExports: { initLinkDesignsCard: noop } });
 mock.module('../operations-al-sheet.js', { namedExports: {
     initAlSheetCard: noop, alSheetBusy: () => state.alBusy || state.al, alSheetUnsaved: () => state.al } });
 mock.module('../operations-line-move.js', { namedExports: {

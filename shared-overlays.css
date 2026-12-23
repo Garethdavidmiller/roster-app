@@ -292,21 +292,16 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    `confirmDialog`/`promptDialog` BUILD their dialog and remove it on close, so at any moment at
    most one `.dialog-btn-confirm` exists — which is what lets a caller (and every e2e spec) mean
    "the affirmative of the dialog that is open" by it. Static markup wearing the same class breaks
-   that permanently (the selector then resolves to a button inside a CLOSED lightbox).
-   A static panel that wants this treatment takes `.panel-btn-*` below instead — same recipe, one
-   declaration, no claim to be an open dialog. */
-.dialog-btn-cancel,
-.panel-btn-cancel {            /* = .btn-secondary */
+   that permanently (the selector then resolves to a button inside a CLOSED lightbox). */
+.dialog-btn-cancel {           /* = .btn-secondary */
     background: white;
     border-color: var(--border-mid);
     color: var(--primary-blue);
 }
-.dialog-btn-confirm,
-.panel-btn-confirm {           /* = .btn-primary */
+.dialog-btn-confirm {          /* = .btn-primary */
     background: var(--primary-blue);
     color: white;
 }
-@media (hover: hover) and (pointer: fine) { .panel-btn-confirm:hover { background: var(--primary-blue-dark); } }
 
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
@@ -376,10 +371,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 }
 .lightbox-bug-link:active { background: rgba(255,255,255,0.16); }
 
-/* `display: block` above out-specifies the `hidden` attribute, so link-designer.html's Operations shortcut
-   (`#linksOpsLink`, hidden for a designer who is not an admin) was shown to everyone. Not a security
-   hole — operations.html guards itself — but an affordance offered to people it then turns away.
-   Found by page-visibility-parity.test.mjs. */
+/* `display: block` above out-specifies the `hidden` attribute, so a hidden row would be drawn
+   for everyone. Found by page-visibility-parity.test.mjs. */
 .lightbox-bug-link[hidden] { display: none !important; }
 
 /* A ROW MAY BE A <button> AS WELL AS AN <a> — an ACTION that opens a panel rather than navigating. The UA's
@@ -474,8 +467,8 @@ button.lightbox-bug-link {
 .login-receipt--fail { color: var(--error-text);   background: var(--error-bg); }
 
 /* ── THE PICKER SHEET — the app's own dropdown ─────────────────────────────
-   Shared by `select-sheet.js` and the Link Designer design masthead: ONE control, one definition
-   (`select-sheet.js`'s header: the OS draws a native popup, and the app's design stops at its edge).
+   `select-sheet.js`'s, and its only definition
+   (that file's header: the OS draws a native popup, and the app's design stops at its edge).
    The TRIGGER copies the page's own field classes, so this file owns only the popup. Where a page styles
    its fields by element (`.controls select`), add `.fieldpick` beside it, or the trigger is a bare button. ── */
 
@@ -718,7 +711,7 @@ button.lightbox-bug-link {
 
 /* Page-identity badge — coloured to match the page's nav pill.
    Use class="notice-badge notice-badge--[page]" on every notice lightbox.
-   Modifier classes: --pay (green) · --links (purple) · --settings (indigo) · --ops (orange)
+   Modifier classes: --pay (green) · --settings (indigo) · --ops (orange)
                      --calendar (gold) · --newlink (teal) · --selector (sky) · --history
                      · --season (the two seasonal cards: index-panels.css) · none = neutral */
 .notice-badge {
@@ -733,7 +726,6 @@ button.lightbox-bug-link {
     color: rgba(255, 255, 255, 0.9);
 }
 .notice-badge--pay      { background: var(--green);       color: white; }
-.notice-badge--links    { background: var(--purple);      color: white; }
 .notice-badge--settings { background: var(--indigo);      color: white; }
 .notice-badge--ops      { background: var(--orange);      color: var(--primary-blue); }
 .notice-badge--calendar { background: var(--accent-gold); color: var(--primary-blue); }

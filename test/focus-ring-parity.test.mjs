@@ -81,7 +81,6 @@ const NO_INDICATOR_EXEMPT = [
     // The option ROWS carry the ring (`:has(input:focus-visible)` on the row) because the row is
     // what is being chosen; the app-drawn box inside (shared.css, v23.50) would otherwise draw a
     // second ring 10px away. Each of these is a Tab stop with a visible indicator — on the row.
-    '.gen-obj input[type="checkbox"]:focus-visible',
     '.bp-mode-opt input[type="radio"]:focus-visible',
     '.hpp-mode-opt input[type="radio"]:focus-visible',
     // The new design (links-selector.css, its own since v29.19): the Links Selector's two pickers are ROWS, and the row carries
@@ -239,8 +238,6 @@ test('the controls on a navy surface name a ring drawn for one', () => {
 // decided what focus looks like on it — or be named here as a decoration that is never a Tab stop.
 /** @type {Record<string, string>} selector → why it is not a Tab stop */
 const BASE_OUTLINE_DECORATIONS = {
-    '.dm-avatar': 'the Link Designer masthead\'s initials badge: an aria-hidden <span> (link-designer.html)',
-    '.cell-diff .shift-cell-btn': 'a compare-mode cell that differs: a <span> since v22.60 (link-designer-compare.js), never pressed',
     'body:has(> #dayDetailLightbox.lb-sheet.open) .calendar-day.dd-open-day': 'the day a phone sheet is about, under the open modal (29 Nov 2026): no Tab reaches it while the sheet is up, and its ring IS `.calendar-day:focus-visible`\'s',
     'body.satinadmin .type-pill-btn:disabled': 'the new design (admin.css, Satin\'s part): a type Admin cannot record here, its dashed edge a decoration — a disabled button is never a Tab stop',
     'body.satinday .ddc-badge': 'Satin\'s day sheet (index-loading.css): its shift pill, a <span> as above, its outline taken off (outline: 0)',
@@ -309,7 +306,7 @@ test('an outline set in a base rule has a focus rule beside it, or is a decorati
 // shared-base.css's fallback covers `a`, `button`, `[role="button"]` and `[tabindex="0"]`. A `<summary>` and a `<textarea>` are none of
 // those, and these two showed only the browser's own thin ring.
 test('a summary and a textarea outside the fallback carry the app\'s focus outline', () => {
-    for (const [file, sel] of [['link-designer-panels.css', '.compare-an-more summary'], ['paycalc-fields.css', '.actuals-textarea']]) {
+    for (const [file, sel] of [['paycalc-fields.css', '.actuals-textarea']]) {
         const css = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
         const rule = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].find(m => selectorList(m[1].trim()).includes(`${sel}:focus-visible`));
         assert.match(rule?.[2] ?? '', /outline:\s*var\(--focus-outline\)/, `${file}: ${sel} has no focus outline of its own`);

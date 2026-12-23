@@ -746,23 +746,6 @@ describe('back/forward cache', () => {
         assert.equal(ask(), false, 'a page restored for somebody else reloads unasked too');
     });
 
-    test('an update reload the page has asked about is not asked again by "Leave site?" — and still keeps the draft (Link Designer, 16 Dec 2026)', async () => {
-        // "Update available → Reload" promised the unsaved work is kept; the browser then asked its own
-        // "Changes you made may not be saved", contradicting it. Not a leave: the draft is what the promise keeps.
-        const fresh = await import('../page-session.js?update-reload');
-        listeners = {}; docListeners = {}; log = [];
-        const slot = { keep: () => log.push('keep'), forget: () => log.push('forget') };
-        fresh.warnOnUnload(() => true);
-        fresh.keepDraftWhenHidden(() => true, slot);
-        const ask = () => { const e = { prevented: false, returnValue: undefined, preventDefault() { this.prevented = true; } }; fire('beforeunload', e); return e.prevented; };
-        assert.equal(ask(), true, 'the premise: unsaved work is asked about');
-        /** @type {string[]} */ const reloads = [];
-        fresh.reloadKeepingDraft(() => reloads.push('reload'));
-        assert.deepEqual(reloads, ['reload'], 'the reload it is handed runs');
-        assert.equal(ask(), false, 'one question, not two');
-        fire('pagehide');
-        assert.deepEqual(log, ['keep'], 'the draft the question promised is kept');
-    });
 });
 
 // ── LEAVING BY A LINK THE APP DRAWS (iPhone audit, Nov 2026) ─────────────────────────────────────
@@ -1051,7 +1034,7 @@ describe('onReturnToPage — an installed app is not reloaded when it is reopene
 // ── unsaved-draft.js — THE KEPT COPY ITSELF ──────────────────────────────────────────────────────
 // The module's own suite lives here, beside the trigger that writes it: its rules are the five in
 // its header, and each test below names the one it holds. The browser half — a real hide, a reload
-// and the question on screen — is e2e/admin-unsaved-work.spec.js and e2e/link-designer.spec.js.
+// and the question on screen — is e2e/admin-unsaved-work.spec.js.
 const ud = await import('../unsaved-draft.js');
 
 describe('unsaved-draft.js', () => {
@@ -1096,17 +1079,6 @@ describe('unsaved-draft.js', () => {
         const lateLastNight = new Date(2026, 10, 6, 23, 50).getTime();
         assert.equal(ud.restoreQuestion(lateLastNight, new Date(2026, 10, 7, 7, 0).getTime()), 'Restore your unsaved changes from 23:50 yesterday?');
         assert.equal(ud.restoreQuestion(new Date(2026, 10, 7, 9, 5).getTime(), NOW), 'Restore your unsaved changes from 09:05?');
-    });
-
-    test('a Link Designer baseline read back is exact only when it says so — anything else is UNKNOWN, never "no baseline" (rule 5)', () => {
-        assert.deepEqual(ud.draftBaseline({ loadedRevision: 4, loadedUpdatedAt: 1_750_000_000_000, baselineUnknown: false }),
-            { loadedRevision: 4, loadedUpdatedAt: 1_750_000_000_000, baselineUnknown: false });
-        assert.deepEqual(ud.draftBaseline({ loadedRevision: null, loadedUpdatedAt: 1_750_000_000_000, baselineUnknown: false }),
-            { loadedRevision: null, loadedUpdatedAt: 1_750_000_000_000, baselineUnknown: false }, 'a design saved before revisions: its timestamp is the baseline');
-        for (const raw of [undefined, null, {}, { loadedRevision: 4, baselineUnknown: true }, { loadedRevision: '4', loadedUpdatedAt: 'x', baselineUnknown: false },
-            { loadedRevision: null, loadedUpdatedAt: null, baselineUnknown: false }, { loadedRevision: NaN, baselineUnknown: false }]) {
-            assert.equal(ud.draftBaseline(raw).baselineUnknown, true, `${JSON.stringify(raw)} must read as unknown`);
-        }
     });
 
     // An Admin row's kept record, and how a restore compares it, are override-compare.js's

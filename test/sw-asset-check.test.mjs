@@ -16,7 +16,6 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { APP_PAGES as APP_PAGE_ENTRIES, GUIDE_PAGES as GUIDE_PAGE_ENTRIES, REDIRECT_PAGES, NOTICE_PAGES, sheetFiles } from '../scripts/app-pages.mjs';
-import { pausedModules, pausedPages } from '../scripts/generate-copies.mjs';
 import { staleStamps } from '../scripts/doc-stamps.mjs';
 import { blockCommentsOut } from './lib/source-scan.mjs';
 
@@ -74,13 +73,8 @@ test('every root JS module is in BOTH the SW network-first list and a precache l
         list.includes(`'${f}'`)   || list.includes(`"${f}"`) ||
         list.includes(`'./${f}'`) || list.includes(`"./${f}"`);
 
-    // A PAUSED page's workspace is the one deliberate exception (scripts/generate-copies.mjs → `pausedModules`): while its
-    // switch is off nothing loads it, so no device downloads it. Every module left out must be one of those, and they
-    // come back the moment the switch is turned on and the copies are written again (generated-copies.test.mjs).
-    const paused = new Set(pausedModules((f) => readFileSync(join(ROOT, f), 'utf8')));
-    const missingNetworkFirst = rootModules.filter(f => !inList(networkFirst, f) && !paused.has(f));
-    const missingPrecache     = rootModules.filter(f => !inList(precache, f) && !paused.has(f));
-    for (const f of paused) assert.ok(!inList(precache, f), `${f} is a paused page's alone, yet the warm-up still downloads it`);
+    const missingNetworkFirst = rootModules.filter(f => !inList(networkFirst, f));
+    const missingPrecache     = rootModules.filter(f => !inList(precache, f));
 
     assert.deepEqual(
         missingNetworkFirst, [],
@@ -603,7 +597,7 @@ test('no unused CSS custom properties defined in :root', () => {
     // (the guides deliberately run their own palettes, so names like --green/--light/--bg
     // repeat across them). Link groups mirror the pages' actual <link> sets:
     const APP_GROUP = ['shared.css', 'index.css', 'admin.css', 'paycalc.css',
-        'operations.css', 'settings.css', 'link-designer.css', 'newlink.css', 'links-selector.css'].flatMap(sheetFiles);   // a split sheet's every file
+        'operations.css', 'settings.css', 'newlink.css', 'links-selector.css'].flatMap(sheetFiles);   // a split sheet's every file
     const LINK_GROUPS = [
         APP_GROUP,
         ['guide-shell.css', 'guide-doc.css', 'staff-guide.css'],
@@ -731,14 +725,10 @@ for (const p of APP_PAGE_ENTRIES.filter(e => e.preloads)) {
     test(`${p.file} preloads its coordinator and every module the coordinator imports directly`, () => {
         const html = readFileSync(join(ROOT, p.file), 'utf8');
         const preloaded = new Set([...html.matchAll(/<link rel="modulepreload" href="\.\/([^"]+)"/g)].map(x => x[1]));
-        // Paused (`pausedBy`), the page is its boot and the paused card: the coordinator is never loaded, so not preloaded.
-        const paused = pausedPages((f) => readFileSync(join(ROOT, f), 'utf8')).has(p.file);
-        const entry = paused ? /** @type {string} */ (p.boot) : p.coordinator;
-        const src = stripComments(readFileSync(join(ROOT, entry), 'utf8'));
+        const src = stripComments(readFileSync(join(ROOT, p.coordinator), 'utf8'));
         const direct = [...src.matchAll(/\bfrom\s*["']\.\/([^"']+\.js)["']/g)].map(x => x[1]);
-        assert.ok(direct.length >= (paused ? 2 : 4), `${entry}: read ${direct.length} direct imports — the reading is wrong`);
-        const missing = [...(paused ? [] : [p.coordinator]), ...direct].filter(f => !preloaded.has(f));
-        if (paused) assert.ok(!preloaded.has(p.coordinator), `${p.file} is paused yet preloads ${p.coordinator}`);
+        assert.ok(direct.length >= 4, `${p.coordinator}: read ${direct.length} direct imports — the reading is wrong`);
+        const missing = [p.coordinator, ...direct].filter(f => !preloaded.has(f));
         assert.deepEqual(missing, [], `${p.file} does not preload ${missing.join(', ')} — run npm run generate:copies`);
     });
 }

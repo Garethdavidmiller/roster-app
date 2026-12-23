@@ -51,9 +51,6 @@ import { NAV_GUIDES } from '../nav-destinations.js';
  *                                 page-contract-parity's "each after-auth writer runs INSIDE its page's auth barrier"
  * @property {string[]} [alsoCss]  another page's stylesheet this page ALSO loads, by decision: the Links Selector draws the
  *                                 Calendar's grid, so it loads index.css (page-css-parity accepts its classes there)
- * @property {string} [pausedBy]   a CONFIG switch (roster-data.js) that, while false, switches the page off for everyone:
- *                                 its boot then shows a card and imports the coordinator only dynamically, and the warm-up
- *                                 leaves the coordinator's graph out (scripts/generate-copies.mjs → `pausedPages`)
  * @property {boolean} preloads    the page preloads its WHOLE local module graph, not only the Firebase SDK.
  *                                 `npm run generate:copies` writes the list (scripts/generate-copies.mjs →
  *                                 modulePreloads). Only the deepest graphs carry one — a page-load decision,
@@ -79,7 +76,7 @@ const app = (file, id, more = {}) => ({
     coordinator: `${id}-app.js`, boot: `${id}-boot.js`, cards: true, authBarrier: 'sessionReady', preloads: false, ...more,
 });
 
-/** The eight app pages. Order is the nav drawer's, for readability only. @type {ReadonlyArray<AppPage>} */
+/** The seven app pages. Order is the nav drawer's, for readability only. @type {ReadonlyArray<AppPage>} */
 export const APP_PAGES = Object.freeze([
     app('index.html', 'calendar', { url: '/', css: 'index.css', boot: null, cards: false, authBarrier: 'calendarAuthReady', preloads: true }),
     app('admin.html', 'admin'),
@@ -87,9 +84,6 @@ export const APP_PAGES = Object.freeze([
     app('paycalc.html', 'paycalc', { authBarrier: 'afterAuth', preloads: true }),
     app('operations.html', 'operations'),
     app('settings.html', 'settings'),
-    // The id stays 'links' (analytics counters, the auth policy, the draft slot); the files took the page's
-    // name, Link Designer, in v27.10.
-    app('link-designer.html', 'links', { coordinator: 'link-designer-app.js', boot: 'link-designer-boot.js', preloads: true, pausedBy: 'LINK_DESIGNER_ENABLED' }),
     // The new link (the December link until v25.10): the chosen design and the other two shortlisted, for the colleagues who will work the new
     // link. An admin preview from v25.06; open to the normal CEA contract and the managers since v25.60 (auth-policy.js → PAGE_POLICIES.newlink).
     app('newlink.html', 'newlink'),
@@ -137,12 +131,13 @@ export const cardGuides = () => GUIDE_PAGES.filter(p => !p.documentStyle);
  * @type {ReadonlyArray<RedirectPage>}
  */
 export const REDIRECT_PAGES = Object.freeze([
-    { file: 'links.html', kind: 'redirect', to: './link-designer.html' },
     // Overtime, archived 4 Dec 2026: an installed device mid-update fell back to the PREVIOUS release's cached page,
     // whose modules no longer link, so the old address answers with the Calendar instead.
     { file: 'overtime.html', kind: 'redirect', to: './' },
     // Trains, retired 20 Dec 2026 for websites under Travel in the drawer (NAV_TRAVEL_SITES): the same reason.
     { file: 'trains.html', kind: 'redirect', to: './' },
+    // The Link Designer, moved to a repository of its own on 23 Dec 2026: the same reason.
+    { file: 'link-designer.html', kind: 'redirect', to: './' },
 ]);
 
 /**
@@ -155,6 +150,8 @@ export const REDIRECT_PAGES = Object.freeze([
 export const RETIRED_REDIRECTS = Object.freeze([
     { file: 'guide.html', to: '/staff-guide.html' },
     { file: 'fip.html', to: '/fip-guide.html' },
+    // the Link Designer's address until v27.10
+    { file: 'links.html', to: '/' },
 ]);
 
 /** @typedef {{ file: string, kind: 'notice' }} NoticePage */
@@ -200,8 +197,6 @@ export const STYLESHEET_PARTS = Object.freeze({
         'operations-accounts.css', 'operations-leave.css', 'operations-reports.css']),
     'paycalc.css': Object.freeze(['paycalc.css', 'paycalc-result.css', 'paycalc-cards.css', 'paycalc-hours.css', 'paycalc-layouts.css',
         'paycalc-panels.css', 'paycalc-fields.css', 'paycalc-satin.css', 'paycalc-paper.css']),   // nine since 22 Dec 2026: Satin's screen rules, then paper, end it
-    'link-designer.css': Object.freeze(['link-designer.css', 'link-designer-grid.css', 'link-designer-tools.css',
-        'link-designer-panels.css', 'link-designer-satin.css']),   // split in five, 19 Dec 2026; Satin's rules end it
 });
 
 /** Every file a stylesheet is served as, in cascade order: its parts, or the sheet alone.

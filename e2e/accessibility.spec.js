@@ -9,7 +9,6 @@
  */
 import { test, expect } from './fixtures.js';
 import { atRest, seedCalendarMember, seedMemberSession, seedSession, suppressCalendarNotices } from './helpers.js';
-import { ROTATING_LINES } from '../link-designer-design.js';
 import { openReturning } from './paycalc-helpers.js';
 
 /** Every text box on screen whose edge is under 3:1 against the ground it stands on (WCAG 1.4.11), and how many were read.
@@ -35,25 +34,11 @@ const faintBoxes = page => page.evaluate(() => {
     return { read, faint };
 });
 
-/** The Link Designer with one saved design on screen. @param {import('@playwright/test').Page} page */
-async function openDesign(page) {
-    await seedSession(page);
-    await page.addInitScript(lines => {
-        localStorage.setItem('myb_links_welcome_seen', '1');
-        const patterns = Object.fromEntries(Array.from({ length: lines }, (_, i) => [String(i + 1), { sun: 'RD', mon: '06:20-14:20', tue: '06:20-14:20', wed: 'RD', thu: 'RD', fri: 'RD', sat: 'RD' }]));
-        const w = /** @type {any} */ (window); w.__E2E = w.__E2E || {};
-        w.__E2E.docs = [{ id: 'd1', name: 'Design A', patterns, updatedAt: 1_750_000_000_000, updatedBy: 'S. Siexample' }];
-    }, ROTATING_LINES);
-    await page.goto('/link-designer.html');
-    await expect(page.locator('.shift-cell-btn').first()).toBeVisible();
-}
-
 /** @type {Array<[string, number, (page: import('@playwright/test').Page) => Promise<unknown>]>} name, at least this many boxes, opener */
 const FORMS = [
     ['Pay, its calendar figures included', 8, async page => { await openReturning(page); }],
     ['Settings', 4, async page => { await seedMemberSession(page); await page.goto('/settings.html'); await expect(page.locator('#pwCurrent')).toBeAttached(); }],
     ['Sign in', 1, async page => { await page.goto('/settings.html'); await expect(page.locator('#loginPassword')).toBeVisible(); }],
-    ['Link Designer', 4, openDesign],
     ['the FIP guide', 1, async page => { await page.goto('/fip-guide.html'); await expect(page.locator('#countrySearch')).toBeVisible(); }],
 ];
 for (const [name, least, open] of FORMS) test(`a text box can be FOUND: its edge is 3:1 or more — ${name}`, async ({ page }) => {
@@ -100,18 +85,6 @@ test('signed out: the Calendar has ONE main landmark, at the top level, and the 
     expect(mains).toEqual([{ holds: true, inside: false }]);
 });
 
-test('Link Designer: a control reached by the keyboard is never behind the pinned Save row (WCAG 2.4.11)', async ({ page }) => {
-    await openDesign(page);
-    for (const width of [360, 412, 700, 768, 1024, 1366, 1920]) {
-        await page.setViewportSize({ width, height: 800 });
-        await atRest(page);
-        const row = await page.locator('#linksSaveRow').evaluate(e => e.getBoundingClientRect().height);
-        const kept = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).scrollPaddingBottom));
-        expect.soft(row, `${width}px, premise: the row is drawn`).toBeGreaterThan(30);
-        expect.soft(kept, `${width}px: the page keeps at least the row's height clear below what it scrolls to`).toBeGreaterThanOrEqual(row);
-    }
-});
-
 test('Team Week View: every colleague\'s name is whole on every screen, and with a reader\'s own wider letter spacing (WCAG 1.4.12)', async ({ page }) => {
     await seedCalendarMember(page); await suppressCalendarNotices(page); await page.goto('/');
     await page.locator('#teamViewBtn').click();
@@ -152,6 +125,4 @@ test('at 400% zoom (a 1280px window is then 320 × 256; WCAG 1.4.10) no button r
     await day.locator('.type-pill-btn.pill-correction').click();
     await expect(page.locator('#stagedBar'), 'premise: the Save bar is up').toBeVisible();
     expect(await free(), 'Admin, a change in hand').toBeGreaterThan(150);
-    await openDesign(page);
-    expect(await free(), 'the Link Designer').toBeGreaterThan(150);
 });

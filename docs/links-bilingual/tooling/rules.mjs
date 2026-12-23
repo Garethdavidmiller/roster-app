@@ -4,7 +4,7 @@
 // 'HH:MM-HH:MM', a rest day ('RD' or 'OFF', which today's roster uses for some Sundays) or 'SPARE'
 // for every day of a cover week.
 
-import { assessFatigue } from '../../../link-designer-fatigue.js';
+import { assessFatigue } from '../../links-26/maths/link-designer-fatigue.js';
 import { bilingualRoster } from '../../../roster-cycle-data.js';
 
 export const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];

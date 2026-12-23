@@ -9,7 +9,7 @@
  * The same tap in a Safari tab prints. WebKit bug 325259 places the fault "in web app support code outside
  * WebKit", tracked by Apple internally; not fixed in 27.0.1, with no page-side workaround. Every print
  * control — the Calendar's About panel and its `p` key, the guides' ⤓ PDF buttons (and the FIP guide's
- * per-country ones), the Link Designer print — was a dead button on an installed iPhone.
+ * per-country ones) — was a dead button on an installed iPhone.
  *
  * ── THE RULE ────────────────────────────────────────────────────────────────────────────────────
  * `printIsBlocked()` is true for `navigator.standalone === true`, which exists on iOS alone and is true only

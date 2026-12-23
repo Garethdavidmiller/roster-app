@@ -112,10 +112,6 @@ only, or make them look lighter rather than hiding anything.
   `deploy-hosting.yml`'s `jobs:`. When a half outgrows 40 minutes, shard within the project.
 - **Desktop Safari runs nightly, not on every push** (owner, 29 Nov 2026; `webkit-nightly.yml`). The iPhone's
   Safari jobs stay on every push. Cost: a Mac-only fault is found the next morning.
-- **The paused page's specs run nightly while the page is paused** (owner, 4 Dec 2026): the Link Designer's
-  in `paused-nightly.yml` (the `-paused` projects), and the iPhone's `mobile-safari-links` in
-  `webkit-nightly.yml`. `workflow-hygiene.test.mjs` fails the moment it is switched back on, until its specs
-  run on every push again. Cost: a break in a paused page is found the next morning.
 - **A few Safari tests gate the release** (owner, 17 Nov 2026; superseded "WebKit stays OUT of the deploy
   gate"). One job, `safari` in `deploy-hosting.yml`: `e2e/every-page.spec.js` and the signed-in journeys'
   iPhone half. Not a hand-picked list: pages come from `scripts/app-pages.mjs`. **The pull request's Safari
@@ -133,9 +129,6 @@ only, or make them look lighter rather than hiding anything.
   it working and does not want it.** If the reach is reopened, the cheaper move is the auto-open in
   `applyPermissions` (`admin-app.js`), and it needs the owner to ask. Removing a thing is not finished until
   the space it occupied is closed.
-- **Link Designer compare on a phone — self-labelling cells: DECLINED** (v22.77). Reopen only if somebody
-  reports using it on a phone.
-- **Link Designer sticky save bar — density pass: DECLINED** (v22.77).
 - **Profile photo / avatar — removed** at v12.22. Initials on a stable per-name colour stay
   (`avatarInitials`/`avatarHue`). Restoration spec: `git show 28b217d0:docs/ROADMAP_HISTORY.md` → "Removed features".
 - **Cultural calendar — removed** at v13.23. **A restoration must ship a right-to-erasure path for the stored
@@ -334,10 +327,10 @@ own sizes. Checked and kept: the Calendar's phone header, the guides' two greys,
 
 ## The 55-hour row takes a cover week at its worst, as every run does (17 Nov 2026)
 
-A cover week's worked day counts as 8h 45m (`COVER_DUTY_MINUTES`, `link-designer-fatigue.js`), the four duties
+A cover week's worked day counts as 8h 45m (`COVER_DUTY_MINUTES`, `docs/links-26/maths/link-designer-fatigue.js`), the four duties
 placed as badly as each seven days allows, the Sunday on top; never CLEAR while the worst case crosses 55. The
-pack was not regenerated; `report-data.mjs` reads the row at its floor. Held by `link-designer-fatigue.test.mjs`
-and `newlink-data.test.mjs`.
+pack was not regenerated; `report-data.mjs` reads the row at its floor. Held by
+`newlink-data.test.mjs`, and by the `Linksdesigner` repository's own tests.
 
 ## Christmas Day and Boxing Day are never spare days (owner, 19 Nov 2026)
 
@@ -370,10 +363,9 @@ Its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`. The decisions with
 - **Glanceable summary strip — held back**: revisit inside the controls card if staff want the glance.
 - **Calendar cell type hierarchy — held back.** **The date number is decided** (`index-layouts.css` cites this); a
   revisit compares both sizes in real use, and considers 16px/600.
-- **Dropped:** a Huddle history viewer; a global smooth scroll. The sub-44px Link Designer chip buttons and
-  `.roster-tick` stay (mouse-driven surfaces).
+- **Dropped:** a Huddle history viewer; a global smooth scroll. The sub-44px `.roster-tick` stays (a mouse-driven
+  surface).
 - **The service worker: ONE for all pages** (`.claude/rules/pwa.md`).
-- **The Link Designer's founding choices:** a SLOT-based generator and an HOURLY heat map.
 - **Load speed — measured, and deliberately not done:** lazy-loading the Firebase SDK off the Calendar's first
   paint (only if a cold-load profile shows the SDK dominating, on its own branch with real-device checks);
   lazy-importing Firebase in `nav-panel.js` on its own is worth zero; lazy-loading Operations' card imports is
@@ -390,8 +382,8 @@ Its last text is `git show 28b217d0:docs/ROADMAP_HISTORY.md`. The decisions with
 
 ## The new CEA link: what the December 2026 plan settled (owner, Aug–Nov 2026)
 
-What is open is `ROADMAP.md` → The new CEA link; the rules are `docs/links-26/RULES.md`; the workspace is
-`.claude/rules/link-designer.md`. "Dec 26" means the December 2026 TIMETABLE CHANGE, not 26 December.
+What is open is `ROADMAP.md` → The new CEA link; the rules are `docs/links-26/RULES.md`; link design
+now happens in the `Linksdesigner` repository. "Dec 26" means the December 2026 TIMETABLE CHANGE, not 26 December.
 
 **Who leads (owner, 4 Nov 2026).** The RMT rep leads the roster change and makes the final call on which
 proposal goes forward; the developer built the tool and the pack. **What colleagues read is deliberately vague
@@ -399,7 +391,7 @@ about this process: do not carry it into the page or the pack** (`newlink-config
 `newlink-config.test.mjs`, `e2e/newlink.spec.js`).
 
 **CEA headcount is driven by posts, not trains**: the measured service is EVIDENCE beside the cover, never a
-target. **The staffed window** is `DEFAULT_WINDOW` (`link-designer-window.js`); **no duty runs past 23:25 on a
+target. **The staffed window** is `DEFAULT_WINDOW` (`docs/links-26/maths/link-designer-window.js`); **no duty runs past 23:25 on a
 Sunday**, so the later Sunday movements are a neutral fact, never a finding. **The staffing requirement** comes
 from the December 2026 staffing, not denser lines, which is why the generator refuses a table that misses the
 contract either way. **Re-measuring a timetable file** has two traps (a `+` in a time; Excel serial fractions).
@@ -503,8 +495,27 @@ National Rail's Disruptions and TfL Line Status added (owner): Chiltern's own di
 National Rail's, which lists every operator, is the one linked. Each opens in a new tab and is counted on the
 tap (`train-*` in `pvCountIds()`). `trains.html` stays as a redirect stub to the Calendar, as `overtime.html` does, and
 firebase.json 301s it; old `counts.trains` page views stay as history. The page's own decisions (who it was for, the
-leaf-fall margin, its grid's buttons) went with it: `git log -- trains.html`. The link tools' removal is a separate,
-later project (ROADMAP.md → "The Link Designer as a standalone app").
+leaf-fall margin, its grid's buttons) went with it: `git log -- trains.html`. The Link Designer followed it
+two days later (below).
+
+## The Link Designer page removed (owner, 23 Dec 2026)
+
+Agreed for February in `LINK_DESIGNER_MOVE_PLAN.md` and brought forward by the owner on four conditions: the work is
+archived, Balanced V6 can still go into the roster, New CEA Link and the Links Selector do not change, and the new home
+can create and compare designs. All four were checked first.
+
+- **Why it could go:** no member of staff had been able to open it since 27 November, the designs came from sessions and
+  scripts rather than the page, and one app change in six had to edit it.
+- **Where it is now:** link design is the public repository `Garethdavidmiller/Linksdesigner`. The page's code, tests,
+  rules and reference are whole in its `record/roster-app/page/`; the last commit here that ran it is `45c27b4d3`.
+- **What stayed, and why:** the three proposals, with the day names and shift kinds the two staff pages read them by, are
+  `newlink-proposals.js`. The maths `docs/links-26/tooling` runs on is `docs/links-26/maths`, and goes when that folder does.
+- **The addresses:** `link-designer.html` is a redirect stub to the Calendar, as `trains.html` is; the older address, links.html,
+  is a redirect in `firebase.json` alone. The Operations reports keep its past visits under an "(archived)" name.
+- **The saved designs were not touched.** Operations → Saved link designs downloads all of them. The database rules, the
+  designer permission and the data wait for the owner: ROADMAP.md → "Link Designer: close the back end".
+- **Not chosen:** leaving it until February (the cost ran on for no gain once the archive was proved), or keeping the page
+  and removing only its tests (code nobody tests is worse than none).
 
 ## "Fill from calendar": five behaviours that stay (owner, 22 Dec 2026)
 

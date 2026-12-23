@@ -58,7 +58,7 @@ import { christmasDueLine } from './christmas-leave.js';
 import { COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
 import { CARD_TIPS } from './links-selector-tips.js';
 import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStamp } from './date-format.js';
-import { proposalDisplayName } from './link-designer-proposals.js';
+import { proposalDisplayName } from './newlink-proposals.js';
 import { STARTS as LINK_STARTS, linkStarted, chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
 import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
@@ -673,7 +673,7 @@ function runSelector(member, tips) {
 
     // ── what it is and how to read it ─────────────────────────────────────────────────────────
     // The app's own ? and Tips panel (tips-lightbox.js); the FIRST-VISIT ORIENTATION is that panel opened by itself
-    // (owner decision) — the Link Designer's welcome, not a dated
+    // (owner decision), not a dated
     // notice, which expires and is then marked seen unshown. Flagged as it opens, so leaving without closing it does
     // not reshow it; never stacked on another overlay (`openNoticeIfClear` defers it, unflagged, to the next visit);
     // not where storage keeps no flag, where it would open every visit.
