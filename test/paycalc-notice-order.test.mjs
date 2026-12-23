@@ -167,7 +167,7 @@ describe('the Holiday Pay Premium notice comes only to the member it is for', ()
         // A NEW id and a new flag, so everybody who answered run 1 is asked again, and App Notices keeps this one's words.
         assert.match(HPP_IIFE, /onOpen: \(\) => \{\s*archiveNotice\(\{\s*id:\s*'hpp_2526_2',/,
             'archived to App Notices as it opens, under its id');
-        assert.match(read('./paycalc-migrations.js'), /NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_2_shown'/, 'run 2 asks on a flag of its own');
+        assert.match(read('./paycalc-migrations.js'), /NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_3_shown'/, 'run 3 asks on a flag of its own');
         assert.match(HPP_IIFE, /section: 'Pay',/);
     });
 

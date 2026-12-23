@@ -83,7 +83,7 @@ export function initPaycalcLightboxes() {
   // every other card page, with the content in paycalc-help.js.
   initTipsLightbox(HELP_CONTENT);
 
-  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526, run 2; owner, 23 Dec 2026) ──────────────────────────
+  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526, run 3; owner, 23 Dec 2026) ──────────────────────────
   // THE PAGE'S ONE NOTICE, RE-POSTED: the January 2027 payslip carries the 2025/26 premium, and an estimate made before
   // v30.64 read a little high, because that year's Taxable Pay holds the premium paid in January 2026. The card now asks
   // for it (paycalc-hpp-card.js), so everybody who has made a rough estimate has a reason to go back once.
@@ -91,14 +91,15 @@ export function initPaycalcLightboxes() {
   //  · It is for EVERY member with a 2025/26 payslip (owner decision), an estimate made or not — but one whose premium is
   //    already confirmed off the payslip has nothing left to adjust. Either way it stays shut WITHOUT flagging: the flag
   //    is the DEVICE's, so flagging it for one member would take it from the next one signed in here.
-  //  · On its own flag, so everybody who answered run 1 is asked again.
+  //  · On its own flag, so everybody who answered an earlier run is asked again. Run 3 is run 2 the same day, revised:
+  //    a revised notice needs a NEW flag, or whoever closed the first one never meets the second (owner).
   //  · It never opens over a card a link opened (any `#…`), nor on the load the ownership prompt goes up.
   //  · It runs from its posting day to Friday 15 January 2027, the payday itself (owner decision). The start is checked too,
   //    so a clock set before it cannot raise it.
   //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the button (no "Not now", owner decision).
   // Its button opens the premium card on THIS payslip, so it waits, unflagged, for one whose card leads with 2025/26 — a
   // link to a 2027/28 payslip leads with 2026/27, and neither box it names is there. paycalc-notice-order.test.mjs and paycalc-hpp.test.mjs pin its dates to the payslip grid.
-  // @removeAfter 2027-06-21 the holiday pay premium notice (hpp_2526, run 2, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
+  // @removeAfter 2027-06-21 the holiday pay premium notice (hpp_2526, run 3, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
   const showHppNotice = (function () {
     const NOTICE_DATE = '23 Dec 2026';
     const STARTS      = new Date(2026, 11, 23);   // local midnight, its posting day
