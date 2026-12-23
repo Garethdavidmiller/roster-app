@@ -82,6 +82,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, expectNothingLeftForGoogle, wireToEmulators } from './signed-in-fixtures.js';
 import { resetDatabase, readCollection, seedDocument, EMULATOR, PROJECT } from './signed-in-env.mjs';
 import { resetPasswords, disableAccount } from './signed-in-setup.mjs';
+import { NOTICE_FLAGS } from './notice-flags.js';
 import { signInThroughOverlay, clickDialogConfirm, pastDoubleTap } from './helpers.js';
 import { teamMembers, getBaseShift, isBankHoliday, CONFIG } from '../roster-data.js';
 import { manualOverrideId } from '../override-id.js';
@@ -103,18 +104,14 @@ const OWN_PASSWORD = 'signed-in lane 7';
 /** The one local session record, read from session.js where it is declared (`AUTH_KEY`). */
 const AUTH_KEY = readFileSync(new URL('../session.js', import.meta.url), 'utf8')
     .match(/\bAUTH_KEY\s*=\s*'([^']+)'/)?.[1] ?? '';
-/**
- * Every one-time notice's "seen" key, read from calendar-notices.js where each notice declares it
- * (`DONE_KEY`, or a table row's `doneKey`), so a new notice is quietened here without anybody remembering to. The notices are
- * not what this lane tests, and a real one would sit over the page the journey is about.
- */
-const NOTICE_KEYS = [...readFileSync(new URL('../calendar-notices.js', import.meta.url), 'utf8')
-    .matchAll(/\b(?:DONE_KEY\s*=|doneKey:)\s*'([^']+)'/g)].map((m) => m[1]);
+// Every one-time notice is marked seen, from the list every suite reads (notice-flags.js, held complete by
+// calendar-notices.test.mjs block 9): the notices are not what this lane tests, and a real one sits over the page the
+// journey is about. It read calendar-notices.js alone until Admin had a notice of its own, which opened over four journeys.
 /** @param {import('@playwright/test').Page} page */
 function quietNotices(page) {
     return page.addInitScript((keys) => {
         for (const k of keys) { try { localStorage.setItem(k, '1'); } catch { /* private mode: nothing to quieten */ } }
-    }, NOTICE_KEYS);
+    }, [...NOTICE_FLAGS]);
 }
 
 /**
@@ -151,7 +148,6 @@ function dayLabel(day) {
 }
 
 test.beforeEach(async ({ page }) => {
-    expect(NOTICE_KEYS.length, 'calendar-notices.js no longer declares its notices as DONE_KEY — update quietNotices').toBeGreaterThan(0);
     expect(AUTH_KEY, 'session.js no longer declares AUTH_KEY as one quoted string — update AUTH_KEY').not.toBe('');
     await resetDatabase();
     await resetPasswords([MEMBER, COLLEAGUE, MANAGER, ADMIN]);
