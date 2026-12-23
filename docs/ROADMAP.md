@@ -304,7 +304,8 @@ day, and more than half of the holidays gain a working day nobody booked.
 
 Operations → Booked leave on a new line puts it right one person at a time (`OPERATIONS_REFERENCE.md` → Booked leave
 on a new line). Decided (owner, 22 Dec 2026): a holiday stays off as a whole at the new line's cost, once Resources
-agree (quota slots); a day that becomes rest comes back; a rest day just outside a holiday is only pointed out.
+agree (quota slots); a day that becomes rest comes back; a rest day just outside a holiday is only pointed out. A day they
+mean to work can be left as it is (owner, 23 Dec 2026).
 
 ### Annual Leave uploader — Phase 3, corrections
 **Status:** Conditional — Phases 0–2 built (v26.11 and v26.13): the card checks, and adds the leave the app is missing for each person the admin confirms, with undo, a receipt and a log · **Owner:** Gareth · **Trigger:** the owner has used the Save and decides · **Decisions:** `DECISIONS.md` → The annual leave uploader

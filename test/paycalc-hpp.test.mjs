@@ -596,7 +596,11 @@ describe('which year the card leads with', () => {
         t.mock.timers.reset();
         paintAt(t, new Date(2027, 1, 15, 10), JAN.num + 1);
         assert.equal(_els.hppWhen.textContent, '2025/26’s premium, for your work from April 2025 to March 2026, was paid on your '
-            + '15 January 2027 payslip.', 'past tense once that payday has gone');
+            + '15 January 2027 payslip. Got that payslip? Type its premium below, under “When your payslip arrives”.', 'past tense once that payday has gone');
+        // Typed, there is nothing left to point at.
+        _ls.set(hppActualKey(TY25), '402.10');
+        calcHPP();
+        assert.doesNotMatch(_els.hppWhen.textContent, /Got that payslip/);
     });
 });
 
@@ -612,13 +616,70 @@ describe('the lead block says what its figure was built from (paycalc-2-4)', () 
         assert.equal(_els.hppTile.classList.contains('hpp-result--none'), false, 'a figure is green');
     });
 
-    test('nothing entered: sunken, "Not estimated yet", and why', (t) => {
+    test('nothing entered, payslips chosen: sunken, "Not estimated yet", and why', (t) => {
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'hours', exact: '' }));
         paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
         assert.equal(_els.hppAmount.textContent, 'Not estimated yet');
         assert.equal(_els.hppBasis.textContent, 'None of your 13 payslips for 2025/26 has hours entered yet.');
         assert.equal(_els.hppTile.classList.contains('hpp-result--none'), true);
         assert.equal(_els.hppHoursWrap.hidden, false, 'the fill is offered in place (C2)');
-        assert.equal(_els.hppFillLabel.textContent, 'Fill the 13 from your calendar');
+        assert.equal(_els.hppFillLabel.textContent, 'Fill 13 payslips from your calendar');
+    });
+
+    // A YEAR THAT HAS ENDED WITH NOTHING ENTERED reads its Year to Date pay until the member says otherwise (premium audit,
+    // 23 Dec 2026): one figure on its last payslip covers it, where a calendar fill misses overtime nobody recorded.
+    test('nothing entered and nothing chosen, on an ended year: the card asks for that year’s one figure', (t) => {
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(_els.hppModeYtd.checked, true);
+        assert.equal(_els.hppBasis.textContent, 'No Taxable Pay for 2025/26 yet — type it below.');
+        assert.equal(_els.hppYtdField.hidden, false);
+        assert.equal(_els.hppNextModeHours.checked, true, '2026/27 is still being worked: its payslips');
+        assert.equal(_ls.has(hppModeKey(TY25)), false, 'a default is never stored as a choice');
+        // With the figure there, it is the estimate — nobody has to find the option as well.
+        _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49');
+        calcHPP();
+        assert.match(_els.hppBasis.textContent, /^Rough estimate from your Year to Date pay up to your 13 March 2026 payslip/);
+        assert.ok(Number(_ls.get(hppEstKey(TY25))) > 0, 'and it is what the January payslip offers');
+        assert.equal(premiumStillToEstimate(TY25), 'done', 'so the January notice has nothing left to ask');
+    });
+
+    // One payslip filled in later took a whole year's £1,598.95 down to that payslip's £51.85, unsaid (24-hour check, 23 Dec
+    // 2026): the source is the one that covers the year, until the member chooses.
+    test('nothing chosen: part of the year entered never takes over from the whole year’s Taxable Pay; all of it does, and so does a choice', (t) => {
+        _ls.set(ytdPayKey(TY25), '60000.00'); _ls.set(ytdSrcKey(TY25), '49');
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        const whole = _ls.get(hppEstKey(TY25));
+        for (const one of [{ otH: 2, otM: 0 }, { otherAdj: 1500 }]) { saveHours(48, one); calcHPP(); assert.equal(_els.hppModeYtd.checked, true, JSON.stringify(one)); }
+        saveHours(48, { otH: 2, otM: 0 });
+        calcHPP();
+        assert.equal(_ls.get(hppEstKey(TY25)), whole, 'the figure the January payslip offers stands');
+        _ls.set(ytdSrcKey(TY25), '46'); calcHPP();
+        assert.equal(_els.hppModeHours.checked, true, 'figures from part of the year are no better than hours from part of it');
+        _ls.set(ytdSrcKey(TY25), '49');
+        for (let n = 37; n <= 49; n++) saveHours(n, { otH: 2, otM: 0 });
+        calcHPP();
+        assert.equal(_els.hppModeHours.checked, true, 'every payslip entered: the accurate one');
+        _ls.set(hppModeKey(TY25), JSON.stringify({ mode: 'ytd', exact: '' })); calcHPP();
+        assert.equal(_els.hppModeYtd.checked, true, 'a choice always wins');
+    });
+
+    test('a payslip that cannot be read is not "nothing entered": the card stays on payslips, where it says so', (t) => {
+        _ls.set(periodKey(45), '{"otH":');
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.equal(_els.hppModeHours.checked, true);
+    });
+
+    test('payslips with no overtime or Rest Day Working say the figure will be low if there was any — and stop once there is some', (t) => {
+        _hasBankHolidayVal = true;                           // so a Bank Holiday Overtime figure counts
+        const LOW = /^.*Apart from Sundays, these payslips have no overtime or Rest Day Working in them\. If you did any, add it to them: your real premium will be higher\./;
+        saveHours(45, { sunH: 10, sunM: 0 });
+        paintAt(t, new Date(2026, 10, 10, 10), NOT_JAN);
+        assert.match(_els.hppBasis.textContent, LOW);
+        for (const extra of [{ otH: 2, otM: 0 }, { rdwH: 8, rdwM: 0 }, { bhOtH: 8, bhOtM: 0 }]) {
+            saveHours(44, extra);
+            calcHPP();
+            assert.doesNotMatch(_els.hppBasis.textContent, LOW, JSON.stringify(extra));
+        }
     });
 
     test('some entered: the fill names the missing count', (t) => {
@@ -1100,7 +1161,7 @@ describe('an unreadable choice never silently replaces the member\'s own figure 
         assert.match(blockEl('basis').textContent, /saved choice of where this figure comes from couldn’t be read/);
         assert.match(blockEl('basis').textContent, /£1,500\.00 stays in use until you choose an option below/);
 
-        saveHppState(TY26);                                   // the member picks an option (hours is ticked)
+        saveHppState(TY26, 'next');                           // the member picks an option (hours is ticked)
         calcHPP();
         // Once chosen, the card works normally again: the hours' own figure, not merely "not £1,500".
         assert.equal(_ls.get(hppEstKey(TY26)), (_varPayForPeriod(P(56), { otH: 10, otM: 0 }, _settledRate(TY26)) * HPP_FRACTION).toFixed(2));
@@ -1313,6 +1374,10 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         saveHours(JAN16.num, { otherAdj: 600 });
         runYtd(t, 49, '49', holding(600));
         assert.match(hint(), /leave this blank: it’s taken out already/);
+        // The tile asked for it all the same, and once typed the warning went: £115 taken out twice (24-hour check, 23 Dec 2026).
+        assert.doesNotMatch(blockEl('basis').textContent, /little high|Type it in the box/);
+        _ls.set(KEY24, '600.00'); calcHPP();
+        assert.match(hint(), /leave this blank: it’s taken out already/, 'and still says so once something is typed');
     });
 
     test('no figure, no question: with no Taxable Pay there is nothing to take it out of', (t) => {
@@ -1354,6 +1419,11 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
         assert.match(blockEl('basis').textContent, /^Rough estimate from your Year to Date pay up to your /, 'premise: the estimate is drawn, not refused');
         assert.doesNotMatch(blockEl('basis').textContent, /little high/);
         assert.equal(field().hidden, true, 'and is never asked for it');
+        // Nor one who joined during the year's first payslip: 2024/25's premium was for work they had not started.
+        _resetDom(); t.mock.timers.reset();
+        _proRate = (/** @type {any} */ p) => (p.num === 37 ? 0.5 : p.num > 37 ? 1 : 0);
+        runYtd(t, 49, '49', 200000);
+        assert.equal(field().hidden, true);
     });
 
     test('2026/27\'s January premium IS on record: it comes out, and nothing is said', (t) => {

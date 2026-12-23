@@ -33,6 +33,18 @@ import { hppPayslipForTaxYear, periodsInTaxYear } from './paycalc-hpp-schedule.j
 /** @typedef {'lead'|'next'} HppBlock */
 /** @typedef {{ viewedTy: TaxYear|null, viewedP: Period|undefined, hold: boolean }} HppCtx */
 
+/**
+ * Put a premium read off a payslip back in its box: this card's two boxes for one.
+ * Never over the member's own text while it is not a figure: it stays, with its reason under it, until they mend it —
+ * but only on the payslip it was typed for. Carried to another one, a "." hid that payslip's confirmed premium,
+ * and clearing it then deleted that premium (`data-for` names whose text the box holds).
+ * @param {HTMLInputElement} input @param {string|null} raw the figure as stored @param {string} on the payslip, in words
+ */
+export function showTypedFigure(input, raw, on) {
+  if (document.activeElement !== input && (input.dataset.for !== on || moneyTextComplete(input.value))) input.value = raw || '';
+  input.dataset.for = on;
+}
+
 /** Each block's element ids. The lead block's are the card's original ones. */
 export const HPP_BLOCKS = /** @type {const} */ ({
   lead: { radioName: 'hppMode', hours: 'hppModeHours', ytd: 'hppModeYtd', exact: 'hppModeExact',
@@ -83,14 +95,17 @@ const _chipYear = ty => (/^\d{4}\/\d{2}$/.test(ty.label) ? ty.label.slice(2) : t
 
 /**
  * Part 1: the lead year in plain words, and the payslip that carries it — in the past tense once that payday has
- * passed. @param {TaxYear} ty @param {Period|null} carrier @param {Date} now @returns {string} HTML
+ * passed, and pointing at the one box that matters once it can be in hand: the member has the real figure, and the
+ * estimate's own questions come first on the card. @param {TaxYear} ty @param {Period|null} carrier
+ * @param {boolean} confirmed its premium is typed already @param {Date} now @returns {string} HTML
  */
-function hppWhenHtml(ty, carrier, now = new Date()) {
+function hppWhenHtml(ty, carrier, confirmed, now = new Date()) {
+  const typeIt = !confirmed && carrier && payslipMayBeInHand(carrier, now) ? ' Got that payslip? Type its premium below, under “When your payslip arrives”.' : '';
   const on = carrier ? `your <strong>${fdLong(carrier.payday)}</strong> payslip` : `your <strong>January ${ty.hppPaidJan}</strong> payslip`;
   if (carrier && carrier.payday <= now) {
-    return `<strong>${ty.label}’s</strong> premium, for your work from ${hppWorkSpan(ty)}, was paid on ${on}.`;
+    return `<strong>${ty.label}’s</strong> premium, for your work from ${hppWorkSpan(ty)}, was paid on ${on}.${typeIt}`;
   }
-  return `Your next premium: <strong>${ty.label}’s</strong>, for your work from ${hppWorkSpan(ty)}, on ${on}.`;
+  return `Your next premium: <strong>${ty.label}’s</strong>, for your work from ${hppWorkSpan(ty)}, on ${on}.${typeIt}`;
 }
 
 /** The "How is this calculated?" note, for the lead year. @param {TaxYear} ty */
@@ -114,6 +129,10 @@ function _hoursBasis(r) {
     html += ` <span class="hpp-partial-hint">${h.missingPaid.length
       ? `Not entered yet: ${fdList(h.missingPaid)}.`
       : 'You’re up to date — later payslips join the estimate as the year goes on.'}</span>`;
+  }
+  // The calendar holds only what was recorded in it, so a filled year can lack the very pay the premium is worked on.
+  if (!h.usingActuals && !h.extraShifts) {
+    html += ' <span class="hpp-partial-hint">Apart from Sundays, these payslips have no overtime or Rest Day Working in them. If you did any, add it to them: your real premium will be higher.</span>';
   }
   return html;
 }
@@ -149,10 +168,11 @@ function _ytdBasis(r, isLead) {
     ? ` <span class="hpp-partial-hint">It reads your figures as coming from that payslip, so it covers ${y} only up to there. If they are from a later payslip, choose it under “From which payslip?” in the Year to Date card — the Year to Date pay on your ${fdLong(yearLast.payday)} payslip covers the whole year.</span>` : '';
   const lump = t.unpricedAward
     ? ` <span class="hpp-partial-hint">This may include back pay: the pay-rise lump on your ${fdLong(t.unpricedAward.payday)} payslip is part of your Year to Date pay, and the rates needed to take it out aren’t on record, so this figure may be too high.</span>` : '';
-  const premium = t.unrecordedPremium
+  // Held as "Any other payslip adjustment" it is out already, so the tile asks for nothing the box's hint says to leave.
+  const premium = t.unrecordedPremium && !t.before?.asAdjustment
     ? ` <span class="hpp-partial-hint">This may be a little high: your Year to Date pay includes any Holiday Pay Premium on your ${fdLong(t.unrecordedPremium.payday)} payslip. ${isLead ? 'Type it in the box below' : 'Type it under “When your payslip arrives”'} and it’s taken out.</span>`
-    : isLead && t.before && t.before.amount > 0 ? ` <span class="hpp-partial-hint">The ${fmt(t.before.amount)} premium${t.before.typed ? '' : ' estimated for'}${t.before.typed ? ' on' : ''} your ${fdLong(t.before.payslip.payday)} payslip is taken out first.</span>` : '';
-  return `Rough estimate from your Year to Date pay up to your ${fdLong(t.upTo.payday)} payslip: ${fmt(t.extra)} premium pay (the part of your Year to Date Taxable Pay above the basic pay and London Allowance you’d expect after pension) × ${HPP_PERCENT} <span class="hpp-partial-hint">This is an approximation — for the accurate figure, fill in your hours on each payslip in the calculator and choose “From your payslips in the calculator”.</span>${part}${lump}${premium}`;
+    : isLead && t.before && t.before.amount > 0 ? ` <span class="hpp-partial-hint">The ${fmt(t.before.amount)} premium ${t.before.typed ? 'on' : 'estimated for'} your ${fdLong(t.before.payslip.payday)} payslip is taken out first.</span>` : '';
+  return `Rough estimate from your Year to Date pay up to your ${fdLong(t.upTo.payday)} payslip: ${fmt(t.extra)} above basic pay and London Allowance × ${HPP_PERCENT}. It’s approximate: your own hours on each payslip give a closer figure.${part}${lump}${premium}`;
 }
 
 /** The basis line under a known figure, by where it came from. @param {HppFigure} r @param {boolean} isLead @returns {string} HTML */
@@ -237,7 +257,7 @@ function _paintAmounts(block, r) {
   _text(ids.modeName, `Where should the ${y} estimate come from?`);
 }
 
-/** The payslips source's act: "Fill the 7 missing from your calendar", with what it fills, and its receipt.
+/** The payslips source's act: "Fill 13 payslips from your calendar", or "Fill the 7 missing from your calendar", with what it fills, and its receipt.
  *  @param {HppBlock} block @param {HppFigure} r */
 function _paintHoursAct(block, r) {
   const ids = HPP_BLOCKS[block], h = r.hours;
@@ -251,7 +271,7 @@ function _paintHoursAct(block, r) {
   _hide(ids.hoursWrap, r.choice !== 'hours' || missing === 0);
   if (btn && !btn.dataset.filling) {
     btn.dataset.ty = r.ty.label;
-    _text(ids.fillLabel, h.pCount === 0 && h.skipped.length === 0 ? `Fill the ${missing} from your calendar` : `Fill the ${missing} missing from your calendar`);
+    _text(ids.fillLabel, h.pCount === 0 && h.skipped.length === 0 ? `Fill ${missing} payslip${missing === 1 ? '' : 's'} from your calendar` : `Fill the ${missing} missing from your calendar`);
   }
   const rEl = $(ids.receipt);
   if (!rEl) return;
@@ -300,7 +320,7 @@ function _paintYtdNeeds(block, r, ctx) {
   }
   if (typeHere) {
     _text(ids.ytdLabel, `Taxable Pay — Year to Date, on your ${fdLong(last.payday)} payslip`);
-    el.innerHTML = `It’s in the <strong>Year to Date</strong> box at the bottom left of that payslip, the last of ${y}, so it covers the whole year. It’s saved as that payslip’s Year to Date figures. A rough figure: the part above the basic pay and London Allowance you’d expect after pension, × ${HPP_PERCENT}.${onScreen}`;
+    el.innerHTML = `It’s in the <strong>Year to Date</strong> box at the bottom left of that payslip, the last of ${y}, so it covers the whole year. It’s saved as that payslip’s Year to Date figures.${onScreen}`;
     return;
   }
   if (!r.ytdUnread && r.ytd.taxable > 0) { el.innerHTML = _ytdHaveHtml(r, ctx, last); return; }
@@ -322,15 +342,13 @@ function _paintBefore(r, ctx) {
   const on = `your ${fdLong(b.payslip.payday)} payslip`, input = /** @type {HTMLInputElement|null} */ ($('hppBeforeIn'));
   _text('hppBeforeLabel', `Holiday Pay Premium on ${on}`);
   if (input) {
-    // As the confirm box does (paycalc-hpp-confirm.js): never over the member's own unfinished text, on its own payslip.
-    if (document.activeElement !== input && (input.dataset.for !== on || moneyTextComplete(input.value))) input.value = b.raw || '';
-    input.dataset.for = on;
+    showTypedFigure(input, b.raw, on);
     input.disabled = ctx.hold;
   }
+  const already = b.asAdjustment ? ' Already added it as <strong>Any other payslip adjustment</strong> on that payslip? Then leave this blank: it’s taken out already.' : '';
   const hint = $('hppBeforeHint');
-  if (hint) hint.innerHTML = b.typed ? 'It’s taken out of your Year to Date pay first. Clear the box if it’s wrong.'
-    : `Optional, and makes the estimate closer. That premium was for ${b.ty.label}, but it’s inside your ${r.ty.label} Year to Date pay, so it has to come out first. If there’s no <strong>Holiday Pay Premium</strong> line on that payslip, type 0.${
-      b.asAdjustment ? ' Already added it as <strong>Any other payslip adjustment</strong> on that payslip? Then leave this blank: it’s taken out already.' : ''}`;
+  if (hint) hint.innerHTML = (b.typed ? 'It’s taken out of your Year to Date pay first. Clear the box if it’s wrong.'
+    : `Optional. It was for ${b.ty.label} but is counted in this pay, so typing it makes the estimate closer. No <strong>Holiday Pay Premium</strong> line on that payslip? Type 0.`) + already;
 }
 
 /** What the year's pair already holds — never a box over it (call 8: a pair with anything in it is the member's) —
@@ -372,7 +390,7 @@ export function renderHppLead(ty, r, ctx) {
   for (const id of ['hppWhen', 'hppTile', 'hppModeRow']) _hide(id, !ty || !r);
   if (!ty || !r) { for (const id of ['hppHoursWrap', 'hppYtdWrap', 'hppExactWrap', 'hppFillReceipt']) _hide(id, true); return; }
   const when = $('hppWhen');
-  if (when) when.innerHTML = hppWhenHtml(ty, hppPayslipForTaxYear(ty, getPeriods()));
+  if (when) when.innerHTML = hppWhenHtml(ty, hppPayslipForTaxYear(ty, getPeriods()), r.hasActual);
   const note = $('hppNote');
   if (note) note.innerHTML = _noteHtml(ty);
   _paintTile('lead', r);

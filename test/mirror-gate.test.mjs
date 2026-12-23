@@ -13,6 +13,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { DEVICE_KEYS } from '../paycalc-migrations.js';
 import { MAIN_ADDRESS } from '../mirror-move-words.js';
+import { OLD_PAY_SAVED } from '../storage-keys.js';
 
 const SOURCE = readFileSync(new URL('../mirror-gate.js', import.meta.url), 'utf8');
 const MIRROR = 'garethdavidmiller.github.io';
@@ -27,23 +28,27 @@ const VARIANTS = [...MOVED.matchAll(/<(?:strong|span)\b([^>]*\bdata-(?:device|in
  * `iosStandalone` is iOS's own `navigator.standalone`; `loading` runs it as a page's <head> does, before the body
  * exists, so moved.html is filled only on DOMContentLoaded.
  * @param {{ host?: string, path: string, search?: string, hash?: string, coarse?: boolean, standalone?: boolean,
- *           iosStandalone?: boolean, keys?: string[], storageThrows?: boolean, noMatchMedia?: boolean, loading?: boolean,
+ *           iosStandalone?: boolean, keys?: string[], paySaved?: boolean, storageThrows?: boolean, noMatchMedia?: boolean, loading?: boolean,
  *           ua?: string, touchPoints?: number }} o
- * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean,
+ * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean, onceShown: boolean,
+ *             pay: { first: boolean, ask: boolean, done: boolean },
  *             variants: string[], parsed: () => void }}
  */
 function run({ host = MIRROR, path, search = '', hash = '', coarse = false, standalone = false, iosStandalone, keys = [],
-    storageThrows = false, noMatchMedia = false, loading = false, ua, touchPoints }) {
+    paySaved = false, storageThrows = false, noMatchMedia = false, loading = false, ua, touchPoints }) {
     /** @type {string | null} */ let replaced = null;
     /** @type {string | null} */ let go = null;
     const pay = { hidden: true };
     const desk = { hidden: false };   // the markup's default: the computer's steps
     const phone = { hidden: true };
+    const ask = { hidden: false }, done = { hidden: true }, once = { hidden: true };
+    const body = { className: 'mirror-moved-page' };
     const variants = VARIANTS.map(v => ({ ...v, getAttribute: (/** @type {string} */ a) => a === 'data-device' ? v.device : v.where }));
     const location = { hostname: host, pathname: path, search, hash, replace: (/** @type {string} */ u) => { replaced = u; } };
     const storage = storageThrows
         ? { get length() { throw new Error('SecurityError'); }, key: () => { throw new Error('SecurityError'); } }
-        : { length: keys.length, key: (/** @type {number} */ i) => keys[i] ?? null };
+        : { length: keys.length, key: (/** @type {number} */ i) => keys[i] ?? null,
+            getItem: (/** @type {string} */ k) => (paySaved && k === OLD_PAY_SAVED ? '1' : null) };
     const win = {
         location, navigator: { ...(iosStandalone === undefined ? {} : { standalone: iosStandalone }), ...(ua ? { userAgent: ua } : {}),
             ...(touchPoints === undefined ? {} : { maxTouchPoints: touchPoints }) },
@@ -56,17 +61,21 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
         readyState: loading ? 'loading' : 'complete',
         addEventListener: (/** @type {string} */ type, /** @type {() => void} */ fn) => { if (type === 'DOMContentLoaded') onParsed.push(fn); },
         getElementById: (/** @type {string} */ id) => id === 'mmGo' ? { setAttribute: (/** @type {string} */ _a, /** @type {string} */ v) => { go = v; } }
-            : id === 'mmPay' ? pay : id === 'mmDesk' ? desk : id === 'mmPhone' ? phone : null,
+            : id === 'mmPay' ? pay : id === 'mmDesk' ? desk : id === 'mmPhone' ? phone
+            : id === 'mmPayAsk' ? ask : id === 'mmPayDone' ? done : id === 'mmOnce' ? once : null,
+        body,
         querySelectorAll: () => variants,
     };
     vm.runInNewContext(SOURCE, { window: win, document, URLSearchParams });
     return { replaced, get go() { return go; }, get payShown() { return !pay.hidden; }, get deskShown() { return !desk.hidden; },
-        get phoneShown() { return !phone.hidden; },
+        get phoneShown() { return !phone.hidden; }, get onceShown() { return !once.hidden; },
+        get pay() { return { first: / mm-pay-first$/.test(body.className), ask: !ask.hidden, done: !done.hidden }; },
         get variants() { return variants.filter(v => !v.hidden).map(v => v.text); },
         parsed: () => onParsed.forEach(fn => fn()) };
 }
 
-test('its copies are the originals: the main address and the device-only Pay keys', () => {
+test('its copies are the originals: the main address, the device-only Pay keys, and the note that a copy was made', () => {
+    assert.ok(SOURCE.includes(`getItem('${OLD_PAY_SAVED}')`), 'the key old-address.js writes');
     assert.match(SOURCE, new RegExp(`var MAIN = '${MAIN_ADDRESS.href.replace(/[./]/g, '\\$&')}';`));
     const copy = SOURCE.match(/var DEVICE_KEYS = \[([^\]]*)\]/);
     assert.ok(copy, 'mirror-gate.js declares DEVICE_KEYS');
@@ -97,7 +106,7 @@ test('in a page\'s head, before the body is parsed, moved.html is filled once th
     const r = run({ path: '/roster-app/moved.html', search: '?p=settings.html', keys: ['myb_pc_x'], coarse: true, loading: true });
     assert.deepEqual([r.go, r.payShown, r.deskShown], [null, false, true], 'nothing to fill yet: the markup\'s defaults stand');
     r.parsed();
-    assert.deepEqual([r.go, r.payShown, r.deskShown, r.phoneShown], ['https://myb-roster.web.app/settings.html', true, false, true]);
+    assert.deepEqual([r.go, r.payShown, r.deskShown, r.phoneShown], ['https://myb-roster.web.app/settings.html?from=old-pay', true, false, true]);
 });
 
 test('every device at the mirror is sent to moved.html, whatever its clock reads — never the main address', () => {
@@ -121,7 +130,7 @@ test('a phone holding Pay figures still has the one way through, and moved.html 
     const moved = run({ path: '/roster-app/moved.html', search: '?p=paycalc.html', keys: figures, coarse: true });
     assert.equal(moved.replaced, null, 'a phone stays on moved.html');
     assert.equal(moved.payShown, true);
-    assert.equal(moved.go, 'https://myb-roster.web.app/paycalc.html');
+    assert.equal(moved.go, 'https://myb-roster.web.app/paycalc.html?from=old-pay');
 });
 
 test('moved.html shows a computer the bookmark steps, and a phone, a tablet or the installed app the phone steps', () => {
@@ -164,12 +173,22 @@ test('the one way through: the Pay page asked for with keep=pay, by a browser ho
 test('moved.html points its button at the same page at the main address, and shows the Pay box only to a browser with figures', () => {
     const plain = run({ path: '/roster-app/moved.html', search: '?p=settings.html' });
     assert.equal(plain.replaced, null);
-    assert.equal(plain.go, 'https://myb-roster.web.app/settings.html');
+    assert.equal(plain.go, 'https://myb-roster.web.app/settings.html?from=old');
     assert.equal(plain.payShown, false);
+    assert.equal(plain.pay.first, false);
     const pay = run({ path: '/roster-app/moved.html', search: '?p=paycalc.html&q=payday%3D2026-12-11&h=x', keys: ['myb_pc_x'] });
-    assert.equal(pay.go, 'https://myb-roster.web.app/paycalc.html?payday=2026-12-11#x');
+    assert.equal(pay.go, 'https://myb-roster.web.app/paycalc.html?payday=2026-12-11&from=old-pay#x');
     assert.equal(pay.payShown, true);
-    assert.equal(run({ path: '/roster-app/moved.html' }).go, 'https://myb-roster.web.app/');
+    assert.deepEqual(pay.pay, { first: true, ask: true, done: false }, 'figures only here: saving them is the main button');
+    assert.equal(run({ path: '/roster-app/moved.html' }).go, 'https://myb-roster.web.app/?from=old');
+    // A copy made there: it says where to restore it, the way on is the main button again, and the app is not told.
+    const saved = run({ path: '/roster-app/moved.html', keys: ['myb_pc_x'], paySaved: true });
+    assert.equal(saved.go, 'https://myb-roster.web.app/?from=old');
+    assert.equal(saved.payShown, true);
+    assert.deepEqual(saved.pay, { first: false, ask: false, done: true });
+    // “This page isn’t the app” is a phone's: a computer has a bookmark to change instead.
+    assert.equal(run({ path: '/roster-app/moved.html', coarse: true }).onceShown, true);
+    assert.equal(run({ path: '/roster-app/moved.html' }).onceShown, false);
 });
 
 // The owner's report, 21 Dec 2026: the installed app on Android opened the new address in its own viewer, with no
@@ -177,8 +196,8 @@ test('moved.html points its button at the same page at the main address, and sho
 test('the installed app on Android: the button opens the new address in its browser, with the page as its fallback', () => {
     const CHROME = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
     const app = run({ path: '/roster-app/moved.html', search: '?p=settings.html&h=huddle', standalone: true, coarse: true, ua: CHROME });
-    assert.equal(app.go, 'intent://myb-roster.web.app/settings.html#Intent;scheme=https;package=com.android.chrome;'
-        + 'S.browser_fallback_url=' + encodeURIComponent('https://myb-roster.web.app/settings.html') + ';end');
+    assert.equal(app.go, 'intent://myb-roster.web.app/settings.html?from=old#Intent;scheme=https;package=com.android.chrome;'
+        + 'S.browser_fallback_url=' + encodeURIComponent('https://myb-roster.web.app/settings.html?from=old') + ';end');
     assert.ok(app.variants.some(t => /no address bar, open Safari or Chrome yourself/.test(t)), 'its step says what to do if the browser does not appear');
     const samsung = CHROME.replace('Chrome/131.0.0.0 Mobile', 'SamsungBrowser/27.0 Chrome/131.0.0.0 Mobile');
     assert.match(run({ path: '/roster-app/moved.html', standalone: true, coarse: true, ua: samsung }).go ?? '', /;package=com\.sec\.android\.app\.sbrowser;/);
@@ -192,7 +211,7 @@ test('the installed app on Android: the button opens the new address in its brow
     for (const [what, o] of /** @type {const} */ ([['Android in a browser tab', { coarse: true, ua: CHROME }],
         ['the iPhone app', { coarse: true, iosStandalone: true, ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }]])) {
         const r = run({ path: '/roster-app/moved.html', search: '?p=settings.html', ...o });
-        assert.equal(r.go, 'https://myb-roster.web.app/settings.html', what);
+        assert.equal(r.go, 'https://myb-roster.web.app/settings.html?from=old', what);
         assert.equal(r.variants.some(t => /no address bar/.test(t)), what === 'the iPhone app', what);
     }
 });
@@ -217,7 +236,7 @@ test('moved.html shows each phone only its own steps, and where it cannot tell, 
 test('only a plain file name is carried: nothing in the address steers the button off the main address', () => {
     for (const p of ['//evil.example/x.html', 'https://evil.example/', '../x.html', 'a/b.html', 'x.html?y', 'moved.html', 'index.html']) {
         const r = run({ path: '/roster-app/moved.html', search: '?p=' + encodeURIComponent(p) });
-        assert.equal(r.go, 'https://myb-roster.web.app/', p);
+        assert.equal(r.go, 'https://myb-roster.web.app/?from=old', p);
     }
 });
 

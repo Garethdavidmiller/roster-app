@@ -39,7 +39,7 @@ import {
   getEffectiveContr, getLoggedMember, getProRateFactor, periodDefaultPension, unpricedLineFor, settingsRead, periodRate,
 } from './paycalc-settings.js';
 import { calcHPP } from './paycalc-hpp.js';
-import { readPayslipHpp, readHppState, _sourceOf, premiumStillToEstimate } from './paycalc-hpp-reads.js';
+import { readPayslipHpp, premiumSource, premiumStillToEstimate } from './paycalc-hpp-reads.js';
 import { hppPayslipForTaxYear } from './paycalc-hpp-schedule.js';
 import { viewedAwardTaxYear, bpState } from './paycalc-backpay.js';
 import { SK, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
@@ -265,7 +265,7 @@ export function createCalculate({ adjNegative, ytdRead, becomeUnread }) {
     } = pricePayslip(pricing);
     paintTaxCodeWarning({ code: taxCodeUsed, recognised: taxCodeKnown });   // a code priced on 1257L says so
     // "In use" is what computeTax did; "For the premium" the year's SAVED premium source, never the boxes.
-    updateYtdNote(_ty, _curP, _ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit, _sourceOf(readHppState(_ty)));
+    updateYtdNote(_ty, _curP, _ytdSrc, usingCumulative, taxCodeUsed, !!taxYtdMisfit, premiumSource(_ty));
 
     // The loan rows of the summary, which never leave a £0 unexplained — buildLoanLines says how.
     const _slPaidOffP = slPaidOff ? periodByNum(_slPaidOffFromP) : null;

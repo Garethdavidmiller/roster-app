@@ -11,7 +11,11 @@
  * was worked out is on screen above it; and after it only that person is read again.
  *
  * ── NOTHING IS CHOSEN FOR THE ADMIN ── Leave recorded over a swapped or changed shift may still stand on the new line, and
- * nothing stored can say (al-line-move.js → `marked`). It starts unticked and stays leave until the admin ticks it.
+ * nothing stored can say (al-line-move.js → `marked`). It starts unticked and stays leave unless the admin ticks it.
+ *
+ * ── A DAY CAN BE LEFT AS IT IS (owner, 23 Dec 2026) ── A day to add starts ticked, because a holiday stays whole; one
+ * unticked, or a marked day left unticked, is saved as "left" (al-line-move.js), so everybody can be finished and nobody
+ * is asked twice. The button always says how many it leaves.
  *
  * ── AN ANSWER THE SERVER DID NOT GIVE IS NEVER "NOTHING TO DO" ── A failed read shows no list at all. After a save or an
  * Undo whose outcome is unknown the person is read again, and the list says what is there, not what was sent.
@@ -33,10 +37,11 @@ import { unconfirmedWriteLine } from './claim-retry.js';
 
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 /** @typedef {import('./al-line-move-save.js').MoveRecord} MoveRecord */
-/** @typedef {{ member: TeamMember, change: any, from: string, records: any[], ticked: Set<string> }} Mover */
+/** @typedef {{ member: TeamMember, change: any, from: string, records: any[], ticked: Set<string>, skipped: Set<string> }} Mover
+ *   `ticked`: marked days to give back; `skipped`: days to add that are to be left */
 
 /** The days a tile lists together, and the leave sheet's look each borrows. */
-const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }]);
+const KINDS = /** @type {const} */ ([{ of: 'add', key: 'to-leave' }, { of: 'back', key: 'to-rest' }, { of: 'held', key: 'rest-day' }, { of: 'beside', key: 'mention' }, { of: 'left', key: 'mention' }]);
 
 let _working = false;
 let _shown = false;
@@ -50,7 +55,7 @@ export const lineMoveUnsaved = () => _working || _ticks;
 function movers(todayStr) {
     return teamMembers.filter(m => !m.hidden).flatMap(member => {
         const change = lineMoveToCheck(member, todayStr);
-        return change ? [{ member, change, from: formatISO(change.from), records: [], ticked: new Set() }] : [];
+        return change ? [{ member, change, from: formatISO(change.from), records: [], ticked: new Set(), skipped: new Set() }] : [];
     }).sort((a, b) => a.member.name.localeCompare(b.member.name));
 }
 
@@ -82,9 +87,20 @@ export function initLineMoveCard() {
     const standing = (/** @type {Mover} */ p) => kept.filter(r => r.memberName === p.member.name && r.moveFrom === p.from && !('undoneAt' in r));
     const moveOf = (/** @type {Mover} */ p) => {
         const gaveBack = new Set(standing(p).flatMap(r => r.removed.map(k => k.split('|')[1])));
-        const read = (/** @type {Set<string>} */ keep) => lineMoveFor({ member: p.member, change: p.change, records: p.records, todayStr: today(), keep, gaveBack });
+        const left = new Set(standing(p).flatMap(r => (r.left ?? []).map(k => k.split('|')[1])));
+        const read = (/** @type {Set<string>} */ keep) => lineMoveFor({ member: p.member, change: p.change, records: p.records, todayStr: today(), keep, gaveBack, skip: p.skipped, left });
         const marked = read(new Set()).marked;
         return read(new Set(marked.filter(d => !p.ticked.has(d))));
+    };
+    /** Is there anything here for the admin to answer? A marked day under a confirmation from before "left" was recorded was answered by it. @param {Mover} p @param {import('./al-line-move.js').LineMove} m */
+    const toAnswer = (p, m) => m.add.length > 0 || m.back.length > 0 || m.leaving.some(d => !m.marked.includes(d))
+        || (m.marked.length > 0 && !standing(p).some(r => !Array.isArray(r.left)));
+
+    /** The ticks for days still asked about STAY, and the rest go: a save that landed asks about none of its days again, and
+     *  after one that did not, an untick that vanished would book, on the next press, a day the person means to work. @param {Mover} p */
+    const keepAnswers = p => {
+        const m = moveOf(p), asked = new Set([...m.marked, ...m.add.map(a => a.date), ...m.leaving]);
+        for (const set of [p.ticked, p.skipped]) for (const d of [...set]) if (!asked.has(d)) set.delete(d);
     };
 
     async function check() {
@@ -126,8 +142,8 @@ export function initLineMoveCard() {
             said = await run(me);
             const [rows, records] = await Promise.all([readMemberRecords([name]), readMoveRecords(since())]);
             const p = people.find(x => x.member.name === name);
-            if (p) { p.records = rows.get(name) ?? []; p.ticked = new Set(); }
             kept = records;
+            if (p) { p.records = rows.get(name) ?? []; keepAnswers(p); }
             draw();
         } catch (err) {
             console.error('[leave move] not read again:', /** @type {{ code?: string, name?: string }|null|undefined} */ (err)?.code ?? 'unknown');
@@ -145,7 +161,7 @@ export function initLineMoveCard() {
     const save = p => act(p.member.name, W.saving, async me => {
         const move = moveOf(p);
         const sent = await saveMove({ move, records: p.records, changedBy: me });
-        return { ok: sent.ok, lines: [sent.ok ? savedWords(p.member.name, { added: move.add.map(a => a.date), removed: move.back }) : notSent(sent, p.member.name, 'this save')] };
+        return { ok: sent.ok, lines: [sent.ok ? savedWords(p.member.name, { added: move.add.map(a => a.date), removed: move.back, left: move.leaving }) : notSent(sent, p.member.name, 'this save')] };
     });
     /** @param {MoveRecord} r */
     const undo = async r => {
@@ -158,7 +174,7 @@ export function initLineMoveCard() {
             if (!read) return { ok: false, lines: [W.undoUnread] };   // nothing was sent, and it says so
             const rows = read.get(r.memberName) ?? [];
             const out = await undoMove({ record: r, records: rows, undoneBy: me });
-            return { ok: out.ok, lines: out.ok ? undoneWords(out, r.memberName) : [notSent(out, r.memberName, 'this Undo')] };
+            return { ok: out.ok, lines: out.ok ? undoneWords(out, r.memberName, r.left?.length ?? 0) : [notSent(out, r.memberName, 'this Undo')] };
         });
     };
 
@@ -185,8 +201,8 @@ export function initLineMoveCard() {
             const now = moveOf(p);
             figures.textContent = allowanceWords(now);
             button.textContent = saveWords(now);
-            button.disabled = !now.add.length && !now.back.length;
-            _ticks = people.some(x => x.ticked.size > 0);
+            button.disabled = !now.add.length && !now.back.length && !now.leaving.length;
+            _ticks = people.some(x => x.ticked.size > 0 || x.skipped.size > 0);
         };
         const chips = movePills(move);
         pills.hidden = !chips.length;
@@ -201,7 +217,8 @@ export function initLineMoveCard() {
             const ul = el('ul', 'al-sheet-days');
             for (const t of tiles) {
                 const dates = tileDates(t.dates, alone);
-                ul.append(t.of === 'marked' ? tile(dates, t.key, W.marked, [tick(p, t.dates[0], sync)]) : tile(dates, t.key, KIND_WORDS[t.of](t.dates.length)));
+                ul.append(t.of === 'marked' ? tile(dates, t.key, W.marked, [answers([tick(p.ticked, t.dates[0], W.giveBack, `${W.giveBack}: ${dayWords(t.dates[0])}`, true, sync)])])
+                    : tile(dates, t.key, KIND_WORDS[t.of](t.dates.length), t.of === 'add' ? [answers(t.dates.map(d => tick(p.skipped, d, `${W.addDay} ${tileDates([d], alone)}`, '', false, sync)))] : []));
             }
             body.append(ul);
         }
@@ -214,21 +231,26 @@ export function initLineMoveCard() {
             row.append(el('p', '', keptWords(r, at > 0 ? londonDate(at) : null)), b);
             body.append(row);
         }
-        if (move.add.length || move.back.length || move.marked.length) body.append(button);
+        if (toAnswer(p, move) || move.marked.length) body.append(button);   // a day that can still be ticked can be saved
         sync();
         return block;
     }
 
-    /** "Give this day back": a marked day's own answer (header). @param {Mover} p @param {string} d @param {() => void} changed */
-    function tick(p, d, changed) {
-        const wrap = el('span', 'al-sheet-answer'), label = el('label'), box = /** @type {HTMLInputElement} */ (el('input'));
+    /** A tile's ticks, side by side where there is room. @param {Node[]} boxes */
+    const answers = boxes => { const wrap = el('span', 'al-sheet-answer'); wrap.append(...boxes); return wrap; };
+
+    /**
+     * One day's own answer (header). @param {Set<string>} set the days answered against the default @param {string} d
+     * @param {string} text @param {string} name its accessible name, where the text does not say the day @param {boolean} inSet is a day in `set` a ticked one? @param {() => void} changed
+     */
+    function tick(set, d, text, name, inSet, changed) {
+        const label = el('label'), box = /** @type {HTMLInputElement} */ (el('input'));
         box.type = 'checkbox';
-        box.checked = p.ticked.has(d);
-        box.addEventListener('change', () => { if (box.checked) p.ticked.add(d); else p.ticked.delete(d); changed(); });
-        box.setAttribute('aria-label', `${W.giveBack}: ${dayWords(d)}`);
-        label.append(box, document.createTextNode(W.giveBack));
-        wrap.append(label);
-        return wrap;
+        box.checked = set.has(d) === inSet;
+        box.addEventListener('change', () => { if (box.checked === inSet) set.add(d); else set.delete(d); changed(); });
+        if (name) box.setAttribute('aria-label', name);
+        label.append(box, document.createTextNode(text));
+        return label;
     }
 
     /** A folding group: its title, how many, and its people. @param {string} title @param {Mover[]} list @param {boolean} [open] */
@@ -259,8 +281,7 @@ export function initLineMoveCard() {
         const mention = /** @type {Mover[]} */ ([]), settled = /** @type {Mover[]} */ ([]);
         for (const p of people) {
             const m = moveOf(p), saved = standing(p).length > 0;
-            // A marked day the admin left as leave is answered once the person has been saved (header).
-            if (m.add.length || m.back.length || (m.marked.length && !saved)) look.push(p);
+            if (toAnswer(p, m)) look.push(p);
             else (saved ? done : m.beside.length || m.held.length ? mention : settled).push(p);
         }
         /** @type {Node[]} */ const parts = [el('p', 'al-sheet-overall', headline(look.length, people.length))];

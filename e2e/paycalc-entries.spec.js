@@ -336,17 +336,15 @@ test('paycalc: on a phone, a tap on a control that answers at once leaves "Clear
     await seedSession(page);
     await page.goto('/paycalc.html');
     const btn = page.locator('#clearBtn');
+    await page.locator('#hoursShowMore').tap();   // the adjustment's row is behind it
     for (const id of ['#peerPlus', '#adjSignBtn', '#saveSettingsBtn']) {
         await page.evaluate(s => { for (let c = document.querySelector(s)?.closest('.card, section'); c; c = c.parentElement) c.classList.remove('collapsed'); }, id);
-        if (!await page.locator(id).isVisible()) continue;
+        await expect(page.locator(id), 'premise: on screen').toBeVisible();
         await btn.tap();
         await expect(btn).toHaveText('Select again to confirm');
         await page.locator(id).tap();
         await expect(btn, id).toHaveText('Clear all entries');
     }
-    await btn.tap();
-    await page.locator('#peerPlus').tap();
-    await expect(btn, 'premise: at least the stepper was pressed').toHaveText('Clear all entries');
 });
 
 test('paycalc: "Clear all entries" needs a second tap, and disarms itself', async ({ page }) => {

@@ -94,7 +94,6 @@ for (const [label, url, appJs] of [
         // sibling only its own max-width and auto margins keep it there (settings.spec.js asks the same
         // of Settings). Either side of every breakpoint, and past the 1100px cap.
         await seedSession(page);
-        await page.addInitScript(() => localStorage.setItem('myb_links_welcome_seen', '1'));
         await page.goto(url);
         await expect(page.locator('.container')).toBeVisible({ timeout: 15000 });
         for (const width of [375, 767, 768, 1023, 1024, 1280, 1920]) {
@@ -636,7 +635,6 @@ test('no card\'s chip covers its title in larger text, on any card page', async 
     // was squeezed into, so the box alone can look clear of a chip the words run under.
     test.setTimeout(150_000);
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     for (const [width, k] of [[320, 1.3], [375, 1.5]]) {
         await page.setViewportSize({ width, height: 900 });
         let chips = 0;
@@ -1312,7 +1310,6 @@ const TEXT_FIELDS = 'input:not([type="checkbox"]):not([type="radio"]):not([type=
 // static CSS tests are worst at. So it is measured, in a browser, on every page.
 test('every page renders in Inter, not a browser default', async ({ page }) => {
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     /** @type {string[]} */
     const wrong = [];
     for (const url of APP_URLS) {
@@ -1355,7 +1352,6 @@ test('every page renders in Inter, not a browser default', async ({ page }) => {
 test('every control on every page and guide is set in Inter, not the browser\'s control font', async ({ page }) => {
     test.setTimeout(90_000);
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     const census = () => page.evaluate(() => [...document.querySelectorAll('button, input, select, textarea')]
         .filter(el => !['checkbox', 'radio', 'hidden'].includes(el.getAttribute('type') ?? ''))
         .map(el => ({ el, face: getComputedStyle(el).fontFamily }))
@@ -1422,7 +1418,6 @@ test('no focusable field falls below 16px on a touch device @a11y', async ({ pag
     test.skip(!isTouchProject(info), 'needs a real coarse pointer');
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
 
     for (const url of APP_URLS) {
         await page.goto(url);
@@ -1486,7 +1481,6 @@ test('every focusable field wears the field ring when focused @a11y', async ({ p
     await page.setViewportSize({ width: 1280, height: 900 });
     await seedSession(page, 'G. Miller');
     await page.addInitScript(() => {
-        localStorage.setItem('myb_links_welcome_seen', '1');
         localStorage.setItem('myb_pc_ns_migrated', '1');
     });
     for (const url of APP_URLS) {
@@ -1649,7 +1643,6 @@ test('no control has a tap target under 24px @a11y', async ({ page }, info) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => { localStorage.setItem('myb_links_welcome_seen', '1'); });
     await page.addInitScript(() => {
         const w = /** @type {any} */ (window);
         w.__E2E = w.__E2E || {};

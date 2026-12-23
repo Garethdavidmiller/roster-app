@@ -104,7 +104,7 @@ describe('twoTap — the first tap arms, and only a considered second one confir
 
     for (const [how, leave] of /** @type {Array<[string, (d: any, b: any) => void]>} */ ([
         ['a press anywhere else', d => d.fire('click', { target: {} })],
-        ['a finger lifted from a control that swallows its click', d => d.fire('pointerup', { target: {} })],
+        ['a finger lifted from a control that swallows its click', d => { d.fire('pointerdown', { target: {} }); d.fire('pointerup', { target: {} }); advance(300); }],
         ['focus on another control', d => d.fire('focusin', { target: {} })],
         ['Escape', d => d.fire('keydown', { key: 'Escape' })],
         ['the page put away', d => { d.hidden = true; d.fire('visibilitychange'); }],
@@ -117,6 +117,26 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         assert.equal(b.textContent, '✕');
         assert.equal(b.getAttribute('aria-label'), 'Delete this day', 'the idle name is back, not "Confirm confirm …"');
         assert.equal(d.listening(), 0);
+    });
+
+    it('is put back only once the press beside it has LANDED: shrinking under the finger moved the button it was on', () => {
+        const b = button(), d = b.ownerDocument, edit = {};
+        twoTap(b, 'Delete?', '✕');
+        d.fire('pointerdown', { target: edit }); d.fire('focusin', { target: edit }); d.fire('pointerup', { target: edit });
+        assert.equal(b.textContent, 'Delete?', 'nothing moves between the finger and its click');
+        d.fire('click', { target: edit });
+        assert.equal(b.textContent, '✕');
+        advance(1000);
+        assert.equal(d.listening(), 0);
+    });
+
+    it('a press that turned into a scroll leaves focus able to end the question again', () => {
+        const b = button(), d = b.ownerDocument;
+        twoTap(b, 'Delete?', '✕');
+        d.fire('pointerdown', { target: {} }); d.fire('pointercancel', { target: {} });
+        assert.equal(b.textContent, 'Delete?', 'a scroll is not leaving');
+        d.fire('focusin', { target: {} });
+        assert.equal(b.textContent, '✕');
     });
 
     it('a delete in flight (disabled) is never put back by a press elsewhere', () => {
@@ -147,7 +167,7 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         const b = button();
         twoTap(b, 'Delete?', '✕');
         twoTap(b, 'Delete 2?', '✕', undefined, 'two');   // re-armed while armed: the first arming's listeners go
-        assert.equal(b.ownerDocument.listening(), 5);
+        assert.equal(b.ownerDocument.listening(), 7);
         disarmConfirm(b, '✕');
         assert.equal(b.textContent, '✕');
         assert.ok(!b.classList.contains('confirming'));

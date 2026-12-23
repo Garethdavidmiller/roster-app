@@ -20,6 +20,9 @@
  * `confirming` itself would be the copy that forgot.
  */
 
+/** How long a press that has lifted may take to become its click (`whenLeft`). */
+const LANDS_MS = 300;
+
 /**
  * AN ARMED QUESTION HAS NO TIME LIMIT (accessibility audit, 22 Dec 2026; WCAG 2.2.1). It used to lapse after five
  * seconds here and three on the Pay Calculator, which is less than a screen reader takes to say it, or a switch user to
@@ -29,6 +32,10 @@
  * `click` for a keyboard or a screen reader. `click` alone missed every control that answers on `touchend` and calls
  * `preventDefault` (paycalc-inputs.js → `wireIosTap`): Pay's Clear stayed armed behind "Fill from calendar", and one later
  * tap wiped the payslip (23 Dec 2026).
+ *
+ * PUT BACK ONCE THE PRESS HAS LANDED, never under it: an armed ✕ is 40px wider ("Delete?"), so putting it back as the
+ * finger lifted slid Saved Changes' Edit out from under it, and the tap did nothing. A press's own focus waits with it. A
+ * press whose click never comes (it was swallowed) is given `LANDS_MS`.
  * @param {HTMLElement} btn the armed control
  * @param {() => void} left  put it back to idle
  * @returns {() => void} stop listening — called by whatever disarms it
@@ -36,13 +43,20 @@
 export function whenLeft(btn, left) {
     const doc = btn.ownerDocument;
     if (!doc?.addEventListener) return () => {};
-    const elsewhere = (/** @type {Event} */ e) => { if (!btn.contains(/** @type {Node} */ (e.target))) left(); };
+    let pressing = false;
+    /** @type {ReturnType<typeof setTimeout>|undefined} */ let landing;
+    const away = (/** @type {Event} */ e) => !btn.contains(/** @type {Node} */ (e.target));
+    const down = () => { pressing = true; };
+    const dropped = () => { pressing = false; };
+    const lifted = (/** @type {Event} */ e) => { clearTimeout(landing); landing = setTimeout(() => { pressing = false; if (away(e)) left(); }, LANDS_MS); };
+    const clicked = (/** @type {Event} */ e) => { clearTimeout(landing); pressing = false; if (away(e)) left(); };
+    const focused = (/** @type {Event} */ e) => { if (!pressing && away(e)) left(); };
     const escaped = (/** @type {Event} */ e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Escape') left(); };
     const hidden = () => { if (doc.hidden) left(); };
     /** @type {Array<[string, (e: Event) => void]>} */
-    const heard = [['pointerup', elsewhere], ['click', elsewhere], ['focusin', elsewhere], ['keydown', escaped], ['visibilitychange', hidden]];
+    const heard = [['pointerdown', down], ['pointercancel', dropped], ['pointerup', lifted], ['click', clicked], ['focusin', focused], ['keydown', escaped], ['visibilitychange', hidden]];
     for (const [type, fn] of heard) doc.addEventListener(type, fn, true);
-    return () => { for (const [type, fn] of heard) doc.removeEventListener(type, fn, true); };
+    return () => { clearTimeout(landing); for (const [type, fn] of heard) doc.removeEventListener(type, fn, true); };
 }
 
 /**

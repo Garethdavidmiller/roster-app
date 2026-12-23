@@ -44,7 +44,7 @@ for (const [w, h] of SIZES) for (const [name, url, act] of PAGES) {
         await page.clock.setFixedTime(new Date(2026, 11, 9, 9, 0));
         await page.addInitScript(m => {
             for (const k of ['myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-                'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+                'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
             if (m === 'satin') localStorage.setItem('myb_satin_calendar', '1');
         }, MODE);
         await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);

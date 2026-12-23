@@ -553,7 +553,7 @@ export function ytdSourceAfterRetype(raw, { p, ty, now = new Date(), firstPNum =
  *    NO payslip uses them, and every payslip says so.
  * FOR THE PREMIUM. The Holiday Pay Premium's rough estimate reads the year's Taxable Pay from whichever payslip it
  * came from, so whether this pair is used for it is one answer for EVERY payslip of the year: the year's SAVED choice
- * (`premiumSource`, `_sourceOf(readHppState(ty))`), never the boxes — 'used' when it is the rough estimate. Whether
+ * (`premiumSource`, paycalc-hpp-reads.js), never the boxes — 'used' when it is the rough estimate. Whether
  * that estimate has anything to READ is the Taxable Pay box alone (`hasTaxablePay`, above £0 as `_ytdRoughHpp` reads
  * it), never "either box" — else with only Tax Paid typed it says "✓ Used … which reads the Taxable Pay above".
  * No "sharpen" in the words here: each says what is used where.

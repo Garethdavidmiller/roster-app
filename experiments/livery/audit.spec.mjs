@@ -36,7 +36,6 @@ const WEIGHTS = ['400', '600', '700'];
 const switchOn = page => page.addInitScript(() => {
     localStorage.setItem('myb_satin_calendar', '1');
     localStorage.setItem('myb_links_selector_welcome_seen', '1');
-    localStorage.setItem('myb_links_welcome_seen', '1');
     localStorage.setItem('myb_notif_prompt_done', '1');
 });
 

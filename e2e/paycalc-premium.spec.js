@@ -52,9 +52,14 @@ test('premium (C1): on 19 Dec the card leads with 2025/26 — named, on the 15 J
     await expect(page.locator('#hppWhen')).toHaveText('Your next premium: 2025/26’s, for your work from April 2025 to March 2026, '
         + 'on your 15 January 2027 payslip.');
     await expect(page.locator('#hppAmount')).toHaveText('Not estimated yet');
+    // An ended year with nothing entered asks for its one figure (premium audit, 23 Dec 2026); its payslips are one tap away.
+    await expect(page.locator('#hppModeYtd')).toBeChecked();
+    await expect(page.locator('#hppBasis')).toHaveText('No Taxable Pay for 2025/26 yet — type it below.');
+    await expect(page.locator('#hppYtdPayIn')).toBeVisible();
+    await page.locator('#hppModeHours').check();
     await expect(page.locator('#hppBasis')).toHaveText(/^None of your 13 payslips for 2025\/26 has hours entered yet\.$/);
     await expect(page.locator('#hppModeName')).toHaveText('Where should the 2025/26 estimate come from?');
-    await expect(page.locator('#hppFillBtn'), 'the route is offered in place (C2)').toContainText('Fill the 13 from your calendar');
+    await expect(page.locator('#hppFillBtn'), 'the route is offered in place (C2)').toContainText('Fill 13 payslips from your calendar');
     await expect(page.locator('#hppNextToggle')).toHaveText(/^2026\/27’s premium \(January 2028\)/);
     await expect(page.locator('#hppNextBody'), 'the year after waits behind its toggle').toBeHidden();
     // Invariant 11: viewing writes no payslip — not even the lead year's the card offers to fill. Read once every
@@ -179,7 +184,7 @@ test('premium (§3.3): confirmed on 20 Jan from the 12 Feb payslip — written t
     const pc = await open(page, CEA, '2027-01-20T09:00:00Z', { ...payslips(37, 49), ...payslips(50, 60) }, '2027-02-12');
     await expect(page.locator('#hppYearChip'), 'the January year still leads after payday').toHaveText('25/26');
     await expect(page.locator('#hppWhen')).toHaveText('2025/26’s premium, for your work from April 2025 to March 2026, was paid on '
-        + 'your 15 January 2027 payslip.');
+        + 'your 15 January 2027 payslip. Got that payslip? Type its premium below, under “When your payslip arrives”.');
     const estimate = /** @type {string} */ (await page.locator('#hppAmount').textContent());
     expect(estimate).toMatch(/^£\d/);
     const box = page.locator('#priorHppActualInput');

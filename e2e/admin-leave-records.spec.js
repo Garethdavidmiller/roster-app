@@ -8,7 +8,7 @@
  * stay there.
  */
 import { test, expect } from './fixtures.js';
-import { seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
+import { isTouchProject, seedSession, seedMember, clickInView, seedMemberSession, pastDoubleTap, waitForReadsToLand } from './helpers.js';
 import { isRestShift } from '../override-utils.js';
 import { getBaseShift, getPatternShift, CONFIG, isBankHoliday } from '../roster-data.js';
 import { parseISODate, formatISO } from '../date-format.js';
@@ -870,6 +870,35 @@ test('admin: an armed Saved Changes delete says so in its accessible name, and s
         .toHaveAttribute('aria-label', 'Delete Q. Example 1 September 2026', { timeout: 1000 });
     await expect(btn).toHaveText('✕');
     await expect(btn).not.toHaveClass(/confirming/);
+});
+
+// THE ROW STANDS STILL UNDER THE PRESS (24-hour check, 23 Dec 2026). An armed ✕ is wider ("Delete?"), and it went back
+// as the finger lifted: Edit slid out from under the press, whose click then landed on nothing.
+test('admin: Edit pressed while its row\'s ✕ is armed opens the day, and takes the question back', async ({ page }, info) => {
+    await page.clock.setFixedTime(LEAVE_LIST_DAY);
+    await serveInventedMember(page, ME);
+    await seedSession(page, 'G. Miller');
+    await page.addInitScript(() => {
+        /** @type {any} */ (window).__E2E = Object.assign(/** @type {any} */ (window).__E2E || {}, {
+            docs: [{ id: 'o1', memberName: 'Q. Example', date: '2026-09-01', type: 'annual_leave', value: 'AL', note: '' }],
+        });
+    });
+    await page.goto('/admin.html');
+    await page.waitForSelector('.day-row', { timeout: 10000 });
+    await page.locator('#fieldMember').selectOption(ME.name);
+    await page.locator('#overridesToggleHeader').click();
+    const btn = page.locator('.override-card .btn-delete').first(), edit = page.locator('.override-card .btn-edit').first();
+    const idle = await edit.boundingBox();
+    await btn.click();
+    await expect(btn).toHaveText('Delete?');
+    const at = await edit.boundingBox();
+    if (!idle || !at) throw new Error('premise: Edit is on screen');
+    expect(at.x, 'premise: the armed ✕ moved Edit along').not.toBe(idle.x);
+    // The edge of Edit that is off it once the ✕ is narrow again.
+    const x = at.x < idle.x ? at.x + 4 : at.x + at.width - 4, y = at.y + at.height / 2;
+    if (isTouchProject(info)) await page.touchscreen.tap(x, y); else await page.mouse.click(x, y);
+    await expect(page.locator('.day-row[data-date="2026-09-01"]'), 'Edit answered').toBeVisible();
+    await expect(btn).toHaveText('✕');
 });
 
 // NEWEST FIRST ON LOAD, NOT ONLY AFTER A SAVE (whole-app check, Nov 2026; admin-2-3). The member read has no

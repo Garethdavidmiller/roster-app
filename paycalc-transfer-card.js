@@ -35,7 +35,8 @@
  */
 
 import { lsGet, lsSet, lsDel, lsKeys, lsGetChecked, lsKeysChecked } from './ls.js';
-import { isIOS } from './notif.js';
+import { isIOS, onPagesMirror } from './notif.js';
+import { notePayCopySaved } from './old-address.js';
 import { pcPrefix, memberSlug } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
 
@@ -196,8 +197,8 @@ export function initTransferCard() {
         const file = new File([b.text], b.name, { type: 'application/json' });
         if (isIOS() && typeof navigator.share === 'function' && navigator.canShare?.({ files: [file] })) {
             navigator.share({ files: [file] }).then(
-                () => saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app — `
-                    + 'treat that file like a payslip.', 'ok'),
+                () => { notePayCopySaved(onPagesMirror()); saveStatus(`Done. If you chose Save to Files, look for ${b.name} in the Files app — `
+                    + 'treat that file like a payslip.', 'ok'); },
                 (err) => saveStatus(err?.name === 'AbortError'
                     ? 'Not saved — the share sheet was closed. Tap Download backup again and choose Save to Files.'
                     : "Couldn’t open the share sheet. Try Download backup again, or use Copy as text.", 'warn'));
@@ -216,6 +217,7 @@ export function initTransferCard() {
         // WHAT TO EXPECT, NOT A RESULT THIS PAGE CANNOT SEE: a download's outcome never comes back to the
         // page, so the line is NEUTRAL, never a green "Saved as …". The filename stays (the paragraph above
         // the button cannot know it), with a one-clause reminder of how to treat it.
+        notePayCopySaved(onPagesMirror());
         saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads. `
             + 'Treat that file like a payslip.');
     });
@@ -226,6 +228,7 @@ export function initTransferCard() {
         if ('unreadable' in b) { saveStatus(b.unreadable, 'warn'); return; }
         try {
             await navigator.clipboard.writeText(b.text);
+            notePayCopySaved(onPagesMirror());
             // The clipboard deserves the SHARPER warning of the two: clipboard history and
             // cross-device sync (Windows, Android, iCloud) can retain it well after the paste, on
             // machines the member never thought about.

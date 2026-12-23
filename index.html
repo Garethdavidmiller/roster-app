@@ -151,6 +151,7 @@
     <link rel="modulepreload" href="./notice-archive.js">
     <link rel="modulepreload" href="./notice-photo-viewer.js">
     <link rel="modulepreload" href="./notif.js">
+    <link rel="modulepreload" href="./old-address.js">
     <link rel="modulepreload" href="./other-day.js">
     <link rel="modulepreload" href="./overflow-hint.js">
     <link rel="modulepreload" href="./overlay-fade.js">
@@ -298,7 +299,11 @@
                      its own storage, so they stay in the browser, which deletes a site's storage after
                      about seven days of use without a visit. Android shares one storage, so the iPhone
                      lines below say the rest, on that route only. -->
-                <p class="notice-body">The roster works better from your home screen: one tap opens it full screen<span id="installNoticePayLead">, and the pay figures you save in the home screen app are far less likely to be cleared</span>.</p>
+                <!-- Somebody who came in through the old address (old-address.js; owner, 23 Dec 2026). Pay figures BEFORE the delete:
+                     on an iPhone, deleting the old app deletes what is saved in it. -->
+                <p class="notice-body" id="installNoticeOld" hidden>You came in through the <strong>old address</strong>, which only shows “We’ve moved” now. Put this app on your home screen and use that instead.</p>
+                <p class="notice-body" id="installNoticeOldPay" hidden><strong>Your Pay Calculator figures haven’t moved.</strong> Before you delete the old app, open it and tap <strong>Save my pay figures</strong>. Then restore them in this one: Pay page, 💾&nbsp;Move Your Pay Data.</p>
+                <p class="notice-body" id="installNoticeLead">The roster works better from your home screen: one tap opens it full screen<span id="installNoticePayLead">, and the pay figures you save in the home screen app are far less likely to be cleared</span>.</p>
                 <p class="notice-body" id="installNoticeIos" hidden>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong> — on iOS&nbsp;26 or later, Share is under <strong>•••</strong>. Already there? Open it from your home screen: notifications work only there.</p>
                 <p class="notice-body" id="installNoticeSafari" hidden>From an email or a chat? Open it in <strong>Safari</strong> first: those apps cannot add it.</p>
                 <p class="notice-body" id="installNoticeMenu" hidden>Open your browser’s menu and look for <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
