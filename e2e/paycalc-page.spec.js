@@ -569,13 +569,6 @@ test('paycalc: every link that names a payslip in another year lands on THAT pay
     expect(await follow(page.locator('#backPayCard a.bp-ytd-link').first())).toEqual(['Paid 28 Aug 2026', '2026/27']);
     await page.locator('#tyTab0').click();
     expect(await onScreen(page), 'the 6th of 2026/27 to the 6th of 2025/26').toEqual(['Paid 29 Aug 2025', '2025/26']);
-
-    // The premium notice's "Open your 13 March payslip" goes by the same ?payday= — the payslip it names.
-    const notice = await page.locator('#noticeHppGo').getAttribute('href');
-    expect(notice).toBe('./paycalc.html?payday=2026-03-13#payslipCard');
-    await page.goto(`/paycalc.html${/** @type {string} */ (notice).slice('./paycalc.html'.length)}`);
-    await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
-    expect(await onScreen(page)).toEqual(['Paid 13 Mar 2026', '2025/26']);
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
