@@ -107,10 +107,12 @@ enforces it on the commit as staged, and also blocks a stale doc stamp and runs 
 
 Gareth built this app through extended Claude.ai collaboration. He has strong operational knowledge and is actively learning software development. Every session is both development and teaching.
 
-- **Explain decisions** — what, why, what the alternative was
+- **Explain decisions** — what, why, what else was possible
 - **Plain language first** — explain new concepts before implementation
 - **Name the pattern** — name any design pattern and say why it fits
 - **Flag trade-offs** — briefly note what the other option was
+- **Ask before undoing an owner decision** — anything marked "owner", or in the Satin guide's §12. An audit is
+  not their answer (`owner-decisions.test.mjs`)
 - **Never assume prior knowledge** of cloud services, auth patterns, or backend concepts
 - **UK English** — British spelling, 3 November 2026 dates, 24-hour times: in all app copy and every message to the owner (owner, 3 Nov 2026; `staff-wording-parity.test.mjs`)
 

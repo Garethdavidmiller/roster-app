@@ -85,22 +85,17 @@ test('signed out: the Calendar has ONE main landmark, at the top level, and the 
     expect(mains).toEqual([{ holds: true, inside: false }]);
 });
 
-test('Team Week View: every colleague\'s name is whole on every screen, and with a reader\'s own wider letter spacing (WCAG 1.4.12)', async ({ page }) => {
+test('Team Week View: from a tablet up every colleague\'s name is whole, on one line, with the whole week beside it', async ({ page }) => {
     await seedCalendarMember(page); await suppressCalendarNotices(page); await page.goto('/');
     await page.locator('#teamViewBtn').click();
     const names = page.locator('.team-table tbody th.tv-name-col');
     await expect(names.first()).toBeVisible();
-    const cut = () => names.evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth || getComputedStyle(t).textOverflow === 'ellipsis').length);
-    for (const width of [360, 390, 820, 1366]) {
+    for (const width of [768, 820, 1024, 1366]) {   // a phone ends a long one in "…": the owner's decision (test/owner-decisions.test.mjs)
         await page.setViewportSize({ width, height: 800 }); await atRest(page);
         expect.soft(await names.count(), `${width}px, premise`).toBeGreaterThan(5);
-        expect.soft(await cut(), `${width}px: names cut short`).toBe(0);
-        expect.soft(await names.evaluateAll(ths => ths.filter(t => { const r = document.createRange(); r.selectNodeContents(t); return r.getBoundingClientRect().height > 2.5 * parseFloat(getComputedStyle(t).fontSize); }).map(t => t.textContent)),
-            `${width}px: names on more than two lines`).toEqual([]);
+        expect.soft(await names.evaluateAll(ths => ths.filter(t => t.scrollWidth > t.clientWidth || t.getBoundingClientRect().height > 40).map(t => t.textContent)), `${width}px: names cut or wrapped`).toEqual([]);
+        expect.soft(await page.locator('.team-table-wrap').evaluate(w => w.scrollWidth - w.clientWidth), `${width}px: days off the side`).toBeLessThanOrEqual(1);
     }
-    await page.setViewportSize({ width: 390, height: 800 });
-    await page.addStyleTag({ content: '* { letter-spacing: .12em !important; word-spacing: .16em !important; }' }); await atRest(page);
-    expect(await cut(), 'spaced out: names cut short').toBe(0);
 });
 
 test('at 400% zoom (a 1280px window is then 320 × 256; WCAG 1.4.10) no button runs off the side, and pinned bars leave most of the page', async ({ page }) => {

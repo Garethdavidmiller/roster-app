@@ -429,7 +429,7 @@ Everything else follows from those five clauses:
    grow — a 44px touch target, a line a reader needs — the reason is written in its stylesheet.
 4. **Every control reaches 44px.** The *visible* control can be smaller (a 36px circle); its *reach* is 44 (§7.1).
 5. **Larger text never cuts anything off.** Android's font size enlarges text and leaves the screen alone. A cell grows; a
-   name wraps; nothing that a person needs to read ends in "…" (§8).
+   name wraps; nothing that a person needs to read ends in "…" (§8). The one exception is Team View's names, the owner's choice (§12).
 6. **Both phones, equally.** Android and iPhone; 375px is the design width, 320px must still work, and a short phone (iPhone
    SE, 667px tall) must show the whole month.
 7. **Words that teach** are the app's (`.claude/rules/staff-copy.md`); how design changes touch them is §9.
@@ -1120,8 +1120,9 @@ What a dialog, a label or a card's inside takes is §0.1. Held by `e2e/satin-pag
   name line runs the sheet's full width; `stackNameLines` (`calendar-month-head.js`) compares the parts' widths with the line's on every
   draw and resize, and only where they cannot fit do the weeks stand under the name, centred, without the "·".
 - **Columns of names grow in `em`**, not px, and hold a name on ONE line. **Team's is the exception** (owner, 9 Dec 2026): 88px with 12px
-  names, a longer one taking a second line (never "…": accessibility, 22 Dec 2026), so three days fit beside it on a phone; on a computer
-  the column is 108px. **"Who's on with me" wraps too** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`).
+  names on one line, a longer one ending in "…", so three days fit beside it on a phone; from 768px every name stands whole. An
+  accessibility audit wrapped them without asking and the owner put them back (23 Dec 2026). **"Who's on with me" is the other way
+  round** (owner, 16 Dec 2026; `index-team.css` → `.tv-onwith-name`): its job is to name them, so a long name takes a second line.
 - **A bar of words and buttons wraps when it runs out of room** (Admin's Unsaved bar: the words keep an `8em` floor, so at the normal size it
   is one line, and at large text the buttons drop beneath the words).
 - **Check 320px, 375px, ×1.3 text and a 667px-tall screen** before calling anything done — and **2× text**, Android's largest, through
@@ -1256,10 +1257,14 @@ For a whole new screen. A new control on an existing screen needs only §0.
 
 ## 12. Decided against — don't reopen without the owner
 
+**Ask the owner first, by name, every time** — an audit, a standard, a test or a row deleted from this list is not their answer. The ones a
+stylesheet could undo quietly are held by `test/owner-decisions.test.mjs`.
+
 | Idea | Why not |
 |---|---|
 | The Matt finish | "isn't any better… change for changes sake" — merged and reverted, 6 Dec 2026 |
 | Words that jump around a cell | the owner reads a week's kinds straight across: one line for every kind's word |
+| Team's long names on two lines | "Looks terrible on team view squished onto two lines" (9 Dec 2026). Wrapped by an accessibility audit on 22 Dec and **put back by the owner on 23 Dec**: ask them first |
 | The member's name in the masthead | "the name in the masthead is bad" |
 | A Today button in the bar, or a pill floating over it | the least-used button was the most prominent; a gold pill, shown only while away, covered the key and lasted a day. The way back is the heading's 📍 line, as on Admin (§0.2; owner, 21 Dec 2026) |
 | A date line under the app's name | today's ring on the month already says it |

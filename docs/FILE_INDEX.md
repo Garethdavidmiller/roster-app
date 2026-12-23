@@ -818,6 +818,7 @@ roster-app/
 │   ├── module-coverage-parity.test.mjs ← **is there a module nobody thought about at all?**
 │   ├── mutate-script.test.mjs ← `scripts/mutate.mjs`, run
 │   ├── mutation-sweep-script.test.mjs ← `scripts/mutation-sweep.mjs`, run on scratch manifests, and the real manifest's `--check-only`: a stale entry fails here
+│   ├── owner-decisions.test.mjs ← what the owner decided, in their words: it fails with "ask Gareth" when an edit would undo one
 │   ├── satin-guide.test.mjs ← the design guide names only what exists: its files, tokens, classes, functions, tests and sections, and every section the code cites
 │   ├── remove-after.test.mjs ← temporary code is gone by its `@removeAfter` date (London's calendar); the tag's format, and every tag in the repository
 │   ├── run-tests-script.test.mjs ← `scripts/run-tests.mjs`, run on scratch suites

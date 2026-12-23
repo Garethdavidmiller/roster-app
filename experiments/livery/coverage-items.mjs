@@ -26,12 +26,12 @@ const openSection = (/** @type {Page} */ p, /** @type {string} */ id) => p.evalu
 /** @type {Array<[string, string, (p: Page) => Promise<void>]>} */
 export const ITEMS = [
     // ── The shared pop-ups, in each page that carries them ──
-    ['about-calendar', 'Calendar: the page tile (rail brand on a computer)', async p => { await calendar(p); await tap(p, DESK ? '#navPanelBrand' : '.title-icon'); }],
+    ['about-calendar', 'Calendar: the page tile (rail brand on a computer)', async p => { await calendar(p); await tap(p, await rail(p) ? '#navPanelBrand' : '.title-icon'); }],
     ['about-pay', 'Pay: menu → brand', async p => { await pay(p); await about(p); }],
     ['tips-admin', 'Admin: Change a Shift ?', async p => { await admin(p); await tap(p, '#change-shift .btn-card-tips'); }],
     ['tips-pay', 'Pay: Your Hours ?', async p => { await pay(p); await tap(p, '.btn-card-tips[data-card="hours"]'); }],
     ['tips-settings', 'Settings: a section ?', async p => { await settings(p); await tap(p, '.btn-card-tips'); }],
-    ['tips-ops', 'Operations: Daily Huddle ?', async p => { await ops(p); await tap(p, '.btn-card-tips[data-card="daily-huddle"]'); }],
+    ['tips-ops', 'Operations: Daily Huddle ?', async p => { await ops(p); await p.locator('[aria-controls="huddle-section-body"], #huddleChevron').first().click(); await tap(p, '.btn-card-tips[data-card="daily-huddle"]'); }],
     ['tips-newlink', 'New CEA Link: status ?', async p => { await newlink(p); await tap(p, '#nlStatusCard .btn-card-tips'); }],
     ['tips-selector', 'Links Selector: help', async p => { await selector(p); await tap(p, '.sp-sheet .btn-card-tips, #selectorHelpBtn, .selector-help-btn'); }],
     // ── The Calendar's own ──

@@ -40,10 +40,6 @@ const _unknownShiftWarned = new Set();
  *  spelling, read and written here alone — so a module constant, not a `storage-keys.js` entry. */
 const TEAM_SCROLL_SEEN = 'myb_team_scroll_seen';
 
-/** A name for the grid's narrow column: a word of 13 letters or more may break in its middle, WITH a hyphen (a browser hyphenates
- *  no capitalised word by itself, so it cut one anywhere). @param {string} name @returns {string} escaped */
-const breakable = name => escapeHtml(name).replace(/\p{L}{13,}/gu, w => `${w.slice(0, Math.ceil(w.length / 2))}&shy;${w.slice(Math.ceil(w.length / 2))}`);
-
 /**
  * Initialises the Team Week View.
  *
@@ -308,7 +304,7 @@ export function initTeamView({ rosterOverridesCache, ensureOverridesCached, mont
                     return `<td class="tv-cell ${cls}${i === todayIndex ? ' tv-today-col' : ''}"${aria}>${text}</td>`;
                 }).join('');
                 const myRow = member.name === myName ? ' class="tv-my-row"' : '';
-                return `<tr${myRow}><th scope="row" class="tv-name-col">${breakable(member.name)}</th>${cells}</tr>`;
+                return `<tr${myRow}><th scope="row" class="tv-name-col">${escapeHtml(member.name)}</th>${cells}</tr>`;
             }).join('');
 
         const gradeBtns = TEAM_GRADES.map(g =>

@@ -15,7 +15,7 @@ import { fit } from './sizes-fit.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const PHASE = process.env.PHASE || 'before';
-const only = process.env.ST?.split(','), sizes = process.env.SZ?.split(',');
+const only = process.env.ST?.split(','), sizes = process.env.SZ?.split(',');   // a size outside the lists (360x780) runs with both inputs
 /** [width, height] by input. @type {Record<'touch'|'mouse', Array<[number, number]>>} */
 const SIZES = {
     touch: [[768, 1024], [1024, 768], [820, 1180], [1180, 820], [1024, 1366], [1366, 1024], [500, 900], [600, 900], [700, 900], [768, 560], [1180, 420]],
@@ -27,7 +27,8 @@ for (const [state, open] of Object.entries(ALL)) for (const input of /** @type {
     if (only && !only.some(o => state.startsWith(o))) continue;
     test(`${state} ${input}`, async ({ browser }) => {
         test.setTimeout(120_000);
-        const list = SIZES[input].filter(([w, h]) => !sizes || sizes.includes(`${w}x${h}`));
+        const known = Object.values(SIZES).flat().map(s => s.join('x'));
+        const list = SIZES[input].filter(([w, h]) => !sizes || sizes.includes(`${w}x${h}`)).concat((sizes ?? []).filter(s => !known.includes(s)).map(s => /** @type {[number, number]} */ (s.split('x').map(Number))));
         if (!list.length) return;
         const OUT = new URL(`./out/sizes/${PHASE}/${state}/`, import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
         const ctx = await browser.newContext({ viewport: { width: list[0][0], height: list[0][1] }, hasTouch: input === 'touch', isMobile: input === 'touch', deviceScaleFactor: 1 });
