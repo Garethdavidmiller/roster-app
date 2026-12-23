@@ -92,7 +92,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     content: ""; display: block; position: sticky; bottom: 0; height: 32px; margin-top: -32px; pointer-events: none;
     align-self: stretch; background: linear-gradient(to bottom, transparent, var(--fade-ground, white));
 }
-.dialog-lb-content { --fade-ground: white; }
 /* The panel receives a `tabindex="-1"` so createLightbox can move focus into the dialog on open
    (WAI-ARIA) without landing a keyboard-focus ring on the ✕ (see overlay.js). It is never a Tab
    target, so suppressing its own focus outline can't affect keyboard users — it only stops an
@@ -144,15 +143,11 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     top: var(--lb-pin-y);
     right: auto;   /* the shared `right: 14px` would make it sticky SIDEWAYS too, against the panel's padding */
     z-index: 2;
-    display: flex;
-    width: max-content;
     align-self: auto;
     flex-shrink: 0;
     margin: var(--lb-pin-y) var(--lb-pin-x) var(--lb-pin-after) auto;
-    border-radius: 50%;
     transition: color var(--dur-med) var(--ease-standard), background-color var(--dur-med) var(--ease-standard);
 }
-.lb-content.is-scrolled > .lb-close--pinned { background-color: var(--lb-close-disc, white); }
 @media (prefers-reduced-motion: reduce) { .lb-close.lb-close--pinned { transition: none; } }
 
 /* BOTTOM SHEETS ON A PHONE (owner, 29 Nov 2026): `.lb-sheet` on an overlay — the Calendar's day, leave and month
@@ -170,9 +165,7 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
         --sheet-ground: white;            /* a light panel's; a navy one names its own (index.css) */
         --sheet-grab: var(--border-mid);
         align-items: flex-end;
-        background: color-mix(in srgb, var(--primary-blue-dark) 55%, transparent);
         -webkit-backdrop-filter: none;
-        backdrop-filter: none;
     }
     .lb-sheet > .lb-content:not(#lb-sheet) {
         --lb-sheet: 1;
@@ -233,10 +226,11 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     gap: 12px;
     width: min(var(--modal-wide), var(--modal-cap));
     /* NEVER TALLER THAN THE VIEWPORT: a long message (the restore confirmation itemises both sides
-       of a replace) must never put Cancel and Replace off the screen — a modal that cannot be
-       dismissed is the worst failure available to one. The cap follows the dynamic viewport where the
-       browser has one: on iOS `vh` is the LARGE viewport, and could clip the buttons (`--modal-max-h`). */
+    of a replace) must never put Cancel and Replace off the screen — a modal that cannot be
+    dismissed is the worst failure available to one. The cap follows the dynamic viewport where the
+    browser has one: on iOS `vh` is the LARGE viewport, and could clip the buttons (`--modal-max-h`). */
     max-height: var(--modal-max-h);
+    padding: 20px 18px 18px;
 }
 .dialog-title {
     margin: 0;
@@ -246,22 +240,26 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
     margin: 0;
     white-space: pre-line;   /* preserve the paragraph break in the overwrite-conflict message */
     /* The panel's one FLEXIBLE part: the title and the buttons stay put and a long message
-       scrolls between them. `overflow-y: auto` is doing two jobs here — it scrolls, AND it is
-       what lets the item shrink at all, because a flex item's automatic minimum size is zero
-       once its overflow is anything but `visible`. The obvious companion `min-height: 0` was
-       written here first and then MUTATED OUT to check: removing it changes nothing, so it is
-       gone rather than sitting in the file as a line whose purpose cannot be demonstrated. */
+    scrolls between them. `overflow-y: auto` is doing two jobs here — it scrolls, AND it is
+    what lets the item shrink at all, because a flex item's automatic minimum size is zero
+    once its overflow is anything but `visible`. The obvious companion `min-height: 0` was
+    written here first and then MUTATED OUT to check: removing it changes nothing, so it is
+    gone rather than sitting in the file as a line whose purpose cannot be demonstrated. */
     overflow-y: auto;
+    color: var(--text-dark);
+    font-size: var(--type-body);
+    line-height: 1.4;
 }
 .dialog-input {
     font-size: var(--type-medium);   /* >=16px — never trip iOS focus-zoom on a focusable field */
     padding: 10px 12px;
     width: 100%;
     transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard);
-}
-.dialog-input:focus-visible {
+    border: 0;
+    border-radius: var(--radius-field);
     background-color: white;
-    border-color: var(--primary-blue);
+    box-shadow: inset 0 0 0 1px var(--border-control);
+    color: var(--primary-blue);
 }
 /* A dialog's one option (overlay.js `confirmWithOption`): the shared drawn box, its whole row the label and the target. */
 .dialog-option { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; color: var(--text-dark); line-height: 1.4; }
@@ -271,6 +269,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 .dialog-actions {
     display: flex;
     justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
 }
 /* On a phone two long labels ("Keep editing", "Leave without saving") broke onto two lines each (5 Dec 2026):
    the row now wraps instead, a label never does — side by side where they fit, stacked full width where they do
@@ -291,15 +291,6 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
    most one `.dialog-btn-confirm` exists — which is what lets a caller (and every e2e spec) mean
    "the affirmative of the dialog that is open" by it. Static markup wearing the same class breaks
    that permanently (the selector then resolves to a button inside a CLOSED lightbox). */
-.dialog-btn-cancel {           /* = .btn-secondary */
-    background: white;
-    border-color: var(--border-mid);
-    color: var(--primary-blue);
-}
-.dialog-btn-confirm {          /* = .btn-primary */
-    background: var(--primary-blue);
-    color: white;
-}
 
 /* ============================================================
    ABOUT LIGHTBOX (#iconLightbox) — every app page; about-lightbox.js.
@@ -309,29 +300,18 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 
 /* Content card — layout only; structural rules from .lb-content. Its SURFACE is the opaque navy
    sheet it shares with the one-time notices (v25.14 — see "THE OPAQUE NAVY SHEET" below). */
-#iconLightboxContent {
-    flex-direction: column;
-    max-height: var(--modal-max-h);
-}
+#iconLightboxContent { max-height: var(--modal-max-h); display: flex; flex-direction: column; align-items: stretch; row-gap: 2px; padding: 20px 18px 18px; width: min(var(--modal-standard), var(--modal-cap)); }
 
 /* Enlarged app icon */
 #iconLightboxContent img {
-    width: 100px;
-    height: 100px;
-    border-radius: 22px;
-    box-shadow: var(--shadow-3);
     object-fit: cover;
-    margin-bottom: 8px;
 }
 
 .lightbox-app-name {
     color: white;
-    font-size: var(--type-xl);   /* a step up from 22px (owner, 29 Nov 2026: titles a step larger, at 700 not 800) */
     font-weight: 700;
-    letter-spacing: -0.3px;
 }
 /* …but under 360px wide About's "Marylebone Roster" took two lines at 24px (measured at 320), so it keeps 22 there. */
-@media (max-width: 359px) { .lightbox-app-name { font-size: 22px; } }
 
 /* The page's badge — its drawer pill's emoji and name ("📝 Admin", "💷 Pay"; page-identity-parity),
    on a pale tint of the page's colour. THE TEXT IS --page-accent-text, NOT THE ACCENT: brand
@@ -351,23 +331,8 @@ html.lb-keep-gutter { scrollbar-gutter: stable; }
 /* The About panel's link rows (a guide, Report a bug): soft tinted rows separated by spacing, not a
    ledger of dividers. */
 .lightbox-bug-link {
-    display: block;
-    box-sizing: border-box;
-    margin-top: 8px;
-    padding: 9px 12px;
-    border-radius: var(--radius-button);   /* the Print button's corner too */
-    background: rgba(255,255,255,0.05);
-    width: 100%;
-    text-align: center;
-    font-size: var(--type-small);
-    color: rgba(255,255,255,0.78); /* interactive link on the dark glass — clears WCAG AA */
-    text-decoration: none;
     transition: background var(--dur-med), color var(--dur-med);
 }
-@media (hover: hover) and (pointer: fine) {
-    .lightbox-bug-link:hover { background: rgba(255,255,255,0.12); color: white; }
-}
-.lightbox-bug-link:active { background: rgba(255,255,255,0.16); }
 
 /* `display: block` above out-specifies the `hidden` attribute, so a hidden row would be drawn
    for everyone. Found by page-visibility-parity.test.mjs. */
@@ -385,7 +350,8 @@ button.lightbox-bug-link {
    login-overlay visual family (shared-login.css) — only two elements are its own. */
 /* This overlay's subtitle is four lines of PROSE, not the login overlay's one-line "Settings · Sign
    in" — so it follows the v18.89 rule and left-aligns. The title above it stays centred (masthead). */
-#pwForceContent .login-subtitle { text-align: left; text-wrap: var(--wrap-prose); margin-top: 10px; line-height: 1.45; }   /* a paragraph under a two-line title, not a caption tight beneath it */
+#pwForceContent .login-subtitle { text-wrap: var(--wrap-prose); }
+@media print { #pwForceContent .login-subtitle { text-align: left; margin-top: 10px; line-height: 1.45; } }   /* a paragraph under a two-line title, not a caption tight beneath it */
 
 /* The escape hatch. Deliberately QUIET and hidden until a failure the member cannot type their way
    out of reveals it (rate-limit / offline / three failures) — it must never read as an equal choice
@@ -460,9 +426,7 @@ button.lightbox-bug-link {
     text-align: left;
     line-height: 1.4;
 }
-.login-receipt:empty { display: none; }   /* no reserved blank box before anything is sent */
-.login-receipt--ok   { color: var(--success-text); background: var(--success-green-bg); }
-.login-receipt--fail { color: var(--error-text);   background: var(--error-bg); }
+.login-receipt:empty { display: none; }
 
 /* ── THE PICKER SHEET — the app's own dropdown ─────────────────────────────
    `select-sheet.js`'s, and its only definition
@@ -496,28 +460,19 @@ button.lightbox-bug-link {
 
 .fieldpick {
     font-family: inherit;
-    font-size: var(--type-medium);   /* 16px — iOS focus-zoom protection, as the fields have */
-    color: var(--text-dark);
-    background-color: var(--field-bg);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-field);
-    padding: 8px 30px 8px 10px;
     cursor: pointer;
     text-align: left;
     min-width: 0;
-    background-image: var(--caret-chevron);
-    background-repeat: no-repeat;
-    background-position: right 10px center;
-    background-size: 1em;
+    /* THE TRIGGER IS SIZED BY ITS WIDEST OPTION, NOT BY THE ONE IT IS SHOWING, as a `<select>` is —
+    or the control row re-centres on every change. The button is a one-cell grid holding the visible
+    face and a hidden copy of the widest option, so its intrinsic width is the widest option, with no
+    percentage anywhere (index.css records the cyclic percentage case). The page's own `max-width`
+    cap still applies on top, and the face still ellipsises under it. */
+    display: grid;
+    grid-template-columns: auto;
 }
 .fieldpick:disabled { opacity: 0.55; cursor: default; }
 .fieldpick:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-/* THE TRIGGER IS SIZED BY ITS WIDEST OPTION, NOT BY THE ONE IT IS SHOWING, as a `<select>` is —
-   or the control row re-centres on every change. The button is a one-cell grid holding the visible
-   face and a hidden copy of the widest option, so its intrinsic width is the widest option, with no
-   percentage anywhere (index.css records the cyclic percentage case). The page's own `max-width`
-   cap still applies on top, and the face still ellipsises under it. */
-.fieldpick { display: grid; grid-template-columns: auto; }
 /* `display: grid` out-specifies the UA `[hidden]` rule, so without this `enhanceSelect`'s
    `btn.hidden = select.hidden` — the guard against a retired value holder growing a live picker —
    hid nothing. `!important` so a page's own trigger styling cannot reopen it (select-sheet-parity 13). */
@@ -556,7 +511,7 @@ button.lightbox-bug-link {
 }
 /* 52px on the right: the 44px ✕ at `right: 14px` takes the panel's last 58px, and a title ran 9px under it
    at 40. A title that no longer fits takes a second, balanced line. */
-.picker-head { padding: 12px 52px 12px 12px; }
+.picker-head { padding: 12px 52px 12px 12px; border-bottom: 0; }
 .picker-head b    { display: block; }
 .picker-head span { display: block; margin-top: 2px; }
 /* THE FILTER ON A LONG SHEET (`SEARCH_FROM`, select-sheet.js), STICKY with the title and ✕: a box that scrolls away
@@ -567,10 +522,8 @@ button.lightbox-bug-link {
 /* Sticky over the sheet's top padding too (the Tips panel's recipe), or a scrolled row shows in the 8px above the title. */
 .picker-top { position: sticky; top: calc(-1 * var(--sheet-pad-x)); z-index: 1;
     margin-top: calc(-1 * var(--sheet-pad-x)); padding-top: var(--sheet-pad-x); }
-.picker-top > .lb-close { top: calc(6px + var(--sheet-pad-x)); right: 6px; }
-.picker-search {
-    padding: 4px 12px 10px;
-}
+.picker-top > .lb-close { top: calc(6px + var(--sheet-pad-x)); right: 6px; z-index: 2; }
+.picker-search { padding: 4px 12px 10px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; position: relative; }
 .picker-search-input {
     width: 100%;
     box-sizing: border-box;
@@ -578,13 +531,20 @@ button.lightbox-bug-link {
     padding: 10px 12px;
     font-family: inherit;
     /* Never below 16px on a focusable field (iOS zooms on focus). FLAT, not a coarse-pointer override: that has lost
-       to its own base rule three times here. */
+    to its own base rule three times here. */
     font-size: var(--type-medium);
     transition: background-color var(--dur-fast) var(--ease-standard),
                 border-color     var(--dur-fast) var(--ease-standard);
+    border: var(--field-border);
+    border-radius: var(--radius-field);
+    background-color: var(--field-bg);
+    background-image: none;
+    box-shadow: none;
+    padding-left: 40px;
+    color: var(--text-dark);
+    font-weight: 400;
 }
 .picker-search-input::placeholder { color: var(--text-light); }
-.picker-search-input:focus { background-color: white; border-color: var(--primary-blue); }
 /* The OS clear button, suppressed exactly as `.nav-gs-input` does — `type="search"` is kept for
    the iOS keyboard's Search key, not for the widget the engine draws with it. */
 .picker-search-input::-webkit-search-cancel-button,
@@ -596,9 +556,21 @@ button.lightbox-bug-link {
    chosen one. The tick is a SECOND signal beside the tint, so the choice is never carried
    by colour alone. */
 .picker-opt {
-    display: grid; grid-template-columns: 1fr 24px; align-items: center; gap: 10px; width: 100%;
-    text-align: left; border: none; background: none; font-family: inherit; cursor: pointer;
+    display: grid;
+    grid-template-columns: 1fr 24px;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    border: none;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
     transition: background var(--dur-fast) var(--ease-standard);
+    min-height: 48px;
+    padding: 8px 12px;
+    border-radius: var(--radius-button);
+    position: relative;
 }
 /* Hover never repaints the CURRENT row: at (0,3,0) this beat `.is-current`'s (0,2,0) tint below,
    so pointing at the ticked row turned it grey — the page's colour gone from the one row that wears it. */
@@ -606,18 +578,16 @@ button.lightbox-bug-link {
 .picker-opt:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .picker-opt:disabled { opacity: 0.45; cursor: default; }
 .picker-opt-text { min-width: 0; }
-.picker-opt-name { display: block; line-height: 1.3; overflow-wrap: anywhere; }
-.picker-opt small { display: block; font-size: var(--type-small); font-weight: 400; margin-top: 2px; }
-.picker-opt-tick { font-size: var(--type-medium); font-weight: 700; text-align: center; }
-.picker-opt.is-current .picker-opt-name { color: var(--primary-blue); }
+.picker-opt-name { display: block; line-height: 1.3; overflow-wrap: anywhere; color: var(--primary-blue); font-size: var(--type-button); font-weight: 600; }
+.picker-opt small { display: block; font-size: var(--type-small); font-weight: 400; margin-top: 2px; color: var(--text-mid); }
+.picker-opt-tick { font-size: var(--type-medium); font-weight: 700; text-align: center; color: var(--primary-blue); }
+.picker-opt.is-current .picker-opt-name { color: var(--primary-blue); font-weight: 700; }
 .picker-empty { padding: 14px 12px 18px; margin: 0; font-size: var(--type-body); color: var(--text-mid); }
 @media (prefers-reduced-motion: reduce) { .picker-opt { transition: none; } }
-
 
 /* ── THE DATE PICKER (date-picker.js) — HERE, as three pages open it (`page-css-parity.test.mjs`), its trigger with it:
    the shared field look (border, `--field-bg`, radius, 44px), as the native input was, but themable. */
 .date-trigger {
-    flex: 1;
     min-width: 0;
     display: flex;
     align-items: center;
@@ -625,16 +595,13 @@ button.lightbox-bug-link {
     gap: 8px;
     padding: 8px 10px;
     min-height: 44px;
-    border: var(--field-border);
     border-radius: var(--radius-field);
-    background-color: var(--field-bg);
     color: var(--text-dark);
     font-family: inherit;
     /* 14px matches the sibling "Choose file" label — a button, so the 16px iOS-focus-zoom rule
        for text inputs doesn't apply. nowrap keeps the date on one line so the box height matches
        the file button instead of wrapping to two lines. */
     font-size: var(--type-body);
-    white-space: nowrap;
     text-align: left;
     cursor: pointer;
     box-sizing: border-box;
@@ -642,45 +609,64 @@ button.lightbox-bug-link {
 }
 .date-trigger::after { content: "📅"; font-size: var(--type-button); line-height: 1; flex: 0 0 auto; }
 .date-trigger--empty { color: var(--text-light); }
-@media (hover: hover) and (pointer: fine) { .date-trigger:hover { border-color: var(--primary-blue); } }
 .date-trigger:focus-visible {
-    border-color: var(--primary-blue);
     outline: var(--focus-outline);
     outline-offset: 2px;
-    box-shadow: var(--focus-ring);
-    background-color: white;   /* 'fills in' on focus, like every other field */
 }
 
 /* The calendar's card (`.lb-content` is structure only); on a phone a sheet (`.lb-sheet`, above). */
 .dp-content {
-    --sheet-ground: white;
     --sheet-pad-x: 20px;
     padding: var(--sheet-pad-x);
     width: min(var(--modal-standard), var(--modal-cap));   /* the one idiom (css-tokens.md → Overlay sizing) */
     max-height: var(--modal-max-h);
 }
 /* The right margin keeps the title clear of the ✕. */
-.dp-title { margin: 2px 48px 12px 4px; }
+.dp-title { margin: 2px 48px 12px 4px; margin-left: 0; }
 /* Day grid mirrors the admin range picker (.rp-*) so both calendars read as one component: flat borderless
    cells, and today a small dot. */
-.dp-nav { display: flex; align-items: center; justify-content: space-between; }
+.dp-nav { display: flex; align-items: center; justify-content: space-between; margin: 6px 0 4px; }
 .dp-nav-btn {
-    display: flex; align-items: center; justify-content: center;
-    border: none; line-height: 1; cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    line-height: 1;
+    cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    width: 36px;
+    height: 36px;
+    position: relative;
+    background: color-mix(in oklab, var(--primary-blue) 7%, white);
+    color: var(--primary-blue);
+    font-size: var(--type-title);
+    font-weight: 600;
+    border-radius: 50%;
 }
 /* Navy circles on the white panel (shared-cards.css), so the navy ring sits OUTSIDE them: inside it was navy on navy. */
 .dp-nav-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-.dp-month { font-weight: 700; }
+.dp-month { font-weight: 700; color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; }
 .dp-grid { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 8px; }
-.dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; }
+.dp-dow { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--type-badge); font-weight: 600; color: var(--text-light); }
 .dp-filler { min-height: 44px; cursor: default; pointer-events: none; }
 .dp-day {
-    height: 44px; min-height: 44px;
-    display: flex; align-items: center; justify-content: center;
-    border: none; background: none; font-family: inherit; font-size: var(--type-label); cursor: pointer; position: relative;
+    height: 44px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    font-family: inherit;
+    font-size: var(--type-label);
+    cursor: pointer;
+    position: relative;
     -webkit-user-select: none;
-    user-select: none; -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    color: var(--primary-blue);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
 }
 @media (hover: hover) and (pointer: fine) {
     /* Single-day grids only: a week-mode grid bands the whole hovered week instead (below). */
@@ -688,11 +674,10 @@ button.lightbox-bug-link {
 }
 /* The light-surface ring: gold is ~1.5:1 on the white panel, and invisible on a gold chosen day. */
 .dp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
-.dp-day.dp-off { cursor: default; }
+.dp-day.dp-off { cursor: default; color: var(--border-mid); }
 /* WEEK MODE (`openDatePicker(…, { week: true })`): Sunday-first, so a week is one grid ROW, drawn as a band — the
    hovered week and the chosen week (Satin's tints), rounded at `dp-wk-first`/`-last`. */
-.dp-week .dp-day.dp-hoverweek:not(.dp-off) { border-radius: 0; }
-.dp-week .dp-day.dp-inweek:not(.dp-off) { border-radius: 0; }
+.dp-week .dp-day.dp-inweek:not(.dp-off) { border-radius: 0; --dp-edge: color-mix(in oklab, var(--primary-blue) 58%, white); background: white; box-shadow: inset 0 1.5px 0 var(--dp-edge), inset 0 -1.5px 0 var(--dp-edge); }
 .dp-week .dp-day.dp-wk-first:is(.dp-inweek, .dp-hoverweek) {
     border-top-left-radius: var(--radius-pill); border-bottom-left-radius: var(--radius-pill);
 }
@@ -717,8 +702,6 @@ button.lightbox-bug-link {
     border-radius: var(--radius-pill);
     font-size: var(--type-badge);
     font-weight: 700;
-    background: rgba(255, 255, 255, 0.15);
-    color: rgba(255, 255, 255, 0.9);
 }
 
 /* THE CARD — three zones, and a surface that reads.
@@ -776,7 +759,6 @@ button.lightbox-bug-link {
    nothing was learnt, so nothing is coloured as a finding. */
 .status-strip[data-tone="all-set"],
 .card-year-chip[data-tone="ok"] {
-    background: var(--success-green-bg);
     border-color: var(--success-green-border);
 }
 .status-strip[data-tone="all-set"] .status-strip-line,
@@ -784,7 +766,6 @@ button.lightbox-bug-link {
 .status-strip[data-tone="todo"],
 .card-year-chip[data-tone="action"],
 .card-year-chip[data-tone="blocked"] {
-    background: var(--gold-wash-bg);
     border-color: var(--gold-wash-border);
 }
 .status-strip[data-tone="todo"] .status-strip-line,
@@ -802,8 +783,6 @@ button.lightbox-bug-link {
     --lb-close-color: var(--lb-close-navy);
     --lb-close-hover: var(--lb-close-navy-hover);
     --lb-close-disc:  var(--primary-blue);
-    background-color: var(--primary-blue);
-    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
     border: 1px solid rgba(255, 255, 255, 0.16);
     box-shadow: var(--shadow-3);
 }
@@ -814,10 +793,8 @@ button.lightbox-bug-link {
 .notice-head {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
     gap: 12px;
     padding: 28px var(--space-5) 18px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 .notice-head .lightbox-app-name {
     width: 100%;
@@ -835,10 +812,7 @@ button.lightbox-bug-link {
 
 /* Action zone — CTA and dismiss. Sits hard against the body zone's padding, so the buttons read as
    belonging to the card rather than as two more evenly-spaced siblings. */
-.notice-actions {
-    flex-direction: column;
-}
-.notice-actions .btn-action { width: 100%; }
+.notice-actions { flex-direction: column; display: grid; gap: 8px; padding: 12px 18px max(18px, env(safe-area-inset-bottom)); background: none; border: 0; }
 
 /* Notice titles are informational, not a hero app-name — use a tighter card scale.
    Context rule keeps the About lightbox .lightbox-app-name at its full size (--type-xl). */
@@ -853,7 +827,6 @@ button.lightbox-bug-link {
     font-size: var(--type-small);
     color: var(--on-navy-muted);
     letter-spacing: 0.2px;
-    text-align: left;
     margin-top: -4px;   /* pulls it under the title as one block, inside the header's own 12px gap */
 }
 
@@ -884,31 +857,37 @@ button.lightbox-bug-link {
 .notice-photo img { --photo-focus: 50% 50%; display: block; width: 100%; height: auto; aspect-ratio: 5 / 2; object-fit: cover; object-position: var(--photo-focus); border-radius: var(--radius-sm); }
 @media (min-height: 700px) { .notice-photo img { aspect-ratio: 2 / 1; } }
 @media (min-height: 900px) { .notice-photo img { aspect-ratio: 8 / 5; } }
-.notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; color: var(--on-navy-muted); }
+.notice-photo-credit { font-size: var(--type-badge); line-height: 1.35; }
 /* THE PHOTO IS A BUTTON: a tap shows it whole (notice-photo-viewer.js). The ⤢ mark in its corner says so, drawn (a
    font's ⤢ is an emoji on some phones), on the sheet's own navy with the on-navy edge; the whole photo is the target. */
 .notice-photo-open { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none;
-    font: inherit; color: inherit; cursor: zoom-in; border-radius: var(--radius-sm); touch-action: manipulation; }
-.notice-photo-open:focus-visible { outline: var(--focus-outline-gold); outline-offset: 2px; }
-.notice-photo-expand { position: absolute; right: 6px; bottom: 6px; width: 28px; height: 28px; border-radius: 50%;
-    display: grid; place-items: center; background: var(--primary-blue); color: white;
-    border: 1px solid var(--on-navy-raised-strong); pointer-events: none; }
+    font: inherit; color: inherit; cursor: zoom-in; touch-action: manipulation; }
+.notice-photo-open:focus-visible { outline-offset: 2px; }
+.notice-photo-expand { position: absolute; right: 6px; bottom: 6px;
+    display: grid; place-items: center; pointer-events: none; }
 
 /* THE PHOTO, WHOLE (notice-photo-viewer.js): the standard .lb-overlay ground and ✕, over the notice it came from. No
    sheet of its own — the photo is the content — and a 16px margin and the photo's own corners, as the app's panels
    keep off the screen's edge (owner, 4 Dec 2026: the margin, not edge to edge). Above the notices (`--z-notice`). */
 .photo-viewer { z-index: var(--z-notice); --lb-close-color: var(--lb-close-navy); --lb-close-hover: var(--lb-close-navy-hover); }
-.photo-viewer-content { box-sizing: border-box; cursor: default; }
-.photo-viewer-figure { margin: 0; display: flex; flex-direction: column; }
-.photo-viewer-figure img { display: block; max-width: 100%; height: auto; cursor: zoom-out;
-    object-fit: contain; }
-.photo-viewer-caption { line-height: 1.35; }
-.photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; }
-.photo-viewer-caption a:focus-visible, .photo-viewer .lb-close:focus-visible { outline-offset: 2px; }
-@media print { .photo-viewer { display: none !important; } }
+.photo-viewer-content { box-sizing: border-box; cursor: default; position: relative; width: calc(100% - 32px); max-width: 960px; padding: 10px; border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--shadow-3); }
+.photo-viewer-figure { margin: 0; display: flex; flex-direction: column; gap: 0; align-items: stretch; }
+.photo-viewer-figure img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    cursor: zoom-out;
+    object-fit: contain;
+    width: 100%;
+    border-radius: 14px;
+    max-height: calc(var(--modal-max-h) - 60px);
+}
+.photo-viewer-caption { line-height: 1.35; padding: 9px 6px 2px; color: var(--text-mid); font-size: var(--type-small); text-align: left; }
+.photo-viewer-caption a { text-decoration: underline; text-underline-offset: 2px; color: var(--primary-blue); font-weight: 600; }
+.photo-viewer-caption a:focus-visible, .photo-viewer .lb-close:focus-visible { outline-offset: 2px; outline: var(--focus-outline); }
 /* A link in a notice's prose (a credit, a quiet second link): its words' colour, underlined — on the navy a colour alone
    marks nothing (axe `link-in-text-block`), and the browser's blue is unreadable there. */
-.notice-main a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.notice-main a { text-decoration: underline; text-underline-offset: 2px; }
 
 /* Primary CTA — tactile press. Usually a link; a <button> where the notice ACTS
    rather than goes somewhere (the install notice's one-tap install, v24.91) — hence the border, font
@@ -923,15 +902,6 @@ button.lightbox-bug-link {
                 transform      var(--dur-fast) var(--ease-standard);
 }
 .notice-cta:active { transform: scale(var(--press-scale)); }
-/* A primary button on the sheet wears its CTA's gold: navy, it vanished into the navy (Pay's "Yes, it's mine"). */
-.notice-lb-content .btn-primary { background-color: var(--accent-gold); color: var(--primary-blue); }
-.notice-lb-content .btn-primary:active { background-color: var(--accent-gold-dark); }
-@media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-primary:hover { background-color: var(--accent-gold-dark); } }
-
-/* A secondary button on the sheet is an outline: white, Pay's "No — delete it" outshone the gold "Yes". */
-.notice-lb-content .btn-secondary { background-color: transparent; color: white; border-color: var(--on-navy-muted); }   /* an edge 3:1 or more */
-.notice-lb-content .btn-secondary:active:not(:disabled) { background-color: var(--on-navy-raised); }
-@media (hover: hover) and (pointer: fine) { .notice-lb-content .btn-secondary:hover:not(:disabled) { background-color: var(--on-navy-raised); } }
 
 /* No "Not now" beside a notice's ✕ (owner, 9 Dec 2026: "This feels like duplication"): every notice is a one-off,
    so it did what the ✕ does. `.notice-later` and its styles went with it. */
@@ -964,13 +934,6 @@ button.lightbox-bug-link {
    gone wrong (only WebKit's scan reaches that state). So the base carries its own opaque pair, and
    every state answers for its own contrast. */
 .lightbox-status {
-    color: var(--text-dark);
-    background: var(--surface-sunken);
-    font-size: var(--type-small);
-    font-weight: 600;
-    margin-top: 8px;
-    padding: 4px 12px;
-    border-radius: var(--radius-pill);
     min-height: 24px;
 }
 /* touch-only: hidden by default, revealed on coarse-pointer devices.
@@ -986,12 +949,9 @@ button.lightbox-bug-link {
 
 /* The About panel's Print group: a bordered button and its caption, set apart by space, not a rule. */
 .lightbox-print-wrap {
-    margin-top: 12px;
     width: 100%;
-    display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 5px;
 }
 .lightbox-print-btn {
     font-family: inherit;
@@ -1001,9 +961,9 @@ button.lightbox-bug-link {
 }
 /* 44px rows on touch, by line-height (a flex row drops the space after an emoji); a short phone pays from the icon. */
 @media (pointer: coarse) { .lightbox-bug-link, button.lightbox-bug-link { padding-block: 13px; line-height: 18px; } }
-@media (pointer: coarse) and (max-height: 700px) { #iconLightboxContent img { width: 88px; height: 88px; border-radius: 19px; } }
 .lightbox-print-hint {
     text-wrap: balance;   /* Pay's "…hours entered and / settings used": two even lines, not a short tail */
+    color: var(--text-mid);
+    font-size: var(--type-small);
+    text-align: left;
 }
-/* Print comes before the link rows on every page; the row after it keeps the group's own 12px. */
-.lightbox-print-wrap + .lightbox-bug-link { margin-top: 12px; }

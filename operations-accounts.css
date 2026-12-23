@@ -29,6 +29,7 @@
 .email-count-done {
     font-size: var(--type-small);
     font-weight: 600;
+    color: var(--success-text);
 }
 .email-set-btn {
     font-family: inherit;
@@ -40,9 +41,6 @@
 .email-set-btn:active {
     transform: scale(var(--press-scale));
 }
-.email-set-btn--remove {
-    border-color: var(--border-mid);
-}
 
 /* Inline admin email entry form */
 .email-set-form {
@@ -51,7 +49,11 @@
     align-items: center;
     gap: 6px;
     background: var(--surface-sunken);
-    margin: 2px 0 4px;
+    container: email-set / inline-size;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 14px;
+    box-shadow: inset 0 0 0 1px var(--border-light);
 }
 .email-set-input {
     flex: 1;
@@ -62,26 +64,29 @@
     background-color: var(--field-bg);
     color: var(--text-dark);
     touch-action: manipulation;
-}
-.email-set-input:focus-visible {
-    border-color: var(--primary-blue);
-    outline: var(--focus-outline);
-    outline-offset: 2px;
-    box-shadow: var(--focus-ring);
-    background-color: white;
+    min-height: 44px;
+    border: var(--field-border);
+    border-radius: var(--radius-field);
 }
 .email-set-save {
     font-family: inherit;
     cursor: pointer;
     white-space: nowrap;
     touch-action: manipulation;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-button);
+    background: var(--primary-blue);
+    color: white;
+    font-size: var(--type-button);
+    font-weight: 600;
 }
 /* A SAVE UNDER ITS FIELD MATCHES THE FIELD (polish, 29 Nov 2026; css-tokens.md → "A button under a field
    matches the field"). The address keeps 200px, so on a narrow phone Save wraps beneath it — where it sat as a
    56px stub at the left, 28px tall on a thumb's screen. Asked of the form: under 280px (the field's 200, the
    gap and Save's own width, with room for larger text) the two cannot share a line, so Save takes the line's
    width, at Satin's 44px (the end of operations-reports.css). */
-.email-set-form { container: email-set / inline-size; }
 @container email-set (width < 280px) { .email-set-save { flex: 1 1 100%; } }
 .email-set-save:disabled { opacity: 0.6; cursor: not-allowed; }
 .email-set-save:active:not(:disabled) { transform: scale(var(--press-scale)); }
@@ -105,6 +110,13 @@
     align-items: baseline;
     gap: 0;
     white-space: nowrap;
+    padding: 4px 9px;
+    line-height: var(--ops-pill-lh);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sunken);
+    color: var(--text-mid);
+    font-size: var(--type-small);
 }
 .acct-stat-num {
     font-size: var(--type-medium);
@@ -115,25 +127,35 @@
     display: flex;
     flex-direction: column;
     container: acct-list / inline-size;   /* the row's shape asks the CARD's width (operations-reports.css) */
+    gap: 0;
 }
 /* One member = a small stacked block: a head line (name · password pill · Reset) over an
    email line (address · Set/Edit/Remove). Stacking keeps both actionable rows readable at 375px. */
 .acct-row {
-    display: flex;
     flex-direction: column;
     width: 100%;
     min-width: 0;
     box-sizing: border-box;
+    background: none;
+    border: 0;
+    border-top: 1px solid var(--border-light);
+    border-radius: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+    column-gap: 0;
+    row-gap: 6px;
+    align-items: center;
+    padding: 9px 0;
 }
 /* No hover on the row (desktop audit, Nov 2026): it is not a control — its border changing under the
    pointer promised a click that does nothing. Its buttons have their own. */
 .acct-row-head,
 .acct-row-email {
-    display: flex;
     align-items: center;
     gap: 8px;
     width: 100%;
     min-width: 0;
+    display: contents;
 }
 .acct-name {
     flex: 1 1 auto;
@@ -154,9 +176,12 @@
     align-items: center;
     gap: 3px;
     white-space: nowrap;
-}
-.acct-pw--warn {
-    border-color: var(--gold-wash-border);
+    padding: 0 7px;
+    line-height: var(--ops-pill-lh);
+    border: 0;
+    border-radius: var(--radius-pill);
+    font-size: var(--type-small);
+    font-weight: 700;
 }
 /* The WHOLE address, always: it WRAPS rather than ellipsising (Nov 2026). The card is read to check an
    address is right, and the app has no tooltip to give back what an ellipsis cut — at a desk the one-line
@@ -164,12 +189,11 @@
    anywhere, and the Edit and Remove buttons beside it stay where they are. */
 .acct-email {
     flex: 1 1 auto;
-    min-width: 0;
     overflow-wrap: anywhere;
     font-size: var(--type-badge);
     color: var(--text-mid);
 }
-.acct-email--none { color: var(--text-light); }
+.acct-email--none { color: var(--text-light); font-style: normal; }
 .btn-acct-reset {
     flex-shrink: 0;
     font-family: inherit;
@@ -189,6 +213,15 @@
     --page-accent:      var(--orange);
     --page-accent-ink:  var(--primary-blue);
     --page-accent-text: var(--orange-text);
+    /* Fill colours for the speed bands. --warning-amber is a dark TEXT amber (low lightness); as a
+    swatch/bar fill it reads brown, so brighten it toward the brand gold for an obvious "amber". */
+    --speed-good: var(--success-green);
+    --speed-ok:   color-mix(in oklch, var(--warning-amber) 42%, var(--accent-gold));
+    --speed-bad:  var(--error-red);
+    /* NOT COLOUR ALONE (App Speed review, Oct 2026). To red-green colour blindness the green and the
+    red bands are close to one colour, and the "By page" bars carry no numbers at all — so the slow
+    band is STRIPED as well as red, in the bars and in the legend's key alike. */
+    --speed-bad-fill: repeating-linear-gradient(135deg, var(--speed-bad) 0 3px, color-mix(in oklch, var(--speed-bad) 55%, white) 3px 5px);
 }
 
 /* ---- Auth setup card ---- */
@@ -202,29 +235,37 @@
     display: grid;
     margin-bottom: 14px;
     font-size: var(--type-label);
+    gap: 6px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--radius);
+    --k: var(--text-mid);
+    background: color-mix(in oklab, var(--k) 8%, white);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 30%, white);
 }
 .auth-gaps[hidden] { display: none !important; }
 .auth-gap-line {
     margin: 0;
     border-radius: var(--radius-sm);
+    border: 0;
+    padding: 0;
+    background: none;
+    color: var(--text-dark);
+    font-size: var(--type-label);
 }
-/* A leaver who can still sign in is an open door, not a to-do — the one state on this card that
-   is a live access problem rather than somebody unable to work. `--error-text`, not `--error-red`:
-   the bright red on its own tint was 4.36:1 (Nov 2026). */
-.auth-gap-line--leaver {
-    color: var(--error-text);
-    background: color-mix(in oklch, var(--error-red) 10%, white);
-    border-color: color-mix(in oklch, var(--error-red) 40%, white);
-}
+/* A leaver who can still sign in is an open door, not a to-do: the one line here in the error's words colour. */
+.auth-gap-line--leaver { color: var(--error-text); }
 /* The remedy, on its own line: the count and names say what, this says which button. A step down in
    size, never a fade — at `opacity: 0.85` the leaver's remedy was 3.62:1 (css-tokens.md → opacity). */
 .auth-gap-fix {
     display: block;
     margin-top: 4px;
     font-weight: 600;
+    color: var(--orange-text);
+    font-size: var(--type-label);
 }
-.auth-gap-ok      { margin: 0; font-weight: 600; }
-.auth-gap-unknown { margin: 0; }
+.auth-gap-ok      { margin: 0; font-weight: 600; color: var(--success-text); font-size: var(--type-label); }
+.auth-gap-unknown { margin: 0; color: var(--text-dark); font-size: var(--type-label); }
 /* Not a disabled state and not an error: the check did not run, which is neither of the answers
    above, so it gets its own neutral voice — and the page's way to ask again, `.card-retry-btn`. */
 .auth-orphans-label {
@@ -245,7 +286,7 @@
    it spans both desktop columns and keeps the cards' one left edge — the grid gap spaces it
    (whole-app review, 24 Nov 2026). */
 /* An error note (shared.css .note-box) at the body's size: it speaks for the whole page. */
-.ops-auth-warning { grid-column: 1 / -1; font-size: var(--type-body); padding: 12px 14px; }
+.ops-auth-warning { grid-column: 1 / -1; font-size: var(--type-body); }
 
 /* ---- Roster review ---- */
 /* The review section starts hidden; JS adds .visible to show it */
@@ -269,11 +310,6 @@
 
 .error-stack-details summary {
     /* 24px tall at least: the tap-target floor (pages.spec.js), which a line of small text alone misses */
-    display: flex;
-    align-items: center;
-    min-height: 24px;
-    font-size: var(--type-small);
-    color: var(--text-mid);
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
@@ -282,25 +318,23 @@
     font-family: monospace;
     white-space: pre;
     max-height: 180px;
+    margin: 8px 0 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: white;
+    box-shadow: inset 0 0 0 1px var(--border-light);
+    max-width: 100%;
+    overflow-x: auto;
+    color: var(--text-dark);
+    font-size: var(--type-badge);
+    line-height: 1.5;
 }
 /* The stack is a Tab stop (it scrolls in its own box; operations-errors.js), so it wears the page's ring. */
 .error-stack:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 
-.error-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-/* An error's two buttons sit side by side at their own width: `.btn-action` spans its card and stacks with a
-   margin, which drew two full-width buttons and ~170px under every error. The flex `gap` spaces them, and a
-   finger keeps its 44px. */
-.error-actions .btn-action { width: auto; margin: 0; }
-@media (hover: hover) and (pointer: fine) {
-    .error-actions .btn-action { min-height: 36px; }
-}
-.error-copy-btn,
-.error-resolve-btn { font-size: var(--type-small); padding: 4px 10px; }
+.error-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding-left: 48px; }
 /* Resolve-all toolbar above the error list (B3) — one action to clear a post-release spike. */
 .error-log-toolbar { margin: 2px 0 12px; }
-/* Error Log header count chip: red text on the shared .card-year-chip base — an error
-   count wants the eye. Only ever visible when non-empty (0 → :empty hides it), so no state class. */
-.errorlog-count-chip { color: var(--error-text); }
 /* A reporting card that could not load says so in the error's words colour (operations-reports.js → cardLoadError):
    a class, not an inline style, so the colour is the stylesheet's and the CSP's `style-src` never meets it. */
 .card-load-error { color: var(--error-text); }
@@ -310,7 +344,7 @@
 /* ── Password Reset Requests ─────────────────────────────────────────────
    Deliberately reuses the Error Log row vocabulary (same type sizes, same faint timestamp) so the
    two queues on this page read as one system rather than two designs. */
-.rr-list { display: flex; flex-direction: column; }
+.rr-list { display: flex; flex-direction: column; gap: 0; padding: 2px 12px; border-radius: 14px; background: color-mix(in oklab, var(--orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--orange) 40%, white); }
 /* 96px a row at 375px for a name, a time and a one-line remedy (v23.12 sweep): the row wraps
    to two lines by design, so the vertical gap between them is what it costs. 6px, not 10px. */
 .rr-row {
@@ -318,12 +352,17 @@
     align-items: center;
     gap: 6px 10px;
     flex-wrap: wrap;
+    border: 0;
+    padding: 10px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
 }
 /* min-width AND overflow: without the overflow the name/timestamp painted over the remedy label
    once the row got tight (v18.94 fix — the row was measured at 375px, which v18.93 never was). */
 .rr-main  { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 100%; overflow: hidden; }
-.rr-main strong { font-size: var(--type-body); }
-.rr-when  { font-size: var(--type-small); }
+.rr-main strong { font-size: var(--type-body); color: var(--text-dark); }
+.rr-when  { font-size: var(--type-small); color: var(--text-mid); }
 .rr-remedy {
     font-size: var(--type-small);
     color: var(--text-mid);
@@ -345,6 +384,8 @@
 .btn-rr-clear {
     font-family: inherit;
     cursor: pointer;
+    flex: 0 0 auto;
+    margin-left: auto;
 }
 /* Below the two-column breakpoint the row is a stack, not a strip: the name gets the full width and
    the remedy sits with the Clear button beneath it. Above it, the original single strip. */
@@ -352,6 +393,5 @@
     .rr-main   { flex: 1 1 auto; }
     .rr-remedy { flex: 0 0 auto; white-space: nowrap; text-align: right; }
 }
-.btn-rr-clear { flex: 0 0 auto; margin-left: auto; }
 .btn-rr-clear:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .btn-rr-clear:disabled { opacity: 0.5; cursor: default; }

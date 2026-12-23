@@ -9,7 +9,7 @@
 //
 // So the rules that make the trap impossible are pinned STATICALLY, on the stylesheet's text:
 //   1. a control-group modifier is always written `.controls .control-group--…` (specificity 0,2,0,
-//      with any further prefix such as `body.satinpage` welcome in FRONT of it), so no bare
+//      with any further prefix such as `body.roster-page` welcome in FRONT of it), so no bare
 //      `.control-group` rule can outrank it;
 //   2. no rule declares `gap` on a control group at all — the base rule reads `--cg-gap` and every
 //      breakpoint and modifier SETS the variable, which cascades per property and so cannot be
@@ -32,7 +32,7 @@
 //  10. no literal z-index reaches the overlay bands — those are the --z-* scale;
 //  11. every screen breakpoint that restates the body's padding keeps the safe-area insets;
 //  12. the Huddle's pinned column is the viewer's own white;
-//  13. Team View's grade tabs and the leave panel's two links wear the button corner, not a pill's;
+//  13. the leave panel's two links and Team View's grade tabs wear a button's corner, not a pill's;
 //  14. the month heading's mark is the app's chevron, and no generated content draws a picker glyph;
 //  15. the leave panel's links wear the day panel's leave button.
 //
@@ -95,25 +95,14 @@ test('4. the month heading row wraps — the net for the longest month name and 
     assert.match(header.body, /flex-wrap:\s*wrap/);
 });
 
-// The app-wide fallback ring is NAVY, so a control on the Calendar's navy glass with no rule of its own
-// is a Tab stop with no visible indicator: the leave panel's two links were, measured at 1.0–1.8:1
-// (whole-app review, Nov 2026). shared.css's navy controls are focus-ring-parity.test.mjs's; these are
-// the page's. (The day panel's ✕ and the prompt strips left the list with their navy: both are white now, and their
-// rings are navy, index-loading.css.) This names the rule; e2e/calendar-desktop.spec.js proves the cascade lets it win.
-test('5. every control on the Calendar\'s navy surfaces names a ring drawn for a dark one', () => {
-    const ON_NAVY = ['.title-icon:focus-visible',
-        '#alLightboxClose:focus-visible',
-        '#huddleViewerClose:focus-visible', '.day-detail-pay-btn:focus-visible', '.day-detail-leave-btn:focus-visible', '.day-detail-absence-btn:focus-visible', '.day-detail-team-btn:focus-visible',
-        '.al-lb-link:focus-visible'];
-    /** @type {Record<string, string>} */ const ring = {};
-    for (const m of css.matchAll(/([^{}]*:focus-visible[^{}]*)\{([^}]*)\}/g)) {
-        const outline = /(?:^|[\s;])outline:\s*([^;]+)/.exec(m[2])?.[1].trim();
-        if (!outline) continue;
-        for (const s of m[1].trim().replace(/\s+/g, ' ').split(',')) ring[s.trim()] = outline;
-    }
-    const wrong = ON_NAVY.filter(s => !/^var\(--focus-outline-(?:gold|light)\)$/.test(ring[s] ?? ''))
-        .map(s => `${s} → ${ring[s] ?? 'no rule: the navy fallback'}`);
-    assert.deepEqual(wrong, [], 'a control on navy needs --focus-outline-gold or --focus-outline-light');
+// The app-wide fallback ring is NAVY, so a control on navy with no rule of its own is a Tab stop with no visible
+// indicator. The masthead's logo is the one left on this page: its pop-ups and panels are white paper now, and wear the
+// navy ring. shared.css's navy controls are focus-ring-parity.test.mjs's. This names the rule;
+// e2e/calendar-desktop.spec.js proves the cascade lets it win.
+test('5. the control on the Calendar\'s navy masthead names a ring drawn for a dark ground', () => {
+    const outline = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(m => m[1].split(',').map(s => s.trim()).includes('.title-icon:focus-visible'))
+        .map(m => /(?:^|[\s;])outline:\s*([^;]+)/.exec(m[2])?.[1].trim()).filter(Boolean).pop();
+    assert.match(outline ?? 'no rule: the navy fallback', /^var\(--focus-outline-(?:gold|light)\)$/);
 });
 
 // SAFARI DOES NOT PASS AN ANIMATED CUSTOM PROPERTY ON to a shadow that reads it: Today's pulse ran, and an iPhone showed
@@ -202,7 +191,7 @@ test('9. Team View\'s arrows are the month view\'s arrows', () => {
     const drawn = (/** @type {string} */ sel, /** @type {string} */ prop) => NESTED
         .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel) && !r.at.some(a => /print|forced-colors/.test(a)))
         .map(r => declared(r.body, prop)).filter(Boolean).pop();
-    const month = 'body.satinpage .calendar-header button#prevMonth', team = 'body.satinteam .tv-week-nav';
+    const month = '.calendar-header button#prevMonth', team = '.tv-week-nav';
     for (const prop of ['border-radius', 'background', 'color', 'font-weight']) {
         assert.ok(drawn(month, prop), `premise: the month view's arrows state their ${prop}`);
         assert.equal(drawn(team, prop), drawn(month, prop), prop);
@@ -212,10 +201,11 @@ test('9. Team View\'s arrows are the month view\'s arrows', () => {
 // "A TAB is a button" (css-tokens.md → Corners), and the owner's decision (10 Nov 2026) for the two the
 // review found as pills: Team View's grade tabs and the leave panel's two links. At about 30px tall a
 // pill reads as a tag; every other tab in the app, and the month view's controls, wear the 12px button.
-test('13. Team View\'s grade tabs and the leave panel\'s two links wear the button corner', () => {
+test('13. the leave panel\'s two links wear the button corner, and Team View\'s grade tabs the step inside it', () => {
     const corner = (/** @type {string} */ sel) => NESTED.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'border-radius')).filter(Boolean).pop();
-    assert.equal(corner('.grade-tab'), 'var(--radius-button)', 'a grade tab is a tab, and a tab is a button');
+    assert.equal(corner('.grade-tabs'), 'var(--radius-button)', 'the track is a control, so it has a control\'s corner');
+    assert.equal(corner('.grade-tab'), '10px', 'a tab sits inside the track, so its corner is the track\'s less the gap — never a pill');
     assert.equal(corner('.al-lb-link'), 'var(--radius-button)', 'the leave panel\'s links are its two actions');
 });
 
@@ -227,7 +217,7 @@ test('15. the leave panel\'s links wear the day panel\'s leave button', () => {
         .filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, prop)).filter(Boolean).pop();
     // Read where both are drawn, their Satin rules (index-loading.css). The day panel's button takes its fill through --ddb.
-    const day = 'body.satinday .day-detail-leave-btn', leave = 'body.satinal .al-lb-actions > .al-lb-link';
+    const day = '.day-detail-leave-btn', leave = '.al-lb-actions > .al-lb-link';
     assert.equal(decl(day, '--ddb'), 'var(--primary-blue)', 'premise: the day panel\'s leave button is navy');
     assert.equal(decl(leave, 'background'), decl(day, '--ddb'), 'the same fill');
     for (const prop of ['--t', 'color', 'font-weight', 'font-size', 'min-height', 'padding', 'gap', 'justify-content']) {
@@ -272,8 +262,8 @@ test('12. the Huddle\'s pinned column is the viewer\'s own white', () => {
     const satin = nestedRules(readFileSync(new URL('./shared-cards.css', REPO_ROOT_URL), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
     const fill = (/** @type {string} */ sel) => satin.filter(r => r.selector.split(',').map(s => s.trim()).includes(sel))
         .map(r => declared(r.body, 'background')).filter(Boolean).pop();
-    assert.equal(fill('body.satinpage #huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
-    assert.equal(fill('body.satinpage #huddleViewerBody td.huddle-shift-col'), fill('body.satinpage #huddleViewerBody'));
+    assert.equal(fill('body #huddleViewerBody'), 'var(--surface)', 'premise: the viewer is white');
+    assert.equal(fill('#huddleViewerBody td.huddle-shift-col'), fill('body #huddleViewerBody'));
 });
 
 // "The picker chevrons are tokens" (css-tokens.md): the month heading opens the month jump, and its mark

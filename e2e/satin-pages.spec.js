@@ -55,7 +55,6 @@ test('satin pages: a computer wears it, with the menu as a rail beside the page 
     await page.setViewportSize({ width: 1366, height: 768 });
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).toHaveClass(/sp-rail/);
     const rail = page.locator('#navPanel');
     // Shown without a tap, as the page's navigation — not a dialog, not aria-hidden (a drawer that LOOKS open while
@@ -121,13 +120,11 @@ test('satin pages: Admin\'s and Pay\'s way back to now are named by the words th
     await seedSession(page, ADMIN);
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('#thisWeekBtn')).toHaveAccessibleName('Back to this week');
     // …and the name holds the words drawn on it: "This week" on this week, "Back to this week" on another.
     const adminWords = await page.locator('#thisWeekBtn .week-today-word').evaluate(e => getComputedStyle(e, '::after').content.replace(/^"|"$/g, ''));
     expect('Back to this week'.toLowerCase(), `the name holds "${adminWords}"`).toContain(adminWords.toLowerCase());
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('.period-controls > .sp-sub #todayPeriodBtn'), 'premise: Satin moved the pin under the payslip').toHaveCount(1);
     await expect(page.locator('#todayPeriodBtn')).toHaveAttribute('aria-label', 'Back to this pay period');
     // The words are drawn only while the pin shows (another payslip): shown for the reading, they are the name's.
@@ -162,7 +159,6 @@ test('satin pages: Admin\'s longest names sit on one line, inside their pill, on
     /** @param {string} [name] @param {boolean} [away] another week than this one */
     const open = async (name, away = true) => {
         await page.goto('/admin.html');
-        await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await expect(page.locator('#fieldMemberTrigger')).toBeVisible();
         if (!name) return;
         await page.locator('#fieldMember').selectOption(name);
@@ -217,7 +213,6 @@ test('satin pages: the Links Selector refusing a colleague is dressed, and the d
     await withOtherStaff(page, 'Q. Example');
     await seedMemberSession(page, 'Q. Example');
     await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
-    await expect(page.locator('body')).toHaveClass(/satinsel/);
     await expect(page.locator('#calendarDisplay .role-card')).toBeVisible();
     await expect(page.locator('#calendarDisplay .role-card .sp-door-head')).toHaveCount(1);
     // Where 400ms guessed (test audit, gaps closed 22 Dec 2026): the dress runs on every change to the page, and once more
@@ -257,7 +252,6 @@ test('satin pages: on a laptop, a sign-in is a form\'s width, centred — Admin\
         const box = page.locator(card).first();
         await expect(box).toBeVisible();
         // Satin's, not today's (today's card is 340px and centred too, so the measures alone pass either way).
-        await expect(page.locator('body'), `premise: ${url} wears Satin`).toHaveClass(/satin/);
         await expect(box.locator('.sp-door-head'), `${url}: Satin's door head`).toHaveCount(1);
         const b = /** @type {{x:number,width:number}} */ (await box.boundingBox());
         const room = await page.evaluate(sel => { const e = /** @type {HTMLElement} */ (document.querySelector(sel)).parentElement?.getBoundingClientRect(); return e ? { x: e.x, width: e.width } : null; }, card);
@@ -364,7 +358,6 @@ test('satin pages: on a computer, Admin\'s Unsaved bar leaves the rail\'s Sign o
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const day = page.locator('.day-row:not(.is-sunday)').nth(2);
     await page.locator(`#day-cb-${await day.getAttribute('data-date')}`).check({ force: true });
     await day.locator('.pill-annual_leave').click();
@@ -457,7 +450,6 @@ test('satin pages: Settings in two equal columns on a computer, Your data under 
     await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
         e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await expect(page.locator('#passwordStatusChip')).toHaveText('✓ Password set');
     await expect(page.locator('.col-main > #payDataCard')).toBeAttached();
     const m = await page.evaluate(() => {
@@ -487,7 +479,6 @@ test('satin pages: Settings keeps Your data in the right column while Work Email
         }).observe(document, { childList: true, subtree: true });
     });
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await expect(page.locator('#contactStatusChip')).toHaveAttribute('data-tone', /^(action|blocked|error)$/);
     await expect(page.locator('.col-side > #payDataCard')).toBeAttached();
     const order = await page.evaluate(() => [...(/** @type {HTMLElement} */ (document.querySelector('.col-side'))).children].map(c => c.id).filter(Boolean));
@@ -575,7 +566,7 @@ test('satin pages: signed out, a card page\'s sign-in card shows at once — the
  *  start-up has drawn and wired it; the Calendar on its first month) — and a guide, which has no start-up, when its
  *  fonts are in. @param {import('@playwright/test').Page} page */
 const drawn = async page => {
-    if (await page.locator('body.satinguide').count()) await page.waitForFunction(() => document.fonts.status === 'loaded');
+    if (await page.locator('body:not([data-app-page])').count()) await page.waitForFunction(() => document.fonts.status === 'loaded');
     else await expect(page.locator('html'), 'the page says it has drawn what it first shows').toHaveClass(/\bpage-drawn\b/);
     await atRest(page);
 };
@@ -716,7 +707,6 @@ test('satin pages: a short window keeps the phone\'s layout, centred — a lapto
     await page.setViewportSize({ width: 853, height: 433 });
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const g = await page.evaluate(() => { const r = /** @type {HTMLElement} */ (document.querySelector('main.container')).getBoundingClientRect(); return { left: r.left, right: innerWidth - r.right }; });
     expect(Math.abs(g.left - g.right), `centred (it stood ${Math.round(g.left)}px from the left and ${Math.round(g.right)}px from the right)`).toBeLessThanOrEqual(2);
 });
@@ -726,7 +716,6 @@ test('satin pages: a computer narrowed under the rail\'s width gets the drawer b
     await page.setViewportSize({ width: 1024, height: 768 });
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('body')).not.toHaveClass(/sp-rail/);
     const panel = page.locator('#navPanel');
     await expect(panel).toBeHidden();
@@ -751,7 +740,6 @@ test('satin pages: Admin wears it, and its moved controls still act', async ({ p
     const errors = collectFatalErrors(page);
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     expect(await loaded(page, 'page-shell.js')).toBe(true);
     // Who and Today join the week's quiet line — moved, with their ids.
     await expect(page.locator('.week-nav > .sp-sub #thisWeekBtn')).toHaveCount(1);
@@ -775,7 +763,6 @@ test('satin pages: Admin\'s sign-in screen wears it before anybody is signed in'
     onPhone(info);
     await page.goto('/admin.html');
     await expect(page.locator('#loginCard')).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await expect(page.locator('#loginCard .sp-door-head')).toHaveCount(1);
     await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Admin');
 });
@@ -784,7 +771,6 @@ test('satin pages: Settings wears it, and has no switch for the design', async (
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await expect(page.locator('main.app.sp-sheet')).toHaveCount(1);
     await expect(page.locator('#contactCard')).toBeVisible();
     await expect(page.locator('#satinCard, #satinToggle'), 'the switch went at 2.0').toHaveCount(0);
@@ -798,7 +784,6 @@ test('satin pages: the Links Selector wears it — Start and the views in the ba
     await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
     await seedSession(page, ADMIN);
     await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
-    await expect(page.locator('body')).toHaveClass(/satinsel/);
     await expect(page.locator('.sp-selbar #selectorStartBtn')).toHaveCount(1);
     await expect(page.locator('.sp-selbar #selectorViewYear')).toHaveCount(1);
     await expect(page.locator('.month-year')).toHaveText('January 2027');
@@ -889,7 +874,6 @@ test('satin pages: a short screen slims the floating bar, on the Calendar and th
 test('satin pages: a guide wears it, and its back link and PDF button keep their labels', async ({ page }, info) => {
     onPhone(info);
     await page.goto('/railcard-guide.html?from=admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinguide/);
     await expect(page.locator('.sp-gdoor h1')).toHaveText('Railcard Guide');
     await expect(page.locator('.sp-gdoor .sp-gq')).toHaveText('Which railcard gives what discount');
     // guide-back.js ran after the move: the arrow names, and goes to, the page it came from.
@@ -1100,8 +1084,6 @@ test('satin pages: New CEA Link — the card page with its own tiles, choices an
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
     await expect(page.locator('#nlStatus .nl-count')).toHaveCount(3);
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
-    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     // One tile per page (owner, 10 Dec 2026): the page's head carries it, the masthead does not.
     await expect(page.locator('.app-header :is(.sp-ptile, .badge-glyph)')).toHaveCount(0);
     await expect(page.locator('main > .sp-page-head .sp-ptile[data-page="newlink"]')).toBeVisible();
@@ -1142,7 +1124,6 @@ test('satin pages: New CEA Link\'s sign-in names the page, and a pack file opens
 
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await page.locator('#nlPackList .nl-file').first().click();
     const panel = page.locator('#pdfViewerPanel');
     await expect(panel).toBeVisible();
@@ -1190,7 +1171,6 @@ test('satin pages: New CEA Link — every Tab stop shows a focus ring, and axe f
     test.setTimeout(90_000);
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await page.locator('#nlPersonaChips button').nth(1).click();
     await page.locator('#nlDifferChevron').click();   // the record of the shortlist, folded as the page opens
     /** @type {string[]} */ const bare = [], faint = [];
@@ -1254,7 +1234,6 @@ test('satin pages: New CEA Link — the other two\'s stuck tabs keep their track
     await page.setViewportSize({ width: 375, height: 812 });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await page.locator('#nlDifferChevron').click();
     await atRest(page);
     const row = page.locator('#nlOtherWeeks .is-chosen tbody tr').nth(10);
@@ -1292,7 +1271,6 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
             await page.setViewportSize({ width, height: 812 });
             for (const [url, head] of PAGES.filter(p => p[2] === who).map(p => [p[0], p[1]])) {
                 await page.goto(url);
-                await expect(page.locator('body')).toHaveClass(/satin/);
                 // The masthead is in its last shape once the page has drawn who is here: signed in, its menu; signed out, the
                 // sign-in card (a guide has neither, and its ‹ is its markup's). Waited for, where 400ms guessed — and softly,
                 // so a signed-in page that lost its ☰ is still reported by name below, not as a timeout here.
@@ -1318,12 +1296,9 @@ test('satin pages: every masthead is 56px with the 40px menu circle — each pag
 // (Trains was the second page here until it was retired, 20 Dec 2026.)
 test('satin pages: Pay\'s sign-in names the page, and the page\'s own head waits until you are in', async ({ page }, info) => {
     onPhone(info);
-    for (const [url, cls, name] of [['/paycalc.html', /satinpay/, 'Pay Calculator']]) {
-        await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(cls);
-        await expect(page.locator('#loginCard .sp-door-line')).toHaveText(name);
-        await expect(page.locator('.sp-page-head'), 'two heads would name the page twice').toBeHidden();
-    }
+    await page.goto('/paycalc.html');
+    await expect(page.locator('#loginCard .sp-door-line')).toHaveText('Pay Calculator');
+    await expect(page.locator('.sp-page-head'), 'two heads would name the page twice').toBeHidden();
 });
 
 // THE FOCUS RINGS STAND OUT (8 Dec 2026, the accessibility audit, experiments/livery/a11y.spec.mjs). Satin repainted
@@ -1361,7 +1336,6 @@ test('satin pages: every focus ring stands out from its surface — the Calendar
     await seedCalendarMember(page, ADMIN);
     await suppressCalendarNotices(page);
     await page.goto('/');
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await page.locator('.calendar-day .sf-body').first().waitFor({ state: 'attached' });
     /** @type {Record<string, number>} */ const got = {};
     const read = async (/** @type {string} */ sel) => { got[sel] = await ringContrast(page, sel); };
@@ -1382,7 +1356,6 @@ test('satin pages: every focus ring stands out from its surface — the Calendar
     await expect(page.locator('#alLightboxClose')).toBeVisible();
     await read('#alLightboxClose');
     await page.goto('/railcard-guide.html?from=admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinguide/);
     await read('#savePdfBtn');
     const faint = Object.entries(got).filter(([, r]) => r < 3).map(([s, r]) => `${s} ${r}:1`);
     expect(faint, 'a focus ring under 3:1 against its surface (0 = no ring at all)').toEqual([]);
@@ -1393,7 +1366,6 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     await page.clock.setFixedTime(new Date(2027, 1, 10, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('#day-cb-2027-02-12').check({ force: true });
     await page.locator('.day-row[data-date="2027-02-12"] .pill-annual_leave').click();
     await expect(page.locator('#stagedBar')).toBeVisible();
@@ -1410,7 +1382,6 @@ test('satin pages: at Android\'s largest text, Admin\'s Unsaved bar stays on the
     await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
     await seedSession(page, ADMIN);
     await page.goto('/links-selector.html?proposal=MB-26-V6&line=7');
-    await expect(page.locator('body')).toHaveClass(/satinsel/);
     await scaleText(page, 2);
     await atRest(page);
     const cut = await page.evaluate(() => { const f = /** @type {HTMLElement} */ (document.querySelector('#selectorNote strong'));
@@ -1440,7 +1411,6 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
         { id: 'r2', memberName: 'G. Miller', date: '2026-12-23', type: 'rdw', value: '08:00-16:00', note: '' }]; });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const row = (/** @type {string} */ d) => page.locator(`.day-row[data-date="2026-12-${d}"]`);
     await expect(row('24').locator('.col-base .badge-late'), 'premise: the 24th is a late on the roster').toHaveCount(1);
     await expect(row('22').locator('.col-base .badge-rest'), 'premise: the 22nd is a rest day').toHaveCount(1);
@@ -1530,7 +1500,6 @@ test('satin pages: the colour register — Pay\'s Settings tile is its status, a
     await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     const tile = page.locator('#settingsCard .card-header h2 > span[aria-hidden="true"]');
     const hue = async () => hueOf(page, await tile.evaluate(e => getComputedStyle(e).backgroundColor));
     await expect(page.locator('#setupBanner'), 'premise: this year\'s settings are not checked yet').toBeVisible();
@@ -1573,7 +1542,6 @@ test('satin pages: the colour register — "not saved" and a quiet act that dest
     for (const id of ['dataOwnerFresh', 'actualsClear']) expect(await red(await ink(page.locator(`#${id}`))), `${id} deletes`).toBe(true);
     expect(await red(await ink(page.locator('#dataOwnerMine'))), 'and the answer that keeps it is not').toBe(false);
     await page.goto('/operations.html');
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     const chips = await page.evaluate(() => {
         const box = document.createElement('div'); (document.querySelector('.card') ?? document.body).append(box);
         box.innerHTML = '<span class="al-sheet-chip al-sheet-chip--differs">1 differs</span><span class="al-sheet-chip al-sheet-chip--mention">1 day to mention</span>';
@@ -1593,7 +1561,6 @@ test('satin pages: Pay — the payslip\'s facts are one card with the calendar a
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#pmSub')).toHaveText(/Tax year/);
     const facts = await page.evaluate(() => {
         const r = (/** @type {string} */ s) => /** @type {Element} */ (document.querySelector(s)).getBoundingClientRect();
@@ -1652,7 +1619,6 @@ test('satin pages: the type audit — every card page: nothing under 11px, every
     for (const [url, who] of [['/settings.html', 'G. Miller'], ['/paycalc.html', 'G. Miller'], ['/admin.html', 'G. Miller'], ['/operations.html', ADMIN]]) {
         await (url === '/operations.html' ? seedSession(page, who) : seedMemberSession(page, who));
         await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await drawn(page);   // its sections wired, where 1.2s guessed: opened before that, a header's click opens nothing
         // Every section open: a header without a state (Pay's) is shut while its body is.
         await page.evaluate(() => { for (const c of document.querySelectorAll('.card[id], .content-card[id]')) {
@@ -1706,7 +1672,6 @@ test('satin pages: a saved change is two lines at Admin\'s size — the date, th
         { id: 's2', memberName: 'G. Miller', date: '2026-12-19', type: 'shift', value: '06:20-14:50', note: '', source: 'roster_import' }]; });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('#overridesChevron').click();
     const card = page.locator('.override-card[data-type="rdw"]');
     await expect(card).toBeVisible();
@@ -1736,7 +1701,6 @@ test('satin pages: the colour register — Settings\' tiles are their status', a
     await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
         e.getDocData = { workEmail: 'g.miller@chilternrailways.co.uk' }; });
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     // The password a to-do, so its tile is the warning's; the email saved: done.
     await expect(page.locator('#passwordStatusChip')).toHaveAttribute('data-tone', /action|blocked/);
     await expect(page.locator('#contactStatusChip')).toHaveAttribute('data-tone', 'ok');
@@ -1762,7 +1726,6 @@ test('satin pages: the colour register — before the new link starts, the Selec
     await expect(first, 'premise: the month opens before the link starts').toHaveCount(1);
     await expect(first).toHaveClass(/selector-was/);
     await expect(first).toHaveAttribute('data-kind', /^(early|late|night|rest|spare|rdw|al|sick|other)$/);
-    await expect(page.locator('body')).toHaveClass(/satinsel/);
     const was = page.locator('.calendar-day.selector-blank').first();
     await expect(was.locator('.selector-was-time')).toBeVisible();
     // Outside the proposal: dashed, and no fill.
@@ -1774,7 +1737,6 @@ test('satin pages: the colour register — New CEA Link\'s choices wear the kind
     onPhone(info);
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     const icon = (/** @type {string} */ id) => page.locator(`#nlPersonaChips .nl-tile[data-persona="${id}"] .nl-tile-icon`);
     const rgb = async (/** @type {string} */ id) => ((await fill(icon(id))).match(/\d+/g) ?? []).map(Number);
     const [er, , eb] = await rgb('earlies'), [lr, , lb] = await rgb('lates');
@@ -1794,7 +1756,6 @@ test('satin pages: Pay — the card page: the payslip between its arrows, and th
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     // Satin only since 2.8: the half that read today's page with the switch off went with it.
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
     // The payslip's title: no "· P36" on the face; the option, which the list and a screen reader read, keeps it.
     const face = page.locator('#periodSelectTrigger .fieldpick-face');
@@ -1892,7 +1853,6 @@ test('satin pages: Pay — each rate a tile in its chip\'s colour, its words the
     for (const width of [375, 320]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto('/paycalc.html');
-        await expect(page.locator('body')).toHaveClass(/satinpay/);
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         const m = await read();
         expect(m.rows.length, `${width}px: premise — rate rows on screen`).toBeGreaterThan(4);
@@ -1985,7 +1945,6 @@ test('satin pages: Pay\'s group label is the one Settings wears', async ({ page 
     const LABEL = ['font-size', 'font-weight', 'letter-spacing', 'color'];
 
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     // Colours transition into their rest. A fixed wait was not enough on CI's WebKit, which
     // read Pay mid-change (Show more still in today's grey; once an hours box still holding focus, in today's gold): wait
     // for every finite animation and transition to end, and read each role at rest — nothing focused or under the pointer.
@@ -2000,7 +1959,6 @@ test('satin pages: Pay\'s group label is the one Settings wears', async ({ page 
 
     await page.goto('/settings.html');
     await expect(page.locator('h2.group-label').first()).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     await settle();
     expect(pay.label, 'a group of Pay\'s rows is labelled as Settings\' groups are').toEqual(await look(page.locator('h2.group-label').first(), LABEL));
 });
@@ -2014,11 +1972,9 @@ test('satin pages: a field\'s name is one label on every card page — Pay, Sett
     await seedSession(page, ADMIN);
     const LABEL = ['font-size', 'font-weight', 'color'];
     /** @type {Record<string, Record<string, string>>} */ const seen = {};
-    for (const [url, body, sel] of /** @type {const} */ ([['/paycalc.html', /satinpay/, 'label[for="taxCode"]'],
-        ['/settings.html', /satinsettings/, 'label[for="workEmailInput"]'],
-        ['/operations.html', /satinops/, 'label[for="alSheetPaste"]']])) {
+    for (const [url, sel] of /** @type {const} */ ([['/paycalc.html', 'label[for="taxCode"]'],
+        ['/settings.html', 'label[for="workEmailInput"]'], ['/operations.html', 'label[for="alSheetPaste"]']])) {
         await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(body);
         await atRest(page);   // colours transition into their rest
         seen[`${url} ${sel}`] = await page.locator(sel).evaluate((e, ps) => {
             const cs = getComputedStyle(e); return Object.fromEntries(ps.map(p => [p, cs.getPropertyValue(p)]));
@@ -2037,7 +1993,6 @@ test('satin pages: a section\'s chip survives the page rewriting its hint — Se
     await page.addInitScript(() => { const e = /** @type {any} */ (globalThis).__E2E || (/** @type {any} */ (globalThis).__E2E = {});
         e.getDocData = { workEmail: 'name@example.co.uk', passwordSetAt: { toMillis: () => Date.parse('2026-08-01') } }; });
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     // Settings writes the saved address into the hint with textContent; the chip beside it must outlive that.
     await expect(page.locator('#contactHint')).toHaveText('name@example.co.uk');
     await expect(page.locator('#contactStatusChip'), 'the work email\'s "Saved" chip, as today\'s shows').toHaveText(/Saved/);
@@ -2050,7 +2005,6 @@ test('satin pages: no contrast failure on the Calendar\'s month or the Links Sel
     await seedCalendarMember(page, CONFIG.ADMIN_NAMES[0]);
     await suppressCalendarNotices(page);
     await page.goto('/');
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.calendar-day.other-month .day-number').first()).toBeVisible();
     // The install strip with its iPhone steps, shown here in every engine: on an iPhone its bold words ("Share",
     // "Add to Home Screen") kept today's near-white on Satin's paper and could not be read (CI's WebKit run).
@@ -2082,7 +2036,6 @@ test('satin pages: every card page opens the same way — its name in one place,
         '/operations.html': '.group-label, .roster-person-name' };
     for (const url of Object.keys(INSIDE)) {
         await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(/satinadmin/);
         const head = page.locator('main > .sp-page-head');
         await expect(head, `${url} opens on its name`).toBeVisible();
         const m = await head.evaluate(h => {
@@ -2169,7 +2122,6 @@ test('satin pages: one reading rhythm — every card page\'s words that run to a
     await stubUsageReads(page);   // Usage and App Speed draw their notes only over figures
     for (const url of ['/operations.html', '/settings.html', '/admin.html', '/newlink.html', '/paycalc.html']) {
         await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(/satinadmin/);
         await drawn(page);
         await page.evaluate(() => { for (const c of document.querySelectorAll('.collapse-chevron:not(.open)')) if (c.checkVisibility()) /** @type {HTMLElement} */ (c).click(); });
         await steady(page);   // its words in, where 800ms guessed
@@ -2279,7 +2231,6 @@ test('satin pages: Pay\'s payslip title and its hours worked each keep to one li
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     const face = page.locator('#periodSelectTrigger .fieldpick-face');
     await expect(face, 'no ● in the title since 10 Dec 2026: "now" is said on the line beneath it').toHaveText('Paid 18 Dec 2026');
     await expect(page.locator('#pmRange')).toHaveText('Hours worked 15 Nov – 12 Dec 2026');
@@ -2315,7 +2266,6 @@ test('satin pages: Pay\'s payslip, its chevron and its arrows share one centre, 
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#periodSelectTrigger .fieldpick-face')).toHaveText(/Paid/);
     const row = await page.evaluate(() => {
         const mid = (/** @type {Element} */ e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; };
@@ -2438,7 +2388,6 @@ test('satin pages: Operations — a chosen file is a row with its tile, the name
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedSession(page, ADMIN); await stubPerfReads(page); await stubUsageReads(page);
     await page.goto('/operations.html');
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     await page.locator('#huddleUploadCard .card-header-toggle').click();
     await page.setInputFiles('#huddleFileInput', { name: 'Daily Huddle 8 Dec.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
     const line = page.locator('#huddleFileName');
@@ -2465,7 +2414,6 @@ test('satin pages: Operations wears it — its head, tile, labels and strip; its
     // Satin only since 2.5: the half that read today's page with the switch off went with it.
     await page.goto('/operations.html');
     await expect(page.locator('#huddleUploadCard')).toBeVisible();
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     const head = page.locator('main > .sp-page-head');
     await expect(head.locator('.sp-door-title')).toHaveText('Operations');
     await expect(head.locator('.sp-ptile')).toHaveAttribute('data-page', 'ops');
@@ -2496,7 +2444,6 @@ test('satin pages: Operations\' sign-in names the page, and its review says "dec
 
     await seedSession(page, ADMIN);
     await openRosterReview(page);
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     const warn = await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--orange-text').trim());
     // A day needing a decision is the warning's tile — no brown left rule — and its tag the warning's ink.
     const conflict = page.locator('.roster-change-conflict').first();
@@ -2535,7 +2482,6 @@ test('satin pages: Operations shows its meanings — review days wear their kind
     // roster-import.md), so the fixture works its Sunday and had no day becoming Rest left to measure.
     await openRosterReview(page, { ...ROSTER_REVIEW_PARSE, choices: {}, parsed: [{ memberName: 'G. Miller', shifts: { ...ROSTER_REVIEW_PARSE.parsed[0].shifts,
         '2026-08-02': 'RD', '2026-08-05': '13:00-21:00', '2026-08-06': '13:00-21:00', '2026-08-07': '13:00-21:00' } }] });
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     // Four answers are two rows of two, not four rows: every track of answers lays out two columns at 375px.
     const columns = await page.locator('.roster-pick').filter({ visible: true }).evaluateAll(ps => ps.map(p => getComputedStyle(p).gridTemplateColumns.split(' ').length));
     expect(columns.length, 'the review has answers to choose between').toBeGreaterThan(0);
@@ -2619,7 +2565,6 @@ test('satin pages: the states the sweep found — notes, second acts, locked fie
     ];
     for (const [url, html] of states) {
         await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(/satin/);
         await drawn(page);   // where 900ms guessed: the page's own drawing done before anything is put on it
         await page.evaluate(h => {
             const box = document.createElement('div');
@@ -2658,7 +2603,6 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
     /** @type {string[]} */ const found = [];
     for (const url of ['/', '/paycalc.html']) {
         await page.goto(url);
-        await expect(page.locator('body')).toHaveClass(/satin/);
         // The page's pop-ups are built as it starts: drawn, and their number no longer growing, where 1.2s guessed.
         await drawn(page);
         await steady(page, () => page.locator('.lb-overlay[id]').count());
@@ -2706,56 +2650,29 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
     expect(found, 'today\'s marks in a pop-up (e2e/satin-residue.js says what each kind is)').toEqual([]);
 });
 
-// THE SEASON'S TWO CARDS ARE TODAY'S (owner, 9 Dec 2026: "The seasonal two cards should retain their original look").
-// Satin's notice recipe had laid Christmas and the New Year on paper. Every property that draws them is read with Satin
-// off and on, the card, each part of it and the backdrop behind it (owner, 10 Dec 2026), and must match.
-test('satin pages: the season\'s two cards are today\'s, part for part', async ({ page }, info) => {
+// THE SEASON'S TWO CARDS KEEP THEIR OWN LOOK (owner, 9 Dec 2026: "The seasonal two cards should retain their original
+// look"; 10 Dec: "Keep the dark backdrop for both"). Satin's notice recipe had once laid Christmas and the New Year on
+// white paper. What makes them the season's is held by value: the card, its words, and the dark room behind it.
+test('satin pages: the season\'s two cards keep their own dark look, on a dark backdrop', async ({ page }, info) => {
     onPhone(info);
-    test.setTimeout(90_000);
     await page.setViewportSize({ width: 375, height: 812 });
     await seedCalendarMember(page, ADMIN); await suppressCalendarNotices(page); await seedSession(page, ADMIN);
-    const PROPS = ['background-color', 'background-image', 'color', 'font-size', 'font-weight', 'text-align', 'padding-top',
-        'padding-left', 'border-top-color', 'border-radius', 'display', 'width', 'height'];
-    const read = () => page.evaluate(props => {
-        /** @type {Record<string, string>} */ const out = {};
-        for (const id of ['christmasNoticeContent', 'newYearNoticeContent']) {
-            const c = /** @type {HTMLElement} */ (document.getElementById(id));
-            const overlay = /** @type {HTMLElement} */ (c.parentElement);
-            overlay.classList.add('visible', 'open');
-            // The room around the card too: today's dark, blurred backdrop, not Satin's light tint (owner, 10 Dec 2026:
-            // "Keep the dark backdrop for both").
-            const room = getComputedStyle(overlay);
-            for (const p of ['background-color', 'backdrop-filter']) out[`${id} backdrop ${p}`] = room.getPropertyValue(p);
-            for (const part of [c, ...c.querySelectorAll('.lb-close, .notice-head, .notice-head > *, .notice-ornament, .notice-main, .notice-body, .notice-greeting')]) {
-                const cs = getComputedStyle(part);
-                const key = `${id} ${part.className || part.tagName}`;
-                for (const p of props) out[`${key} ${p}`] = cs.getPropertyValue(p);
-            }
-            out[`${id} tiles`] = String(c.querySelectorAll('.sp-ptile').length);
-            out[`${id} date`] = c.querySelector('.notice-date')?.textContent ?? '';
-        }
-        return out;
-    }, PROPS);
-    // ONE LOAD, SINCE THE CALENDAR'S MOVE TO SATIN ONLY: no device draws the previous design, so
-    // "today's" is read with Satin's page classes taken off the body — the rules the season keeps are the previous
-    // design's own, which never ask for them — and Satin's with them put back.
     await page.goto('/');
-    await expect(page.locator('body')).toHaveClass(/satin/);
     await drawn(page);
     await mountNotices(page, 'index.html');
-    const classes = await page.evaluate(() => {
-        const was = document.body.className;
-        document.body.className = was.split(/\s+/).filter(c => !/^(satin|sp)/.test(c)).join(' ');
-        return was;
-    });
-    await expect(page.locator('body'), 'premise: the first read is without Satin\'s classes').not.toHaveClass(/satin/);
-    const today = await read();
-    await page.evaluate(was => { document.body.className = was; }, classes);
-    await expect(page.locator('body')).toHaveClass(/satin/);
-    const satin = await read();
-    expect(Object.keys(today).length, 'the premise: parts read').toBeGreaterThan(60);
-    const differ = Object.keys(today).filter(k => today[k] !== satin[k]).map(k => `${k}: today ${today[k]} · Satin ${satin[k]}`);
-    expect(differ, 'a seasonal card drawn differently in Satin').toEqual([]);
+    const read = await page.evaluate(() => ['christmasNoticeContent', 'newYearNoticeContent'].map(id => {
+        const card = /** @type {HTMLElement} */ (document.getElementById(id));
+        const room = /** @type {HTMLElement} */ (card.parentElement);
+        room.classList.add('visible', 'open');
+        const cs = getComputedStyle(card), title = getComputedStyle(/** @type {Element} */ (card.querySelector('.lightbox-app-name')));
+        return { id, paper: cs.backgroundImage, room: getComputedStyle(room).backgroundColor, title: title.color,
+            body: getComputedStyle(/** @type {Element} */ (card.querySelector('.notice-body'))).color, tiles: card.querySelectorAll('.sp-ptile').length };
+    }));
+    const words = { room: 'rgba(0, 10, 20, 0.82)', title: 'rgb(255, 255, 255)', body: 'rgba(255, 255, 255, 0.78)', tiles: 0 };
+    expect(read).toEqual([
+        { id: 'christmasNoticeContent', paper: 'linear-gradient(oklch(0.33 0.06 165), oklch(0.28 0.055 165) 60%)', ...words },
+        { id: 'newYearNoticeContent', paper: 'linear-gradient(oklch(0.24 0.045 280), oklch(0.17 0.03 285) 60%)', ...words },
+    ]);
 });
 
 // ONE EDGE FOR A SECTION'S WORDS (owner's phone, 9 Dec 2026 — Settings at Android's larger text: "This looks bad"). On the
@@ -2775,7 +2692,7 @@ test('satin pages: a section\'s hint starts where its title\'s words do, pill or
         await drawn(page);
         await steady(page);   // a section's pill is written once its status is read, and moves its hint: in, where 800ms guessed
         if (k !== 1) { await scaleText(page, k); await atRest(page); }
-        const rows = await page.locator('.card-header-toggle, body.satinpay .card-header--row').filter({ visible: true }).evaluateAll(hs => hs.map(h => {
+        const rows = await page.locator('.card-header-toggle, .card-header--row').filter({ visible: true }).evaluateAll(hs => hs.map(h => {
             const h2 = /** @type {HTMLElement} */ (h.querySelector('h2'));
             const words = [...h2.childNodes].find(n => n.nodeType === 3 && /\S/.test(n.textContent ?? ''));
             if (!words || !h2.querySelector(':scope > span[aria-hidden="true"]')) return null;
@@ -2902,7 +2819,6 @@ test('satin pages: a folded Operations row says where it stands and what it is f
     }, [url('huddles', '2026-12-10'), url('circulars', '2026-12-04'), url('newsletters', '2026-12-01')]);
     await seedSession(page, 'G. Miller');
     await page.goto('/operations.html');
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     await expect(page.locator('#huddleDateChip'), 'the Huddle\'s row says which day it is for').toHaveText('for Thu 10 Dec');
     await expect(page.locator('#huddleDateChip'), 'today\'s Huddle is up: green').toHaveClass(/ops-chip--ok/);
     await expect(page.locator('#circularDateChip')).toHaveText('Fri 4 Dec');
@@ -3006,7 +2922,6 @@ test('satin pages: the all-clear band is one slim line', async ({ page }, info) 
     await expect(strip).toHaveText('✓ Nothing needs your attention');
     expect((await strip.boundingBox())?.height ?? 99, 'one slim line').toBeLessThanOrEqual(36);
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     // MEASURED AS DRAWN (test audit, 22 Dec 2026). This looked for a rule in the stylesheet — a `7px` padding on the
     // all-set summary — and a rule being written is not a band being slim: with a 90px minimum height on that same rule,
     // it passed. The fixture's member has things to finish, so the band is put in its all-clear state exactly as the
@@ -3031,7 +2946,6 @@ test('satin pages: a picker\'s chosen row is raised paper with a navy ✓, and i
     onPhone(info);
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('.sp-sub .fieldpick').first().click();
     const current = page.locator('.picker-sheet .picker-opt.is-current');
     await expect(current).toBeVisible();
@@ -3052,7 +2966,6 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedSession(page, ADMIN);
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     await page.locator('#weekNavLabel').click();
     const quick = page.locator('#dpQuick .dp-quick-btn');
     await expect(quick).toHaveText(['This week', 'Next week']);
@@ -3067,7 +2980,6 @@ test('satin pages: the date picker — a chosen week is a white band, the quick 
     await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), 'the picker\'s Back entry is gone').toBeNull();
     // A date field: Today and Yesterday; the roster's week ending, whose own rule picks its week, has none.
     await page.goto('/operations.html');
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     for (const [id, want] of /** @type {const} */ ([['huddleDate', ['Today', 'Yesterday']], ['rosterWeekEnding', null]])) {
         await page.evaluate(i => import('./date-picker.js').then(m => m.openDatePicker(/** @type {HTMLInputElement} */ (document.getElementById(i)))), id);
         await expect(page.locator('#datePickerLightbox .dp-day').first()).toBeVisible();
@@ -3099,7 +3011,6 @@ test('satin pages: the masthead\'s name is two words, spoken and copied — and 
     await seedMemberSession(page, 'G. Miller');
     await page.addInitScript(() => { localStorage.setItem('myb_pc_ns_migrated', '1'); localStorage.setItem('myb_pc_gmiller_setup', '1'); });
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('.app-header h1')).toHaveText(/^\s*Marylebone Roster\s*$/);
     const face = page.locator('#periodSelectTrigger .fieldpick-face');
     await expect(face).toHaveText(/^Paid \d+ \w{3} \d{4}$/);
@@ -3117,7 +3028,6 @@ test('satin pages: New CEA Link\'s head says which proposal was chosen, and from
     const decided = 'Balanced V6 is the new link from January 2027.';
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/newlink.html');
-    await expect(page.locator('body')).toHaveClass(/satinnewlink/);
     await expect(page.locator('.sp-page-head .sp-door-line')).toHaveText(decided.replace(/ (\S+)$/, '\u00a0$1'));
     // And the sign-in card's first line is the same words (newlink-config.js → pageLine).
     expect(await page.evaluate(() => import('./newlink-config.js').then(m => m.pageLine())), 'the line comes from the page\'s own words').toBe(decided);
@@ -3187,7 +3097,6 @@ test('satin pages: Admin\'s many-days panel opens folded on every screen; its ti
     await page.clock.setFixedTime(new Date(2026, 11, 10, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/admin.html');
-    await expect(page.locator('body')).toHaveClass(/satinadmin/);
     const toggle = page.locator('#bulkBarToggle');
     await expect(toggle).toHaveText('Apply to multiple days at once');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -3228,7 +3137,6 @@ test('satin pages: Pay\'s share bar gives each part its own colour, never gold, 
     await page.clock.setFixedTime(new Date(2026, 11, 8, 9, 0));
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     await expect(page.locator('#netDisplay')).toContainText('£');
     const parts = await page.locator('#payBreakBar .pbb-seg').evaluateAll(segs => segs.map(s => {
         const cx = /** @type {CanvasRenderingContext2D} */ (document.createElement('canvas').getContext('2d', { willReadFrequently: true }));
@@ -3369,7 +3277,6 @@ test('satin pages: the Error Log draws one row a fault — the page\'s tile, the
     ]);
     await seedSession(page, ADMIN);
     await page.goto('/operations.html#error-log');
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     const row = page.locator('.error-row').first();
     await expect(page.locator('.error-row')).toHaveCount(1);
     await expect(row.locator('.error-tile')).toBeVisible();
@@ -3407,7 +3314,6 @@ test('satin pages: Usage says how many people are active on its folded row', asy
     await stubUsageReads(page);
     await seedSession(page, ADMIN);
     await page.goto('/operations.html');
-    await expect(page.locator('body')).toHaveClass(/satinops/);
     await expect(page.locator('#usageStatusChip')).toHaveText('33 people active');
     await expect(page.locator('#usageBody')).not.toHaveClass(/\bopen\b/);
 });
@@ -3447,7 +3353,6 @@ for (const [url, ready] of /** @type {const} */ ([['/index.html', '.calendar-day
         });
         await page.goto(url);
         await expect(page.locator(ready).first()).toBeVisible();
-        await expect(page.locator('body')).toHaveClass(/satin/);
         await page.locator('#navMenuBtn').click();
         await page.locator('#navPanelBrand').click();
         await expect(page.locator('#lightboxPrintHint')).toBeVisible();
@@ -3481,7 +3386,6 @@ test('satin pages: every Pay section leads with its tile, Year to Date\'s in its
     await page.setViewportSize({ width: 393, height: 851 });
     await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     const tile = (/** @type {string} */ card) => page.locator(`#${card} .card-header h2 > span[aria-hidden="true"]`);
     for (const card of ['settingsCard', 'hoursCard', 'payslipCard', 'hppCard', 'backPayCard', 'decimalConverterCard', 'payTransferCard']) {
         const box = await tile(card).boundingBox();
@@ -3522,7 +3426,6 @@ test('satin pages: nothing under 11px on a phone — Pay\'s calendar days', asyn
     const small = async () => (await page.evaluate(typeCensus)).text.filter(r => r.size > 0 && r.size < 11).map(r => `${r.size}px ${r.el}: ${r.text}`);
     await seedMemberSession(page, 'C. Frexample-Chexample');
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     const show = page.locator('.roster-days-toggle').first();
     await expect(show).toBeVisible();
     await show.click();
@@ -3539,7 +3442,6 @@ test('satin pages: at larger text the Calendar\'s name wraps where every page\'s
     await seedCalendarMember(page, 'C. Frexample-Chexample');
     await suppressCalendarNotices(page);
     await page.goto('/index.html');
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     await expect(page.locator('.header .sp-name')).toBeVisible();
     await scaleText(page, 1.6);
     // 1.6×: the name fits on one line on the sub-pages; the Calendar kept an empty right-hand box that took 12px of the
@@ -3558,7 +3460,6 @@ test('satin pages: on a computer the month\'s arrows and the menu answer the poi
     await seedCalendarMember(page, 'C. Frexample-Chexample');
     await suppressCalendarNotices(page);
     await page.goto('/index.html');
-    await expect(page.locator('body')).toHaveClass(/satinpage/);
     for (const sel of ['#nextMonth', '#navMenuBtn']) {
         const el = page.locator(sel);
         await expect(el).toBeVisible();
@@ -3579,7 +3480,6 @@ test('satin pages: Settings draws its insides as Satin does — a note tile, one
     await page.setViewportSize({ width: 393, height: 851 });
     await seedMemberSession(page, 'G. Miller');
     await page.goto('/settings.html');
-    await expect(page.locator('body')).toHaveClass(/satinsettings/);
     // Open every folded section by its control (card-collapse.js puts `aria-expanded` on the open/close inside the header,
     // not on the header). On an iPhone in Safari notifications wait for the Home Screen app, so that section is not a
     // to-do and stays folded until opened — the header-level selector matched nothing and only Android's to-do opened it.
@@ -3673,7 +3573,7 @@ test('satin pages: a short window makes the rail\'s rows denser for a mouse, and
         expect(await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'premise: the pointer').toBe(hasTouch);
         heights.push(await p.evaluate(() => {
             const nav = document.createElement('div'); nav.innerHTML = '<a class="nav-panel-pill" href="#">Example</a>';
-            document.body.classList.add('satinnav', 'sp-rail'); document.body.append(nav);
+            document.body.classList.add('sp-rail'); document.body.append(nav);
             return Math.round(/** @type {Element} */ (nav.firstElementChild).getBoundingClientRect().height);
         }));
         await ctx.close();
@@ -3801,7 +3701,6 @@ test('satin pages: the arrows are quiet, and one size of title a role', async ({
 test('satin pages: a named pop-up opens on its tile, a pill is never stretched, and words keep the panel\'s foot', async ({ page }) => {
     await seedCardPages(page);
     await page.goto('/paycalc.html');
-    await expect(page.locator('body')).toHaveClass(/satinpay/);
     const show = (/** @type {string} */ id) => page.evaluate(i => { for (const o of document.querySelectorAll('.lb-overlay')) o.classList.remove('open', 'visible'); document.getElementById(i)?.classList.add('visible', 'open'); }, id);
     await show('navNoticesLightbox');
     const tile = page.locator('#navNoticesContent .nav-cs-title > .sp-ptile');

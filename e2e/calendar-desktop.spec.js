@@ -554,7 +554,7 @@ for (const [width, height] of [[768, 1024], [800, 1280], [1366, 768]]) {
         await page.goto('/');
         await expect(page.locator('.calendar-day').first()).toBeVisible();
         const calendar = await measure();
-        // Admin: Satin only since 2.9, like every card page, and its header the sub-pages' (`satinmast`).
+        // Admin: Satin only since 2.9, like every card page, and its header the sub-pages'.
         await page.goto('/admin.html');
         await expect(page.locator('.app-header h1')).toBeVisible();
         expect(calendar, `the Calendar's header against Admin's at ${width}px`).toEqual(await measure());

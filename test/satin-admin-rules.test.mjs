@@ -59,8 +59,8 @@ function parts(list) {
     return out;
 }
 
-/** The class and id names a selector part names, Satin's page classes left out. @param {string} part */
-const names = part => [...part.matchAll(/(?<![\w-])([.#][A-Za-z_][\w-]*)/g)].map(m => m[1]).filter(n => !n.startsWith('.satin'));
+/** The class and id names a selector part names, the two page classes left out. @param {string} part */
+const names = part => [...part.matchAll(/(?<![\w-])([.#][A-Za-z_][\w-]*)/g)].map(m => m[1]).filter(n => n !== '.card-page' && n !== '.roster-page');
 
 /** @type {Map<string, boolean|null>} */
 const verdicts = new Map();
@@ -83,11 +83,9 @@ test('the card recipe holds no rule that styles only what Admin draws', () => {
 
 test('premise: the check can tell Admin\'s names from shared ones, and reads the shared layer', () => {
     assert.ok(SHARED.includes(MARK), 'shared-cards.css still opens Satin\'s block with its marker');
-    assert.ok(selectorsOf(RECIPE).filter(s => s.includes('body.satinadmin')).length > 100, 'the block holds the card recipe');
+    assert.ok(selectorsOf(RECIPE).filter(s => s.includes('.card-')).length > 25, 'the block holds the card recipe');
     assert.equal(adminOnly('.day-row'), true, 'the week grid\'s rows are Admin\'s');
     assert.equal(adminOnly('#thisWeekBtn'), true);
     assert.equal(adminOnly('.card-header'), false, 'every card page draws a section header');
     assert.equal(adminOnly('.btn-card-tips'), false);
-    assert.ok(selectorsOf(readFileSync(join(ROOT, 'admin.css'), 'utf8')).filter(s => s.includes('body.satinadmin')).length > 300,
-        'Admin\'s sheet holds its Satin rules');
 });

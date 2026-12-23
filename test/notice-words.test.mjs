@@ -71,7 +71,7 @@ describe('every notice', () => {
             if (section === 'General') continue;   // deliberately neutral
             const mod = SECTION_MODS[section];
             assert.ok(mod, section);
-            for (const page of ['satinpage', 'satinadmin']) assert.match(css, new RegExp(`body\\.${page} \\.notices-item-section--${mod}(?![\\w-])[^{}]*\\{[^}]*color:`), section);
+            assert.match(css, new RegExp(`\\.notices-item-section--${mod}(?![\\w-])[^{}]*\\{[^}]*color:`), section);
         }
     });
     test('links to a page the app has, or to a safe address outside it, in a new tab', () => {

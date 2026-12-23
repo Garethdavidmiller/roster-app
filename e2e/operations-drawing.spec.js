@@ -6,7 +6,7 @@
  * matter of pixels and of the cascade, not of what the page does:
  *
  *   · B3  a mouse got no hover on 72 of the page's 95 controls. Each legacy `.x:hover` (0,2,0) lost to Satin's
- *         `body.satinops .x` (0,2,1), so every hover had been dead since Satin's Operations rules arrived (v28.56).
+ *         `.x` (0,2,1), so every hover had been dead since Satin's Operations rules arrived (v28.56).
  *   · B6  at 2× text the leave sheet's answers ran off the card (a `minmax(15em, 1fr)` track with no `min(100%, …)`).
  *   · B9  Satin's pills had fixed pixel line-heights, so at 1.5× their words stood taller than their tint and at 2× the
  *         leave sheet's chips overlapped the next line of chips.

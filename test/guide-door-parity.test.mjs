@@ -38,7 +38,6 @@ for (const g of guides) {
     });
 
     test(`${file}: the masthead is the app's, and paper keeps the guide's banner`, () => {
-        assert.match(html, /<body[^>]*class="satinguide"/, `${file}: the body wears Satin from the first paint`);
         const hdr = html.match(/<header class="page-header[^"]*">([\s\S]*?)<\/header>/);
         assert.ok(hdr, `${file} has no page header`);
         assert.match(hdr[1], /class="btn-back" aria-label="[^"]+">‹<\/a>/, `${file}: back keeps its label`);

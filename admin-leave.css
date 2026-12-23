@@ -3,30 +3,31 @@
    admin.css's header names all seven and says why their order is the cascade. */
 
         /* ---- Annual Leave booking form ---- */
-        .al-form {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-            margin-bottom: 12px;
-        }
+        .al-form { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
 
         /* ---- Inline date-range picker (AL and Absence cards) ---- */
-        .rp-chips {
+        .rp-chips { gap: 8px; margin-bottom: 12px; display: flex; align-items: center; }
+        .rp-chip {
+            min-height: 44px;
             display: flex;
             align-items: center;
-        }
-        .rp-chip {
+            justify-content: center;
+            padding: 0 10px;
+            border: 0;
+            border-radius: 10px;
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-light);
+            color: var(--text-mid);
+            font-size: var(--type-button);
+            font-weight: 600;
             flex: 1;
             text-align: center;
             align-self: stretch;   /* the pair stays one height when only one chip takes two lines (below) */
         }
-        .rp-chip.rp-chip-set {
-            border-color: var(--primary-blue);
-        }
         /* "Sun" / "13 Dec" on a narrow chip, never "Sun 13" / "Dec" — and the pair stays one height when only
            one of them takes two lines (the arrow and ✕ between them stay centred). */
         .rp-chip-date { white-space: nowrap; }
-        .rp-sep { font-size: var(--type-medium); flex-shrink: 0; }
+        .rp-sep { color: var(--text-light); font-size: var(--type-medium); flex-shrink: 0; }
         .rp-clear {
             display: none; flex-shrink: 0;
             background: none; border: none; padding: 4px 6px;
@@ -40,24 +41,30 @@
         }
         .rp-clear.visible { display: inline-flex; }
         .rp-clear:active { color: var(--error-text); }
-        .rp-nav {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
+        .rp-nav { margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between; }
         .rp-nav-btn {
+            width: 36px;
+            height: 36px;
+            min-height: 0;
+            padding: 0;
+            border-radius: 50%;
+            position: relative;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
+            font-size: var(--type-title);
+            line-height: 1;
+            display: grid;
+            place-items: center;
             border: none;
             font-family: inherit;
             cursor: pointer;
-            align-items: center;
             justify-content: center;
             -webkit-tap-highlight-color: transparent;
         }
-        @media (hover: hover) and (pointer: fine) { .rp-nav-btn:hover:not([aria-disabled="true"]) { background: var(--bg-light); } }
         /* An arrow at a bound is `aria-disabled` and faded (admin-rangepicker.js), never `disabled`, which
            would drop a keyboard user's focus. It does nothing there, so it offers a mouse no hand and no fill. */
-        .rp-nav-btn[aria-disabled="true"] { cursor: default; }
-        .rp-label { font-weight: 700; }
+        .rp-nav-btn[aria-disabled="true"] { background: none; box-shadow: inset 0 0 0 1px var(--border-light); color: var(--text-light); opacity: 1; cursor: default; }
+        .rp-label { color: var(--primary-blue); font-size: var(--type-large); letter-spacing: -0.02em; font-weight: 700; }
         .rp-clip {
             position: relative;
             overflow: hidden;  /* clips adjacent panels during carousel swipe */
@@ -76,6 +83,7 @@
             pointer-events: none; /* off-screen panels must not intercept taps */
         }
         .rp-dow {
+            color: var(--text-light);
             height: 28px;
             display: flex;
             align-items: center;
@@ -84,6 +92,9 @@
             font-weight: 600;
         }
         .rp-day {
+            color: var(--primary-blue);
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
             height: 44px;
             min-height: 44px;
             display: flex;
@@ -96,16 +107,11 @@
             -webkit-tap-highlight-color: transparent;
             position: relative;
         }
-        @media (hover: hover) and (pointer: fine) {
-            .rp-day:hover:not(.rp-from):not(.rp-to):not(.rp-in-range):not(.rp-filler):not(.rp-preview) {
-                background: radial-gradient(circle closest-side, var(--bg-light) 95%, transparent 100%);
-            }
-        }
         /* The light-surface ring (v25.21; gold was ~1.5:1 on the white panel and vanishes on a gold end). */
         .rp-day:focus-visible { outline: var(--focus-outline); outline-offset: -2px; border-radius: 50%; }
         .rp-filler { cursor: default; pointer-events: none; min-height: 44px; }
-        .rp-today { color: var(--primary-blue); font-weight: 700; }
         .rp-today::after {
+            content: none;
             position: absolute;
             bottom: 5px;
             left: 50%;
@@ -124,18 +130,13 @@
            tall, which drew ovals. An end beside the band carries half the band behind its disc, so the
            run reads as one piece. The tints are written out each time so page-identity-parity can see
            the page's colour in them. */
-        .rp-in-range { background: color-mix(in oklch, var(--page-accent) 20%, white); color: var(--text-dark); }
+        .rp-in-range { background: color-mix(in oklch, var(--page-accent) 20%, white); }
         .rp-preview  { background: color-mix(in oklch, var(--page-accent) 10%, white); }
-        .rp-preview-end { background: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%); }
         .rp-preview + .rp-preview-end, .rp-from + .rp-preview-end {
             background: radial-gradient(circle closest-side, color-mix(in oklch, var(--page-accent) 30%, white) 95%, transparent 100%),
                         linear-gradient(to left, transparent 50%, color-mix(in oklch, var(--page-accent) 10%, white) 50%);
         }
-        .rp-from, .rp-to {
-            background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%);
-            color: var(--page-accent-ink);
-            font-weight: 700;
-        }
+        .rp-from, .rp-to { background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%); }
         .rp-from:has(+ .rp-in-range, + .rp-to) {
             background: radial-gradient(circle closest-side, var(--page-accent) 95%, transparent 100%),
                         linear-gradient(to right, transparent 50%, color-mix(in oklch, var(--page-accent) 20%, white) 50%);
@@ -151,10 +152,12 @@
         .rp-from.rp-today::after, .rp-to.rp-today::after { background: var(--page-accent-ink); }
 
         /* ---- Booked AL dates collapsible box ---- */
-        .al-booked-box {
-            overflow: hidden;
-        }
+        .al-booked-box { border: 0; border-radius: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); margin-top: 12px; overflow: hidden; }
         .al-booked-header {
+            background: none;
+            padding: 4px 8px 4px 14px;
+            min-height: 44px;
+            padding-block: 2px;
             display: flex;
             align-items: center;
             cursor: pointer;
@@ -162,21 +165,26 @@
             -webkit-user-select: none;
             gap: 8px;
         }
-        .al-booked-title {
-            flex: 1;
-        }
-        .al-booked-body {
-            display: none;
-        }
+        .al-booked-title { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; flex: 1; }
+        .al-booked-body { padding: 4px 12px 12px; display: none; }
         .al-booked-body.open { display: block; }
         /* YEAR CHIPS. The list ran Jan 2026 → Jun 2027 in one scroll, and every month
            header repeated the year because nothing else on the card said which one a row was in.
            The chips own the year now, so the headers below are the month alone. Rendered even for
            a single year — that is what makes the months underneath unambiguous. */
-        .al-year-bar {
-            flex-wrap: wrap;
-        }
+        .al-year-bar { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 3px; margin: 4px 0 8px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; flex-wrap: wrap; }
         .al-year-chip {
+            min-height: 34px;
+            min-width: 64px;
+            padding: 0 12px;
+            border: 0;
+            border-radius: 7px;
+            background: none;
+            box-shadow: none;
+            position: relative;
+            color: var(--text-mid);
+            font-size: var(--type-label);
+            font-weight: 600;
             font-family: inherit;
             letter-spacing: .02em;
             cursor: pointer;
@@ -184,12 +192,6 @@
             transition: background var(--dur-fast) var(--ease-standard),
                         color var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
-        }
-        /* The chosen year wears the PAGE's colour (v25.16 — it was navy; shared.css → "CHOSEN = THE
-           PAGE'S COLOUR"), never a category colour, because this component serves the absence card
-           too and AL's teal would mislabel it. */
-        .al-year-chip.is-active {
-            border-color: var(--page-accent);
         }
         .al-year-chip:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         @media (hover: hover) and (pointer: fine) {
@@ -204,9 +206,12 @@
            rows: the same tap target, ~46px a row, one border per month. The horizontal padding
            matches the neighbours (12px) so the text column lines up with theirs. */
         .al-period-month {
+            border: 0;
+            border-radius: 0;
+            background: none;
+            margin-bottom: 6px;
             overflow: hidden;   /* the first/last row's hover fill clips to the corner */
         }
-        .al-period-month:last-child { margin-bottom: 0; }
         /* NEVER WRAPS — the date text wraps INSTEAD of the controls.
            `flex-wrap: wrap` was here, and it is why the `min-width: 0` below could never do its
            job. A flex container breaks lines on its items' HYPOTHETICAL sizes, before any
@@ -218,25 +223,34 @@
            underneath. With `nowrap` the shrink runs, and every width and text scale keeps the
            chip and the ✕ on the row. */
         .al-period-row {
+            border: 0;
+            border-radius: 10px;
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-light);
+            min-height: 52px;
+            padding: 6px 6px 6px 12px;
+            margin-bottom: 6px;
             display: flex;
             flex-wrap: nowrap;
             align-items: center;
             gap: 4px 8px;
         }
-        .al-period-month-hdr + .al-period-row { border-top: none; }
         .al-period-dates {
+            color: var(--primary-blue);
+            font-size: var(--type-button);
+            font-weight: 700;
             flex: 1 1 auto;
             /* `min-width: 0` so a long range shrinks instead of forcing the row wider than the
-               card — the confirm state widens the button under it, and this is what absorbs that.
-               It only actually shrinks now that the row is `nowrap`; see the note there.
-
-               AND IT WRAPS RATHER THAN ELLIPSISING. Both were measured against the real card, and
-               the ellipsis loses the wrong thing: at 360px "Fri 24 Apr – Wed 6 May" cuts to
-               "Fri 24 Apr – Wed 6 M…", so the END of the range — the half that says how long the
-               booking is — is the half that disappears, on the row whose ✕ deletes it. Wrapping
-               keeps every character; two lines of 13px text still fit the 46px row, so at 412px
-               and Android's "Largest" the row does not even grow. `overflow: hidden` stays as the
-               backstop for a single unbreakable token. */
+            card — the confirm state widens the button under it, and this is what absorbs that.
+            It only actually shrinks now that the row is `nowrap`; see the note there.
+            
+            AND IT WRAPS RATHER THAN ELLIPSISING. Both were measured against the real card, and
+            the ellipsis loses the wrong thing: at 360px "Fri 24 Apr – Wed 6 May" cuts to
+            "Fri 24 Apr – Wed 6 M…", so the END of the range — the half that says how long the
+            booking is — is the half that disappears, on the row whose ✕ deletes it. Wrapping
+            keeps every character; two lines of 13px text still fit the 46px row, so at 412px
+            and Android's "Largest" the row does not even grow. `overflow: hidden` stays as the
+            backstop for a single unbreakable token. */
             min-width: 0;
             overflow: hidden;
             white-space: normal;
@@ -246,12 +260,7 @@
         /* The tail or head of a booking that crossed the year end. Inline after the
            dates, muted and small, so the row still reads as one line at 375px; the marker wraps
            with the dates as one unit if the two together outgrow the column. */
-        .al-period-cont {
-            margin: 0 8px;
-            font-size: var(--type-label);
-            font-weight: 400;
-            color: var(--text-light);
-        }
+        .al-period-cont { margin: 0 8px; font-size: var(--type-label); font-weight: 400; color: var(--text-light); }
         .al-period-dates > .al-period-cont:first-child { margin-left: 0; }
         .al-period-dates > .al-period-cont:last-child  { margin-right: 0; }
         /* THE SAME PILL VOCABULARY AS SAVED CHANGES. These take the `.list-type-pill` recipe —
@@ -278,9 +287,6 @@
            day count in the same column as every other row's, HOLLOW: leave on record, nothing
            taken. Those rows end in a 44px delete control 8px after the pill, and this
            row has nothing to delete, so the margin keeps the pills one column. */
-        .al-period-free {
-            margin-right: 52px;
-        }
         /* …unless the row DOES have something to delete: a leave record stored on a Christmas day
            (6 Nov 2026 review) gives it the same ✕ as its neighbours, which then holds the column. */
         .al-period-free:not(:last-child) { margin-right: 0; }
@@ -288,6 +294,8 @@
            Christmas row's "🎄 Not counted". A quiet second line, so the dates keep the
            left edge and the one-line look every other row has. */
         .al-period-note {
+            color: var(--text-mid);
+            font-weight: 600;
             display: block;
             margin-top: 1px;
             font-size: var(--type-small);
@@ -296,8 +304,19 @@
            delete), so nothing is lost by dropping the word — fifteen buttons all announcing
            "Delete" told a screen-reader user nothing about which row they were on. */
         .btn-period-delete {
+            width: 36px;
+            height: 36px;
+            min-width: 0;
+            min-height: 0;
+            padding: 0;
+            border: 0;
+            border-radius: 50%;
+            position: relative;
+            display: grid;
+            place-items: center;
+            background: color-mix(in oklab, var(--primary-blue) 7%, white);
+            color: var(--primary-blue);
             flex: 0 0 auto;
-            align-items: center;
             justify-content: center;
             font-size: var(--type-medium);   /* a 13px ✕ read as a speck; 16px reads as a control */
             font-family: inherit;
@@ -309,6 +328,12 @@
         }
         .btn-period-delete:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
         .btn-period-delete.confirming {
+            width: auto;
+            padding: 0 12px;
+            border-radius: var(--radius-pill);
+            background: var(--error-bg);
+            color: var(--error-text);
+            box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--error-red) 40%, white);
             font-size: var(--type-badge);
             font-weight: 700;
         }
@@ -320,13 +345,18 @@
            matters most: a real booking preview in the narrow right-hand column. The `<br>`-separated
            Spare warning had the same problem. It is prose, so it lays out as prose; */
         .al-preview {
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: var(--type-label);
+            line-height: 1.4;
+            border: 0;
             font-weight: 600;
             margin-bottom: 10px;
         }
 
         /* No fill, so no side padding (polish pass): the 12px only makes sense inside the tinted
            box, and without one it left the hint the only line on the card indented off its edge. */
-        .al-preview.empty { color: var(--text-light); padding-left: 0; padding-right: 0; }
+        .al-preview.empty { color: var(--text-light); }
 
         /* WHICH YEAR'S ALLOWANCE — a panel on the AL card, drawn by admin-leave-year.js.
            The same box as the Recorded dates list beneath it, so the card reads as one family; the
@@ -334,26 +364,20 @@
            annual leave (page-identity-parity.test.mjs → MEANING). `[hidden]` is restated: the
            `display: block` children would otherwise draw an empty bordered box. */
         .al-leaveyear {
+            border: 0;
+            border-radius: 10px;
+            background: white;
+            box-shadow: inset 0 0 0 1px var(--border-light);
             margin-top: 10px;
             padding: 10px 14px 12px;
         }
         .al-leaveyear[hidden] { display: none !important; }
-        .al-leaveyear-title { font-weight: 600; font-size: var(--type-label); }
-        .al-leaveyear-hint {
-            margin: 4px 0 0;
-            font-size: var(--type-small);
-            color: var(--text-mid);
-            line-height: 1.45;
-        }
+        .al-leaveyear-title { color: var(--primary-blue); font-weight: 600; font-size: var(--type-label); }
+        .al-leaveyear-hint { margin: 4px 0 0; font-size: var(--type-small); color: var(--text-mid); }
         .ly-group { margin-top: 10px; }
         .ly-head { font-weight: 700; font-size: var(--type-label); color: var(--al-deep); }
-        .ly-figures {
-            margin: 2px 0 4px;
-            font-size: var(--type-small);
-            color: var(--text-mid);
-            font-variant-numeric: tabular-nums;
-        }
-        .ly-note { margin: 0 0 4px; font-size: var(--type-small); color: var(--text-mid); line-height: 1.45; }
+        .ly-figures { margin: 2px 0 4px; font-size: var(--type-small); color: var(--text-mid); font-variant-numeric: tabular-nums; }
+        .ly-note { margin: 0 0 4px; font-size: var(--type-small); color: var(--text-mid); }
         .ly-row {
             display: flex;
             flex-wrap: wrap;          /* the two years drop below the date on a narrow phone */
@@ -379,11 +403,7 @@
                         color var(--dur-fast) var(--ease-standard),
                         border-color var(--dur-fast) var(--ease-standard);
         }
-        .leaveyear-opt[aria-pressed="true"] {
-            background: var(--al-deep);
-            color: var(--surface);
-            border-color: var(--al-deep);
-        }
+        .leaveyear-opt[aria-pressed="true"] { background: var(--al-deep); color: var(--surface); border-color: var(--al-deep); }
         .leaveyear-opt:active:not(:disabled) { scale: var(--press-scale); }
         /* A refused year (no days left) and a day mid-save. Sunken and plainly not pressable — a
            natively disabled control, the one case a dim is allowed (css-tokens.md → opacity). */

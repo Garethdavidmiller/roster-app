@@ -51,7 +51,6 @@ body.auth-ready .container { display: grid; }
    with the same count chip as the card it opens. Satin draws the rows (the end of operations-reports.css);
    here only the press and the ring. No author `display:` here: the module toggles `hidden`. */
 .attn-item { transition: transform var(--dur-fast) var(--ease-standard); }
-.attn-item:active { transform: scale(var(--press-scale)); }
 /* The navy ring: the pills sit on the strip's light band, where gold would be ~1.5:1. */
 .attn-item:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
 .attn-count { flex-shrink: 0; }
@@ -84,7 +83,6 @@ body.auth-ready .container { display: grid; }
    Roster the roster-type menu joins the same line where all three fit, and on a phone takes the first line
    with the week beside "Choose file" on the second (`.roster-type-select`, operations-roster.css). */
 .huddle-row > .date-trigger { flex: 999 1 auto; white-space: normal; text-wrap: balance; }
-.huddle-row > .huddle-file-label { flex: 1 1 auto; justify-content: center; }
 /* "Choose file" is a label over a hidden file input; Satin draws it (the end of operations-reports.css). */
 .huddle-file-label {
     display: inline-flex;
@@ -125,7 +123,7 @@ body.auth-ready .container { display: grid; }
 /* Navy, the light-surface ring (desktop audit, Nov 2026): it is drawn 2px out on the white card, where
    the gold it was is ~1.5:1. */
 .huddle-upload-btn:focus-visible { outline: var(--focus-outline); outline-offset: 2px; }
-.huddle-upload-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.huddle-upload-btn:disabled { cursor: not-allowed; background: color-mix(in oklab, var(--primary-blue) 8%, white); color: var(--text-mid); }
 /* `display: block` above out-ranks the browser's own `[hidden]` rule, so a hidden button would still
    show: Document links keeps its Replace button hidden until a check has found something to replace. */
 .huddle-upload-btn[hidden] { display: none; }
@@ -143,7 +141,7 @@ body.auth-ready .container { display: grid; }
 .huddle-feedback--ok, .huddle-feedback--err { padding: 10px 14px; border-radius: var(--radius-sm); font-weight: 600; line-height: 1.4; }
 .huddle-feedback--ok:empty, .huddle-feedback--err:empty { padding: 0; }
 .huddle-feedback--ok  { background: var(--green-light); color: var(--success-text); }
-.huddle-feedback--err { background: var(--error-bg); color: var(--error-text); }
+.huddle-feedback--err { color: var(--error-text); }
 /* Working spinner beside the roster-parse status text (B1) — a 15–90s parse with only static
    text reads as "stuck". Reduced-motion shows a static ring (no spin): a marker without movement. */
 .huddle-feedback--working::after {

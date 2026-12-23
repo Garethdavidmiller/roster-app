@@ -588,7 +588,6 @@ test('calendar: the Team View box fades its foot while names lie below, and ends
     await page.locator('#teamViewBtn').click();
     await expect(page.locator('.team-table tbody tr').nth(15), 'a grade long enough to need scrolling').toBeAttached();
     const wrap = page.locator('.team-table-wrap');
-    await expect(page.locator('body'), 'premise: Satin is on').toHaveClass(/\bsatinteam\b/);
     expect(await wrap.evaluate(w => w.scrollHeight > w.clientHeight + 2), 'premise: the grade is taller than its box').toBe(true);
     const mask = () => wrap.evaluate(w => getComputedStyle(w).maskImage || getComputedStyle(w).webkitMaskImage);
     await expect.poll(mask, { message: 'names lie below: the foot fades' }).toContain('gradient');

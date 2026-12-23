@@ -6,9 +6,7 @@
         /* shift badge base + colours live in shared.css */
 
         /* ---- Bulk bar ---- */
-        .bulk-bar {
-            display: none;
-        }
+        .bulk-bar { border: 0; border-radius: 14px; margin-bottom: 8px; gap: 10px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); padding: 14px 14px 12px; display: none; container: bulkbar / inline-size; }
 
         /* Numbered-step rows inside the bulk bar */
         /* `center`, not `flex-start` + a 6px nudge on the label (polish pass). The nudge was sized
@@ -16,13 +14,21 @@
            middle of the pills beside it. Each wrapped line centres on its own, so the phone layout
            (label alone on its line) is unaffected. */
         .bulk-step {
+            border-top: 0;
+            padding: 0;
+            margin: 0;
+            gap: 6px;
+            margin-top: 6px;
             display: flex;
             align-items: center;
             flex-wrap: wrap;
-            border-bottom: 1px solid var(--border-light);
         }
 
         .bulk-step-label {
+            color: var(--text-mid);
+            font-size: var(--type-small);
+            font-weight: 600;
+            gap: 4px;
             display: inline-flex;
             align-items: center;
             white-space: nowrap;
@@ -39,11 +45,8 @@
             justify-content: center;
             flex-shrink: 0;
         }
-        .bulk-step-num--on-navy { background: white; }
 
-        .bulk-select-group {
-            flex-wrap: wrap;
-        }
+        .bulk-select-group { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); border-radius: 10px; overflow: visible; flex-wrap: wrap; }
 
         .bulk-sel-count {
             font-size: var(--type-badge);
@@ -61,6 +64,15 @@
         .bulk-sel-count:empty { display: none; }
 
         .btn-bulk-select {
+            min-height: 34px;
+            padding: 0 6px;
+            border: 0;
+            border-radius: 7px;
+            background: none;
+            box-shadow: none;
+            color: var(--primary-blue);
+            font-size: var(--type-label);
+            font-weight: 600;
             font-family: inherit;
             cursor: pointer;
             white-space: nowrap;
@@ -82,7 +94,6 @@
            coarse-pointer block, the touch-target rule). */
         .type-pill-btn {
             font-size: var(--type-badge);
-            padding: 5px 10px;
             cursor: pointer;
             white-space: nowrap;
             transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
@@ -103,15 +114,6 @@
         .type-pill-btn:disabled {
             cursor: not-allowed;
         }
-
-        /* Idle text colours darkened to pass WCAG AA 4.5:1 on white.
-           These colours only reach the outlined idle state: a chosen pill's text is white. */
-        .pill-shift        { color: var(--ot-text);                 } .pill-shift.active        { background: var(--ot);       border-color: var(--ot);       }
-        .pill-rdw          { color: var(--rdw-text);                } .pill-rdw.active          { background: var(--rdw);      border-color: var(--rdw);      }
-        .pill-annual_leave { color: var(--al-text);                 } .pill-annual_leave.active { background: var(--al);       border-color: var(--al);       }
-        .pill-sick         { color: var(--absence-text);            } .pill-sick.active         { background: var(--absence);  border-color: var(--absence);  }
-        .pill-correction   { color: var(--text-mid);                } .pill-correction.active   { border-color: var(--primary-blue); }
-        .pill-other     { color: var(--other-text);                 } .pill-other.active     { background: var(--other);      border-color: var(--other);      }
 
         .bulk-time-group {
             display: flex;
@@ -135,13 +137,23 @@
         .bulk-time-sep { font-size: var(--type-label); color: var(--text-light); }
 
         .btn-bulk-apply {
+            border-radius: var(--radius-button);
+            border: 0;
+            background: var(--primary-blue);
+            color: white;
+            font-size: var(--type-button);
+            font-weight: 600;
+            opacity: 1;
+            width: 100%;
+            justify-content: center;
+            min-height: 44px;
             display: inline-flex;
             align-items: center;
             gap: 6px;
             padding: 7px 14px;
             cursor: pointer;
             /* WRAPS INSIDE THE BAR: `nowrap` ran 'Apply "Rest Day Working" to ticked days' off the card
-               at 360px and cut it at 320px. The number stays on the first line; the words balance. */
+            at 360px and cut it at 320px. The number stays on the first line; the words balance. */
             max-width: 100%;
             text-align: left;
             transition: background var(--dur-fast);
@@ -157,4 +169,4 @@
         }
         #bulkFeedback { margin-top: 8px; }   /* what Apply refused, said under it (admin.html) */
         /* Greyed out until it can act, in Save changes' own disabled look (shared.css `.btn-save:disabled`). */
-        .btn-bulk-apply:disabled { opacity: 0.35; cursor: not-allowed; }
+        .btn-bulk-apply:disabled { cursor: not-allowed; }

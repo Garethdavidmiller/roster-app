@@ -23,8 +23,7 @@ Depth comes from three layered surfaces, defined in `shared.css :root`:
 
 **On the NAVY canvas the third rung is a white overlay, not an off-white fill** — `--on-navy-raised`
 (white 9%), `--on-navy-hairline` (white 12%) and `--on-navy-raised-strong` (white 16%, the
-pressed/hover rung above it), with `--on-navy-muted` (0.70) and `--on-navy-faint` (0.55) for text, and
-`--on-glass-muted` (0.65) for secondary text on the see-through glass panels, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
+pressed/hover rung above it), with `--on-navy-muted` (0.70) for text, all in `shared.css :root` (a card surface would be a hole punched in the navy). The masthead's ☰, the bottom
 bars and the navy banners' quiet acts use them — never a local copy of the literals.
 
 Form fields rest on `--field-bg` (= sunken) and **brighten to `white` on `:focus-visible`**. **Focus rules use the literal value `white`, NOT `var(--surface)`** —
@@ -175,8 +174,8 @@ three weights only (below, "Sentence case, three weights"), and a chip takes one
 Collapsing 700 into 600 would destroy the information. Match the tier when adding a chip.
 
 **A chip's colour is its meaning** *(base)* (v28.26): green good news, amber a warning, gold where you are, navy
-today, **grey a plain fact** — a 1px `--border-light` edge on its tier's fill: standard `--bg-faint` in
-`--primary-blue`, quiet `--surface-sunken` in `--text-mid` (`GREY_CHIPS`, css-scale-parity).
+today, **grey a plain fact** — a 1px `--border-light` edge on `--surface-sunken`, its words `--text-mid`
+(`GREY_CHIPS`, css-scale-parity).
 
 **Padding is deliberately NOT unified** — a cell's shift badge must be tiny, a nav pill clear 44px. **Squarer chips stay squarer:** `.conf-badge` (3px),
 `.source-pill` (8px) and `.list-type-pill` (7px) read as "data tag, not pill"; rounding them
@@ -329,11 +328,10 @@ second face without a fresh discussion.
 | `--primary-blue` | `#001e3c` | Dark navy — headers, buttons, day-header cells |
 | `--primary-blue-dark` | `#00152a` | Deeper navy — hover states |
 | `--accent-gold` | `#f5c800` | Gold — today cell, active highlights |
-| `--accent-gold-dark` | `#e6bb00` | Darker gold — hover on a gold button |
 
 The hex column is the brand reference (and what the `<meta name="theme-color">` tags and
 `guide-shell.css` use, since the guides do not import `shared.css`). `shared.css :root` expresses these
-in `oklch()`, and the two `-dark` tokens are `color-mix(in oklch, …)` derived from their base. When
+in `oklch()`, and `--primary-blue-dark` is a `color-mix(in oklch, …)` of its base. When
 editing tokens, edit the `oklch`/`color-mix` values in `shared.css`, not these hex equivalents.
 
 All colour values must be in CSS variables in `:root` — never hardcode hex (enforced by
@@ -350,22 +348,18 @@ at WCAG AA (2.15:1), so darker variants exist for those duties:
 | Token | L | Duty |
 |-------|---|------|
 | `--orange` (bright) | 77% | Ambient/identity colour only: **Operations page identity** (nav pill, ops notice badge), the paycalc Saturday pay badge's border |
-| `--orange-deep` | 54% | *(base)* Fill carrying **white text**: Pay's rostered-Saturday day chip (`.roster-day-chip--sat`, matching its orange rate badge; owner, 3 Dec 2026 — the OT chip wears `--ot`, as its badge does) |
-| `--orange-text` | 44% | Darkened orange **text on white / `--orange-light`**: `.badge-sat` text, and Pay's "From your calendar" warnings (the base-only badge, a differing row's total and arrow, the `.conf-possible` chips) — the analogue of `--rdw-text`/`--other-text`/`--absence-text` |
-| `--early-cell` / `--early-cell-border` | = `--orange-light` / `--orange` | **Early-shift CALENDAR surfaces only** *(base)* (month-grid cell tint + border, legend swatch, Team-View cell + key dot, print rule) — the original bright amber, possible because the cell has no white text (dark date number). Named tokens so it stays a one-line lever. |
+| `--orange-text` | 44% | Darkened orange **text on white and on its own pale tints**: `.badge-sat` text, and Pay's "From your calendar" warnings (the base-only badge, a differing row's total and arrow, the `.conf-possible` chips) — the analogue of `--rdw-text`/`--other-text`/`--absence-text` |
 | `--early-badge` | 57% | *(base)* **☀️ Early BADGE fill only** (`.badge-early`, screen + print; white text). The BRIGHTEST true orange that still clears WCAG AA under white text — L57% at the original hue = **4.64:1** (owner); above ~L57% white text fails (a brighter badge would need dark text). |
 
-**Rules** (on screen Satin draws each badge as a tint with `--orange-text` words)**:** never put white text on `--orange` (use `--orange-deep`/`--early-badge`); never use
-`--orange` as text on a light surface (use `--orange-text`). The Early **badge** is the max-brightness
-white-text orange — do not lighten it further. The Early cell, the Operations accent and the paycalc
-Saturday pay badge share the one bright orange; the badge keeps its own token because white text caps
-its lightness well below the cell's.
+**Rules** (on screen Satin draws each badge as a tint with `--orange-text` words)**:** never put white text on `--orange` (use `--early-badge`); never use
+`--orange` as text on a light surface (use `--orange-text`). The Early **badge** (paper's filled one) is the max-brightness
+white-text orange — do not lighten it further.
 
 ## The nav drawer + scoped tokens *(base)*
 
 The drawer is one white sheet, and on a computer the rail beside the page. **Drawer-scoped tokens** on
 `.nav-panel` (that explicitness is a documented decision) are what its rules read, so its depth re-tones
-from one place: `body.satinnav .nav-panel` in `shared-cards.css` sets them to the sheet's own values.
+from one place: `.nav-panel` in `shared-cards.css` sets them to the sheet's own values.
 - `--nav-surface` — the sheet · `--nav-raised` / `--nav-raised-strong` — chips and hover fills
 - `--nav-text` / `--nav-text-muted` / `--nav-text-faint` — navy, then the global greys
 
@@ -511,9 +505,8 @@ hues would cost more than they gain.
 badges) — no shadow. **Card**: `--shadow-1` at rest, `--shadow-2` lifted (a hover, tooltip, banner).
 **Sheet**: `--shadow-3`, anything floating over the page. A bar pinned to the screen's foot takes
 `--shadow-up`; a stuck bar `--shadow-stuck` (`-side` a column stuck at the left; Satin §6.10). The app stylesheets
-carry **11** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property: two
-white rings round the app icon and nine Satin soft drops (day
-hovers, chosen segments, app icons, the waiting card). **The figure is measured, not remembered** —
+carry **9** hand-rolled shadows — a literal `rgba()`, or a blurred layer mixed to `transparent` or coloured by a page-local custom property:
+soft drops (day hovers, chosen segments, app icons, the waiting card). **The figure is measured, not remembered** —
 `css-scale-parity.test.mjs` fails if this sentence disagrees with the stylesheets or a new one-off is
 added (a ratchet: it only comes down). It counts hand-rolled recipes only — not shadows on the presets,
 focus rings on their own tokens, or `none`. The guide stylesheets are out of scope: they do not load
@@ -747,7 +740,7 @@ control and the one refused-read tick (`docs/A11Y_BASELINE.md`).
 
 **`.app-header` — the sub-page header in `shared.css` — is a FLEX row**, not a grid: the burger, then
 `.app-header-brand` (`flex: 1`) holding the logo and the app's name, which stays beside ☰ at every width
-(`body.satinmast`, `shared-cards.css` → THE NAME STAYS BESIDE THE MENU) and wraps between its two words
+(`shared-cards.css` → THE NAME STAYS BESIDE THE MENU) and wraps between its two words
 rather than being cut. Beside the rail, from 1200px, the header is clipped out of sight but stays the page's
 banner and `<h1>`. Pinned by `e2e/pages.spec.js` → "every sub-page header keeps the app's name whole".
 

@@ -151,7 +151,7 @@ const RGB_BASELINE = /** @type {Record<string, number>} */ ({
     // `--shadow-card` token now, a definition (exemption 1).
     // 16 Dec 2026: guide-shell.css 2 → 1, the dead pre-Satin chip hover's shadow (guides check). staff-guide.css went
     // 5 → 4 at 2.11, the Calendar buttons' shadow, which the bar does not draw.
-    'fip-guide.css': 1, 'guide-doc.css': 2, 'guide-shell.css': 1, 'paycalc-guide.css': 1, 'staff-guide.css': 4 });
+    'guide-doc.css': 2, 'guide-shell.css': 1 });
 
 /** Blank out comments, keeping every byte and newline so offsets and line numbers still hold. */
 const blankComments = (/** @type {string} */ src) =>
@@ -394,9 +394,9 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
         assert.ok(MODULES.length >= 40, `expected the root modules, found ${MODULES.length}`);
 
         // The whole shared sheet, its parts joined (STYLESHEET_PARTS, scripts/app-pages.mjs): the chevron tokens are
-        // shared.css's, the hex token definition the drawer's (shared-nav.css).
+        // its own; the hex token definition below is a guide's palette.
         const shared = blankComments(sheetFiles('shared.css').map(f => readFileSync(f, 'utf8')).join('\n'));
-        assert.match(shared, HEX, 'shared.css has literals (in token definitions) — the regex sees none');
+        assert.ok(shared.search(HEX) >= 0, 'shared.css has literals (in token definitions) — the regex sees none');
         // The URL-encoded spelling is seen, and it is the chevron tokens' definitions that hold it.
         const urlDefs = [...shared.matchAll(URL_HEX)].filter(m => declarationAt(shared, declAnchor(shared, m.index)).trim().startsWith('--'));
         assert.ok(urlDefs.length >= 2, 'the URL-encoded extractor sees neither chevron token — data URIs would pass unread');
@@ -411,9 +411,10 @@ describe('colours come from tokens, not from literals typed into a rule', () => 
         assert.equal([..."p.style.color = 'rgb(200, 30, 30)'; el.style.background = `hsl(${h} 50% 40%)`".matchAll(JS_COLOUR_FN)].length, 2,
             'the JS colour-function extractor sees nothing');
 
-        // 1 · a token definition is exempt, and is the reason shared.css passes at all.
-        const defs = [...shared.matchAll(HEX)]
-            .filter(m => declarationAt(shared, m.index).trim().startsWith('--'));
+        // 1 · a token definition is exempt, and is the reason a guide's palette passes at all.
+        const guide = blankComments(readFileSync('guide-shell.css', 'utf8'));
+        const defs = [...guide.matchAll(new RegExp(HEX.source, 'g'))]
+            .filter(m => declarationAt(guide, m.index).trim().startsWith('--'));
         assert.ok(defs.length > 0, 'no token definition found — exemption 1 is not being exercised');
 
         // 2 · a var() fallback is exempt. index.css carries `var(--surface, #fff)`.

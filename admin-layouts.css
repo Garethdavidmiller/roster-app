@@ -26,18 +26,12 @@
                 min-height: 44px;
             }
 
-
             .btn-bulk-apply {
                 padding: 9px 16px;
             }
 
             /* The Saved Changes month filter: 36px suits a mouse, not a thumb. */
             .overrides-month-filter { min-height: 44px; }
-
-            .week-nav-btn {
-                width: 44px;
-                height: 44px;
-            }
 
             .col-check {
                 min-width: 44px;
@@ -89,7 +83,6 @@
                then Absent · Rest Day. The break is a zero-height flex item ordered between the two groups;
                its 4px height is the gap between the lines, so `row-gap` is 0 there.
            After the touch block and the mouse rule above, which these must outrank on order. */
-        .bulk-bar { container: bulkbar / inline-size; }
         @container bulkbar (max-width: 22.5em) {
             .bulk-type-group .type-pill-btn { padding-inline: 8px; }
         }
@@ -110,14 +103,10 @@
             z-index: var(--z-lightbox);
             font-size: var(--type-body);
         }
-        #unsavedBannerMsg { flex: 1; min-width: 160px; }
-        .unsaved-banner-btns { display: flex; gap: 8px; }
-        .unsaved-discard-btn {
-            padding: 10px 16px; font-family: inherit; cursor: pointer;
-        }
-        .unsaved-keep-btn {
-            padding: 10px 16px; font-family: inherit; cursor: pointer;
-        }
+        #unsavedBannerMsg { font-size: var(--type-body); font-weight: 600; line-height: 1.4; flex: 1; min-width: 160px; }
+        .unsaved-banner-btns { width: 100%; display: flex; gap: 8px; }
+        .unsaved-discard-btn { background: var(--on-navy-raised); color: white; padding: 10px 16px; font-family: inherit; cursor: pointer; }
+        .unsaved-keep-btn { background: white; color: var(--primary-blue); order: 2; padding: 10px 16px; font-family: inherit; cursor: pointer; }
         /* THE BANNER COVERS THE HEADER WHOLE, OR NOT AT ALL (5 Dec 2026). It is shorter than the chrome it lies
            over, so the logo tile's foot showed under it on a desktop: a sliced control reads as a rendering fault
            at the moment the page asks about losing work. Its height is its words', so no figure can match it;
@@ -135,9 +124,9 @@
         /* ---- Lightbox — admin.html additions ----
            Base overlay, content card, close button, and .lightbox-badge are in shared.css. */
 
-
         /* ---- Save hint (shown when button is disabled) ---- */
         .save-hint {
+            color: var(--text-mid);
             font-size: var(--type-small);
             text-align: center;
             margin-top: 6px;
@@ -152,7 +141,7 @@
             font-weight: 600;
             border-top: 1px solid var(--border-light);
         }
-        .list-feedback.success { display: block; background: var(--green-light); color: var(--success-text); }
+        .list-feedback.success { display: block; }
         .list-feedback.error   { display: block; background: var(--error-bg);    color: var(--error-text); }
         /* A keyboard delete that removes the control holding focus hands it to the line saying what happened
            (admin-booked-periods.js, admin-saved-changes.js — tabindex="-1", never a Tab stop). That line wears
@@ -164,10 +153,6 @@
            ═════════════════════════════════════════════════════════════ */
 
         /* ── Tablet: 768px — single-column with more breathing room ── */
-        @media (min-width: 768px) {
-            .container { gap: 14px; }
-
-        }
 
         /* ── Desktop: 1024px — two-column grid ──
            Change a Shift is the main work area and gets the wide left column.
@@ -179,7 +164,6 @@
         @media (min-width: 1024px) {
             body.auth-ready .container {
                 grid-template-columns: minmax(0, 1fr) clamp(312px, calc(100% - 604px), 420px);
-                column-gap: 24px;
                 align-items: start;
             }
 
@@ -193,7 +177,21 @@
             /* Explicit column assignment — prevents auto-placement mis-ordering. Row 1: the header held it
                until it left the grid, and an empty first row would still draw its 14px row gap. */
             .col-main { grid-column: 1; grid-row: 1; }
-            .col-side { grid-column: 2; grid-row: 1; }
+            .col-side {
+                grid-column: 2;
+                grid-row: 1;
+                --side-foot: 20px;
+                position: sticky;
+                /* 36px from the top. The Staff member card that stood above it went at Satin 2.9, whose page head
+                stands the column level with the main one (shared-cards.css); these are the figures its measured
+                height, 0 since then, left (Admin drawing audit, 16 Dec 2026). */
+                top: 36px;
+                max-height: calc(100vh - 56px);
+                max-height: calc(100dvh - 36px - var(--side-foot));
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                scroll-padding-block: 28px;
+            }
 
             /* Column wrappers become flex containers with tighter gap */
             .col-main,
@@ -205,18 +203,6 @@
             /* Fix 6: sticky sidebar — action cards stay visible as the week grid grows.
                max-height + overflow-y stops bottom cards being unreachable on short screens.
                `--side-foot`: the room under it — 20px, or the Unsaved bar's while that is up. */
-            .col-side {
-                --side-foot: 20px;
-                position: sticky;
-                /* 36px from the top. The Staff member card that stood above it went at Satin 2.9, whose page head
-                   stands the column level with the main one (shared-cards.css); these are the figures its measured
-                   height, 0 since then, left (Admin drawing audit, 16 Dec 2026). */
-                top: 36px;
-                max-height: calc(100vh - 56px);
-                max-height: calc(100dvh - 36px - var(--side-foot));
-                overflow-y: auto;
-                -webkit-overflow-scrolling: touch;
-            }
             body:has(#stagedBar:not([hidden])) .col-side { --side-foot: calc(var(--staged-bar-h) + 12px); }
             /* Every card keeps its height, so the column scrolls instead of squashing them: a `.card` is
                `overflow: hidden`, so its flex minimum is 0 — the Record button was cut off at 1366×768
@@ -231,7 +217,6 @@
                control scrolled into view clear of both fades, and a Record button's margin keeps it off the
                window's own edge, where the column runs below it before the page has scrolled
                (admin-range-booking.js → revealInSideColumn). */
-            .col-side { scroll-padding-block: 28px; }
             .col-side .btn-save { scroll-margin-bottom: 16px; }
             .col-side.is-scrolled {
                 -webkit-mask-image: linear-gradient(to bottom, transparent, #000 24px);
@@ -253,10 +238,8 @@
            scannable column, and the width is genuinely used once a row is ticked and its pills +
            time inputs appear on rows 2 and 3.) */
         @media (min-width: 1024px) and (pointer: fine) {
-            .day-row.active, .day-row.selected { padding-top: 8px; padding-bottom: 8px; }
             .col-day .day-date { display: inline; margin-left: 6px; }
         }
-
 
         /* The printed note (the page's .print-notice): hidden on screen; each design's print rules show it. */
         .print-notice[hidden] { display: none; }
@@ -287,18 +270,9 @@
             .nav-panel,
             .nav-panel-overlay { display: none !important; }
             .print-notice {
-                display: block !important;
-                max-width: 16cm;
-                margin: 4cm auto;
-                text-align: center;
                 font-size: var(--type-body);
-                line-height: 1.7;
-                color: var(--text-dark);
             }
-            .print-notice p { display: inline; margin: 0; }
-            .print-notice .print-notice-name { display: block; margin-bottom: 1.7em; }
-            .print-notice strong { font-weight: inherit; }
-            .print-notice .print-notice-act::before { content: " "; }
+            .print-notice p { display: inline; }
         }
 
         /* Admin's colour is NAVY, declared like every other page's (shared.css :root → "Page identity"): its tile at the

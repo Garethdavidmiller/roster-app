@@ -376,38 +376,30 @@ test('the shared pop-ups wear Satin\'s panel corner (the swap did not overreach)
         .map(r => r.body.match(/border-radius\s*:\s*([^;]+)/)?.[1]?.trim()).filter(Boolean);
     const panels = ['.dialog-lb-content', '.picker-sheet', '.dp-content', '#tipsLightboxContent', '#loginCard', '#pwForceContent',
         '.cal-lock-card', '.role-card'];
-    const wrong = panels.flatMap(p => ['body.satinpage', 'body.satinadmin'].map(b => `${b} ${p}`))
-        .concat('body.satinpage #docViewerContent', 'body.satinpage #monthJumpCard')   // the Calendar's own two
+    const wrong = panels.concat('#docViewerContent', '#monthJumpCard')   // the Calendar's own two
         .filter(sel => !corner(sel).includes('var(--radius-panel)'));
     assert.deepEqual(wrong, [], 'a shared pop-up no longer wears Satin\'s panel corner, --radius-panel');
 });
 
-// GREY CHIPS — one recipe per tier (owner, 5 Dec 2026: "Complete idea 2", v28.26). A chip's colour
-// says what it means — green good news, amber a warning, gold where you are, navy today — and GREY
-// means a plain fact. Grey had drifted: "Scheduled" wore a darker edge than "15 Jan", the Link
-// Designer's summary chips none. Now a grey chip is a hairline `--border-light` on its tier's fill:
-// the STANDARD tier (700, a label to scan) on `--bg-faint` in `--primary-blue`, the QUIET tier (600,
-// a reading) on `--surface-sunken` in `--text-mid`. The two tiers stay apart: that is the weight
-// table in css-tokens.md, and it carries meaning. A new grey chip joins a list here.
+// A GREY CHIP MEANS A PLAIN FACT, so it looks the same on every page that draws one ("15 Jan", "Scheduled", "12 saved"):
+// the sunken fill, one hairline, quiet ink. Colour is a finding — green good news, amber a warning, gold where you are.
 const GREY_CHIPS = /** @type {const} */ ([
-    ['shared-cards.css', '.card-year-chip', 'standard'],
+    ['admin.css', '#overridesToggleHeader .card-year-chip:not(:empty)'],
+    ['operations-reports.css', 'body .card-year-chip.ops-status-chip'],
+    ['paycalc-satin.css', 'body .card-year-chip:not(:empty)'],
 ]);
-const GREY_TIER = {
-    standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },
-};
 
-test('every grey chip wears its tier\'s fill and ink, and the same hairline edge', () => {
+test('every grey chip wears the same fill, hairline and ink', () => {
+    const want = { background: 'var(--surface-sunken)', 'box-shadow': 'inset 0 0 0 1px var(--border-light)', color: 'var(--text-mid)' };
     const wrong = [];
-    for (const [file, sel, tier] of GREY_CHIPS) {
-        const css = stripComments(read(file));
-        const at = css.search(new RegExp(`(^|[}\\s])${sel.replace('.', '\\.')}\\s*\\{`));
+    for (const [file, sel] of GREY_CHIPS) {
+        const css = stripComments(read(file)), at = css.indexOf(`${sel} {`);
         assert.ok(at >= 0, `${file} no longer has a ${sel} rule — move this entry with it`);
         const body = css.slice(css.indexOf('{', at) + 1, css.indexOf('}', at));
         const decl = (/** @type {string} */ p) => (body.match(new RegExp(`(?:^|[;\\s])${p}\\s*:\\s*([^;]+)`)) || [])[1]?.trim();
-        const want = { ...GREY_TIER[tier], border: '1px solid var(--border-light)' };
-        for (const [p, v] of Object.entries(want)) if (decl(p) !== v) wrong.push(`${file} ${sel} (${tier}): ${p} is ${decl(p) ?? 'unset'}, not ${v}`);
+        for (const [p, v] of Object.entries(want)) if (decl(p) !== v) wrong.push(`${file} ${sel}: ${p} is ${decl(p) ?? 'unset'}, not ${v}`);
     }
-    assert.deepEqual(wrong, [], 'a grey chip has drifted from its tier — grey means a plain fact, so it looks the same everywhere');
+    assert.deepEqual(wrong, [], 'a grey chip has drifted — grey means a plain fact, so it looks the same everywhere');
 });
 
 // ═══ 4. SHADOWS — the box-shadow rule has a NUMBER in it, and the number was wrong ═══════════════════
@@ -467,7 +459,7 @@ test('every grey chip wears its tier\'s fill and ink, and the same hairline edge
 // guides.
 
 /** The ratchet's ceiling. It only ever moves down. */
-const SHADOW_CEILING = 16;   // the measured count since the ratchet learnt Satin's color-mix spelling (18 Dec 2026)
+const SHADOW_CEILING = 9;   // the measured count (24 Dec 2026, one layer of styling)
 
 /** A `box-shadow` value's layers — split on the commas BETWEEN layers, not those inside a function.
  *  @param {string} value */

@@ -113,9 +113,12 @@ const adminCss = sheetFiles('admin.css').map(f => readFileSync(new URL(`./${f}`,
 /** Does admin.css hold a rule whose selector is exactly `sel` (it opens a `{` block)? @param {string} sel */
 const hasRule = (sel) => new RegExp(`(^|[\\s,}])${sel.replace(/[.]/g, '\\.')}\\s*\\{`).test(adminCss);
 
-test('every pill type has its .pill-<type> and .pill-<type>.active rule in admin.css', () => {
-    const missing = PILL_TYPES.flatMap(t => [`.pill-${t}`, `.pill-${t}.active`]).filter(sel => !hasRule(sel));
+test('every pill type has its colour in admin.css, and a chosen pill is filled with it', () => {
+    const missing = PILL_TYPES.map(t => `.pill-${t}`).filter(sel => !hasRule(sel));
     assert.deepEqual(missing, [], `admin.css has no rule for ${missing.join(', ')} — add it beside the other .pill-* colours`);
+    // One rule fills every chosen pill, from the colour (`--k`) its type's rule declares.
+    assert.match(adminCss, /(^|[\s,}])\.type-pill-btn\.active\s*\{[^}]*background:\s*var\(--k\)/);
+    for (const t of PILL_TYPES.filter(t => t !== 'correction')) assert.match(adminCss, new RegExp(`(^|[\\s,}])\\.pill-${t}\\s*\\{[^}]*--k:`), `.pill-${t} names its colour`);
 });
 
 test('every type in TYPES has its .lpill-<type> rule in admin.css', () => {

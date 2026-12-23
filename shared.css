@@ -75,7 +75,6 @@
     --primary-blue:      oklch(23.3% 0.0680 251.2deg);
     --primary-blue-dark: color-mix(in oklch, var(--primary-blue) 82%, black);
     --accent-gold:       oklch(84.7% 0.1734 92.3deg);
-    --accent-gold-dark:  color-mix(in oklch, var(--accent-gold) 95%, black);
     /* Gold as TEXT: the brand gold fails contrast on white, so gold that must be READ uses this. */
     --gold-text: oklch(46% 0.11 85deg);
 
@@ -115,9 +114,6 @@
        (8–14% toward white) were so pale the month read as near-uniform off-white, especially on
        the dense 390px grid. Hues are unchanged (the legend stays valid) — only saturation. */
     --orange:       oklch(77.0% 0.1741 64.1deg);
-    /* Deep orange carrying WHITE text at AA. It backs one fill, Pay's rostered-Saturday day chip. The ☀️ Early badge has its own
-       --early-badge token. */
-    --orange-deep:  oklch(54.0% 0.150 64.1deg);
     /* Darkened orange TEXT for use on white/--orange-light tints (clears WCAG AA 4.5:1) — the
        orange-family analogue of --rdw-text/--other-text/--absence-text. Used by paycalc's Saturday
        badge so its text keeps the category's orange coding instead of falling back to navy. */
@@ -129,19 +125,10 @@
     /* Today's gold glow, --accent-gold at 25% (rgb(245, 200, 0)): at rest, and at the height of its pulse (index.css). */
     --gold-glow: rgba(245, 200, 0, 0.25);
     --gold-glow-peak: rgba(245, 200, 0, 0.7);
-    --orange-light: color-mix(in oklch, var(--orange) 19%, white);
-    /* Early-shift CALENDAR cell tint + border (month grid, legend, Team-View cell + key dot): the
-       original bright amber (owner: "closest to original"; a softer one was tried and reverted). The
-       cell sits behind a DARK date number, so it has no
-       white-text contrast rule and can be the full bright --orange with nothing lost on accessibility.
-       Kept as named tokens (aliasing --orange/--orange-light) so the Early cell stays a one-line lever. */
-    --early-cell-border: var(--orange);
-    --early-cell:        var(--orange-light);
     /* ☀️ Early shift BADGE fill (white text). The BRIGHTEST/most-saturated true-orange that still
        clears WCAG AA 4.5:1 under white text — L57% at the original hue = 4.64:1. This is the
        accessible ceiling, so the badge is as close to the bright cell orange as white text allows;
-       above ~L57% white text fails (a brighter badge would need DARK text instead). Own token, so it
-       stays independent of --orange-deep. */
+       above ~L57% white text fails (a brighter badge would need DARK text instead). */
     --early-badge:       oklch(57.0% 0.1741 64.1deg);
 
     /* Late shift */
@@ -155,7 +142,6 @@
 
     /* Spare / standby */
     --purple:       oklch(45.3% 0.1988 313.0deg);
-    --purple-light: color-mix(in oklch, var(--purple) 16%, white);
 
     /* Team view toggle */
     --raspberry:       oklch(51.0% 0.2180 357.0deg);
@@ -168,7 +154,6 @@
     /* Annual Leave */
     --al:       oklch(52.0% 0.098 182.5deg);
     --al-light: color-mix(in oklch, var(--al) 16%, white);
-    --al-hover: color-mix(in oklch, var(--al) 91%, black);
     --al-deep:  color-mix(in oklch, var(--al) 66%, black);
 
     /* "Other" family — Training / Induction / Assessment, later Meetings / Union duties
@@ -179,7 +164,6 @@
        leaf green keeps a yellow-olive cast under deutan vision while teal stays blue-grey,
        so the two SEPARATE for colour-blind users. White badge text clears WCAG AA. */
     --other:       oklch(46.0% 0.1150 136.0deg);
-    --other-light: color-mix(in oklch, var(--other) 18%, white);
     --other-text:  oklch(41.0% 0.1250 136.0deg);   /* darker leaf-green for idle pill text on white — clears WCAG AA 4.5:1 (the --other fill was too light); mirrors --rdw-text/--absence-text */
 
     /* Absence / sick — deliberately neutral; reason for absence is never stored */
@@ -188,7 +172,6 @@
     --absence-text:  oklch(24.8% 0 0);   /* #212121 — 15.8:1 on white */
 
     /* Rest day */
-    --rest-day-bg: oklch(98.3% 0.0026 286.4deg); /* faint blue-white so cells don't vanish */
     --charcoal:    oklch(29.7% 0 0);              /* rest badge background */
 
     /* 📜 History notices (no page; owner, 2 Dec 2026): a calm sepia, a hue no badge wears, low chroma so it reads brown. */
@@ -209,16 +192,13 @@
 
     /* Settings page */
     --indigo:       oklch(48.0% 0.175 272.0deg);
-    --indigo-hover: color-mix(in oklch, var(--indigo) 91%, black);
 
     /* Confirmed shifts (admin) */
     --green:       oklch(48.5% 0.145 144.2deg);
-    --green-hover: color-mix(in oklch, var(--green) 91%, black);
     --green-light: color-mix(in oklch, var(--green) 11%, white);
 
     /* Overtime pill (admin override list) */
     --ot:       oklch(51.5% 0.135 273.8deg);
-    --ot-light: oklch(93.7% 0.0210 304.0deg); /* hand-picked lavender — hue diverges from --ot */
 
     /* ── State / semantic colours ────────────────────────────────
        Feedback, warnings, and status — never for shift types. */
@@ -235,10 +215,6 @@
     --success-text: oklch(42.5% 0.1159 144.3deg);
 
     /* AL balance warnings */
-    --al-lb-ok:      oklch(71.2% 0.0977 186.7deg);
-    --al-lb-low:     oklch(82.9% 0.1452 73.5deg);
-    --al-lb-empty:   oklch(77.2% 0.1024 19.7deg);
-    --al-low:        oklch(48.0% 0.1655 58.4deg); /* darkened v13.50: 69.5% L → 48% L for WCAG AA 4.5:1 on white */
     --al-warning:    oklch(54.3% 0.1740 29.7deg);
     --al-warning-bg: color-mix(in oklch, var(--al-warning) 11%, white);
 
@@ -258,14 +234,12 @@
     --warning-amber: oklch(42.5% 0.1075 53.2deg);
 
     /* The gold wash — "something here wants doing" (Settings, Operations, Pay): one fill, one edge. */
-    --gold-wash-bg:     color-mix(in oklch, var(--accent-gold) 16%, white);
     --gold-wash-border: color-mix(in oklch, var(--accent-gold) 45%, white);
 
     /* Roster conflict text */
     --conflict-strong: oklch(41.6% 0.0924 66.4deg);
 
     /* Roster pre-fill suggestion highlight (pay calculator) */
-    --roster-suggested-bg: color-mix(in oklch, var(--accent-gold) 10%, white);
 
     /* Admin override list */
 
@@ -317,7 +291,6 @@
        more on every ground a field stands on, and reads lighter than the thick pale line did. */
     --field-border:      1.5px solid var(--border-control);
 
-    --today-print: oklch(99.0% 0.0288 102.7deg); /* soft gold for print today-cell */
 
     /* ── Page shell ──────────────────────────────────────────────── */
     /* Two desktop content widths, single-sourced. Only the CALENDAR earns the wide cap — its
@@ -376,7 +349,6 @@
        not: a -0.5px value that's right at 24px is too tight at the 16px
        narrow override. Adopt on display headings in place of ad-hoc px.
        The big bespoke £ numerals keep their own hand-tuned px tracking. */
-    --track-tight:  -0.02em;  /* display headings (24px+) */
 
     /* ── Elevation ────────────────────────────────────────────────
        ONE material at three heights: a two-layer, navy-tinted shadow
@@ -442,15 +414,12 @@
     /* TEXT on the navy canvas — for anything outside the white cards (Settings' section labels): an
        on-WHITE colour such as `--text-mid` fails contrast there. The drawer aliases these. */
     --on-navy-muted:    rgba(255, 255, 255, 0.70);   /* secondary text */
-    --on-navy-faint:    rgba(255, 255, 255, 0.55);   /* small headings — see the contrast note */
     /* Secondary text on the SEE-THROUGH glass panels (day detail, Tips' and About's quiet lines), whose
        ground is whatever page is under the dimmer: 0.65 keeps 4.5:1 over a light page there, where 0.55
        measured 4.3–4.4:1 and 0.5 ~3.8:1. On solid navy it reads 7.6:1. */
-    --on-glass-muted:   rgba(255, 255, 255, 0.65);
     /* A page's colour lifted so it reads as TEXT on the navy (a pill's shade is a fill under white text). Each page had
        one for its section name in the App Notices archive, gone with today's archive at the shared layer's move to
        Satin only (2.10); History's is a notice's series line (index-panels.css). */
-    --on-navy-history:  oklch(82% 0.07 45.0deg);    /* the History badge's sepia (`--history`'s hue): 9.4:1 on navy */
 
     --focus-outline: 2px solid var(--primary-blue);
     --focus-outline-gold: 2px solid var(--accent-gold);

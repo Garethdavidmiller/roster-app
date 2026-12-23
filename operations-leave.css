@@ -13,7 +13,7 @@
    (operations-reports.css). Every chip ink measured
    on its wash at 4.6:1 or more (the red the tightest, 4.67:1; the grey 6.0:1), and every one carries
    words — the kinds added later reuse these pairs, so no new contrast is introduced. */
-.al-sheet-paste-label { display: block; font-size: var(--type-small); color: var(--text-mid); margin-bottom: 6px; }
+.al-sheet-paste-label { display: block; margin-bottom: 6px; }
 /* The Pay Calculator's paste box (.pt-paste), as a second way in — but capped at seven lines: a pasted
    leave file is machine text nobody reads, and at a third of the screen it buried the card's answer.
    Set in Inter, as the Pay Calculator's box now is too: every control this page styles is (pages.spec.js,
@@ -37,25 +37,28 @@
 /* The flex above out-ranks the browser's own `[hidden]` rule (page-visibility-parity.test.mjs). */
 .al-sheet-result[hidden] { display: none; }
 .al-sheet-result p { margin: 0; }
-.al-sheet-summary {
-    display: flex; flex-direction: column; padding: 12px 14px;
-}
+.al-sheet-summary { display: flex; flex-direction: column; padding: 12px 14px; gap: 8px; border-radius: 14px; background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
 .al-sheet-age { font-size: var(--type-label); color: var(--text-mid); }
 /* A caveat is an amber note (shared.css .note-box), as .roster-crosscheck-note is, at its summary's size and
    weight: bold amber text on its own read louder than the headline it qualifies. */
 .al-sheet-warn { font-size: var(--type-label); }
-.al-sheet-overall { font-size: var(--type-body); font-weight: 700; }
+.al-sheet-overall { font-size: var(--type-body); font-weight: 700; color: var(--primary-blue); letter-spacing: -0.01em; }
 .al-sheet-totals, .al-sheet-list {
-    margin: 0; font-size: var(--type-label); color: var(--text-dark);
+    margin: 0;
+    font-size: var(--type-label);
+    color: var(--text-dark);
     font-variant-numeric: tabular-nums;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: 0;
+    list-style: none;
+    line-height: 1.4;
 }
-.al-sheet-totals li + li, .al-sheet-list li + li { margin-top: 2px; }
 /* Each summary line's bullet is its kind's colour: the summary and the chips below it read as one key.
    The words carry the meaning; the colour only joins them up. */
 .al-sheet-totals li::marker { color: var(--al-sheet-ink, var(--text-mid)); }
-.al-sheet-heading {
-    margin: 6px 0 -4px;
-}
+.al-sheet-heading { margin: 6px 0 -4px; color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; letter-spacing: -0.01em; }
 .al-sheet-people { display: flex; flex-direction: column; gap: 6px; }
 /* The people who agree, in one closed fold whose head is the group's heading and how many it holds. */
 .al-sheet-group-head { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-radius: var(--radius-xs); }
@@ -90,11 +93,18 @@
 .al-sheet-person-head:focus-visible, .al-sheet-more > summary:focus-visible,
 .al-sheet-group-head:focus-visible { outline: var(--focus-outline); outline-offset: -2px; }
 .al-sheet-person-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; }
-.al-sheet-name { font-size: var(--type-body); font-weight: 700; }
+.al-sheet-name { font-size: var(--type-body); font-weight: 700; color: var(--primary-blue); }
 .al-sheet-figures { font-size: var(--type-small); color: var(--text-mid); font-variant-numeric: tabular-nums; }
 .al-sheet-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-.al-sheet-chip { font-weight: 700; border-radius: var(--radius-pill);
-    color: var(--al-sheet-ink); background-color: var(--al-sheet-wash); font-variant-numeric: tabular-nums;
+.al-sheet-chip {
+    font-weight: 700;
+    border-radius: var(--radius-pill);
+    color: var(--al-sheet-ink);
+    background-color: var(--al-sheet-wash);
+    font-variant-numeric: tabular-nums;
+    padding: 0 7px;
+    line-height: var(--ops-pill-lh);
+    font-size: var(--type-small);
 }
 /* The colour of each kind, declared once and read by the chip and the day's edge alike. */
 .al-sheet-chip--not-in-app, .al-sheet-day--not-in-app, .al-sheet-total--not-in-app,
@@ -114,13 +124,13 @@
 .al-sheet-explain, .al-sheet-names { font-size: var(--type-label); color: var(--text-dark); }
 /* A colleague's name is one piece on a line: "A." / "Surname" broke across two (polish, 29 Nov 2026). */
 .al-sheet-whole { white-space: nowrap; }
-.al-sheet-subhead { font-weight: 700; }
-.al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.al-sheet-subhead { font-weight: 700; color: var(--primary-blue); font-size: var(--type-label); }
+.al-sheet-days { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 /* A day: its date with what the sheet says after it, as ONE run of text, then what the app has. Inline,
    so a long sheet note wraps back under the date; as flex items it wrapped into a narrow column beside
    it, and no two rows lined up on a phone. Satin draws the day as a tile in its kind's colour (the end of
    operations-reports.css); agreement and the carried-over days stay plain paper. */
-.al-sheet-date { white-space: nowrap; font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; }
+.al-sheet-date { white-space: nowrap; font-size: var(--type-label); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-blue); }
 .al-sheet-sheet { margin-left: 8px; font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-app { display: block; margin-top: 2px; font-size: var(--type-label); color: var(--text-dark); }
 /* Whether a Save takes an app-only day away (al-leave-words.js → REMOVAL_WORDS). The one it removes
@@ -138,16 +148,25 @@
 /* The Save (Phase 2b, operations-al-save.js): a rest day's two answers under the day, a person's box at
    the foot of their fold with the figures it would leave, and the Save itself under the list. The radios
    and the box are the app's own drawn controls (shared.css); only their layout is here. */
-.al-sheet-answer { flex-wrap: wrap; }
+.al-sheet-answer { flex-wrap: wrap; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
 .al-sheet-answer label, .al-sheet-confirm {
-    display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
-    font-size: var(--type-label); color: var(--text-dark);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: var(--type-label);
+    color: var(--text-dark);
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    background: white;
+    box-shadow: inset 0 0 0 1px var(--border-light);
 }
 .al-sheet-answer label[hidden] { display: none; }
 .al-sheet-answer label:has(> input:disabled) { color: var(--text-mid); cursor: default; }
-.al-sheet-confirm { font-weight: 600; }
+.al-sheet-confirm { font-weight: 600; align-self: stretch; }
 .al-sheet-confirm[hidden] { display: none; }
-.al-sheet-removed { margin-top: 4px; font-size: var(--type-small); color: var(--text-mid); }
+.al-sheet-removed { font-size: var(--type-small); color: var(--text-mid); }
 .al-sheet-save-person { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border-light); }
 .al-sheet-save, .al-sheet-last { display: flex; flex-direction: column; gap: 8px; }
 .al-sheet-save-intro, .al-sheet-last p { font-size: var(--type-label); color: var(--text-dark); }
@@ -157,7 +176,7 @@
 .line-move-clerks { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-light); }
 .line-move-list {
     padding: 10px 12px; border-radius: var(--radius-xs); background: var(--surface-sunken); white-space: pre-line; overflow-wrap: anywhere;
-    font-size: var(--type-label); line-height: 1.5; color: var(--text-dark); -webkit-user-select: text; user-select: text;
+    font-size: var(--type-label); color: var(--text-dark); -webkit-user-select: text; user-select: text;
 }
 /* A day being changed wears what it BECOMES (Satin §3.4 rule 3): leave its teal, rest outlined and empty. */
 .al-sheet-chip--to-leave, .al-sheet-day--to-leave { --al-sheet-ink: var(--al-deep); --al-sheet-wash: var(--al-light); }

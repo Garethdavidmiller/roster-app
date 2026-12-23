@@ -41,19 +41,19 @@ named here, or cited from the code, does not exist.
 §1–§13 say what Satin *is*; this section says what to *type*: which token, class or helper carries each role, which
 component to reuse, two worked examples, how to prove the result, and what to do when nothing fits.
 
-**One markup, two layers of stylesheet.** Write ordinary app markup with the shared classes below; the stylesheets draw
-it. The layer every page shares — the pop-ups, the menu, the sign-in screens, the card recipe — is the Satin block that
-closes `shared-cards.css`; "the shared Satin block" below means that. What only one page draws is at the end of that
-page's own sheet (the Calendar's is `index-loading.css`).
+**One markup, one layer of styling.** Write ordinary app markup with the shared classes below; the stylesheets draw it.
+A selector is written plainly (`.card-header`, never behind a page's class), and a thing is styled in ONE rule: to change
+how it looks, change that rule — do not add a second one after it. What every page shares — the pop-ups, the menu, the
+sign-in screens, the card recipe — is in `shared-cards.css`; "the shared Satin block" below means that. What only one page
+draws is in that page's own sheet (the Calendar's is `index-loading.css`).
+
+A page's `<body>` says which KIND of page it is, for the few things the two kinds draw differently. Reach for these only
+when a plain class cannot say it; a single page's own exception uses `body[data-app-page="…"]`, which every app page carries.
 
 | Body class | Worn by |
 |---|---|
-| `satinnav` | every app page: the menu |
-| `satinpage` | the Calendar, the Links Selector (with `satinsel`) |
-| `satinadmin` | every card page; with `satinpay`, `satinsettings`, `satinops` or `satinnewlink` for the page's own rules |
-| `satinmast` | every page but the Calendar: the sub-pages' masthead |
-| `satinteam`, `satinday`, `satinal`, `satinonwith` | the pages that draw Team's tiles, the day sheet, the leave sheet, "Who's on with me" |
-| `satinguide` | the guides |
+| `roster-page` | the Calendar and the Links Selector: a month of days |
+| `card-page` | every page made of cards: Admin, the Pay Calculator, Operations, Settings, New CEA Link |
 | `page-waits` | every app page but the Calendar: it waits behind the loading sheet until it is drawn (§6.8) |
 
 **One theme, light.** There is no dark mode. The screen design is wrapped in `@media screen`; paper has its own block
@@ -791,7 +791,7 @@ It lives in the shared Satin block, and a pop-up has no rules of its own: that i
 
 **THE ONE EXCEPTION: an occasion notice keeps its own dark card** (owner, 9 and 10 Dec 2026). Christmas and the New Year wear
 `.notice-lb-content--christmas` and `--newyear` on a dark, blurred backdrop, never Satin's paper: every Satin notice rule
-excludes them, and `e2e/satin-pages.spec.js` → "the season's two cards are today's" holds each part. A future occasion notice
+excludes them, and `e2e/satin-pages.spec.js` → "the season's two cards keep their own dark look" holds them. A future occasion notice
 joins the same way — its own modifier class, added to each `:not(…)` and to that test.
 
 **Rules the pop-ups and the pages share**
@@ -845,7 +845,7 @@ week does not jump when the script folds it.
 
 ### 6.3 The guides: the same values, through their own names
 
-The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (`body.satinguide`, screen only — their
+The guides load no app stylesheet, so Satin reaches them at the end of `guide-shell.css` (screen only — their
 paper is recoloured, never re-spaced, §6.12): their palette names (`--amber-bg`, `--green-bg`, `--info-bg` …) point at Satin's
 meanings and mixes, so all of them change together. The recipe — masthead, head, chips, headings, cards and their tints — is
 `.claude/rules/guide-pages.md` → "Unified guide shell". The glossary is the shared Tips panel (§6.1).
