@@ -207,7 +207,7 @@ export function splitRef(ref) {
 // ── The workbook ────────────────────────────────────────────────────────────────────────────────
 
 /**
- * @typedef {{ v: string|number|boolean|null, f: string|null, shared: boolean }} Cell
+ * @typedef {{ v: string|number|boolean|null, f: string|null }} Cell
  * @typedef {{ name: string, path: string, cells: Map<string, Cell>,
  *             threaded: Map<string, Array<{ id: string, parentId: string|null, personId: string|null, written: string|null, text: string }>>,
  *             notes: Map<string, string> }} Sheet
@@ -291,7 +291,7 @@ export function readXlsx(buf) {
             else if (t === 'str' || t === 'e' || t === 'd') v = vNode ? unescapeExcel(vNode.text) : null;
             else if (t === 'b') v = vNode ? vNode.text === '1' : null;
             else if (vNode && vNode.text !== '') { const n = Number(vNode.text); v = Number.isFinite(n) ? n : null; }
-            cells.set(ref, { v, f: fNode && fNode.text ? fNode.text : null, shared: !!fNode && fNode.attrs.t === 'shared' });
+            cells.set(ref, { v, f: fNode && fNode.text ? fNode.text : null });
         }
         // This sheet's OWN comments, through its own relationships (§6: never by file name).
         const relName = path.replace(/([^/]+)$/, '_rels/$1.rels');

@@ -345,8 +345,8 @@ export function cost(s, on, longWeekendTarget = 4, blockTarget = DEFAULT_BLOCK_T
     //     w=100  run 7 · FF11 11 · 7 weekends          w=300  run 6 · FF11  9 · 6 weekends
     //     w=150  run 6 · FF11  9 · 5 weekends          w=600  run 6 · FF11 10 · 6 weekends
     // FF11 there is NOISE (2-opt local minima), not a curve; the stable finding is that reaching 6 costs 3–4
-    // full weekends off. 40 is an OWNER decision on that trade (KNOWN_LIMITATIONS.md → "The run cap cannot
-    // always reach its target"): a run of 8 is well inside the 13-day limit. A firm PREFERENCE — alone it
+    // full weekends off. 40 is an OWNER decision on that trade (23 Dec 2026: its KNOWN_LIMITATIONS entry went
+    // with the Link Designer): a run of 8 is well inside the 13-day limit. A firm PREFERENCE — alone it
     // reaches 6, with the full set 8 — and the status line says so.
     if (on.maxRun)       c += (s.runExcess ?? 0) * 40;
     if (on.gentle)       c += s.gentleMean + s.gentleOver * 60;

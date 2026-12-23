@@ -15,7 +15,7 @@
 
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, taxYearBegun, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
-import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
+import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
@@ -613,6 +613,7 @@ export function confirmSettings(calculate, { unread = null, foldOnSaved = false 
   }
   // The marks that say this year is confirmed: if they did not keep, the card asks again next time —
   // so say so now rather than "saved".
+  markNotLegacy();
   if (!((!taxYearBegun(curTy) || paySetVerified(settingsKey(curTy), '1')) && paySetVerified(SK.setup, '1'))) {
     if (fb) sayOnSettingsCard(fb, SETTINGS_NOT_SAVED);
     return said('refused', SETTINGS_NOT_SAVED);

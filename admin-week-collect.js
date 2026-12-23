@@ -118,7 +118,7 @@ export function collectWeekRows({ rows, memberName, formatDate }) {
         const otherFlavour = (/** @type {HTMLElement|null} */ (row.querySelector('.other-flavour-btn.active')))?.dataset.flavour;
         if (type === 'other' && isSunday(date) && otherFlavour !== 'SPARE') {
             row.classList.add('row-error');
-            errors.push(`${formatDate(date)}: an "Other" day cannot be recorded on a Sunday`);
+            errors.push(`${formatDate(date)}: an Other day cannot be recorded on a Sunday`);
             return;
         }
         const typeMeta    = TYPES[type];

@@ -726,10 +726,12 @@ test('settings: a change refused AFTER the current password was accepted is not 
 // "STILL SAVING…" ENDS WITH THE REAL ANSWER (15 Dec 2026). A change that passes its deadline is not called a failure: it
 // may land. When it does, the card says the password is updated; when it fails, it says why — the reason the click's own
 // failure would have given — never "try again" over a connection that is down.
-for (const [label, ok, says] of [
+for (const [label, ok, says, code] of /** @type {Array<[string, boolean, RegExp, string?]>} */ ([
     ['a late success', true,  /Password updated/],
-    ['a late failure', false, /^Couldn’t connect — check your connection and try again\.$/],
-]) {
+    ['a late refusal', false, /^Your password wasn’t updated — try again shortly\.$/, 'auth/internal-error'],
+    // The connection dropped after the change was sent: it may have landed, so it is still "we don't know" (23 Dec 2026).
+    ['a connection lost', false, /^We couldn’t confirm whether your password was updated\./, 'auth/network-request-failed'],
+])) {
     test(`settings: a password change that outlives its deadline — ${label} — ends with what happened`, async ({ page }) => {
         test.setTimeout(45_000);
         await page.addInitScript(() => { /** @type {any} */ (window).__E2E = { .../** @type {any} */ (window).__E2E,
@@ -745,7 +747,7 @@ for (const [label, ok, says] of [
         });
         expect(face, 'disabled, it is no navy act').toEqual({ navy: false, cursor: 'default' });
         await expect(page.locator('#pwFeedback')).toContainText('couldn’t confirm');
-        await page.evaluate((v) => /** @type {any} */ (window).__E2E_releasePasswordWrite(v), ok);
+        await page.evaluate(([v, c]) => /** @type {any} */ (window).__E2E_releasePasswordWrite(v, c), /** @type {const} */ ([ok, code]));
         await expect(page.locator('#pwFeedback')).toHaveText(says);
         await expect(page.locator('#pwSaveBtn')).toHaveText('Set password');
         await expect(page.locator('#pwSaveBtn')).toBeEnabled();

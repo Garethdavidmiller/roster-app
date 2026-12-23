@@ -47,7 +47,7 @@
  *
  *   FETCH_TIMEOUT_CODE   our budget expired  → "may still have gone through — go and check"
  *   FETCH_ABORTED_CODE   the caller cancelled → say nothing, or "cancelled"; the user did this
- *   anything else        network / HTTP       → the request did not land
+ *   anything else        network / HTTP       → an HTTP answer is the server's; a dropped connection may have landed too
  *
  * An abort is NOT proof the write did not happen either, but the user already knows why, and a scary "your
  * form may have been saved" fired by their own navigation trains people to ignore the message when it

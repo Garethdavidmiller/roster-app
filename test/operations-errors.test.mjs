@@ -26,8 +26,16 @@ mock.module('../session.js', { namedExports: { sessionReady: Promise.resolve() }
 mock.module('../firebase-client.js', { namedExports: {
     withClaimRetry: (/** @type {() => any} */ fn) => fn(),
     getClientErrors: () => new Promise((resolve, reject) => { reads.push({ resolve, reject }); }),
-    resolveClientError: async (/** @type {string} */ id) => { if (refuse.has(id)) throw new Error('denied'); },
+    resolveClientError: async (/** @type {string} */ id) => {
+        const refused = refuse.has(id);
+        sent.push(id);
+        await holdRow;
+        if (refused) throw new Error('denied');
+    },
 } });
+/** Every id sent, in order; and what a resolve waits on before it answers. @type {string[]} */
+const sent = [];
+/** @type {Promise<any>|null} */ let holdRow = null;
 /** Ids whose resolve the fake server refuses. @type {Set<string>} */
 const refuse = new Set();
 const PAGE_META = { admin: { emoji: '🛠️', label: 'Admin' } };
@@ -267,4 +275,26 @@ test('a partly failed "Resolve all shown" draws the rows it resolved as resolved
         assert.equal(byClass('error-group-label--open')[0].textContent, 'Waiting on you · 1', 'the group count agrees with the chip');
         assert.equal(chip.textContent, '1');
     } finally { refuse.clear(); }
+});
+
+// Both Resolves pressed: "Resolve all shown" landed while the row's own was out and replaced the row's list, and the
+// row matched its answers to the NEW list by position — so the refused report was dropped as resolved, and pressing
+// Resolve again sent nothing and announced it done (whole-app review, 23 Dec 2026).
+test('a row\'s Resolve that answers after a partly failed "Resolve all shown" keeps the report nobody resolved', async () => {
+    refuse.clear(); refuse.add('b'); sent.length = 0;
+    try {
+        await load({ errors: [entry('a', 'same fault'), entry('b', 'same fault'), entry('c', 'another')] });
+        const row = byClass('error-resolve-btn').find(b => /2/.test(b.textContent));
+        assert.ok(row, 'premise: one row stands for two reports');
+        /** @type {() => void} */ let answer = () => {};
+        holdRow = new Promise(r => { answer = () => r(undefined); });
+        const pressed = row.click();
+        holdRow = null;
+        await byClass('error-resolve-all-btn')[0].click();
+        answer(); await pressed;
+        assert.equal(chip.textContent, '1', 'the refused report is still waiting');
+        sent.length = 0; refuse.clear();
+        await row.click();
+        assert.deepEqual(sent, ['b'], 'Resolve again sends the one that failed');
+    } finally { refuse.clear(); holdRow = null; }
 });

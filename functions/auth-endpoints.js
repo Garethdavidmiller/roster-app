@@ -95,7 +95,8 @@ function buildAuthEndpoints({ VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, STAFF_SITE_UR
  *     orphanSweepFailed?: true,
  *     orphanDryRun?: true, orphansToDisable?: string[], orphanUids?: string[],   // dry-run preview only
  *     confirmSkipped?: string[], notPreviewed?: string[],   // a confirm WITH confirmUids: uids / labels
- *     disabledLeaverPushRemoved?: number }   // a confirmed sweep: push records of leavers ALREADY disabled
+ *     disabledLeaverPushRemoved?: number,   // any removeOrphans call, a preview too: push records of leavers ALREADY disabled
+ *     leaverPushFailed?: number }           // and how many could not be removed
  * `reclaimed` names each member put back on the surname default and signed out (only the admin can tell
  * them); `demoted` each member who lost admin, manager or linksDesigner, signed out everywhere.
  */

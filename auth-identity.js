@@ -160,12 +160,17 @@ export function newPasswordProblemField(next, confirm) {
     return next.length >= MIN_PASSWORD_LENGTH && next !== confirm ? 'confirm' : 'new';
 }
 
+/** Nobody knows whether the new password took: true of a change past its deadline, and of one whose connection dropped
+ *  after it was sent. Safe under both outcomes — landed, it is their password; not, trying it costs one attempt. */
+export const PASSWORD_UNCONFIRMED = 'We couldn’t confirm whether your password was updated. Remember the new password you just entered: try it first the next time you sign in, and your old one if it doesn’t work.';
+
 /**
  * What to say when CHANGING a password fails, and which field to return to — ONE ladder for Settings →
  * Password and the forced change (two copies had drifted apart). Each surface keeps only what is its own:
  * `auth/requires-recent-login`, whose remedy differs by surface. Ordered by CAUSE, then by STAGE: a failure
  * after re-authentication succeeded is never "current password incorrect", which sent members to an admin
- * reset over a network blip.
+ * reset over a network blip — and a connection lost after it is never "not updated": the change had been sent, and may
+ * have landed (whole-app review, 23 Dec 2026).
  * @param {string} code  the Firebase error code, '' for none
  * @param {boolean} reauthed  whether re-authentication had already succeeded (or was not needed)
  * @returns {{ message: string, focus: 'current'|'new'|null, escape?: true }}  `escape`: no retyping gets
@@ -175,7 +180,7 @@ export function passwordChangeFailure(code, reauthed) {
     // Another account is signed in on this browser (own-password.js refuses before sending): no retyping fixes that.
     if (code === 'myb/account-mismatch') return { message: 'This browser is signed in to another account — sign out, sign in as yourself, then try again.', focus: null, escape: true };
     if (code === 'auth/too-many-requests') return { message: 'Too many attempts — wait a few minutes and try again.', focus: null, escape: true };
-    if (code === 'auth/network-request-failed' || code === 'myb/timeout') return { message: 'Couldn’t connect — check your connection and try again.', focus: null, escape: true };
+    if (code === 'auth/network-request-failed' || code === 'myb/timeout') return { message: reauthed ? PASSWORD_UNCONFIRMED : 'Couldn’t connect — check your connection and try again.', focus: null, escape: true };
     if (code === 'auth/weak-password') return { message: 'That password is too weak — choose a longer one.', focus: 'new' };
     if (code === 'auth/missing-password') return { message: 'Enter your current password.', focus: 'current' };
     if (!reauthed && isCredentialRejection(code)) return { message: 'Current password incorrect — try again, or ask the admin to reset it.', focus: 'current' };

@@ -32,6 +32,12 @@ function el(/** @type {Record<string, any>} */ kids = {}) {
 }
 
 /** @type {Record<string, any>} */ let els;
+/** What watches the open breakdown's size. @type {(() => void)|null} */ let onResize = null;
+/** @type {any} */ (globalThis).ResizeObserver = class {
+    constructor(/** @type {() => void} */ f) { this.f = f; }
+    observe(/** @type {any} */ e) { assert.equal(e, els.backPayRows, 'something else is watched'); onResize = this.f; }
+    disconnect() { onResize = null; }
+};
 beforeEach(() => {
     els = {
         hoursShowMore: el({ '.show-more-arrow': Object.assign(el(), { textContent: '▾' }) }), hoursExtra: el(),
@@ -84,9 +90,14 @@ describe('a panel and its button never disagree', () => {
         assert.equal(els.backPayRows.classList.contains('open'), true);
         assert.equal(els.bpBreakdownBtn.attrs['aria-expanded'], 'true');
         assert.equal(els.backPayRows.style.maxHeight, '240px', 'past the CSS cap, so a long breakdown is not cut off');
+        // The window is resized with it open: the rows rewrap, and the first height clipped the last of them.
+        els.backPayRows.scrollHeight = 258;
+        onResize?.();
+        assert.equal(els.backPayRows.style.maxHeight, '258px', 'still the height of the old width');
         toggleBpBreakdown();
         assert.equal(els.bpBreakdownBtn.attrs['aria-expanded'], 'false');
         assert.equal(els.backPayRows.style.maxHeight, '', 'cleared, so it animates shut');
+        assert.equal(onResize, null, 'a closed panel is still measured');
     });
     test('the payslip check\'s extra lines: `hidden` and aria-expanded together', () => {
         els.actualMoreBtn.setAttribute('aria-expanded', 'false');

@@ -232,7 +232,7 @@ const NOTES = [
   'Bold green marks the best of the three for that person. The swap rows are not marked: which proposal suits a swapper depends on which swaps they make. Nor are the no-overtime rows: the three are within one Saturday shift’s hours a year. Nor are the Sunday rows: where a proposal pays a Sunday worker more, it is for more weekend hours at work, which suits one person and not another. Nor are the runs of earlies or lates, or the finishes at 23:00 or later: some prefer more of them, some fewer.',
   // "AVOIDABLE" SAID ONCE, IN FULL (the 13 Nov review): every figure on the page counts the avoidable warnings, as the pack's
   // sheet does, and the page called them plain "fatigue warnings" twice; the sheet's own sentence says which two are left out
-  // THE SUNDAY TOO (the 22 Nov review): RULES.md §3 counts the cover week's Sunday as worked in every worst case, and Balanced
+  // THE SUNDAY TOO (the 22 Nov review): RULES.md counts the cover week's Sunday as worked in every worst case, and Balanced
   // V6's 10 days in a row needs it
   '“Up to” is the worst place a cover week’s four shifts could fall, with its Sunday worked as overtime too. Fatigue warnings follow the Office of Rail and Road’s good-practice list, and are never a pass or a fail. They leave out the two that every link has: starts before 07:00, and shifts that change from one week to the next.',
 ].map(t);

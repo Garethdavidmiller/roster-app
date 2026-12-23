@@ -90,6 +90,7 @@ async function whileRunning(job) {
 const RUN_UNKNOWN = Object.freeze({
     timeout: 'Timed out waiting for the server — account setup may still be running.',
     dropped: 'The connection dropped — account setup may still have run.',
+    gateway: 'The server didn’t say whether it finished — account setup may still have run.',
     unread: 'The server’s answer couldn’t be read — account setup may still have run.',
     next: 'Reload the page and read the check at the top of this card before you run it again.',
 });
@@ -357,7 +358,14 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                         body:    JSON.stringify(extraBody),
                     }, 130_000);
                     // Read INSIDE the try: the body shares the deadline, and a body cut off by it is a timeout too.
-                    if (!r.ok) { const e = await r.text(); throw Object.assign(new Error(setupFailureLine(r.status, e)), { answered: true }); }
+                    // A gateway's 5xx (no sentence of the endpoint's own) answers for the wait, not the work: the run may have
+                    // finished behind it.
+                    if (!r.ok) {
+                        const e = await r.text();
+                        const ours = r.status < 500 || !!endpointSentence(e);
+                        throw Object.assign(new Error(ours ? setupFailureLine(r.status, e) : `${RUN_UNKNOWN.gateway} ${RUN_UNKNOWN.next}`),
+                            ours ? { answered: true } : { answered: true, unknown: true });
+                    }
                     return await r.json();
                 } catch (err) {
                     // A WRITE, and a broad one — it creates, disables and re-claims accounts. The abort stopped us

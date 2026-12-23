@@ -176,7 +176,7 @@ export function fillYearReceipt(r, fd) {
     // though some were left out of the list (paycalc-fill-year.test.mjs).
     if (r.unreached.length) {
         lines.push(`Couldn’t check your recorded shift changes for ${list(r.unreached)} — `
-            + `open ${r.unreached.length === 1 ? 'that payslip' : 'each of those payslips'} and use "Fill from calendar" there.`);
+            + `open ${r.unreached.length === 1 ? 'that payslip' : 'each of those payslips'} and use “Fill from calendar” there.`);
     }
     if (r.unsaved?.length) {
         lines.push(`Couldn’t save ${list(r.unsaved)} — this device refused to store ${r.unsaved.length === 1 ? 'it' : 'them'} `

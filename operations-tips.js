@@ -114,8 +114,8 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'What it does', items: [
                 { icon: '🔁', html: 'Leave is booked for a date, but which dates are rest days depends on the <strong>line</strong> (the row of the roster somebody works). When they move to a new line, this finds the booked leave the move upsets.' },
-                { icon: '↩️', html: '<strong>To give back</strong> — a booked day that is a rest day on the new line. The leave day goes back to them.' },
-                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. It uses a leave day. <strong>Untick</strong> a day they mean to work: somebody who booked after hearing their new line may have left it out on purpose.' },
+                { icon: '↩️', html: '<strong>To give back</strong> — a booked day that is a rest day on the new line. The leave comes off that day.' },
+                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. The line above says what that does to the leave they have left. <strong>Untick</strong> a day they mean to work: somebody who booked after hearing their new line may have left it out on purpose.' },
                 { icon: '❓', html: '<strong>To ask about</strong> — leave recorded over a swapped or changed shift. The app can’t tell whether that swap still stands on the new line, so it stays leave unless you tick it.' },
                 { icon: '👌', html: '<strong>Left as it is</strong> — a day you chose not to change. The card remembers, so it won’t ask about that day again. <strong>Undo</strong> brings the question back.' },
                 { icon: '💬', html: '<strong>To mention</strong> — a day the card never changes: a rest day right next to a holiday that is now a shift, or a day with something else recorded on it. Tell the person.' },
@@ -258,10 +258,10 @@ export const CARD_TIPS = {
                 { icon: '⎘', html: 'Use <strong>⎘ Copy details</strong> on any error to copy it formatted for diagnosis — the message, the page, the app version, the device and the time. It leaves out <strong>the name of the member it happened to</strong>: this card shows it, because unlike the Usage and App Speed cards it is not anonymous, but what you paste somewhere else does not need it.' },
             ]},
             { heading: 'Resolving errors', items: [
-                { icon: '✓', html: '<strong>Resolve</strong> marks an error as reviewed. It <strong>stays in the list</strong>, dimmed — and moves below the unresolved ones the next time the card loads — so you can see what you have already been through — up to 30 of them. It is not deleted immediately either: resolved errors are kept for 90 days, then deleted automatically.' },
+                { icon: '✓', html: '<strong>Resolve</strong> marks an error as reviewed. It stays in the list, dimmed, so you can see what you have been through (up to 30), and moves below the unresolved ones the next time the card loads.' },
                 // operations-errors.js: the toolbar button re-reads and pulls the next batch; a single row's Resolve does not.
                 { icon: '☑️', html: '<strong>✓ Resolve all shown</strong> resolves every entry in the list at once, then loads the next batch — useful after a bad release.' },
-                { icon: '🔄', html: 'You don’t need to manually clean up the log — resolved errors expire on their own.' },
+                { icon: '🔄', html: 'There is nothing to tidy up: a resolved error is deleted by itself after 90 days.' },
                 // operations-errors.js `errorChipText`: a cut list with no counted error shown has no count (never "0+").
                 { icon: '➕', html: 'A count ending in <strong>+</strong> means more than 100 entries are unresolved, so not all of them have loaded. If none of those shown is an error, the card shows no count until the rest load. <strong>✓ Resolve all shown</strong> loads the rest; resolving one at a time does not.' },
             ]},

@@ -249,8 +249,8 @@ describe('the Save button counts the same rows _hasStagedEdits does', () => {
         assert.deepEqual(open, [], 'every element the preview opens is closed');
     });
 
-    // THE COUNT IS THE SAVE'S PLAN, not the staged rows: one day of leave on a rest day answered "No — rest day,
-    // nothing recorded" said "You're about to change 1 day" over a receipt saying "Nothing to record".
+    // THE COUNT IS THE SAVE'S PLAN, not the staged rows: one day of leave on a rest day, not ticked to use a leave day,
+    // said "You're about to change 1 day" over a receipt saying "Nothing to record".
     test('a staged day the save leaves alone is not counted as a change, and the line says nothing will be recorded', () => {
         _previewLines = new Map([['2026-12-02', 'rest day — no leave needed, nothing to record']]);
         _leftAlone = ['2026-12-02'];
@@ -804,7 +804,7 @@ const gridOf = (rows) => ({ querySelectorAll: sel => (sel === '.day-row' ? rows 
 // a removal staged, an untouched prefill and an empty row not — are the first describe block's, through the grid.
 
 describe('a staged row read as draft data, and put back', () => {
-    test('everything the save reads is read: type, times, the Other flavour and tick, the swapped-day answer', () => {
+    test('everything the save reads is read: type, times, the Other flavour and tick, the "Use a leave day" answer', () => {
         const shift = draftRow({ type: 'shift', start: '06:00', end: '14:00' });
         assert.deepEqual(readRowDraft(shift.r), { date: '2026-12-08', type: 'shift', start: '06:00', end: '14:00', flavour: '', rdw: false, swap: '' });
         const other = draftRow({ type: 'other' });

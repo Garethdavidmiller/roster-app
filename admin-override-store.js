@@ -370,7 +370,7 @@ export const DELETE_REFUSED = 'overrides/delete-refused';
  *   (`isAccessFailure`).
  * The ⚠ is part of the line (status-text.js keeps it from screen readers).
  * @param {any} err
- * @param {string} what the lead of the last branch: 'Could not delete', 'Bulk delete failed'
+ * @param {string} what the lead of the last branch: 'Could not delete', 'Couldn’t delete those changes'
  * @returns {string}
  */
 export function deleteFailureLine(err, what) {
@@ -576,6 +576,14 @@ export async function commitChecked(write, { shownFor, removed = [], line, holdO
 /** What a refused choice says when the day has changed since the page loaded. */
 export const LEAVE_YEAR_CHANGED_LINE = 'This day has changed since the page loaded, so nothing was saved. Reload the page to see the latest, then try again.';
 
+/** The list's loading skeleton, as Saved Changes draws it for a member not yet read — never over ticked rows of a list
+ *  already read: `renderTable` ticks them again only if it can still see them (a return to the page after five minutes
+ *  lost them). @param {HTMLElement|null} tableBody @param {boolean} everyone @param {string} member */
+function drawUnread(tableBody, everyone, member) {
+    const reread = everyone ? coversEveryone(_coverage) : hasAuthorityFor(_coverage, member);
+    if (tableBody && !(reread && tableBody.querySelector?.('.row-select:checked'))) tableBody.innerHTML = unreadListHtml(false, false);
+}
+
 /** @param {{ everyone: boolean, member: string }} opts @returns {Promise<void>} */
 async function _loadOverridesInner(opts) {
     const member = opts.member ?? '';
@@ -591,8 +599,7 @@ async function _loadOverridesInner(opts) {
     // slow, the code's figures are drawn, said to be unchecked, and never trusted by a save (header); a late
     // answer redraws the banners and re-checks a bar already up.
     const figures = readAllowances(ADMIN_SCOPE, { waitMs: 1500, onLate: () => _onAfterLoad() });
-    // The list's loading skeleton, as Saved Changes draws it for a member not yet read.
-    if (tableBody) tableBody.innerHTML = unreadListHtml(false, false);
+    drawUnread(tableBody, everyone, member);
     try {
         if (everyone) {
             // Fetch CAP+1 (orderBy date DESC) so "genuinely more than CAP exist" is distinguishable from

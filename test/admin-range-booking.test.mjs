@@ -618,6 +618,17 @@ describe('what the admin is told', () => {
         assert.deepEqual(calls.jump[0], [MEMBER, '2026-10-05'], 'Change a Shift jumps to what was recorded');
     });
 
+    test('Change a Shift jumps to the first day WRITTEN, not to a rest day the range started on', async () => {
+        _restDays = new Set(['2026-10-03', '2026-10-04']);
+        for (const cfg of [{}, { project: () => ({ writing: ['2026-10-05', '2026-10-06'], counts: { writing: 2 } }) }]) {   // Absent's card, then leave's
+            _els = {};
+            const { section, calls } = wire({ cfg });
+            setRange(section, '2026-10-03', '2026-10-06');
+            await save();
+            assert.deepEqual(calls.jump[0], [MEMBER, '2026-10-05'], 'the week before, holding nothing just recorded');
+        }
+    });
+
     test('a failure RETAINS the range — there is nothing to re-enter', async () => {
         // Also named by the review. Only a SUCCESS clears the picker; a failed save must leave the
         // dates exactly as chosen, because the admin's next act is to retry or adjust, and a

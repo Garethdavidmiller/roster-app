@@ -1233,7 +1233,7 @@ test('forced overlay: the password boxes cannot change while the change is out, 
     await expect(page.locator('#pwfError')).toContainText('couldn’t confirm', { timeout: 15_000 });
     await expect(page.locator('#pwfConfirm'), 'still held while the outcome is unknown').toHaveJSProperty('readOnly', true);
     await page.evaluate(() => window.__E2E_releasePasswordWrite(false));
-    await expect(page.locator('#pwfError')).toHaveText('Your password wasn’t updated — try again.');
+    await expect(page.locator('#pwfError')).toHaveText('Your password wasn’t updated — try again shortly.');
     await expect(page.locator('#pwfNew')).toHaveJSProperty('readOnly', false);
 });
 
@@ -1773,6 +1773,13 @@ test.describe('sign-in audit: nobody is told something untrue, or loses what the
         await page.goto('/settings.html');
         await expect(page.locator('#loginNotice')).toContainText('You’re still signed in', { timeout: 20_000 });
         expect(await page.evaluate(() => localStorage.getItem('myb_admin_session')), 'signed out by a missing signal').not.toBeNull();
+        // The card says "press Try again": that button stood last, under a focused password box and a phone's keyboard.
+        const again = page.locator('#loginAlternative');
+        await expect(again).toBeFocused();
+        const [btn, form] = [await again.boundingBox(), await page.locator('#loginPassword').boundingBox()];
+        expect(btn && form && btn.y + btn.height < form.y, 'Try again is below the password box').toBe(true);
+        await expect(page.locator('#loginOverlay').getByText('← Back to calendar')).toBeVisible();
+        await Promise.all([page.waitForEvent('framenavigated'), again.click()]);
     });
 
     // paycalc-app.js → `_initErrorReporting`; AUTH_AND_SESSIONS.md 23.

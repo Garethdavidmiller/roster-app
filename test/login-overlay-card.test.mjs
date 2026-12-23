@@ -274,6 +274,30 @@ describe('the modal card and the inline card', () => {
         assert.equal(chosen, 1, 'the alternative did nothing');
     });
 
+    // The no-connection card (page-session.js) says "press Try again" and put it at the foot, under a focused password box:
+    // on a phone the keyboard stood over the one button that helps.
+    test('a LEAD alternative stands before the form, takes the focus, keeps the Back link, and never acts mid-sign-in', async () => {
+        let chosen = 0;
+        const card = mount({ presetName: A, alternative: { label: 'Try again', lead: true, onSelect: () => { chosen++; } } });
+        const html = document.getElementById('loginOverlay').innerHTML;
+        assert.equal(card.$('#loginAlternative').textContent, 'Try again');
+        assert.ok(html.indexOf('id="loginAlternative"') < html.indexOf('id="loginForm"'), 'Try again is below the password again');
+        assert.match(html, /← Back to calendar/, 'the way back went with it');
+        assert.equal(document.activeElement, card.$('#loginAlternative'), 'the focus went to the password box');
+        const release = hold();
+        card.password.value = 'anything-9';
+        card.send();
+        card.$('#loginAlternative').click();
+        assert.equal(chosen, 0, 'the page was reloaded under a sign-in in flight');
+        release();
+        await turns();
+        card.$('#loginAlternative').click();
+        assert.equal(chosen, 1, 'Try again did nothing');
+        assert.equal(win.location.href, 'start');
+        card.clickBack();
+        assert.equal(chosen, 1, 'the Back link tried again too');
+    });
+
     test('a page\'s explanation: each line its own paragraph, a link only within the app, and the footnote', () => {
         const card = mount({ about: { lines: ['What this page is.', 'Who it is for.'], link: { href: './paycalc-guide.html', label: 'Read the guide' }, footnote: 'A footnote.' } });
         const lines = [...card.$('#loginAbout').querySelectorAll('p.login-about-line')].map(p => p.textContent);

@@ -135,8 +135,10 @@ export function initPaycalcLightboxes() {
       onClose: () => lsSet(NOTICE_HPP_KEY, '1'),
     });
     // Once the close has LANDED (its history step included): the card scrolls and takes focus, and the close gives focus
-    // back to the page as it goes.
-    document.getElementById('noticeHppGo')?.addEventListener('click', () => { notice.close().then(showPremiumCard); });
+    // back to the page as it goes. TWO FRAMES LATER, because the browser puts back its own scroll position just after that
+    // step: one time in twelve it stopped the card's scroll as it began, and the reader stayed at the top of the page.
+    const afterTheStep = (/** @type {() => void} */ fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
+    document.getElementById('noticeHppGo')?.addEventListener('click', () => { notice.close().then(() => afterTheStep(showPremiumCard)); });
     return () => { if (hppLeadYear(viewedPeriod())?.label === TAX_YEAR) openNoticeIfClear(notice); };
   })();
 

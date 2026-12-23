@@ -294,7 +294,6 @@ const rosterRequest = ({ auth = 'Bearer tok' } = {}) => withHelpers({
 
 const modelCalls = () => AI.calls.filter((c) => c.kind === 'create');
 
-const HOUR = 60 * 60 * 1000;
 
 // ════════════════════════════════════════════════════════════════════════════════════════════════
 // parseRosterPDF — the cost is somebody else's API key, and the model's reading of their document

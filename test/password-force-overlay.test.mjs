@@ -310,10 +310,24 @@ test('past its deadline the save is "we don\'t know": the button holds, the memb
     // …and when it finally answers NO, a retry is safe, and the member is told the truth.
     land(Object.assign(new Error('refused'), { code: 'auth/internal-error' }));
     await turns();
-    assert.equal($('pwfError').textContent, 'Your password wasn’t updated — try again.');
+    assert.equal($('pwfError').textContent, 'Your password wasn’t updated — try again shortly.');
     assert.equal($('pwfSave').disabled, false, 'a member told to try again could not');
     assert.equal($('pwfSave').textContent, 'Set password →');
     assert.equal($('pwfNew').readOnly, false, 'the boxes stayed held after the late answer');
+});
+
+test('…and when its connection drops instead, nobody knows still: never "wasn’t updated", which may be untrue', async () => {
+    /** @type {(v: any) => void} */ let drop = () => {};
+    changeImpl = () => new Promise((_r, j) => { drop = j; });
+    await open();
+    mock.timers.enable({ apis: ['setTimeout'] });
+    await save();
+    mock.timers.tick(8000);
+    await turns();
+    drop(Object.assign(new Error('offline'), { code: 'auth/network-request-failed' }));
+    await turns();
+    assert.match($('pwfError').textContent, /^We couldn’t confirm whether your password was updated\./);
+    assert.equal($('pwfSave').disabled, false);
 });
 
 test('…and when it lands late after all, it finishes as a confirmed change', async () => {

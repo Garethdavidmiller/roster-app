@@ -146,6 +146,16 @@ export function setPaycalcNamespace(/** @type {string=} */ memberName) {
     _rebuildSK();
 }
 
+/**
+ * A FIRST Save is not a legacy set-up. `setup` with no tax year marked is how `loadSettings` (paycalc-settings.js)
+ * knows a member from before the per-year marks, and a first Save made while looking at a year that has not begun marks none: the next visit then took
+ * every year already begun as checked, though nobody had. So the first Save says the conversion is done.
+ */
+export function markNotLegacy() {
+  const setup = lsGetChecked(SK.setup);
+  if (setup.ok && !setup.value) paySetVerified(`${pcPrefix()}setup_years_migrated`, '1');
+}
+
 /** @param {number} pNum @returns {string} */
 export function periodKey(pNum)   { return `${pcPrefix()}p${pNum}`; }
 

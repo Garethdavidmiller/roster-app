@@ -121,6 +121,17 @@ describe('writing the copy', () => {
         snap.saveSnapshotMonths('G. Miller', months, NOW, { '2026-10': NOW + DAY });
         assert.equal(stored().months['2026-10'].savedAt, NOW, 'an answer time after `now` is taken as now');
     });
+
+    // Two tabs share the copy: one left open since yesterday put its answer back over today's (whole-app review, 23 Dec 2026).
+    test('an older answer never replaces a newer one', () => {
+        const today = { '2026-10': [rec('G. Miller', '2026-10-20')] };
+        snap.saveSnapshotMonths('G. Miller', today, NOW, { '2026-10': NOW });
+        snap.saveSnapshotMonths('G. Miller', { '2026-10': [] }, NOW + 60_000, { '2026-10': NOW - DAY });
+        assert.equal(stored().months['2026-10'].savedAt, NOW);
+        assert.deepEqual(Object.keys(stored().months['2026-10'].days), ['2026-10-20'], 'the newer change was lost');
+        snap.saveSnapshotMonths('G. Miller', { '2026-10': [] }, NOW + 120_000, { '2026-10': NOW + 120_000 });
+        assert.deepEqual(stored().months['2026-10'].days, {}, 'a newer answer still replaces it');
+    });
 });
 
 describe('reading the copy — each refusal', () => {

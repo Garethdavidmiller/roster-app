@@ -126,7 +126,7 @@ function weeksShape(p) {
     const weeks = Object.values(p.patterns), cover = weeks.filter(isCoverWeek).length;
     const tile = (/** @type {number} */ n, /** @type {string} */ words, cls = '') => `<li class="nl-count${cls}"><b>${n}</b> <span>${words}</span></li>`;
     // "IF A COVER WEEK FALLS BADLY" IS SAID HERE, ONCE (owner decision: "for dummies"): every card uses it, and it means the
-    // four shifts landing in the worst place — with the cover week's Sunday worked as overtime too, as RULES.md §3 counts
+    // four shifts landing in the worst place — with the cover week's Sunday worked as overtime too, as RULES.md counts
     // every worst case. AND WHAT A LINK IS: "the rota everyone works through in turn".
     return `<ul class="nl-counts">${tile(weeks.length, 'weeks in all')}${tile(weeks.length - cover, 'of set shifts')}${tile(cover, 'cover weeks', ' nl-count--cover')}</ul>
     <div class="nl-words"><p class="nl-lead">A <strong>link</strong> is the set of weeks everyone works through in turn: one week each, then on to

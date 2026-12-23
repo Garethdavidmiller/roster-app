@@ -253,7 +253,7 @@ export function checkDayRules({ toSave, member, formatDate }) {
     /** @type {string[]} */ const failedDates = [];
     for (const { date, type } of toSave) {
         const why = member && isBeforeMemberStart(member, parseISODate(date)) ? 'before the start date, so a change here would never show on the Calendar'
-            : type === 'other' && christmasDayName(date) ? `an "Other" day cannot be recorded on ${christmasDayName(date)}`
+            : type === 'other' && christmasDayName(date) ? `an Other day cannot be recorded on ${christmasDayName(date)}`
             : type === 'spare_shift' && christmasDayName(date) ? `a Spare turn cannot be recorded on ${christmasDayName(date)}`
             // As the Absence card skips both days ("Christmas Day and Boxing Day skipped", admin-sick.js): the
             // station is closed, and for a member due at work the Calendar shows the day as leave never counted

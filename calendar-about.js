@@ -61,7 +61,7 @@ export function initCalendarAbout({ isTeamViewMode, sessionName, accessType, isF
             // The emoji keeps its own aria-hidden span, as the markup gives it: `textContent`
             // would wipe it, and a screen reader would then say "printer".
             if (printBtn)  printBtn.innerHTML    = '<span aria-hidden="true">🖨️</span> ' + (inTeam ? 'Print this week’s roster' : 'Print this calendar');
-            if (printHint) printHint.textContent = inTeam ? 'Prints in A4 landscape — select landscape in your print settings if needed' : 'Prints the current month’s calendar';
+            if (printHint) printHint.textContent = inTeam ? 'Prints in A4 landscape — select landscape in your print settings if needed' : 'Prints the month on screen';
         },
         // Just print. The paper is decided by which VIEW is open, not by which control
         // reached the printer — `calendar-team-chrome.js`'s `applyTeamPrintPage` installs the

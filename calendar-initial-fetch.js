@@ -47,9 +47,9 @@ const CHIP = Object.freeze({
   UPDATING:     Object.freeze({ text: '↻ Updating shifts…', className: 'sync-chip', announce: 'Updating shifts', disabled: true }),
   RETRYING:     Object.freeze({ text: '↻ Retrying…', className: 'sync-chip', announce: 'Retrying', disabled: true }),
   FAILED:       Object.freeze({ text: '⚠ Couldn’t update — try again', className: 'sync-chip sync-chip-error',
-                                announce: 'Couldn’t update shifts. Activate to retry.' }),
+                                announce: 'Couldn’t update shifts. Select to try again.' }),
   STILL_FAILED: Object.freeze({ text: '⚠ Couldn’t update — try again', className: 'sync-chip sync-chip-error',
-                                announce: 'Still couldn’t update shifts. Activate to retry.' }),
+                                announce: 'Still couldn’t update shifts. Select to try again.' }),
 });
 
 

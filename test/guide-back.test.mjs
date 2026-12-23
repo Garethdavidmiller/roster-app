@@ -100,6 +100,17 @@ test('the drawer\'s route still retargets the arrow and the footer, and steps ba
     assert.equal(g.footer?.click(), true);
 });
 
+// "We've moved" sends an old bookmark of a guide on with `?from=old`, for the first app page to say welcome and what to do with
+// the old copy. A guide has no module to read it, so its ‹ carries it on.
+test('an old bookmark of a guide: the mark goes on to the page its ‹ and its footer open, and nothing else changes', () => {
+    for (const from of ['old', 'old-pay']) {
+        const g = run({ url: `${ORIGIN}/railcard-guide.html?from=${from}`, backHref: './', footerHref: './' });
+        assert.deepEqual([g.back.attrs.href, g.footer?.attrs.href], [`./?from=${from}`, `./?from=${from}`]);
+        assert.deepEqual([g.back.attrs['aria-label'], g.footer?.textContent], ['Back to calendar', '← Back to calendar']);
+        assert.equal(g.back.click(), false, 'there is no page to step back to');
+    }
+});
+
 test('the href stands where stepping back is not certain', () => {
     // Came from somewhere else: Admin's Other-Staff card links the Staff Guide with no `from`; its ‹ is the Calendar.
     assert.equal(run({ url: `${ORIGIN}/staff-guide.html`, referrer: `${ORIGIN}/admin.html`, backHref: './' }).back.click(), false);

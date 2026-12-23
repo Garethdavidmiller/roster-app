@@ -571,6 +571,16 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
     let _rrLoading = false;
     let _rrReloadPending = false;
     let _rrPendingOpen = false;   // a queued reload inherits the strongest ask it stood in for
+    let _rrRefocus = false;       // a Clear landed: the redraw takes its button away, and focus with it
+    /** Put focus on the next Clear, or the list when none is left — only where the redraw dropped it. @param {HTMLElement} content */
+    const refocus = (content) => {
+        if (!_rrRefocus) return;
+        _rrRefocus = false;
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const next = /** @type {HTMLElement|null} */ (content.querySelector('.btn-rr-clear:not([disabled])'));
+        if (!next) content.tabIndex = -1;
+        (next ?? content).focus({ preventScroll: true });
+    };
     /** @param {{ autoOpen?: boolean }} [opts] */
     async function initResetRequests({ autoOpen = true } = {}) {
         const content = document.getElementById('resetRequestsContent');
@@ -591,6 +601,7 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
             if (!requests.length) {
                 // "All clear" looks the same as the Error Log's, or the quieter one reads as "not loaded yet".
                 content.innerHTML = '<p class="email-count-done"><span aria-hidden="true">✓</span> No outstanding requests.</p>';
+                refocus(content);
                 return;
             }
             // Auto-open when there IS something to action — an outstanding request is time-sensitive
@@ -622,7 +633,7 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                     /** @type {HTMLButtonElement} */ (btn).disabled = true;
                     const row = btn.closest('.rr-row');
                     row?.querySelector('.rr-error')?.remove();
-                    try { await withSlowSaveNotice(clearResetRequest(name)); initResetRequests(); }
+                    try { await withSlowSaveNotice(clearResetRequest(name)); _rrRefocus = true; initResetRequests(); }
                     catch (e) {
                         // An UNKNOWN outcome is said so, and the button stays off: the gate would refuse a second.
                         const unknown = isUnknownOutcome(e);
@@ -640,6 +651,7 @@ export function createResetRequests({ attention, card: resetRequestsCard }) {
                     }
                 });
             });
+            refocus(content);
         } catch {
             content.removeAttribute('aria-busy');
             if (chip) chip.textContent = '';   // a stale count above an error panel

@@ -28,6 +28,9 @@ const MAX_HUDDLE_HTML_CHARS = 200_000;
  *  hundreds of megabytes. Above it the file is uploaded to be opened as a file, as a PDF is. */
 const MAX_DOCX_CONVERT_BYTES = 2 * 1024 * 1024;
 
+/** How long the converter may take to arrive (about 600 KB) before the file goes up without a preview. */
+const MAMMOTH_WAIT_MS = 30_000;
+
 /**
  * Load the Mammoth DOCX→HTML converter from CDN once (SRI-pinned; the hash is patched by
  * generate-sri.mjs — do not edit by hand). Resolves when window.mammoth is available.
@@ -40,8 +43,10 @@ function _loadMammoth() {
         sc.src         = 'https://cdn.jsdelivr.net/npm/mammoth@1.13.1/mammoth.browser.min.js';
         sc.crossOrigin = 'anonymous';
         sc.integrity   = 'sha384-bQoq4ieEm8Csj50AInBmWbAeEP4t5EXnDZS9LUXf3XyBh09kWLkOpaMb7BxarpIL';
-        sc.onload      = () => resolve();
-        sc.onerror     = () => reject(new Error('load'));
+        // A connection that stalls fires neither: the upload then waited on "Converting…" with nothing to end it.
+        const gaveUp = setTimeout(() => reject(new Error('load')), MAMMOTH_WAIT_MS);
+        sc.onload      = () => { clearTimeout(gaveUp); resolve(); };
+        sc.onerror     = () => { clearTimeout(gaveUp); reject(new Error('load')); };
         document.head.appendChild(sc);
     });
 }

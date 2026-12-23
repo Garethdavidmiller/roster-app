@@ -79,7 +79,8 @@ describe('a good answer is used', () => {
             'without this header firebase-functions leaves req.body unparsed, and the server reads '
             + 'the kind as missing — the exact trap v24.17 fixed on the other side');
         assert.deepEqual(JSON.parse(seen.o.body), { kind: 'circular' });
-        assert.equal(seen.t, DOCUMENT_URL_TIMEOUT_MS);
+        // What the token left of the one limit: a millisecond may have ticked by, so never pinned exactly.
+        assert.ok(seen.t > DOCUMENT_URL_TIMEOUT_MS - 1000 && seen.t <= DOCUMENT_URL_TIMEOUT_MS, `the time allowed: ${seen.t}`);
     });
 });
 
@@ -114,6 +115,16 @@ describe('EVERY refusal falls back, because every one of them is ordinary', () =
         t.mock.timers.tick(DOCUMENT_URL_TIMEOUT_MS);
         assert.equal(await answer, null);
         assert.equal(asked, 0);
+    });
+
+    test('a slow token and a slow answer share ONE limit, not one each', async (t) => {
+        t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+        /** @type {number[]} */ const budgets = [];
+        const answer = requestSignedDocumentUrl('circular', () => new Promise(r => setTimeout(() => r('T'), 6000)),
+            /** @type {any} */ (async (/** @type {any} */ _u, /** @type {any} */ _o, /** @type {number} */ ms) => { budgets.push(ms); throw new Error('stop'); }));
+        t.mock.timers.tick(6000);
+        assert.equal(await answer, null);
+        assert.deepEqual(budgets, [DOCUMENT_URL_TIMEOUT_MS - 6000]);
     });
 
     test('a token that cannot be obtained falls back', async () => {

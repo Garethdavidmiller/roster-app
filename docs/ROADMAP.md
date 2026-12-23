@@ -348,7 +348,7 @@ files, nearly all the app's, among the tools and settings. In order, each its ow
 2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 86 (owner, 22 Dec 2026), with `docs/links-bilingual`,
    whose tooling reads its `maths/`.
 3. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
-4. **Finished plans to `docs/archive/`, spent `experiments/` deleted** — each checked first: tests and rules cite some.
+4. **Finished plans and spent `experiments/` deleted**, the commit that last held them named (`docs/archive/README.md`) — each checked first: tests and rules cite some.
 
 **Not a folder per page:** well over a thousand imports would change, for nothing a member of staff would see.
 

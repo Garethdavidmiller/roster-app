@@ -394,7 +394,6 @@ const GREY_CHIPS = /** @type {const} */ ([
 ]);
 const GREY_TIER = {
     standard: { background: 'var(--bg-faint)', color: 'var(--primary-blue)' },
-    quiet:    { background: 'var(--surface-sunken)', color: 'var(--text-mid)' },
 };
 
 test('every grey chip wears its tier\'s fill and ink, and the same hairline edge', () => {

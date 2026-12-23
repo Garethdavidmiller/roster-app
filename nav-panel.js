@@ -127,6 +127,8 @@ registerPopInterceptor(() => _historyPushed && !_landedOnOwnEntry());
 // The body's "more below" fade, as every scrolling lightbox wears; open to close.
 /** @type {() => void} */ let _stopBodyFade = () => {};
 
+const LIVE_ROW_EVENTS = Object.freeze(['visibilitychange', 'myb:notif-changed']);   // the second is notif.js's announcement
+
 /**
  * Tear down an initialised nav panel so initNavPanel() can rebuild it with a different identity: it
  * self-guards and `injectNavPanel` APPENDS its DOM. Callers: page-session.js (a session ended in place), and
@@ -141,7 +143,7 @@ export function resetNavPanel() {
     // BURGER's): a surviving copy would fire first and leave the rebuilt drawer stuck open.
     if (_docKeydownHandler) { document.removeEventListener('keydown', _docKeydownHandler); _docKeydownHandler = null; }
     if (_popstateHandler)   { window.removeEventListener('popstate', _popstateHandler);   _popstateHandler = null; }
-    if (_liveRowsHandler)   { window.removeEventListener(DOC_DATES_CHANGED, _liveRowsHandler); document.removeEventListener('visibilitychange', _liveRowsHandler); _liveRowsHandler = null; }
+    if (_liveRowsHandler)   { window.removeEventListener(DOC_DATES_CHANGED, _liveRowsHandler); for (const e of LIVE_ROW_EVENTS) document.removeEventListener(e, _liveRowsHandler); _liveRowsHandler = null; }
     _navLbKeyHandlers.forEach(fn => document.removeEventListener('keydown', fn));
     _navLbKeyHandlers = [];
     _stopBodyFade(); _stopBodyFade = () => {};
@@ -481,7 +483,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
     const _refreshBell = wireNavBell({ currentPage, _closePanelVisualOnly, _openComingSoon });
 
     /** THE ROWS THAT CHANGE WITH THE PAGE OPEN — the bell, the Newsletter's row and each document's date — on opening, AND
-     *  when a date changes (doc-dates.js, newsletter-recency.js) or the page comes back into view, AND once as it is built:
+     *  when a date changes (doc-dates.js, newsletter-recency.js), notifications are changed elsewhere on the page or it comes back into view, AND once as it is built:
      *  on a wide screen the menu is a RAIL that never opens (nav-rail.js), and would otherwise name a stale Huddle and
      *  offer a gone account's session the bell. A closed drawer is hidden, so that first paint shows on a rail alone. */
     function _refreshLiveRows() {
@@ -493,7 +495,7 @@ export function initNavPanel({ currentPage = 'calendar', memberName = null, onSi
         });
     }
     _liveRowsHandler = () => { if (document.visibilityState === 'visible') _refreshLiveRows(); };
-    window.addEventListener(DOC_DATES_CHANGED, _liveRowsHandler); document.addEventListener('visibilitychange', _liveRowsHandler);
+    window.addEventListener(DOC_DATES_CHANGED, _liveRowsHandler); for (const e of LIVE_ROW_EVENTS) document.addEventListener(e, _liveRowsHandler);
     (globalThis.requestAnimationFrame ?? setTimeout)(() => setTimeout(_refreshLiveRows));   // after the first frame: it held the splash ~15ms
 
     // Register both with resetNavPanel's teardown list (an earlier init's were removed by its reset).

@@ -159,7 +159,8 @@ describe('a money box reads its whole text, or nothing', () => {
             assert.equal(parseSmartFloat(typed), n, typed);
             assert.equal(parseSmartFloatOrNull(typed), n, typed);
         }
-        for (const bad of ['12,34,56', '1,23,456', '12,34,5', '1,234,56']) {
+        for (const bad of ['12,34,56', '1,23,456', '12,34,5', '1,234,56',
+            '151.86,00', '151.8,6', '2.175.8,94', '1..5,5', '.5,5']) {   // …nor points that do not, before a decimal comma
             assert.equal(parseSmartFloatOrNull(bad), null, bad);
             assert.equal(moneyTextComplete(bad), false, bad);
         }
