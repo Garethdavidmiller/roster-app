@@ -8,7 +8,7 @@ Stage 4**, brought forward from February by the owner on 23 December on four con
 the owner says (`ROADMAP.md` → "Link Designer: close the back end").*
 
 *Two changes to the plan. **The new repository is public, not private** (owner, 22 December), so ideas nobody has been shown
-stay out of it. **The last working version is a commit, `806c765d1`, and a full copy in the new home, not a tag.** Figures
+stay out of it. **The last working version is a commit, `45c27b4d3`, and a full copy in the new home, not a tag.** Figures
 marked **measured** were taken on 22 December, at v30.56, and the text below is the plan as it was agreed.*
 
 ## In one page

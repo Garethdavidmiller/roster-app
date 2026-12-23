@@ -507,7 +507,7 @@ can create and compare designs. All four were checked first.
 - **Why it could go:** no member of staff had been able to open it since 27 November, the designs came from sessions and
   scripts rather than the page, and one app change in six had to edit it.
 - **Where it is now:** link design is the public repository `Garethdavidmiller/Linksdesigner`. The page's code, tests,
-  rules and reference are whole in its `record/roster-app/page/`; the last commit here that ran it is `806c765d1`.
+  rules and reference are whole in its `record/roster-app/page/`; the last commit here that ran it is `45c27b4d3`.
 - **What stayed, and why:** the three proposals, with the day names and shift kinds the two staff pages read them by, are
   `newlink-proposals.js`. The maths `docs/links-26/tooling` runs on is `docs/links-26/maths`, and goes when that folder does.
 - **The addresses:** `link-designer.html` is a redirect stub to the Calendar, as `trains.html` is; the older address, links.html,
