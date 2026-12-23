@@ -395,9 +395,11 @@ each its own release:
 3. **Remove the card** (`operations-link-designs.js`), then the two collections' rules, their rules tests and their
    DATA_MODEL.md entries.
 4. **Remove the permission:** `CONFIG.LINKS_DESIGNERS`, the server's copy, the `linksDesigner` claim and the wording that
-   names it (`functions/account-rules.js`, `nav-panel.js`, AUTH_AND_SESSIONS.md). Set up accounts then clears it from the tokens.
-5. **Two shared helpers that page alone called:** `promptDialog` (`overlay.js`) and `openOptionSheet` (`select-sheet.js`).
-   Remove them, or keep them for the next page that needs one.
+   names it. `git grep -n -i "linksDesigner\|LINKS_DESIGNERS"` finds every place: `functions/` (account rules, lifecycle and
+   identity), `scripts/generate-roster-members.mjs`, `calendar-member.js`, `firestore.rules`, the leaver skill, AUTH_AND_SESSIONS.md
+   and their tests. Set up accounts then clears it from the tokens.
+5. **One shared helper that page alone called:** `promptDialog` (`overlay.js`). Remove it, or keep it for the next page that
+   needs one. `openOptionSheet` (`select-sheet.js`) stays: every drop-down in the app opens through it; only its `export` is unused.
 
 ### Files and folders — the app in a folder of its own
 **Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off

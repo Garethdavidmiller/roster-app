@@ -370,8 +370,9 @@ function runSelector(member, tips) {
         const NOTES = notesFor(startDay, startedNow());
         const [lead, rest] = NOTES[view] ?? NOTES[MONTH_VIEW] ?? ['', ''];
         note.replaceChildren(Object.assign(document.createElement('strong'), { textContent: lead }), rest);
+        // Why a week is chosen, and the ask, which goes once its last day is over: on a page left open too.
+        el('selectorWhy').textContent = [WEEK_WHY, preferenceAsk()].filter(Boolean).join(' ');
     };
-    el('selectorWhy').textContent = [WEEK_WHY, preferenceAsk()].filter(Boolean).join(' ');
     // An address that named something this page cannot show says so, and what it shows instead — never a quiet swap.
     const linkNote = el('selectorLinkNote');
     linkNote.textContent = ignoredWords(ignored, proposalDisplayName(proposal), line);

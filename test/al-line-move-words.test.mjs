@@ -25,6 +25,8 @@ test('a person: the holiday, the allowance either side, and the pills', () => {
     assert.equal(allowanceWords(move({ add: [{}], years: [{ year: 2026, before: 1, after: 1 }, { year: 2027, before: 14, after: 12 }, { year: 2028, before: null, after: null }] })),
         '2026: 1 day left, no change · 2027: 12 days left, was 14', 'a year with no known allowance is not guessed');
     assert.equal(allowanceWords(move({ years: [{ year: 2027, before: 14, after: 12 }] })), '2027: 12 days left', 'nothing to do, so nothing to compare with');
+    assert.equal(allowanceWords(move({ add: [{}], years: [{ year: 2027, before: 1, after: -2 }] })), '2027: 2 days over allowance, was 1', 'over, never a minus');
+    assert.equal(allowanceWords(move({ back: ['a'], years: [{ year: 2027, before: -2, after: -1 }] })), '2027: 1 day over allowance, was 2 over allowance');
     assert.equal(tileDates(['2027-02-10', '2027-02-11'], false), 'Wed 10 Feb and Thu 11 Feb');
     assert.equal(tileDates(['2027-02-10'], true), 'Wed 10 February 2027');
     for (const [kind, say] of Object.entries(KIND_WORDS)) assert.notEqual(say(1), say(2), `${kind} agrees with how many`);

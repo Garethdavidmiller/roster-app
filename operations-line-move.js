@@ -93,6 +93,7 @@ export function initLineMoveCard() {
         try {
             await sessionReady;
             people = movers(today());
+            _ticks = false;   // the list the ticks were on is gone, whether or not this read works
             const [rows, records] = await Promise.all([readMemberRecords(people.map(p => p.member.name)), readMoveRecords(since())]);
             for (const p of people) p.records = rows.get(p.member.name) ?? [];
             kept = records;
@@ -150,7 +151,12 @@ export function initLineMoveCard() {
     const undo = async r => {
         if (!(await confirmDialog({ title: W.undoTitle, message: undoAsk(r), confirmLabel: W.undo, danger: true }))) return;
         await act(r.memberName, W.undoing, async me => {
-            const rows = (await readMemberRecords([r.memberName])).get(r.memberName) ?? [];
+            const read = await readMemberRecords([r.memberName]).catch((/** @type {{ code?: string }|null|undefined} */ err) => {
+                console.error('[leave move] not read before the undo:', err?.code ?? 'unknown');
+                return null;
+            });
+            if (!read) return { ok: false, lines: [W.undoUnread] };   // nothing was sent, and it says so
+            const rows = read.get(r.memberName) ?? [];
             const out = await undoMove({ record: r, records: rows, undoneBy: me });
             return { ok: out.ok, lines: out.ok ? undoneWords(out, r.memberName) : [notSent(out, r.memberName, 'this Undo')] };
         });

@@ -9,7 +9,7 @@
  * there to be read in the file, so no test of the stylesheet's text saw either.
  *
  * Shared by hover.spec.js (Admin, Settings, the Calendar, Pay, the Links Selector, New CEA Link and the pop-ups), operations-drawing.spec.js,
- * link-designer.spec.js, guides.spec.js and satin-pages.spec.js. Chromium with a fine pointer only: skip it on a touch project (`isTouchProject`).
+ * guides.spec.js and satin-pages.spec.js. Chromium with a fine pointer only: skip it on a touch project (`isTouchProject`).
  *
  * WHAT IT CANNOT SEE: a mark that is not drawn in the control's own `color` — a child's (an SVG's stroke, a tile inside the
  * button) or a pseudo-element's (Pay's ‹ ›, whose own words are transparent). Those are compared with nothing here; a test

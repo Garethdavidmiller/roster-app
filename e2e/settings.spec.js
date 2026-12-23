@@ -1127,6 +1127,16 @@ test('settings: under a thumb each to-do in the summary is a 44px target', async
     for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
 });
 
+// 42px once their border thinned to 1.5px (v30.55; found 23 Dec 2026): these boxes had no height of their own.
+test('settings: the work email and the password boxes are 44px tall', async ({ page }) => {
+    await openSettings(page);
+    await page.evaluate(() => document.querySelectorAll('.collapsed').forEach(e => e.classList.remove('collapsed')));
+    for (const box of ['.contact-email-row', '#pwCurrent', '#pwNew', '#pwConfirm']) {
+        const b = await page.locator(box).first().boundingBox();
+        expect(b?.height, box).toBeGreaterThanOrEqual(44);
+    }
+});
+
 // THE WORK EMAIL, START TO FINISH (settings review, Nov 2026): no test saved an address and then removed it,
 // so the one write and the one delete this card makes were each reached only by their failure paths.
 test('settings: a work email saved and then removed — what is written, what the card says, and what the summary counts', async ({ page }) => {

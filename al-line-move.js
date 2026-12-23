@@ -95,11 +95,17 @@ export function lineMoveFor({ member, change, records, todayStr, keep = new Set(
     const gapWasRest = (/** @type {string} */ d) => !lineWorks(old, d) || held.get(d)?.type === 'correction';
     const cost = { old: (/** @type {string} */ d) => costsWithoutSpareCap(old, d, held), now: (/** @type {string} */ d) => lineWorks(member, d) };
 
+    /** The run of the old line's rest days next to a holiday, walked from its edge. @param {string} edge @param {number} step @param {string} [stop] @returns {string[]} */
+    const restBeside = (edge, step, stop = '') => {
+        /** @type {string[]} */ const run = [];
+        for (let d = shiftDay(edge, step); run.length < BESIDE_MAX && d >= stop && gapWasRest(d) && !held.has(d); d = shiftDay(d, step)) run.push(d);
+        return run;
+    };
+
     /** @type {LineMove} */
     const out = { name: member.name, from, holidays: [], add: [], back: [], marked: [], held: [], beside: [], years: [] };
     const inHoliday = [...booked, ...[...gaveBack].filter(d => !held.has(d))].sort();
     for (const { start, end } of mergeBookedPeriods(inHoliday, gapWasRest, d => shiftDay(d, 1))) {
-        if (end < first) continue;
         /** @type {MovedHoliday} */ const h = { start, end, add: [], back: [], beside: [], held: [], marked: [] };
         for (let d = start < first ? first : start; d <= end; d = shiftDay(d, 1)) {
             const record = held.get(d);
@@ -112,17 +118,28 @@ export function lineMoveFor({ member, change, records, todayStr, keep = new Set(
                 else { h.add.push(d); out.add.push({ date: d, leaveYear: yearFor(d, booked, held) }); }
             }
         }
-        for (const step of [-1, 1]) {
-            for (let d = shiftDay(step < 0 ? start : end, step), n = 0; n < BESIDE_MAX && d >= first && gapWasRest(d) && !held.has(d); d = shiftDay(d, step), n++) {
-                if (cost.now(d)) h.beside.push(d);
-            }
-        }
-        h.beside.sort();
+        // Forward from a holiday that ended before the move too: its last rest days can reach over the start day.
+        h.beside = [...restBeside(start, -1, first), ...restBeside(end, 1)].filter(d => d >= first && cost.now(d)).sort();
         if (h.add.length || h.back.length || h.beside.length || h.held.length || h.marked.length) out.holidays.push(h);
         out.back.push(...h.back); out.held.push(...h.held); out.beside.push(...h.beside); out.marked.push(...h.marked);
     }
-    out.years = yearsLeft({ member, old, records, move: out, todayStr });
+    settleYears(out, () => yearsLeft({ member, old, records, move: out, todayStr }));
     return out;
+}
+
+/**
+ * The allowances once put right, with no more January days charged to last year than it has left (leave-year.js, decision 3):
+ * past that, the latest goes back to its own year first. Fills `move.years`.
+ * @param {LineMove} move @param {() => YearLeft[]} left  the allowances, for `move` as it stands
+ */
+function settleYears(move, left) {
+    move.years = left();
+    for (let i = move.add.length - 1; i >= 0; i--) {
+        const { date, leaveYear } = move.add[i];
+        if (leaveYear === null || (move.years.find(y => y.year === leaveYear)?.after ?? 0) >= 0) continue;
+        move.add[i] = { date, leaveYear: null };
+        move.years = left();
+    }
 }
 
 /**

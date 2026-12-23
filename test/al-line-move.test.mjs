@@ -7,7 +7,7 @@ import { lineMoveFor, lineMoveToCheck, withoutMove } from '../al-line-move.js';
 import { CONFIG, getBaseShift } from '../roster-data.js';
 import { formatISO, isSunday, parseISODate } from '../date-format.js';
 import { isRestShift } from '../override-utils.js';
-import { consumesEntitlement } from '../al-entitlement.js';
+import { alPosition, consumesEntitlement } from '../al-entitlement.js';
 
 const NAME = 'Z. Invented', TODAY = '2027-01-04', FROM = new Date(2027, 1, 7);   // a Sunday
 const WEEKS = CONFIG.MAIN_ROSTER_WEEKS;
@@ -150,6 +150,47 @@ test('a January day added inside a holiday paid from last year is paid from last
         for (const a of own.add) assert.equal(a.leaveYear, null);
     }
     assert.ok(seen, 'premise: some day is added');
+});
+
+test('a holiday that ends just before the move still names the rest day after the start day that now works, and never a day gone', () => {
+    // Booked to the Friday or the Saturday; the new line starts on the Sunday, and the Monday was rest and now works.
+    const ends = { '2027-02-05': 0, '2027-02-06': 0 }; let gone = 0;
+    for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const m = mover(was, now), o = withoutMove(m, m.rosterChanges[0]);
+        const records = days('2027-02-01', 6).filter(d => works(o, d)).map(d => leave(d)), last = records.at(-1)?.date;
+        if (!(last in ends) || works(o, '2027-02-08') || !works(m, '2027-02-08')) continue;
+        const move = run(m, records);
+        assert.ok(move.beside.includes('2027-02-08'), `week ${was} to week ${now}, to ${last}`);
+        assert.deepEqual([move.add, move.back], [[], []]);
+        ends[last]++;
+        // Checked on the Tuesday, the Monday has been worked: nothing to ask about it now.
+        const later = lineMoveFor({ member: m, change: m.rosterChanges[0], records, todayStr: '2027-02-09' });
+        assert.ok(later.beside.every(d => d >= '2027-02-09'), `${later.beside}`);
+        gone++;
+    }
+    assert.ok(ends['2027-02-05'] && ends['2027-02-06'] && gone, 'premise: some line does each');
+});
+
+test('no more January days are charged to last year than it has left: the rest come from their own year', () => {
+    const from = new Date(2027, 0, 17);
+    let capped = 0;
+    for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {
+        const m = mover(was, now, from), o = withoutMove(m, m.rosterChanges[0]);
+        const jan = days('2027-01-18', 6).filter(d => works(o, d)).map(d => leave(d, { leaveYear: 2026 }));
+        // Last year spent to the day, by the app's own count.
+        const records = [...jan];
+        for (const d of days('2026-01-05', 300).filter(x => works(o, x))) {
+            if (alPosition({ overrides: records, member: o, year: 2026, todayStr: TODAY }).remaining === 0) break;
+            records.push(leave(d));
+        }
+        const move = run(m, records);
+        const last = move.years.find(y => y.year === 2026);
+        if (!last || !move.add.length) continue;
+        assert.equal(last.before, 0, 'premise: last year is spent');
+        assert.ok(last.after >= 0, `week ${was} to week ${now}: 2026 is never taken past its allowance`);
+        capped += move.add.filter(a => a.leaveYear === null).length;
+    }
+    assert.ok(capped, 'premise: some day had to come from its own year');
 });
 
 test('a swapped day of the old line, before the move, is never taken back', () => {

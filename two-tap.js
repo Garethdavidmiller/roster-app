@@ -25,7 +25,10 @@
  * seconds here and three on the Pay Calculator, which is less than a screen reader takes to say it, or a switch user to
  * come back to it: for them the control could never be confirmed. It now stays until it is ANSWERED or LEFT: a press
  * anywhere else, focus on another control, Escape, or the page put away (a phone picked up later must not find it
- * armed). Scrolling is not leaving, so it is `click` that is heard, not `pointerdown`.
+ * armed). Scrolling is not leaving, so a finger is heard as it LIFTS (`pointerup`; a scroll sends `pointercancel` instead), and
+ * `click` for a keyboard or a screen reader. `click` alone missed every control that answers on `touchend` and calls
+ * `preventDefault` (paycalc-inputs.js → `wireIosTap`): Pay's Clear stayed armed behind "Fill from calendar", and one later
+ * tap wiped the payslip (23 Dec 2026).
  * @param {HTMLElement} btn the armed control
  * @param {() => void} left  put it back to idle
  * @returns {() => void} stop listening — called by whatever disarms it
@@ -37,7 +40,7 @@ export function whenLeft(btn, left) {
     const escaped = (/** @type {Event} */ e) => { if (/** @type {KeyboardEvent} */ (e).key === 'Escape') left(); };
     const hidden = () => { if (doc.hidden) left(); };
     /** @type {Array<[string, (e: Event) => void]>} */
-    const heard = [['click', elsewhere], ['focusin', elsewhere], ['keydown', escaped], ['visibilitychange', hidden]];
+    const heard = [['pointerup', elsewhere], ['click', elsewhere], ['focusin', elsewhere], ['keydown', escaped], ['visibilitychange', hidden]];
     for (const [type, fn] of heard) doc.addEventListener(type, fn, true);
     return () => { for (const [type, fn] of heard) doc.removeEventListener(type, fn, true); };
 }
@@ -67,7 +70,7 @@ export function sayArmed(btn, words) {
 /**
  * Arm a two-tap destructive control: its label, class and accessible name change together. A DESTRUCTIVE
  * TWO-STEP CONTROL MUST SAY ITS MEANING CHANGED, so the name becomes "Confirm …"; the idle name is kept on
- * the element, so any exit — the timer, a failure, success — can restore it, and a re-arm while armed never
+ * the element, so any exit — left, a failure, success — can restore it, and a re-arm while armed never
  * reads "Confirm confirm …". It stands until it is answered or left (`whenLeft`) — and is never put back while it is
  * `disabled`, which is how both delete paths mark a delete in flight.
  * @param {HTMLElement} btn
