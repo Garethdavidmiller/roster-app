@@ -29,7 +29,7 @@ import { calendarAccessReady, getAccessType } from './calendar-access.js';
 import { noticeAudienceAllows } from './calendar-access-core.js';
 import { getSession } from './session.js';
 import { teamMembers, hasTeamGradeLine } from './roster-data.js';
-import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
+import { payCalculatorPrices, heldPricedGrade } from './pay-audience.js';   // the Pay page's own audience question
 import { cameFromOldAddress, answeredOldAddress } from './old-address.js';
 import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
@@ -145,6 +145,18 @@ const NEWLINK_WEEK_RECORD = {
     body: 'Balanced V6 was chosen as the new CEA link, from January 2027, and in December 2026 members were asked to email '
         + 'Resources with their preferred week. Its weeks are on the New CEA Link page — open it from the menu: '
         + '☰\u00a0then 🔁\u00a0New\u00a0CEA\u00a0Link.',
+};
+
+/**
+ * What App Notices keeps of the Holiday Pay Premium notice. The Pay page's own notice (`hpp_2526`, paycalc-lightboxes.js)
+ * files the SAME id, so a member who meets both has one row; whichever they met first wrote it. Its dates stay true.
+ */
+const PREMIUM_RECORD = {
+    id: 'hpp_2526_2', section: 'Pay', date: '23 Dec 2026',
+    title: 'Check your Holiday Pay Premium estimate',
+    body: 'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it may be a '
+        + 'little high until the premium on your 16\u00a0January\u00a02026 payslip is taken out: open 🏖️\u00a0Holiday Pay '
+        + 'Premium on the Pay page (☰\u00a0then 💷\u00a0Pay) and type it in.',
 };
 
 /**
@@ -443,6 +455,21 @@ function _wireNoticeLink(id, lb, answered) {
 function payCalcIsTheirs() {
     const name = getSession()?.name;
     return payCalculatorPrices(teamMembers.find(m => m.name === name) ?? null);
+}
+
+/** The days the 2025/26 payslips pay for, first to last (paid 11 April 2025 to 13 March 2026). calendar-notices.test.mjs
+ *  holds them to the pay calendar; the Pay Calculator's own table is not loaded here. */
+const PREMIUM_YEAR = { start: new Date(2025, 2, 9), cutoff: new Date(2026, 2, 7) };
+
+/**
+ * Is a 2025/26 Holiday Pay Premium coming to whoever is signed in, on a Pay page that admits them? By the grade held in THAT
+ * year, not today's: a member since promoted to a grade with no rates is still paid it, and one who joined after it is not.
+ * Asked at OPEN time, as `payCalcIsTheirs` is.
+ * @returns {boolean}
+ */
+function premiumIsTheirs() {
+    const member = teamMembers.find(m => m.name === getSession()?.name) ?? null;
+    return payCalculatorPrices(member, { periods: [PREMIUM_YEAR] }) && heldPricedGrade(member, PREMIUM_YEAR.start, PREMIUM_YEAR.cutoff);
 }
 
 /**
@@ -744,6 +771,42 @@ export function initCalendarNotices({ after } = {}) {
         // 'members' — the page is signed-in only (owner decision), as every notice is.
         _openWhenAudienceAllows(lb, 'members',
             () => !isNoticeExpired(LAST_DAY, 1) && canOpenNewlink(getSession()?.name) && (installNoticeDone || !installRoute()));
+    }());
+
+    // ── Check your Holiday Pay Premium estimate (owner, 23 Dec 2026) ── The short form of the Pay page's notice (`hpp_2526`,
+    // paycalc-lightboxes.js), for the member who does not open Pay. Its link opens the premium card there, and answers the
+    // Pay page's notice too, or that one would ask the same thing on the next visit; a member who has already answered
+    // that one is not asked here. Closed with the ✕, the Pay page still says it in full.
+    // FOR WHOEVER IS PAID THE PREMIUM (`premiumIsTheirs`), asked at OPEN time; refused → unflagged.
+    // Waits for nothing, wired after the preferred-week notice, whose last day comes first. A ONE-OFF to the premium's own
+    // payday. Archived on OPEN.
+    (function () {
+        // @removeAfter 2027-06-21 the Calendar's premium notice (hpp_2526, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
+        const DONE_KEY = 'myb_notice_premium_2526_done';
+        const PAY_KEY  = 'myb_pc_hpp_notice_2526_3_shown';     // the Pay page's: paycalc-migrations.js → NOTICE_HPP_KEY (the test holds them equal)
+        const STARTS   = new Date(2026, 11, 23);               // local midnight, its posting day
+        const LAST_DAY = '15 Jan 2027';                        // the premium's own payday, as the Pay page's
+
+        const overlay = document.getElementById('premiumNoticeLb');
+        if (!overlay) return;
+        if (lsGet(DONE_KEY)) return;
+        if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return; }
+        if (Date.now() < STARTS.getTime()) return;
+
+        const markDone = () => lsSet(DONE_KEY, '1');
+
+        const lb = createLightbox({
+            overlay,
+            content:  /** @type {HTMLElement} */ (document.getElementById('premiumNoticeContent')),
+            closeBtn: /** @type {HTMLElement} */ (document.getElementById('premiumNoticeClose')),
+            onOpen() { archiveNotice(PREMIUM_RECORD); },
+            onClose() { markDone(); },
+        });
+
+        const answerBoth = () => { markDone(); lsSet(PAY_KEY, '1'); };
+        _wireNoticeLink('premiumNoticeGo', lb, answerBoth);
+
+        _openWhenAudienceAllows(lb, 'members', () => !isNoticeExpired(LAST_DAY, 1) && !lsGet(PAY_KEY) && premiumIsTheirs());
     }());
 
     // ── See who you're on duty with: Team Week View (owner decision) ── Team View answers two questions

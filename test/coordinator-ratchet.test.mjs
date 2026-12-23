@@ -105,7 +105,7 @@ const CAPS = {
     'firebase-client.js':       750,
     'session.js':               750,
     'calendar-app.js':         850,
-    'calendar-notices.js':     900,    // ← 20 Dec 2026, when the three timetable notices were retired (1150 before)
+    'calendar-notices.js':     965,    // ← 23 Dec 2026, raised for the Calendar's premium notice (owner), which asks two questions of its own reader; back to 900 when it is retired
     'roster-data.js':          830,   // mostly data, not logic
     'operations-roster-upload.js':  1040,
     'nav-panel.js':             550,   // ← 20 Dec 2026, raised: the Travel links' tap counter, a listener of its own (wiring — when to count is recordOpen's and the rules')

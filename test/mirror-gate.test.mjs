@@ -28,7 +28,7 @@ const VARIANTS = [...MOVED.matchAll(/<(?:strong|span)\b([^>]*\bdata-(?:device|in
  * `iosStandalone` is iOS's own `navigator.standalone`; `loading` runs it as a page's <head> does, before the body
  * exists, so moved.html is filled only on DOMContentLoaded.
  * @param {{ host?: string, path: string, search?: string, hash?: string, coarse?: boolean, standalone?: boolean,
- *           iosStandalone?: boolean, keys?: string[], paySaved?: boolean, storageThrows?: boolean, noMatchMedia?: boolean, loading?: boolean,
+ *           iosStandalone?: boolean, keys?: string[], paySaved?: boolean|string, storageThrows?: boolean, noMatchMedia?: boolean, loading?: boolean,
  *           ua?: string, touchPoints?: number }} o
  * @returns {{ replaced: string | null, go: string | null, payShown: boolean, deskShown: boolean, phoneShown: boolean, onceShown: boolean,
  *             pay: { first: boolean, ask: boolean, done: boolean },
@@ -48,7 +48,7 @@ function run({ host = MIRROR, path, search = '', hash = '', coarse = false, stan
     const storage = storageThrows
         ? { get length() { throw new Error('SecurityError'); }, key: () => { throw new Error('SecurityError'); } }
         : { length: keys.length, key: (/** @type {number} */ i) => keys[i] ?? null,
-            getItem: (/** @type {string} */ k) => (paySaved && k === OLD_PAY_SAVED ? '1' : null) };
+            getItem: (/** @type {string} */ k) => (paySaved && k === OLD_PAY_SAVED ? (paySaved === true ? '1' : paySaved) : null) };
     const win = {
         location, navigator: { ...(iosStandalone === undefined ? {} : { standalone: iosStandalone }), ...(ua ? { userAgent: ua } : {}),
             ...(touchPoints === undefined ? {} : { maxTouchPoints: touchPoints }) },
@@ -186,6 +186,10 @@ test('moved.html points its button at the same page at the main address, and sho
     assert.equal(saved.go, 'https://myb-roster.web.app/?from=old');
     assert.equal(saved.payShown, true);
     assert.deepEqual(saved.pay, { first: false, ask: false, done: true });
+    // A download only started: asked whether there is a copy, and the app goes on reminding (old-address.js).
+    const begun = run({ path: '/roster-app/moved.html', keys: ['myb_pc_x'], paySaved: 'started' });
+    assert.equal(begun.go, 'https://myb-roster.web.app/?from=old-pay');
+    assert.deepEqual(begun.pay, { first: false, ask: false, done: true });
     // “This page isn’t the app” is a phone's: a computer has a bookmark to change instead.
     assert.equal(run({ path: '/roster-app/moved.html', coarse: true }).onceShown, true);
     assert.equal(run({ path: '/roster-app/moved.html' }).onceShown, false);

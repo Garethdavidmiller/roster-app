@@ -63,6 +63,7 @@ export function initTransferCard() {
     const saveEl    = document.getElementById('ptSaveStatus');
     const dlBtn     = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptDownload'));
     const copyBtn   = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptCopy'));
+    const gotBtn    = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptGotFile'));
     const restoreBtn= /** @type {HTMLButtonElement|null} */ (document.getElementById('ptRestore'));
     const fileInput = /** @type {HTMLInputElement|null} */ (document.getElementById('ptFile'));
     const pasteBtn  = /** @type {HTMLButtonElement|null} */ (document.getElementById('ptPasteGo'));
@@ -217,9 +218,18 @@ export function initTransferCard() {
         // WHAT TO EXPECT, NOT A RESULT THIS PAGE CANNOT SEE: a download's outcome never comes back to the
         // page, so the line is NEUTRAL, never a green "Saved as …". The filename stays (the paragraph above
         // the button cannot know it), with a one-clause reminder of how to treat it.
-        notePayCopySaved(onPagesMirror());
+        // At the old address the member says so, and only that ends the reminder (old-address.js).
+        notePayCopySaved(onPagesMirror(), 'started');
+        if (gotBtn) gotBtn.hidden = !onPagesMirror();
         saveStatus(`Downloading ${b.name}. If you’re asked, choose Download — it goes to your Downloads. `
             + 'Treat that file like a payslip.');
+    });
+
+    gotBtn?.addEventListener('click', () => {
+        notePayCopySaved(onPagesMirror());
+        gotBtn.hidden = true;
+        saveStatus('Good. Now open the new app and restore it there: Pay page, 💾 Move Your Pay Data.', 'ok');
+        saveEl?.focus();
     });
 
     copyBtn?.addEventListener('click', async () => {
