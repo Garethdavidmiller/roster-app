@@ -526,6 +526,7 @@ input, textarea, select { caret-color: var(--navy); }
     body.satinguide .sp-gdoor .btn-pdf { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; position: relative; background: color-mix(in oklab, var(--navy) 7%, white); color: var(--navy); font-size: 17px; font-weight: 700; box-shadow: none; }
     body.satinguide .sp-gdoor .btn-pdf::before { content: ''; position: absolute; inset: -4px; }
     body.satinguide .source-banner { margin: 14px max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); padding: 12px 14px; border: 0; border-radius: 14px; background: var(--sg-sunken); box-shadow: inset 0 0 0 1px var(--sg-hair); }
+    body.satinguide .source-banner:has(> .draft-title:not(.draft-title--ok)) { background: color-mix(in oklab, var(--sg-orange) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--sg-orange) 46%, white); }   /* sources that disagree are a warning */
     body.satinguide .source-banner p { font-size: 13px; line-height: 1.4; }
     body.satinguide .draft-title { color: var(--sg-orange-text); font-size: 14px; letter-spacing: 0; }
     body.satinguide .draft-title--ok { color: var(--sg-green-text); }   /* "✓ Sources checked" is good news: orange is a warning (the FIP guide's "Sources disagree") */
@@ -567,7 +568,7 @@ input, textarea, select { caret-color: var(--navy); }
     body.satinguide .rc.rc-navy, body.satinguide .qc-fare { --t: var(--navy); }
     body.satinguide .gotcha--wide { background: white; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--sg-hair); }
     body.satinguide .box, body.satinguide .weekend-note, body.satinguide .rc-chiltern, body.satinguide .quick, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info, body.satinguide .rc-correction, body.satinguide .rc-unsourced, body.satinguide .fip-unresolved { --t: var(--navy); border: 0; border-radius: 10px; background: color-mix(in oklab, var(--t) 7%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 26%, white); }
-    body.satinguide .box-yellow, body.satinguide .rc-chiltern, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info.tip { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
+    body.satinguide .box-yellow, body.satinguide .rc-chiltern, body.satinguide .rr-chiltern, body.satinguide .gotcha:has(> .gotcha-title), body.satinguide .info.warn { --t: var(--sg-orange); background: color-mix(in oklab, var(--t) 10%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 40%, white); }
     body.satinguide .box-red, body.satinguide .rr-chiltern.rr-unresolved, body.satinguide .rc-correction, body.satinguide .fip-unresolved { --t: var(--sg-red); background: color-mix(in oklch, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 36%, white); }
     body.satinguide .weekend-note { --t: var(--sg-green); background: color-mix(in oklab, var(--t) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--t) 34%, white); }
     body.satinguide .rc-unsourced { --t: var(--sg-grey); }
@@ -602,6 +603,7 @@ body.satinguide .sb-spare { --k: oklch(45.3% 0.1988 313.0deg); --ink: oklch(45.3
 body.satinguide .sb-rdw { --k: oklch(53.1% 0.2015 5.6deg); --ink: oklch(41.5% 0.1605 355.7deg); }
 body.satinguide .sb-al { --k: oklch(52.0% 0.098 182.5deg); --ink: oklch(43.0% 0.1010 182.5deg); }
 body.satinguide .sb-absent { --k: oklch(49.3% 0 0); --ink: oklch(24.8% 0 0); }
+body.satinguide .sb-shift { --k: oklch(51.5% 0.135 273.8deg); --ink: oklch(42.0% 0.1323 273.8deg); }
 body.satinguide .sb-other { --k: oklch(46.0% 0.1150 136.0deg); --ink: oklch(41.0% 0.1250 136.0deg); }
 body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--sg-rest-edge, oklch(84.5% 0 0)); color: var(--mid); }
 @media screen {
@@ -654,7 +656,7 @@ body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--
    e2e/print.spec.js), so this changes COLOUR and RULES only — never a size, a margin or a padding, and every new edge is
    an inset shadow that takes no room. The navy banner becomes the masthead's navy words over a navy rule; gold, which
    Satin keeps for "now", leaves the headings; a table's head is navy words over a navy rule, not a filled bar; a tip is
-   the information box, not a yellow one. */
+   the information box, and only a warning (`.info.warn`) is orange, as on screen. */
 @media print {
     body.satinguide :is(.guide-header, .page-header) {
         background: white !important; color: var(--navy) !important;
@@ -669,11 +671,14 @@ body.satinguide .sb-rest { background: white; box-shadow: inset 0 0 0 1px var(--
         background: white !important; color: var(--navy) !important;
         box-shadow: inset 0 -1.5px 0 var(--navy) !important;
     }
-    body.satinguide .info.tip {
+    body.satinguide .info {
         background: color-mix(in oklab, var(--navy) 5%, white) !important;
         border-color: color-mix(in oklab, var(--navy) 16%, white) !important; border-left-color: var(--navy) !important;
     }
-    body.satinguide .info.tip strong { color: var(--navy) !important; }
+    body.satinguide .info strong { color: var(--navy) !important; }
+    /* The shell's own ambers: the `--sg-*` colours are declared for the screen alone. */
+    body.satinguide .info.warn { background: var(--amber-bg) !important; border-color: var(--amber-bdr) !important; border-left-color: var(--amber) !important; }
+    body.satinguide .info.warn strong { color: var(--amber) !important; }
 }
 
 /* ══ UNDER WINDOWS HIGH CONTRAST, EVERY SATIN EDGE IS A REAL ONE (guides check, 16 Dec 2026) ═══════════════════════

@@ -82,10 +82,10 @@ export function allowanceWords(move) {
 export function movePills(move) {
     const back = move.back.filter(d => !move.marked.includes(d)).length;
     return [
-        { key: 'not-in-app', n: move.add.length, text: `${days(move.add.length)} to add` },
-        { key: 'app-only', n: back, text: `${days(back)} to give back` },
+        { key: 'to-leave', n: move.add.length, text: `${days(move.add.length)} to add` },
+        { key: 'to-rest', n: back, text: `${days(back)} to give back` },
         { key: 'rest-day', n: move.marked.length, text: `${days(move.marked.length)} to ask about` },
-        { key: 'differs', n: move.held.length + move.beside.length, text: `${days(move.held.length + move.beside.length)} to mention` },
+        { key: move.held.length ? 'rest-day' : 'mention', n: move.held.length + move.beside.length, text: `${days(move.held.length + move.beside.length)} to mention` },
     ].filter(p => p.n > 0).map(({ key, text }) => ({ key, text }));
 }
 

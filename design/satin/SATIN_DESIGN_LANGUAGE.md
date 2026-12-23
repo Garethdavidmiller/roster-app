@@ -21,6 +21,7 @@ and then the reason is written beside the rule.
 | choosing a type size | §5 |
 | drawing a state: chosen, error, today, not saved | §6 |
 | spacing something, or asked "why the white space?" | §7.3, then §0.4 step 5 |
+| asked "why is this grey?", or "what does that colour mean?" | §3.4, then §0.4 step 6 |
 | checking larger text, a small phone, a computer | §8 |
 | changing a printout | §6.12 |
 | changing an email staff are sent | §6.13 |
@@ -358,10 +359,25 @@ A change is done when **all** of these hold, and not before:
    | Every card page at 1.3× (Admin, Settings, Pay, New CEA Link, Operations, the Links Selector) | the page head ≤ 125px |
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
-6. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up test
+6. **Check the colour, not only that nothing clashes** (owner, 22 Dec 2026). Admin reads at a glance because everything on it
+   that repeats wears what it means. On every state you photographed:
+   - **List what repeats, and what each MEANS in §3.4's words.** `states.spec.mjs` with `REF=1` writes the list for you
+     (`<state>.colours.txt`: each repeated thing, its words, and the Satin colour of its fill, edge and ink). "Nothing" stays
+     paper; anything else in grey is a fault, but for one: **"couldn't check" is grey**, because it is not a verdict.
+   - **What does each colour already mean elsewhere?** Teal is annual leave on every page, so a tile teal for another reason is a fault too.
+   - **A day being changed wears what it BECOMES** (§3.4 rule 3). **A count of a kind of day wears that kind** (Sunday shifts are Rest
+     Day Working's; a weekend off, Rest's outline); any other count is plain.
+   - **Orange is a warning, never advice**: a guide's tip is the plain box, and only "think before you go on" is `.info.warn`.
+   - **A save that FAILED and an act that deletes are red**, a quiet button too (`.btn-destroys`). Work simply not saved YET is
+     not a failure: orange (the Link Designer's pill), or Pay's dashed gold (§6).
+   - **Compare the number, before and after**: the same run prints `COLOUR`, the share of the screen that is tinted and its hues.
+     A hue that has gone, or a share that has fallen, is explained in the PR or put back.
+
+   Then the meaning joins "the colour register" in `e2e/satin-pages.spec.js`, which reads the paint.
+7. **Run the checks**: `npm run check`; the e2e set for the pages you touched plus `e2e/satin-pages.spec.js` (its pop-up test
    reads every pop-up on the Calendar and Pay — **add your page to its loop if your pop-up lives elsewhere**); then §10's
    surveys for what you changed.
-7. **Write it down**: a new or changed shared convention goes into this guide **in the same change** (§0.5).
+8. **Write it down**: a new or changed shared convention goes into this guide **in the same change** (§0.5).
 
 ### 0.5 What if Satin doesn't cover it?
 
@@ -462,8 +478,7 @@ the month's cell, Team's chip, the day sheet's tile, Admin's base-shift chip, th
 | Absent | `--absence` | `--absence-text` |
 | Other (Training, etc.) | `--other` | `--other-text` |
 | A shift change (Admin's "Shift") | `--ot` | `--ot-text` |
-| Rest Day (Admin's correction) | `--orange` | `--orange-text` (solid state: `--orange-deep`) |
-| Rest | — | **outlined grey, no fill** (owner) |
+| Rest, and Admin's and the roster review's **Rest Day** | — | **outlined grey, no fill** (owner). Its pill, chosen, is white with a 2px navy edge: it has no fill to turn solid |
 
 ### 3.3 The recipes
 
@@ -517,7 +532,7 @@ wherever you meet it (owner, 8 Dec 2026).
 2. **One strength for a thing that *is*:** the Tile recipe. The Quiet tint is for a pill at rest, a chip and a receipt. No
    other strengths, and **no gradients**.
 3. **A state is told by a sign, never by more tint.** A day being changed takes its NEW kind's tile with a **2px edge** in that
-   kind and its box ticked; a saved change keeps its kind's tile and the navy **Saved** tag; something **outside what the page
+   kind and its box ticked; a saved change keeps its kind's tile and the navy **Saved** tag, orange **⚠ Updating** while Save would write over it, red **⚠ Removing** while Save would delete it; something **outside what the page
    shows** — your days before a proposal starts — is its kind's **dashed edge, no fill**: dashed is "not part of this". The one
    dashed edge that is not: Pay's **gold dashed edge** on a figure not yet kept (§6), gold and filled, so it never reads as a
    grey "cannot be chosen".
@@ -655,7 +670,7 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **Error** | the error's **tint + edge** on the thing at fault, its words in error ink with ⚠ | a red box inside a box |
 | **Warning** | ⚠ and the orange ink in a quiet line; in a question sheet, an **orange warning tile** | a yellow banner |
 | **Good news** | a **green quiet-tint tile** with success ink | — |
-| **Destroys** | error red **fill** for the act; a two-tap **"Delete?" pill** in the error tint | navy |
+| **Destroys** | error red **fill** for the act; beside a navy act, the quiet tint in the error's colour (`.btn-destroys`), never a grey button; a two-tap **"Delete?" pill** in the error tint | navy |
 | **Under the pointer** (a mouse) | the thing's own colour a shade deeper | a new colour |
 | **Saved (toast)** | a navy pill at the foot | — |
 
@@ -854,7 +869,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 |---|---|
 | The payslip | the month's heading: "● Paid 18 Dec 2026" between the arrow circles, its ● a gold dot in a navy hairline (the payslip being paid now). Short months, each heading on one line at 352px; the picker's list keeps them whole. No words under the arrows. Under it one line: "● This pay period", or, paged away, "Back to this pay period" |
 | The payslip's facts | ONE white card, a sheet's list of facts: the dates worked across the top; the tax year "· paid every 4 weeks" with the P-number beside it; what is saved, and Clear all entries; then the calendar as a row — the 📅 on a sunken tile, its words, a › |
-| The take-home | **the green Tile**, the figure at 30px navy, its label in success ink. It is its own edge: no paper card round it, and under 1024px the results take the cards' 16px gutter. Money that is yours is green wherever it appears: this tile, the take-home's row, its share of the bar, the Holiday Pay Premium and the back pay |
+| The take-home | **the green Tile**, the pills under its figure saying what is in it: money added green on white, hours from your calendar gold, a method paper; the figure at 30px navy, its label in success ink. It is its own edge: no paper card round it, and under 1024px the results take the cards' 16px gutter. Money that is yours is green wherever it appears: this tile, the take-home's row, its share of the bar, the Holiday Pay Premium and the back pay |
 | The breakdown | rows under hairlines; a deduction a minus in plain ink (red is failed or destroys); the share of pay one bar, a colour for each part — tax navy, NI sky blue, pension teal, student loan purple, never gold — the take-home green |
 | The bar at the foot | navy, the figure white at 18px; its words wrap at larger text, never cut, and the £ drops under them when a word and the £ cannot share a line; the page's foot reserves the bar's measured height |
 
@@ -880,6 +895,7 @@ Admin's recipe whole, its head "Pay Calculator" (§6.2); what only Pay has is in
 - **Shared roles are the other pages'**: every quiet act the 7% navy tint, the navy act 600, the tax years the compact segment (§6.1), notes
   tiles in their meaning with no side rule. What stays Pay's own is what only Pay has: the take-home, the breakdown, the share bar, the stepper.
 - **Where a figure comes from** is one white list: a row each, hairlines between, the chosen row a breath of navy with its words navy 600.
+- **Your Settings' tile is its status**: green once checked for this payslip's tax year, orange until then, no status on a year that is over.
 - **States**: the save line is quiet when nothing is saved, green only when saved; Clear armed is the error-tint pill; the payslip
   check's verdict is a tile in its meaning (green matches, orange differs); an open section drops its datum, as Admin's; Add is a quiet
   circle, and set to deduct it takes the error's tint (it decides whether money is added or taken off).
@@ -950,6 +966,7 @@ close `operations-reports.css`.
 | Staff Login Accounts' answer | a status line on its tone's quiet tint: all set green, something to fix orange, could not check the sunken paper |
 | anything that waits for a decision (a reset request, an unresolved error, a roster day nobody could read, the leave sheet's days to ask about) | **one decision colour**, the warning's orange tile and ink (`--conflict-strong`, `--al-confirm-bg`) |
 | the roster review's days | **Admin's week rows**: each day wears the kind the roster writes, its chips paper edged in their kind; a decision the orange tile, a day set aside sunken |
+| Booked leave on a new line | each day in what it BECOMES: a day to add leave's teal, a day given back Rest's outline; one to ask about the decision orange, one only to mention sunken |
 | the review's answers (Keep saved / Use new roster, a reading, Skip) | the track: side by side, two to a row (its column floor 10em), the chosen one raised paper in bold — Skip too, so nothing on paper says "saved" before it is |
 | the review's tick; its hand entry's types | the app's navy tick; Admin's type pills, type by type (`page-identity-parity.test.mjs` holds the colours) |
 | This month / Last month | the compact segment (§6.1) |
@@ -1207,8 +1224,7 @@ LIVERY_CHROMIUM=/opt/pw-browsers/chromium npx playwright test \
 **Measure a relation, not only a value.** A box can have the right corner, size and padding and still sit hard on the line above it. Anything that relates
 two things — a box to its neighbour, its words to its own edges, one page's pill to another's — is measured both ways before it is called done.
 
-**Colour**, where a change could grey something: `colourShare(page, png)` in `experiments/livery/colour-share.mjs` returns the share of a screenshot's
-pixels in colour, by hue. Compare the same state before and after.
+**Colour**, where a change could grey something: §0.4 step 6 (`colour-share.mjs` and `colour-census.mjs`, run by `states.spec.mjs`).
 
 **What no machine here can see:** the on-screen keyboard, the home indicator's inset, Safari's toolbars, the installed app, VoiceOver and TalkBack (§13).
 

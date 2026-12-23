@@ -44,7 +44,7 @@
 }
 .ro-line { gap: 9px; }
 .ro-k { flex: 0 0 auto; width: 16px; line-height: 1.4; }
-.ro-up     .ro-k { color: var(--success-green); }
+.ro-up     .ro-k { color: var(--success-text); }
 .ro-clear  .ro-k { color: var(--primary-blue); }
 .ro-choice .ro-k { color: var(--conflict-strong); }
 /* Person group: a header chip + discrete rounded row-cards with gaps — matches the
@@ -165,13 +165,13 @@
 .roster-entry-pill[data-entry-type="shift"]        { color: var(--ot-text); }
 .roster-entry-pill[data-entry-type="rdw"]          { color: var(--rdw-text); }
 .roster-entry-pill[data-entry-type="sick"]         { color: var(--absence-text); }
-.roster-entry-pill[data-entry-type="correction"]   { color: var(--orange-text); }
+.roster-entry-pill[data-entry-type="correction"]   { color: var(--text-mid); }
 .roster-entry-pill[data-entry-type="other"]        { color: var(--other-text); }
 .roster-entry-pill.is-on[data-entry-type="annual_leave"] { background: var(--al);          border-color: var(--al); }
 .roster-entry-pill.is-on[data-entry-type="shift"]        { background: var(--ot);          border-color: var(--ot); }
 .roster-entry-pill.is-on[data-entry-type="rdw"]          { background: var(--rdw);         border-color: var(--rdw); }
 .roster-entry-pill.is-on[data-entry-type="sick"]         { background: var(--absence);     border-color: var(--absence); }
-.roster-entry-pill.is-on[data-entry-type="correction"]   { border-color: var(--orange-deep); }
+.roster-entry-pill.is-on[data-entry-type="correction"]   { border-color: var(--primary-blue); }
 .roster-entry-pill.is-on[data-entry-type="other"]        { background: var(--other);       border-color: var(--other); }
 /* The swapped-day question ("Was it a swapped working day?") wears leave's colour, as Admin's `.al-swap-btn`. */
 .roster-entry-swap-btn.is-on {
@@ -351,7 +351,7 @@
 .roster-act {
     flex: 0 0 auto; white-space: nowrap;
 }
-.act-update { background: var(--success-green-bg); color: var(--success-green); }
+.act-update { background: var(--success-green-bg); color: var(--success-text); }
 .act-clear  { background: var(--bg-faint); color: var(--text-mid); }
 .act-choice { background: var(--al-confirm-bg); color: var(--conflict-strong); align-self: flex-start; }
 

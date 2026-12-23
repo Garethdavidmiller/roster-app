@@ -452,6 +452,8 @@
     body.satinops .al-sheet-name { color: var(--primary-blue); }
     body.satinops .al-sheet-days { gap: 6px; }
     body.satinops .al-sheet-day { padding: 9px 12px; border-left: 0; border-radius: 10px; background: color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 9%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al-sheet-ink, var(--border-mid)) 40%, white); }
+    body.satinops .al-sheet-day.al-sheet-day--to-leave { background: color-mix(in oklab, var(--al) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--al) 46%, white); }
+    body.satinops .al-sheet-day.al-sheet-day--to-rest { background: transparent; box-shadow: inset 0 0 0 1px var(--border-mid); }
     body.satinops .al-sheet-day.al-sheet-day--match, body.satinops .al-sheet-day.al-sheet-day--carried { background: white; box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .al-sheet-date { color: var(--primary-blue); }
     body.satinops .al-sheet-answer { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr)); gap: 6px; margin-top: 8px; }
@@ -486,10 +488,10 @@
     body.satinops .roster-entry-pill[data-entry-type="shift"] { --k: var(--ot); --ink: var(--ot-text); }
     body.satinops .roster-entry-pill[data-entry-type="rdw"] { --k: var(--rdw); --ink: var(--rdw-text); }
     body.satinops .roster-entry-pill[data-entry-type="sick"] { --k: var(--absence); --ink: var(--absence-text); }
-    body.satinops .roster-entry-pill[data-entry-type="correction"] { --k: var(--orange); --ink: var(--orange-text); }
+    body.satinops .roster-entry-pill[data-entry-type="correction"] { --ink: var(--text-mid); background: white; box-shadow: inset 0 0 0 1px var(--border-mid); }   /* Rest's outline, as Admin's */
     body.satinops .roster-entry-pill[data-entry-type="other"] { --k: var(--other); --ink: var(--other-text); }
     body.satinops .roster-entry-pill.is-on[data-entry-type] { background: var(--k); color: white; box-shadow: none; }
-    body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: var(--orange-deep); }
+    body.satinops .roster-entry-pill.is-on[data-entry-type="correction"] { background: white; box-shadow: inset 0 0 0 2px var(--primary-blue); color: var(--primary-blue); }
     body.satinops .roster-entry-swap-btn { min-height: 40px; border: 0; border-radius: 10px; background: color-mix(in oklab, var(--primary-blue) 7%, white); color: var(--primary-blue); }
     /* 40px drawn, 44px reached, as Admin's own pair (admin.css → `.al-swap-btn`); the rows stand 6px apart, so two reaches never meet. */
     body.satinops :is(.roster-entry-pill, .roster-entry-swap-btn, .roster-entry-flavour) { position: relative; }
@@ -510,8 +512,8 @@
     body.satinops .roster-change-diff .roster-from-val { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: 0; }
     body.satinops .roster-change-row.roster-change-diff { column-gap: 8px; padding-inline: 10px; }
     body.satinops .card-header h2 > span[aria-hidden="true"] { --k: var(--primary-blue); display: inline-grid; place-items: center; width: 28px; height: 28px; margin-block: -6px; margin-right: 8px; border-radius: 10px; font-size: var(--type-body); vertical-align: middle; background: color-mix(in oklab, var(--primary-blue) 5%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--primary-blue) 13%, white); }
-    body.satinops #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
-    body.satinops #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinops #resetRequestsCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(.email-count-done) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-ok) .card-header h2 > span[aria-hidden="true"], body.satinops #lineMoveCard[data-found="done"] .card-header h2 > span[aria-hidden="true"] { --k: var(--green); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
+    body.satinops #resetRequestsCard:has(#resetRequestsCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #errorLogCard:has(#errorLogCountChip:not(:empty)) .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-fix) .card-header h2 > span[aria-hidden="true"], body.satinops #lineMoveCard[data-found="todo"] .card-header h2 > span[aria-hidden="true"] { --k: var(--orange); background: color-mix(in oklab, var(--k) 16%, white); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--k) 46%, white); }
     body.satinops:has(.attn-item[href="#reset-requests"] .attn-count--unchecked) #resetRequestsCard .card-header h2 > span[aria-hidden="true"], body.satinops:has(.attn-item[href="#error-log"] .attn-count--unchecked) #errorLogCard .card-header h2 > span[aria-hidden="true"], body.satinops #authSetupCard:has(.auth-gap-unknown) .card-header h2 > span[aria-hidden="true"] { --k: var(--text-mid); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinops .usage-bar-track { height: 8px; border: 0; background: var(--surface-sunken); }
     body.satinops .usage-bar-row { --k: var(--primary-blue); min-height: 36px; padding: 3px 0; }

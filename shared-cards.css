@@ -553,6 +553,7 @@ label.field-eyebrow { display: block; }
     body.satinpage .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a, body.satinadmin .notice-photo-credit:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) a { color: var(--primary-blue); }
     body.satinpage .notice-series:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-series:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { color: var(--text-mid); }
     body.satinpage .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *), body.satinadmin .notice-photo-open:not(:is(.notice-lb-content--christmas, .notice-lb-content--newyear) *) { border-radius: 10px; overflow: hidden; }
+    body[class*="satin"] button.btn-destroys.btn-destroys.btn-destroys { background: color-mix(in oklab, var(--error-red) 7%, white); color: var(--error-text); }   /* a quiet act that destroys, beside the navy act: the error's colour, never plain grey. Named three times to outrank each page's own quiet button */
     body.satinpage .dialog-lb-content .dialog-btn-confirm.danger, body.satinadmin .dialog-lb-content .dialog-btn-confirm.danger { background: var(--error-red); color: white; }
     body.satinpage .picker-top > .lb-close, body.satinadmin .picker-top > .lb-close { z-index: 2; }
     body.satinpage .lightbox-print-hint, body.satinadmin .lightbox-print-hint { margin-top: 0; }
@@ -1092,6 +1093,7 @@ label.field-eyebrow { display: block; }
         body[class*="satin"] :is(.btn-card-tips, .dialog-btn-cancel, .btn-action.btn-secondary, #monthJumpCancel):hover:not(:disabled),
         body[class*="satin"] :is(.picker-sheet, .dp-content, .dialog-lb-content, .notice-lb-content:not(.notice-lb-content--christmas, .notice-lb-content--newyear), .photo-viewer-content, #tipsLightboxContent, #iconLightboxContent, #navNoticesContent, #navComingSoonContent, #travelSheetContent, #docViewerContent, #huddleViewerHeader, #dayDetailContent, #alLightboxContent) .lb-close:hover { background: color-mix(in oklab, var(--primary-blue) 12%, white); }
         body[class*="satin"] .dialog-btn-confirm.danger:hover:not(:disabled) { background: var(--error-banner); }
+        body[class*="satin"] button.btn-destroys.btn-destroys.btn-destroys:hover:not(:disabled) { background: color-mix(in oklab, var(--error-red) 12%, white); }
         body[class*="satin"] .tips-lb-glossary:hover, body[class*="satin"] #iconLightboxContent :is(.lightbox-print-btn, .lightbox-bug-link):hover { background: color-mix(in oklab, var(--primary-blue) 4%, white); }
         body.satinnav .nav-panel-close:hover { background: var(--nav-raised-strong); }
         /* A fold's arrow deepens with its heading, which is what the click works, and the name pickers in their sunken pill.

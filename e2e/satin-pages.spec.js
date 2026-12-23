@@ -1482,6 +1482,122 @@ test('satin pages: the colour register — Admin\'s days, its pickers and its sa
     const card = page.locator('.override-card[data-type="rdw"]');
     await expect(card).toHaveCount(1);
     expect(await fill(card), 'a saved change wears its kind').not.toBe(WHITE);
+    // How many is a plain fact: never leave's teal, which is the leave card's own chip.
+    const count = await hueOf(page, await page.locator('#overridesCountChip').evaluate(e => getComputedStyle(e).color));
+    expect(count, 'the saved count is plain ink, with no hue').toBeNaN();
+    // A day set to Rest Day wears Rest's outline, and a change over a saved one is a warning.
+    await page.locator('#day-cb-2026-12-24').check({ force: true });
+    await row('24').locator('.pill-correction').click();
+    await expect(row('24')).toHaveClass(/\bactive\b/);
+    await expect.poll(() => fill(row('24')), { message: 'becoming a Rest Day: outlined and empty, never Early\'s orange' }).toBe('none');
+    const badge = row('23').locator('.overwrite-badge');
+    const ink = async () => hueOf(page, await badge.evaluate(e => getComputedStyle(e).color));
+    await expect(badge).toContainText('Saved');
+    expect(within(await ink(), ORANGE), 'premise: a saved day is not a warning').toBe(false);
+    await row('23').locator('.pill-sick').click();
+    await expect(badge).toContainText('Updating');
+    expect(within(await ink(), ORANGE), 'about to write over a saved change is orange').toBe(true);
+});
+
+test('satin pages: the colour register — the Selector\'s Sundays are overtime\'s, and a weekend off is rest', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
+    await seedSession(page, ADMIN);
+    await page.addInitScript(k => localStorage.setItem(k, '1'), SELECTOR_WELCOME_KEY);
+    await page.goto('/links-selector.html?proposal=MB-26-V6&line=7&view=year');
+    const tile = (/** @type {string} */ k) => page.locator(`.sel-totals .sel-total--${k}`);
+    await expect(tile('sunday')).toHaveCount(1);
+    const pink = await hueOf(page, await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rdw').trim()));
+    expect(within(await hueOf(page, await fill(tile('sunday'))), [pink - 20, pink + 20]), 'a Sunday shift is Rest Day Working\'s colour').toBe(true);
+    expect(await fill(tile('weekendsOff')), 'a weekend off is outlined and empty, as Rest is').toBe('none');
+    // Beside the reader's own roster, the same two counts say the same.
+    await page.locator('#selectorViewMine').click();
+    await expect(page.locator('.cmp-total--sunday .cmp-total-n').first()).toHaveClass(/tv-rdw/);
+    await expect(page.locator('.cmp-total--weekendsOff .cmp-total-n').first()).toHaveClass(/tv-rest/);
+});
+
+test('satin pages: the colour register — a guide\'s orange is a warning, and its table of shift types wears their colours', async ({ page }, info) => {
+    onPhone(info);
+    await page.goto('/staff-guide.html');
+    const chip = (/** @type {string} */ k) => page.locator(`table.shift-types .sb-${k}`);
+    for (const k of ['al', 'shift', 'rdw', 'absent', 'rest', 'other']) await expect(chip(k), `${k} has its chip`).toHaveCount(1);
+    const inks = await Promise.all(['al', 'shift', 'rdw', 'other'].map(k => chip(k).evaluate(e => getComputedStyle(e).color)));
+    expect(new Set(inks).size, 'each kind its own ink').toBe(4);
+    expect(await fill(chip('rest')), 'Rest is outlined').toBe(WHITE);
+    for (const url of ['/staff-guide.html', '/paycalc-guide.html']) {
+        await page.goto(url);
+        const plain = page.locator('.info:not(.warn)').first(), warn = page.locator('.info.warn').first();
+        expect(within(await hueOf(page, await fill(warn)), ORANGE), `${url}: a warning is orange`).toBe(true);
+        expect(within(await hueOf(page, await fill(plain)), ORANGE), `${url}: advice is not`).toBe(false);
+        await page.emulateMedia({ media: 'print' });
+        const paper = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => getComputedStyle(e).borderLeftColor);
+        expect(within(await hueOf(page, await paper(warn)), ORANGE), `${url}: and on paper`).toBe(true);
+        expect(within(await hueOf(page, await paper(plain)), ORANGE), `${url}: nor on paper`).toBe(false);
+        await page.emulateMedia({ media: 'screen' });
+    }
+    // The box above the chips: sources that disagree are a warning, sources checked are not.
+    for (const [url, warns] of /** @type {const} */ ([['/fip-guide.html', true], ['/railcard-guide.html', false]])) {
+        await page.goto(url);
+        expect(within(await hueOf(page, await fill(page.locator('.source-banner'))), ORANGE), `${url}: its sources box warns: ${warns}`).toBe(warns);
+    }
+});
+
+// Pay (owner, 22 Dec 2026, after the colour check): the Settings tile is its status, as Year to Date's is, and the pills
+// under the take-home say what is in it in their own meanings — money added green, the calendar's hours gold.
+test('satin pages: the colour register — Pay\'s Settings tile is its status, and the take-home\'s pills wear theirs', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-12-09T12:52:00Z'));
+    await seedMemberSession(page, 'G. Miller');
+    await page.goto('/paycalc.html');
+    await expect(page.locator('body')).toHaveClass(/satinpay/);
+    const tile = page.locator('#settingsCard .card-header h2 > span[aria-hidden="true"]');
+    const hue = async () => hueOf(page, await tile.evaluate(e => getComputedStyle(e).backgroundColor));
+    await expect(page.locator('#setupBanner'), 'premise: this year\'s settings are not checked yet').toBeVisible();
+    expect(within(await hue(), ORANGE), `still to check is orange (its hue is ${await hue()}°)`).toBe(true);
+    await page.locator('#settingsBody').getByRole('button', { name: 'Save settings' }).click();
+    await expect(page.locator('#setupBanner')).toBeHidden();
+    expect(within(await hue(), GREEN), `checked is green (its hue is ${await hue()}°)`).toBe(true);
+    // The pills, as buildProvChips writes them, on the page's own take-home.
+    const ink = await page.evaluate(async () => {
+        const { buildProvChips } = await import(new URL('paycalc-breakdown.js', location.href).href);
+        const box = /** @type {HTMLElement} */ (document.getElementById('provChips'));
+        box.innerHTML = buildProvChips({ usingCumulative: true, bpAmount: 100, hoursFromCalendar: true });
+        const of = (/** @type {string} */ c) => { const s = getComputedStyle(/** @type {Element} */ (box.querySelector(c))); return { fill: s.backgroundColor, ink: s.color }; };
+        return { add: of('.prov-chip--add'), cal: of('.prov-chip--calendar'), plain: of('.prov-chip') };
+    });
+    expect(within(await hueOf(page, ink.add.ink), GREEN), 'money added is green').toBe(true);
+    const gold = await hueOf(page, ink.cal.fill);
+    expect(gold >= 40 && gold <= 65, `hours from the calendar are gold (${gold}°)`).toBe(true);
+    expect(ink.cal.fill, 'and a method is neither').not.toBe(ink.plain.fill);
+});
+
+// WHAT FAILED IS RED AND WHAT DESTROYS IS RED, wherever it is met; what needs a look is orange (§3.1).
+test('satin pages: the colour register — "not saved" and a quiet act that destroys are red, a day that differs is orange', async ({ page }, info) => {
+    onPhone(info);
+    await page.clock.setFixedTime(new Date('2026-10-22T09:00:00Z'));
+    await seedMemberSession(page, ADMIN);
+    await page.addInitScript(() => {
+        localStorage.setItem('myb_pc_ns_migrated', '1');
+        localStorage.setItem('myb_pc_gmiller_p57', '{not json');
+    });
+    const RED = /** @type {const} */ ([340, 374]);
+    /** Red sits across 0°, so it is asked for on a wheel that starts at 340. */
+    const red = async (/** @type {string} */ css) => { const h = await hueOf(page, css); return within(h < 180 ? h + 360 : h, RED); };
+    const ink = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => getComputedStyle(e).color);
+    await page.goto('/paycalc.html?payday=2026-10-23');
+    await expect(page.locator('.save-status.corrupt')).toBeVisible();
+    expect(await red(await ink(page.locator('.save-status.corrupt'))), 'entries that cannot be read').toBe(true);
+    for (const id of ['dataOwnerFresh', 'actualsClear']) expect(await red(await ink(page.locator(`#${id}`))), `${id} deletes`).toBe(true);
+    expect(await red(await ink(page.locator('#dataOwnerMine'))), 'and the answer that keeps it is not').toBe(false);
+    await page.goto('/operations.html');
+    await expect(page.locator('body')).toHaveClass(/satinops/);
+    const chips = await page.evaluate(() => {
+        const box = document.createElement('div'); (document.querySelector('.card') ?? document.body).append(box);
+        box.innerHTML = '<span class="al-sheet-chip al-sheet-chip--differs">1 differs</span><span class="al-sheet-chip al-sheet-chip--mention">1 day to mention</span>';
+        return [...box.children].map(e => getComputedStyle(e).backgroundColor);
+    });
+    expect(within(await hueOf(page, chips[0]), ORANGE), 'a day that differs needs a look').toBe(true);
+    expect(within(await hueOf(page, chips[1]), ORANGE), 'one only to mention does not').toBe(false);
 });
 
 // PAY'S CARDS, DESIGNED (owner, 10 Dec 2026: "that whole area needs much more clarity … The rest of the cards on pay need

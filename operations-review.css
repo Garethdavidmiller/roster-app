@@ -76,7 +76,7 @@
 .roster-no-changes {
     padding: 18px; text-align: center;
     font-size: var(--type-label); font-weight: 600;
-    color: var(--success-green);
+    color: var(--success-text);
     background: var(--roster-success-bg);
     border-radius: var(--radius-md);
     border: 1px solid var(--success-green-border);
@@ -139,6 +139,8 @@
 
 /* REMOVE_IMPORT — a stale PDF import whose day now matches base; approving deletes it (no write). */
 .roster-remove-note { font-size: var(--type-badge); color: var(--text-light); font-style: italic; }
+/* …and once you have entered the shift it is good news. */
+.roster-change-row:has(.roster-choice-btn--enter.is-chosen) .roster-unread-head .roster-remove-note { color: var(--success-text); }
 .roster-cancel-btn {
     display: block; width: 100%; padding: 11px; cursor: pointer;
     margin-top: 10px; font-family: inherit;

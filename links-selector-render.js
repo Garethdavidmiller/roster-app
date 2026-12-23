@@ -278,10 +278,10 @@ export function buildSelectorMonth(proposal, proposalName, startLine, year, mont
 const TV_CLASS = Object.freeze({ 'early-shift': 'tv-early', 'late-shift': 'tv-late', 'night-shift': 'tv-night', 'rest-day': 'tv-rest',
     'spare-day': 'tv-spare', 'al-day': 'tv-al' });
 
-/** The fill a count's numbers sit on: the Team View cell of the kind of day it counts. A weekend and a Sunday shift are not one
- *  kind, so they sit on white. */
+/** The fill a count's numbers sit on: the Team View cell of the kind of day it counts. A Sunday shift is
+ *  overtime, so it is Rest Day Working's; a weekend off is rest. */
 const TOTAL_FILL = Object.freeze(/** @type {Record<string, string>} */ ({ early: 'tv-early', late: 'tv-late', night: 'tv-night',
-    spare: 'tv-spare', rest: 'tv-rest', christmasLeave: 'tv-al' }));
+    spare: 'tv-spare', rest: 'tv-rest', christmasLeave: 'tv-al', sunday: 'tv-rdw', weekendsOff: 'tv-rest' }));
 
 /**
  * One column of a side-by-side table: a proposal from the chosen week, or the reader's own roster today, whose row

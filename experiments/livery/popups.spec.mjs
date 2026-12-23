@@ -12,7 +12,8 @@ import { CONFIG } from '../../roster-data.js';
 import { seedSession, seedCalendarMember, suppressCalendarNotices } from '../../e2e/helpers.js';
 import { deadSpace } from '../../e2e/satin-space.js';
 import { legacyResidue } from '../../e2e/satin-residue.js';
-import { mkdirSync } from 'node:fs';
+import { colourCensus, colourTokens, summarise } from './colour-census.mjs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 const OUT = new URL(process.env.DESK ? './out/popups-desk/' : './out/popups/', import.meta.url).pathname; mkdirSync(OUT, { recursive: true });
 const ADMIN = CONFIG.ADMIN_NAMES[0];
@@ -48,6 +49,7 @@ for (const url of PAGES) {
             }, id);
             await page.waitForTimeout(500);
             await page.screenshot({ path: `${OUT}${name}-${id}.png` });
+            writeFileSync(`${OUT}${name}-${id}.colours.txt`, summarise((await page.evaluate(colourCensus, colourTokens())).filter(f => f.inside === id)).join('\n'));   // §0.4 step 6
             const res = (await legacyResidue(page)).filter(f => !before.has(`${f.kind} ${f.box}`));
             const content = await page.locator(`#${id} .lb-content[id]`).first().getAttribute('id', { timeout: 500 }).catch(() => null);
             const sp = content ? await deadSpace(page, { root: `#${content}` }) : [];

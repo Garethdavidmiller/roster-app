@@ -85,7 +85,7 @@ const CAPS = {
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_300,   // 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
     'design/satin/README.md':                2_000,
-    'design/satin/SATIN_DESIGN_LANGUAGE.md': 115_000,   // 21 Dec 2026: new to the ratchet, after its rewrite in the present tense (161,000 before)
+    'design/satin/SATIN_DESIGN_LANGUAGE.md': 117_500,   // 22 Dec 2026: §0.4 gained the colour step, so every page is checked for meanings shown in grey (115,000 since 21 Dec, after its rewrite)
     'docs/A11Y_BASELINE.md':                 16_000,
     'docs/AL_WORKBOOK.md':                   83_500,   // 12 Dec 2026: §12 gains a row per copy of the workbook
     'docs/ANDROID_RELEASE_CHECKLIST.md':     10_500,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.

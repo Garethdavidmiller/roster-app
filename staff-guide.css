@@ -30,9 +30,14 @@
     .cols > div { container-type: inline-size; }
     @container (max-width: 14em) {
         .shift-types th:first-child, .shift-types td:first-child { white-space: normal; }
+        body.satinguide .shift-types .sb { display: inline; padding: 2px 3px; white-space: normal; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     }
     .info strong, .info code { overflow-wrap: anywhere; }
 }
+/* A type in this table is written as Admin's own button writes it ("Rest Day"), not in a badge's capitals. */
+.shift-types .sb { text-transform: none; }
+/* On paper its chip is in the line of text: a chip's own height on six rows ran the guide to a third sheet. */
+@media print { .shift-types .sb { display: inline; font-size: inherit; } }
 /* The two install cards pair while each has 9em, and stack under larger text (one at 2× could not hold "or ••• then
    Share", which its &nbsp;s keep together): the rule is under the install grid's own, which it must follow. */
 

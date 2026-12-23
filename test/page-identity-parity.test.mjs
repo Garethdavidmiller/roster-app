@@ -26,8 +26,8 @@
  *      drift, so that is what the test does. A choice with a MEANING (a shift type, yes or no) keeps
  *      its meaning's colour, and is named below with the reason.
  *
- * Admin is the one exception to 3, by decision: its drawer pill is navy with gold text rather than a gold
- * fill. It still declares the trio, because its About badge and its chosen controls are gold like everything else gold.
+ * Admin is the one exception to 3, by decision: its drawer pill is a raised navy with gold text, not a navy fill.
+ * Its tile, its page head and its About badge are navy.
  *
  * Part of `npm run test:hygiene`.
  */
@@ -234,6 +234,7 @@ test('…and of the TILE on that pill, which is where the drawer shows a page\'s
     }
     // Admin, by decision: navy in the drawer, gold on the page (the header above).
     assert.equal(tileOf(pillFor[WORN_DIFFERENTLY]), 'var(--primary-blue)', 'Admin\'s tile is navy, by decision');
+    assert.equal(declared(readSheet(SHEETS[WORN_DIFFERENTLY]), ':root', '--page-accent'), 'var(--primary-blue)', 'and so is the colour its About badge reads');
 });
 
 /** Does this page's `<body>` carry the class the Satin drawer's rules hang from? @param {string} page */
@@ -281,6 +282,9 @@ const MEANING = {
         ],
         'Satin: a shift TYPE on Admin — the colour is the type, as the Calendar shows it': [
             'body.satinadmin .type-pill-btn.active', 'body.satinadmin .pill-correction.active',
+            // A saved day being changed: Rest Day's row is an outline, and its "Updating" tag a warning's orange.
+            'body.satinadmin .day-row[data-type="correction"]:is(.active, .has-override)',
+            'body.satinadmin .day-row.active:not(.prefilled-existing) .overwrite-badge',
         ],
         'Satin: the week grid\'s ROW being edited takes a tint of what it will become — a row state, not a chosen control': [
             'body.satinadmin .day-row.active', 'body.satinadmin .day-row.has-override.active',
@@ -466,6 +470,9 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
 
 // ── 5. A shift type is ONE colour on both pages ──────────────────────────────────────────────────
 
+/** A rule's body by its exact selector. @param {string} css @param {string} selector */
+const bodyOfRule = (css, selector) => { const i = css.indexOf(`${selector} {`); return i < 0 ? '' : css.slice(i, css.indexOf('}', i)); };
+
 test('Operations\' type pills wear Admin\'s type colours, type by type — idle and chosen', () => {
     // v25.21: from v25.16 every chosen type in Operations' hand-entry box was the page's orange, so a
     // chosen AL was orange there and teal in Change a Shift. The two pages restate the mapping (one
@@ -473,7 +480,7 @@ test('Operations\' type pills wear Admin\'s type colours, type by type — idle 
     // so the tokens are compared here, for every type Admin colours.
     const admin = readSheet('admin.css'), ops = readSheet('operations.css');
     const adminTypes = [...admin.matchAll(/\.pill-([a-z_]+)\.active\s*\{\s*background:\s*(var\(--[\w-]+\))/g)];
-    assert.ok(adminTypes.length >= 6, `found only ${adminTypes.length} of Admin's type colours — the pattern has stopped matching`);
+    assert.ok(adminTypes.length >= 5, `found only ${adminTypes.length} of Admin's type colours — the pattern has stopped matching`);
     for (const [, type, fill] of adminTypes) {
         const idle = new RegExp(`\\.pill-${type}\\s*\\{\\s*color:\\s*(var\\(--[\\w-]+\\))`).exec(admin)?.[1];
         // premise: two colours that both failed to be read are "equal" below, and would say nothing
@@ -482,5 +489,11 @@ test('Operations\' type pills wear Admin\'s type colours, type by type — idle 
         const opsIdle = new RegExp(`\\.roster-entry-pill\\[data-entry-type="${type}"\\]\\s*\\{\\s*color:\\s*(var\\(--[\\w-]+\\))`).exec(ops)?.[1];
         assert.equal(opsFill, fill, `a chosen ${type} pill is ${fill} on Admin and ${opsFill ?? 'not coloured'} in Operations' hand entry`);
         assert.equal(opsIdle, idle, `an idle ${type} pill's text is ${idle} on Admin and ${opsIdle ?? 'not coloured'} in Operations' hand entry`);
+    }
+    // Rest Day has no colour (Satin §3.2): Rest's outline on both, and never Early's orange, which it wore until 22 Dec 2026.
+    for (const [page, css, idle, chosen] of /** @type {const} */ ([['Admin', admin, 'body.satinadmin .pill-correction', 'body.satinadmin .pill-correction.active'],
+        ['Operations', ops, 'body.satinops .roster-entry-pill[data-entry-type="correction"]', 'body.satinops .roster-entry-pill.is-on[data-entry-type="correction"]']])) {
+        assert.match(bodyOfRule(css, idle), /background: white; box-shadow: inset 0 0 0 1px var\(--border-mid\)/, `${page}: an idle Rest Day pill is Rest's outline`);
+        assert.match(bodyOfRule(css, chosen), /background: white; box-shadow: inset 0 0 0 2px var\(--primary-blue\)/, `${page}: a chosen Rest Day pill is raised paper with a navy edge`);
     }
 });
