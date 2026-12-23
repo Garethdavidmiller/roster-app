@@ -8,7 +8,7 @@ staff only as an ordinary release, on the owner's word.**
 A livery is a train's colour scheme. This one gives the roster its own.
 
 > **The live design is no longer here.** Satin's rules moved to
-> [`design/satin/`](../../design/satin/README.md) on 12 December 2026 and its stylesheets are now the app's own, so the live design and
+> [`design/satin/`](../../design/satin/SATIN_DESIGN_LANGUAGE.md) on 12 December 2026 and its stylesheets are now the app's own, so the live design and
 > these prototypes are never mistaken for each other. **Satin's rules are in
 > [`design/satin/SATIN_DESIGN_LANGUAGE.md`](../../design/satin/SATIN_DESIGN_LANGUAGE.md)**. What stays here is the
 > history — the prototypes, the finishes decided against, the decisions log below — and **the working surveys** that

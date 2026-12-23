@@ -194,7 +194,7 @@ function _persistLevers() {
  * On Chromium the grant is by heuristic (installed / engaged), unprompted, and covers the whole ORIGIN.
  * Safari has had the Storage API since iOS 17 and grants by heuristic (e.g. a Home Screen app), so on an
  * iPhone this call is made; whether a tab is granted, or spared Safari's seven-day deletion, is unmeasured
- * (IPHONE_RELEASE_CHECKLIST.md → C; KNOWN_LIMITATIONS → "iPhones keep two separate copies…").
+ * (PHONE_RELEASE_CHECKLIST.md → iPhone C; KNOWN_LIMITATIONS → "iPhones keep two separate copies…").
  * ONLY WHEN THERE IS SOMETHING TO LOSE (`keyPrefix`): Firefox shows a doorhanger, which a first-run visitor
  * would meet with nothing at stake.
  * A REFUSAL IS NOT FOR EVER: Chrome's likely first answer, in an uninstalled tab, is a silent no, so a yes

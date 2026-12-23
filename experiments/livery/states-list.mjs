@@ -1,6 +1,8 @@
 // EVERY STATE THE SATIN WALKS OPEN, one opener each: states.spec.mjs photographs them on a phone and a laptop, sizes.spec.mjs
 // through every window size. Signed in as each page needs, on fixture data and a fixed clock.
-import { withRosterRows } from '../../e2e/fixtures.js';
+import { withRosterRows, withInventedMember, withManagers, withOtherStaff } from '../../e2e/fixtures.js';
+import { alSheetFixture } from '../../e2e/al-sheet-fixture.js';
+import { openInvented, savedPayslips } from '../../e2e/paycalc-helpers.js';
 import { lineMoveFixture, MOVE_TODAY } from '../../e2e/line-move-fixture.js';
 import { CONFIG } from '../../roster-data.js';
 import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, stubPerfReads, stubUsageReads, openRosterReview, asMirrorGate } from '../../e2e/helpers.js';
@@ -53,6 +55,21 @@ const lineMove = async (/** @type {Page} */ p) => {
     await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#lineMoveChevron'); await tap(p, '#lineMoveCheckBtn'); await p.waitForTimeout(500);
     await p.locator('#lineMoveCard details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; }));
 };
+
+/** The leave sheet checked against the app, every person's fold open: invented people (al-sheet-fixture.js). */
+const alSheet = async (/** @type {Page} */ p) => {
+    const fx = await alSheetFixture();
+    await p.addInitScript(rows => { const w = /** @type {any} */ (window); w.__E2E = { ...(w.__E2E || {}), authUser: true, docs: [], writesLand: true, docsByQuery: { overrides: rows } }; }, fx.records);
+    await p.route(/getAccountSetupGaps|getSignInStats/, r => r.abort('failed'));
+    await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#alSheetChevron');
+    await p.locator('#alSheetFileInput').setInputFiles({ name: 'leave-2026.leave.json', mimeType: 'application/json', buffer: Buffer.from(fx.text) });
+    await tap(p, '#alSheetCheckBtn'); await p.locator('#alSheetResult .al-sheet-answer').first().waitFor({ state: 'attached' });
+    await p.locator('#alSheetResult details').evaluateAll(ds => ds.forEach(d => { /** @type {HTMLDetailsElement} */ (d).open = true; }));
+    await p.locator('#alSheetResult').scrollIntoViewIfNeeded(); await p.waitForTimeout(300);
+};
+/** The longest names a roster could hold, a Boxing Day and a busy week, for the harder half of each page. */
+const LONG = 'W. Featherstonehaugh-Marchbanks';
+const big = { satH: 24, sunH: 36, sunM: 45, bhH: 16, otH: 42, otM: 15, rdwH: 48, rdwM: 30, peer: 6, otherAdj: -1234.56, actualNet: 5432.1 };
 
 /** @type {Record<string, (p: Page) => Promise<void>>} */
 export const STATES = {
@@ -124,4 +141,17 @@ export const STATES = {
     'moved': async p => { await asMirrorGate(p); await p.goto('/moved.html'); await p.waitForTimeout(400); },
     'guide-railcard': async p => { await on(p); await p.goto('/railcard-guide.html?from=admin.html'); await p.waitForTimeout(600); },
     'guide-staff': async p => { await on(p); await p.goto('/staff-guide.html'); await p.waitForTimeout(600); },
+    // ── The harder half: long names, large and negative figures, the other roles, a full import ──
+    'hard-four-week-month': async p => { await p.clock.setFixedTime(new Date('2026-02-11T09:00:00Z')); await calendar(p); },
+    'hard-calendar-long-name': async p => { const n = await withInventedMember(p, { name: LONG }); await seedCalendarMember(p, n); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.calendar-day:not(.other-month)').first().waitFor(); },
+    'hard-team-long-name': async p => { const n = await withInventedMember(p, { name: LONG }); await seedCalendarMember(p, n); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await tap(p, '#teamViewBtn'); await p.waitForSelector('.team-table'); },
+    'hard-other-staff': async p => { await withOtherStaff(p, 'Q. Example'); await seedMemberSession(p, 'Q. Example'); await p.addInitScript(() => localStorage.removeItem('myb_roster_selected_member')); await suppressCalendarNotices(p); await on(p); await p.goto('/'); await p.locator('.first-run-prompt').waitFor(); },
+    'hard-member-admin': async p => { const n = await withInventedMember(p, { name: LONG }); await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500); },
+    'hard-manager-long-week': async p => { const n = await withInventedMember(p, { name: 'M. Maexample', role: 'Management', hidden: true, managerOnly: true }); await withManagers(p, [n]);
+        await p.clock.setFixedTime(new Date(2026, 11, 9, 9, 0)); await seedMemberSession(p, n); await on(p); await p.goto('/admin.html'); await p.locator('.day-row').first().waitFor(); await p.waitForTimeout(500);
+        for (const [d, t] of [['2026-12-08', 'other'], ['2026-12-09', 'annual_leave'], ['2026-12-10', 'shift'], ['2026-12-11', 'sick']]) await typed(p, d, t); },
+    'hard-pay-large': async p => { await openInvented(p, { name: LONG, clock: '2026-11-07T09:00:00Z', payday: '2026-11-20', seed: savedPayslips(50, 58, big) }); await tap(p, '#bdBtn'); },
+    'hard-al-sheet': alSheet,
+    'hard-accounts': async p => { await p.addInitScript(n => { const w = /** @type {any} */ (window); w.__E2E = { authUser: true, docs: [], docsByPath: { staffContact: [{ id: n, memberName: n, workEmail: 'wilhelmina.featherstonehaugh-marchbanks@chilternrailways.co.uk' }], passwordStatus: [], resetRequests: [] } }; }, ADMIN);
+        await seedSession(p, ADMIN); await on(p); await p.goto('/operations.html'); await tap(p, '#accountStatusChevron'); await p.locator('.acct-row').first().waitFor(); },
 };

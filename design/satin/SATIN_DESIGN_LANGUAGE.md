@@ -3,7 +3,8 @@
 Satin is the app's design. This file is its rules; where `.claude/rules/css-tokens.md` describes a base recipe that
 Satin overrides, this file wins. It says what is true **now**. Why a rule came about, what was tried first and the
 owner's words are in git history and in `experiments/livery/README.md` → "Decisions so far". **This is Satin 1.1** (owner, 22 Dec
-2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1).
+2026): 1.0's parts, colours and shapes, and one rule it never had — what is seen first (§1). It names only what exists
+(`test/satin-guide.test.mjs`), and moves to `docs/` with Part 3 of `docs/SATIN_ONLY_PLAN.md`.
 
 **What comes first** (owner, 21 Dec 2026). When two rules pull in different directions, the screen that is **cleaner,
 more cohesive and more compact** wins: one recipe for each role, nothing on screen that is not doing a job, and no space
@@ -962,7 +963,7 @@ close `operations-reports.css`.
 | Upload, Read roster, Check against the app, Save | the navy act; waiting for a file, the resting act (a breath of navy, mid words), as Admin's Save |
 | Choose file, Try again, Upload a different file | the quiet act |
 | Reset, Set email, Clear, Skip all, Copy details, Resolve | the row's small quiet act — a rounded square's corner (a word, not a circle), reaching 44 |
-| Account status | one list, a member a row under a hairline; Default the warning's pill, their own password the green one. On a phone two lines a member, 73px: the name and the pill, then the email with Reset beside Set email |
+| Account status | one list, a member a row under a hairline; Default the warning's pill, their own password the green one. On a phone, or a card under 540px, two lines a member, 73px: the name and the pill, then the email with Reset beside Set email |
 | Staff Login Accounts' answer | a status line on its tone's quiet tint: all set green, something to fix orange, could not check the sunken paper |
 | anything that waits for a decision (a reset request, an unresolved error, a roster day nobody could read, the leave sheet's days to ask about) | **one decision colour**, the warning's orange tile and ink (`--conflict-strong`, `--al-confirm-bg`) |
 | the roster review's days | **Admin's week rows**: each day wears the kind the roster writes, its chips paper edged in their kind; a decision the orange tile, a day set aside sunken |
@@ -1146,13 +1147,17 @@ Every rule is inside a `min-width` query, so **a phone is untouched** (owner, 9 
 - **A tall portrait screen grows the days, not the month**: from 1024px wide, upright and 1200px tall (an iPad Pro), the days are square and
   their words a step up. On a tall tablet under 1024px, Team's card is as tall as its table, as the month is.
 - **The short laptop's month fits with its key and its dock.** Under 800px tall the days are 2 : 1; under 720px a SIX-week month's are flatter
-  still (9 : 4), its times at the body's size, set close.
+  still (9 : 4), its times at the body's size, set close. Under the masthead (1024 to 1199px wide, an iPad Air on its side) a six-week month takes 2 : 1
+  to 899px tall.
 
 **Every page**
 - **The short laptop is the test, not the big monitor.** 1280 × 650 is a 14-inch laptop with its browser's bars: what a page is FOR (the month, the
   week to change, the pay result, the save) is on that first screen, and a pop-up's title and acts both in it.
 - **Centred from 600px wide, at any height.** A window too short for the room keeps the phone's layout, but its sheet stands in the middle.
-- **A sign-in is a form's width** — 440px, centred. A password box never runs the width of the room.
+- **A sign-in is a form's width** — 440px, centred; under 500px tall 600px, with Grade and Your name on one line, so Sign in is on screen. A password box never runs the width of the room.
+- **Beside the rail the page is 328px narrower than its window**, so 1200px is the TIGHTEST two-column page, 848px, not 1024. Columns must fit that,
+  and a part inside one asks its CARD's width (`@container`), never the window's. Admin's columns ran off the side there and Operations' account
+  rows broke in half (23 Dec 2026; `e2e/large-screens.spec.js`).
 - **A page's head spans the sheet, first**, above any columns. The app's name stands beside ☰ at every width.
 - **An empty column is a layout fault, not a margin** (owner, 10 Dec 2026): put what is stacked beside it, never widen something to fill it. New CEA
   Link's key is a row across the card; Settings is two equal columns, Your data under Your account (`settings-app.js` →
