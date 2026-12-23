@@ -73,3 +73,40 @@ describe('the pass prices on nothing it could not read', () => {
         });
     }
 });
+
+// 2027/28 ON THE REAL PASS (owner, 23 Dec 2026): its own figures, worked by hand from GOV.UK's, and what is not published
+// yet is SAID beside the figure it priced. A CEA's ordinary payslip: 140h × £21.49 + £286.10 London = £3,294.70, less
+// £151.86 pension = £3,142.84 to be taxed.
+describe('2027/28 prices on its own figures, and says where one is last year\'s', () => {
+    const TY27 = /** @type {any} */ (TAX_YEARS.find((/** @type {any} */ t) => t.label === '2027/28'));
+    const summary = () => (doc.getElementById('summary')?.textContent ?? '').replace(/\s+/g, ' ');
+    const priced = (/** @type {string} */ code, /** @type {string} */ plan, ty = TY27) => {
+        /** @type {HTMLElement} */ (doc.getElementById('periodSelect')).innerHTML = `<option value="${firstPNumOf(ty)}" selected>x</option>`;
+        /** @type {HTMLInputElement} */ (doc.getElementById('taxCode')).value = code;
+        /** @type {HTMLInputElement} */ (doc.getElementById('pensionAmt')).value = '151.86';
+        const loans = [.../** @type {HTMLSelectElement} */ (doc.getElementById('studentLoan')).options];
+        for (const o of loans) o.selected = false;
+        for (const o of loans) if (o.value === plan) o.selected = true;   // last: linkedom's select answers with the last one set
+        assert.equal(calculate(), true);
+        return summary();
+    };
+
+    test('1257L, no loan: £435.00 tax, £173.99 NI, £2,533.85 home, and nothing to explain', () => {
+        const s = priced('1257L', 'none');
+        assert.match(s, /Income Tax−£435\.00/);
+        assert.match(s, /National Insurance−£173\.99/);
+        assert.equal(net(), '£2,533.85');
+        assert.doesNotMatch(s, /published yet/);
+    });
+
+    test('Plan 5 over £26,025 a year takes £102', () => assert.match(priced('1257L', 'plan5'), /Student Loan−£102\.00/));
+
+    for (const [code, plan, says] of /** @type {const} */ ([
+        ['S1257L', 'none', 'The 2027/28 Scottish tax bands aren’t published yet, so this uses 2026/27’s.'],
+        ['1257L', 'plan4', 'The 2027/28 Plan 4 (Scotland) threshold isn’t published yet, so this uses 2026/27’s.'],
+    ])) test(`${code}, ${plan}: priced on last year's figure, and the row says so; a 2026/27 payslip does not`, () => {
+        const said = priced(code, plan);
+        assert.ok(said.includes(says), said);
+        assert.doesNotMatch(priced(code, plan, TY26), /published yet/);
+    });
+});

@@ -27,7 +27,7 @@ import { MONTH_NAMES } from './date-format.js';
 //   a new anchor would re-date every saved entry.
 //   · FIRST_OFFSET is a literal, NOT TAX_YEARS[0]: opt-out, loan stop and Year to Date source are stored as
 //   payslip numbers, so retiring a year needs its own decision and a migration.
-// NB: `num` is an INTERNAL monotonic offset id (37…62), NOT the payslip's printed period (weeks-into-the-year
+// NB: `num` is an INTERNAL monotonic offset id (37…75), NOT the payslip's printed period (weeks-into-the-year
 // ×4: April "Period 4" … "Period 52"). Use payslipPeriodNum() for labels; never key storage or maths off the
 // printed number.
 export const CONFIG = {
@@ -35,7 +35,7 @@ export const CONFIG = {
   PERIOD_DAYS:    28,
   PERIODS_PER_YR: P_YR,
   FIRST_OFFSET:   -11,   // internal num 37 — first period of 2025/26 (~11 Apr 2025; printed "Period 4")
-  LAST_OFFSET:    TAX_YEARS[TAX_YEARS.length - 1].last,   // today 14: internal num 62, the last of 2026/27 (payday 12 Mar 2027; printed "Period 52")
+  LAST_OFFSET:    TAX_YEARS[TAX_YEARS.length - 1].last,   // today 27: internal num 75, the last of 2027/28 (payday 10 Mar 2028; printed "Period 52")
   TAX_YEARS,             // imported from paycalc-calc.js
 };
 
@@ -69,7 +69,7 @@ export function getPeriods() {
 
 /**
  * The period whose internal number is `n` — undefined when the grid has none.
- * @param {number} n  an internal `p.num` (37…62), never the number printed on the payslip
+ * @param {number} n  an internal `p.num` (37…75), never the number printed on the payslip
  * @returns {Period|undefined}
  */
 export function periodByNum(n) {
@@ -177,6 +177,13 @@ export function isTaxYearVisible(/** @type {{ last: number }} */ ty) {
 export function todaysPeriodNum() {
   return _todayAt(new Date()).today;
 }
+
+/** The tax year holding today's payslip — "this year", which is not the newest on the table: next year's is offered
+ *  before it starts. @returns {typeof TAX_YEARS[number]} */
+export function currentTaxYear() { return getTaxYearForOffset(offsetOf(todaysPeriodNum())); }
+
+/** Has a tax year begun, for this page: is today's payslip in it, or past it? @param {{ first: number }} ty */
+export function taxYearBegun(ty) { return firstPNumOf(ty) <= todaysPeriodNum(); }
 
 /** Return the period number currently shown in the period selector. */
 export function currentPeriodNum() {
@@ -698,6 +705,8 @@ export function updateTyTabs() {
  *  4. The year already on screen moves nothing: the tab is where you are.
  *  5. EARLY APRIL: from the current year while its FIRST payslip is still to be paid, the year before opens on its
  *     LAST payslip — the one just paid — not on its first, a year stale (owner decision).
+ *  6. NEXT YEAR, before it begins: from the current year or one before it, on its FIRST payslip, the next one to come.
+ *     Its same place is most of a year further off, and the member came to look ahead.
  * Pure, so the rule is tested without a page (paycalc-periods.test.mjs); `jumpToTaxYear` wires it.
  * @param {{ periods: Period[], fromNum: number, fromTy: { first: number, last: number }|undefined,
  *           toTy: { first: number, last: number }, todayNum: number, floor?: number }} a
@@ -711,6 +720,7 @@ export function taxYearTabTarget({ periods, fromNum, fromTy, toTy, todayNum, flo
   if (viewable.some(p => p.num === todayNum)) return todayNum;                     // 1
   const fromYear = fromTy ? periodsInTaxYear(fromTy, periods) : [];
   if (fromTy && fromYear[0]?.num === todayNum && toTy.last + 1 === fromTy.first) return viewable[viewable.length - 1].num;   // 5
+  if (todayNum && viewable[0].num > todayNum) return viewable[0].num;                            // 6
   const place = fromYear.findIndex(p => p.num === fromNum);
   const landed = target[Math.min(Math.max(place, 0), target.length - 1)];         // 2, 3: the year's last
   return landed.num >= floor ? landed.num : viewable[0].num;                       // 3: the first viewable

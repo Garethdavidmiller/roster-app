@@ -314,10 +314,9 @@ other notices follow it.
 
 ## The Pay page's second notice: estimate last year's Holiday Pay Premium before January (owner, 16 Nov 2026)
 
-`hpp_2526`, 16 Nov 2026 to 15 Jan 2027 (extended from 8 Jan, owner, 20 Dec 2026), one load after the Year to Date
-notice until that was retired (20 Dec 2026), only for a member with a 2025/26
-payslip and no figure of their own (`premiumStillToEstimate`), a calendar fill included (18 Nov). The card says
-the figure "may be a little high" — named, never guessed. Since 23 Dec 2026 (owner) it also asks for the premium that
+`hpp_2526`, 16 Nov 2026 to 15 Jan 2027, **re-posted 23 Dec 2026** (owner) on a new flag for everybody with a 2025/26 payslip, to
+send those with a rough estimate back to take last January's premium out of it. Run 1 was only for a member with a 2025/26
+payslip and no figure of their own (`premiumStillToEstimate`), a calendar fill included (18 Nov). Since 23 Dec 2026 (owner) the card asks for the premium that
 makes it high, the one already paid inside that year's pay, and takes it out: the app cannot know it, but the payslip says it.
 
 ## The guides read at the app's sizes, on screen only — and the rest of the 16 November consistency check (owner, 16 Nov 2026)

@@ -30,7 +30,7 @@
     body.satinpay .privacy-note-standalone { font-size: var(--type-label); color: var(--text-mid); }
     body.satinpay .period-controls { display: grid; column-gap: 8px; row-gap: 0; align-items: center; margin: 0; padding: 14px 16px; border: 0; border-radius: 0; background: none; box-shadow: none; border-top: 1px solid var(--border-light); }
     body.satinpay .period-controls > * { grid-column: 1 / -1; }
-    body.satinpay .ty-tabs { grid-row: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin: 0 0 12px; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
+    body.satinpay .ty-tabs { grid-row: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5em), 1fr)); font-size: var(--type-label); gap: 2px; margin: 0 0 12px; padding: 3px; border: 0; border-radius: var(--radius-button); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--border-light); }
     body.satinpay .ty-tab { min-height: 32px; margin: 0; padding: 0 8px; border: 0; border-radius: 10px; background: none; box-shadow: none; color: var(--text-mid); font-size: var(--type-label); font-weight: 600; font-variant-numeric: tabular-nums; position: relative; }
     body.satinpay .ty-tab::before { content: ''; position: absolute; inset: -7px -1px; }
     body.satinpay .ty-tab.active { background: white; color: var(--primary-blue); font-weight: 700; box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-light); }

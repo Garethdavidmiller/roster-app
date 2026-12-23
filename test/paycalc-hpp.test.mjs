@@ -1196,16 +1196,16 @@ describe('knownYtdLumps — the award lump only once its payslip is covered', ()
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// THE JANUARY NOTICE (hpp_2526, owner decision)
+// THE JANUARY NOTICE (hpp_2526, run 2; owner, 23 Dec 2026)
 // ─────────────────────────────────────────────────────────────────────────────
-// The Pay page's second notice sends a member to estimate the 2025/26 premium from their Year to Date
-// pay. Three things here, each against the REAL payslip grid this file loads: who it is for
+// The Pay page's notice sends a member back to the 2025/26 premium, to make an estimate or to adjust one.
+// Three things here, each against the REAL payslip grid this file loads: whose the premium is
 // (`premiumStillToEstimate`), what the card says about the one lump the 2025/26 figure cannot take
 // out, and that the notice's own dates and link are the grid's. Its wiring is paycalc-notice-order.test.mjs;
 // the browser half is e2e/paycalc-notices.spec.js ("premium notice").
 
 const { readFileSync } = await import('node:fs');
-const { hppTaxYearForPayslip, periodsInTaxYear } = await import('../paycalc-hpp-schedule.js');   // hppPayslipForTaxYear: above
+const { hppTaxYearForPayslip, periodsInTaxYear, januaryPayslipInTaxYear } = await import('../paycalc-hpp-schedule.js');   // hppPayslipForTaxYear: above
 const { fdLong: _fdLong, fdShort: _fdShort } = await import('../paycalc-format.js');
 
 describe('premiumStillToEstimate — the reader the January notice is for', () => {
@@ -1482,20 +1482,25 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
         assert.equal(carrier.payday.getFullYear(), 2027);
     });
 
-    test('its link and words name the LAST payslip of 2025/26 — whose Year to Date box holds the whole year', () => {
-        const iso = `${last.payday.getFullYear()}-${String(last.payday.getMonth() + 1).padStart(2, '0')}-${String(last.payday.getDate()).padStart(2, '0')}`;
-        assert.equal(iso, '2026-03-13', 'premise: the grid’s last 2025/26 payday');
-        assert.ok(NOTICE.includes(`href="./paycalc.html?payday=${iso}#payslipCard"`), 'the link opens that payslip, at the Year to Date card');
-        // Words, not spacing: the dates are held together with &nbsp; (and \u00a0 in App Notices) so a
-        // phone never breaks "13 March 2026" across a line, and that must not hide which payslip is named.
-        const words = (/** @type {string} */ s) => s.replace(/&nbsp;|\u00a0|\\u00a0/g, ' ');
-        const day = _fdLong(last.payday);
-        assert.ok(words(NOTICE).includes(`your <strong>${day}</strong> payslip`), `the body names it: ${day}`);
-        // The button names its day and month and keeps to one line on a 360px phone; the year is in the
-        // sentence above it, and inside the notice's window (16 Nov – 15 Jan) "13 March" has only one past.
-        const button = words(NOTICE.match(/id="noticeHppGo"[^>]*>([^<]+)<\/a>/)?.[1] ?? '');
-        assert.equal(button, `Open your ${day.replace(/ \d{4}$/, '')} payslip &rarr;`, 'and so does the button');
-        assert.ok(words(IIFE).includes(`Your ${day} payslip gives a rough figure`), 'and App Notices');
+    test('the two payslips it names are the grid\'s: the last of 2025/26, and the one inside it that paid the premium before', () => {
+        // Words, not spacing: the dates are held together with &nbsp; (and \u00a0 in App Notices).
+        const words = (/** @type {string} */ s) => s.replace(/&nbsp;|\u00a0|\\u00a0/g, ' ').replace(/'\s*\+\s*'/g, '');
+        const inside = /** @type {any} */ (januaryPayslipInTaxYear(TY25, getPeriods()));
+        assert.equal(_fdLong(last.payday), '13 March 2026', 'premise: the grid’s last 2025/26 payday');
+        assert.equal(_fdLong(inside.payday), '16 January 2026', 'premise: the January payday inside 2025/26');
+        for (const [day, why] of [[_fdLong(last.payday), 'whose Year to Date box holds the whole year'], [_fdLong(inside.payday), 'whose premium comes out'],
+            [_fdLong(carrier.payday), 'which carries the 2025/26 premium']]) {
+            assert.ok(words(NOTICE).includes(day), `the card names ${day}, ${why}`);
+            assert.ok(words(IIFE).includes(day), `and so does App Notices: ${day}`);
+        }
+        assert.ok(words(NOTICE).includes(`the <strong>Taxable Pay</strong> in the Year to Date box on your <strong>${_fdLong(last.payday)}</strong> payslip`));
+        assert.ok(words(NOTICE).includes(`from your <strong>${_fdLong(inside.payday)}</strong> payslip, and it&rsquo;s taken out`));
+    });
+
+    test('on every payslip in its window the card leads with the year it is about, so its button opens the right one', () => {
+        for (const p of getPeriods().filter((/** @type {any} */ x) => x.payday >= last.payday && x.payday <= carrier.payday)) {
+            assert.equal(hppLeadTaxYear(p, getPeriods(), PERIOD_CONFIG.TAX_YEARS)?.label, TY25.label, _fdLong(p.payday));
+        }
     });
 
     // It once ended the day before; the owner extended it a week past the cut-off, so its last week runs
@@ -1809,14 +1814,14 @@ describe('a year the member cannot see never leads, and is never estimated', () 
     beforeEach(reset);
 
     test('2026/27 leads, with no block after it; nothing is stored for 2025/26', (t) => {
-        _visible = (/** @type {any} */ ty) => ty.label !== TY25.label;
+        _visible = (/** @type {any} */ ty) => ty.label === TY26.label;
         saveHours(45, { sunH: 10, sunM: 0 });
         paintAt(t, NOV10, 58);
         assert.equal(_els.hppYearChip.textContent, '26/27');
-        assert.match(_els.hppWhen.textContent, /^Your next premium: 2026\/27’s, for your work from April 2026 to March 2027, on your January 2028 payslip\.$/);
-        assert.equal(_els.hppNextToggle.hidden, true, 'no year after 2026/27 on record');
+        assert.match(_els.hppWhen.textContent, /^Your next premium: 2026\/27’s, for your work from April 2026 to March 2027, on your 14 January 2028 payslip\.$/);
+        assert.equal(_els.hppNextToggle.hidden, true, 'no year after 2026/27 to show');
         assert.equal(_ls.has(hppEstKey(TY25)), false, 'a year before they joined was estimated and stored');
-        assert.equal(_els.hppArrivesWhen.textContent, 'Once your January 2028 payslip arrives, type its premium here to see it beside the estimate.');
+        assert.equal(_els.hppArrivesWhen.textContent, 'From 8 January 2028, when your 14 January 2028 payslip can be in your hand, type its premium here to see it beside the estimate.');
     });
 });
 

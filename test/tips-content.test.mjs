@@ -180,21 +180,25 @@ describe('paycalc-help.js — HELP_CONTENT', () => {
     test('the premium panel names WHICH January pays which year, read from the tax-year table', async () => {
         // It said "a single lump sum on a January payslip every year", and a member entering 2026/27 hours
         // read that as January 2027 — whose payslip carries 2025/26's premium (paycalc.md invariant 4:
-        // the first January AFTER the year ends). The years come from TAX_YEARS, so the rollover moves them.
+        // the first January AFTER the year ends). THIS year is the one holding today's payslip, never the newest on
+        // the table: 2027/28 was offered in December 2026, and "the premium for 2027/28 comes in January 2029" was
+        // then the answer to a member entering 2026/27.
         const { TAX_YEARS } = await import('../paycalc-calc.js');
+        const { currentTaxYear } = await import('../paycalc-periods.js');
         const words = helpItems(HELP_CONTENT.hpp).join(' ');
-        const cur = TAX_YEARS[TAX_YEARS.length - 1], prev = TAX_YEARS[TAX_YEARS.length - 2];
+        const cur = currentTaxYear(), prev = TAX_YEARS[TAX_YEARS.indexOf(cur) - 1];
         assert.ok(cur.hppPaidJan > Number(cur.label.slice(0, 4)) + 1, 'premise: a year\'s premium is paid the January after it ends');
         assert.match(words, new RegExp(`premium for ${cur.label} comes on your January ${cur.hppPaidJan} payslip`));
         assert.match(words, new RegExp(`January ${prev.hppPaidJan} payslip carries the premium for ${prev.label}`));
         assert.doesNotMatch(words, /a January payslip<\/strong> every year/);
-        // A new year in the table moves the sentence with it.
-        TAX_YEARS.push({ ...cur, label: '2099/00', hppPaidJan: 2101 });
-        try {
-            const moved = helpItems((await import('../paycalc-help.js?rollover')).HELP_CONTENT.hpp).join(' ');
-            assert.match(moved, /premium for 2099\/00 comes on your January 2101 payslip/);
-            assert.match(moved, new RegExp(`January ${cur.hppPaidJan} payslip carries the premium for ${cur.label}`));
-        } finally { TAX_YEARS.pop(); }
+        // The sentence moves on the day the year does, not when the table grows.
+        for (const [day, now, was] of /** @type {const} */ ([['2026-12-23', '2026/27', '2025/26'], ['2027-03-13', '2027/28', '2026/27']])) {
+            mock.timers.enable({ apis: ['Date'], now: new Date(`${day}T09:00:00`) });
+            try {
+                const said = helpItems((await import(`../paycalc-help.js?${day}`)).HELP_CONTENT.hpp).join(' ');
+                assert.match(said, new RegExp(`payslip carries the premium for ${was}.*the premium for ${now} comes on`), day);
+            } finally { mock.timers.reset(); }
+        }
     });
 });
 

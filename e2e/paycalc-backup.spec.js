@@ -72,10 +72,10 @@ test('paycalc: the Settings deep link lands on the backup card OPEN', async ({ p
 // ── The Year to Date card's deep link (v24.86) ───────────────────────────────────────────────────
 // The Calendar's Year to Date notice that first linked here was retired on 22 Nov 2026 with the October
 // timetable notice; the link it used, paycalc.html#payslipCard, is still the Pay page's own route to the
-// card (the premium notice's too). Clock pinned inside the Pay page's notice's life — the Holiday Pay Premium notice,
-// 16 Nov 2026 – 15 Jan 2027, since the Year to Date notice was retired (20 Dec 2026) — so it does not silently retire
+// card (back pay's too). Clock pinned inside the Pay page's notice's life — the Holiday Pay Premium notice,
+// 23 Dec 2026 – 15 Jan 2027 (its second run) — so it does not silently retire
 // and leave this proving nothing.
-const PAY_NOTICE_DAY = new Date('2026-11-20T09:00:00Z');
+const PAY_NOTICE_DAY = new Date('2026-12-28T09:00:00Z');
 
 test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and the Pay notice stays out of its way', async ({ page }) => {
     // Phone width for the same reason as the backup card's deep link above: on one column the card
@@ -87,7 +87,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
         localStorage.setItem('myb_pc_ns_migrated', '1');
         // The Pay page's own notice, UNSEEN — on a clean device it opens (paycalc-notices.spec.js
         // proves it). Arriving by this link must keep it off the card the link opened.
-        localStorage.removeItem('myb_pc_hpp_notice_2526_shown');
+        localStorage.removeItem('myb_pc_hpp_notice_2526_2_shown');
     });
     await watchNoticeDecision(page);
     await page.goto('/paycalc.html#payslipCard');
@@ -104,7 +104,7 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     // without one.
     await noticeDecided(page);
     await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
-    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_shown'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_2_shown'))).toBeNull();
     await page.goto('/paycalc.html');
     await expect(page.locator('#noticeHppLightbox.visible'), 'a load with no link gets it').toBeVisible();
 });

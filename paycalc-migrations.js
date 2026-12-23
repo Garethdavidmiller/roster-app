@@ -208,7 +208,7 @@ export function ytdTaxKey(ty)     { return `${pcPrefix()}ytd_tax_${taxYearSlug(t
  * it has ended. Device-level, so declared in `_ACTIVE_DEVICE_KEYS`: an undeclared `myb_pc_` key reads as
  * unnamespaced pay data and fires the ownership prompt.
  */
-export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_shown';
+export const NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_2_shown';
 
 // ── DEVICE-LOCAL PAYSLIP ACTUALS ── A member's own real payslip figures by ISO payday, for the
 // actual-vs-estimate comparison. Stored ONLY in their own browser (namespaced) — never in a served file.
@@ -256,7 +256,7 @@ export function clearPayslipActuals() { return payDelVerified(payslipActualsKey(
 const _ACTIVE_DEVICE_KEYS = [
     'myb_pc_cea_migrated',
     'myb_pc_pension_v882_migrated',
-    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, 16 Nov 2026 – 15 Jan 2027
+    'myb_pc_hpp_notice_2526_2_shown',   // the Holiday Pay Premium notice, run 2: 23 Dec 2026 – 15 Jan 2027
     'myb_pc_ns_migrated',
     'myb_pc_ns_claim',                // who answered "mine" while their copy is unfinished (NS_CLAIM_KEY)
 ];
@@ -275,6 +275,7 @@ const _RETIRED_DEVICE_KEYS = [
     'myb_pc_ytd_notice_shown',    // the retired Year to Date notice, run 1
     'myb_pc_ytd_notice_2_shown',  // the retired Year to Date notice, run 2 — a new key, not a new date, because
                                   // run 1's expiry branch had flagged every later device unseen
+    'myb_pc_hpp_notice_2526_shown',   // the Holiday Pay Premium notice, run 1 (16 Nov – 23 Dec 2026)
 ];
 
 export const DEVICE_KEYS = new Set([..._ACTIVE_DEVICE_KEYS, ..._RETIRED_DEVICE_KEYS]);

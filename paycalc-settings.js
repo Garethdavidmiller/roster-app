@@ -14,7 +14,7 @@
  */
 
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
-import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
+import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, taxYearBegun, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
 import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
@@ -408,7 +408,9 @@ export function updateRateForPeriod(ty, p) {
       ? `This payslip was paid before the ${fdShort(from)} pay rise — later payslips switch to the new rate automatically.`
       : preUnknown && from
         ? `This payslip was paid before the ${fdShort(from)} pay rise, and the rate before it isn’t on record for your grade — so this estimate uses the later rate, and your payslip will show less basic pay.`
-        : '';
+        : !from && !ty.rateUnconfirmed && rate != null
+          ? `There’s no pay rise on record for ${ty.label} yet, so this uses the rate you’re on now. It updates automatically once a rise reaches your payslip.`
+          : '';
     const split = p
       ? gradeSplitLine({ parts, rateOf: g => getRateForPeriod(p, g, ty.label, settledRate(g, ty)), start: p.start, today: new Date() })
       : '';
@@ -611,7 +613,7 @@ export function confirmSettings(calculate, { unread = null, foldOnSaved = false 
   }
   // The marks that say this year is confirmed: if they did not keep, the card asks again next time —
   // so say so now rather than "saved".
-  if (!(paySetVerified(settingsKey(curTy), '1') && paySetVerified(SK.setup, '1'))) {
+  if (!((!taxYearBegun(curTy) || paySetVerified(settingsKey(curTy), '1')) && paySetVerified(SK.setup, '1'))) {
     if (fb) sayOnSettingsCard(fb, SETTINGS_NOT_SAVED);
     return said('refused', SETTINGS_NOT_SAVED);
   }
@@ -634,20 +636,23 @@ export function confirmSettings(calculate, { unread = null, foldOnSaved = false 
 }
 
 /**
- * The Settings header's collapsed hint for the payslip on screen — `settingsSummary`, its ONE writer — on a
- * tax year the member has checked (`settingsKey`); a year not yet checked keeps the markup's own words
- * (`paintSettingsForYear`). Run wherever the rate under it can change: a change of payslip, Save, and a
- * change of GRADE (paycalc-app.js → `_onGradeChange`), which re-prices the payslip without a Save — else the
- * header quotes the old grade's £/hr over a payslip priced at the new one.
+ * The Settings header's collapsed hint for the payslip on screen (`settingsSummary`), on a year with nothing to check;
+ * otherwise the markup's own words stand (`paintSettingsForYear`). Run wherever the rate under it can change: a change
+ * of payslip, Save, and a change of GRADE (paycalc-app.js → `_onGradeChange`), which re-prices without a Save.
  * @param {TaxYear|null|undefined} ty  the payslip's tax year
  * @param {Period|null|undefined} p    the payslip on screen
  */
 export function paintSettingsHint(ty, p) {
   const hintEl = document.getElementById('settingsHint');
-  if (!hintEl || !ty || !lsGet(settingsKey(ty))) return;
-  setStatus(hintEl, settingsSummary(ty, p));   // no tax code: it wrapped at 390px
-  markSettingsChecked('yes');
+  if (!hintEl || !ty || !yearNeedsNoCheck(ty)) return;
+  const checked = !!lsGet(settingsKey(ty));   // the ✓ is the member's own check. No tax code: it wrapped at 390px
+  setStatus(hintEl, settingsSummary(ty, p).slice(checked ? 0 : 2));
+  markSettingsChecked(checked ? 'yes' : '');
 }
+
+/** Nothing to ask about a tax year's settings: the member checked it — or it has NOT BEGUN and they are set up. Its tax codes
+ *  are not out, so a check now would stand for ever in place of April's; nor does a Save made looking ahead count. @param {TaxYear} ty */
+const yearNeedsNoCheck = ty => !!lsGet(settingsKey(ty)) || (!taxYearBegun(ty) && !!lsGet(SK.setup));
 
 /** The Settings tile's status (paycalc-satin.css): 'yes' green, 'no' orange, '' none (a year over and never checked has
  *  nothing left to do). @param {'yes'|'no'|''} state */
@@ -695,15 +700,13 @@ let _settingsHintDefault = null;
 export function paintSettingsForYear(ty, p) {
   clearWelcomeLine();   // "✓ Settings saved", the welcome's and the card's, was about the payslip left behind
   clearCardLine(SETTINGS_SAVED);
-  const tyConfirmed = lsGet(settingsKey(ty));
-  // Always keep the title's year current so the HTML default never shows a stale one. Only the year is
-  // written: "take-home" is a span of its own in the markup, kept whole (never "take- / home" at 320px).
+  // The year alone is written: "take-home" is a span of its own, kept whole (never "take- / home" at 320px).
   /** @type {HTMLElement} */ (document.getElementById('setupBannerYear')).textContent = ` for ${ty.label}`;
   const hintEl = /** @type {HTMLElement} */ (document.getElementById('settingsHint'));
   _settingsHintDefault ??= hintEl.textContent ?? '';
   const yearNotice = document.getElementById('settingsNewYearNotice');
   if (yearNotice && yearNotice.dataset.ty !== ty.label) yearNotice.classList.add('hidden');
-  if (tyConfirmed) {
+  if (yearNeedsNoCheck(ty)) {
     /** @type {HTMLElement} */ (document.getElementById('setupBanner')).classList.add('hidden');
     paintSettingsHint(ty, p);
     return;
@@ -721,7 +724,7 @@ export function paintSettingsForYear(ty, p) {
     yearNotice.dataset.ty = ty.label;
     yearNotice.textContent = ty.rateUnconfirmed
       ? `New tax year ${ty.label} — a pay award has been accepted but isn’t on payslips yet. Your rate stays on last year’s until the award lands on a payslip, then it updates automatically. Check your tax code, then select Save settings.`
-      : `New tax year ${ty.label} — your hourly rate updates automatically. Check your tax code and pension, then select Save settings.`;
+      : `New tax year ${ty.label} — ${awardFromForYear(ty.label) ? 'your hourly rate updates automatically' : 'your hourly rate stays the same until a new pay rise reaches your payslip, then updates automatically'}. Check your tax code and pension, then select Save settings.`;
     yearNotice.classList.remove('hidden');
   }
 }
@@ -887,7 +890,7 @@ export function loadSettings({ again = false } = {}) {
     const years = CONFIG.TAX_YEARS.map(ty => lsGetChecked(settingsKey(ty)));
     if (migrated.ok && !migrated.value && years.every(r => r.ok)) {
       if (!years.some(r => r.value)) {
-        CONFIG.TAX_YEARS.forEach(ty => lsSet(settingsKey(ty), '1'));
+        CONFIG.TAX_YEARS.filter(taxYearBegun).forEach(ty => lsSet(settingsKey(ty), '1'));
       }
       lsSet(migratedKey, '1');
     }

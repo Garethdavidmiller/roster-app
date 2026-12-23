@@ -135,10 +135,8 @@ describe('constants', () => {
     assert.equal(GRADES.cea.pension, 151.86);
   });
 
-  test('TAX_YEARS has 2025/26 and 2026/27 entries', () => {
-    assert.equal(TAX_YEARS.length, 2);
-    assert.equal(TAX_YEARS[0].label, '2025/26');
-    assert.equal(TAX_YEARS[1].label, '2026/27');
+  test('TAX_YEARS holds 2025/26 to 2027/28, in order', () => {
+    assert.deepEqual(TAX_YEARS.map(t => t.label), ['2025/26', '2026/27', '2027/28']);
   });
 
   test('AWARD_RATES: CEA 2025/26 old £20.06 → new £20.74 (payslip-confirmed)', () => {

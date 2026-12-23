@@ -269,8 +269,9 @@ describe('periodPaidInMonth — the payslip a month on the Calendar means', () =
     test('null for a month with no payslip on offer, so the page can say so', () => {
         const now = new Date(2026, 10, 10, 9);
         assert.equal(periodPaidInMonth(periods, 2025, 3, now), null, 'before the first tax year');
-        assert.equal(periodPaidInMonth(periods, 2027, 4, now), null, 'after the last payslip, 12 Mar 2027');
-        assert.equal(periodPaidInMonth(periods, 2027, 3, now)?.num, periods[periods.length - 1].num, 'March 2027 is the last one');
+        assert.equal(periodPaidInMonth(periods, 2028, 4, now), null, 'after the last payslip, 10 Mar 2028');
+        assert.equal(periodPaidInMonth(periods, 2028, 3, now)?.num, periods[periods.length - 1].num, 'March 2028 is the last one');
+        assert.equal(periodPaidInMonth(periods, 2027, 4, now)?.num, 63, 'the Calendar\'s 💷 Pay with April 2027 on screen: 2027/28\'s first');
         const fromJoinYear = periods.filter((/** @type {any} */ p) => p.num >= 48 + PC_CONFIG.TAX_YEARS[1].first);
         assert.equal(periodPaidInMonth(fromJoinYear, 2025, 11, now), null, 'before a new starter’s join year');
         assert.equal(periodPaidInMonth([], 2026, 11, now), null);
@@ -560,9 +561,8 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
     const land = (/** @type {number} */ fromNum, /** @type {any} */ fromTy, /** @type {any} */ toTy, todayNum = paidOn(2026, 12, 18), floor = -Infinity) =>
         taxYearTabTarget({ periods: getPeriods(), fromNum, fromTy, toTy, todayNum, floor });
 
-    test('premise: both years held today have 13 payslips — the clamp is for a year that does not', () => {
-        assert.equal(getPeriods().filter(p => p.num - 48 >= Y2526.first && p.num - 48 <= Y2526.last).length, 13);
-        assert.equal(getPeriods().filter(p => p.num - 48 >= Y2627.first && p.num - 48 <= Y2627.last).length, 13);
+    test('premise: every year held today has 13 payslips — the clamp is for a year that does not', () => {
+        for (const ty of PC_CONFIG.TAX_YEARS) assert.equal(getPeriods().filter(p => p.num - 48 >= ty.first && p.num - 48 <= ty.last).length, 13, ty.label);
     });
 
     test('another year opens at the same place in it: January to January, April to April, March to March', () => {
@@ -604,6 +604,14 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
         assert.equal(land(paidOn(2026, 1, 16), undefined, Y2627, 0), firstOf2627, 'a payslip in no year: the first');
     });
 
+    test('NEXT YEAR, before it begins, opens on its first payslip — and on the same place once it is not the one to come', () => {
+        const Y2728 = PC_CONFIG.TAX_YEARS[2];
+        assert.equal(land(paidOn(2027, 1, 15), Y2627, Y2728), paidOn(2027, 4, 9), 'not 14 Jan 2028, most of a year further off');
+        assert.equal(land(paidOn(2026, 1, 16), Y2526, Y2728), paidOn(2027, 4, 9), 'from an earlier year too');
+        assert.equal(land(paidOn(2027, 4, 9), Y2728, Y2627), paidOn(2026, 12, 18), 'and back is today\'s payslip');
+        assert.equal(land(paidOn(2027, 1, 15), Y2627, Y2728, paidOn(2027, 6, 4)), paidOn(2027, 6, 4), 'begun: today\'s, as ever');
+    });
+
     test('EARLY APRIL: from the new year before its first payday, last year\'s tab opens its LAST payslip, the one just paid', () => {
         // 3 Apr 2026: today's payslip is 10 Apr 2026, the first of 2026/27, not yet paid.
         const firstOf2627 = paidOn(2026, 4, 10);
@@ -619,7 +627,7 @@ describe('taxYearTabTarget — a tax-year tab keeps your place', () => {
         const before = todaysVisiblePeriodNum(new Date(2026, 11, 17, 12)), after = todaysVisiblePeriodNum(new Date(2026, 11, 19, 12));
         assert.equal(before, paidOn(2026, 12, 18));
         assert.equal(after, paidOn(2027, 1, 15), 'past the 18 Dec payday, today\'s payslip is the next');
-        assert.equal(todaysVisiblePeriodNum(new Date(2027, 5, 1)), getPeriods()[getPeriods().length - 1].num, 'past the grid: its last');
+        assert.equal(todaysVisiblePeriodNum(new Date(2028, 5, 1)), getPeriods()[getPeriods().length - 1].num, 'past the grid: its last');
     });
 
     test('WIRED: the member\'s first viewable payslip reaches the rule — a 2026/27 starter\'s 2025/26 tab moves nothing', () => {

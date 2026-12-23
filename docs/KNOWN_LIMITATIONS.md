@@ -587,24 +587,23 @@ connect rather than what a signed-in client may read, and pays little for this t
 
 ## Pay calculator
 
-### The pay-period grid ends on 12 Mar 2027 — extend it once the 2027/28 figures are out, before 7 March
+### 2027/28: two figures are last year's until they are published
 
-The period grid (`CONFIG.LAST_OFFSET`, `paycalc-periods.js`, from the last `TAX_YEARS` row) stops at the
-last 2026/27 payday. **Checked 23 Dec 2026: all but two of the 2027/28 figures are official**, and the calculator never
-shows a guessed one (`.claude/rules/paycalc.md`), so the year waits for the two. The pay award is not needed first.
+2027/28 is in the calculator (owner, 23 Dec 2026), its payslips paid 9 April 2027 to 10 March 2028. Two of its figures are not
+out, and nobody at Marylebone uses either (owner, the same day): each is 2026/27's, marked `standsIn` in
+`paycalc-calc.js`, and the payslip's own row says so. `MAINTENANCE_CALENDAR.md` carries the swap.
 
-| 2027/28 | Figure | Read from |
+| 2027/28 | Figure | Read from (23 Dec 2026) |
 |---|---|---|
 | Income Tax (England) | unchanged: £12,570, 20% to £37,700 of taxable pay, 40% to £125,140, 45% above | GOV.UK, Budget 2026 → Annex A (5 Nov 2026) |
 | National Insurance | unchanged: £242 and £967 a week, 8% then 2% | the same page |
-| Student Loan Plan 1 | **£28,005** (was £26,900) | GOV.UK, "Student Loans Interest Rates and Repayment Threshold Announcement" (10 Aug 2026) |
-| Plan 2 · Plan 5 · Postgraduate | £29,385 · **£26,025** (was £25,000) · £21,000 | GOV.UK, "Student Loans Repayment Threshold Announcement" (12 Nov 2026) |
-| **Plan 4 (Scotland)** | **not published** | GOV.UK's employer rates page for 2027 to 2028, when it appears |
-| **Scottish Income Tax** | **proposed only** (3 Dec 2026), for a vote in February 2027: tops of taxable pay £4,106 · £17,547 · £31,092 · £62,430 · £125,140, rates unchanged | gov.scot, read through a search only: read the page itself before using them |
+| Student Loan Plan 1 | £28,005 | GOV.UK, "Student Loans Interest Rates and Repayment Threshold Announcement" (10 Aug 2026) |
+| Plan 2 · Plan 5 · Postgraduate | £29,385 · £26,025 · £21,000 | GOV.UK, "Student Loans Repayment Threshold Announcement" (12 Nov 2026) |
+| **Plan 4 (Scotland)** | **not published**: 2026/27's £33,795 | GOV.UK's employer rates page for 2027 to 2028, when it appears |
+| **Scottish Income Tax** | **proposed only** (3 Dec 2026), for a vote in February 2027: 2026/27's bands | gov.scot, read through a search only: read the page itself before using it |
 
-**Due** before the first 2027/28
-payslip's shifts begin — Sunday 7 March 2027, for the payslip paid on 9 April — not at the tax year's
-start: `docs/PAYCALC_REFERENCE.md` → "The tax year rollover"; `MAINTENANCE_CALENDAR.md` carries the date.
+**No 2027 pay rise is on record**, so the year prices at the rate paid now and the Settings card says so. The grid ends
+on 10 Mar 2028.
 
 ### Not a payslip replacement
 

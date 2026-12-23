@@ -59,8 +59,10 @@ import assert from 'node:assert/strict';
 
 import { TAX_BY_YEAR, NI_BY_YEAR, SL_BY_YEAR, SCOTTISH_TAX_BY_YEAR, P_YR, TAX_YEARS } from '../paycalc-calc.js';
 
-/** The year every live estimate uses. Bump deliberately, with the tables open. */
-const CURRENT = '2026/27';
+/** The newest year on the table. Bump deliberately, with the tables open. */
+const CURRENT = '2027/28';
+/** The year before it, whose figures HMRC's final tables have confirmed. */
+const LAST = '2026/27';
 /** The year the thirteen real payslips cover — the evidence the freeze carries forward. */
 const ANCHORED = '2025/26';
 
@@ -103,7 +105,8 @@ describe('THE FROZEN FIGURES: real-payslip evidence carried into the current yea
 
     test('National Insurance: thresholds and rates are IDENTICAL to the anchored year', () => {
         assert.deepEqual(NI_BY_YEAR[CURRENT], NI_BY_YEAR[ANCHORED],
-            'NI was confirmed unchanged for 2026/27 — a difference here is unverified');
+            'NI was announced unchanged for 2027/28 (Budget 2026, Annex A) — a difference here is unverified');
+        assert.deepEqual([TAX_BY_YEAR[LAST], NI_BY_YEAR[LAST]], [TAX_BY_YEAR[ANCHORED], NI_BY_YEAR[ANCHORED]], `${LAST} too`);
     });
 });
 
@@ -153,6 +156,10 @@ describe('SCOTLAND: every band and rate, as published — no payslip evidence ex
         });
     }
 
+    test('2027/28 is 2026/27\'s, marked so, until the Scottish Budget is voted (February 2027)', () => {
+        assert.deepEqual(SCOTTISH_TAX_BY_YEAR[CURRENT], { ...SCOTTISH_TAX_BY_YEAR[LAST], standsIn: LAST });
+    });
+
     test('the personal allowance is Westminster-set, so it is frozen too', () => {
         assert.equal(SCOTTISH_TAX_BY_YEAR[CURRENT].pa, SCOTTISH_TAX_BY_YEAR[ANCHORED].pa);
         assert.equal(SCOTTISH_TAX_BY_YEAR[CURRENT].pa, TAX_BY_YEAR[CURRENT].pa,
@@ -174,8 +181,17 @@ describe('THE UPRATED FIGURES: literals, pinned to their published source', () =
         // the two rates with every plan's in the Plan 5 test, both below.
     });
 
-    test('the five student-loan thresholds match HMRC SL3 2026-27', () => {
+    test('2027/28: the four announced, and Plan 4 still last year\'s, marked so', () => {
+        // GOV.UK, the Department for Education's announcements of 10 Aug 2026 (Plan 1) and 12 Nov 2026 (Plans 2, 5 and
+        // the Postgraduate Loan, "Plan 3" there), read 23 Dec 2026.
         const sl = SL_BY_YEAR[CURRENT];
+        assert.deepEqual(['plan1', 'plan2', 'plan5', 'postgrad'].map(p => [sl[p].t, sl[p].standsIn]),
+            [28005, 29385, 26025, 21000].map(t => [perPeriod(t), undefined]));
+        assert.deepEqual(sl.plan4, { ...SL_BY_YEAR[LAST].plan4, standsIn: LAST });
+    });
+
+    test('the five student-loan thresholds match HMRC SL3 2026-27', () => {
+        const sl = SL_BY_YEAR[LAST];
         assert.equal(sl.plan1.t,    perPeriod(26900));
         assert.equal(sl.plan2.t,    perPeriod(29385));
         assert.equal(sl.plan4.t,    perPeriod(33795));
