@@ -12,7 +12,7 @@
  *  - it never claims a figure it does not have (a payslip worked under a role with no rates).
  */
 import { test, expect, freshBrowser } from './fixtures.js';
-import { seedSession, scaleText, clippedText } from './helpers.js';
+import { seedSession, scaleText, clippedText, atRest } from './helpers.js';
 import { PT_QUIET, payPageReady } from './paycalc-helpers.js';
 import { INTO_MANAGEMENT, DISPATCHER } from '../test/lib/roster-rows.mjs';
 
@@ -238,6 +238,11 @@ test('paycalc welcome: it returns for a tax year not yet checked', async ({ page
     await firstVisit(page);
     await page.locator('#setupConfirmBtn').click();
     await expect(page.locator('#setupBanner')).toBeHidden();
+    // Your Settings folds itself 2.5s after a save and moves the tabs up the page: a slow run tapped one as it moved,
+    // and the tap landed on nothing (#2268). So the fold comes first; the receipt outlives it.
+    await expect(page.locator('#settingsBody')).not.toHaveClass(/open/);
+    await atRest(page);
+    await expect(page.locator('#setupSaveFeedback')).not.toBeEmpty();
     await page.locator('#tyTab0').click();   // 2025/26, never checked
     await expect(page.locator('#setupBanner')).toBeVisible();
     await expect(page.locator('#setupBannerYear')).toHaveText(' for 2025/26');
