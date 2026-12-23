@@ -993,7 +993,7 @@ describe('9 · every notice key is pre-dismissed by the browser suites\' session
         const { NOTICE_FLAGS } = await import('../e2e/notice-flags.js');
         const elsewhere = readdirSync(here).filter(f => f.endsWith('.js') && f !== 'calendar-notices.js').flatMap(f =>
             [...readFileSync(new URL(`./${f}`, here), 'utf8').matchAll(/\bDONE_KEY\s*=\s*'([^']+)'/g)].map(m => m[1]));
-        assert.ok(elsewhere.includes('myb_notice_leave_2027_done'), 'the scan reads admin-notice.js');
+        assert.ok(elsewhere.includes('myb_notice_leave_2027_done'), 'the scan reads the Admin page’s notice');
         assert.deepEqual(elsewhere.filter(k => !NOTICE_FLAGS.includes(k)), [], 'e2e/notice-flags.js must list it, or it opens over the browser suites');
     });
     // The other seeders outside helpers.js read the list too, and spell no key of their own.
