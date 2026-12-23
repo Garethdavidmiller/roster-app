@@ -76,7 +76,7 @@ BOTH are definitely absent. It is READ-ONLY and never turns anything on: that ha
 and is the owner's call. An "unknown" (the account it runs as may not hold
 `datastore.backupSchedules.list`) is reported as an unknown, never as an absence.
 
-**Still not done: nobody has tested a RESTORE** (section 6), and section 3's portable export is not set up.
+**Still not done: nobody has tested a RESTORE** (section 6 has the steps, ready to follow), and section 3's portable export is not set up.
 
 ### 1. Point-in-Time Recovery (PITR) — **ON since 19 Sep 2026**
 
@@ -157,78 +157,67 @@ a broken button. The symptom is therefore silent — documents keep opening on p
 nobody notices the change never took effect. Check the Functions log for
 `signing failed — is serviceAccountTokenCreator granted?` after deploying.
 
-### 6. The RESTORE DRILL — the one rehearsal that is not on the safe list
+### 6. The RESTORE DRILL — the owner's steps
 
-**A backup nobody has restored from is a belief, not a capability.** PITR and a managed schedule
-went on 19 Sep 2026 and a run confirmed both; what has never been done, here or anywhere in this
-project's life, is the sequence that actually matters — *backup → restore → verify → cut over*.
-Two external reviews have now named it as the largest remaining reliability gap, ahead of adding
-any further backup mechanism.
+**Not done yet.** Backups are switched on, but nobody has ever brought one back, so nobody knows it works.
+The practice copies a backup into a spare database beside the real one, looks at it, and deletes it.
+Written for Gareth to follow (23 Dec 2026), checked against Google's own instructions but not yet run.
 
-It is deliberately NOT in the three-item list above, because unlike those it **costs money and
-creates a second live database**. Read the whole of this before starting, and do it on a quiet day.
+**Before you start**
+- Use your own computer, not a phone or a station PC. Sign in as the Google account that owns `myb-roster`.
+- Allow an hour on a quiet day. Most of it is waiting: Google does not say how long a restore takes.
+- Google charges by the backup's size, listed at about $0.20 for each GB (the London price was not confirmed).
+- The app stays up and nobody notices: it only ever reads the real database, called `(default)`.
 
-**Prerequisites — check these first, because the drill stops dead without them.**
+**⚠️ Two rules.** Never change or delete anything in **`(default)`**. And the job isn't finished until the
+spare is deleted, because it is a second copy of everybody's data. If a screen looks different, stop and ask.
 
-- The caller needs `datastore.backups.list` and `datastore.databases.restore` on the project. The
-  deploy service account `github-deploy@myb-roster.iam.gserviceaccount.com` is **not known to hold
-  the restore permission** — it was scoped for deploys — so expect to run this as the owner, not
-  through CI, and grant the role explicitly if you want it automated later.
-- There is no standing GCP credential outside GitHub Actions ("The deploy identity", below), so
-  an agent session cannot do this for you. That is by design.
-
-**The drill.**
-
-1. **List what exists.** Nothing below is worth doing if this comes back empty.
-   ```
-   gcloud firestore backups list --project=myb-roster
-   ```
-   Note a backup's full name and the time it was taken. That time is your expectation for step 4.
-
-2. **Restore into a scratch database.** Never over `(default)` — it cannot be done, and the attempt
-   is the most dangerous thing on this page.
+1. **Find the newest backup.** Open <https://console.cloud.google.com/firestore/databases?project=myb-roster>. On
+   the `(default)` line, under **Scheduled backups**, choose **View backups**. Write down the newest one's date and time.
+2. **Choose two things to look for**, in the app: one shift change or leave day saved **before** that time, and
+   one saved **after** it. Write down the name, the date and what it says.
+3. **Start the restore.** On that backup's line, open the **⋮** menu and choose **Restore with Cloud Shell**. A black
+   panel opens with a command typed in. Change only `ID_OF_NEW_DATABASE`, to `restore-practice`. It should read:
    ```
    gcloud firestore databases restore \
-     --source-backup=<backup-name> \
-     --destination-database=drill-$(date +%Y%m%d) --project=myb-roster
+     --source-backup=projects/myb-roster/locations/…/backups/… \
+     --destination-database=restore-practice
    ```
-   It is asynchronous. `gcloud firestore operations list --project=myb-roster` shows progress.
-
-3. **Time it, and write the number down.** How long the restore took is the single most useful
-   figure this drill produces: it is what you would be telling people on the day.
-
-4. **Verify — and verify the thing a restore can silently get wrong.** Not "does the database
-   exist" but "is the DATA the data". Read from the scratch database, never the live one:
-   - `overrides` — the collection that holds every shift change, absence and booked leave. Pick a
-     member and a month you can check against the live app, and confirm the documents match.
-   - `alAllowances` — each year's figures, as the Annual Leave sheet set them.
-   - `staffContact` — present, and still readable only under the rules you expect.
-   - The backup's timestamp from step 1: anything written AFTER it must be **absent**. A restore
-     that appears to contain today's data is not a restore, and finding that out here is the point.
-
-5. **Practise the cutover you would actually perform**, on one document. The runbook's standing
-   advice is to restore *one record by hand* over a whole collection: copy a single `overrides`
-   document from the scratch database into `(default)` and confirm the app renders it. That is the
-   step nobody has walked, and it is where a surprise would live.
-
-6. **DELETE THE SCRATCH DATABASE.** It bills for storage until you do, and a stale `drill-*`
-   database is a second copy of everyone's data sitting where nothing is watching it.
+   Check that the last part says `restore-practice`, press Enter, say yes if it asks to authorise, and write down the time.
+   *No such menu?* This lists the backups, so the command can be typed by hand with the name it gives:
    ```
-   gcloud firestore databases delete --database=drill-<date> --project=myb-roster
+   gcloud firestore backups list --project=myb-roster --format="table(name,snapshotTime,state,stats.sizeBytes)"
    ```
+4. **Wait for it to finish.** Run this every few minutes until it says `SUCCESSFUL`, then write down the time. If it says
+   `FAILED`, copy the message and go to step 6.
+   ```
+   gcloud firestore operations list --database=restore-practice --project=myb-roster
+   ```
+5. **Look, and change nothing.** In the Firebase console open **Firestore**, and choose `restore-practice` in the list of
+   databases at the top. Check the name again before you go on.
+   - Open `overrides` and filter `memberName` to the name you wrote down. The **earlier** change should be there and match.
+   - The **later** change should **not** be there. If it is, this isn't the backup you think it is.
+   - Open `alAllowances` and `staffContact`. Both should have entries in them.
+6. **Delete the spare.** Read the name twice before pressing Enter, then answer `y`:
+   ```
+   gcloud firestore databases delete --database=restore-practice --project=myb-roster
+   ```
+   Then make sure only `(default)` is left:
+   ```
+   gcloud firestore databases list --project=myb-roster --format="value(name)"
+   ```
+7. **Tell Claude:** the backup's date, how long it took, whether both checks came out right, anything that looked different
+   from these steps, and that the spare is gone. No names or screenshots of the data. Claude then corrects these steps, and
+   closes the row in `MAINTENANCE_CALENDAR.md` and `KNOWN_LIMITATIONS.md` → "No restore has ever been TESTED".
 
-7. **Record the date and the restore time** in `MAINTENANCE_CALENDAR.md`, and update
-   `KNOWN_LIMITATIONS.md` → *"No restore has ever been TESTED"*, which is the entry this closes.
-
-**What the drill does NOT prove.** It exercises the managed-backup path only. PITR is a different
-mechanism, section 3's portable GCS export still does not exist, and neither is covered by doing
-this. It also says nothing about how long a FULL restore of every collection would take under real
-pressure — step 3's number is for the data volume you have today.
-
-**It is legitimate to decide not to do this.** PITR has cut the likelihood of the loss it insures
-against, and the drill costs real money and real care. What is not legitimate is believing it has
-been done: `KNOWN_LIMITATIONS.md` states the gap plainly for that reason, and nothing in this
-repository schedules the drill — adding a row to `MAINTENANCE_CALENDAR.md` is the owner's call.
+**For a session helping with this**
+- It has to be the owner: there is no Google Cloud credential outside GitHub Actions ("The deploy identity", below). A
+  narrower account needs `roles/datastore.backupsViewer` and `roles/datastore.restoreAdmin`, and more to delete the spare.
+- The spare is shut to phones and browsers: Google's default rules for a new database name refuse them all. So use a
+  name never used here before, because an old name keeps its old rules.
+- **Nothing is copied back into `(default)` in the practice.** For one lost record the real repair is to read it in the spare
+  and enter it again in the app (playbook A), which needs no rehearsal.
+- **It proves the managed backup only**: not PITR, not the portable export (section 3), and not losing the whole database.
 
 ---
 
@@ -460,7 +449,9 @@ Use only when a record genuinely can't be re-entered by hand and PITR-read isn't
     --destination-database=roster-restore --project=myb-roster
   ```
   Read the recovered docs from `roster-restore` and re-create the specific ones you need in
-  `(default)`. You cannot restore directly over `(default)`.
+  `(default)`. You cannot restore over a database that exists. **If `(default)` itself were gone**, Google's
+  reference allows `(default)` as the destination, which should bring the app back without a code change. Never
+  tried: check that page first, and check the rules and the backup schedule afterwards.
 
 - **GCS export → import (DANGEROUS on the live DB):**
   ```
