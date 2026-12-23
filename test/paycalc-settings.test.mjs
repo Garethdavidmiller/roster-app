@@ -647,10 +647,8 @@ describe('the pay field and the year card agree about a joiner’s pension', () 
 //   · "£151.86", a figure pasted from the payslip, parsed to NaN → 0, a £0 opt-out nobody chose.
 // Driven through the REAL confirmSettings over a fake DOM, so the call site is what is tested.
 describe('confirmSettings — the pension it writes into the viewed payslip obeys the round trip', () => {
-    // A successful save ends with `setTimeout(…, 2500)`, which clears "✓ Settings saved" and folds the
-    // card away. On real timers that held this file open 2.5 s after its last assertion — 2.7 s for
-    // 0.2 s of tests (test audit, 7 Nov 2026). Fake timers instead; each test's collapse is RUN before
-    // they are reset, so a callback that throws on this fake page still fails the test that queued it.
+    // Fake timers, so a move after the save would be seen (`mock.timers.runAll`, below) and a callback that throws on this
+    // fake page fails the test that queued it.
     beforeEach(() => { mock.timers.enable({ apis: ['setTimeout'] }); });
     afterEach(() => { try { mock.timers.runAll(); } finally { mock.timers.reset(); } });
 
@@ -813,60 +811,49 @@ describe('confirmSettings — the pension it writes into the viewed payslip obey
         assert.match(said, /Settings saved/);
     });
 
-    // SAVE'S FOLD-AWAY TAKES DOWN ONLY ITS OWN LINE (shell audit B2, 16 Dec 2026). "✓ Settings saved" then folds the
-    // card after 2.5 s; a setting refused in that time said "⚠ Not saved", and the old timer blanked that line and
-    // folded the card — the screen went on pricing the typed setting, and the next load reverted it unsaid.
-    /** Replace the card's body with one that records each fold, after `saveRefusing` built the page. */
-    const watchFolds = () => {
+    // NOTHING MOVES ON A TIMER AFTER A SAVE (23 Dec 2026). The card used to fold itself 2.5 s after "✓ Settings saved", and
+    // everything under it jumped as a finger came down. The welcome's save folds it in the tap; Save settings never does.
+    /** Save payslip `p` over a page whose card body records each open/shut. @param {object} [o] confirmSettings' options */
+    const saveWatched = async (o) => {
+        fresh();
+        const { confirmSettings } = await import('../paycalc-settings.js');
+        await saveRefusing(postAward(), []);                      // builds the fake page
         /** @type {boolean[]} */ const opens = [];
         els.settingsBody = { ...makeEl(), contains: () => false,
             dataset: {}, classList: { add() {}, remove() {}, contains: () => false, toggle: (/** @type {string} */ _c, /** @type {boolean} */ on) => { opens.push(on); } } };
-        return opens;
+        const { outcome } = confirmSettings(() => {}, o);
+        return { outcome, opens, confirmSettings };
     };
-    test('a "Not saved" said within 2.5 s of "Settings saved" stays up, and the card stays open', async () => {
-        fresh();
-        const { saveSettings } = await import('../paycalc-settings.js');
-        const { said } = await saveRefusing(postAward(), []);
-        assert.match(said, /Settings saved/, 'premise');
-        const folds = watchFolds();
-        mock.timers.tick(1000);                                   // a second later she edits the tax code…
-        _refuse.add(SK.code);
-        try { saveSettings(); } finally { _refuse.clear(); }      // …and the device does not keep it
-        assert.match(els.settingsSaveFeedback.textContent, /Not saved/, 'premise: the card says Not saved');
-        mock.timers.tick(1600);                                   // where Save's 2.5 s timer was due
-        assert.match(els.settingsSaveFeedback.textContent, /Not saved/, 'the timer erased "Not saved" over a setting the device did not keep');
-        assert.deepEqual(folds, [], 'the card was folded away over the warning');
+    test('Save settings leaves its card open and its line up, for good', async () => {
+        const { outcome, opens } = await saveWatched();
+        assert.equal(outcome, 'saved', 'premise');
+        mock.timers.runAll();
+        assert.match(els.settingsSaveFeedback.textContent, /Settings saved/);
+        assert.deepEqual(opens, [], 'the card moved after the tap was over');
     });
-    test('an edit that saves within 2.5 s keeps the card open under the member\'s finger', async () => {
-        fresh();
-        const { saveSettings } = await import('../paycalc-settings.js');
-        await saveRefusing(postAward(), []);
-        const folds = watchFolds();
-        mock.timers.tick(1000);
-        assert.equal(saveSettings(), true);
-        mock.timers.tick(1600);
-        assert.deepEqual(folds, [], 'the card folded away while she was still editing in it');
-    });
-    test('a line said without a save — Save pressed again while the page is unread — is not taken down either', async () => {
-        fresh();
-        const { confirmSettings } = await import('../paycalc-settings.js');
-        await saveRefusing(postAward(), []);
-        const folds = watchFolds();
-        mock.timers.tick(1000);
-        confirmSettings(() => {}, { unread: 'entries' });   // refused before any save: the old timer still pending
-        const line = els.settingsSaveFeedback.textContent;
-        assert.doesNotMatch(line, /Settings saved/, 'premise: another line is up');
-        mock.timers.tick(1600);
-        assert.equal(els.settingsSaveFeedback.textContent, line, 'Save\'s timer took down a line that was not its own');
-        assert.deepEqual(folds, []);
-    });
-    test('CONTROL: left alone, "Settings saved" goes and the card folds away', async () => {
-        fresh();
-        await saveRefusing(postAward(), []);
-        const folds = watchFolds();
-        mock.timers.tick(2600);
+    test('the welcome\'s save folds the card at once, with no line left inside it', async () => {
+        const { outcome, opens } = await saveWatched({ foldOnSaved: true });
+        assert.equal(outcome, 'saved', 'premise');
+        assert.deepEqual(opens, [false], 'folded in the tap itself, not on a timer');
         assert.equal(els.settingsSaveFeedback.textContent, '');
-        assert.deepEqual(folds, [false]);
+    });
+    test('the welcome\'s save that is not whole leaves the card open under its warning', async () => {
+        fresh();
+        const p = postAward();
+        const { confirmSettings } = await import('../paycalc-settings.js');
+        await saveRefusing(p, []);
+        _refuse.add(periodKey(p.num));
+        try { assert.equal(confirmSettings(() => {}, { foldOnSaved: true }).outcome, 'partial'); } finally { _refuse.clear(); }
+        assert.match(els.settingsSaveFeedback.textContent, /pension figure couldn\u2019t be updated/);
+    });
+    test('an edit that keeps ends "Settings saved", so the next Save is seen to answer; one refused says so', async () => {
+        await saveWatched();
+        const { saveSettings } = await import('../paycalc-settings.js');
+        assert.equal(saveSettings(), true);
+        assert.equal(els.settingsSaveFeedback.textContent, '');
+        _refuse.add(SK.code);
+        try { saveSettings(); } finally { _refuse.clear(); }
+        assert.match(els.settingsSaveFeedback.textContent, /Not saved/);
     });
 
     // OUT OF THE SCHEME, SAVE LEAVES A PAYSLIP'S OWN FIGURE DORMANT (shell audit test gap): the box shows the lock's

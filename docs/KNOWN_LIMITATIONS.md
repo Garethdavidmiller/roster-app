@@ -25,8 +25,6 @@ keep any durable lesson in the module header or contract that owns it, and any d
   by extracting something first; raising a cap in passing is not the answer (the ratchet's header).
 - **Typed colours.** The coloured `rgb()`/`rgba()` literals left in the stylesheets — nearly all a
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
-- **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
-  says how to bring it back. Its retention purge went at v29.75, and what it stored was deleted on 19 Dec 2026.
 - **The Link Designer page is gone; its saved designs are still in the database** (owner, 23 Dec 2026). Operations → Saved
   link designs downloads them; what waits is `ROADMAP.md` → "Link Designer: close the back end".
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
@@ -907,7 +905,7 @@ and only the admin catches a whole week out.
 ### Cloud Function staff list is generated from `roster-data.js` — regenerate it in the same commit
 
 `parseRosterPDF` matches names against `functions/roster-members.json`, generated from `teamMembers` by
-`npm run generate:roster-members` and carrying no "do not edit" marker; never hand-edit it.
+`npm run generate:copies` and carrying no "do not edit" marker; never hand-edit it.
 `sw-asset-check.test.mjs` fails on drift, so a starter or leaver means editing `roster-member-data.js`
 and regenerating in the same commit (the `/new-starter` and `/leaver` skills include it).
 

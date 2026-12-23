@@ -37,7 +37,7 @@ keeping if an unrun check looks different from a passed one.
 ## A · Older notch iPhone — safe areas and the small viewport
 
 - [ ] **Nothing sits under the notch or the home indicator.** Calendar header, nav drawer footer,
-      the paycalc sticky total bar (`#stickyTotal`, the one fixed element at the bottom edge), and
+      the bars fixed at the foot (the Calendar's buttons, Pay's `#stickyTotal`), and
       any open lightbox's close button.
 - [ ] **Rotate to landscape and back.** The Team View grid is the one that changes layout on
       orientation; the Calendar month grid is the one whose columns are fractional at these widths.
@@ -65,8 +65,7 @@ keeping if an unrun check looks different from a passed one.
       guides*; on the sign-in card, type four letters of a surname in the name picker's search.
       Results stay visible above the keyboard and nothing is autocorrected. In both the keyboard's
       Search key puts the keyboard away.
-- [ ] **The keyboard's ‹ › arrows** inside an open dialog (the picker's search over the sign-in card; a Link
-      Designer name prompt once that page is back) keep focus inside the dialog. The DRAWER is not guarded yet — its own
+- [ ] **The keyboard's ‹ › arrows** inside an open dialog (the picker's search over the sign-in card) keep focus inside the dialog. The DRAWER is not guarded yet — its own
       trap catches Tab only — so note what the arrows do from its search box rather than failing it.
 - [ ] **Pay Calculator, no zoom:** Unusual deductions → *Any other payslip adjustment* — tapping the
       box does not zoom the page.
@@ -94,7 +93,7 @@ Install via Share → Add to Home Screen. **Reinstall if the manifest changed th
 - [ ] **There is no system Back.** So every overlay must close on its own ✕ or backdrop: the day
       panel, the About panel, the nav drawer, a one-time notice, the Huddle viewer. Open two at
       once and confirm closing the top one leaves the one beneath.
-- [ ] **The drawer's Travel links** (Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey
+- [ ] **The Travel sheet's links** (Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey
       Planner, Signal Map) each open in a Safari sheet over the app, and Done returns to the page as it was.
 - [ ] **Notifications.** Enable from Settings → Notifications (Web Push exists **only** in an
       installed PWA on iOS). Then send one — the Huddle is the easiest — and check on the LOCK

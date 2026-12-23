@@ -49,7 +49,7 @@ keeping if an unrun check looks different from a passed one.
 - [ ] **A deep link works from a cold tab** — `/admin.html`, `/paycalc.html` — not just the root.
 - [ ] **No PIN anywhere** (retired 23 Nov 2026): a fresh tab's Calendar shows only the sign-in card,
       with no way to enter a code; `#staff-pin` on the address does nothing.
-- [ ] **The drawer's Travel links** (Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey
+- [ ] **The Travel sheet's links** (Marylebone Board, Realtime Trains, Disruptions, TfL Line Status, Journey
       Planner, Signal Map) each open in a new tab, marked ↗, and the app's own tab stays where it was.
 - [ ] **Sign in as a member** and confirm the roster shows *that member's* shifts. After picking the
       name, the password field sits above the keyboard, not behind it.

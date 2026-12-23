@@ -97,11 +97,8 @@ builds toward it, and so that nobody is surprised later that the custom work was
 **The link starts in January 2027, not with the timetable** (owner, 2 Nov 2026: the timetable changes on 13 December,
 the link follows, and today's link carries on until then; 8 Nov 2026: the day is not yet known). It is for everyone on the
 normal CEA contract; those on a CEA bilingual contract keep their own links (owner, 8 Nov 2026). It is 26 weeks with five cover weeks
-(`docs/links-26/RULES.md`), and the shortlist is three — **Balanced V6**, **Level Crossing** and **Middle Ground**, A to
-Z, with no recommendation (owner, 8 Nov 2026, drawn for no two closing weeks side by side) — held in `newlink-proposals.js` and drawn
-in the pack (`docs/links-26/`). The New CEA Link page (`newlink.html`, renamed from "New link" at v27.15) presented them
-evenly until the vote, and since 22 Dec 2026 is the guide to the chosen one, to everyone on the normal CEA contract and the managers —
-**open since v25.60** (owner, 9 Nov 2026). The **Links Selector** (`links-selector.html`, v27.18) draws the new link as
+(`docs/links-26/RULES.md`), and the vote chose **Balanced V6**. The New CEA Link page (`newlink.html`) is the guide to it since
+22 Dec 2026, to everyone on the normal CEA contract and the managers. The **Links Selector** (`links-selector.html`, v27.18) draws the new link as
 the Calendar's months from a chosen start line — the
 admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.selector`, `auth-policy.js`).
 
@@ -114,10 +111,8 @@ admin's beta, then open to the same audience since v27.28 (`PAGE_POLICIES.select
   `DECISIONS.md` → The vote's result. **Still to do: put it on the roster** — the start day, who starts on
   which week, then the 26-week rotation in `roster-cycle-data.js` and each normal-contract CEA's
   `rosterChanges` — live before the first roster upload for the week the link starts.
-- **The management review meeting** is not scheduled. The plan's backwards dates, counted from the
-  timetable change (the review at T−6 weeks), have passed; the link's start day in January 2027 is not set.
 - **A controlled source for the company hard limits** — Gareth: the policy's title, clause, staff group
-  and effective date (`POLICY_SOURCE_CONFIRMED`, `docs/links-26/maths/link-designer-limits.js`).
+  and effective date (`POLICY_SOURCE_CONFIRMED`, `link-designer-limits.js` in the `Linksdesigner` repository's `engine/`).
   Then, whether the other limits in that family (turn length, rest between turns, weekly hours) become
   hard limits rather than advisory rows.
 - **The run cap's weight** — a shorter longest run against fewer full weekends off, a question for the
@@ -133,11 +128,9 @@ Larger screens have their own layout since v28.63 — the menu a rail, the Calen
 the type a step up, and Windows' emoji drawn in Noto Color Emoji. Satin 1.1 (v30.50) says what is seen first, and since v30.60
 a colour means the same on every page. Its rules are
 `design/satin/SATIN_DESIGN_LANGUAGE.md`; each page's Satin is its own stylesheet's since its move. **Satin only**
-(`docs/SATIN_ONLY_PLAN.md`) — legacy preserved at a tag and proved restorable, then removed page by page: Settings
-(v29.18), the Links Selector (v29.19) New CEA Link (v29.20), Trains (v29.21), Operations (v29.22), the Link Designer
-(v29.23), the five guides (v29.24), the Pay Calculator (v29.34) and Admin (v29.39) — every card page — the layer they
-share (v29.43) and the Calendar, last (v29.47). Next: a three-week settling window before the machinery goes (owner,
-11 December 2026). Still owed: a screen-reader pass.
+(`docs/SATIN_ONLY_PLAN.md`) — legacy is preserved at a tag, and every page draws itself in Satin since v29.47 (16 Dec 2026).
+Next: the shared machinery goes, **from 6 January 2027** — the owner's three-week settling window — if no complaint about a
+moved page is open. Still owed: a screen-reader pass.
 `KNOWN_LIMITATIONS.md` says what a member meets meanwhile.
 
 ### Roster import — let the PDF's own grid decide the day
@@ -181,55 +174,18 @@ failure. What the PDF path still cannot see: `KNOWN_LIMITATIONS.md` → Roster d
 shipped, including the wiring defects found on the way: git.
 
 ### Track E — the authentication decision
-**Status:** Conditional — E3 as designed is an owner decision. The staff PIN's retirement is complete (owner, 23 Nov 2026; the client release shipped at v26.60, the server release at v26.65, the cleanup release on 27 Nov 2026) · **Owner:** Gareth · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track E and its row
+**Status:** Conditional — E3 as designed is an owner decision · **Owner:** Gareth · **Design and status of record:** `SECURITY_RELEASE_PLAN.md` → Track E and its row
 
-**The staff PIN is retired** (owner, 23 Nov 2026): everyone signs in under their own name, and
-somebody with no roster of their own gets an Other Staff login. It comes out in three releases —
-client, server, cleanup (DECISIONS.md → "The staff PIN retired"). Where that stands, and which phases
-have shipped, is the Track E row of `SECURITY_RELEASE_PLAN.md`'s canonical table — not restated here.
+The staff PIN is gone and everyone signs in under their own name (DECISIONS.md → "The staff PIN retired"). What is still open is
+E3 as designed: its soft posture and the rules beyond it (`SECURITY_RELEASE_PLAN.md` → E3). Take it with the E3 measurement
+criteria **pre-registered** — `SECURITY_RELEASE_PLAN.md` → "What to measure — and pre-register" requires the thresholds to be
+written down before telemetry starts, so they cannot be chosen after seeing the numbers. What it does to C5's gate:
+`SECURITY_RELEASE_PLAN.md` → "C5 — the open decision".
 
-What is still open is E3 as designed — its soft posture and the rules beyond it (`SECURITY_RELEASE_PLAN.md` → E3),
-since the retirement reached E3's front door without them. Take it with the E3 measurement
-criteria **pre-registered** — `SECURITY_RELEASE_PLAN.md` → "What to measure — and pre-register" requires the thresholds to be written down before telemetry
-starts, precisely so they cannot be chosen after seeing the numbers.
+### The Railcard guide's history lines (OWNER DECISION)
+**Status:** Blocked on an owner decision · **Owner:** Gareth · **Review:** none set
 
-This gated more than itself: **C5 could not complete without it**, because a member who only ever
-opened the roster with the staff PIN never signed in and was never compelled to set a password. The
-PIN was retired on 23 Nov 2026, so every reader now signs in; what that does to C5's gate is part of
-the open decision in `SECURITY_RELEASE_PLAN.md` → "C5 — the open decision".
-
-### Calendar start — how often we deploy (OWNER DECISION, not a code change)
-**Status:** Blocked on an owner decision — an external review's recommendation, not yet adopted · **Owner:** Gareth · **Would change:** release cadence, nothing in the tree
-
-**The review's top-ranked item, and the only one that costs nothing.** It observed that this app
-shipped many small releases in a short period and that each one puts installed devices through an
-update: a new versioned cache, a warm-up, and a `controllerchange` reload. A colleague opening the
-Calendar just after a release boots twice and calls it "the roster takes ages"; they have no way to
-know they crossed a deployment.
-
-**The measured cadence:** 62 releases in the fourteen days to 5 Sep 2026, 17 on the busiest day.
-`registration.update()` runs hourly AND on every `visibilitychange` back to visible, so foregrounding
-the app is itself an update check. At that rate a reload is a regular event rather than a rare one.
-
-**What has already been done about the IMPACT rather than the cadence.** The reload is held until
-the page is hidden, so a release no longer takes the Calendar away mid-read, and `readyUpdate` times
-the wait a member then has, from coming back to the page until it is usable.
-
-**What has NOT been decided, which is the review's actual point:** whether to batch releases so
-installed devices spend most opens in the warm steady state — develop freely, ship one stable
-release every few days rather than several a day. It needs no code and no security trade, so it is
-recorded here rather than built. **Read "After a release" on the App Speed card first**
-(`readyUpdate`): it sizes what a release costs the member who meets one. It has given no share of
-opens since v24.98 (`perf-stats.js` says why); the last share, about one Calendar open in seven
-(September 2026), was an undercount (`LATENCY.md` → THE CARD WAS TRIMMED). **The first reading:**
-in the first half of November 2026, while 99 versions reached `main`, 10% of the 163 returns to a
-page after a release took over a second to be usable (`LATENCY.md` → THE NOVEMBER READ).
-
-### Two owner questions from November 2026 (OWNER DECISIONS, recorded in DECISIONS.md)
-**Status:** Blocked on an owner decision (the second; the first settled 29 Nov 2026) · **Owner:** Gareth · **Review:** none set
-
-- **When the Railcard guide's boxes may drop their history lines.** DECISIONS.md → "Pay's
-  first-visit Settings, and the Railcard's corrections".
+When its boxes may drop the lines that say what changed: DECISIONS.md → "Pay's first-visit Settings, and the Railcard's corrections".
 
 ### Track C5 — retire the surname default
 **Status:** Blocked · **Owner:** Gareth · **Plan and status of record:** `SECURITY_RELEASE_PLAN.md` → Track C and its row
@@ -250,7 +206,7 @@ month ahead, because "must be done by March" reliably becomes "started in March"
 ## NEXT — likely, but a trigger is required
 
 ### Turning GitHub Pages off
-**Status:** Blocked on an owner decision · **Owner:** Gareth
+**Status:** Committed — on **Sunday 31 January 2027** (owner, 23 Dec 2026) · **Owner:** Gareth
 
 The address campaign is over: the app has opened on no device at the mirror since 18 Dec 2026
 (`mirror-gate.js`). What is left is turning Pages off, which ends the last header-less copy and its
@@ -383,7 +339,7 @@ comes**, has three parts, each bound by a rule found while planning it:
 ## LATER — conditional; no work before the trigger
 
 ### Link Designer: close the back end
-**Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** the owner says the saved designs are downloaded and may go ·
+**Status:** Blocked on the owner · **Owner:** Gareth · **Trigger:** the owner says the saved designs are downloaded (asked again 23 Dec 2026) and may go ·
 **Review:** 31 March 2027 (the card's `@removeAfter`)
 
 The page went on 23 December 2026 (DECISIONS.md → "The Link Designer page removed"). What is left behind it, in order,
@@ -400,6 +356,23 @@ each its own release:
    and their tests. Set up accounts then clears it from the tokens.
 5. **One shared helper that page alone called:** `promptDialog` (`overlay.js`). Remove it, or keep it for the next page that
    needs one. `openOptionSheet` (`select-sheet.js`) stays: every drop-down in the app opens through it; only its `export` is unused.
+
+### Files and folders — the app in a folder of its own
+**Status:** Planned (owner, 23 Dec 2026) · **Owner:** Gareth · **Trigger:** Balanced V6 is on the roster, and GitHub Pages is off
+(steps 1 and 3) · **Review:** 31 March 2027
+
+The names are right (a prefix like `paycalc-` does a folder's job, and `FILE_INDEX.md` routes); the top folder is not: 414
+files, about 395 of them the app's, among the tools and settings. In order, each its own release:
+
+1. **The app in `app/`**, and `hosting.public` pointed at it. Today everything is published unless `firebase.json`'s `ignore`
+   list names it, so a new private file could go public by mistake; then only what is inside is. No web address changes and
+   the app's own imports stand; the paths in tests, scripts, workflows and `.claude/rules` globs move. After Pages, which
+   publishes from the top folder.
+2. **`docs/links-26` to the Link Designer's repository** — 38 MB of the 86 (`LINK_DESIGNER_MOVE_PLAN.md`, already agreed).
+3. **The Calendar's `index-*.css` files take the `calendar-` prefix** its code has. With step 1.
+4. **Finished plans to `docs/archive/`, spent `experiments/` deleted** — each checked first: tests and rules cite some.
+
+**Not a folder per page:** well over a thousand imports would change, for nothing a member of staff would see.
 
 ### Calendar export — WebCal subscription
 **Status:** Conditional · **Trigger:** at least a few staff ask · **Effort:** small-to-medium (not "~1 day")
@@ -469,6 +442,8 @@ palette is **oklch**, so a dark theme is mostly inverting the lightness channel 
 and nudging a few accents — far easier than with hex. The three-surface model (canvas → card →
 sunken) maps cleanly onto dark.
 
+**Written before Satin:** re-scope it first. Every colour now has one meaning on every page, and a dark theme must keep each.
+
 **If it is ever built, a toggle is essential.** Do **not** ship it as a silent `prefers-color-scheme`
 switch: ship it behind an explicit on/off (ideally on/off/auto) control in Settings, defaulting to
 today's light theme, so nobody is surprised by a changed app. Today `shared-base.css` forces
@@ -534,15 +509,12 @@ safest made inside a change that needs it, and tested by it. The reviewer advise
 **How:** the pattern is already in the repo. The rules move to a pure module tested in Node, and the
 page keeps the wiring (`pdf-viewer-core.js`, `calendar-access-core.js`, `paycalc-calc.js`). One
 seam per change, not a rewrite; `FILE_INDEX.md` changes in the same commit (`npm run
-generate:file-index`; the pre-commit hook enforces it).
+generate:copies`; the pre-commit hook enforces it).
 
 **Success:** the touched file is smaller, what moved has Node tests of its own, and no browser test
 had to change.
 
-**Progress:** `admin-app.js` and `paycalc-app.js` each lost a second seam in v27.72, split at their size caps with no
-behaviour change: Admin's leave banner (`admin-al-banner.js`) and one press of Save (`admin-week-save-flow.js`),
-and Pay's payslip header (`paycalc-payslip-header.js`). v27.83 moved the rest that had a seam, with no behaviour change:
-Calendar 1,068 → 853 lines, Pay 1,185 → 909 (`calculate()` whole).
+**Progress:** Admin, Calendar and Pay were split at v27.72 and v27.83, and Pay again at v30.54, with no behaviour change.
 
 ### Build tooling — trigger-based; no action currently
 **Status:** Conditional · **Do nothing until a trigger occurs**
@@ -556,7 +528,7 @@ below says the opposite.
 **The constraint it would remove:** `roster-data.js` is a browser ES module; `functions/index.js` is
 Node CommonJS, and the two cannot import from each other. That forces duplication of anything both
 sides need — most visibly the roster name/role lists, though that specific risk is **managed** via
-codegen (`functions/roster-members.json`, generated by `npm run generate:roster-members`, CI-locked
+codegen (`functions/roster-members.json`, generated by `npm run generate:copies`, CI-locked
 by `sw-asset-check.test.mjs`, so a missed generate step fails the build rather than the parse).
 
 **Triggers — either of the two in `DECISIONS.md` → "No build step", which is the record:**

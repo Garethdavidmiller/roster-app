@@ -171,8 +171,8 @@ Three ways to fix one. Reach for the first:
 makes the text say what the screen does. Ask axe's own functions inside the page when reading the rule
 says it should already pass.
 
-**States the gate had not scanned** — the Team view and both armed bulk deletes (the five-second
-confirm held open) — are scanned now. The Team view's scan also found `scrollable-region-focusable`
+**States the gate had not scanned** — the Team view and both armed bulk
+deletes — are scanned now. The Team view's scan also found `scrollable-region-focusable`
 on a phone: `#gradeTabPanel` scrolls sideways below desktop width, so it is a tab stop (`tabindex="0"`,
 as the ARIA tabs pattern advises) with an inset focus ring, and the page's arrow shortcut leaves the
 focused panel's ← → alone — a scan cannot see that, so `e2e/calendar-team-view.spec.js` → "→ on the
@@ -199,10 +199,10 @@ and held by `e2e/accessibility.spec.js` unless said:
 - **Headings** on Settings and Operations sit under their group (`aria-level="3"`); signed out, one top-level `main`.
 - **At 400% zoom** pinned bars filled the window and the Calendar's bar lost its last button (1.4.10); a
   pinned row could cover the focused control (2.4.11).
-- **Team Week View** cut the longest names short; a long name now takes a second line (1.4.12).
 - **On an iPhone** "Add them" on Pay showed no press (`shared-cards.css`; `e2e/press.spec.js`).
 
-Kept, by the owner's choice: a chosen state's pale fill on a card is under 3:1, and always carries a second mark
+Kept, by the owner's choice: **Team Week View's long names end in "…" on a phone** (below 768px; 1.4.12). The audit wrapped them and the
+owner put them back (23 Dec 2026): do not reopen it without asking them. A screen reader hears the whole name. Also kept: a chosen state's pale fill on a card is under 3:1, and always carries a second mark
 (SATIN_DESIGN_LANGUAGE.md). Still open: the manual screen-reader pass above.
 
 ## Guarded by convention, not by the gate

@@ -41,9 +41,9 @@ cannot open their own roster on their last week.
       processes precisely so a leaver sweep can never disable an admin by accident. A manager or
       designer left in one is therefore **immune to step 5**: they keep a working login, and the
       step-6 audit reports nothing, because as far as the server is concerned they are still active.
-      This is the one failure in the sequence that no check catches — check the lists by hand.
+      `roster-data.test.mjs` fails while a leaver is still on any of the three.
 
-- [ ] **3 · `npm run generate:roster-members`, in the SAME commit.** Bump the version, push, and once
+- [ ] **3 · `npm run generate:copies`, in the SAME commit.** Bump the version, push, and once
       it is on `main` **wait for Deploy Firebase Functions to finish green** — steps 5 and 6 read the
       *deployed* `roster-members.json`, and run before that the sweep finds nobody to disable and the
       audit reads clean, both against the old list, while the leaver's login keeps working. The

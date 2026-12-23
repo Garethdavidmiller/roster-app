@@ -1057,7 +1057,7 @@ label.field-eyebrow { display: block; }
     }
     @media (min-width: 1024px) {
         body.satinnav.satinteam .team-table th.tv-name-col { max-width: none; }
-        /* Room for every name in full, so none wraps (index-team.css wraps one that does not fit). */
+        /* Room for every name in full (on a phone a long one ends in "…": index-team.css). */
         body.satinnav.satinteam .team-table tbody th.tv-name-col { font-size: var(--type-body); width: auto; min-width: 72px; white-space: nowrap; }
     }
     @media (min-width: 1024px) and (max-height: 799px) {

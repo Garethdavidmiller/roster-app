@@ -5,7 +5,7 @@ paths:
 
 # CSS token and surface rules
 
-**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` and `paycalc.css` SIX, and
+**`shared.css`, `index.css` and `admin.css` are each SEVEN files, `operations.css` SIX, `paycalc.css` NINE, and
 `settings.css`, `links-selector.css` and `newlink.css` ONE**, listed in cascade order once, in `STYLESHEET_PARTS` (`scripts/app-pages.mjs`); each keeps its own name for the
 first part (`:root` stays in `shared.css`). A page links every part, in order and side by side — the link order IS the cascade, so a rule
 moved between parts can change what wins (app pages' links are generated). Below, "shared.css" means the sheet.
@@ -134,7 +134,7 @@ live in `shared.css :root` and **must be used, never restated**:
 |-------|-------|-----|
 | `--focus-outline` | `2px solid var(--primary-blue)` | The default — light surfaces (cards, prose, fields) |
 | `--focus-outline-gold` | `2px solid var(--accent-gold)` | The navy drawer and other dark surfaces only |
-| `--focus-outline-light` | `2px solid rgba(255,255,255,.85)` | The darkest fills (burger, guide header, design chips) |
+| `--focus-outline-light` | `2px solid rgba(255,255,255,.85)` | The darkest fills (burger, guide header) |
 | `--focus-ring` | `0 0 0 4px var(--focus-ring-color)` | The 4px glow a FIELD adds beneath its outline |
 
 Which outline is a **contrast** decision, not a taste one: gold on a light surface is ~1.5:1 and fails
@@ -256,7 +256,7 @@ that deserves a name gets its own token (the `--type-badge` precedent), never be
 
 One type scale in `shared.css :root`: `--type-micro` 10px · `--type-badge` 11px (badges and dense rows)
 · `--type-small` 12px · `--type-label` 13px (dense row text) · `--type-body` 14px · `--type-button` 15px
-(primary action buttons) · `--type-medium` 16px · `--type-large` 18px · `--type-xl` 24px.
+(primary action buttons) · `--type-medium` 16px · `--type-large` 18px · `--type-title` 20px · `--type-xl` 24px.
 
 The card pages (every page in `cardPageFiles`) use **identical sizes for the same conceptual
 element**:
@@ -279,7 +279,7 @@ Genuinely distinct components (nav drawer pills, dense roster-review rows, badge
 their own sizes; a new card/field/button reuses these. **`css-scale-parity.test.mjs` fails on any literal px font-size that duplicates a token value.**
 "Keep their own sizes" means their own VALUES, not avoiding tokens: once a value has a name, use it.
 `--type-badge` was minted *because* 11px was the most-repeated off-scale size — a repeated off-scale
-value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 20px, 22px …) remain
+value earns its OWN token, never an existing one. Genuinely off-scale sizes (9px, 22px …) remain
 legal and unguarded.
 **Never a half step** (v28.26): 11.5px reads as 12 and is not it, so it takes the token. Only the
 day panel's measured 17.5px stays; `css-scale-parity.test.mjs` refuses any other.
@@ -372,7 +372,7 @@ from one place: `body.satinnav .nav-panel` in `shared-cards.css` sets them to th
 - `--nav-text` / `--nav-text-muted` / `--nav-text-faint` — navy, then the global greys
 
 **Pills:** every page pill wears its page's solid colour — Calendar gold, Pay green, Operations orange,
-New link teal, Links Selector sky, Settings indigo. The **Admin pill** is
+New CEA Link teal, Links Selector sky, Settings indigo. The **Admin pill** is
 navy.
 
 ### A page is one colour and one emoji wherever it is named *(base)*
@@ -407,10 +407,10 @@ the choice, so one screen never shows two colours for one idea.
   leave's swapped-day answer, Operations' enter (green) and skip (grey). Each is
   named, with its reason, in `page-identity-parity.test.mjs` → `MEANING`.
 - **A tick box, a radio and the option row built round one keep their own recipe** — the box's mark
-  carries the state (`.gen-obj`, `.bp-mode-opt`/`.hpp-mode-opt`). A RING on a coloured chip is a marker,
+  carries the state (`.bp-mode-opt`/`.hpp-mode-opt`). A RING on a coloured chip is a marker,
   not a fill, and stays navy.
 - **Small text inside a chosen fill is re-measured on the new colour** — a tint of white that passes on
-  navy can fail on a lighter accent. Every ink-on-accent pair is AA: 5.19:1 (New link's teal, the
+  navy can fail on a lighter accent. Every ink-on-accent pair is AA: 5.19:1 (New CEA Link's teal, the
   lowest) to 10.5:1 (gold).
 - **Hover never repaints a chosen control.** Every hover rule on a choosable control either excludes
   the chosen state (`:not([aria-pressed="true"])`, `:not(.active)`, `:not(.is-current)`) or loses to the
@@ -662,8 +662,7 @@ rule below live in `shared.css` under "NATIVE CONTROLS THE APP DRAWS". A page mu
   `native-surface-parity.test.mjs`.
 - **Recolour through `--check-fill` / `--check-border`** (`.other-rdw-label input { --check-fill:
   var(--other) }`); restating the box to change its colour forks the recipe.
-- **The ring goes on the box — unless the ROW is what is chosen**: option rows (`.gen-obj`,
-  `.bp-mode-opt`, `.hpp-mode-opt`) ring the row via `:has(input:focus-visible)` and suppress the box's
+- **The ring goes on the box — unless the ROW is what is chosen**: option rows (`.bp-mode-opt`, `.hpp-mode-opt`) ring the row via `:has(input:focus-visible)` and suppress the box's
   own, or a keyboard user sees two rings 10px apart (named in `focus-ring-parity.test.mjs`'s
   `NO_INDICATOR_EXEMPT`).
 - **The tick is a `clip-path`, not a glyph** (a glyph renders in whatever font the platform substitutes).

@@ -18,7 +18,7 @@ test.use({ isMobile: true, hasTouch: true, deviceScaleFactor: 1, userAgent: UA }
 
 const PAGES = [['calendar', '/'], ['admin', '/admin.html'], ['settings', '/settings.html'], ['pay', '/paycalc.html'],
     ['newlink', '/newlink.html'], ['selector', '/links-selector.html?proposal=LC-26-T10&line=7'], ['operations', '/operations.html'],
-    ['linkdesigner', '/link-designer.html'], ['guide', '/railcard-guide.html']];
+    ['guide', '/railcard-guide.html']];
 const only = process.env.PG?.split(',');
 
 for (const [w, h] of [[360, 740], [412, 915]]) for (const [name, url] of PAGES) {

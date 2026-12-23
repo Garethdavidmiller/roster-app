@@ -4,7 +4,7 @@ The checks the app's Link Designer page made of a link: coverage, rest, runs, fa
 23 December 2026 (`docs/DECISIONS.md` → "The Link Designer page removed"); these are its own modules, unedited but for the paths they import. They are
 here because these still use them:
 
-- this pack's tools (`../tooling/`), and
+- this pack's tools (`../tooling/`), and the bilingual link's (`../../links-bilingual/tooling/rules.mjs`); and
 - four tests: `newlink-data`, `newlink-guide` and `newlink-proposals` (with `newlink-config`, which reads the pack beside it).
 
 The pack's PDFs can't be redrawn here: their stylesheet went with the page. Sheets are made in `Linksdesigner`.

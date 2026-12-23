@@ -260,9 +260,9 @@ rates is refused (`.claude/rules/paycalc.md` invariants 13 and 17; `pay-audience
 
 ## The leave sheet's Undo knows its Save's records by a mark on each one, not by a date (15 Nov 2026)
 
-The Save mints the log's id first and writes it on every record (`uploadId`); any other writer drops it, and
+The Save mints the log's id first and writes it on every record (`uploadId`); an ordinary save drops it, and
 the Undo takes back only what still carries it (`al-leave-log.js`). A log from before the mark has no Undo.
-**Reopen:** another writer needing to mark records as its own.
+Booked leave on a new line marks its own the same way (`leaveMoves`, v30.59).
 
 ## Pay's first-visit Settings, and the Railcard's corrections: what moved, and what stayed (15 Nov 2026)
 
@@ -497,7 +497,7 @@ National Rail's, which lists every operator, is the one linked. Each opens in a 
 tap (`train-*` in `pvCountIds()`). `trains.html` stays as a redirect stub to the Calendar, as `overtime.html` does, and
 firebase.json 301s it; old `counts.trains` page views stay as history. The page's own decisions (who it was for, the
 leaf-fall margin, its grid's buttons) went with it: `git log -- trains.html`. The Link Designer followed it
-two days later (below).
+three days later (below).
 
 ## The Link Designer page removed (owner, 23 Dec 2026)
 
@@ -517,6 +517,11 @@ can create and compare designs. All four were checked first.
   designer permission and the data wait for the owner: ROADMAP.md → "Link Designer: close the back end".
 - **Not chosen:** leaving it until February (the cost ran on for no gain once the archive was proved), or keeping the page
   and removing only its tests (code nobody tests is worse than none).
+
+## Releases stay as frequent as they are (owner, 23 Dec 2026)
+
+An outside review, and a session since, advised batching releases, as each one updates every device. **Declined.**
+What softens a release stays: the reload waits until the page is hidden, and "After a release" on App Speed times it. Do not re-propose.
 
 ## "Fill from calendar": five behaviours that stay (owner, 22 Dec 2026)
 

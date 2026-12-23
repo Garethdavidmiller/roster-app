@@ -80,10 +80,10 @@ leaveYear    Optional — on ANNUAL LEAVE DATED IN JANUARY only: the year whose 
              day stops being annual leave. The depot workbook records carried days as one number
              added to the next year (AL_WORKBOOK.md §9), so the two agree on next year's remaining
              and differ on last year's by exactly the carried days.
-uploadId     Optional — on leave written by a Save on Operations → Annual Leave sheet only: the id of
-             that Save's log (`alUploads/{id}`), so its Undo can tell its own writes from a later
+uploadId     Optional — on leave written by the Annual Leave sheet's Save or by Booked leave on a new line only:
+             the id of that write's log (`alUploads/{id}` or `leaveMoves/{id}`), so its Undo can tell its own writes from a later
              change. Judging by who wrote a record and when cannot: the same admin changing a day in
-             another tab while the Save ran leaves a record exactly like the Save's. Every other save
+             another tab while the Save ran leaves a record exactly like the Save's. Any other save
              replaces the whole record and never writes the field, so a record still carrying the id
              is the Save's own write and nothing since — or that Save's Undo putting back a day the
              Save removed, so a second press after one cut short knows it. The rules allow it to the admin only, on
