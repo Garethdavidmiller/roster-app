@@ -1474,11 +1474,10 @@ describe('the rough 2025/26 premium names last January\'s premium, which no reco
 });
 
 describe('the January notice\'s dates and link are the payslip grid\'s own', () => {
-    const LIGHTBOXES = readFileSync(new URL('./paycalc-lightboxes.js', REPO_ROOT_URL), 'utf8');
-    const HTML = readFileSync(new URL('./paycalc.html', REPO_ROOT_URL), 'utf8');
-    const NOTICE = HTML.slice(HTML.indexOf('<div id="noticeHppLightbox"'), HTML.indexOf('<!-- Shared-device data ownership prompt'));
-    const IIFE = LIGHTBOXES.slice(LIGHTBOXES.indexOf('const showHppNotice = (function () {'));
-    const literal = (/** @type {string} */ name) => IIFE.match(new RegExp(`const ${name}\\s*=\\s*'([^']+)'`))?.[1];
+    const NOTICE = readFileSync(new URL('./paycalc-notice.js', REPO_ROOT_URL), 'utf8');
+    const CARD = NOTICE.slice(NOTICE.indexOf('    words: ['), NOTICE.indexOf('    record: {'));
+    const RECORD = NOTICE.slice(NOTICE.indexOf('    record: {'), NOTICE.indexOf('\n};\n'));
+    const literal = (/** @type {string} */ name) => NOTICE.match(new RegExp(`(?:const ${name} =|${name}:) '([^']+)'`))?.[1];
     const last = /** @type {any} */ (periodsInTaxYear(TY25, getPeriods()).at(-1));
     const carrier = /** @type {any} */ (hppPayslipForTaxYear(TY25, getPeriods()));
 
@@ -1496,11 +1495,11 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
         assert.equal(_fdLong(inside.payday), '16 January 2026', 'premise: the January payday inside 2025/26');
         for (const [day, why] of [[_fdLong(last.payday), 'whose Year to Date box holds the whole year'], [_fdLong(inside.payday), 'whose premium comes out'],
             [_fdLong(carrier.payday), 'which carries the 2025/26 premium']]) {
-            assert.ok(words(NOTICE).includes(day), `the card names ${day}, ${why}`);
-            assert.ok(words(IIFE).includes(day), `and so does App Notices: ${day}`);
+            assert.ok(words(CARD).includes(day), `the card names ${day}, ${why}`);
+            assert.ok(words(RECORD).includes(day), `and so does App Notices: ${day}`);
         }
-        assert.ok(words(NOTICE).includes(`the <strong>Taxable Pay</strong> in the Year to Date box on your <strong>${_fdLong(last.payday)}</strong> payslip`));
-        assert.ok(words(NOTICE).includes(`from your <strong>${_fdLong(inside.payday)}</strong> payslip, and it&rsquo;s taken out`));
+        assert.ok(words(CARD).includes(`the <strong>Taxable Pay</strong> in the Year to Date box on your <strong>${_fdLong(last.payday)}</strong> payslip`));
+        assert.ok(words(CARD).includes(`from your <strong>${_fdLong(inside.payday)}</strong> payslip, and it’s taken out`));
     });
 
     test('on every payslip in its window the card leads with the year it is about, so its button opens the right one', () => {
@@ -1514,10 +1513,10 @@ describe('the January notice\'s dates and link are the payslip grid\'s own', () 
     test('it ends a week after that January payslip can be in hand (owner decision)', (t) => {
         const lastDay = new Date(carrier.cutoff);
         lastDay.setDate(lastDay.getDate() + 6);
-        // LAST_DAY is never shown: it is read by `isNoticeExpired`, whose parser takes the notice system's
+        // The last day is never shown: it is read by `dayHasPassed`, whose parser takes the notice system's
         // "8 Jan 2027" form — so it is checked in that form, not in the full one the copy uses.
-        assert.equal(literal('LAST_DAY'), `${_fdShort(lastDay)} ${lastDay.getFullYear()}`,
-            'LAST_DAY is six days after the January payslip’s cut-off');
+        assert.equal(literal('lastDay'), `${_fdShort(lastDay)} ${lastDay.getFullYear()}`,
+            'the last day is six days after the January payslip’s cut-off');
         // Asked of the app's own rule (`payslipMayBeInHand`, from the cut-off — noon, the grid's anchor hour): not in
         // hand the day before the cut-off, in hand from the cut-off on the 9th — so the overlap is 9 to 15 January.
         t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 0, 8, 23, 59, 59) });

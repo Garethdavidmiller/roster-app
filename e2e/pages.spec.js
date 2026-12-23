@@ -942,7 +942,7 @@ test('keyboard focus is visible on the shared pop-ups: Satin\'s paper, ringed in
     await page.addInitScript(() => localStorage.removeItem('myb_notice_team_view_2026_done'));
     await page.goto('/');
     await expect(page.locator('#teamNoticeLb')).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-    for (const [sel, name] of [['#teamNoticeClose', 'the notice ✕'], ['#teamNoticeShow', 'the call to action']]) {
+    for (const [sel, name] of [['#teamNoticeClose', 'the notice ✕'], ['#teamNoticeGo', 'the call to action']]) {
         expect(await tabToRing(page, sel), name).toEqual({ style: 'solid', width: '2px', colour: navy });
     }
     await page.locator('#teamNoticeClose').click();

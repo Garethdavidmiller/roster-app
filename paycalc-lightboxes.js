@@ -2,30 +2,24 @@
 /**
  * paycalc-lightboxes.js — Lightbox and overlay initialisation for paycalc.html.
  *
- * Owns: About panel, the `?` panels' wiring (the shared Tips panel; content in paycalc-help.js), the page's
- * one-time notice (the Holiday Pay Premium notice — opened by `showPayNotice`),
- * Decimal hours converter card, the data-ownership prompt and the developer-only payslip actuals import.
+ * Owns: About panel, the `?` panels' wiring (the shared Tips panel; content in paycalc-help.js), when the page's one
+ * notice may ask for the screen (`showPayNotice`; the notice is paycalc-notice.js), Decimal hours converter card, the data-ownership prompt and the developer-only payslip actuals import.
  * Does NOT own: pay calculation (paycalc-price-and-paint.js), period arithmetic (paycalc-periods.js), settings
  * persistence (paycalc-settings.js).
- * Edit here for: lightbox content, first-visit notice, the decimal converter's wiring (its reading and its
+ * Edit here for: lightbox content, the decimal converter's wiring (its reading and its
  * words are `decimalHoursText`, paycalc-inputs.js, which is pure and unit-tested).
  */
 
-import { createLightbox, initCardCollapse, openNoticeIfClear } from './overlay.js';
+import { createLightbox, initCardCollapse } from './overlay.js';
 import { initAboutLightbox, wireHeaderLogo } from './about-lightbox.js';
 import { HELP_CONTENT } from './paycalc-help.js';
 import { initTipsLightbox } from './tips-lightbox.js';
-import { archiveNotice, isNoticeExpired } from './notice-archive.js';
-import { lsGet, lsSet, lsAvailable } from './ls.js';
+import { showPremiumNotice } from './paycalc-notice.js';
+import { showPremiumCard } from './paycalc-money-banner.js';
 import { decimalHoursText } from './paycalc-inputs.js';
-import { NOTICE_HPP_KEY, hppActualKey, hasPendingLegacyMigration, resolveLegacyMigration,
+import { hasPendingLegacyMigration, resolveLegacyMigration,
          readPayslipActuals, writePayslipActuals, clearPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { getLoggedMember } from './paycalc-settings.js';
-import { premiumStillToEstimate } from './paycalc-hpp-reads.js';
-import { showPremiumCard } from './paycalc-money-banner.js';
-import { hppLeadYear } from './paycalc-hpp.js';
-import { viewedPeriod } from './paycalc-periods.js';
-import { TAX_YEARS } from './paycalc-calc.js';
 
 import { setStatus } from './status-text.js';
 
@@ -51,7 +45,7 @@ export function initPaycalcAbout() {
 
 /**
  * Initialise all paycalc lightboxes and the decimal hours converter. Returns the openAboutLightbox handle for
- * initNavPanel, and `showPayNotice` — the opener of this page's one-time notices, DEFERRED rather than fired
+ * initNavPanel, and `showPayNotice` — the opener of this page's one-time notice, DEFERRED rather than fired
  * here (see the note below).
  *
  * @returns {{ openAboutLightbox: (() => void)|null, showPayNotice: () => void }}
@@ -61,8 +55,7 @@ export function initPaycalcLightboxes() {
   // trap), so two open at once fight over Back/Escape/Tab.
   //
   // THE PAGE'S NOTICE GOES LAST, ALWAYS — the Holiday Pay Premium estimate notice (paycalc-notice-order.test.mjs).
-  // Notices are the lowest-stakes
-  // things this page can open: the ownership prompt guards another member's pay data and forces a reload, and
+  // Notices are the lowest-stakes things this page can open: the ownership prompt guards another member's pay data and forces a reload, and
   // the forced set-password overlay is a block the member has to satisfy. Two guards, catching different
   // cases:
   //
@@ -83,70 +76,10 @@ export function initPaycalcLightboxes() {
   // every other card page, with the content in paycalc-help.js.
   initTipsLightbox(HELP_CONTENT);
 
-  // ── HOLIDAY PAY PREMIUM NOTICE (hpp_2526, run 3; owner, 23 Dec 2026) ──────────────────────────
-  // THE PAGE'S ONE NOTICE, RE-POSTED: the January 2027 payslip carries the 2025/26 premium, and an estimate made before
-  // v30.64 read a little high, because that year's Taxable Pay holds the premium paid in January 2026. The card now asks
-  // for it (paycalc-hpp-card.js), so everybody who has made a rough estimate has a reason to go back once.
-  //
-  //  · It is for EVERY member with a 2025/26 payslip (owner decision), an estimate made or not — but one whose premium is
-  //    already confirmed off the payslip has nothing left to adjust. Either way it stays shut WITHOUT flagging: the flag
-  //    is the DEVICE's, so flagging it for one member would take it from the next one signed in here.
-  //  · On its own flag, so everybody who answered an earlier run is asked again. Run 3 is run 2 the same day, revised:
-  //    a revised notice needs a NEW flag, or whoever closed the first one never meets the second (owner).
-  //  · It never opens over a card a link opened (any `#…`), nor on the load the ownership prompt goes up.
-  //  · It runs from its posting day to Friday 15 January 2027, the payday itself (owner decision). The start is checked too,
-  //    so a clock set before it cannot raise it.
-  //  · A one-off: every answer sets the flag — the ✕, the backdrop, Escape and the button (no "Not now", owner decision).
-  // Its button opens the premium card on THIS payslip, so it waits, unflagged, for one whose card leads with 2025/26 — a
-  // link to a 2027/28 payslip leads with 2026/27, and neither box it names is there. paycalc-notice-order.test.mjs and paycalc-hpp.test.mjs pin its dates to the payslip grid.
-  // @removeAfter 2027-06-21 the holiday pay premium notice (hpp_2526, run 3, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
-  const showHppNotice = (function () {
-    const NOTICE_DATE = '23 Dec 2026';
-    const STARTS      = new Date(2026, 11, 23);   // local midnight, its posting day
-    const LAST_DAY    = '15 Jan 2027';            // owner decision — the premium's own payday
-    const TAX_YEAR    = '2025/26';
-    const noop = () => {};
-    if (Date.now() < STARTS.getTime()) return noop;
-    if (isNoticeExpired(LAST_DAY, 1) && !lsGet(NOTICE_HPP_KEY)) { lsSet(NOTICE_HPP_KEY, '1'); return noop; }
-    if (lsGet(NOTICE_HPP_KEY)) return noop;
-    if (window.location.hash) return noop;     // a link opened a card — never cover it
-    if (_ownerPending) return noop;            // the data-ownership prompt goes first, this load
-    const ty = TAX_YEARS.find(t => t.label === TAX_YEAR);
-    if (!ty || premiumStillToEstimate(ty) === 'none' || lsGet(hppActualKey(ty))) return noop;   // not theirs, or confirmed: unflagged
-
-    const lb = document.getElementById('noticeHppLightbox');
-    if (!lb) return noop;
-
-    const notice = createLightbox({
-      overlay:  lb,
-      content:  /** @type {Element|undefined} */ (document.getElementById('noticeHppContent') ?? undefined),
-      closeBtn: /** @type {Element|undefined} */ (document.getElementById('noticeHppClose') ?? undefined),
-      onOpen: () => {
-        archiveNotice({
-          id:      'hpp_2526_2',
-          title:   'Check your Holiday Pay Premium estimate',
-          section: 'Pay',
-          date:    NOTICE_DATE,
-          body:    'Your 15\u00a0January\u00a02027 payslip carries the 2025/26 Holiday Pay Premium. A rough estimate of it may be a '
-                 + 'little high until the premium on your 16\u00a0January\u00a02026 payslip is taken out: on the Pay page '
-                 + '(☰\u00a0then 💷\u00a0Pay), open 🏖️\u00a0Holiday Pay Premium and type it in. Not made one yet? Type the '
-                 + 'Year to Date Taxable Pay from your 13\u00a0March\u00a02026 payslip there first.',   // no name or date breaks
-        });
-      },
-      onClose: () => lsSet(NOTICE_HPP_KEY, '1'),
-    });
-    // Once the close has LANDED (its history step included): the card scrolls and takes focus, and the close gives focus
-    // back to the page as it goes. TWO FRAMES LATER, because the browser puts back its own scroll position just after that
-    // step: one time in twelve it stopped the card's scroll as it began, and the reader stayed at the top of the page.
-    const afterTheStep = (/** @type {() => void} */ fn) => requestAnimationFrame(() => requestAnimationFrame(fn));
-    document.getElementById('noticeHppGo')?.addEventListener('click', () => { notice.close().then(() => afterTheStep(showPremiumCard)); });
-    return () => { if (hppLeadYear(viewedPeriod())?.label === TAX_YEAR) openNoticeIfClear(notice); };
-  })();
-
-  // ONE opener for the page's notices — the premium notice alone now; a notice added later joins it here, in its
-  // order. NONE where storage will not keep the flag: every write fails silently there, so a one-time notice would
-  // open on every load (calendar-notices.js says the same).
-  const showPayNotice = () => { if (!lsAvailable()) return; showHppNotice(); };
+  // ── THE PAGE'S ONE NOTICE ── the Holiday Pay Premium estimate (paycalc-notice.js), asked for when the coordinator says. HELD,
+  // and left for the next load, on one that opened at a card (any `#…`) or puts up the ownership prompt.
+  const _held = window.location.hash !== '' || _ownerPending;
+  const showPayNotice = () => { showPremiumNotice({ held: _held, openPremiumCard: showPremiumCard }); };
 
   // ── DECIMAL HOURS CONVERTER ─────────────────────────────────────────────────
   (function () {

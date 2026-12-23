@@ -3,7 +3,8 @@
  * admin-notice.js — Admin's one-time notice: record your agreed 2027 leave (`leave-2027`; owner, 23 Dec 2026).
  *
  * Owns: who it is for, when it may open, its own words for a colleague moving to the new link, and what its button does.
- * Does NOT own: the card's markup (admin.html) or the leave card it opens (`openLeaveCard` is admin-app.js's).
+ * Does NOT own: the card (notice-card.js), its dates and answers (notice-engine.js), nor the leave card it opens
+ *   (`openLeaveCard` is admin-app.js's).
  *
  *  · FOR WHOEVER HAS AN ALLOWANCE FOR 2027, asked of `entitlementFor`, the leave card's own question. Refused → unflagged:
  *    the flag is the DEVICE's, and the next person signed in here may be somebody it is for.
@@ -17,27 +18,34 @@
  *  · A link to a list INSIDE a card (the Calendar's "Leave dates") is not covered. A link to the leave card is: that is the
  *    reader this is for, and closing it leaves them on the card.
  */
-import { createLightbox, openNoticeIfClear } from './overlay.js';
-import { archiveNotice, isNoticeExpired } from './notice-archive.js';
-import { lsAvailable, lsGet, lsSet } from './ls.js';
+import { openNoticeIfClear } from './overlay.js';
+import { noticeCard, noticeIsDue, afterTheClose } from './notice-engine.js';
 import { isNormalCeaContract } from './auth-policy.js';
 import { passwordStepMayBeDue } from './password-force.js';
 import { entitlementFor } from './al-entitlement.js';
 import { NESTED_DEEP_LINKS } from './admin-deep-link.js';
 import { teamMembers } from './roster-data.js';
 
-// @removeAfter 2027-06-21 the 2027 leave notice (leave-2027, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
-const DONE_KEY = 'myb_notice_leave_2027_done';
-const STARTS   = new Date(2026, 11, 23);   // local midnight, its posting day
-const LAST_DAY = '31 Jan 2027';            // offered through the whole of it
+/** For a colleague moving to the new link only (header). */
+const CHECK_AGAIN = 'The new link, Balanced&nbsp;V6, will change your rest days. Once your new shifts show on the Calendar, <strong>check each holiday again</strong> and adjust any days that need it.';
 
-/** What App Notices keeps, for 180 days: true before the new link starts and after it. */
-const LEAVE_2027_RECORD = {
-    id: 'leave-2027', section: 'Admin', date: '23 Dec 2026',
-    title: 'Record your 2027 leave',
-    body: 'Agreed leave for 2027 goes in 🏖️\u00a0Record Annual Leave on the Admin page (☰\u00a0then 📝\u00a0Admin). Moving to '
-        + 'Balanced\u00a0V6, the new CEA link? Once your new shifts show on the Calendar, check each holiday again, because '
-        + 'your rest days will have changed.',
+// @removeAfter 2027-06-21 the 2027 leave notice (leave-2027, posted 23 Dec 2026), 180 days on — /new-notice's retire checklist
+/** @type {import('./notice-card.js').Notice} */
+export const LEAVE_NOTICE = {
+    id: 'leaveNotice', badge: '📝', tile: 'admin',
+    doneKey: 'myb_notice_leave_2027_done', starts: new Date(2026, 11, 23), lastDay: '31 Jan 2027',
+    words: [
+        'If you have leave agreed for 2027 that isn’t in the app yet, please <strong>record it now</strong>. It then shows on the Calendar and comes off your balance.',
+        CHECK_AGAIN,
+    ],
+    go: { label: 'Record annual leave&nbsp;&rarr;' },
+    record: {
+        id: 'leave-2027', section: 'Admin', date: '23 Dec 2026',
+        title: 'Record your 2027 leave',
+        body: 'Agreed leave for 2027 goes in 🏖️\u00a0Record Annual Leave on the Admin page (☰\u00a0then 📝\u00a0Admin). Moving to '
+            + 'Balanced\u00a0V6, the new CEA link? Once your new shifts show on the Calendar, check each holiday again, because '
+            + 'your rest days will have changed.',
+    },
 };
 
 /**
@@ -46,27 +54,12 @@ const LEAVE_2027_RECORD = {
  * @returns {boolean} whether it opened
  */
 export function showLeaveNotice({ member, openLeaveCard }) {
-    const overlay = document.getElementById('leaveNoticeLb');
-    if (!overlay || !member || !lsAvailable() || lsGet(DONE_KEY)) return false;   // storage that keeps no flag: never asked
-    if (isNoticeExpired(LAST_DAY, 1)) { lsSet(DONE_KEY, '1'); return false; }
-    if (Date.now() < STARTS.getTime()) return false;
+    if (!member || !noticeIsDue(LEAVE_NOTICE)) return false;
     if (location.hash.slice(1) in NESTED_DEEP_LINKS || passwordStepMayBeDue(member)) return false;
     const row = teamMembers.find(m => m.name === member && !m.hidden);
     if (!row || entitlementFor(row, 2027) === null) return false;
-
-    const moving = document.getElementById('leaveNoticeMoving');
-    if (moving) moving.hidden = !isNormalCeaContract(member);
-
-    const lb = createLightbox({
-        overlay,
-        content:  /** @type {HTMLElement} */ (document.getElementById('leaveNoticeContent')),
-        closeBtn: /** @type {HTMLElement} */ (document.getElementById('leaveNoticeClose')),
-        onOpen:  () => archiveNotice(LEAVE_2027_RECORD),
-        onClose: () => lsSet(DONE_KEY, '1'),
-    });
-    // Two frames after the close has landed, or the browser's own scroll restore stops the card's (paycalc-lightboxes.js).
-    document.getElementById('leaveNoticeGo')?.addEventListener('click', () => {
-        lb.close().then(() => requestAnimationFrame(() => requestAnimationFrame(openLeaveCard)));
-    });
-    return openNoticeIfClear(lb);
+    return openNoticeIfClear(noticeCard(LEAVE_NOTICE, {
+        row: () => ({ words: LEAVE_NOTICE.words.filter(w => w !== CHECK_AGAIN || isNormalCeaContract(member)) }),
+        go: card => afterTheClose(card, openLeaveCard),
+    }));
 }

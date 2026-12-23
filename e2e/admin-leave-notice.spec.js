@@ -37,7 +37,7 @@ test('admin: a colleague moving to the new link is asked to record their leave, 
     await openAdmin(page);
     await expect(notice(page)).toBeVisible();
     await expect(notice(page)).toContainText('leave agreed for 2027');
-    await expect(page.locator('#leaveNoticeMoving')).toBeVisible();
+    await expect(notice(page)).toContainText('check each holiday again');
 
     await page.locator('#leaveNoticeGo').click();
     await expect(notice(page)).toBeHidden();
@@ -57,7 +57,7 @@ for (const [who, row] of /** @type {Array<[string, Record<string, unknown>]>} */
     test(`admin: ${who} is asked to record leave, and told nothing about a link that is not theirs`, async ({ page }) => {
         await openAdmin(page, { row });
         await expect(notice(page)).toBeVisible();
-        await expect(page.locator('#leaveNoticeMoving')).toBeHidden();
+        await expect(notice(page)).not.toContainText('Balanced');
     });
 }
 

@@ -129,7 +129,7 @@ export const NAV_GUIDES = Object.freeze([
 
 /**
  * One entry per section a notice can archive under, or its App Notices chip falls back to the
- * neutral grey; `calendar-notices.test.mjs` fails on an archived section with no entry here, and on
+ * neutral grey; `notice-words.test.mjs` fails on an archived section with no entry here, and on
  * an entry with no `--on-navy-*` colour in shared.css.
  * `Link Designer` and `Links` are the page removed in December 2026: a notice a device archived from it keeps its section.
  * `History` is the one section with no page: the station's own history (📜, e.g. the Balcombe Street notice).

@@ -50,7 +50,7 @@
  *
  * ── AND THE NOTICE THAT MAKES THE SAME ASK IN FULL ───────────────────────────────────
  *
- * `install-app-2026` (calendar-notices.js) asks the same thing with the reasons; `installRoute()` is the
+ * `install-app-2026` (install-notice.js) asks the same thing with the reasons; `installRoute()` is the
  * detection above, read for a notice. Three rules keep the two from asking twice:
  *   · **One held offer, module-wide.** Chromium's event is single-use, so the strip and the notice spend the
  *   SAME one (`promptInstall`). It is captured only where the strip would have captured it; a member who

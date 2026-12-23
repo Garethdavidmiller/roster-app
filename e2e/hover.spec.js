@@ -9,7 +9,7 @@
  * A CHOSEN control is never repainted: a pressed pill, tile or tab keeps the look its choice gave it.
  */
 import { test, expect } from './fixtures.js';
-import { seedCalendarMember, seedMember, seedMemberSession, seedSession, isTouchProject } from './helpers.js';
+import { mountNotices, seedCalendarMember, seedMember, seedMemberSession, seedSession, isTouchProject } from './helpers.js';
 import { openReturning } from './paycalc-helpers.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { hoverFaults, still } from './hover-faults.js';
@@ -124,8 +124,9 @@ test.describe('the Calendar', () => {
         await page.keyboard.press('Escape');
         await expect(page.locator('#iconLightbox')).toBeHidden();
 
-        await page.evaluate(() => document.getElementById('teamNoticeLb')?.classList.add('visible', 'open'));   // its date has passed, so by its classes
-        await expectHovers(page, ['#teamNoticeShow', '#teamNoticeClose']);
+        await mountNotices(page, 'index.html');
+        await page.evaluate(() => document.getElementById('teamNoticeLb')?.classList.add('visible', 'open'));
+        await expectHovers(page, ['#teamNoticeGo', '#teamNoticeClose']);
     });
 
     test('Team View\'s arrows and ?, "Who’s on with me"\'s ✕, and the Huddle\'s Try again', async ({ page }) => {

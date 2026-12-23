@@ -5,7 +5,7 @@
  * the safe opener: the Holiday Pay Premium notice (v26.22), alone since the Year to Date notice before it was
  * retired (20 Dec 2026).
  *
- * Three contracts, all static, and the reason they are static is worth stating rather than
+ * All static, and the reason they are static is worth stating rather than
  * apologising for. The rule they protect is about the ORDER two overlays reach the screen, and one
  * of those overlays — the forced set-password block — cannot be made to appear in the e2e suite:
  * `password-force.js` reads `passwordStatus` and fails open, and the hermetic Firebase stub cannot
@@ -39,8 +39,9 @@ describe('the Pay notices queue behind everything else on the page', () => {
         // overlay, which is decided after an auth round-trip while that function runs synchronously.
         // That was the behaviour until v21.91 and it is the state a "why is this returned?" cleanup
         // would restore.
-        assert.match(LIGHTBOXES, /const showHppNotice = \(function \(\) \{/,
-            'paycalc-lightboxes.js should build the premium notice\'s opener');
+        // Never over a card a link opened (any `#…`), nor on the load the data-ownership prompt goes up.
+        assert.match(LIGHTBOXES, /const _held = window\.location\.hash !== '' \|\| _ownerPending;\s*const showPayNotice = \(\) => \{ showPremiumNotice\(\{ held: _held, openPremiumCard: showPremiumCard \}\); \};/,
+            'paycalc-lightboxes.js should build the page\'s one opener');
         assert.match(LIGHTBOXES, /return \{ openAboutLightbox, showPayNotice \}/,
             'showPayNotice — the one opener for the page\'s notices — must be part of the returned handle set');
 
@@ -85,90 +86,18 @@ describe('the Pay notices queue behind everything else on the page', () => {
         assert.ok(!/show(?:Ytd|Hpp)Notice/.test(APP),
             'the coordinator opens the notices through showPayNotice alone — one of them called on its own skips the order');
     });
-
-    test('each opens through openNoticeIfClear, never a bare .open()', () => {
-        // The v19.53 rule. A bare `.open()` on a stacked notice runs its onClose, so it is archived
-        // and flagged permanently seen by somebody who never saw it — and NOT opening leaves it
-        // unflagged, so it simply returns next load. No behavioural test in the suite catches this:
-        // removing `openNoticeIfClear` here leaves the e2e green, because the `_ownerPending` guard
-        // covers for it. Measured by mutation on 28 Aug 2026.
-        assert.equal([...LIGHTBOXES.matchAll(/return \(\) => \{ if \([^;]+\) openNoticeIfClear\(notice\); \};/g)].length, 1,
-            'the premium notice\'s opener must go through openNoticeIfClear');
-        assert.ok(!/\bnotice\.open\(\)/.test(LIGHTBOXES),
-            'a bare notice.open() archives and flags a notice nobody saw');
-    });
 });
 
-// ── THE HOLIDAY PAY PREMIUM NOTICE (hpp_2526, run 2; owner, 23 Dec 2026) ───────────────────────────
-// The Pay page's one notice. These read the wiring, as the contracts above do, and each names the
-// regression an editor would make. What only a browser proves — the order across real loads, the link
-// landing, the route ending in a figure, the refusals — is `e2e/paycalc-notices.spec.js` ("premium notice");
-// its reader (`premiumStillToEstimate`) and its dates and link against the REAL payslip grid are
-// `paycalc-hpp.test.mjs`, which can load that grid and this file cannot.
+// ── THE HOLIDAY PAY PREMIUM NOTICE (paycalc-notice.js) ─────────────────────────────────────────────
+// Who it is for and what answers it are driven in notice-engine.test.mjs; its dates against the REAL payslip grid in
+// paycalc-hpp.test.mjs; the order across real loads, and the route ending in a figure, in e2e/paycalc-notices.spec.js.
 const HTML = read('./paycalc.html');
-const HPP_IIFE = LIGHTBOXES.slice(LIGHTBOXES.indexOf('const showHppNotice = (function () {'),
-    LIGHTBOXES.indexOf('})();', LIGHTBOXES.indexOf('const showHppNotice = (function () {')));
-const HPP_MARKUP = HTML.slice(HTML.indexOf('<div id="noticeHppLightbox"'),
-    HTML.indexOf('<!-- Shared-device data ownership prompt'));
-/** A `const NAME = '…'` literal in the premium notice's IIFE. @param {string} name */
-const hppConst = (name) => HPP_IIFE.match(new RegExp(`const ${name}\\s*=\\s*'([^']+)'`))?.[1];
+const ROW = read('./paycalc-notice.js');
 
-describe('the Holiday Pay Premium notice comes only to the member it is for', () => {
-
-    test('the one opener opens the premium notice, where storage keeps its flag', () => {
-        assert.match(LIGHTBOXES, /const showPayNotice = \(\) => \{ if \(!lsAvailable\(\)\) return; showHppNotice\(\); \};/,
-            'showPayNotice must open the premium notice, and nothing where storage will not keep the flag');
-    });
-
-    test('it waits for no retired notice (the Year to Date notice went on 20 Dec 2026)', () => {
-        // It waited for the Year to Date notice's flag, or that notice's end (25 Nov 2026). With that notice's code gone,
-        // a wait left behind on its flag alone would hold the premium notice back on every new phone for good.
-        assert.doesNotMatch(HPP_IIFE, /NOTICE_YTD_KEY|YTD_NOTICE_DATE|YTD_NOTICE_DAYS|ytd_notice/,
-            'the premium notice must not wait on the retired Year to Date notice');
-        assert.doesNotMatch(LIGHTBOXES, /noticeYtd|showYtdNotice/, 'the Year to Date notice\'s wiring is gone');
-        assert.doesNotMatch(HTML, /id="noticeYtdLightbox"/, 'and its markup');
-    });
-
-    test('a link to a card, the ownership prompt, and a reader it is not for each keep it shut', () => {
-        assert.match(HPP_IIFE, /if \(window\.location\.hash\) return noop;/,
-            'any #fragment is a card a link opened: the notice must never cover it, and stays unflagged');
-        assert.match(HPP_IIFE, /if \(_ownerPending\) return noop;/,
-            'the data-ownership prompt goes first on its load');
-        // Not theirs ('none') or confirmed off the payslip keeps it shut — and UNFLAGGED. NOTICE_HPP_KEY is
-        // the DEVICE's flag, so setting it for one member's answer would take the notice from the next
-        // member signed in on that phone. e2e/paycalc-notices.spec.js runs that shared phone. An estimate already
-        // made does NOT keep it shut: going back to adjust one is what it is for (owner, 23 Dec 2026).
-        assert.match(HPP_IIFE, /if \(!ty \|\| premiumStillToEstimate\(ty\) === 'none' \|\| lsGet\(hppActualKey\(ty\)\)\) return noop;/,
-            'only a member with no payslip in that year, or whose premium is confirmed, is kept out');
-        const reader = HPP_IIFE.split('\n').find(l => l.includes('premiumStillToEstimate(ty)')) ?? '';
-        assert.ok(!reader.includes('lsSet'), `a per-member answer must never set the device's flag: ${reader.trim()}`);
-    });
-
-    // Its year (TAX_YEAR) and last day (LAST_DAY) are held to the real payslip grid by paycalc-hpp.test.mjs, not restated here.
-    test('it runs from its posting day to its last day, and its expiry flags it unseen', () => {
-        assert.equal(hppConst('NOTICE_DATE'), '23 Dec 2026');
-        assert.match(HPP_IIFE, /const STARTS\s*=\s*new Date\(2026, 11, 23\);/,
-            'STARTS is the posting day, local midnight — a clock set before it cannot raise the notice');
-        assert.match(HPP_IIFE, /if \(Date\.now\(\) < STARTS\.getTime\(\)\) return noop;/);
-        assert.match(HPP_IIFE,
-            /if \(isNoticeExpired\(LAST_DAY, 1\) && !lsGet\(NOTICE_HPP_KEY\)\) \{ lsSet\(NOTICE_HPP_KEY, '1'\); return noop; \}/,
-            'offered the whole of its last day, and flagged unseen from the next midnight');
-        assert.match(HPP_MARKUP, /<div class="notice-date">Posted 23 December 2026<\/div>/,
-            'the markup posts it the day the code does');
-    });
-
-    test('every answer is final, through one close — and there is no Not now', () => {
-        // A one-off, like the Calendar's live notices: the ✕, the backdrop, Escape and the button all close it, and closing
-        // flags it. The button opens the premium card only once that close has landed (e2e/paycalc-notices.spec.js).
-        assert.match(HPP_IIFE, /onClose: \(\) => lsSet\(NOTICE_HPP_KEY, '1'\),/);
-        assert.match(HPP_IIFE, /getElementById\('noticeHppGo'\)\?\.addEventListener\('click', \(\) => \{ notice\.close\(\)\.then\(\(\) => afterTheStep\(showPremiumCard\)\); \}\);/);
-        // No "Not now" (owner, 9 Dec 2026): it did exactly what the ✕ does, so the card offered one answer twice.
-        assert.doesNotMatch(HPP_IIFE, /noticeHppLater/);
-        // A NEW id and a new flag, so everybody who answered run 1 is asked again, and App Notices keeps this one's words.
-        assert.match(HPP_IIFE, /onOpen: \(\) => \{\s*archiveNotice\(\{\s*id:\s*'hpp_2526_2',/,
-            'archived to App Notices as it opens, under its id');
-        assert.match(read('./paycalc-migrations.js'), /NOTICE_HPP_KEY = 'myb_pc_hpp_notice_2526_3_shown'/, 'run 3 asks on a flag of its own');
-        assert.match(HPP_IIFE, /section: 'Pay',/);
+describe('the Holiday Pay Premium notice', () => {
+    test('nothing of it is left in the page: the card is built when it opens', () => {
+        assert.doesNotMatch(HTML, /noticeHpp|noticeYtd/);
+        assert.doesNotMatch(LIGHTBOXES, /noticeHpp|showYtdNotice/);
     });
 
     test('its words name the page\'s own controls, as the page names them', () => {
@@ -188,14 +117,9 @@ describe('the Holiday Pay Premium notice comes only to the member it is for', ()
         const hppHead = heading('hppCard');
         const hppCard = { ...hppHead, name: hppHead.name.replace(/\s*\(HPP\)$/, '') };   // the notice names it without its initials
         assert.deepEqual(hppCard, { emoji: '🏖️', name: 'Holiday Pay Premium' });
-        const button = words(HPP_MARKUP.match(/id="noticeHppGo"[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? '');
+        const button = words(ROW.match(/go: \{ label: '([^']+)' \}/)?.[1] ?? '');
         assert.equal(button, `Open ${hppCard.emoji} ${hppCard.name} &rarr;`, 'the button names the card it opens, by its header');
-        const quoted = [...HPP_MARKUP.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)].map(m => words(m[1]));
+        const quoted = [...ROW.matchAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/g)].map(m => words(m[1]));
         for (const line of ['Taxable Pay', 'Holiday Pay Premium']) assert.ok(quoted.includes(line), `the payslip line, by its exact name (paycalc.md): ${line}`);
-        // One title, three places: the dialog's name, its heading and its App Notices entry.
-        const title = words(HPP_MARKUP.match(/<div class="lightbox-app-name">([^<]+)<\/div>/)?.[1] ?? '');
-        assert.ok(title);
-        assert.ok(HPP_MARKUP.includes(`aria-label="${title}"`), 'the dialog is named by its title');
-        assert.ok(HPP_IIFE.includes(`title:   '${title}'`), 'App Notices files it under the same title');
     });
 });

@@ -1097,7 +1097,7 @@ in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
 **Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows them), `TIMETABLE_STARTS`, `CONTACT`,
 `CONTACT_ROLE`, `PREFERENCE_TO`, `PREFERENCE_LAST_DAY`, `AUDIENCE` and `PACK_BASE` — each an owner decision recorded beside its line. The two
 preference settings are who a preferred start week goes to and the last day for one: the Links Selector asks until then, and moving the day moves
-the Calendar's notice too (`LAST_DAY` in `calendar-notices.js`, and its words in `index.html`; `newlink-config.test.mjs` holds them equal).
+the Calendar's notice too (its row in `calendar-notice-list.js`; `notice-words.test.mjs` holds them equal).
 
 **`CHOSEN` names the design chosen** — 'Balanced V6', spelt as the page shows
 it. Both pages read it through `chosenProposal`: the page is about that design and says when the link starts,

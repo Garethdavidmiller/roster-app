@@ -3,8 +3,8 @@
  * notice-archive.test.mjs — the App Notices archive read and written as storage, with no drawer.
  * Run: node scripts/run-tests.mjs test/notice-archive.test.mjs   (part of `npm run test:hygiene`)
  *
- * Everything about the archive is here, and the pages import it from here: the posting-date window
- * (`isNoticeExpired`), the write rules (dedupe, the 180-day prune, the legacy migration, the cap), what
+ * Everything about the archive is here, and the pages import it from here: when a day is over
+ * (`dayHasPassed`), the write rules (dedupe, the 180-day prune, the legacy migration, the cap), what
  * the drawer's panel READS (`readArchivedNotices`) and the round trip between the two halves. The write
  * rules and the window lived in nav-panel.test.mjs, through a re-export nothing uses any more (Nov 2026).
  * No module mocks: `ls.js` is real, over an in-memory `localStorage`, so a storage that throws is the real
@@ -24,7 +24,7 @@ g.localStorage = {
     removeItem: (/** @type {string} */ k) => { store.delete(k); },
 };
 
-const { readArchivedNotices, archiveNotice, isNoticeExpired, noticeDateInFull, reviseArchivedNotice, READ_AGAIN_IDS, noticeReadsAgain, READ_AGAIN_PARAM, readAgainHref } = await import('../notice-archive.js');
+const { readArchivedNotices, archiveNotice, dayHasPassed, noticeDateInFull, reviseArchivedNotice, READ_AGAIN_IDS, noticeReadsAgain, READ_AGAIN_PARAM, readAgainHref } = await import('../notice-archive.js');
 
 const NOTICES_KEY = KEY;
 const DAY = 86_400_000;
@@ -131,54 +131,25 @@ describe('a RE-POSTED notice replaces its old record (routed from paycalc-3, who
     });
 });
 
-// ── isNoticeExpired ───────────────────────────────────────────────────────────
+// ── dayHasPassed ──────────────────────────────────────────────────────────────
 
-describe('isNoticeExpired', () => {
-    // FROM A FIXED MIDDAY, NOT THE REAL CLOCK (test audit, 7 Nov 2026). `noticeDate` steps back in
-    // whole 24-hour blocks, but the parser dates a notice from LOCAL MIDNIGHT — so across a clock
-    // change a "27-day-old" notice read as more than 28 days old in the last hour of certain evenings
-    // (23:00–23:59 on Sat 28 Nov 2026 in the no-install lane's Los Angeles time, and on Sat 21 Nov on a
-    // London machine), every year. Midday on 15 June has no clock change within 92 days behind it in
-    // any zone these lanes use, and is twelve hours from either midnight.
-    describe('counted in days, from midday on 15 June', () => {
-        beforeEach(() => mock.timers.enable({ apis: ['Date'], now: new Date(2026, 5, 15, 12, 0, 0) }));
-        afterEach(() => mock.timers.reset());
-
-        test('27-day-old notice is not expired (28-day default)', () => {
-            assert.equal(isNoticeExpired(noticeDate(27)), false);
-        });
-        test('notice older than 28 days is expired (default)', () => {
-            assert.equal(isNoticeExpired(noticeDate(29)), true);
-        });
-        test('notice exactly 28 days old is expired (boundary)', () => {
-            assert.equal(isNoticeExpired(noticeDate(28)), true);
-        });
-        test('90-day override keeps an 88-day-old notice live', () => {
-            assert.equal(isNoticeExpired(noticeDate(88), 90), false);
-        });
-        test('90-day override expires a 92-day-old notice', () => {
-            assert.equal(isNoticeExpired(noticeDate(92), 90), true);
-        });
-    });
-    test('unparseable date is treated as not expired (fail-open)', () => {
-        assert.equal(isNoticeExpired('not a date'), false);
+describe('dayHasPassed', () => {
+    test('a date it cannot read is not over (fail-open)', () => {
+        assert.equal(dayHasPassed('not a date'), false);
     });
     // NOT A STRING IS NOT A THROW (calendar audit D7, 16 Dec 2026). `_parseNoticeDate` called `.trim()` on whatever it
-    // was handed, so a notice whose date was left out threw inside its IIFE; `noticeDateInFull` already guarded.
+    // was handed, so a notice whose date was left out threw; `noticeDateInFull` already guarded.
     test('a date that is not a string is not expired, and does not throw', () => {
         for (const v of [undefined, null, 20261216, {}, ['16 Dec 2026']]) {
-            assert.equal(isNoticeExpired(/** @type {any} */ (v), 1), false, `${JSON.stringify(v)}`);
+            assert.equal(dayHasPassed(/** @type {any} */ (v)), false, `${JSON.stringify(v)}`);
         }
     });
-    test('a LAST DAY with a one-day window is live all that day and gone from the next midnight (v24.86)', () => {
-        // calendar-notices.js ends both October notices with `isNoticeExpired('31 Oct 2026', 1)` —
-        // a date rather than a count from posting, because the clocks go back on 25 October and a
-        // count would end an hour early. This pins the arithmetic that choice leans on.
+    test('a day is not over until its last minute has gone', () => {
         mock.timers.enable({ apis: ['Date'], now: new Date(2026, 9, 31, 23, 59, 59) });
         try {
-            assert.equal(isNoticeExpired('31 Oct 2026', 1), false, 'still offered a second before midnight');
+            assert.equal(dayHasPassed('31 Oct 2026'), false, 'still offered a second before midnight');
             mock.timers.setTime(new Date(2026, 10, 1, 0, 0, 1).getTime());
-            assert.equal(isNoticeExpired('31 Oct 2026', 1), true, 'gone a second after it');
+            assert.equal(dayHasPassed('31 Oct 2026'), true, 'gone a second after it');
         } finally { mock.timers.reset(); }
     });
     // …AND ON THE DAY THE CLOCKS CHANGE (docs-notifs-20). That day is 25 hours long in October and 23 in March, so a
@@ -193,9 +164,9 @@ describe('isNoticeExpired', () => {
             ])) {
                 mock.timers.enable({ apis: ['Date'], now: lastMinute });
                 try {
-                    assert.equal(isNoticeExpired(day, 1), false, `${day}: gone before its last day ended`);
+                    assert.equal(dayHasPassed(day), false, `${day}: gone before its last day ended`);
                     mock.timers.setTime(nextMinute.getTime());
-                    assert.equal(isNoticeExpired(day, 1), true, `${day}: still offered the next day`);
+                    assert.equal(dayHasPassed(day), true, `${day}: still offered the next day`);
                 } finally { mock.timers.reset(); }
             }
         } finally {
@@ -308,8 +279,8 @@ describe('a posting date shown in full, and a record corrected in place (App Not
     });
     test('…because the stored form is the expiry key, and a month in full is never read as one', () => {
         // The trap that keeps the stored date short: respelt, the notice would never end.
-        assert.equal(isNoticeExpired('16 November 2026', 1), false, 'a full month never expires — so it must never be stored');
-        assert.equal(isNoticeExpired('16 Nov 2020', 1), true);
+        assert.equal(dayHasPassed('16 November 2026'), false, 'a full month never expires — so it must never be stored');
+        assert.equal(dayHasPassed('16 Nov 2020'), true);
     });
     test('a record already archived takes the corrected words, and keeps its place and its age', () => {
         const at = '2026-11-20T09:00:00.000Z';
@@ -374,7 +345,7 @@ describe('"Read in full": which records App Notices shows again, and where it as
 
 describe('a record with a last day of its own (`until`) leaves App Notices after it — the Christmas message (owner, 5 Dec 2026)', () => {
     // What a wrong answer costs: "A thought for Christmas" still in the menu in March — the owner's own ask was that it
-    // expire on 27 December. The whole of that day is still offered (as `isNoticeExpired(day, 1)` counts it); from the
+    // expire on 27 December. The whole of that day is still offered (as `dayHasPassed(day)` counts it); from the
     // next midnight the list stops showing it on EVERY page, whether or not anything is archived again.
     beforeEach(() => { store.clear(); storageThrows = false; });
     afterEach(() => mock.timers.reset());

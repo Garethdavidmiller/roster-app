@@ -373,7 +373,10 @@ test('every photo a page shows from images/ is precached, so it shows offline (o
     const listed = swArray(sw, 'IMAGE_ASSETS');
     const pages = readdirSync(ROOT).filter(f => f.endsWith('.html'));
     const shown = pages.flatMap(p => [...readFileSync(join(ROOT, p), 'utf8').matchAll(/<img\b[^>]*\bsrc="(\.\/images\/[^"]+)"/g)]
-        .map(m => ({ page: p, src: m[1] })));
+        .map(m => ({ page: p, src: m[1] })))
+        // A notice's photo is in its row, and its card is built when it opens (notice-card.js).
+        .concat([...readFileSync(join(ROOT, 'calendar-notice-list.js'), 'utf8').matchAll(/photo: \{ src: '([^']+)'/g)]
+            .map(m => ({ page: 'calendar-notice-list.js', src: `./images/notices/${m[1]}` })));
     assert.ok(shown.length > 0, 'premise: a page shows a photo from images/ (the Balcombe Street notice)');
     const missing = shown.filter(x => !listed.includes(`"${x.src}"`) && !listed.includes(`'${x.src}'`)).map(x => `${x.page}: ${x.src}`);
     assert.deepEqual(missing, [], `photos shown but not precached, so missing offline:\n  ${missing.join('\n  ')}`);

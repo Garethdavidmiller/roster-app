@@ -6,7 +6,7 @@
  * Owns: reading and remembering that arrival. `moved.html`'s button carries `from=old`, or `from=old-pay` while Pay
  *   Calculator figures at that address are not known to be saved (mirror-gate.js, a classic script, holds its own copy of
  *   both words; mirror-gate.test.mjs holds them equal), and noting, at that address, that a copy of them was made.
- * Does NOT own: what is said about it — the Calendar's install notice (calendar-notices.js), which has every phone's
+ * Does NOT own: what is said about it — the Calendar's install notice (install-notice.js), which has every phone's
  *   steps already and shows again for each such arrival — nor the page at the old address (moved.html).
  *
  * KEPT ON THE DEVICE UNTIL ANSWERED, because a first visit may reload for an update before the notice opens; and taken

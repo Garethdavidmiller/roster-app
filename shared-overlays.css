@@ -702,16 +702,13 @@ button.lightbox-bug-link {
 
 /* ── One-time notice lightboxes (shared) ─────────────────────────────────
    Card layout: .notice-lb-content (below) — use class="lb-content notice-lb-content".
-   Badge uses .notice-badge + page modifier (not .lightbox-badge — which is the About lightbox badge).
+   The markup is notice-card.js's; two of the Pay page's dialogs (paycalc.html) wear the same card.
    Title uses .lightbox-app-name (scoped to --type-large, 18px, inside .notice-lb-content).
    All per-notice visual needs met here — do NOT add page-specific overrides. The ONE exception is the two
    seasonal cards, Christmas and the New Year (index-panels.css), on the owner's word. ── */
 
-/* Page-identity badge — coloured to match the page's nav pill.
-   Use class="notice-badge notice-badge--[page]" on every notice lightbox.
-   Modifier classes: --pay (green) · --settings (indigo) · --admin (navy) · --ops (orange)
-                     --calendar (gold) · --newlink (teal) · --selector (sky) · --history
-                     · --season (the two seasonal cards: index-panels.css) · none = neutral */
+/* The section's name on a seasonal card's masthead (.notice-badge--season, index-panels.css). Every other notice wears its
+   page's tile, `.sp-ptile` (shared-cards.css). */
 .notice-badge {
     display: inline-flex;
     align-items: center;
@@ -723,16 +720,6 @@ button.lightbox-bug-link {
     background: rgba(255, 255, 255, 0.15);
     color: rgba(255, 255, 255, 0.9);
 }
-.notice-badge--pay      { background: var(--green);       color: white; }
-.notice-badge--settings { background: var(--indigo);      color: white; }
-.notice-badge--admin    { background: var(--primary-blue); color: white; }
-.notice-badge--ops      { background: var(--orange);      color: var(--primary-blue); }
-.notice-badge--calendar { background: var(--accent-gold); color: var(--primary-blue); }
-/* The New link pill's teal under white type, as the drawer wears it (5.19:1 — css-tokens.md); first worn by
-   `newlink-2026`. */
-.notice-badge--newlink  { background: var(--al);          color: white; }
-.notice-badge--selector { background: var(--blue-sky);    color: white; }   /* the Links Selector pill's, as the drawer wears it */
-.notice-badge--history  { background: var(--history);     color: white; }   /* no page: local history (📜), 5.6:1 */
 
 /* THE CARD — three zones, and a surface that reads.
    Use class="lb-content notice-lb-content" on every notice content div, and put the children in

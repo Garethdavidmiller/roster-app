@@ -201,23 +201,6 @@ test('the timetable date is Chiltern\'s December 2026 change, on its Sunday', ()
     assert.equal(new Date(`${TIMETABLE_STARTS}T12:00:00Z`).getUTCDay(), 0, 'a timetable changes on a Sunday');
 });
 
-
-test('once a design is chosen, the Calendar no longer tells anyone the choice is still to come (the 22 Nov 2026 review)', () => {
-    // The notice's words are fixed text the Calendar cannot work out for itself — it may not import this file
-    // (newlink-boundary.test.mjs) — so the one line that decides the page is held to them here. The first notice said
-    // "Nothing is decided yet"; the vote notice that replaced it (26 Nov 2026) says the choice "will be decided by a vote".
-    // Read as the WORDS a member sees (29 Nov 2026): the notice's own element, comments and tags gone, and a FAMILY of
-    // "still to come" phrasings rather than one sentence — the first version read two whole files, comments included, for
-    // one exact phrase each, and broke when the notice was reworded although nothing had been decided.
-    const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
-    const start = html.indexOf('<div id="newlinkNoticeLb"');
-    const end = start < 0 ? -1 : html.slice(start + 1).search(/<div id="[^"]+" class="lb-overlay"/);
-    const notice = start < 0 ? '' : html.slice(start, end < 0 ? undefined : start + 1 + end)
-        .replace(/<[^>]+>/g, ' ').replace(/&nbsp;|\u00a0/g, ' ').replace(/\s+/g, ' ');
-    const says = /\bnothing is decided\b|\b(?:will|is still to|still to|to) be (?:decided|chosen)\b|\bvot(?:e|ing)\b/i.test(notice);
-    assert.ok(!says, `CHOSEN is ${CHOSEN}, but the Calendar's New link notice still says the choice is to come: reword or retire it (/new-notice)`);
-});
-
 // THE PAGE'S HEAD IS ITS OWN MARKUP, and its line follows the vote (owner, 10 Dec 2026).
 // newlink-app.js writes pageLine() over it as the page starts; the markup's copy is what shows before then. Moving STARTS
 // (or CHOSEN) without the markup would draw the old line first.
@@ -244,16 +227,4 @@ test('the Other Staff refusal names exactly the pages an Other Staff login may o
     const open = Object.entries(PAGE_POLICIES).filter(([, p]) => /** @type {any} */ (p).otherStaff).map(([k]) => k).sort();
     assert.deepEqual(open, ['calendar', 'settings'], 'the pages an Other Staff login may open changed: reword newlink-app.js → showNotForYou');
     assert.match(readFileSync(new URL('newlink-app.js', REPO_ROOT_URL), 'utf8'), /'The Calendar and Settings work as normal\.'/);
-});
-
-// ONE LAST DAY FOR A PREFERRED WEEK: the Links Selector's line and the Calendar's notice ask for the same thing, and the
-// notice may not import the date (newlink-boundary.test.mjs) — moved once already, on 22 Dec 2026.
-test('the Calendar\'s notice and the Links Selector ask for a preferred week by the same day', () => {
-    const [y, m, d] = config.PREFERENCE_LAST_DAY.split('-').map(Number);
-    const notices = readFileSync(new URL('calendar-notices.js', REPO_ROOT_URL), 'utf8');
-    const last = /newlink_week_2026_done';[\s\S]*?LAST_DAY\s*=\s*'([^']+)'/.exec(notices)?.[1];
-    assert.equal(last, `${d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}`);
-    const words = new Date(y, m - 1, d).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).replace(',', '');
-    const notice = /id="newlinkNoticeContent"[\s\S]*?notice-actions/.exec(readFileSync(new URL('index.html', REPO_ROOT_URL), 'utf8'))?.[0].replace(/&nbsp;/g, ' ') ?? '';
-    assert.ok(notice.includes(`by ${words}`), `the notice's words name ${words}`);
 });

@@ -81,7 +81,7 @@ const CAPS = {
     '.claude/rules/staff-copy.md':           10_000,
     '.claude/skills/al-workbook/SKILL.md':    4_000,
     '.claude/skills/leaver/SKILL.md':         7_000,
-    '.claude/skills/new-notice/SKILL.md':    32_700,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
+    '.claude/skills/new-notice/SKILL.md':     8_000,   // 21 Dec 2026: each notice's @removeAfter tag replaces remembering the monthly cleanup (new content)
     '.claude/skills/new-starter/SKILL.md':   15_000,
     'README.md':                             18_300,   // 12 Dec 2026: "a stand-in must behave like what it stands in for" in "The test lanes"
     'design/satin/SATIN_DESIGN_LANGUAGE.md': 120_500,   // 23 Dec 2026: §3.5, how to add colour, with each page's measured share (owner's ask); 117,500 before it
