@@ -193,6 +193,25 @@ test('no more January days are charged to last year than it has left: the rest c
     assert.ok(capped, 'premise: some day had to come from its own year');
 });
 
+test('a day can be left as it is: said once by this confirmation, then named and never offered again', () => {
+    const { m, o, mon } = find((a, b) => /^W.*-.*W/.test(a) && [...a].some((c, i) => c === '-' && b[i] === 'W' && i > 0 && i < a.lastIndexOf('W')));
+    const booked = days(mon, 6).filter(d => works(o, d)).map(d => leave(d));
+    const at = more => lineMoveFor({ member: m, change: m.rosterChanges[0], records: booked, todayStr: TODAY, ...more });
+    const all = at({}), day = all.add[0].date, skipped = at({ skip: new Set([day]) }), after = at({ left: new Set([day]) });
+    assert.deepEqual([skipped.leaving, skipped.add], [[day], all.add.slice(1)]);
+    assert.ok(skipped.holidays[0].add.includes(day), 'still on the list, to be ticked again');
+    assert.equal(skipped.years[0].after, all.years[0].after + 1, 'and it costs nothing');
+    assert.deepEqual([after.left, after.leaving, after.add, after.holidays[0].left], [[day], [], all.add.slice(1), [day]]);
+    assert.ok(!after.holidays[0].add.includes(day));
+
+    // A marked day the same: kept by this one, then left.
+    const s = find((a, b) => a[2] === '-' && b[2] === '-'), wed = add(s.mon, 2), marked = [leave(wed, { replacedType: 'shift' })];
+    const ask = more => lineMoveFor({ member: s.m, change: s.m.rosterChanges[0], records: marked, todayStr: TODAY, ...more });
+    assert.deepEqual([ask({ keep: new Set([wed]) }).leaving, ask({ keep: new Set([wed]) }).back], [[wed], []]);
+    assert.deepEqual([ask({}).leaving, ask({}).back], [[], [wed]]);
+    assert.deepEqual([ask({ left: new Set([wed]) }).left, ask({ left: new Set([wed]) }).marked, ask({ left: new Set([wed]) }).back], [[wed], [], []]);
+});
+
 test('a swapped day of the old line, before the move, is never taken back', () => {
     let seen = 0;
     for (let was = 1; was <= WEEKS; was++) for (let now = 1; now <= WEEKS; now++) {

@@ -30,6 +30,7 @@ let establishing = null;
 /** @type {any} */ let resolvedWith = null;
 /** @type {any} */ let guardOpts = null;
 /** @type {any} */ let pwForceOpts = null;
+let oldAddressReads = 0;
 mock.module('../session.js', { namedExports: {
     getSession: () => session,
     ensureNamedSession: (/** @type {string} */ n) => { log.push(`ensure:${n}`); establishing = Promise.resolve(true); return establishing; },
@@ -52,6 +53,7 @@ mock.module('../login-overlay.js', { namedExports: {
     dismissLoginOverlay: () => log.push('dismiss'),
 } });
 mock.module('../password-force.js', { namedExports: { initPasswordForce: (/** @type {string} */ n, /** @type {any} */ o) => { pwForceOpts = o; log.push(`pwForce:${n}`); return Promise.resolve(false); } } });
+mock.module('../old-address.js', { namedExports: { cameFromOldAddress: () => { oldAddressReads++; return null; } } });
 mock.module('../error-reporter.js', { namedExports: { initErrorReporter: () => log.push('errorReporter') } });
 mock.module('../usage-reporter.js', { namedExports: { recordUsage: (/** @type {string} */ p, /** @type {string} */ n) => log.push(`usage:${p}:${n}`) } });
 // markPageDrawn (the moment Satin's loading sheet may lift) is counted apart from `log`, whose order the tests compare.
@@ -93,6 +95,13 @@ describe('startPage — at load', () => {
         log = []; ready();
         assert.deepEqual(log, ['errorReporter', 'usage:admin:A. Member', 'latency:admin:A. Member'],
             'the reporter and the counts wait for the session — never bare (AUTH_AND_SESSIONS 13)');
+    });
+
+    test('an arrival through the old address is read on every page, signed out or not', () => {
+        const before = oldAddressReads;
+        session = null;
+        startPage(spec());
+        assert.equal(oldAddressReads, before + 1);
     });
 
     test('signed out: the card, and nothing of the page or the session', () => {

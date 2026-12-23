@@ -32,7 +32,7 @@
  * four releases behind on 14 Aug 2026. Since 17 Nov 2026 A FEW Safari tests do gate the release
  * (`deploy-hosting.yml`'s `safari` job: every page under `mobile-safari`; DECISIONS.md → "A few Safari
  * tests gate the release"). The iPhone projects run in branch CI (`e2e.yml`), where a failure is loud and
- * blocks nothing staff see; desktop Safari and the Link Designer projects run nightly
+ * blocks nothing staff see; desktop Safari runs nightly
  * (`webkit-nightly.yml`, since 29 Nov 2026).
  *
  * ── ONE RETRY ON CI, AND WHY THAT IS NOT CHEATING HERE (v21.40) ─────────────────────────────────

@@ -590,9 +590,19 @@ connect rather than what a signed-in client may read, and pays little for this t
 ### The pay-period grid ends on 12 Mar 2027 — extend it once the 2027/28 figures are out, before 7 March
 
 The period grid (`CONFIG.LAST_OFFSET`, `paycalc-periods.js`, from the last `TAX_YEARS` row) stops at the
-last 2026/27 payday. Extending it needs the 2027/28 row, the thresholds and the Student Loan tables,
-mostly unpublished until early 2027 — adding a year now would present guessed figures as fact, which
-`.claude/rules/paycalc.md` forbids. The pay award is not needed first. **Due** before the first 2027/28
+last 2026/27 payday. **Checked 23 Dec 2026: all but two of the 2027/28 figures are official**, and the calculator never
+shows a guessed one (`.claude/rules/paycalc.md`), so the year waits for the two. The pay award is not needed first.
+
+| 2027/28 | Figure | Read from |
+|---|---|---|
+| Income Tax (England) | unchanged: £12,570, 20% to £37,700 of taxable pay, 40% to £125,140, 45% above | GOV.UK, Budget 2026 → Annex A (5 Nov 2026) |
+| National Insurance | unchanged: £242 and £967 a week, 8% then 2% | the same page |
+| Student Loan Plan 1 | **£28,005** (was £26,900) | GOV.UK, "Student Loans Interest Rates and Repayment Threshold Announcement" (10 Aug 2026) |
+| Plan 2 · Plan 5 · Postgraduate | £29,385 · **£26,025** (was £25,000) · £21,000 | GOV.UK, "Student Loans Repayment Threshold Announcement" (12 Nov 2026) |
+| **Plan 4 (Scotland)** | **not published** | GOV.UK's employer rates page for 2027 to 2028, when it appears |
+| **Scottish Income Tax** | **proposed only** (3 Dec 2026), for a vote in February 2027: tops of taxable pay £4,106 · £17,547 · £31,092 · £62,430 · £125,140, rates unchanged | gov.scot, read through a search only: read the page itself before using them |
+
+**Due** before the first 2027/28
 payslip's shifts begin — Sunday 7 March 2027, for the payslip paid on 9 April — not at the tax year's
 start: `docs/PAYCALC_REFERENCE.md` → "The tax year rollover"; `MAINTENANCE_CALENDAR.md` carries the date.
 

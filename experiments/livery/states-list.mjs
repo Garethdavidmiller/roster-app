@@ -12,7 +12,7 @@ const ME = 'G. Miller';
 /** The switch on, and every first-visit notice answered. @param {import('@playwright/test').Page} p */
 export const on = p => p.addInitScript(() => {
     for (const k of ['myb_satin_calendar', 'myb_notif_prompt_done', 'myb_swipe_hint_seen', 'myb_install_prompt_done', 'myb_links_selector_welcome_seen',
-        'myb_links_welcome_seen', 'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
+        'myb_pc_ns_migrated', 'myb_pc_ytd_notice_2_shown', 'myb_pc_gmiller_setup']) localStorage.setItem(k, '1');
 });
 /** @typedef {import('@playwright/test').Page} Page */
 /** @type {(p: Page, sel: string) => Promise<void>} */

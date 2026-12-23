@@ -762,7 +762,11 @@ there), and the server then deletes that dead record. The main address keeps its
 
 - **The Pay Calculator's one way through.** A browser holding Pay Calculator figures at the mirror is told so
   on `moved.html` and offered `paycalc.html?keep=pay` there, to save a backup (💾 Move Your Pay Data):
-  storage belongs to an address, so those figures would otherwise be stranded.
+  storage belongs to an address, so those figures would otherwise be stranded. Until a copy is made there, saving
+  one is that page's main button.
+- **Who still comes in this way** (owner, 23 Dec 2026). The page's button adds `from=old` (`from=old-pay` while
+  figures there were never copied), and the Calendar's install notice then opens again, naming what is left behind
+  (`old-address.js`).
 - **Every committed file, `docs/` included** — which nothing in the app reads any more: the New link page's
   pack PDFs moved to Firebase on 20 Dec 2026 (`newlink-pack/`, below).
 
@@ -780,6 +784,8 @@ workflow, from `main`; it publishes the newest commit Hosting released, never ma
 3. **Remove the address** from the API-key referrer allowlist (`garethdavidmiller.github.io/*`), from
    `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`) and from the CSP's `connect-src` in `firebase.json`
    (`npm run generate:copies` writes every page's copy).
+4. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
+   `installNoticeOld*` lines.
 
 **Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
 way through should have had its use first.
@@ -1220,8 +1226,9 @@ or one of the last four weeks: the app can compare the two lines only once the m
 released first and the leave put right straight after, well before the start day.
 
 1. Press **Check booked leave**. Nothing is read before that, and nothing is saved by it.
-2. Open each person. **To add**: a rest day inside a holiday that is now a shift. **To give back**: a booked day that is
-   now rest. **To ask about**: leave over a swapped or changed shift; unticked, it stays leave. **To mention**: a day the
+2. Open each person. **To add**: a rest day inside a holiday that is now a shift; untick one they mean to work. **To give
+   back**: a booked day that is now rest. **To ask about**: leave over a swapped or changed shift; unticked, it stays leave.
+   A day unticked is saved as **left as it is**, and not asked about again. **To mention**: a day the
    card never changes. Tell the person.
 3. Press their button. It saves everything for that one person or nothing: a day changed since the check refuses it, by date.
    **Undo** puts their leave back, and leaves alone a day somebody has changed since.

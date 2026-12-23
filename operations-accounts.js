@@ -384,9 +384,9 @@ export async function initAccountStatus() {
     }
 
     async function removeEmail(/** @type {any} */ m, /** @type {HTMLButtonElement} */ removeBtn) {
-        // Admin's two-tap (no dialog — keeps the inline row flow): five seconds, and a double tap is not a yes.
+        // Admin's two-tap (no dialog — keeps the inline row flow), and a double tap is not a yes.
         if (!twoTap(removeBtn, 'Remove?', 'Remove', `Remove? Press again to remove the email for ${m.name}`)) return;
-        // Disarmed as the delete starts, or its timer would put "Remove" back over "Removing…".
+        // Disarmed as the delete starts, or leaving it would put "Remove" back over "Removing…".
         disarmConfirm(removeBtn, 'Remove');
         // Pressed again: what the last removal said is superseded, and the row says it is under way.
         ledger.setBusy(m.name, 'remove', true);

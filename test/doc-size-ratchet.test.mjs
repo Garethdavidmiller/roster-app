@@ -72,7 +72,7 @@ const CAPS = {
     '.claude/rules/guide-pages.md':          63_000,   // guides check 16 Dec 2026: new rules (2× text, forced colours, the back route, Railcard/Rangers/FIP owner's calls)
     '.claude/rules/nav-drawer.md':           12_000,
     '.claude/rules/notifications.md':        22_000,
-    '.claude/rules/operations.md':            6_350,   // the Booked leave on a new line card's row
+    '.claude/rules/operations.md':            6_400,   // 23 Dec 2026: 6,350 -> 6,400, a day can be left as it is. The Booked leave on a new line card's row
     '.claude/rules/paycalc.md':              26_000,
     '.claude/rules/pwa.md':                   9_200,   // ← 21 Dec 2026: the retired-address redirect, a decision of the worker's own
     '.claude/rules/roster-data.md':          11_000,
@@ -103,7 +103,7 @@ const CAPS = {
     'docs/links-26/README.md':                 30_000,
     'docs/links-26/RULES.md':                  12_000,
     'docs/links-bilingual/README.md':          9_500,   // 23 Dec 2026: takes its RULES.md (4,000 + 6,000)
-    'docs/MAINTENANCE_CALENDAR.md':          17_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
+    'docs/MAINTENANCE_CALENDAR.md':          17_300,   // 23 Dec 2026: RAISED 17,000 -> 17,300, four new dated jobs (Satin Part 3, Pages off, Link Designer's back end, the import's model). 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OPERATIONS_REFERENCE.md':          94_000,   // 30 Nov 2026: the leave sheet's newer-record, carried-answer and stale-Undo rules. 19 Dec 2026: lowered, the whole-app docs check deduplicated it.
     'docs/OTHER_DAYS.md':                    11_000,
     'docs/OWNER_GUIDE.md':                    7_000,   // 19 Dec 2026: lowered, the whole-app docs check deduplicated it.

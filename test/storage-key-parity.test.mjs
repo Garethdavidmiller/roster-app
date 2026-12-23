@@ -68,7 +68,11 @@ const SINGLE_CONSUMER_OK = {
     // hand, and a renamed key would have left them seeding a key nothing reads (storage-keys.js says so).
     SELECTOR_CHOICE: 'the Links Selector\'s kept week — read by its specs',
     SELECTOR_WELCOME_SEEN: 'the Links Selector\'s first-visit flag — seeded by every browser seeder',
+    OLD_PAY_SAVED: 'its reader is mirror-gate.js, a classic script (CLASSIC_COPIES)',
 };
+
+/** A CLASSIC script cannot import, so it spells its key out; the test named here holds that copy equal. */
+const CLASSIC_COPIES = /** @type {Record<string, string>} */ ({ OLD_PAY_SAVED: 'mirror-gate.js' });   // mirror-gate.test.mjs
 
 /** Comments are documentation, not use. Both forms, and the `//` case guards the `://` in a URL. */
 function stripComments(src) {
@@ -112,6 +116,7 @@ function bareLiterals(files, declared) {
     const offenders = [];
     for (const { constant, key } of declared) {
         for (const file of files) {
+            if (CLASSIC_COPIES[constant] === basename(file)) continue;
             if (stripComments(readFileSync(file, 'utf8')).includes(key)) {
                 offenders.push(`  ${basename(file)} spells out '${key}' — import ${constant} from ./storage-keys.js`);
             }

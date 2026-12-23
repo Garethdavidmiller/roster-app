@@ -31,7 +31,7 @@ import { parseSmartFloat } from './number-utils.js';
 import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear, hppLeadTaxYear, yearBefore } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
-import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
+import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumSource, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
 import { HPP_BLOCKS, renderHppLead, renderHppNext } from './paycalc-hpp-card.js';
 import { renderHppConfirm } from './paycalc-hpp-confirm.js';
 import { ytdPairFor } from './paycalc-ytd-in-place.js';
@@ -44,7 +44,7 @@ import { ytdPairFor } from './paycalc-ytd-in-place.js';
 // premiums (OT/RDW/Sun/Sat/BH/Boxing) only (see _varPayForPeriod, paycalc-hpp-reads.js).
 
 // ── AMOUNT SOURCE ─────────────────────────────────────────────────────────────
-// Three sources: 'hours' (default — the per-payslip estimator below), 'ytd' (derived FROM the Year to
+// Three sources (premiumSource says which, where none was chosen): 'hours' (the per-payslip estimator below), 'ytd' (derived FROM the Year to
 // Date card's Taxable Pay) or 'exact' (a figure the member enters). Whichever is active, calcHPP
 // writes the figure to hppEstKey(ty), which the January take-home add + prior-year rollover read.
 
@@ -187,10 +187,19 @@ function _premiumInside(ty, covered) {
   const { amount, hasActual } = prior;
   const theirs = covered.some(p => p.num === carrier.num) && getProRateFactor(carrier) > 0;
   if (!theirs) return { carrier, amount, read, unrecorded: null, before: null };
-  const known = hasActual || amount > 0 || (!!onRecord && premiumStillToEstimate(onRecord) === 'none');
+  if (_joinedAfter(ty, onRecord)) return { carrier, amount, read, unrecorded: null, before: null };
+  const known = hasActual || amount > 0;
   const asAdjustment = (Number(readSavedPeriod(carrier.num)?.data?.otherAdj) || 0) > 0;
   return { carrier, amount, read, unrecorded: known ? null : carrier,
     before: { payslip: carrier, ty: from, raw, amount, typed: hasActual, asAdjustment } };
+}
+
+/** Did the member join after the year before `ty` had ended — so its January payslip carries no premium of theirs? On
+ *  record, its own payslips say; otherwise the first of `ty`, part-worked or not theirs. @param {TaxYear} ty @param {TaxYear|null} onRecord */
+function _joinedAfter(ty, onRecord) {
+  if (onRecord) return premiumStillToEstimate(onRecord) === 'none';
+  const first = periodsInTaxYear(ty, getPeriods())[0];
+  return !!first && getProRateFactor(first) < 1;
 }
 
 /** The premium of the year whose January payslip lies inside the figure, read CHECKED: a refused read is not "no
@@ -268,7 +277,7 @@ function _ytdRoughHpp(ty) {
  * the member happened to open.
  *
  * ITS INPUTS ARE STORAGE ONLY, every read CHECKED: the year's saved payslips (`_hoursEstimate`), its choice
- * (`readHppState` — hours when never chosen), the figure typed for it, its confirmed figure (`hppActualKey`), and
+ * (`premiumSource` — its rule for one never chosen), the figure typed for it, its confirmed figure (`hppActualKey`), and
  * its Year to Date pair (`_ytdRoughHpp`). Which figure wins: a CONFIRMED one; otherwise the chosen source's;
  * otherwise none.
  *
@@ -284,8 +293,9 @@ export function hppFigureFor(ty, { ytdUnread = false } = {}) {
   const actualRead = lsGetChecked(hppActualKey(ty)), storedRead = lsGetChecked(hppEstKey(ty));
   const { hasActual, amount: actual } = resolveHppForPeriod(actualRead.value, null);
   const state = readHppState(ty);
-  const choice = state.damaged || !state.mode ? 'hours' : state.mode;
   const hours = _hoursEstimate(ty, getPeriods());
+  const src = premiumSource(ty, state, hours);
+  const choice = src === 'unknown' ? 'hours' : src;
   const ytd = _ytdRoughHpp(ty);
   const exact = Math.max(0, parseSmartFloat(state.exact) || 0);
   const yUnread = ytdUnread || !ytd.read;
@@ -370,7 +380,7 @@ export function saveHppState(ty, block = 'lead') {
   paySet(hppModeKey(ty), JSON.stringify({ mode: _blockMode(block), exact: exactEl ? exactEl.value : '' }));
 }
 
-/** Fill a block from its tax year's saved choice. Missing or unreadable → 'hours'. Read through `readHppState`,
+/** Fill a block from its tax year's saved choice (`premiumSource`; unreadable → 'hours'). Read through `readHppState`,
  *  which is total (this runs inside every calculate()). The typed box is left alone while it has focus, so a
  *  re-render while typing never moves the caret. @param {TaxYear|null} ty @param {HppBlock} [block] */
 export function restoreHppState(ty, block = 'lead') {
@@ -378,7 +388,8 @@ export function restoreHppState(ty, block = 'lead') {
   const s = readHppState(ty);
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById(HPP_BLOCKS[block].exactInput));
   if (exactEl && document.activeElement !== exactEl) exactEl.value = s.exact;
-  applyHppMode(s.mode === 'ytd' || s.mode === 'exact' ? s.mode : 'hours', block);
+  const src = premiumSource(ty, s);
+  applyHppMode(src === 'unknown' ? 'hours' : src, block);
 }
 
 /**

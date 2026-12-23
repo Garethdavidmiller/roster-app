@@ -230,6 +230,34 @@ test.describe('install notice — in an Android browser', () => {
 test.describe('install notice — on an iPhone', () => {
     test.use({ userAgent: IPHONE_UA });
 
+    // THROUGH THE OLD ADDRESS (owner, 23 Dec 2026). “We’ve moved” had become people's way in, so an arrival from it is asked
+    // again though the notice was answered long ago, and told what is still there: before they delete the old app, because
+    // on an iPhone that deletes the figures in it. At the smallest iPhone, where a notice that scrolls hides its last line.
+    test('a member who came in through the old address is asked again, told their pay figures are still there — and it fits an iPhone SE', async ({ page }, info) => {
+        test.skip(!isTouchProject(info), 'it is offered only on a touch screen');
+        const errors = collectFatalErrors(page);
+        await page.setViewportSize({ width: 375, height: 667 });
+        await memberDueTheInstallNotice(page);
+        await page.addInitScript(() => localStorage.setItem('myb_notice_install_app_2026_done', '1'));
+        await page.goto('/settings.html?from=old-pay');   // an old bookmark of another page: read there, said on the Calendar
+        await expect(page).toHaveURL(/\/settings\.html$/);
+        await page.goto('/');
+        const notice = page.locator('#installNoticeLb');
+        await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
+        await expect(page.locator('#installNoticeOld')).toContainText('You came in through the old address');
+        await expect(page.locator('#installNoticeOldPay')).toContainText('Your Pay Calculator figures haven’t moved. Before you delete the old app');
+        await expect(page.locator('#installNoticeIos')).toBeVisible();
+        for (const general of ['#installNoticeLead', '#installNoticeSafari', '#installNoticePayIos']) await expect(page.locator(general)).toBeHidden();
+        expect(new URL(page.url()).search, 'no bookmark or home-screen copy carries it').toBe('');
+        await waitForOverlayAtRest(page.locator('#installNoticeContent'));
+        const fit = await page.locator('#installNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
+        expect(fit.scroll, `the notice scrolls: ${JSON.stringify(fit)}`).toBeLessThanOrEqual(fit.client + 1);
+        await page.locator('#installNoticeClose').click();
+        await expect(notice).not.toHaveClass(/\bopen\b/);
+        expect(await page.evaluate(() => localStorage.getItem('myb_from_old_address')), 'answered').toBeNull();
+        expect(errors).toHaveLength(0);
+    });
+
     test('it says Share, then Add to Home Screen — and the strip saying the same has stood down', async ({ page }, info) => {
         test.skip(!isTouchProject(info), 'it is offered only on a touch screen');
         const errors = collectFatalErrors(page);

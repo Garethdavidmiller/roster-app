@@ -123,19 +123,53 @@ test('operations new line: leave over a swapped shift is asked about, and goes b
     await b.locator('.al-sheet-person-head').click();
     const save = b.locator('.line-move-save'), tick = b.getByRole('checkbox', { name: `${W.giveBack}: ${dayWords(day)}` });
     await expect(tick).not.toBeChecked();
-    await expect(save, 'nothing is chosen for the admin').toBeDisabled();
+    await expect(save, 'nothing is chosen for the admin: it says what it would leave').toHaveText(`Leave 1 day as it is for ${swapped.member.name}`);
     await tick.check();
     await expect(save).toHaveText(saveWords(swapped.move));
     await expect(b.locator('.al-sheet-figures')).toHaveText(allowanceWords(swapped.move));
     expect(await busy(page), 'a ticked day is unsaved').toEqual([true, true]);
     await tick.uncheck();
-    await expect(save).toBeDisabled();
     expect(await busy(page)).toEqual([true, false]);
     await tick.check();
     await save.click();
     await expect(page.locator('#lineMoveFeedback')).toHaveText(savedWords(swapped.member.name, { added: [], removed: [day] }));
     expect(await busy(page), 'saved, so nothing is unsaved').toEqual([true, false]);
     expect((await records(page, 'leaveMoves'))[0].removedReplaced, 'and the Undo knows it was a swap').toEqual([`${swapped.member.name}|${day}|shift`]);
+});
+
+test('operations new line: a day can be left as it is, is not asked about again, and the Undo brings it back', async ({ page }) => {
+    await openCard(page);
+    await page.locator('#lineMoveCheckBtn').click();
+    const a = person(page, NAME), add = both.move.add.map((/** @type {any} */ x) => x.date), feedback = page.locator('#lineMoveFeedback');
+    const box = (/** @type {string} */ d) => a.getByRole('checkbox', { name: `${W.addDay} ${tileDates([d], false)}`, exact: true });
+    const figures = a.locator('.al-sheet-figures'), save = a.locator('.line-move-save');
+    await a.locator('.al-sheet-person-head').click();
+    for (const d of add) await expect(box(d), 'a holiday stays whole unless they say so').toBeChecked();
+    await box(add[0]).uncheck();
+    await expect(save).toHaveText(`Add 1 day, give back 2 days and leave 1 day as it is for ${NAME}`);
+    await expect(figures).not.toHaveText(allowanceWords(both.move));
+    expect(await busy(page), 'an unticked day is unsaved').toEqual([true, true]);
+    await save.click();
+    await expect(feedback).toHaveText(savedWords(NAME, { added: [add[1]], removed: both.move.back, left: [add[0]] }));
+    expect((await records(page, 'overrides')).some((/** @type {any} */ r) => r.memberName === NAME && r.date === add[0]), 'no leave on it').toBe(false);
+    await expect(page.locator('.al-sheet-overall'), 'and they are finished').toHaveText(headline(1, 3));
+    await page.locator('#lineMoveCheckBtn').click();
+    await expect(page.locator('.al-sheet-overall'), 'checked again, it is not asked again').toHaveText(headline(1, 3));
+    await page.locator('.al-sheet-group-head', { has: page.getByText(W.done, { exact: true }) }).click();
+    await a.locator('.al-sheet-person-head').click();
+    await expect(a.locator('.al-sheet-app', { hasText: KIND_WORDS.left(1) })).toBeVisible();
+    await a.locator('.line-move-undo').click();
+    await clickDialogConfirm(page);
+    await expect(feedback).toContainText('1 day to look at again');
+    await expect(page.locator('.al-sheet-overall')).toHaveText(headline(2, 3));
+
+    // Somebody whose only day is one to ask about can be finished too, with nothing changed.
+    const b = person(page, swapped.member.name), leave = JSON.stringify(await records(page, 'overrides'));
+    await b.locator('.al-sheet-person-head').click();
+    await b.locator('.line-move-save').click();
+    await expect(feedback).toHaveText(savedWords(swapped.member.name, { added: [], removed: [], left: swapped.move.marked }));
+    expect(JSON.stringify(await records(page, 'overrides'))).toBe(leave);
+    await expect(page.locator('.al-sheet-overall')).toHaveText(headline(1, 3));
 });
 
 test('operations new line: a day changed since the check stops the save, and the list is drawn from what is there now', async ({ page }) => {
@@ -152,6 +186,38 @@ test('operations new line: a day changed since the check stops the save, and the
     await a.locator('.al-sheet-person-head').click();
     await expect(a.locator('.al-sheet-day--to-rest .al-sheet-date'), 'the cancelled day has gone from the list')
         .toHaveText(tileDates(both.move.back.slice(1), false));
+});
+
+// A REFUSED SAVE KEEPS THE ANSWERS (24-hour check, 23 Dec 2026). They were cleared with the list, so the button went from "leave
+// 1 day as it is" to adding it, and pressing Save again booked leave on a day the person means to work.
+test('operations new line: a save refused because a day changed keeps what was unticked and ticked', async ({ page }) => {
+    await openCard(page);
+    await page.locator('#lineMoveCheckBtn').click();
+    const a = person(page, NAME), day = both.move.back[1], keep = both.move.add[0].date;   // the last one: the holiday around `keep` stands
+    const box = a.getByRole('checkbox', { name: `${W.addDay} ${tileDates([keep], false)}`, exact: true });
+    await a.locator('.al-sheet-person-head').click();
+    await box.uncheck();
+    await page.evaluate(d => { const q = /** @type {any} */ (window).__E2E.docsByQuery; q.overrides = q.overrides.filter((/** @type {any} */ r) => r.date !== d); }, day);
+    await a.locator('.line-move-save').click();
+    await expect(page.locator('#lineMoveFeedback')).toHaveText(changedWords(NAME, [day]));
+    await a.locator('.al-sheet-person-head').click();
+    await expect(box, 'still the day they mean to work').not.toBeChecked();
+    await expect(a.locator('.line-move-save')).toHaveText(`Add 1 day, give back 1 day and leave 1 day as it is for ${NAME}`);
+    expect(await busy(page)).toEqual([true, true]);
+});
+
+// A record from before "left" was kept (the first day of the card) answered its swapped day by saying nothing. The person is
+// finished — but a box that is drawn can be ticked, so it has its button too.
+test('operations new line: a swapped day under an older confirmation can still be given back', async ({ page }) => {
+    const older = { id: 'old1', memberName: swapped.member.name, moveFrom: swapped.move.from, savedBy: 'G. Miller', appVersion: '30.59', added: ['x|2027-01-01'], removed: [], removedReplaced: [], removedYears: [] };
+    await openCard(page);
+    await page.evaluate(r => { /** @type {any} */ (window).__E2E.docsByQuery.leaveMoves = [r]; }, older);
+    await page.locator('#lineMoveCheckBtn').click();
+    await page.locator('.al-sheet-group-head', { has: page.getByText(W.done, { exact: true }) }).click();
+    const b = person(page, swapped.member.name);
+    await b.locator('.al-sheet-person-head').click();
+    await b.getByRole('checkbox').first().check();
+    await expect(b.locator('.line-move-save')).toHaveText(/^Give back 1 day/);
 });
 
 test('operations new line: no answer is never "nothing to do", and a lost answer is not called a failure', async ({ page }) => {

@@ -115,8 +115,9 @@ export const CARD_TIPS = {
             { heading: 'What it does', items: [
                 { icon: '🔁', html: 'Leave is booked for a date, but which dates are rest days depends on the <strong>line</strong> (the row of the roster somebody works). When they move to a new line, this finds the booked leave the move upsets.' },
                 { icon: '↩️', html: '<strong>To give back</strong> — a booked day that is a rest day on the new line. The leave day goes back to them.' },
-                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. It uses a leave day.' },
+                { icon: '🏖️', html: '<strong>To add</strong> — a day inside a holiday that was a rest day and is now a shift. It becomes leave, so the holiday stays whole. It uses a leave day. <strong>Untick</strong> a day they mean to work: somebody who booked after hearing their new line may have left it out on purpose.' },
                 { icon: '❓', html: '<strong>To ask about</strong> — leave recorded over a swapped or changed shift. The app can’t tell whether that swap still stands on the new line, so it stays leave unless you tick it.' },
+                { icon: '👌', html: '<strong>Left as it is</strong> — a day you chose not to change. The card remembers, so it won’t ask about that day again. <strong>Undo</strong> brings the question back.' },
                 { icon: '💬', html: '<strong>To mention</strong> — a day the card never changes: a rest day right next to a holiday that is now a shift, or a day with something else recorded on it. Tell the person.' },
             ]},
             { heading: 'Putting it right', items: [

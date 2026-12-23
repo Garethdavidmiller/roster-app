@@ -6,7 +6,7 @@
  * Owns: the variable-pay formula (_decodeHours, _varPayForPeriod — paycalc.md invariants 6 and 7), the
  *   pension a saved payslip is priced with (savedPeriodPension), the "from my payslips" estimate
  *   (_hoursEstimate), which premium a January payslip carries (resolveHppForPeriod, readPayslipHpp — read
- *   CHECKED, paycalc-unread.js rule 1), a year's saved amount source (readHppState, _sourceOf,
+ *   CHECKED, paycalc-unread.js rule 1), a year's saved amount source (readHppState, premiumSource,
  *   _typedByMember), what an estimate and a confirmed prior-year figure are stored AS (estimateToStore,
  *   priorHppToStore), and whether a
  *   year's premium is still the member's to estimate (premiumStillToEstimate — the January notice's reader).
@@ -20,10 +20,10 @@
  */
 
 import { HPP_FRACTION, RATE_125, RATE_150, RATE_300, capHours } from './paycalc-calc.js';
-import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay } from './paycalc-periods.js';
+import { CONFIG, getPeriods, hasBankHoliday, hasBoxingDay, payslipMayBeInHand } from './paycalc-periods.js';
 import { getLoggedMember, settledRateFor, getEffectiveContr, getProRateFactor, joinerDefaultPension, isPensionOptedOut, isPeriodPriced } from './paycalc-settings.js';
 import { lsGet, lsGetChecked } from './ls.js';
-import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
+import { readSavedPeriod, hppEstKey, hppActualKey, hppIncKey, hppModeKey, ytdPayKey, ytdSrcKey, readPayslipActuals, isActualsDev } from './paycalc-migrations.js';
 import { formatISO } from './date-format.js';
 import { parseSmartFloatOrNull } from './number-utils.js';
 import { hppTaxYearForPayslip, periodsInTaxYear } from './paycalc-hpp-schedule.js';
@@ -165,7 +165,7 @@ export function readHppState(ty) {
  * PRE-AWARD rate on a pre-award period, so the whole-year estimate would SHIFT with the period viewed.
  *
  * @param {TaxYear} ty @param {any[]} allPeriods
- * @returns {{ hpp: number, totalVar: number, pCount: number, usingActuals: boolean,
+ * @returns {{ hpp: number, totalVar: number, pCount: number, usingActuals: boolean, extraShifts: boolean,
  *             paidCount: number, skipped: number[], unread: number, total: number, missingPaid: Date[] }}
  */
 export function _hoursEstimate(ty, allPeriods) {
@@ -178,6 +178,7 @@ export function _hoursEstimate(ty, allPeriods) {
   let pCount       = 0;
   let paidCount    = 0;   // entered periods whose payday has passed (the "N paid + M upcoming" split)
   let usingActuals = false;
+  let extraShifts  = false;   // any overtime or Rest Day Working but a Sunday's: a calendar fill may have had none to give
   const skipped = /** @type {number[]} */ ([]);   // periods whose saved data couldn't be read — surfaced, never dropped silently
   let unread = 0;   // of those, the reads storage refused: their entries are intact (skippedAdvice)
   // Paid payslips with NO saved hours: named on the card so "4 of 13"
@@ -209,6 +210,8 @@ export function _hoursEstimate(ty, allPeriods) {
       }
       pCount++;
       if (p.payday <= _now) paidCount++;
+      const { otHrs, rdwHrs, bhOtHrs } = _decodeHours(p, parsed.data);
+      if (otHrs > 0 || rdwHrs > 0 || bhOtHrs > 0) extraShifts = true;
       // Each payslip at ITS settled rate: the grades it was worked under, weighted by their days.
       totalVar += _varPayForPeriod(p, parsed.data, /** @type {number} */ (settledRateFor(p, ty)));
     } catch (e) {
@@ -219,7 +222,7 @@ export function _hoursEstimate(ty, allPeriods) {
     }
   });
 
-  return { hpp: totalVar * HPP_FRACTION, totalVar, pCount, paidCount, usingActuals, skipped, unread, total: periods.length, missingPaid };
+  return { hpp: totalVar * HPP_FRACTION, totalVar, pCount, paidCount, usingActuals, extraShifts, skipped, unread, total: periods.length, missingPaid };
 }
 
 /**
@@ -262,7 +265,8 @@ export function premiumStillToEstimate(ty) {
   const wholeYear = (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
   // "Typed in" means a figure in the box: a stored figure beside an EMPTY "Enter the figure yourself"
   // box was never theirs (`_typedByMember`).
-  const theirs = !s.damaged && ((s.mode === 'ytd' && wholeYear) || (s.mode === 'exact' && _typedByMember(s)));
+  const src = premiumSource(ty, s);
+  const theirs = (src === 'ytd' && wholeYear) || (src === 'exact' && _typedByMember(s));
   return theirs && resolveHppForPeriod(null, lsGet(hppEstKey(ty))).amount > 0 ? 'done' : 'open';
 }
 
@@ -273,9 +277,25 @@ function _typedByMember(s) {
 }
 
 /**
- * Which amount source wrote a tax year's STORED premium, from its saved choice (`readHppState`): that
- * choice ('hours' when it never had one, as calcHPP then ran in hours mode), or 'unknown' when the saved
- * choice is unreadable.
- * @param {{ mode: 'hours'|'ytd'|'exact'|null, damaged: boolean }} s @returns {'hours'|'ytd'|'exact'|'unknown'}
+ * Where a tax year's premium figure comes from: the member's saved choice, or 'unknown' when it is unreadable. With NO
+ * choice made it is their payslips ('hours') — except for a year that has ENDED, which wants the source that covers ALL of
+ * it (premium audit, 23 Dec 2026): its Year to Date pay ('ytd') while any of its payslips has no hours and either none has
+ * or the whole year's Taxable Pay is held. So one payslip filled in later never swaps a whole year's figure for that
+ * payslip's. A payslip that cannot be read keeps 'hours', where the card says so.
+ * @param {TaxYear} ty @param {ReturnType<typeof readHppState>} [s] @param {ReturnType<typeof _hoursEstimate>} [hours]
+ * @returns {'hours'|'ytd'|'exact'|'unknown'}
  */
-export const _sourceOf = (s) => (s.damaged ? 'unknown' : (s.mode ?? 'hours'));
+export function premiumSource(ty, s = readHppState(ty), hours = undefined) {
+  if (s.damaged) return 'unknown';
+  if (s.mode) return s.mode;
+  const last = periodsInTaxYear(ty, getPeriods()).pop();
+  if (!last || !payslipMayBeInHand(last)) return 'hours';
+  const h = hours ?? _hoursEstimate(ty, getPeriods());
+  if (h.skipped.length > 0 || h.pCount >= h.total) return 'hours';
+  return h.pCount === 0 || _wholeYearHeld(ty, last) ? 'ytd' : 'hours';
+}
+
+/** Is the year's whole Taxable Pay on record — a figure read off its last payslip? @param {TaxYear} ty @param {Period} last */
+function _wholeYearHeld(ty, last) {
+  return (parseSmartFloatOrNull(lsGet(ytdPayKey(ty)) ?? '') ?? 0) > 0 && (parseInt(lsGet(ytdSrcKey(ty)) ?? '', 10) || 0) >= last.num;
+}

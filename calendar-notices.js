@@ -30,6 +30,7 @@ import { noticeAudienceAllows } from './calendar-access-core.js';
 import { getSession } from './session.js';
 import { teamMembers, hasTeamGradeLine } from './roster-data.js';
 import { payCalculatorPrices } from './pay-audience.js';   // the Pay page's own audience question
+import { cameFromOldAddress, answeredOldAddress } from './old-address.js';
 import { installRoute, promptInstall, yieldToInstallNotice, releaseInstallNoticeYield, retireInstallStrip } from './install-prompt.js';
 import { canOpenNewlink, canOpenSelector } from './auth-policy.js';   // the New link and Links Selector notices' audiences — each drawer pill's own question
 
@@ -638,11 +639,9 @@ export function initCalendarNotices({ after } = {}) {
     // ONLY WHERE THERE IS SOMETHING TO INSTALL — a phone or tablet in a browser (`installRoute()`), asked at
     // open time; a refusal leaves it unflagged, so a member who meets the Calendar on a PC first still gets
     // it on their phone. Offered for 90 days, then flagged silently.
-    // IT FOLLOWS NOTHING.
     // WHAT IT SAYS DEPENDS ON THE BROWSER, chosen as it opens (Chromium's offer can arrive after the gate):
     // one tap where Chromium handed its offer over; Share → Add to Home Screen on iOS; the browser menu
-    // elsewhere. (No GitHub Pages mirror route: mirror-gate.js sends every device there to moved.html before this
-    // module runs.)
+    // elsewhere.
     // ON AN iPHONE IT SAYS WHAT THE INSTALL COSTS: a Home Screen app has its own storage (sign-in, pay
     // figures, notice flags stay behind) — so the iOS route says where Share is on iOS 26 (under •••), that
     // an email or chat app has no Add to Home Screen, and the storage fact with the card that moves the
@@ -658,13 +657,13 @@ export function initCalendarNotices({ after } = {}) {
 
         const overlay = document.getElementById('installNoticeLb');
         if (!overlay) return;
-        if (lsGet(DONE_KEY)) return;
-        if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }
+        const old = cameFromOldAddress();   // asked again on EVERY arrival through the old address
+        if (!old && lsGet(DONE_KEY)) return;
+        if (!old && isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }
 
         /** Answered, whichever way: done, and the strip is not to ask again either. */
-        const answered = () => { lsSet(DONE_KEY, '1'); retireInstallStrip(); };
-        /** The route the gate saw, for the open 1500ms later should the browser stop answering
-         *  then — a tablet whose keyboard was attached meanwhile. */
+        const answered = () => { lsSet(DONE_KEY, '1'); retireInstallStrip(); answeredOldAddress(); };
+        /** The route the gate saw, for the open 1500ms later (a tablet's keyboard may be attached meanwhile). */
         let decided = /** @type {NonNullable<ReturnType<typeof installRoute>>} */ ({ how: 'menu' });
 
         const lb = createLightbox({
@@ -674,10 +673,9 @@ export function initCalendarNotices({ after } = {}) {
             onOpen() {
                 const route = installRoute() ?? decided;
                 // PAY WORDS ONLY FOR A MEMBER THE PAY PAGE PRICES: an Other Staff login has no Pay page, and a
-                // Dispatcher's is the refusal card, so "the pay figures you save" and "Move Your Pay Data" would be
-                // about a page they cannot use.
+                // Dispatcher's is the refusal card.
                 const pay = payCalcIsTheirs();
-                _showInstallRoute({ how: route.how, pay });
+                _showInstallRoute({ how: route.how, pay, old });
                 const how = route.how;
                 archiveNotice({
                     id: NOTICE_ID, title: 'Put the roster on your home screen', section: 'General',
@@ -713,9 +711,8 @@ export function initCalendarNotices({ after } = {}) {
     // ONLY WHERE THE PAGE WOULD LET THEM IN: the drawer pill's own `canOpenNewlink` (newlink-config.test.mjs holds it
     // to the page's door), asked at OPEN time; refused → unflagged. Not newlink-config.js: newlink-boundary.test.mjs
     // keeps the proposals' modules out of the Calendar, which is why the name is written here and in index.html.
-    // IN SEQUENCE: waits for the install notice only where that is this device's (a desktop never gets it, and the
-    // managers this is for are mostly on desktops). Nothing waits for it. Wired where "Vote now" was, after the install
-    // notice, so that one, due on the same load, asks for the screen first.
+    // IN SEQUENCE: waits for the install notice only where that is this device's (never a desktop). Nothing waits for it.
+    // Wired after the install notice, so that one, due on the same load, asks for the screen first.
     // From `STARTS` (before it, unflagged) through the whole of `LAST_DAY`, asked at wiring AND again once access is decided.
     // Archived on OPEN. Never shown again in full from App Notices: "until then" dates (its record is worded to stay true).
     (function () {
@@ -874,21 +871,24 @@ const INSTALL_PAY = /** @type {Record<string, string>} */ ({
 
 /**
  * Show the install notice's lines for one route and hide the rest. Every line it owns is set, shown
- * or hidden, so nothing depends on the markup's starting state. `pay` — the Pay page prices this
- * member — gates every line about Pay Calculator figures; left out, they show, as before it existed.
- * @param {{ how: 'prompt'|'ios'|'menu', pay?: boolean }} route
+ * or hidden, so nothing depends on the markup's starting state. `pay` — the Pay page prices this member — gates every
+ * line about Pay Calculator figures; left out, they show.
+ * `old` — came in through the old address (old-address.js): those lines lead, and the general ones stand down.
+ * @param {{ how: 'prompt'|'ios'|'menu', pay?: boolean, old?: { pay: boolean }|null }} route
  */
-function _showInstallRoute({ how, pay = true }) {
+function _showInstallRoute({ how, pay = true, old = null }) {
     /** @type {Record<string, boolean>} */
     const shown = {
+        installNoticeOld:    !!old,
+        installNoticeOldPay: !!old?.pay && pay,
+        installNoticeLead:   !old,
         installNoticePayLead: pay,
         installNoticeIos:     how === 'ios',
-        installNoticeSafari:  how === 'ios',     // an email or chat app has no Add to Home Screen
+        installNoticeSafari:  how === 'ios' && !old,     // an email or chat app has no Add to Home Screen
         installNoticeMenu:    how === 'menu',
-        // The Home Screen app's storage is its own — Android's is not. The sign-in half is everybody's; only the
-        // pay figures' half is gated (gating the whole line would take "you sign in there once" too).
+        // The Home Screen app's storage is its own (Android's is not): the sign-in half is everybody's, the pay half gated.
         installNoticeIosStore: how === 'ios',
-        installNoticePayIos:  pay && how === 'ios',
+        installNoticePayIos:  pay && how === 'ios' && !old,
         installNoticeHave:    how === 'menu',     // Chromium offers only where it is not installed; the iPhone's line says it itself
         installNoticeActions: how === 'prompt',
         installNoticeInstall: how === 'prompt',

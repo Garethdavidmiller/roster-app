@@ -39,11 +39,20 @@
     <h1 class="mm-title" id="mmTitle">We’ve moved</h1>
     <p class="mm-lead">The app has a new address. It is the same app, and you sign in the same way:</p>
     <p class="mm-address"><span class="mm-address-text">myb-roster.web.app</span></p>
-    <section class="mm-pay" id="mmPay" aria-labelledby="mmPayTitle" hidden>
-      <h2 class="mm-pay-title" id="mmPayTitle">First, move your Pay Calculator figures</h2>
-      <p class="mm-pay-text">This browser has Pay Calculator figures saved at the old address, and they do not move by themselves. Open the Pay Calculator here, choose 💾 Move Your Pay Data to save a backup, then restore it at the new address.</p>
-      <a class="mm-pay-go" href="./paycalc.html?keep=pay#payTransferCard">Open the Pay Calculator here</a>
+    <!-- PAY FIGURES FIRST (owner, 23 Dec 2026: people used this page as their way in, and their figures stayed here). Shown
+         where this browser holds figures; once a copy has been saved here it says where to restore it instead. -->
+    <section class="mm-pay" id="mmPay" aria-label="Your Pay Calculator figures" hidden>
+      <div id="mmPayAsk">
+        <h2 class="mm-pay-title">Your Pay Calculator figures haven’t moved</h2>
+        <p class="mm-pay-text">They are saved here, at the old address, and only you can move them. Save a copy now. Then, in the new app, open the Pay page and restore it with 💾 Move Your Pay Data.</p>
+        <a class="mm-pay-go" href="./paycalc.html?keep=pay#payTransferCard">Save my pay figures</a>
+      </div>
+      <div id="mmPayDone" hidden>
+        <h2 class="mm-pay-title">Saved a copy of your pay figures?</h2>
+        <p class="mm-pay-text">Restore it in the new app: open the Pay page, then 💾 Move Your Pay Data. No copy, or somebody else’s figures here too? <a href="./paycalc.html?keep=pay#payTransferCard">Save a copy</a></p>
+      </div>
     </section>
+    <p class="mm-once" id="mmOnce" hidden><strong>This page isn’t the app.</strong> Put the new app on your home screen, once, and it opens in one tap.</p>
     <a class="mm-go" id="mmGo" href="https://myb-roster.web.app/">Open the new address<span class="mm-go-arrow" aria-hidden="true">→</span></a>
     <!-- One of the two step lists is shown (mirror-gate.js → fill): a computer's, the default, or a phone's. -->
     <!-- The phone's list ADDS before it signs in: an iPhone's Home Screen app keeps storage of its own, so a sign-in
@@ -67,7 +76,7 @@
         <li class="mm-step"><strong class="mm-step-title" data-device="ios" hidden>Tap Share, then Add to Home Screen</strong><strong class="mm-step-title" data-device="android" hidden>Tap ⋮, then Add to Home screen</strong><strong class="mm-step-title" data-device="other">Add it to your home screen</strong><span class="mm-step-hint" data-device="ios" hidden>Share is the square with an arrow, at the bottom of Safari — on iOS 26 or later it is under •••. Then tap Add.</span><span class="mm-step-hint" data-device="android" hidden>⋮ is the browser’s menu, at the top right in Chrome (in Samsung Internet it is ≡, at the bottom). Then tap Install, or Add to Home screen.</span><span class="mm-step-hint" data-device="other">On an iPhone: Safari’s Share button (under ••• on iOS 26 or later), then Add to Home Screen. On Android: ⋮, then Add to Home screen.</span></li>
         <li class="mm-step"><strong class="mm-step-title">Open it and sign in</strong><span class="mm-step-hint">from your home screen, with the same name and password as before.</span></li>
         <li class="mm-step"><strong class="mm-step-title">Turn notifications on</strong><span class="mm-step-hint">Tap ☰, then ⚙️ Settings.</span></li>
-        <li class="mm-step"><strong class="mm-step-title">Delete the old app</strong><span class="mm-step-hint">The two icons look the same: the old one is the one that brought you to this page. Remove it, or you will get every notification twice.</span></li>
+        <li class="mm-step"><strong class="mm-step-title">Delete the old app</strong><span class="mm-step-hint">The two icons look the same: the old one is the one that brings you to this page. If you use the Pay Calculator, restore your figures in the new app first: on an iPhone, deleting the old app deletes them.</span></li>
       </ol>
     </div>
   </main>

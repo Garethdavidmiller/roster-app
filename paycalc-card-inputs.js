@@ -102,7 +102,7 @@ export function wireHppInputs({ calculate }) {
     /** @type {HTMLElement} */ (document.getElementById('hppBeforeIn')).addEventListener('change', () => {
         const lead = hppBlockYear('lead');
         commitHppActual(lead && yearBefore(lead), /** @type {HTMLInputElement} */ (document.getElementById('hppBeforeIn')).value);
-        calculate();
+        _afterTap(calculate);   // its hint and the tile change height: never under the tap that left the box
     });
 }
 
