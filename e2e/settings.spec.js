@@ -802,7 +802,11 @@ test('settings: Save email and Remove, pressed from the keyboard, give the keybo
     await expect(page.locator('#workEmailSaveBtn')).toHaveText('Save email');
     await expect(page.locator('#workEmailSaveBtn')).toBeFocused();
     await page.locator('#workEmailRemoveBtn').press('Enter');
-    await page.getByRole('alertdialog', { name: 'Remove your work email?' }).getByRole('button', { name: 'Remove', exact: true }).press('Enter');
+    // THE DIALOG'S OWN FOCUS FIRST: it lands on the safe answer a frame after opening, and an Enter pressed across that
+    // frame went to Cancel, so nothing was removed (CI, 23 Dec 2026).
+    const ask = page.getByRole('alertdialog', { name: 'Remove your work email?' });
+    await expect(ask.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    await ask.getByRole('button', { name: 'Remove', exact: true }).press('Enter');
     await expect(page.locator('#workEmailRemoveBtn')).toBeHidden();
     await expect(page.locator('#workEmailInput'), 'its own button has gone, so the box it emptied').toBeFocused();
 });

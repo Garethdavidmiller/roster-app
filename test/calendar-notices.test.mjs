@@ -317,11 +317,11 @@ const inFinalWeek = (/** @type {{ finalWeek: number|null }} */ n) => n.finalWeek
 
 /** Would the Pay Calculator price this session's member? The real test (pay-audience.js, by the role
  *  at the time — today's, as the notices ask it), from the real roster. */
-const { teamMembers, CONFIG, isOtherStaff, hasTeamGradeLine } = await import('../roster-data.js');
+const { teamMembers, CONFIG, isOtherStaff, hasTeamGradeLine, isPayday, isCutoffDate } = await import('../roster-data.js');
 // An INVENTED Dispatcher (test-fixtures/invented-members.mjs) for the install notice's "Dispatcher or CEA alike".
 const { serveInventedRows, inventedRow } = await import('../test-fixtures/invented-members.mjs');
 serveInventedRows(teamMembers, [inventedRow({ name: 'D. Miexample', rosterType: 'dispatcher', role: 'Dispatcher' })]);
-const { payCalculatorPrices } = await import('../pay-audience.js');
+const { payCalculatorPrices, heldPricedGrade } = await import('../pay-audience.js');
 function payCalcFor(/** @type {{ name: string } | null} */ session) {
     return payCalculatorPrices(teamMembers.find(m => m.name === session?.name) ?? null);
 }
@@ -1090,7 +1090,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
         assert.match(IIFE, /canOpenNewlink\(getSession\(\)\?\.name\)/);
         assert.match(SOURCE, /import \{[^}]*\bcanOpenNewlink\b[^}]*\} from '\.\/auth-policy\.js'/);
         const after = NOTICES.slice(NOTICES.findIndex(n => n.overlay === NL.overlay) + 1).map(n => n.overlay);
-        assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'], 'wired before the fourteen that follow it, as "vote now" was');
+        assert.deepEqual(after, ['premiumNoticeLb', 'teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'], 'wired before the fourteen that follow it, as "vote now" was');
     });
 
     test('before 20 Dec 2026 nothing in the matrix is about it — it gets its rows here instead', () => {
@@ -1239,6 +1239,91 @@ describe('11 · the New link notice: only where the page would let them in, afte
         assert.ok(filed, 'premise: it was archived');
         assert.ok(filed.title.includes(CHOSEN) && filed.body.startsWith(`${CHOSEN} was chosen`), 'the record names it too');
         assert.doesNotMatch(filed.title + filed.body, /\bsoon\b|\bnow\b|\bnew\b(?!\sCEA\slink)|starts (on|in) |\bvot/i, 'the record says what stays true after the link has started');
+    });
+});
+
+// ── 11b · THE PREMIUM NOTICE (owner, 23 Dec 2026) ────────────────────────────────────────────────
+describe('11b · the Calendar\'s premium notice: whoever is paid the 2025/26 premium, and nobody asked twice', () => {
+    // Told to somebody with no premium coming, it promises money. Kept from somebody who has one — a CEA since promoted to a
+    // grade the calculator does not price — it misses a reader it is for. And it and the Pay page's own notice are one ask.
+    const PN     = /** @type {{ overlay: string, starts: number|null }} */ (NOTICES.find(n => n.overlay === 'premiumNoticeLb'));
+    const DONE   = 'myb_notice_premium_2526_done';
+    const PAY    = 'myb_pc_hpp_notice_2526_3_shown';
+    const LIVE   = new Date(2026, 11, 29, 9, 0).getTime();
+    const DESK   = { accessType: /** @type {const} */ ('named'), route: null, present: [PN.overlay, 'premiumNoticeGo'] };
+    const opened = () => /** @type {any} */ (_openedViaHelper.find(lb => lb._cfg.overlay.id === PN.overlay));
+    const HTML   = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
+    const block  = HTML.slice(HTML.indexOf('<div id="premiumNoticeLb"'), HTML.indexOf('<!--', HTML.indexOf('<div id="premiumNoticeLb"')));
+
+    test('it opens for EXACTLY the members a 2025/26 premium is coming to — and flags nobody it refuses', async () => {
+        const wrong = []; let told = 0, not = 0;
+        for (const m of teamMembers.filter(x => !x.hidden)) {
+            mock.timers.setTime(LIVE);
+            await wire({ ...DESK, session: { name: m.name } });
+            await settleAccess();
+            const joinedAfter = m.startDate instanceof Date && !m.noProRate && m.startDate > new Date(2026, 2, 7);
+            const paid = !joinedAfter && !isOtherStaff(m) && heldPricedGrade(m, new Date(2025, 2, 9), new Date(2026, 2, 7));
+            if (!!opened() !== paid) wrong.push(`${m.name}: ${opened() ? 'told' : 'not told'}`);
+            if (_writes.length) wrong.push(`${m.name}: flagged`);
+            if (paid) told++; else not++;
+        }
+        assert.deepEqual(wrong, []);
+        assert.ok(told > 0 && not > 0, `both sides are on the roster (${told} told, ${not} not)`);
+    });
+
+    test('the year it asks about is the 2025/26 payslips\' own days, and its flag for the Pay page is the Pay page\'s', () => {
+        assert.equal(isPayday(new Date(2026, 2, 13)), true, 'premise: 13 March 2026 is a payday');
+        assert.equal(isCutoffDate(new Date(2026, 2, 7)), true, 'and its hours end on Saturday 7 March');
+        assert.equal(isCutoffDate(new Date(2025, 2, 8)), true, 'the year\'s first payslip starts the day after the cut-off before it');
+        assert.match(SOURCE, /const PREMIUM_YEAR = \{ start: new Date\(2025, 2, 9\), cutoff: new Date\(2026, 2, 7\) \};/);
+        assert.equal(/const PAY_KEY\s*=\s*'([^']+)'/.exec(IIFE_OF(PN.overlay))?.[1], /NOTICE_HPP_KEY = '([^']+)'/.exec(readFileSync(new URL('./paycalc-migrations.js', REPO_ROOT_URL), 'utf8'))?.[1]);
+    });
+
+    test('a member who has answered the Pay page\'s notice is not asked here — and is left unflagged', async () => {
+        mock.timers.setTime(LIVE);
+        await wire({ ...DESK, store: { [PAY]: '1' } });
+        await settleAccess();
+        assert.equal(opened(), undefined);
+        assert.deepEqual(_writes, []);
+    });
+
+    test('its link answers BOTH; its ✕ answers this one alone, so the Pay page still says it in full', async () => {
+        mock.timers.setTime(LIVE);
+        await wire(DESK);
+        await settleAccess();
+        const lb = opened();
+        assert.ok(lb);
+        lb._cfg.onClose();
+        assert.deepEqual(_writes, [[DONE, '1']]);
+        _writes = [];
+        _listeners.get('premiumNoticeGo:click')?.({ type: 'click', button: 0 });
+        assert.deepEqual(_writes.map(([k]) => k).sort(), [DONE, PAY].sort());
+        assert.equal(_followed.at(-1)?.lb, lb, 'and the page it opens replaces the notice\'s entry');
+        lb._cfg.onOpen();
+        assert.deepEqual(_archived.map(n => [n.id, n.section]), [['hpp_2526_2', 'Pay']], 'the Pay page\'s own id: one row in App Notices, not two');
+    });
+
+    test('from 23 December through the whole of 15 January, the premium\'s payday', async () => {
+        /** @param {string} day @param {number} days */
+        const end = (day, days) => day === '15 Jan 2027' && days === 1 && Date.now() >= new Date(2027, 0, 16).getTime();
+        for (const [at, shown] of /** @type {const} */ ([[new Date(2026, 11, 22, 23, 0), false], [new Date(2026, 11, 23, 0, 1), true], [new Date(2027, 0, 15, 23, 30), true], [new Date(2027, 0, 16, 0, 1), false]])) {
+            mock.timers.setTime(at.getTime());
+            await wire({ ...DESK, expired: end });
+            await settleAccess();
+            assert.equal(!!opened(), shown, String(at));
+        }
+        assert.deepEqual(_writes, [[DONE, '1']], 'past its end: flagged, shown nothing');
+    });
+
+    test('its link names a card the Pay page opens by that name, and its words agree with the Pay page\'s notice', () => {
+        assert.match(block, /href="\.\/paycalc\.html#hppCard"/);
+        assert.match(readFileSync(new URL('./paycalc-app.js', REPO_ROOT_URL), 'utf8'), /openCardNamedByHash\('hppCard', 'hppCardBody', 'hppCardToggle'\);/);
+        const pay = readFileSync(new URL('./paycalc.html', REPO_ROOT_URL), 'utf8');
+        const title = /<div class="lightbox-app-name">(.*?)<\/div>/;
+        const theirs = pay.slice(pay.indexOf('id="noticeHppContent"'));
+        assert.equal(title.exec(block)?.[1], title.exec(theirs)?.[1], 'one title, as they are one ask');
+        assert.match(block, /15&nbsp;January&nbsp;2027/);
+        assert.doesNotMatch(block, /!(?!--)/, 'calm: no exclamation marks');
     });
 });
 

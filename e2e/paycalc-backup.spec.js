@@ -9,6 +9,7 @@
  */
 import { test, expect, withInventedMember } from './fixtures.js';
 import { collectFatalErrors, seedSession } from './helpers.js';
+import { OLD_PAY_SAVED } from '../storage-keys.js';
 import { PT_QUIET, watchNoticeDecision, noticeDecided, payPageReady, openInvented, savedHours } from './paycalc-helpers.js';
 import { memberSlug } from '../paycalc-migrations.js';
 import { readFile } from 'node:fs/promises';
@@ -794,6 +795,39 @@ test('paycalc: away from an iPhone, Download backup stays a download and says wh
     await expect(status).toContainText(`If you’re asked, choose Download`);
     await expect(status, 'the page cannot see a download finish, so it must not claim one').not.toContainText('Saved as');
     await expect(status, 'and it is not dressed as a confirmation either').not.toHaveClass(/pt-status--ok/);
+    expect(errors).toHaveLength(0);
+});
+
+// AT THE OLD ADDRESS A DOWNLOAD IS NOT A COPY YET (outside review of v30.70): pressing the button ended “We’ve moved”'s reminder
+// whether or not a file arrived, so one refused left the figures saved nowhere and nobody told. The member says when they have it.
+// A page each, never one reloaded: desktop WebKit keeps a module it has loaded, so a reload would not take the stand-in.
+for (const atOld of [false, true]) test(`paycalc: ${atOld ? 'at the old address, only “I’ve got the file” counts a download as a copy' : 'at the main address a download notes nothing and asks nothing'}`, async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    await seedSession(page);
+    await page.addInitScript(PT_QUIET);
+    await page.addInitScript(() => localStorage.setItem('myb_pc_gmiller_p16', '{"satH":7,"satM":30}'));
+    await fakeShareDevice(page, ANDROID_UA);
+    if (atOld) await page.route('**/notif.js', async route => {
+        const res = await route.fetch(), src = await res.text(), host = '/github\\.io$/i.test(window.location.hostname)';
+        if (!src.includes(host)) throw new Error('notif.js: onPagesMirror moved — update this test');
+        await route.fulfill({ response: res, contentType: 'text/javascript', body: src.replace(host, 'true') });
+    });
+    const got = page.locator('#ptGotFile'), noted = () => page.evaluate(k => localStorage.getItem(k), OLD_PAY_SAVED);
+    await page.goto('/paycalc.html#payTransferCard');
+    await expect(page.locator('#payTransferBody')).toHaveClass(/open/);
+    await expect(got).toBeHidden();
+    const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#ptDownload').click()]);
+    await expect(page.locator('#ptSaveStatus')).toContainText('Downloading');
+    if (atOld) {
+        await download.cancel();
+        await expect(got).toBeVisible();
+        expect(await noted(), 'refused or not, the page cannot tell').toBe('started');
+        await got.click();
+        await expect(page.locator('#ptSaveStatus')).toContainText('open the new app and restore it there');
+        await expect(page.locator('#ptSaveStatus')).toBeFocused();
+        expect(await noted()).toBe('1');
+    } else expect(await noted()).toBeNull();
+    await expect(got).toBeHidden();
     expect(errors).toHaveLength(0);
 });
 

@@ -792,6 +792,7 @@ export function init() {
     initTransferCard();   // late: the backup card reads the per-member namespace runMigrations() chose
     // A link to #payslipCard (the premium notice's, from another page) opens that card, held in view.
     openCardNamedByHash('payslipCard', 'payslipCardBody', 'payslipCardToggle');
+    openCardNamedByHash('hppCard', 'hppCardBody', 'hppCardToggle');   // the Calendar's premium notice's link
     wireYtdLine();   // the take-home's Year to Date line opens the same card (paycalc-result-headline.js)
     wireActualCheckSpeech();   // the payslip check's verdict is spoken on `change`, never per keystroke
     wireSettingsCard({ openCardNamedByHash });   // its desktop place in the Tab order, and the banner's link to it

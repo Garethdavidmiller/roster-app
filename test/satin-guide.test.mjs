@@ -13,7 +13,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { repoFiles } from '../scripts/repo-files.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -25,8 +25,7 @@ const guide = read(GUIDE);
 /** The guide without its code samples: they hold made-up ids and shell flags. */
 const prose = guide.replace(/^ *```[\s\S]*?^ *```/gm, '');
 
-const tracked = execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 26 })
-    .split('\n').filter(f => f && existsSync(join(ROOT, f)));
+const tracked = repoFiles(ROOT);
 const names = new Set(tracked.map(f => basename(f)));
 const textOf = (/** @type {RegExp} */ re) => tracked.filter(f => re.test(f)).map(read).join('\n');
 const css = textOf(/^[^/]+\.css$/);

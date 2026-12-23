@@ -34,7 +34,7 @@
  * for such a browser.
  *
  * The button keeps the page's own file name, query and hash, so a bookmark of Pay becomes a
- * bookmark of Pay, and adds `from=old`, or `from=old-pay` while figures here have never been saved (old-address.js).
+ * bookmark of Pay, and adds `from=old`, or `from=old-pay` while no copy of the figures here is known to be saved (old-address.js).
  * Only a plain file name is carried, never a path, so nothing typed into the address bar can steer
  * the link off the main address.
  *
@@ -99,18 +99,19 @@
     var due = /github\.io$/i.test(loc.hostname);
 
     var pay = payFigures();
-    /** Pay Calculator figures at this address, and whether a copy of them was made here (storage-keys.js → OLD_PAY_SAVED).
-     *  Storage unreadable: nothing here to move. @returns {{ here: boolean, saved: boolean }} */
+    /** Pay Calculator figures at this address, and whether a copy of them was made here or, a download, only started (storage-keys.js → OLD_PAY_SAVED).
+     *  Storage unreadable: nothing here to move. @returns {{ here: boolean, saved: boolean, begun: boolean }} */
     function payFigures() {
         try {
             for (var i = 0; i < window.localStorage.length; i++) {
                 var k = window.localStorage.key(i) || '';
                 if (k.indexOf('myb_pc_') === 0 && DEVICE_KEYS.indexOf(k) === -1) {
-                    return { here: true, saved: !!window.localStorage.getItem('myb_old_pay_saved') };
+                    var copy = window.localStorage.getItem('myb_old_pay_saved');
+                    return { here: true, saved: copy === '1', begun: !!copy };
                 }
             }
         } catch (_e) { /* as above */ }
-        return { here: false, saved: false };
+        return { here: false, saved: false, begun: false };
     }
     var payAtRisk = pay.here && !pay.saved;
 
@@ -165,10 +166,10 @@
             part.hidden = (d !== null && d !== device) || (w !== null && w !== where);
         }
         show('mmPay', pay.here);
-        show('mmPayAsk', !pay.saved);
-        show('mmPayDone', pay.saved);
+        show('mmPayAsk', !pay.begun);
+        show('mmPayDone', pay.begun);
         // While figures are still only here, saving them is the page's one navy act, and the way on is the quiet one.
-        if (payAtRisk && document.body) document.body.className += ' mm-pay-first';
+        if (pay.here && !pay.begun && document.body) document.body.className += ' mm-pay-first';
         // The steps for this device: a computer's bookmark (shown by default), or a phone's home screen.
         show('mmDesk', computer);
         show('mmPhone', !computer);

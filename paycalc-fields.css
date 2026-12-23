@@ -169,6 +169,7 @@
 .pt-status { font-size: var(--type-small); margin: 4px 0 0; color: var(--text-mid); }
 /* --ok and --warn draw as the app's one receipt (shared.css → THE RECEIPT); a line with neither stays plain. */
 .pt-status:empty { display: none; }
+#ptSaveStatus + .btn-action { margin-top: 10px; }   /* "I’ve got the file", at the old address after a download */
 
 /* ── A ROLE THIS CALCULATOR HAS NO CONFIRMED RATES FOR ────────────────────────────────────────
    `body.role-unsupported` (paycalc-app.js). Two-part selectors: `.pc-side` is `display: contents` on mobile and

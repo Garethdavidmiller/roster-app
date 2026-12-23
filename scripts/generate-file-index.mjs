@@ -202,7 +202,8 @@ function filesIn(root, dir) {
     // there would answer for whatever repository encloses it — or for none.
     if (existsSync(join(root, '.git'))) {
         try {
-            const out = execFileSync('git', ['ls-files', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+            // `--deduplicate`: mid-merge, git lists a file in conflict once per side, and each would get a line.
+            const out = execFileSync('git', ['ls-files', '--deduplicate', '--', dir ? `${dir}/` : '.'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
             return out.split('\n').filter(Boolean).map(p => (dir ? p.slice(dir.length + 1) : p)).filter(p => !p.includes('/'));
         } catch { /* git cannot say: every file there */ }
     }

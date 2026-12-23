@@ -67,7 +67,7 @@ test('parseSmartFloat: a comma placed like a thousands separator still is one', 
 // a space after a full stop turned a Year to Date "3105.40" into "3105. 40", read as £3,105, and a
 // space between thousands, "3 105.40", read as £3 — in the Tax Paid box, that asked one payslip for
 // nearly the whole year's tax. Figures invented.
-test('parseSmartFloat: a space anywhere inside a number is ignored', () => {
+test('parseSmartFloat: a space that groups, or stands beside a point or a sign, is ignored', () => {
     assert.equal(parseSmartFloat('3105. 40'), 3105.40, 'a space after the point');
     assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a space between thousands');
     assert.equal(parseSmartFloat('3 105.40'), 3105.40, 'a no-break space, as a paste brings it');
@@ -165,6 +165,18 @@ describe('a money box reads its whole text, or nothing', () => {
             assert.equal(moneyTextComplete(bad), false, bad);
         }
         assert.equal(moneyTextReads('12,34,56'), false, 'said while typed: no figure is on its way there');
+    });
+    // An outside review of v30.70 (23 Dec 2026): every £ and every space was dropped, so a pay amount and a premium typed into
+    // one box ("£151 £86.00") read as £15,186. Two figures are not one.
+    test('two amounts in one box read as nothing; one amount keeps its £ and its thousands spaces', () => {
+        for (const bad of ['£151 £86.00', '£151£86.00', '151 86.00', '££5', '1£51', '151 86', '1,234 567']) {
+            assert.equal(parseSmartFloatOrNull(bad), null, bad);
+            assert.equal(moneyTextComplete(bad), false, bad);
+        }
+        assert.equal(moneyTextReads('£151 £86.00'), false, 'said while typed');
+        for (const [typed, n] of Object.entries({ '£151.86': 151.86, '-£151': -151, '£-151': -151, '- £ 5': -5, '151£': 151, '£1 234.56': 1234.56,
+            '1 234 567.89': 1234567.89, '21 758,94': 21758.94, '151 .86': 151.86 })) assert.equal(parseSmartFloatOrNull(typed), n, typed);
+        for (const going of ['1 2', '12 34']) assert.equal(moneyTextReads(going), true, `${going} may still become thousands`);
     });
     test('moneyTextComplete: what a box LEFT is held to — blank or a whole figure, never a shape on its way', () => {
         for (const ok of ['', '   ', '0', '401.10', '1,234.56', '+151,86']) assert.equal(moneyTextComplete(ok), true, ok);
