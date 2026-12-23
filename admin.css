@@ -48,7 +48,7 @@
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn { color: var(--gold-text); pointer-events: none; }
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn > span:first-child { display: none; }
     body.satinadmin .week-nav:has(.is-current-week) #thisWeekBtn .week-today-word::after { content: 'This week'; }
-    body.satinadmin .bulk-bar { border: 0; border-radius: 14px; margin-bottom: 14px; gap: 10px; }
+    body.satinadmin .bulk-bar { border: 0; border-radius: 14px; margin-bottom: 8px; gap: 10px; }
     body.satinadmin .bulk-bar-label { color: var(--primary-blue); font-size: var(--type-label); font-weight: 700; border-bottom: 0; padding: 0; margin: 0; }
     body.satinadmin .bulk-step { border-top: 0; padding: 0; margin: 0; gap: 6px; }
     body.satinadmin .bulk-step-label { color: var(--text-mid); font-size: var(--type-small); font-weight: 600; gap: 4px; }
@@ -185,7 +185,10 @@
     body.satinadmin .type-pill-btn { justify-content: center; }
     body.satinadmin .btn-bulk-apply { min-height: 44px; }
     body.satinadmin .col-time input.time-input { min-height: 44px; }
-    body.satinadmin:not(.member-locked) .selectors { position: sticky; top: 0; z-index: 6; margin-inline: -16px; padding: 8px 16px 10px; background: var(--surface); transition: box-shadow var(--dur-fast) var(--ease-standard); }
+    /* ITS PADDING IS PART OF THE GAP, NOT ON TOP OF IT (owner, 23 Dec 2026, from a phone: "an excess of white space towards the
+       top"). The bar needs room of its own once it is stuck, and the page's margins stood outside that: 16px over the week and
+       22px under the name, where a member's page, which does not stick, has 8 and 12. Now 10 and 12. */
+    body.satinadmin:not(.member-locked) .selectors { position: sticky; top: 0; z-index: 6; margin: 0 -16px 4px; padding: 6px 16px 8px; background: var(--surface); transition: box-shadow var(--dur-fast) var(--ease-standard); }
     /* WHAT TAB REACHES IS NEVER UNDER THE HEADING (Admin drawing audit, 16 Dec 2026; WCAG 2.2 2.4.11). Going BACK with Shift+Tab,
        the browser scrolled a pill or a time box only as far as the window's top edge, where the sticky heading above stood over
        it: fifteen controls at 375px, four at 1280px. Forwards was clear, because the Unsaved bar's height is already the page's

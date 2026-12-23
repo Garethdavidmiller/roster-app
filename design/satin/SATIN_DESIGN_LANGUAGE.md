@@ -359,6 +359,7 @@ A change is done when **all** of these hold, and not before:
    | Page, on the reference phone | Budget (a test) |
    |---|---|
    | Every card page at 1.3× (Admin, Settings, Pay, New CEA Link, Operations, the Links Selector) | the page head ≤ 125px |
+   | Admin at 1.15×, from "Change a Shift" to the first day | no gap past 14px |
 
    A new budget is a row here **and** a test there, in the same change. Put the before and after numbers in the PR.
 6. **Check the colour, not only that nothing clashes** (owner, 22 Dec 2026). Admin reads at a glance because everything on it
@@ -1138,7 +1139,7 @@ first screen.
    and the space shows as padding.
 5. **No band for one thing**: a button, a chip or one word alone on a band, with room beside its neighbour, moves up beside it.
 6. **Space adds up — measure the sum, not the parts**: a margin, a padding and an empty slot, each within the lists, still make a 42px
-   band under a button.
+   band under a button. **A bar that sticks carries its own padding, so its margins give that much up** (Admin's week, 23 Dec 2026).
 7. **Over 30px inside a section is a defect until it is explained**, and so is a box whose space above and below its content differ by
    more than 6px, or a small box padded past 18px. `e2e/satin-space.js` measures all three.
 

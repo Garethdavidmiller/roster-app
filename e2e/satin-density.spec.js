@@ -38,3 +38,21 @@ test('density: every card page\'s head on the reference phone at 1.3× text is o
     }
     expect(Object.entries(heads).filter(([, h]) => h > 125), `every page head, px at 1.3×: ${JSON.stringify(heads)}`).toEqual([]);
 });
+
+// Admin's way to the first day (owner, 23 Dec 2026, from a phone: "an excess of white space towards the top"). The week's
+// heading sticks for an admin, so it holds padding a member's does not, and the page's margins stood outside it: 38px of
+// nothing round the week and the name. Each gap is asked on its own, so one cannot grow back behind another's saving.
+test('density: Admin\'s first day follows its heading on the reference phone, no gap past 14px on the way', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a phone budget: every touch engine');
+    await page.setViewportSize(PHONE);
+    await seedSession(page, CONFIG.ADMIN_NAMES[0]);
+    await page.goto('/admin.html');
+    await expect(page.locator('#weekGrid .day-row').first()).toBeVisible();
+    await scaleText(page, 1.15);
+    const steps = await page.evaluate(() => {
+        const names = ['#change-shift h2', '#weekNavLabel', '#fieldMemberTrigger', '#bulkBar', '.week-grid-header', '#weekGrid .day-row'];
+        const boxes = names.map(n => [...document.querySelectorAll(n)].find(e => e.getClientRects().length)?.getBoundingClientRect());
+        return names.slice(1).map((n, i) => ({ above: n, gap: Math.round((boxes[i + 1]?.top ?? NaN) - (boxes[i]?.bottom ?? NaN)) }));
+    });
+    expect(steps.filter(s => !(s.gap >= 0 && s.gap <= 14)), `every gap, px: ${JSON.stringify(steps)}`).toEqual([]);
+});
