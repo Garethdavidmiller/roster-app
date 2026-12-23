@@ -250,7 +250,7 @@ export function paintHoursWarning(hId) {
  * list to every money box in paycalc.html.
  */
 export const MONEY_BOXES = Object.freeze(['pensionAmt', 'otherAdj', 'actualNetInput', 'actualGrossInput', 'actualPensionInput',
-  'actualTaxInput', 'actualNiInput', 'ytdPay', 'ytdTax', 'hppExactAmt', 'hppNextExactAmt', 'priorHppActualInput',
+  'actualTaxInput', 'actualNiInput', 'ytdPay', 'ytdTax', 'hppExactAmt', 'hppNextExactAmt', 'priorHppActualInput', 'hppBeforeIn',
   'oldRate', 'newRateInput', 'oldLondon', 'newLondon', 'bpManualAmt']);
 
 /** What an unreadable money box says under it, in the hours boxes' style. */

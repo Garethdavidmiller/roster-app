@@ -143,6 +143,37 @@ test('call 8: a pair with anything in it is never written — not even one fille
     expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
 });
 
+// THE PREMIUM ALREADY INSIDE THAT PAY (owner, 23 Dec 2026): 2025/26's Taxable Pay holds the premium paid on 16 Jan 2026,
+// which was 2024/25's. Typed, it comes out before 7.69% is taken; the app cannot know it, so the card asks.
+test('the premium paid on 16 Jan 2026 is asked for once the figure holds it, comes out first, and survives a reload', async ({ page }) => {
+    const errors = collectFatalErrors(page);
+    const pc = await open(page, '2026-12-18');
+    const field = page.locator('#hppBeforeField'), box = page.locator('#hppBeforeIn');
+    await expect(field, 'nothing to take it out of yet').toBeHidden();
+    await page.locator('#hppYtdPayIn').fill('41250.00');
+    await page.locator('#hppYtdPayIn').press('Enter');
+    await expect(field).toBeVisible();
+    await expect(page.locator('#hppBeforeLabel')).toHaveText('Holiday Pay Premium on your 16 January 2026 payslip');
+    await expect(page.locator('#hppBasis')).toContainText('This may be a little high');
+    const pounds = async () => Number(((await page.locator('#hppAmount').textContent()) || '').replace(/[£,]/g, ''));
+    const high = await pounds();
+    await box.fill('1500');
+    await box.press('Enter');
+    await expect(page.locator('#hppBasis')).toContainText('The £1,500.00 premium on your 16 January 2026 payslip is taken out first.');
+    await expect(page.locator('#hppBasis')).not.toContainText('little high');
+    expect(high - await pounds(), '7.69% of £1,500 is no longer counted again').toBeCloseTo(115.38, 1);
+    expect((await stored(page, pc)).hpp_actual_2024_25, 'under the year it was paid for').toBe('1500.00');
+    await page.reload();
+    await payPageReady(page);
+    if (!await page.locator('#hppCardBody').evaluate(el => el.classList.contains('open'))) await page.locator('#hppCardToggle .collapse-chevron').click();
+    await expect(box, 'and it is still there').toHaveValue('1500.00');
+    await box.fill('');
+    await box.press('Tab');
+    await expect.poll(pounds, 'cleared, the estimate goes back').toBe(high);
+    expect((await stored(page, pc)).hpp_actual_2024_25).toBeUndefined();
+    expect(errors, `fatal errors: ${errors.join(', ')}`).toHaveLength(0);
+});
+
 // LEAVING THE BOX (review of Release 5). The box gives way to a shorter line, so everything under it moves up: a tap
 // that left the box must land where the finger was, and Tab must reach the next control — never the line.
 test.describe('call 8: leaving the box', () => {
