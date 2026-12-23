@@ -798,7 +798,7 @@ roster-app/
 │   ├── guide-sources.test.mjs ← GUIDE_SOURCES.md's structure and its two-way contract with the pages
 │   ├── app-name-parity.test.mjs ← **"MYB" may name the STATION, never the SOFTWARE** ("Marylebone Roster")
 │   ├── staff-wording-parity.test.mjs ← **the app speaks UK English** (its word list: its header), **day-first dates, 24-hour times, no exclamation marks**, and **RDW has one name on screen: "Rest Day Working"**
-│   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit) and its Satin values (§6.13)
+│   ├── welcome-email-parity.test.mjs ← the rules the welcome email's generated copies follow (grade, Pay Calculator section, phone fit) its Satin values, and each colour's meaning (§6.13)
 │   ├── al-copy-parity.test.mjs ← the Annual Leave help teaches the rule the save follows
 │   ├── admin-al-week-save.test.mjs ← a week-grid save's annual leave
 │   ├── card-header-parity.test.mjs ← the card-header conventions

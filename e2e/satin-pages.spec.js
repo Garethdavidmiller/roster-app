@@ -1556,6 +1556,7 @@ test('satin pages: the colour register — Pay\'s Settings tile is its status, a
     expect(within(await hue(), ORANGE), `still to check is orange (its hue is ${await hue()}°)`).toBe(true);
     await page.locator('#settingsBody').getByRole('button', { name: 'Save settings' }).click();
     await expect(page.locator('#setupBanner')).toBeHidden();
+    await atRest(page);
     expect(within(await hue(), GREEN), `checked is green (its hue is ${await hue()}°)`).toBe(true);
     // The pills, as buildProvChips writes them, on the page's own take-home.
     const ink = await page.evaluate(async () => {
@@ -1586,6 +1587,7 @@ test('satin pages: the colour register — "not saved" and a quiet act that dest
     const ink = (/** @type {import('@playwright/test').Locator} */ l) => l.evaluate(e => getComputedStyle(e).color);
     await page.goto('/paycalc.html?payday=2026-10-23');
     await expect(page.locator('.save-status.corrupt')).toBeVisible();
+    await atRest(page);   // the line fades from grey to red, and iPhone's engine was once read part-way (#2268)
     expect(await red(await ink(page.locator('.save-status.corrupt'))), 'entries that cannot be read').toBe(true);
     for (const id of ['dataOwnerFresh', 'actualsClear']) expect(await red(await ink(page.locator(`#${id}`))), `${id} deletes`).toBe(true);
     expect(await red(await ink(page.locator('#dataOwnerMine'))), 'and the answer that keeps it is not').toBe(false);
