@@ -488,10 +488,12 @@ test('buildBreakdownRows: SL stopped-deducting note (v18.41) — active plan onl
 // "Check against your payslip" verdict (v18.42 — review item 3). Bands are the documented
 // tolerances: ≤£2 = the cumulative-PAYE drift the payslip regression allows; larger gaps point at
 // the known less-accurate cases rather than alarming.
-test('buildActualCheck: a payslip paying more, with its premium not estimated, names the premium before any setting', () => {
+test('buildActualCheck: a payslip paying more, with its premium not estimated, names the premium and nothing else to check first', () => {
     const used = { taxCode: '1257L', recognised: true, pension: 150, premiumMissing: true };
     const more = buildActualCheck(3400, 2900, used);
-    assert.ok(more.indexOf('Holiday Pay Premium') > 0 && more.indexOf('Holiday Pay Premium') < more.indexOf('tax code'), more);
+    assert.match(more, /£500\.00 more than this estimate\. .*start with the Holiday Pay Premium card/);
+    assert.doesNotMatch(more, /[Ff]irst|tax code/, 'one first step, not two');
+    assert.equal(buildActualCheck(3400, 2900, { ...used, recognised: false }), more, 'whatever else is there to check');
     for (const [why, html] of /** @type {[string, string][]} */ ([
         ['a payslip that pays LESS is not missing pay', buildActualCheck(2400, 2900, used)],
         ['nor is a small gap', buildActualCheck(2915, 2900, used)],

@@ -61,7 +61,10 @@ async function pressEach(page) {
             const before = await look();
             await page.mouse.down();
             // A press may fade in (a control's own `transition`), so it is given a moment before it is called silent.
-            const answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
+            let answered = await expect.poll(look, { timeout: 400, intervals: [0, 30, 60, 100] }).not.toBe(before).then(() => true, () => false);
+            // With no window, Safari's engine can start a press's fade and never tick its clock (reduced motion makes it 0.01ms, and it
+            // stood at 0 for a second: the Safari nightly, 23 Dec 2026). A fade that was started is finished, then read; a dead control starts none.
+            if (!answered) { await c.evaluate(e => e.getAnimations().forEach(a => a.finish())); answered = await look() !== before; }
             reached = await c.evaluate(e => e.contains(/** @type {any} */ (window).__pressed));
             if (reached) { held++; if (!answered) silent.push(`${name} — stayed ${before}; ${await why(c)}`); }
             else if (tries === 3) silent.push(`${name} — no press ever reached it`);

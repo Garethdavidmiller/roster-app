@@ -8,7 +8,7 @@
  * payroll figure from being written beside one.
  */
 import { test, expect, withRosterRows } from './fixtures.js';
-import { collectFatalErrors, seedSession, clickInView } from './helpers.js';
+import { collectFatalErrors, seedSession, clickInView, isTouchProject } from './helpers.js';
 // The REAL pay tables, imported rather than restated: the Settings-summary test below quotes 2026/27's rate before
 // and after its award, and a literal there would be "corrected" to whatever the page happened to show.
 import { AWARD_RATES } from '../paycalc-calc.js';
@@ -330,6 +330,25 @@ test('paycalc: a pay award not on payslips yet is said on the result card — on
 // THE TWO-TAP CLEAR (`createClearConfirm`, paycalc-clear-confirm.js). The one destructive control on the page: the
 // first tap only ARMS it, for as long as the reader needs; a press elsewhere, or a change of payslip, disarms it; only a
 // second tap while armed wipes the payslip — and only the one on screen.
+// A FINGER, NOT A MOUSE (23 Dec 2026): these controls answer on `touchend` and swallow the click, so a tap on one left Clear armed.
+test('paycalc: on a phone, a tap on a control that answers at once leaves "Clear all entries" unanswered too', async ({ page }, info) => {
+    test.skip(!isTouchProject(info), 'a finger');
+    await seedSession(page);
+    await page.goto('/paycalc.html');
+    const btn = page.locator('#clearBtn');
+    for (const id of ['#peerPlus', '#adjSignBtn', '#saveSettingsBtn']) {
+        await page.evaluate(s => { for (let c = document.querySelector(s)?.closest('.card, section'); c; c = c.parentElement) c.classList.remove('collapsed'); }, id);
+        if (!await page.locator(id).isVisible()) continue;
+        await btn.tap();
+        await expect(btn).toHaveText('Select again to confirm');
+        await page.locator(id).tap();
+        await expect(btn, id).toHaveText('Clear all entries');
+    }
+    await btn.tap();
+    await page.locator('#peerPlus').tap();
+    await expect(btn, 'premise: at least the stepper was pressed').toHaveText('Clear all entries');
+});
+
 test('paycalc: "Clear all entries" needs a second tap, and disarms itself', async ({ page }) => {
     const errors = collectFatalErrors(page);
     await page.clock.install({ time: new Date('2026-11-08T12:00:00') });   // on screen: the 20 Nov payslip (P58)

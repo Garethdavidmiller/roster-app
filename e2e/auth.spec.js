@@ -69,6 +69,14 @@ test('login overlay: a failed named sign-in (B1) shows an error, restores the bu
     const session = await page.evaluate(() => localStorage.getItem('myb_admin_session'));
     expect(session, 'a failed enforced sign-in must not write a local session').toBeNull();
 
+    // Somebody else picked: the box is not called wrong for them, nor described by the last person's message.
+    const box = page.locator('#loginPassword');
+    await expect(box, 'premise: the refused box is marked').toHaveAttribute('aria-invalid', 'true');
+    await page.locator('#loginName').evaluate(s => { const el = /** @type {HTMLSelectElement} */ (s); el.selectedIndex = el.options.length - 1; el.dispatchEvent(new Event('change', { bubbles: true })); });
+    await expect(page.locator('#loginError')).toBeHidden();
+    await expect(box).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(box).not.toHaveAttribute('aria-describedby', /loginError/);
+
     // Back link is no longer inert once the attempt settled.
     await expect(page.locator('.login-back')).not.toHaveClass(/login-back--busy/);
     await expect(page.locator('.login-back')).not.toHaveAttribute('aria-disabled', 'true');

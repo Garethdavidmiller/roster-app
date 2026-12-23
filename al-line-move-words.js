@@ -6,6 +6,7 @@
  * The clerks' list is the one text that leaves the app: names and dates, and nothing about why anybody is off.
  */
 import { formatWeekdayDate, parseISODate } from './date-format.js';
+import { leftWords } from './al-leave-words.js';
 
 /** @typedef {import('./al-line-move.js').LineMove} LineMove */
 /** @typedef {import('./al-line-move-save.js').MoveRecord} MoveRecord */
@@ -36,6 +37,7 @@ export const MOVE_WORDS = Object.freeze({
     done: 'Put right',
     undo: 'Undo',
     undoTitle: 'Undo this?',
+    undoUnread: 'Not undone: the leave couldn’t be read first. Check your connection and try again.',
     undoNothing: 'Every one of those days has been changed since, so nothing was undone.',
     clerks: 'For the clerks’ workbook',
     clerksHow: 'The clerks keep their own sheet, so tell them about these days. Until they change it, their next leave file will disagree with the app.',
@@ -48,7 +50,7 @@ export const MOVE_WORDS = Object.freeze({
 
 /** What the move does to days of one kind, on the tile that lists them. @type {Record<'add'|'back'|'held'|'beside', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
-    add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole.`,
+    add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole. If they booked this leave knowing the new line, ask them first.`,
     back: n => (n === 1 ? 'Rest day on the new line. The leave day comes back.' : 'Rest days on the new line. The leave days come back.'),
     held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
     beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
@@ -71,11 +73,13 @@ export const headline = (look, all) => (look === 0 ? `Nothing left to put right 
 /** A holiday's own heading. @param {{ start: string, end: string }} h */
 export const holidayWords = h => (h.start === h.end ? dayWords(h.start) : `${dayWords(h.start)} to ${dayWords(h.end)}`);
 
+/** "12 days left", and past nothing "2 days over allowance": never a minus (al-entitlement.js, OVER, NOT MINUS). @param {number} n */
+const leftDays = n => (n < 0 ? `${days(-n)} over allowance` : `${days(n)} left`);
 /** A person's allowance, one phrase a year: either side of what the button would do, or, with nothing to do, what is left. @param {LineMove} move @returns {string} */
 export function allowanceWords(move) {
     const changes = move.add.length > 0 || move.back.length > 0;
     return move.years.filter(y => y.before !== null && y.after !== null).map(({ year, before, after }) =>
-        `${year}: ${days(/** @type {number} */ (after))} left${!changes ? '' : before === after ? ', no change' : `, was ${before}`}`).join(' · ');
+        `${year}: ${leftDays(/** @type {number} */ (after))}${!changes ? '' : before === after ? ', no change' : `, was ${/** @type {number} */ (before) < 0 ? leftWords(/** @type {number} */ (before)) : before}`}`).join(' · ');
 }
 
 /** A person's pills. @param {LineMove} move @returns {Array<{ key: string, text: string }>} */

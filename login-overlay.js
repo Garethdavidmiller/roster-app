@@ -380,6 +380,7 @@ export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternativ
      */
     function personChanged() {
         errorEl.classList.remove('visible');
+        markFault([passwordInput], 'loginError');   // the box is no longer called wrong, nor described by their message
         resetResetRequest();
         setPasswordShown(false);
         showLockFor();

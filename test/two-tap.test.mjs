@@ -104,13 +104,14 @@ describe('twoTap — the first tap arms, and only a considered second one confir
 
     for (const [how, leave] of /** @type {Array<[string, (d: any, b: any) => void]>} */ ([
         ['a press anywhere else', d => d.fire('click', { target: {} })],
+        ['a finger lifted from a control that swallows its click', d => d.fire('pointerup', { target: {} })],
         ['focus on another control', d => d.fire('focusin', { target: {} })],
         ['Escape', d => d.fire('keydown', { key: 'Escape' })],
         ['the page put away', d => { d.hidden = true; d.fire('visibilitychange'); }],
     ])) it(`${how} is leaving it unanswered: idle again, and nothing left listening`, () => {
         const b = button(), d = b.ownerDocument;
         twoTap(b, 'Delete?', '✕');
-        d.fire('click', { target: b }); d.fire('focusin', { target: b }); d.fire('keydown', { key: 'Tab' }); d.fire('visibilitychange');
+        d.fire('pointerup', { target: b }); d.fire('click', { target: b }); d.fire('pointercancel', { target: {} }); d.fire('focusin', { target: b }); d.fire('keydown', { key: 'Tab' }); d.fire('visibilitychange');
         assert.equal(b.textContent, 'Delete?', 'premise: its own press and focus are not leaving it');
         leave(d, b);
         assert.equal(b.textContent, '✕');
@@ -146,7 +147,7 @@ describe('twoTap — the first tap arms, and only a considered second one confir
         const b = button();
         twoTap(b, 'Delete?', '✕');
         twoTap(b, 'Delete 2?', '✕', undefined, 'two');   // re-armed while armed: the first arming's listeners go
-        assert.equal(b.ownerDocument.listening(), 4);
+        assert.equal(b.ownerDocument.listening(), 5);
         disarmConfirm(b, '✕');
         assert.equal(b.textContent, '✕');
         assert.ok(!b.classList.contains('confirming'));

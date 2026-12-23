@@ -1,7 +1,7 @@
 // @ts-check
 /**
- * hover.spec.js — A MOUSE GETS HOVER, on every page but Operations (operations-drawing.spec.js) and the Link Designer
- * (link-designer.spec.js), which keep their own beside their openers.
+ * hover.spec.js — A MOUSE GETS HOVER, on every page but Operations, which keeps its own beside its openers
+ * (operations-drawing.spec.js).
  *
  * The audit of 22 Dec 2026 found Admin, Settings, the Calendar, New CEA Link and every pop-up answering a mouse with nothing
  * on most of their controls, and three with the wrong thing: the leave panel's year arrows went white on a white tile, the

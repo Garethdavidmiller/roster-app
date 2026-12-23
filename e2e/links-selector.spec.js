@@ -1295,6 +1295,9 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
         expect(at.under, 'under the choice').toBeGreaterThanOrEqual(0);
         expect(at.over, 'above the month').toBeGreaterThanOrEqual(0);
         await page.clock.setFixedTime(new Date('2026-12-29T09:00:00Z'));
+        // An app left open over the last day drops the ask when it is come back to, not only when it is loaded again.
+        await page.evaluate(() => { dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })); dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); });
+        await expect(why).toHaveText('This sets when your shifts and weekends off fall.');
         await page.reload();
         await expect(why).toHaveText('This sets when your shifts and weekends off fall.');
     });

@@ -56,6 +56,7 @@ body {
 /* ---- Work Email card ---- */
 /* The field labels are the app's `.field-eyebrow` (shared.css); the Satin block makes them blocks with their margin. */
 .contact-email-input {
+    min-height: 44px;   /* a thumb: its padding and line alone came to 42px once the border thinned (v30.55) */
     width: 100%;
     box-sizing: border-box;
     display: block;
@@ -462,8 +463,8 @@ body {
        wears the focus as every field does: the navy edge, the white fill and the ring (settings.css above gives it the
        outline). Stacked (below 24.75em, settings.css above), the domain sits under the field as plain text. */
     @container email-row (width >= 24.75em) {
-      body.satinsettings .contact-email-row { border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
-      body.satinsettings .contact-email-row > .contact-email-input { border: 0; background: transparent; }
+      body.satinsettings .contact-email-row { min-height: 44px; border: var(--field-border); border-radius: var(--radius-field); background: var(--field-bg); }
+      body.satinsettings .contact-email-row > .contact-email-input { min-height: 0; border: 0; background: transparent; }
       body.satinsettings .contact-email-row > .contact-email-domain { border: 0; background: none; padding: 0 14px 0 6px; color: var(--text-mid); }
       body.satinsettings .contact-email-row:has(.contact-email-input:focus-visible) {
         border-color: var(--primary-blue); background: white; box-shadow: var(--focus-ring);
