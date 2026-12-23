@@ -552,7 +552,7 @@ test('paycalc: the HPP card calls your own figure yours, and an estimate an esti
     await page.locator('#hppCardToggle').click();
     const label = page.locator('#hppLabel');
 
-    await expect(page.locator('#hppModeHours')).toBeChecked();
+    await page.locator('#hppModeHours').check();
     await expect(label, 'the hours estimate names its year, and is not "your figure"').toHaveText(/^\d{4}\/\d{2} premium$/);
 
     await page.locator('#hppModeExact').check();

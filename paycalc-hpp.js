@@ -31,7 +31,7 @@ import { parseSmartFloat } from './number-utils.js';
 import { hppPaidInTaxYear, periodsInTaxYear, januaryPayslipInTaxYear, hppLeadTaxYear, yearBefore } from './paycalc-hpp-schedule.js';
 import { paidInPeriodNum, _awardBackdateDate, awardLumpNonPremium, awardWindow } from './paycalc-backpay-accrual.js';
 import { resolveAuthoritativeRates } from './paycalc-backpay-state.js';
-import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
+import { resolveHppForPeriod, savedPeriodPension, readHppState, _hoursEstimate, premiumSource, premiumStillToEstimate, estimateToStore } from './paycalc-hpp-reads.js';
 import { HPP_BLOCKS, renderHppLead, renderHppNext } from './paycalc-hpp-card.js';
 import { renderHppConfirm } from './paycalc-hpp-confirm.js';
 import { ytdPairFor } from './paycalc-ytd-in-place.js';
@@ -268,7 +268,7 @@ function _ytdRoughHpp(ty) {
  * the member happened to open.
  *
  * ITS INPUTS ARE STORAGE ONLY, every read CHECKED: the year's saved payslips (`_hoursEstimate`), its choice
- * (`readHppState` — hours when never chosen), the figure typed for it, its confirmed figure (`hppActualKey`), and
+ * (`premiumSource` — its rule for one never chosen), the figure typed for it, its confirmed figure (`hppActualKey`), and
  * its Year to Date pair (`_ytdRoughHpp`). Which figure wins: a CONFIRMED one; otherwise the chosen source's;
  * otherwise none.
  *
@@ -284,8 +284,9 @@ export function hppFigureFor(ty, { ytdUnread = false } = {}) {
   const actualRead = lsGetChecked(hppActualKey(ty)), storedRead = lsGetChecked(hppEstKey(ty));
   const { hasActual, amount: actual } = resolveHppForPeriod(actualRead.value, null);
   const state = readHppState(ty);
-  const choice = state.damaged || !state.mode ? 'hours' : state.mode;
   const hours = _hoursEstimate(ty, getPeriods());
+  const src = premiumSource(ty, state, hours);
+  const choice = src === 'unknown' ? 'hours' : src;
   const ytd = _ytdRoughHpp(ty);
   const exact = Math.max(0, parseSmartFloat(state.exact) || 0);
   const yUnread = ytdUnread || !ytd.read;
@@ -370,7 +371,7 @@ export function saveHppState(ty, block = 'lead') {
   paySet(hppModeKey(ty), JSON.stringify({ mode: _blockMode(block), exact: exactEl ? exactEl.value : '' }));
 }
 
-/** Fill a block from its tax year's saved choice. Missing or unreadable → 'hours'. Read through `readHppState`,
+/** Fill a block from its tax year's saved choice (`premiumSource`; unreadable → 'hours'). Read through `readHppState`,
  *  which is total (this runs inside every calculate()). The typed box is left alone while it has focus, so a
  *  re-render while typing never moves the caret. @param {TaxYear|null} ty @param {HppBlock} [block] */
 export function restoreHppState(ty, block = 'lead') {
@@ -378,7 +379,8 @@ export function restoreHppState(ty, block = 'lead') {
   const s = readHppState(ty);
   const exactEl = /** @type {HTMLInputElement|null} */ (document.getElementById(HPP_BLOCKS[block].exactInput));
   if (exactEl && document.activeElement !== exactEl) exactEl.value = s.exact;
-  applyHppMode(s.mode === 'ytd' || s.mode === 'exact' ? s.mode : 'hours', block);
+  const src = premiumSource(ty, s);
+  applyHppMode(src === 'unknown' ? 'hours' : src, block);
 }
 
 /**

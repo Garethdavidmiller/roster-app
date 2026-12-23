@@ -112,9 +112,9 @@ accrues on the extras actually done (overtime / RDW / Saturday / Sunday / BH / B
 
 **One figure per tax year (Release 1 of the evolution plan; owner's call 11, 19 Dec 2026).** A year's premium is
 worked out in ONE place, `hppFigureFor(ty)` (`paycalc-hpp.js`), from STORAGE only — that year's saved payslips, its
-saved choice (`hppModeKey(ty)`; hours when never chosen), its typed figure, its confirmed figure and its own Year to
+saved choice (`hppModeKey(ty)`; never chosen: `premiumSource`), its typed figure, its confirmed figure and its own Year to
 Date pair — never from the radio or `#ytdPay` on screen. A confirmed figure wins; otherwise the chosen source's
-(`'hours'`, the default; `'ytd'`, a rough figure from Taxable Pay; `'exact'`, typed); otherwise none. ONE writer,
+(`'hours'`; `'ytd'`, a rough figure from Taxable Pay; `'exact'`, typed); otherwise none. ONE writer,
 `keepYearFigure`, stores the clean figure in `hppEstKey(ty)` (deleted at £0; never a partial or unread one) for the
 LEAD year and the viewed year on every `calculate()`, before the payslip is priced. The January add is unchanged: it
 reads the stored figure through `readPayslipHpp`, and the opt-in tick still gates it. So a stored 2025/26 figure
@@ -144,12 +144,10 @@ beside it with the difference in words.
   London and pension as well as basic, mirroring `calculate()` (why: the comment in its loop). Locked
   by a joiner ytd-mode e2e in `e2e/paycalc-notices.spec.js`. Deliberately labelled **rough** (hours mode is
   more accurate). Editing the Year to Date card re-runs `calculate()` → `calcHPP`, so HPP follows it.
-- **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist
-  that year. The Pay page's premium notice (`hpp_2526`, 16 Nov 2026 – 15 Jan 2027, owner 20 Dec 2026)
-  sends a member whose premium is still to estimate (`premiumStillToEstimate`, whose doc comment says
-  what counts as done) to the 'ytd' route: the Taxable Pay on the LAST 2025/26 payslip (13 Mar 2026),
-  whose Year to Date box holds the whole year. The notice, the order and the tests: the new-notice
-  skill's table.
+- **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist that year, and a
+  calendar fill holds little of its overtime. So an ended year with nothing entered starts on 'ytd' (`premiumSource`), a
+  fill with no overtime or Rest Day Working in it says the figure will be low if there was any, and the Pay page's notice
+  (`hpp_2526`, to 15 Jan 2027) asks for that year's one figure until `premiumStillToEstimate` says 'done'.
 - **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows
   plain, a source with nothing shows nothing). Every source is worked out in every mode by `hppFigureFor`; only the
   chosen one is stored.
