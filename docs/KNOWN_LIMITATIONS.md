@@ -314,13 +314,12 @@ needed.
 
 - **The restore path is written down and unexercised.** A restore lands in a NEW database (`(default)`
   cannot be overwritten), so the sequence is restore → verify → cut over. **Procedure:**
-  `RECOVERY_RUNBOOK.md` → "5. Rehearse once" → "6. The RESTORE DRILL" — including the step people
-  forget, deleting the scratch database, which bills and is a second copy of everyone's data.
+  `RECOVERY_RUNBOOK.md` → "6. The RESTORE DRILL", rewritten on 23 Dec 2026 as steps the owner can follow —
+  including the one people forget, deleting the spare database, which bills and is a second copy of everyone's data.
 - **The portable GCS export (the runbook's section 3) is not set up.** PITR and managed backups live in
   the same project; an export to Cloud Storage is the copy that survives losing it.
-- **Decision pending:** a drill costs money and care, in proportion to a loss PITR has made less likely.
-  Not doing it is legitimate; believing it done is not. `MAINTENANCE_CALENDAR.md` has no drill row, and
-  adding one is the owner's call.
+- **The owner asked for the steps on 23 Dec 2026** and will do the practice when it suits: the row is in
+  `MAINTENANCE_CALENDAR.md`. Until then, do not describe the backups as tested.
 
 ### Named colleagues' leave figures remain in git history, and no guard classifies `docs/`
 
