@@ -17,6 +17,10 @@ A livery is a train's colour scheme. This one gives the roster its own.
 > `satinpage`, `calstates`, `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays`, `viewers`, `admin`,
 > `adminstates`, `settingssatin`, `selectorsatin`, `newlinksatin`, `paysatin` and `ldsatin` (its page has gone), with `satin-checks.mjs`' `SATIN_*` switches.
 
+**Every window size** (23 Dec 2026): `sizes.spec.mjs` opens every state (`states-list.mjs`) and pop-up (`coverage-items.mjs`) once by touch and
+once with a mouse, resizes it through tablets, split views, laptops, zoom and monitors, and measures what each size does (`sizes-fit.mjs`);
+`sizes-sheet.py` makes one contact sheet per state and `faults.txt`. Its header has the commands.
+
 ## Run it
 
 ```bash
