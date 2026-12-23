@@ -16,9 +16,12 @@ for k in sorted(x for x in m if x.startswith(('calendar ', 'team ', 'admin ', 'p
     print(f"  {k:24} key {('whole' if key.get('wholeOnFirstScreen') else 'top '+str(key.get('top'))) if key else '-':10} content {v['content']['width']:>5} of {v['vw']:>4}  line {v['longestLineCh'] or 0:>3}ch  fixed {v['fixedShare'] or 0:>3}%  page {v['docH']:>5}  {' · '.join(flags)}")
 
 print('\nSWEEP — sideways scroll by width')
-for k in sorted((x for x in m if x.startswith('sweep ')), key=lambda s: int(s.split()[1])):
-    bad = {p: v['hScroll'] for p, v in m[k].items() if v['hScroll']}
-    print(f"  {k:12} {'none' if not bad else bad}")
+widths = {}   # one entry per width AND page, 'sweep 599 calendar'
+for k in (x for x in m if x.startswith('sweep ')):
+    _, w, page = k.split(None, 2)
+    widths.setdefault(int(w), {})[page] = m[k]['hScroll']
+for w in sorted(widths):
+    print(f"  {w:5} {({p: h for p, h in widths[w].items() if h}) or 'none'}")
 
 print('\nTASKS')
 for k in sorted(x for x in m if x.startswith('task ')): print(f"  {k}: {json.dumps(m[k])[:400]}")

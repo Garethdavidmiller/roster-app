@@ -600,7 +600,22 @@ all, while the result card shows the lump. **Judged correct:** counting only the
 payslip would make "N of M entered" and the money disagree. The HPP lump behaves the same, pinned by
 `paycalc-year-summary.test.mjs`.
 
+### From April 2027: the payslip the app suggests for a lump sum is saved as if chosen (whole-app review, 23 Dec 2026)
+
+While a year's pay rise is undecided, the first change on the back-pay card also saves the suggested
+"paid in" payslip (`paycalc-backpay.js`, the save of `backPayPeriod`). Months later the card can say the
+lump "was taxed" on a payslip nobody confirmed. It cannot happen before 2027/28 begins. **Fix by then:**
+save the payslip only when the member has changed the selector.
+
 ## Calendar / roster
+
+### Text enlarged past 1.3× on a WIDE screen crowds the shift times (whole-app review, 23 Dec 2026)
+
+On a screen 1024px or wider — an Android tablet with its text size turned up, not page zoom — the times
+in a Calendar or Links Selector day touch the cell's edges at 1.3× and are cut at 1.5×: the cells keep a
+fixed shape (`shared-cards.css`). The day's panel still gives the whole shift. **Left:** the cell sizes
+are the owner's, and phones are fine at 1.3×. At 1.5× on a phone, the Settings "Using surname" chip
+covers part of "Password", and Team View cuts long names.
 
 ### Override cache is never cleared on member switch
 

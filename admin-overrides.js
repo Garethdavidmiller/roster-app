@@ -193,7 +193,7 @@ export async function executeSave(toSave, toDelete = [], skipped = [], keptLeave
     if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) await whenLoadSettled().catch(() => {});   // still LOADING ≠ failed
     if (writeMembers.some(m => !hasOverrideAuthorityFor(m))) {
         _showError(globalThis.navigator?.onLine === false ? "You’re offline, so this member’s saved changes can’t be checked — reconnect, then save."
-            : "Couldn’t load your saved changes — reload the page before making changes.");
+            : "Couldn’t load this member’s saved changes — open Saved Changes and select ↻ Try again.");
         if (saveBtn) { saveBtn.textContent = 'Save changes'; }
         setSaveInFlight(false);
         return;

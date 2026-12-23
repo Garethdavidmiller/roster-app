@@ -355,8 +355,8 @@ describe('the reader (scripts/xlsx-read.mjs)', () => {
         assert.equal(s.cells.get('A3')?.v, 'Example');          // the rPh run is Excel's guide, not the text
         assert.equal(serialToIso(s.cells.get('B2')?.v, false), '2026-03-01');
         assert.equal(s.cells.get('C2')?.v, 4.5);
-        assert.deepEqual(s.cells.get('G5'), { v: 3, f: `COUNTIF('X'!$C$2:$F$9,"A . B")`, shared: false });
-        assert.deepEqual(s.cells.get('G6'), { v: 'joined', f: 'A1&"!"', shared: false });
+        assert.deepEqual(s.cells.get('G5'), { v: 3, f: `COUNTIF('X'!$C$2:$F$9,"A . B")` });
+        assert.deepEqual(s.cells.get('G6'), { v: 'joined', f: 'A1&"!"' });
     });
 
     test('comments come from THEIR OWN sheet — a thread in order, replies kept — and a note beside them', () => {

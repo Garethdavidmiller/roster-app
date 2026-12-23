@@ -161,7 +161,7 @@ describe('the Holiday Pay Premium notice comes only to the member it is for', ()
         // A one-off, like the Calendar's live notices: the ✕, the backdrop, Escape and the button all close it, and closing
         // flags it. The button opens the premium card only once that close has landed (e2e/paycalc-notices.spec.js).
         assert.match(HPP_IIFE, /onClose: \(\) => lsSet\(NOTICE_HPP_KEY, '1'\),/);
-        assert.match(HPP_IIFE, /getElementById\('noticeHppGo'\)\?\.addEventListener\('click', \(\) => \{ notice\.close\(\)\.then\(showPremiumCard\); \}\);/);
+        assert.match(HPP_IIFE, /getElementById\('noticeHppGo'\)\?\.addEventListener\('click', \(\) => \{ notice\.close\(\)\.then\(\(\) => afterTheStep\(showPremiumCard\)\); \}\);/);
         // No "Not now" (owner, 9 Dec 2026): it did exactly what the ✕ does, so the card offered one answer twice.
         assert.doesNotMatch(HPP_IIFE, /noticeHppLater/);
         // A NEW id and a new flag, so everybody who answered run 1 is asked again, and App Notices keeps this one's words.

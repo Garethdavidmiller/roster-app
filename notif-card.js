@@ -41,7 +41,7 @@
 import { notifSupported, peekNotifState, getNotifState, enableNotifications, disableNotifications,
     notifOffByChoice, isIOS, isStandalonePWA } from './notif.js';
 import { notifCardWords, homeScreenLabel, punctuateKinds,
-    STILL_ASKING_LINE, ENABLE_FAILED_LINE } from './notif-card-core.js';
+    STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } from './notif-card-core.js';
 import { initCardCollapse } from './overlay.js';
 
 /** How long Enable waits on an unanswered permission question before giving the button back. */
@@ -226,9 +226,10 @@ export function initNotificationsCard({ onState, payReminders = false, adminNoti
         _busy = true;
         _disableBtn.disabled = true;
         _disableBtn.textContent = 'Turning off…';
-        await disableNotifications().catch(err => console.warn('[Notifications] Disable failed:', err));
+        const result = await disableNotifications().catch(err => { console.warn('[Notifications] Disable failed:', err); return 'on'; });
         _busy = false;
         await safeRefresh();
+        if (result === 'on') _statusMsg.textContent = DISABLE_FAILED_LINE;
         keepFocus();
     });
 

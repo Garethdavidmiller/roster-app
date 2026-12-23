@@ -81,8 +81,8 @@ async function pruneOldHuddles(excludeDate, { db, bucket, nowInLondon }) {
             return;
         }
         // …and the document must BE the date it was selected by. The query reads the `date` field and
-        // everything below deletes by the id; every writer keeps the two equal, but nothing enforces it
-        // (the rules do not either), so a document whose field named an old date under a current id
+        // everything below deletes by the id; the rules hold a browser's write to the two being equal,
+        // but a server write passes no rule, so a document whose field named an old date under a current id
         // would take a current Huddle, and its file, with it.
         const data = docSnap.data() || {};
         if (data.date !== docSnap.id) {

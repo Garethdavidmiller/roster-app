@@ -35,8 +35,8 @@ import { join } from 'node:path';
 
 const REPO = 'Garethdavidmiller/roster-app';
 const SETS = [
-    { artifact: 'visual-diffs', label: 'Chromium' },
-    { artifact: 'visual-diffs-webkit', label: 'WebKit' },
+    { artifact: 'visual-diffs', label: 'Chromium', job: 'visual' },
+    { artifact: 'visual-diffs-webkit', label: 'WebKit', job: 'visual-webkit' },
 ];
 
 /** @param {string} msg */
@@ -77,8 +77,19 @@ if (!runs.length) refuse(`No completed Tests run for ${head.slice(0, 8)} yet. Wa
 const run = runs[0];
 const artifacts = api(`repos/${REPO}/actions/runs/${run.id}/artifacts?per_page=100`).artifacts;
 
-let changedAny = false;
+// The jobs never fail the run (`continue-on-error`), so one that stopped before it compared — cancelled in the browser's
+// install, 7 Oct 2026 — leaves a completed run and no artifact, which read as "nothing drifted".
+const jobs = api(`repos/${REPO}/actions/runs/${run.id}/jobs?per_page=100`).jobs;
+const compared = (/** @type {string} */ name) => jobs.find((/** @type {any} */ j) => j.name === name)?.steps
+    ?.some((/** @type {any} */ s) => /^Compare against the committed/.test(s.name) && s.conclusion === 'success');
+
+let changedAny = false, notCompared = false;
 for (const set of SETS) {
+    if (!compared(set.job)) {
+        console.error(`· ${set.label}: its job stopped before the comparison, so this run says nothing about it. Re-run that job.`);
+        notCompared = true;
+        continue;
+    }
     const a = artifacts.find((/** @type {any} */ x) => x.name === set.artifact);
     if (!a) { console.log(`· ${set.label}: no ${set.artifact} artifact — nothing drifted.`); continue; }
     const dir = mkdtempSync(join(tmpdir(), `baselines-${set.artifact}-`));
@@ -90,7 +101,7 @@ for (const set of SETS) {
     const out = join(dir, 'out');
     if (spawnSync('unzip', ['-q', zip, '-d', out], { stdio: 'inherit' }).status !== 0) refuse(`Could not unzip ${set.artifact}.`);
     console.log(`\n· ${set.label}: ${set.artifact} (digest checked), unzipped into ${out}`);
-    // CI uploads the artifact on every run; one with no failed screenshot in it means nothing drifted.
+    // An artifact with no failed screenshot in it means nothing drifted.
     if (!walk(out).some(f => f.endsWith('-actual.png'))) { console.log(`· ${set.label}: no screenshot failed on this run.`); continue; }
     const r = spawnSync(process.execPath, ['scripts/refresh-visual-baselines.mjs', out], { stdio: 'inherit' });
     if (r.status !== 0) refuse(`refresh-visual-baselines.mjs stopped on the ${set.label} set.`);
@@ -111,4 +122,5 @@ for (const set of SETS) {
     execFileSync('git', ['commit', '-q', '-m', `Visual baselines (${set.label}): CI's render of ${names}`], { stdio: 'inherit' });
     console.log(`· ${set.label}: committed ${changed.length} baseline(s).`);
 }
-if (!changedAny) console.log('\nNothing to refresh: no baseline failed on this run.');
+if (notCompared) process.exitCode = 1;
+else if (!changedAny) console.log('\nNothing to refresh: no baseline failed on this run.');

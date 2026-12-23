@@ -30,6 +30,7 @@ const env = {
     /** when set, enableNotifications waits on this before answering @type {Promise<void>|null} */ enableHold: null,
     /** when true, enableNotifications never settles (Chrome's quiet prompt) */ enableHangs: false,
     /** how a turn-on that does not work ends: answering 'off-lapsed', as the real one does, or throwing @type {null|'answers'|'throws'} */ enableFails: null,
+    /** the browser refuses a turn-off: still on */ disableFails: false,
     /** each peek waits on the next of these before it answers — with the state as it was when the peek STARTED @type {Promise<void>[]} */ peekHolds: [],
 };
 const announce = (/** @type {string} */ state) => { globalThis.document.dispatchEvent(new CustomEvent('myb:notif-changed', { detail: { state } })); return state; };
@@ -53,7 +54,7 @@ mock.module('../notif.js', { namedExports: {
         env.state = 'on'; env.offByChoice = false;
         return announce('on');
     },
-    disableNotifications: async () => { env.disables++; env.state = 'off-default'; env.offByChoice = true; return announce('off-default'); },
+    disableNotifications: async () => { env.disables++; if (env.disableFails) return announce('on'); env.state = 'off-default'; env.offByChoice = true; return announce('off-default'); },
 } });
 mock.module('../overlay.js', { namedExports: { initCardCollapse: () => ({ setOpen() {} }) } });
 
@@ -115,7 +116,7 @@ function installDom() {
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(r => setImmediate(r)); };
 
 const { initNotificationsCard } = await import('../notif-card.js');
-const { STILL_ASKING_LINE, ENABLE_FAILED_LINE } = await import('../notif-card-core.js');
+const { STILL_ASKING_LINE, ENABLE_FAILED_LINE, DISABLE_FAILED_LINE } = await import('../notif-card-core.js');
 
 /** @type {Array<[string, string, string|undefined]>} */ let reports;
 /** @param {Partial<Parameters<typeof initNotificationsCard>[0]>} [o] */
@@ -130,7 +131,7 @@ const shown = (/** @type {any} */ b) => b.hidden === false;
 /** @type {any[]} */ let kinds;
 beforeEach(() => {
     Object.assign(env, { supported: true, ios: false, standalone: false, offByChoice: false, state: 'off-default',
-        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false, enableFails: null, peekHolds: [] });
+        peeks: 0, gets: 0, enables: 0, subscribes: 0, disables: 0, enableHold: null, enableHangs: false, enableFails: null, disableFails: false, peekHolds: [] });
     kinds = installDom();
 });
 
@@ -174,6 +175,16 @@ describe('Enable and Disable, through the real card — and it hears myb:notif-c
             assert.deepEqual(lastReport(), ['action', 'Off', undefined]);
         });
     }
+    test('a turn-off that fails says they are still on, and gives the button back', async () => {
+        env.state = 'on'; env.disableFails = true;
+        await openCard();
+        await els.notifDisableBtn.click();
+        await settle();
+        assert.equal(env.disables, 1, 'premise: the turn-off was tried');
+        assert.equal(els.notifStatusMsg.textContent, DISABLE_FAILED_LINE);
+        assert.deepEqual([shown(els.notifDisableBtn), els.notifDisableBtn.disabled], [true, false]);
+        assert.deepEqual(lastReport(), ['ok', '✓ On', undefined]);
+    });
     test('blocked: the steps for THIS device are shown — an Android tab\'s as text, a computer\'s with its route kept whole', async () => {
         env.state = 'denied';
         await openCard();

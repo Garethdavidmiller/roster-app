@@ -30,4 +30,4 @@ for (let i=1;i<=L;i++) { const r = pat[i]; const worked = DAYS.filter(d=>r[d]&&r
 // daily headcount
 console.log('== daily headcount (timed only)');
 for (const d of DAYS) console.log(`  ${d}: ${Object.values(pat).filter(r=>r[d]&&r[d]!=='RD'&&r[d]!=='SPARE').length}`);
-console.log('== roster seed'); const seed = buildRosterTargets(); console.log(JSON.stringify(seed).slice(0,1200));
+console.log('== roster seed (the LIVE roster, not the frozen one above)'); const seed = buildRosterTargets(); console.log(JSON.stringify(seed).slice(0,1200));

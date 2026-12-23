@@ -110,6 +110,11 @@ export function dayOn(proposal, startLine, date) {
     return { blank: false, shift: pattern, line, christmasLeave: false };
 }
 
+/** The member before the move onto the new link: its dated `rosterChanges` are released weeks ahead of the start, and from
+ *  then on "Your roster today" would be the new link beside itself. @param {TeamMember|null|undefined} member */
+const onTodaysLink = (member) => member?.rosterChanges?.some(c => c.from >= startDate())
+    ? { ...member, rosterChanges: member.rosterChanges.filter(c => c.from < startDate()) } : member;
+
 /**
  * The reader's OWN roster on `date`, as it is today — for With mine (owner decision: clear
  * labelling). The base roster only, by the Calendar's two rules: `getBaseShift` (pattern, start date, scheduled moves,
@@ -121,6 +126,7 @@ export function dayOn(proposal, startLine, date) {
  * @returns {{ blank: false, shift: string, line: number, christmasLeave: boolean }} never blank: a roster has every day
  */
 export function rosterDayOn(member, date) {
+    member = onTodaysLink(member);
     const christmasLeave = isChristmasLeaveDay(member, date);
     return { blank: false, shift: christmasLeave ? 'AL' : getBaseShift(member, date), line: 0, christmasLeave };
 }
@@ -352,6 +358,18 @@ export function hasBlankDays(year, month) {
 export function inRange(year, month) {
     const n = year * 12 + month;
     return n >= FIRST_MONTH.year * 12 + FIRST_MONTH.month && n <= LAST_MONTH.year * 12 + LAST_MONTH.month;
+}
+
+/** The month a step lands on: a month, or in the Year view a year — whose month is brought inside the range, so a year only
+ *  partly in it can be reached from any month of the next. @param {{ year: number, month: number }} from @param {number} delta @param {boolean} byYear
+ *  @param {{ year: number, month: number }} [first] @param {{ year: number, month: number }} [last] */
+export function stepMonth(from, delta, byYear, first = FIRST_MONTH, last = LAST_MONTH) {
+    const n = from.year * 12 + from.month + delta * (byYear ? 12 : 1);
+    const to = { year: Math.floor(n / 12), month: n % 12 };
+    if (!byYear) return to;
+    if (to.year === first.year) to.month = Math.max(to.month, first.month);
+    if (to.year === last.year) to.month = Math.min(to.month, last.month);
+    return to;
 }
 
 /** The month the page opens on: today's, inside the range — so before the link starts, its first month. @param {Date} [today] */

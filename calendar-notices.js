@@ -488,8 +488,8 @@ const THEIRS = {
 
 /**
  * WIRED FIRST, before every hand-written notice, waiting for nobody: on its days each opens before whatever else is
- * due (openNoticeIfClear leaves the rest unflagged for the next load). The two seasonal messages are about this season,
- * so neither is offered again in full, and each record LEAVES App Notices once its last day has passed (`until`,
+ * due (openNoticeIfClear leaves the rest unflagged for the next load). The Christmas and New Year messages are about
+ * this season, so neither is offered again in full, and each record LEAVES App Notices once its last day has passed (`until`,
  * notice-archive.js). Behind them, the travel announcement: a record that stays, because it says where the links are.
  * @type {readonly PlainNotice[]}
  */
@@ -603,10 +603,11 @@ function _wirePlainNotice(n) {
     if (Date.now() < n.starts.getTime()) return;
     const waits = (n.waitsFor ?? []).map(w => typeof w === 'string' ? { key: w, ifTheirs: undefined } : w);
     if (!waits.every(w => w.ifTheirs || followedDone(w.key))) return;
-    // Flags at WIRING time; whose each one is, at OPEN time.
+    // Flags at WIRING time; whose each one is, and its last day again, at OPEN time: a page can sit on the sign-in card
+    // past midnight, and a Christmas message opened on the 28th.
     const theirsToWaitFor = waits.filter(w => w.ifTheirs && !followedDone(w.key)).map(w => THEIRS[/** @type {keyof typeof THEIRS} */ (w.ifTheirs)]);
 
-    _openWhenAudienceAllows(lb, 'members', () => theirsToWaitFor.every(isTheirs => !isTheirs()));
+    _openWhenAudienceAllows(lb, 'members', () => !isNoticeExpired(n.lastDay, 1) && theirsToWaitFor.every(isTheirs => !isTheirs()));
 }
 
 /**
@@ -619,9 +620,8 @@ export function initCalendarNotices({ after } = {}) {
     // Words corrected since a device archived them, put on its record whether or not the notice is still
     // offered — the record outlives the notice by months (`reviseArchivedNotice`).
     // The two New link records name the pill by its label ("🔁 New CEA Link"); the Great Central record says Marylebone
-    // OPENED in 1899, as its notice does. The team record does not say where its button is: it is read in either design.
-    // The launch record's title says the timetable STARTED (owner decision), so it is not a second row with the
-    // timetable notice's title.
+    // OPENED in 1899, as its notice does; the launch record's title says the timetable STARTED (owner decision), so it is
+    // not a second row with the timetable notice's title.
     for (const record of [TIMETABLE_SOON_RECORD, TIMETABLE_COUNTDOWN_RECORD, TIMETABLE_LAUNCH_RECORD, NEWLINK_RECORD, NEWLINK_VOTE_RECORD, NEWLINK_VOTE_OPEN_RECORD, GREAT_CENTRAL_RECORD, TEAM_RECORD, TRAIN_SITES_RECORD]) reviseArchivedNotice(record);
     if (!lsAvailable()) return;
     if (after) _after = Promise.resolve(after).catch(() => {});
@@ -631,7 +631,7 @@ export function initCalendarNotices({ after } = {}) {
     // Each hand-written notice keeps its own IIFE ON PURPOSE (and each row is its own call of the engine): their early
     // `return`s (done, snoozed, expired) in plain blocks would leave THIS function, so one dismissed notice silenced
     // every later one.
-    // The two seasonal messages first (`SEASON_NOTICES`), then the hand-written notices, then the history series.
+    // `SEASON_NOTICES` first, then the hand-written notices, then the history series.
     for (const n of SEASON_NOTICES) _wirePlainNotice(n);
 
     // ── Put the roster on your home screen (owner decision) ── The whole case for installing, made once
@@ -846,7 +846,7 @@ export function initCalendarNotices({ after } = {}) {
         const installNoticeDone = followedDone(FOLLOWS_INSTALL);
 
         _openWhenAudienceAllows(lb, 'members',
-            () => canOpenSelector(getSession()?.name) && (teamNoticeDone || !teamNoticeIsTheirs())
+            () => !isNoticeExpired(LAST_DAY, 1) && canOpenSelector(getSession()?.name) && (teamNoticeDone || !teamNoticeIsTheirs())
                 && (installNoticeDone || !installRoute()));
     }());
 

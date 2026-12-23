@@ -52,6 +52,8 @@ export function punctuateKinds(kinds) {
 export const STILL_ASKING_LINE = 'Your browser is still asking whether to allow notifications. Answer its prompt and this card will update.';
 /** The line after a subscribe that failed — a dismissed prompt and a refusal each say so in the state's own words. */
 export const ENABLE_FAILED_LINE = 'Couldn’t turn notifications on. Check your connection and try again — if it keeps failing, contact the admin.';
+/** …and when turning them OFF failed: they are still on, so it says so. */
+export const DISABLE_FAILED_LINE = 'Couldn’t turn notifications off, so they are still on. Check your connection and try again — if it keeps failing, contact the admin.';
 
 /**
  * @typedef {object} NotifDevice

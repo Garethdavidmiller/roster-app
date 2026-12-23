@@ -342,7 +342,7 @@ test('About: the Print button\'s emoji stays hidden from a screen reader, in bot
     await page.goto('/index.html');
     await expect(page.locator('#calendarDisplay')).toBeVisible({ timeout: 20_000 });
     const btn = page.locator('#lightboxPrintBtn');
-    for (const [view, words, hint] of [['the month', 'Print this calendar', 'Prints the current month’s calendar'],
+    for (const [view, words, hint] of [['the month', 'Print this calendar', 'Prints the month on screen'],
                                        ['Team Week View', 'Print this week’s roster', /A4 landscape/]]) {
         if (view === 'Team Week View') await page.locator('#teamViewBtn').click();
         await openAbout(page);

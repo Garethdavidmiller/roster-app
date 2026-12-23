@@ -81,7 +81,7 @@ export const CARD_TIPS = {
         sections: [
             { heading: 'Why this card exists', items: [
                 { icon: '💾', html: 'Your pay calculator figures are saved <strong>in this browser on this device</strong>, not to your account — so they do not follow you to a new phone, to another browser or to a different link. On an iPhone, Safari and the Home Screen app each keep their own copy.' },
-                { icon: '🔒', html: 'That is deliberate: <strong>pay data is never sent to the server</strong>. The trade is that moving it is something you have to do yourself.' },
+                { icon: '🔒', html: 'That is deliberate: <strong>pay data is never sent to the server</strong>. So moving it to a new phone is something you do yourself, below.' },
             ]},
             { heading: 'Moving it', items: [
                 { icon: '📄', html: 'The button opens the <strong>pay calculator</strong>, where you can download a backup or copy it as text — the controls live there because that is where the data is.' },

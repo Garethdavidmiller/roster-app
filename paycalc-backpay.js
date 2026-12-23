@@ -597,6 +597,7 @@ export function calcBackPay() {
 
   const labelEl      = document.getElementById('backPayTotalLabel');
   const periodWrap   = document.getElementById('backPayPeriodWrap');
+  const _showPaidIn  = /** @param {string} d */ (d) => { if (periodWrap) periodWrap.style.display = d; };
   const estimateNote = document.getElementById('bpEstimateNote');
   const orderWarn    = document.getElementById('bpOrderWarn');
 
@@ -622,7 +623,7 @@ export function calcBackPay() {
     rowsEl.innerHTML = '';
     _resetBreakdown(rowsEl, breakdownBtn);
     totalEl.style.display = 'none';
-    if (periodWrap) periodWrap.style.display = 'none';
+    _showPaidIn('none');
     if (notice) {
       noticeEl.hidden = false;
       setStatus(noticeEl, notice);
@@ -728,7 +729,7 @@ export function calcBackPay() {
     if (totalQEl) totalQEl.hidden = true;
     if (labelEl) labelEl.textContent = `Lump sum · Paid ${fdShort(paidIn.payday)}`;
     totalBasEl.textContent = `From your ${fdLong(paidIn.payday)} payslip`;
-    if (periodWrap) periodWrap.style.display = _periodDisplay;
+    _showPaidIn(_periodDisplay);
     renderBpLedger({ ...ledgerEstimate(est), payslip: manualAmt, payday: paidIn.payday });
     noticeEl.hidden = false;
     // The tile already names the payslip — the notice carries only the tax fact.
@@ -770,7 +771,7 @@ export function calcBackPay() {
     if (totalQEl) totalQEl.hidden = false;
     if (labelEl) labelEl.textContent = bpP ? `Lump sum · Paid ${fdShort(bpP.payday)}` : 'Lump sum on one payslip';
     totalBasEl.textContent = _computedBasis(est, _allLocked, { oldRate, newRate, oldLondon, newLondon, hasLondon });
-    if (periodWrap) periodWrap.style.display = _periodDisplay;
+    _showPaidIn(_periodDisplay);
     noticeEl.hidden = false;
     // The tile already names the payslip — the notice carries the tax fact, in the past tense once that payslip
     // may be in hand (its cut-off — `_lumpTaxLine`).
@@ -790,7 +791,9 @@ export function calcBackPay() {
   } else {
     _story(state);
     totalEl.style.display = 'none';
-    if (periodWrap) periodWrap.style.display = 'none';
+    // An award not decided yet takes its paid-in payslip from TODAY, so in April the window is empty BECAUSE of it:
+    // hidden here, the one control that corrects it was gone, and the card stayed at nothing all year.
+    _showPaidIn(state === 'empty-window' ? _periodDisplay : 'none');
     // Explain the empty state in the visible notice element: the award window itself is empty (e.g. the paid-in
     // payslip is at/before April).
     noticeEl.hidden = false;

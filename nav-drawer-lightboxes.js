@@ -80,6 +80,8 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
         let stopFade = () => {};
         /** The close still fading out (its finisher), or null. @type {(() => void)|null} */
         let finishClosing = null;
+        /** What held focus as it opened. @type {HTMLElement|null} */
+        let opener = null;
         /**
          * Fade `el` out (overlay-fade.js holds the rules), then unlock the scroll and hand focus to the burger.
          * @param {() => void} [closed] run once it is gone and the scroll unlocked: what opens next waits for it
@@ -92,7 +94,8 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
                 finishClosing = null;
                 unlockBodyScroll();
                 if (isOpen()) return;   // re-opened during the fade
-                burger.focus();
+                // Beside the page as a rail there is no burger: focus goes back to the row that opened this.
+                (burger.getClientRects?.().length === 0 && opener?.isConnected ? opener : burger).focus();
                 closed();
             });
         }
@@ -100,6 +103,7 @@ export function createDrawerLightboxes({ burger, entry, comingSoon, notices: not
             // ONCE: open twice and close once would leave the page locked under no panel, as createLightbox's
             // second open would. The opener has already written the new words.
             if (!el || isOpen()) return;
+            opener = /** @type {HTMLElement|null} */ (document.activeElement);
             setOpen(true);   // before the fading close is finished, the frame and the timer below: all ask it
             // Re-opened mid-fade: that close finishes NOW (its unlock and its `.visible`), then this one starts clean.
             finishClosing?.();

@@ -15,7 +15,7 @@
 import { DAY_NAMES, MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, isCutoffDate, getShiftClass, getShiftBadge, shiftBadgeParts, getWeekNumberForDate, getRosterForMember, resolveMemberRoster, getBaseShift, isWorkedShift, getPatternShift, SWIPE_THRESHOLD, SWIPE_VELOCITY } from './roster-data.js';
 import { escapeHtml } from './html-utils.js';
 import { isSameDay, formatISO, isSunday, DAY_NAMES_FULL } from './date-format.js';
-import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, hoursSlotTime } from './override-utils.js';
+import { isBeforeMemberStart, isOtherValue, isChristmasOrBoxingDay, isRestShift, hoursSlotTime } from './override-utils.js';
 import { isChristmasLeaveDay, resolveDayShift, isUncountedChristmasLeave, allowanceForBoxingDay } from './christmas-leave.js';
 import { carriedFrom } from './leave-year.js';
 import { workedTimes } from './team-overlap.js';
@@ -447,6 +447,9 @@ export function monthOnScreen(member, year, month, given) {
     return { display: snapshot ? 'stale' : display, snapshot };
 }
 
+/** Two spellings of rest are one: some lines write a rest day 'OFF', and a saved one is always 'RD'. @param {string} a @param {string} b */
+const sameShift = (a, b) => a === b || (isRestShift(a) && isRestShift(b));
+
 /**
  * Build and return a populated calendar-container div for an explicit month/year (no global display state
  * mutated).
@@ -711,7 +714,7 @@ export function buildCalendarContainer(month, year, opts = {}) {
         // Compared on the VALUES, not the words: a permanent-early member's 06:20 and 07:00 both
         // read "Early shift", so comparing labels would hide exactly the change worth stating.
         // A suppressed override resolves back to the base, so it correctly produces no line.
-        if (rosteredShift !== shift) {
+        if (!sameShift(rosteredShift, shift)) {
             dayCell.dataset.detailBase = shiftWords(rosteredShift, member, false, true);
             // The raw VALUES, not rendered badges: the panel derives colour and emoji from
             // `shiftBadgeParts`, so it cannot give a shift a different colour from the cell that

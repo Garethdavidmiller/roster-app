@@ -92,7 +92,10 @@ export const CARD_TIPS = {
                 // are skipped too; a rest day holding RDW or leave is left as it is (`absenceHiddenDates`) — except leave that
                 // replaced contracted work (`replacedType: 'shift'`, where the absence shows) and work that earned a day in lieu,
                 // a worked Boxing Day, which the absence takes back (`lowersAllowance`). The preview names each.
-                { icon: '📅', html: 'Pick a start and end date. Rest days, <strong>Christmas Day</strong> and <strong>Boxing Day</strong>, and any day before the member’s start date are skipped automatically. A Sunday is never recorded as absence: where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead. A rest day already holding Rest Day Working or leave is usually left as it is, because an absence there would not show on the calendar. Two kinds are recorded as absent all the same: leave on a rest day that used a leave day, and Rest Day Working that earned a day of leave in lieu (a worked Boxing Day), which the absence takes back. The preview names each of these days before you save.' },
+                { icon: '📅', html: 'Pick a start and end date. Rest days, <strong>Christmas Day</strong> and <strong>Boxing Day</strong>, and any day before the member’s start date are skipped for you.' },
+                { icon: '🗓️', html: 'A Sunday is never recorded as absence. Where the roster has a shift on a Sunday in the range, that Sunday is set as a rest day instead.' },
+                { icon: '💼', html: 'A rest day already holding Rest Day Working or leave is usually left as it is: an absence there would not show on the calendar. Two kinds do become absent: leave on a rest day that used a leave day, and a worked Boxing Day that earned a day of leave in lieu, which the absence takes back.' },
+                { icon: '👀', html: 'The preview names each of these days before you save.' },
                 // The Calendar needs a sign-in, so "everybody" overstated who can see it.
                 { icon: '👁️', html: 'An absence shows on the calendar as 🪑 <strong>Absent</strong> and every colleague can see it, the same as annual leave. What they cannot see is why.' },
             ]},

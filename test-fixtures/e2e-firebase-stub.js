@@ -714,7 +714,7 @@ export const browserSessionPersistence = marker('session');
 // scope by firebase-client.js, so they MUST be exported here or the whole module graph fails to link
 // (a link error would blank every page under the stub). Only exercised when a password change runs.
 // window.__E2E.hangPasswordWrite makes the password WRITE hang until the test releases it with
-// window.__E2E_releasePasswordWrite(ok). This is the only way to reach the INDETERMINATE
+// window.__E2E_releasePasswordWrite(ok, code) — `code`: why a late failure failed. This is the only way to reach the INDETERMINATE
 // state in a browser: the deadline passes, the UI must say it could not confirm, and then the
 // original call settles late — which must never be reported as a flat failure.
 // window.__E2E.updateFailCode makes the password WRITE refuse with that code at once: a failure AFTER re-authentication, which must never read as a wrong current password.
@@ -727,8 +727,8 @@ export const updatePassword = (/** @type {any} */ user, /** @type {any} */ passw
   if (failCode) return Promise.reject(Object.assign(new Error('e2e update refused'), { code: failCode }));
   if (!(G.__E2E || {}).hangPasswordWrite) return Promise.resolve();
   return new Promise((/** @type {(v?: unknown) => void} */ resolve, reject) => {
-    G.__E2E_releasePasswordWrite = (/** @type {any} */ ok) => (ok === false
-      ? reject(Object.assign(new Error('e2e late failure'), { code: 'auth/network-request-failed' }))
+    G.__E2E_releasePasswordWrite = (/** @type {any} */ ok, code = 'auth/internal-error') => (ok === false
+      ? reject(Object.assign(new Error('e2e late failure'), { code }))
       : resolve());
   });
 };

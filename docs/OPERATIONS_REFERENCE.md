@@ -1165,8 +1165,7 @@ instead.
    With the reference Sunday set to the start Sunday, `currentWeek` is simply their starting line (it is
    REFERENCE-ANCHORED: `.claude/rules/roster-data.md`). Leave each member's base fields and `weeklyRoster`
    untouched: they draw every date before the start.
-5. **Leave `weeklyRoster` in place.** It draws every day before the start, and the comparison figures on New CEA Link
-   are measured against it (`docs/links-26/maths/link-designer-seed.js`).
+5. **Leave `weeklyRoster` in place.** It draws every day before the start.
 6. **Before releasing:** check every member's base shift on every date before the start Sunday is
    unchanged (snapshot and compare), that each mover's first week reads their line, and that the new type
    is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
@@ -1195,5 +1194,10 @@ released first and the leave put right straight after, well before the start day
 
 ### Who can open the Links Selector
 
-The same people as New CEA Link, through `PAGE_POLICIES.selector` in `auth-policy.js`; there is no switch. It is a preview
-of the PROPOSALS, so once the link is in the roster (above), retire it or point it at the chosen design.
+The Links Selector (`links-selector.html`) is **open** to the New CEA Link page's audience since v27.28 (owner, 28 Nov
+2026): the page and its 🗓️ drawer pill admit exactly whom New CEA Link admits, through `PAGE_POLICIES.selector.role`
+in `auth-policy.js`. There is no switch (the one in `CONFIG` was retired on 19 Dec 2026): narrowing it is a change to
+that role, with the "who it admits" tests in `nav-gates.test.mjs` and `e2e/links-selector.spec.js`. Whoever the page
+refuses is told why by who they are (`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed: `MAINTENANCE_CALENDAR.md`'s start-day row. When the link is brought into the roster (above), the page keeps drawing the
+new link from `newlink-proposals.js`, and With mine leaves the coming move out until the start day (`rosterDayOn`). Once
+the link has started, everyone's Calendar shows it, so retire the page then.

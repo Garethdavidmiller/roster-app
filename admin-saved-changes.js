@@ -413,7 +413,7 @@ function _initOverridesTable() {
             // then the one wording every delete shares (`deleteFailureLine`, admin-override-store.js).
             _sayList(withClearedDays(committed.length && !unsure
                 ? `⚠ Deleted ${picked.filter(id => committed.includes(id)).length} of ${picked.length} before it stopped — the rest are still listed. ${cause[0].toUpperCase()}${cause.slice(1)}`
-                : deleteFailureLine(err, 'Bulk delete failed'), cleared), 'error');
+                : deleteFailureLine(err, 'Couldn’t delete those changes'), cleared), 'error');
             refocus = committed.length ? document.getElementById('listFeedback') : bulkDeleteBtn;
         } finally {
             // RESTORE THE LABEL ON EVERY PATH: no re-render replaces this button. Its VISIBILITY is renderTable's.

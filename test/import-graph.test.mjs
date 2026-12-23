@@ -80,7 +80,6 @@ function buildGraph() {
         f => (f.endsWith('.js') || f.endsWith('.mjs'))
           && !f.includes('.test.')
           && !EXCLUDE.has(f)
-          && !f.startsWith('generate-') // dev-only utilities
     );
 
     const graph = new Map();

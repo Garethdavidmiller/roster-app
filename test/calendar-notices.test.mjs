@@ -1093,7 +1093,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
         assert.deepEqual(after, ['teamNoticeLb', 'selectorNoticeLb', 'historyNoticeLb', 'greatCentralNoticeLb', 'beatlesNoticeLb', 'watkinNoticeLb', 'closureNoticeLb', 'revampNoticeLb', 'platformsNoticeLb', 'westHampsteadNoticeLb', 'bankJobNoticeLb', 'shooterNoticeLb', 'evergreenNoticeLb', 'carolNoticeLb'], 'wired before the fourteen that follow it, as "vote now" was');
     });
 
-    test('before 8 Dec 2026 nothing in the matrix is about it — it gets its rows here instead', () => {
+    test('before 20 Dec 2026 nothing in the matrix is about it — it gets its rows here instead', () => {
         assert.equal(due(NL), false, 'the pinned clock (22 Oct) is before its posting day');
         assert.equal(roles(NORMAL_CEA) || BILINGUAL === NORMAL_CEA, false, 'precondition: three different people, none on a role list');
         assert.equal(rosterRole(DISPATCHER), 'Dispatcher');
@@ -1150,7 +1150,7 @@ describe('11 · the New link notice: only where the page would let them in, afte
     });
 
     test('the evening before its posting day: not opened, and NOT flagged, so the same device sees it on the day', async () => {
-        mock.timers.setTime(new Date(2026, 11, 7, 21, 0).getTime());
+        mock.timers.setTime(new Date(2026, 11, 19, 21, 0).getTime());
         await wire(DESK);
         await settleAccess();
         assert.equal(opened(), undefined);
@@ -2342,7 +2342,7 @@ describe('23 · Wembley’s tower that never was: the fourth history notice, aft
     });
 });
 
-describe('24 · every plain notice — the 📜 History series and the two seasonal messages — is a row, wired by the one engine (Dec 2026; a table since 16 Dec 2026)', () => {
+describe('24 · every plain notice — the 📜 History series and the seasonal messages — is a row, wired by the one engine (Dec 2026; a table since 16 Dec 2026)', () => {
     // What a wrong answer costs: a notice built by hand drifts from the rest — a link that does not answer it, a close
     // that does not retire it, a notice App Notices cannot show again, one that opens on the load another is answered.
     // The engine's duties are proved through each notice's own block (18–33); this holds that every plain notice is a
@@ -2423,7 +2423,29 @@ describe('24 · every plain notice — the 📜 History series and the two seaso
             assert.doesNotMatch(filed.title + filed.body, /\btoday\b|\bthis (week|month)\b|\banniversary\b|\byears? ago\b|!/i);
         });
     }
-    test('every row\'s markup is on the page, with its ids — the seasonal two included', () => {
+    // The preferred-week notice asked again at open time and the engine did not: a Calendar left on the sign-in card past
+    // midnight opened the Christmas message on the 28th (whole-app review, 23 Dec 2026).
+    test('a row whose last day passes while the page waits for sign-in is not opened, and not flagged', async () => {
+        for (const row of [...SEASON_NOTICES, HISTORY_NOTICES[1]]) {
+            const [d, m, y] = row.lastDay.split(' ');
+            const end = new Date(`${m} ${d}, ${y} 23:59`).getTime();
+            const opts = { accessType: /** @type {const} */ ('named'), route: null, session: { name: 'G. Miller' },
+                store: Object.fromEntries([...SEASON_NOTICES, ...HISTORY_NOTICES].filter(r => r !== row).map(r => [r.doneKey, '1'])),
+                present: [row.overlay, ...(row.links ?? [])],
+                expired: (/** @type {string} */ day, /** @type {number} */ days) => day === row.lastDay && days === 1 && Date.now() > end + 60_000 };
+            const opened = () => _openedViaHelper.some((/** @type {any} */ lb) => lb._cfg.overlay.id === row.overlay);
+            mock.timers.setTime(end);
+            await wire(opts); await settleAccess();
+            assert.equal(opened(), true, `premise: ${row.overlay} opens on its last evening`);
+            mock.timers.setTime(end);
+            await wire(opts);
+            mock.timers.setTime(end + 120_000);
+            await settleAccess();
+            assert.equal(opened(), false, `${row.overlay} opened after its last day`);
+            assert.deepEqual(_writes, []);
+        }
+    });
+    test('every row\'s markup is on the page, with its ids — the season\'s included', () => {
         for (const r of [...SEASON_NOTICES, ...HISTORY_NOTICES]) {
             const prefix = r.overlay.replace(/Lb$/, '');
             assert.match(html, new RegExp(`<div id="${r.overlay}"[\\s\\S]*?id="${prefix}Content"[\\s\\S]*?id="${prefix}Close"`), r.overlay);

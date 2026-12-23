@@ -240,6 +240,8 @@ export function saveSnapshotMonths(memberName, months, now = Date.now(), stamps)
         const days = {};
         for (const r of records) if (r && r.memberName === memberName && typeof r.date === 'string') days[r.date] = trim(r);
         const old = next.months[key];
+        // Another tab's NEWER answer is never put back to this one's older (a stamp ahead of the clock is no answer).
+        if (old && savedAt < old.savedAt && old.savedAt <= now) continue;
         const same = old && JSON.stringify(old.days) === JSON.stringify(days);
         if (same && savedAt - old.savedAt < RESTAMP_AFTER_MS) continue;
         next.months[key] = { savedAt, days };

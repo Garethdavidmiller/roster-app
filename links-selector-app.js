@@ -62,7 +62,7 @@ import { formatISO, formatDayMonth, formatDayMonthYear, formatClock, printedStam
 import { proposalDisplayName } from './newlink-proposals.js';
 import { STARTS as LINK_STARTS, linkStarted, chosenProposal, startQualifier } from './newlink-config.js';
 import { buildSelectorMonth, buildSelectorTable, buildSelectorYear } from './links-selector-render.js';
-import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
+import { FIRST_MONTH, LAST_MONTH, inRange, openingMonth, stepMonth, shiftTypesInMonth, hasBlankDays, initialChoice, choiceQuery, lineOptions, startDate,
     lineOn, ignoredWords, refusalWords, rosterDayOn, isCoverLine, dayOn, shiftTypesInYear, countedDates, MONTH_VIEW, YEAR_VIEW, MINE_VIEW, WEEK_WHY, preferenceAsk } from './links-selector-core.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */
 
@@ -353,11 +353,8 @@ function runSelector(member, tips) {
         return buildSelectorMonth(proposal, proposalDisplayName(proposal), line, y, m, { onDayDetail: openDayDetail, mine: myRow });
     };
     // A step is a month, or in the Year view a year — so Prev and Next, ← →, PgUp/PgDn and the swipe all move by what is
-    // shown, and the range check needs nothing new (a year on from December 2027 is December 2028, the last month).
-    const shift = (/** @type {number} */ delta) => {
-        const n = year * 12 + month + delta * (view === YEAR_VIEW ? 12 : 1);
-        return { year: Math.floor(n / 12), month: n % 12 };
-    };
+    // shown (`stepMonth`).
+    const shift = (/** @type {number} */ delta) => stepMonth({ year, month }, delta, view === YEAR_VIEW);
     const title = () => `${view === YEAR_VIEW ? year : `${MONTH_NAMES[month]} ${year}`} — Links Selector — Marylebone Roster`;
     const prevBtn = /** @type {HTMLButtonElement} */ (el('prevMonth'));
     const nextBtn = /** @type {HTMLButtonElement} */ (el('nextMonth'));
@@ -377,7 +374,7 @@ function runSelector(member, tips) {
         const now = new Date();
         const what = view === YEAR_VIEW ? `${caption()} (${proposal.ref}), the year ${year}` : `${caption()} (${proposal.ref})`;
         const not = startedNow() ? 'the new link' : view === MINE_VIEW ? 'the new link is not on your roster yet' : 'the new link, not on your roster yet';
-        el('selectorPrintChoice').textContent = `${what} · starting in week ${line} · ${not} · ${printedStamp(now, formatClock(now))}`;
+        el('selectorPrintChoice').textContent = `${what} · starting in week ${line}${startedNow() ? '' : `, from ${formatDayMonthYear(startDay)}${startQualifier()}`} · ${not} · ${printedStamp(now, formatClock(now))}`;
         refreshPrintMasthead();   // the masthead reads these words; it is told now, not a frame later
     }
     // THE CALENDAR'S KEY RULE (calendar-legend.js), handed this page's month: an item shows only in a month that has

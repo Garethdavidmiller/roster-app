@@ -1195,6 +1195,26 @@ test('operations reset requests: clearing two rows quickly leaves neither behind
     await expect(page.locator('#resetRequestsCountChip')).toHaveText('');
 });
 
+// A cleared row takes its button with it, so a keyboard reader was dropped back to the top of the page after each one.
+test('operations reset requests: after a Clear, the keyboard is on the next one, then on the list', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.__E2E = { docs: [
+            { id: 'A. Haexample', requestedAt: Date.now() - 60_000, count: 1, provisioned: true },
+            { id: 'K. Jeexample', requestedAt: Date.now() - 90_000, count: 1, provisioned: true },
+        ] };
+    });
+    await seedSession(page, 'G. Miller');
+    await page.goto('/operations.html');
+    await expect(page.locator('.rr-row')).toHaveCount(2);
+    await page.locator('.btn-rr-clear').first().focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('.rr-row')).toHaveCount(1);
+    await expect(page.locator('.btn-rr-clear')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#resetRequestsContent')).toContainText('No outstanding requests');
+    await expect(page.locator('#resetRequestsContent')).toBeFocused();
+});
+
 // ── A Clear that fails SAYS so, and one whose outcome is unknown says THAT (Oct 2026 review) ──────
 // clearResetRequest is a gated write: a delete abandoned at sign-out may still land, and the gate
 // refuses the next write until reload. Before this the row silently re-enabled its button, so the
@@ -4329,8 +4349,12 @@ test('operations: an absence entered on a rest day and answered "Rest day" is an
     const row = page.locator('.roster-change-row', { hasText: 'SEE CEM' });
     await row.locator('.roster-choice-btn--enter').click();
     await row.locator('.roster-entry-pill', { hasText: /^Absent$/ }).click();
-    await row.locator('.roster-entry-swap-btn[data-entry-swap="no"]').click();
+    // The answer chosen LOOKS chosen: a later rule had painted both the same, so only the small line below said which.
+    const [yes, no] = ['yes', 'no'].map(a => row.locator(`.roster-entry-swap-btn[data-entry-swap="${a}"]`));
+    const fill = (/** @type {import('@playwright/test').Locator} */ b) => b.evaluate(e => getComputedStyle(e).backgroundColor);
+    await no.click();
     await expect(row.locator('.roster-act')).toHaveText('Not recorded');
+    await expect.poll(async () => await fill(no) !== await fill(yes), { message: 'the chosen answer looks like the other' }).toBe(true);
     await expect(outcome).not.toContainText('couldn’t be read');
     // …and leave entered there asks nothing: it is the entry, and will be saved.
     await row.locator('.roster-entry-pill', { hasText: /^AL$/ }).click();
@@ -7239,5 +7263,6 @@ test('Saved link designs: one press downloads what the removed Link Designer pag
     const held = JSON.parse(readFileSync(await file.path(), 'utf8'));
     expect(held.designs[0]).toEqual({ id: 'd1', name: 'Design A', patterns: { 1: { mon: 'RD' } }, revision: 2 });
     await expect(page.locator('#linkDesignsResult')).toContainText('Nothing was deleted.');
-    expect(await page.evaluate(() => (/** @type {any} */ (window).__E2E.deletes || []).length)).toBe(0);
+    // The stub's two records of a delete (e2e-firebase-stub.js): one at a time, and by batch.
+    expect(await page.evaluate(() => { const r = /** @type {any} */ (window).__E2E; return [...(r.deletedPaths || []), ...(r.batchDeletes || [])]; })).toEqual([]);
 });

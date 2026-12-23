@@ -529,6 +529,26 @@ describe('4 · the screen says something untrue', () => {
         assert.equal(calls.grid, 1, 'and is repainted once nothing is staged');
     });
 
+    test('a refresh leaves a TICKED list standing until it lands; the first read of a member draws the skeleton', async () => {
+        const { store } = await freshStore();
+        const body = el('overrideTableBody');
+        let ticked = false;
+        body.querySelector = () => (ticked ? {} : null);   // the store asks one thing of it: is a row ticked?
+        const load = async (/** @type {string} */ member) => {
+            const g = gate(); _handler = () => g.promise;
+            body.innerHTML = 'THE LIST';
+            const done = store.loadOverrides({ everyone: false, member });
+            await tick();
+            const during = body.innerHTML;
+            g.release([]); await done;
+            return during;
+        };
+        assert.notEqual(await load('A. One'), 'THE LIST', 'premise: the first read shows it is loading');
+        ticked = true;
+        assert.equal(await load('A. One'), 'THE LIST', 'the ticks were wiped before the list could keep them');
+        assert.notEqual(await load('B. Two'), 'THE LIST', 'somebody else\'s ticked rows never stand for a member not read');
+    });
+
     test('a failed load repaints the week grid into its OWN failed state', async () => {
         const { store, calls } = await freshStore();
         el('overrideTableBody');
@@ -1316,12 +1336,12 @@ describe('deleteFailureLine — one wording for every failed delete', () => {
     test('an unknown outcome is never called a failure — it may still land', () => {
         assert.equal(line({ code: 'auth/signed-out-during-request' }, 'Could not delete'),
             '⚠ You were signed out before this delete was confirmed. Sign in again, then check Saved Changes.');
-        assert.match(line({ code: 'writes/unconfirmed' }, 'Bulk delete failed'), /^⚠ An earlier change on this page was not confirmed/);
+        assert.match(line({ code: 'writes/unconfirmed' }, 'Couldn’t delete those changes'), /^⚠ An earlier change on this page was not confirmed/);
     });
 
     test('anything else leads with what failed, and says where the fix is', () => {
         assert.equal(line({ code: 'permission-denied' }, 'Could not delete'), '⚠ Could not delete — you may have been signed out. Please sign in again.');
-        assert.equal(line(new Error('network'), 'Bulk delete failed'), '⚠ Bulk delete failed — check your connection and try again.');
+        assert.equal(line(new Error('network'), 'Couldn’t delete those changes'), '⚠ Couldn’t delete those changes — check your connection and try again.');
     });
 
     test('never "Couldn\'t save", whatever the cause', async () => {

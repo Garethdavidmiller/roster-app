@@ -656,12 +656,12 @@ describe('a Word Huddle: converted, uploaded as a file, or refused', () => {
         slice: (/** @type {number} */ a, /** @type {number} */ b) => ({ arrayBuffer: async () => DOCX.slice(a, b).buffer }), arrayBuffer: async () => DOCX.buffer });
 
     /** The real Huddle card with `mammoth` as given (absent: its script fails to load). */
-    function wordCard(/** @type {any} */ mammoth) {
+    function wordCard(/** @type {any} */ mammoth, /** @type {(sc: any) => void} */ load = sc => setTimeout(() => sc.onerror())) {
         _huddleEngine = engine();
         const els = { date: el('huddleDate'), file: el('huddleFileInput'), label: el('huddleFileName'), btn: el('huddleUploadBtn'), feedback: el('huddleFeedback') };
         /** @type {Record<string, any>} */ const byId = Object.fromEntries(Object.values(els).map(e => [e.id, e]));
         /** @type {any} */ (globalThis).document = { getElementById: (/** @type {string} */ id) => byId[id] ?? null, querySelector: () => null,
-            createElement: () => ({}), head: { appendChild: (/** @type {any} */ sc) => setTimeout(() => sc.onerror()) } };
+            createElement: () => ({}), head: { appendChild: load } };
         /** @type {any} */ (globalThis).window = mammoth ? { mammoth } : {};
         /** @type {any} */ (globalThis).mammoth = mammoth;
         initHuddleUpload({ currentUser: 'G. Miller', askToConfirm: async () => true });
@@ -686,6 +686,22 @@ describe('a Word Huddle: converted, uploaded as a file, or refused', () => {
         assert.equal(converted, 0);
         const filed = _huddleEngine.store.get('huddles/2026-11-10');
         assert.ok(filed && !('htmlContent' in filed), 'filed, with no page');
+    });
+
+    test('the converter never arrives: after 30 seconds the file goes up as a file, instead of "Converting…" for ever', async (t) => {
+        t.after(after);
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(console, 'warn', () => {});
+        /** @type {() => void} */ let asked = () => {};
+        const waiting = new Promise(r => { asked = () => r(undefined); });
+        const els = wordCard(null, () => asked());
+        await pick(els, docx());
+        t.mock.timers.enable({ apis: ['setTimeout'] });
+        const pressed = els.btn.fire('click');
+        await waiting;
+        t.mock.timers.tick(30_000);
+        await pressed;
+        assert.ok(_huddleEngine.store.get('huddles/2026-11-10'), 'nothing was filed');
     });
 
     test('the converter cannot be reached: uploaded to open as a file, not refused', async (t) => {

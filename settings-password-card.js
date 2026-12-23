@@ -15,7 +15,7 @@
  */
 
 import { getPasswordStatus, reauthenticateWithPassword, changeOwnPassword, withClaimRetry } from './firebase-client.js';
-import { isPasswordMigrated, validateNewPassword, newPasswordProblemField, passwordChangeFailure } from './auth-identity.js';
+import { isPasswordMigrated, validateNewPassword, newPasswordProblemField, passwordChangeFailure, PASSWORD_UNCONFIRMED } from './auth-identity.js';
 import { sessionReady } from './session.js';
 import { initCardCollapse } from './overlay.js';
 import { setStatus, markFault } from './status-text.js';
@@ -234,7 +234,7 @@ export function initPasswordCard({ member, reportSetting, cardHandles }) {
         _pwIndeterminate = true;
         saveBtn.disabled = true;                  // no racing second write
         saveBtn.textContent = 'Still saving…';
-        setFeedback('We couldn’t confirm whether your password was updated. Remember the new password you just entered: try it first the next time you sign in, and your old one if it doesn’t work.', 'err');
+        setFeedback(PASSWORD_UNCONFIRMED, 'err');
         settled.then(late => {
             _pwIndeterminate = false;
             setSaving(false);

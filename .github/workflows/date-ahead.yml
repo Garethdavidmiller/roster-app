@@ -9,7 +9,7 @@ name: Tests at a later date (weekly)
 #   · the next New Year (2 January, 10:00 UTC), so a year change is found weeks ahead;
 #   · three months from today, so a dated limit coming up is found while there is time to extend it.
 # A failure here is a date the code or a test is not ready for. GitHub emails a failed scheduled run to the account
-# that last changed this file's schedule. The browser lanes are not run this way: only the Node clock moves.
+# that last changed this file's schedule, and the report job opens an issue. The browser lanes are not run this way: only the Node clock moves.
 
 on:
   schedule:

@@ -49,11 +49,12 @@ export const MOVE_WORDS = Object.freeze({
     addDay: 'Add',
 });
 
-/** What the move does to days of one kind, on the tile that lists them. @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
+/** What the move does to days of one kind, on the tile that lists them. Never what a day COSTS: a Spare week uses at most
+ *  four leave days, so a day added there can be free and one given back can return nothing — `allowanceWords` has the figure. @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
-    add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,
+    add: n => `Works on the new line. ${n === 1 ? 'It becomes' : 'They become'} leave, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,
     left: n => `Already answered: left as ${n === 1 ? 'it is' : 'they are'}.`,
-    back: n => (n === 1 ? 'Rest day on the new line. The leave day comes back.' : 'Rest days on the new line. The leave days come back.'),
+    back: n => (n === 1 ? 'Rest day on the new line, so the leave comes off it.' : 'Rest days on the new line, so the leave comes off them.'),
     held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
     beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
 });

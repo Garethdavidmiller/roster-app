@@ -206,6 +206,7 @@ describe('guardNamedSession', () => {
         assert.equal(lastLoginOpts?.notice, ps.NO_CONNECTION_NOTICE, 'the card did not say the connection was the problem');
         assert.match(ps.NO_CONNECTION_NOTICE, /still signed in/);
         assert.equal(lastLoginOpts?.alternative?.label, 'Try again', 'no way to try again from the card');
+        assert.equal(lastLoginOpts?.alternative?.lead, true, 'the button the notice names is at the foot of the card');
         log = [];
         fire('online');
         assert.deepEqual(log, ['reload'], 'the connection came back and the page did not try again');
@@ -893,6 +894,14 @@ describe('leaving by one control (leaveAfterAsking) — the Operations header lo
         assert.equal(ask(), false, 'the browser does not ask a second time');
         fire('pagehide');
         assert.deepEqual(log, ['forget'], 'and no draft is kept of the work left behind');
+        // BACK brings the page out of the browser's memory with that work still on it: unsaved again, so asked and kept again.
+        fire('pageshow', { persisted: false });
+        assert.equal(ask(), false, 'an ordinary load is no restore');
+        fire('pageshow', { persisted: true });
+        assert.equal(ask(), true, 'restored with its work, and closing it asked nothing');
+        log = [];
+        fire('pagehide');
+        assert.deepEqual(log, ['keep'], 'restored with its work, and hiding it deleted the copy');
         // sw-register.js sends it by name (it may not import this module), so the two spellings are one.
         const sw = readFileSync(new URL('./sw-register.js', REPO_ROOT_URL), 'utf8');
         assert.ok(sw.includes(`window.dispatchEvent(new Event('${fresh.LEAVE_ANSWERED}'))`),

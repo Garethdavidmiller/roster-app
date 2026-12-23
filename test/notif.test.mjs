@@ -475,6 +475,13 @@ describe('disableNotifications', () => {
         setupEnv({ permission: 'denied', hasSub: false });
         assert.equal(await disableNotifications(), 'denied');
     });
+    test('a turn-off the browser refuses is still ON: never "off", and no choice kept that would hide a later lapse', async () => {
+        const { sub } = setupEnv({ permission: 'granted', hasSub: true });
+        sub.unsubscribe = async () => { throw new Error('refused'); };
+        assert.equal(await disableNotifications(), 'on', 'the member was told they were off, and went on getting them');
+        assert.equal(notifOffByChoice(), false);
+        assert.equal(await peekNotifState(), 'on', 'and that is what the device says');
+    });
     test('unsupported → "unsupported"', async () => {
         setupEnv({ apis: false });
         assert.equal(await disableNotifications(), 'unsupported');
