@@ -15,7 +15,7 @@
 
 import { GRADES, taxYearForPeriod, calcProRateFactor, getPensionForPeriod, getRateForPeriod, isPreAwardPeriod, awardRatesFor, awardFromForYear, lastPNumOf } from './paycalc-calc.js';
 import { CONFIG, getPeriods, currentPeriodNum, periodByNum, viewedPeriod, todaysPeriodNum, taxYearBegun, visiblePeriods, appendPayslipOptions, offerRecordedPayslip } from './paycalc-periods.js';
-import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
+import { SK, periodKey, ytdPayKey, ytdTaxKey, pcPrefix, markNotLegacy, readSavedPeriod, parseSavedPeriod, taxYearSlug } from './paycalc-migrations.js';
 import { byDays, gradeSplitLine, windowGrade } from './paycalc-grade.js';
 import { awardWindow } from './paycalc-backpay-accrual.js';
 import {
@@ -23,7 +23,7 @@ import {
   saveGradeSetting, loadGradeSetting, isPeriodPriced, unpricedLineFor, gradeSettingRead,
 } from './paycalc-grade-setting.js';
 import { lsGet, lsSet, lsSetVerified, lsGetChecked } from './ls.js';
-import { paySet, paySetVerified, unreadNow } from './paycalc-store.js';
+import { paySetVerified, unreadNow } from './paycalc-store.js';
 import { fdShort } from './paycalc-format.js';
 import { setStatus } from './status-text.js';
 import { pensionToStore } from './paycalc-form-data.js';
@@ -550,16 +550,6 @@ export function saveSettings() {
   }
   reportSettingsWrite(ok);
   return ok;
-}
-
-/**
- * A FIRST Save is not a legacy set-up. `setup` with no tax year marked is how loadSettings knows a member from before the
- * per-year marks, and a first Save made while looking at a year that has not begun marks none: the next visit then took
- * every year already begun as checked, though nobody had. So the first Save says the conversion is done.
- */
-function markNotLegacy() {
-  const setup = lsGetChecked(SK.setup);
-  if (setup.ok && !setup.value) paySet(`${pcPrefix()}setup_years_migrated`, '1');
 }
 
 /**
