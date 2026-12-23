@@ -4,8 +4,7 @@
 
 /* ═══════════════════════════════════════════════════════════════
    LOGIN OVERLAY — the shared sign-in card, on every page that asks for one
-   Its look, and the refusal card's, is Satin's (the pop-ups' block that closes shared-cards.css): the declarations it
-   replaced on every page went at the shared layer's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10).
+   Its look, and the refusal card's, is Satin's (the pop-ups' block that closes shared-cards.css).
    ═══════════════════════════════════════════════════════════════ */
 #loginOverlay, #pwForceOverlay {
     display: none;

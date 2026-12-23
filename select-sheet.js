@@ -287,8 +287,7 @@ function ensureSheet() {
  * `focusOnPick` names the field the member types into NEXT, for a
  * caller whose `change` handler would otherwise focus it — see `openOptionSheet`, which is where
  * the timing that makes it necessary lives.
- * A CALLER'S OWN FACE (the Pay Calculator's payslip, since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.8): `face`
- * turns the chosen option's whole words into what the closed control SHOWS and what it is CALLED after its title —
+ * A CALLER'S OWN FACE (the Pay Calculator's payslip): `face` turns the chosen option's whole words into what the closed control SHOWS and what it is CALLED after its title —
  * "Paid 20 Nov 2026" and "Paid 20 Nov 2026, P36" for "● Paid 20 November 2026 · P36". Only the face: the list, the
  * search and the sizer keep the option's own words, so the control is as wide as it always was. `drawName` draws each
  * row's name in the sheet (openOptionSheet). Both are the caller's words, never this module's.

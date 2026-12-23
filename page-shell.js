@@ -1,18 +1,29 @@
 // @ts-check
 /**
- * satin-common.js — what every Satin page shares: the menu, the pop-ups, the sign-in cards, the sub-pages' masthead, and
- * the watcher that keeps them dressed. Used by satin-dress-cards.js, which every app page starts. The Calendar's month
- * heading and day faces are its own (calendar-month-head.js, calendar-renderer.js; docs/SATIN_ONLY_PLAN.md 2.11).
+ * page-shell.js — what every app page shares AROUND its own content: the menu (a rail beside the page on a wide screen),
+ * the pop-ups, the sign-in cards, a sub-page's masthead, the pills beside section titles, and the watcher that keeps them
+ * right as the page draws. The masthead of a printout is print-masthead.js, started here. The guides have their own shell
+ * (guide-shell.css, guide-print.js).
  *
- * Owns: the moves and the words-nobody-reads that the shared parts of the design need (the end of shared-cards.css draws them).
- * Like the page modules, it MOVES and ANNOTATES the page's own elements and never replaces one: an id, a handler or a
- * label is never lost, and what it adds is `aria-hidden` — but for the sign-in door's heading and its lines, which are
- * the card's own words and are read.
+ * THE PAGE NAMES ITSELF AND NOTHING ELSE STARTS THIS: `<body data-app-page="paycalc">` (the page ids of
+ * scripts/app-pages.mjs), read when this module runs. A document that names no page — a guide, a unit test — is left
+ * alone. No page's coordinator calls it; one may use `watch` for a rule of its own (settings-app.js).
+ *
+ * IT STARTS BEFORE THE PAGE'S OWN SCRIPT. A card page's coordinator comes after its whole module graph and Firebase, many
+ * seconds in on a slow phone, so each card page's head asks for this module by itself, `async` and at high priority, with
+ * its few imports (the GENERATED early start, written by `npm run generate:copies`). It must therefore never import a
+ * module that reaches firebase-client.js. The Calendar has a splash of its own: calendar-app.js imports this statically, so
+ * it has run before the first month is drawn. Behind a card page's loading sheet (`.page-waits`, the end of
+ * shared-cards.css) nothing shows until the page says it is drawn, or 3 seconds have passed.
+ *
+ * THE RULE THAT KEEPS IT SAFE: it MOVES and ANNOTATES the page's own elements and never replaces one, so an id, a handler
+ * or a label is never lost; it writes no data; and what it adds is `aria-hidden` — but for the sign-in card's heading and
+ * its lines, which are the card's own words and are read.
  */
-import { printedStamp, formatClock } from './date-format.js';
 import { setNavRail } from './nav-rail.js';
 import { emojiOnWindows } from './windows-emoji.js';
 import { markFoldedRows } from './card-collapse.js';
+import { startPrintMasthead } from './print-masthead.js';
 
 // Safari on an iPhone draws a press (`:active`) only where the document listens for a touch, so without this no control
 // answered a finger there (shared-cards.css → A PRESS ANSWERS). Passive: it never holds a scroll.
@@ -29,7 +40,7 @@ export const RAIL_MIN_WIDTH = 1200;
  * change of width. A page whose drawer is built later (Settings, after its sign-in) is covered: the drawer asks itself.
  * @param {Window} [win]
  */
-export function railWhenWide(win = window) {
+function railWhenWide(win = window) {
     emojiOnWindows(win.document);   // the app's own emoji on a Windows computer (windows-emoji.js)
     const mq = win.matchMedia(`(min-width: ${RAIL_MIN_WIDTH}px)`);
     const apply = () => { win.document.body.classList.toggle('sp-rail', mq.matches); setNavRail(mq.matches); };
@@ -38,7 +49,7 @@ export function railWhenWide(win = window) {
 }
 
 /** @param {string} tag @param {string} cls @param {string} [text] */
-export function el(tag, cls, text) {
+function el(tag, cls, text) {
     const e = document.createElement(tag);
     e.className = cls;
     if (text !== undefined) e.textContent = text;
@@ -46,14 +57,11 @@ export function el(tag, cls, text) {
 }
 
 /** Hide an addition from a screen reader: the page already says it. @param {HTMLElement} e */
-export function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
+function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
 
 /**
- * Re-dress after every change the page makes. Every step must be idempotent: it looks for its own mark and leaves a
- * dressed thing alone.
- *
- * TRANSITIONAL: re-dressing after the page's own drawing exists only because Satin is dressed over today's design; a
- * page that draws itself in Satin needs none of it (owner decision).
+ * Run `dress` now and after every change the page makes: notices, pickers and the drawer are drawn long after the start.
+ * Every step must be idempotent: it looks for its own mark and leaves a finished thing alone.
  *
  * ── ONCE A FRAME WHILE THE PAGE LOADS, BEFORE THE PAINT ONCE IT IS SHOWN ─────────
  *
@@ -71,7 +79,7 @@ export function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
  */
 export function watch(dress) {
     let scheduled = false;
-    const run = () => { try { dress(); } catch (err) { console.error('[satin] dress failed:', err); } };
+    const run = () => { try { dress(); } catch (err) { console.error('[page-shell] a pass failed:', err); } };
     run();
     const shown = () => document.readyState === 'complete' || document.documentElement.classList.contains('page-drawn');
     const seen = new MutationObserver(() => {
@@ -81,7 +89,7 @@ export function watch(dress) {
         requestAnimationFrame(() => { scheduled = false; run(); });
     });
     seen.observe(document.body, { childList: true, subtree: true, characterData: true });
-    // perf-reporter.js's event, not its import: that module imports firebase-client.js, and Satin starts before it arrives.
+    // perf-reporter.js's event, not its import: that module imports firebase-client.js, and this one runs before it arrives.
     if (!shown()) document.addEventListener(PAGE_DRAWN_EVENT, () => { run(); seen.takeRecords(); }, { once: true });
 }
 
@@ -89,7 +97,7 @@ export function watch(dress) {
 export const PAGE_DRAWN_EVENT = 'myb:page-drawn';
 
 /** A sub-page's masthead: the app's name in two weights, the place in full white and the tool a step back. */
-export function dressSubMasthead() {
+function dressSubMasthead() {
     const h1 = document.querySelector('.app-header h1');
     if (!h1 || h1.querySelector('.sp-w1')) return;
     // A real space between the words, not only a margin, else the name is spoken and copied as "MaryleboneRoster".
@@ -97,14 +105,14 @@ export function dressSubMasthead() {
 }
 
 /**
- * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner decision: cards no taller than the legacy design). A pill at the start
+ * THE DATUM BESIDE ITS TITLE WHERE IT FITS (owner decision: cards no taller than before Satin). A pill at the start
  * of the hint's line pushes a one-line hint onto two, so the page's headers are tried with the pill up (`.sp-chip-up`,
  * the end of shared-cards.css) and keep it there only if every title is still one line — a long title, a narrow phone or
  * larger text keep the page's pills on their hints' lines, and no title ever wraps for one. Asked on every pass (a
  * pill's words arrive after load) and on a resize; a class is not a change the pages' observer sees, so this cannot
  * wake itself.
  */
-export function chipsBesideTitles() {
+function chipsBesideTitles() {
     // ONE PLACE FOR A PAGE'S PILLS: up for every section only if every one fits — a pill up on one section and down on
     // the next reads as a fault.
     const withChip = [];
@@ -122,17 +130,14 @@ export function chipsBesideTitles() {
     if (!fits) for (const title of withChip) title.closest('.card-header-toggle')?.classList.remove('sp-chip-up');
 }
 
-let chipsOnResize = false;
 /**
  * Re-decide where each pill goes when the width changes (a phone turned, larger text set) — and when a section or a
  * pill is SHOWN or HIDDEN, which a page does with the `hidden` attribute: the pages' observer watches words and
  * elements, not attributes (e.g. Settings' Install card, shown after load). This only ever changes a class, so it cannot
- * wake itself; but `startPrintMast` below watches classes, so nothing it writes may be a `hidden` this hears (its
- * `buildPrintMast` says what that cost). Once per page.
+ * wake itself; but print-masthead.js watches classes, so nothing it writes may be a `hidden` this hears (its
+ * `build` says what that cost).
  */
-export function chipsBesideTitlesOnResize() {
-    if (chipsOnResize) return;
-    chipsOnResize = true;
+function chipsBesideTitlesOnResize() {
     let pending = false;
     const again = () => {
         if (pending) return;
@@ -143,8 +148,8 @@ export function chipsBesideTitlesOnResize() {
     new MutationObserver(again).observe(document.body, { attributes: true, attributeFilter: ['hidden', 'aria-expanded'], subtree: true });
 }
 
-/** The shared parts every Satin page dresses on each pass. */
-export function dressShared() {
+/** One pass over the shared parts. */
+function dressShared() {
     dressMenu();
     dressNotices();
     dressPickers();
@@ -219,11 +224,11 @@ function dressViewers() {
     }
 }
 
-/** Which page this is, for the sign-in card's tile: its emoji, its tile's colour and its name. */
+/** Each page's sign-in card, by the page's id: its emoji, its tile's colour and its name. */
 const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
     calendar: ['📅', 'calendar', 'Calendar'], admin: ['📝', 'admin', 'Admin'], settings: ['⚙️', 'settings', 'Settings'],
     selector: ['🗓️', 'selector', 'Links Selector'], newlink: ['🔁', 'newlink', 'New CEA Link'],
-    pay: ['💷', 'pay', 'Pay Calculator'], ops: ['🔧', 'ops', 'Operations'],
+    paycalc: ['💷', 'pay', 'Pay Calculator'], operations: ['🔧', 'ops', 'Operations'],
 });
 
 /**
@@ -231,7 +236,7 @@ const PAGE_DOOR = /** @type {Record<string, [string, string, string]>} */ ({
  * under it. The sign-in card, "sign in again", the set-a-password step and a page's refusal card. Today's words only.
  * @param {string} [page] the page's key in PAGE_DOOR
  */
-function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
+function dressDoorHeads(page = document.body.dataset.appPage ?? 'calendar') {
     const pageTile = (/** @type {string} */ emoji, /** @type {string} */ kind) => { const t = hide(el('span', 'sp-ptile', emoji)); t.dataset.page = kind; return t; };
     const door = (/** @type {Element|null} */ card, /** @type {HTMLElement} */ tile, /** @type {Element|null} */ title, /** @type {Element|null} */ line) => {
         if (!card || card.querySelector('.sp-door-head') || !title) return;
@@ -270,139 +275,30 @@ function dressDoorHeads(page = document.body.dataset.satinPage ?? 'calendar') {
     }
 }
 
-// ═══ SATIN ON PAPER — the printed masthead (owner decision) ═════════════════════════
-//
-// Every Satin printout opens with ONE block, so a roster, a team week and a pay estimate laid side by side read as papers
-// from the same app (SATIN_DESIGN_LANGUAGE.md §6.12; the end of shared-cards.css draws it, in print only):
-//
-//     MARYLEBONE ROSTER · <the tool>                       Printed Fri 11 December 2026 · 09:00
-//     <whose / what it is>                                  ← the title
-//     <which month, week, period or proposal>               ← the context line
-//
-// IT SAYS NOTHING THE PAGE DOES NOT: every word is read from what the page already stamps for its own printout (the
-// Calendar's `data-member-name` and `data-print-date`, Team View's print header, the Selector's print line, Pay's
-// `data-print-line`) or from the Satin page head. Only New CEA Link, which printed no time, gets one made here.
-//
-// BUILT AT LOAD AND KEPT CURRENT, NEVER ONLY AT `beforeprint`: Safari fires no `beforeprint` for AirPrint (CLAUDE.md, the
-// iOS hazards), so a masthead built only then would be missing from exactly the phones that print that way. It is
-// rebuilt whenever what it reads changes (one rebuild a frame), and again at `beforeprint` where that fires.
-//
-// `hidden` on screen; only the print block shows it, and only under a Satin body class.
-
-/** @param {Element|null|undefined} e */
-const words = (e) => (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
-
-/** "Printed Fri 11 December 2026 · 09:00", the app's own wording for the stamp. */
-const stampNow = () => { const now = new Date(); return printedStamp(now, formatClock(now)); };
-
-/** "…· Printed Wed 15 July 2026 · 09:00" → what comes before, and the stamp. @param {string} s */
-function splitPrinted(s) {
-    const i = s.indexOf('Printed ');
-    return i < 0 ? { before: s, printed: '' } : { before: s.slice(0, i).replace(/[\s·]+$/, ''), printed: s.slice(i) };
+/** Start the shell on the page this document names. */
+function start() {
+    dressSubMasthead();
+    chipsBesideTitlesOnResize();
+    railWhenWide();
+    startPrintMasthead();
+    watch(dressShared);
 }
 
 /**
- * What this page's printout is, read from the page (e2e/print.spec.js and e2e/links-selector.spec.js read the result).
- * @param {Document} [doc]
- * @returns {{ tool: string, title: string, sub: string, printed: string } | null} null where no masthead prints
+ * Run a starter once the document is parsed (an `async` module can arrive before the body exists), and only on a page
+ * that names itself. Never on one being left before it had a body: on a computer at the Pages mirror, mirror-gate.js
+ * sends the page to moved.html straight away, and the abandoned document still reports a change of state, with no body.
+ * A starter that throws is reported and the page works without it.
+ * @param {Pick<Document, 'readyState' | 'body' | 'addEventListener'>} doc
+ * @param {() => void} starter
  */
-function printDocument(doc = document) {
-    const b = doc.body;
-    if (b.classList.contains('satinsel')) {   // before the Calendar: the Selector wears .satinpage too
-        const { before, printed } = splitPrinted(words(doc.getElementById('selectorPrintChoice')));
-        // "Balanced V6 (MB-26-V6 · 1818a1c2), the year 2027 · …": the name, then the reference and the rest (leading
-        // separators dropped). Compare names no proposal, so its first phrase is the title and the rest the line beneath.
-        const m = before.match(/^([^(]+)\(([^)]*)\)[\s,·]*(.*)$/);
-        if (m) return { tool: 'Links Selector', title: m[1].trim(), sub: [m[2], m[3]].filter(Boolean).join(' · '), printed };
-        const [title, ...rest] = before.split(' · ');
-        return { tool: 'Links Selector', title: title.trim(), sub: rest.join(' · '), printed };
-    }
-    if (b.classList.contains('satinpage')) {
-        const header = doc.querySelector('.header');
-        const printed = header?.getAttribute('data-print-date') || stampNow();
-        if (b.classList.contains('team-view-active')) {
-            const parts = words(doc.querySelector('.tv-print-header')).split('·').map(s => s.trim()).filter(Boolean);
-            return { tool: 'Team week', title: parts[2] || 'Team week', sub: parts[1] || '', printed };
-        }
-        // A LOCKED page heads its sheet with nobody: the header carries the member last chosen on this device
-        // (calendar-app.js, stampPrintDate), and `calendar-unlocked` is the grant's (calendar-access.js).
-        const member = b.classList.contains('calendar-unlocked') ? header?.getAttribute('data-member-name') : '';
-        return { tool: 'Roster', title: member || 'Calendar', sub: words(doc.querySelector('.week-info-text')), printed };
-    }
-    // Admin, Settings and Operations print a note, not the page (`.print-notice`; the end of shared-cards.css): the masthead
-    // names the page, and the note says the rest.
-    const notice = doc.querySelector('body > .print-notice');
-    if (notice && b.classList.contains('satinadmin')) {
-        return { tool: '', title: words(notice.querySelector('.print-notice-page')), sub: '', printed: stampNow() };
-    }
-    if (b.classList.contains('satinpay')) {
-        const { before, printed } = splitPrinted(doc.querySelector('.app-header')?.getAttribute('data-print-line') || '');
-        return { tool: 'Pay Calculator', title: 'Pay estimate', sub: before, printed: printed || stampNow() };
-    }
-    if (b.classList.contains('satinnewlink')) {
-        const head = doc.querySelector('.sp-page-head'), tool = 'New CEA Link';
-        return { tool, title: words(head?.querySelector('.sp-door-title')) || tool, sub: words(head?.querySelector('.sp-door-line')), printed: stampNow() };
-    }
-    return null;
+export function startWhenParsed(doc, starter) {
+    const run = () => {
+        if (!doc.body?.dataset?.appPage) return;
+        try { starter(); } catch (err) { console.error('[page-shell] could not start:', err); }
+    };
+    if (doc.readyState === 'loading') doc.addEventListener('readystatechange', run, { once: true });
+    else run();
 }
 
-/** Build the masthead, or bring it up to date. Idempotent. */
-function buildPrintMast() {
-    const doc = printDocument();
-    let mast = /** @type {HTMLElement|null} */ (document.querySelector('.pr-mast'));
-    if (!doc) { mast?.remove(); return; }
-    if (!mast) {
-        mast = el('div', 'pr-mast');
-        mast.hidden = true;
-        hide(mast);   // the page already says every word of it
-        const kicker = el('div', 'pr-kicker');
-        const icon = /** @type {HTMLImageElement} */ (el('img', 'pr-icon'));
-        icon.src = './icon-v2-192.png';
-        icon.alt = '';
-        kicker.append(icon, el('span', 'pr-app', 'Marylebone Roster'), el('span', 'pr-tool'));
-        mast.append(kicker, el('div', 'pr-printed'), el('div', 'pr-title'), el('div', 'pr-sub'));
-    }
-    for (const [cls, v] of /** @type {[string, string][]} */ ([['pr-tool', doc.tool], ['pr-printed', doc.printed], ['pr-title', doc.title], ['pr-sub', doc.sub]])) {
-        const part = /** @type {HTMLElement} */ (mast.querySelector('.' + cls));
-        if (part.textContent !== v) part.textContent = v;
-        // Only a CHANGE is written: setting `hidden` to what it already is still counts as one, and woke the pill check
-        // (`chipsBesideTitlesOnResize`), whose class changes woke this. Admin, Settings and Operations, whose masthead has
-        // empty parts, ran that circle every frame for as long as they stood open (whole-app audit, 22 Dec 2026).
-        if (part.hidden !== !v) part.hidden = !v;
-    }
-    // First in the sheet's flow: a page's printed note, else the Calendar's and the Selector's print container, else the body.
-    const host = document.querySelector('body > .print-notice') ?? document.querySelector('body > .container') ?? document.body;
-    if (host.firstElementChild !== mast) host.prepend(mast);
-}
-
-/**
- * Bring the printed masthead up to date NOW, where this page started one — for a page that has just written what it reads
- * (links-selector-app.js stamps the print time in its own `beforeprint`, which may run after the one below, and the
- * observer's rebuild waits a frame the print snapshot does not). A page with no masthead is left alone.
- */
-export function refreshPrintMast() {
-    if (!document.body.dataset.printMast) return;
-    try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
-}
-
-/** Start the printed masthead on this page: built now, kept current, and rebuilt at `beforeprint`. */
-export function startPrintMast() {
-    if (document.body.dataset.printMast) return;
-    document.body.dataset.printMast = '1';
-    let queued = false;
-    const seen = new MutationObserver(() => {
-        if (queued) return;
-        queued = true;
-        requestAnimationFrame(() => {
-            queued = false;
-            seen.disconnect();   // its own writes are not news
-            try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
-            observe();
-        });
-    });
-    const observe = () => seen.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true,
-        attributeFilter: ['class', 'data-print-date', 'data-member-name', 'data-print-line'] });
-    try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); }
-    observe();
-    window.addEventListener('beforeprint', () => { try { buildPrintMast(); } catch (err) { console.error('[satin] print masthead failed:', err); } });
-}
+if (typeof document !== 'undefined') startWhenParsed(document, start);

@@ -26,7 +26,6 @@ import { readFileSync } from 'node:fs';
 import { test as base, expect } from '@playwright/test';
 // The key the app keeps the latest Newsletter's date under — the app's own constant, so there is one spelling.
 import { NEWSLETTER_LATEST_KEY } from '../newsletter-recency.js';
-import { APP_PAGES, GUIDE_PAGES } from '../scripts/app-pages.mjs';
 import { inventedRow } from '../test-fixtures/invented-members.mjs';
 
 // The Firebase SDK stub — every gstatic entrypoint is served this one module. It is a real file
@@ -134,37 +133,7 @@ async function routeAppPage(page) {
     });
 }
 
-/** The pages that have moved to Satin only (SATIN_ONLY_PLAN.md Part 2), by file: a page joined in the commit that moved
- *  it. Every app page and guide since the Calendar's move (2.11), so the list is the whole family, read from the one list
- *  of pages, and the seam reaches no page: nothing draws the previous design. */
-export const SATIN_ONLY_PAGES = Object.freeze([...APP_PAGES.map(p => p.file), ...GUIDE_PAGES.map(g => g.file)]);
-
 export const test = base.extend({
-    // THE SEAM TO THE PREVIOUS DESIGN, which no page answers any more. Staff get Satin on every device and cannot turn it
-    // off (satin-flag.js, SATIN_ONLY_PLAN.md 2.0); while most of this suite was written for the previous design, the suite
-    // alone could still ask for it, through `window.__E2E_LEGACY_DESIGN`, the only thing satin-flag.js and satin-early.js
-    // let turn Satin off. Each page's move took its previous design out, the Calendar's last (2.11): every page is in
-    // SATIN_ONLY_PAGES, so the getter below answers false everywhere. It goes in Part 3, with satin-flag.js.
-    //
-    // It is a GETTER over the old switch's key, read when a page asks, not set once: a test asks for Satin by writing
-    // '1' (`switchOn`, or the key set itself) in an init script of its own, which runs AFTER this one, so a value fixed
-    // here would ignore it. Anything but '1' is the previous design, and storage that throws is too. A global of its own,
-    // not a field of `window.__E2E`, which 82 tests replace outright. Set on the context, so a page a test opens itself gets it too.
-    //
-    // A PAGE THAT IS SATIN ONLY (SATIN_ONLY_PLAN.md Part 2) is never asked for the previous design: it has none, and the
-    // seam would only switch off its early start (satin-early.js), so a test would see it load in an order no device
-    // does — New CEA Link scrolled to a proposal's weeks and then grew Satin's rail beside them, out of view (2.3).
-    context: async ({ context }, use) => {
-        await context.addInitScript(({ key, satinOnly }) => {
-            // The Calendar is served at its folder's own address too ('/', '/roster-app/').
-            const moved = location.pathname.endsWith('/') || satinOnly.some(f => location.pathname.endsWith('/' + f));
-            Object.defineProperty(window, '__E2E_LEGACY_DESIGN', { configurable: true, get() {
-                if (moved) return false;
-                try { return localStorage.getItem(key) !== '1'; } catch { return true; }
-            } });
-        }, { key: 'myb_satin_calendar', satinOnly: [...SATIN_ONLY_PAGES] });
-        await use(context);
-    },
     // Auto-apply the routes before any test navigates. Registering them inside the
     // `page` fixture guarantees they are in place before the first page.goto().
     page: async ({ page }, use) => {

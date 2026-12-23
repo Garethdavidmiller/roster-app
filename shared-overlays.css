@@ -10,9 +10,7 @@
    own id or modifier class.
    THE LOOK OF THE POP-UPS IS SATIN'S — the dialogs, About, the
    pickers, the date picker and the notices — in the block that
-   closes shared-cards.css. Since the shared layer moved to Satin
-   only (docs/SATIN_ONLY_PLAN.md 2.10) the declarations it replaced
-   on every page are gone from here; what is left is what Satin
+   closes shared-cards.css. Here is what it
    stands on, and the season's two notices' own look.
    ============================================================ */
 .lb-overlay {

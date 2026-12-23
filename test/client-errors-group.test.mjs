@@ -58,32 +58,32 @@ describe('groupSeenLine', () => {
 
 describe('errorContext and parseErrorContext: written, then read back', () => {
     test('round trip, start-up included', () => {
-        const text = errorContext({ address: 'pages', satin: false, installed: true, early: true });
-        assert.equal(text, 'address: pages · design: previous · installed: yes · caught: before sign-in');
+        const text = errorContext({ address: 'pages', installed: true, early: true });
+        assert.equal(text, 'address: pages · installed: yes · caught: before sign-in');
         assert.ok(text.length <= 120, 'the rule caps it at 120');
-        assert.deepEqual(parseErrorContext(text), { address: 'pages', design: 'previous', installed: true, early: true, midLoad: false });
+        assert.deepEqual(parseErrorContext(text), { address: 'pages', installed: true, early: true, midLoad: false });
     });
     test('an update that arrived mid-load is said, and read back', () => {
-        const text = errorContext({ address: 'pages', satin: true, installed: true, early: true, midLoad: true });
-        assert.equal(text, 'address: pages · design: Satin · installed: yes · caught: before sign-in · update: mid-load');
+        const text = errorContext({ address: 'pages', installed: true, early: true, midLoad: true });
+        assert.equal(text, 'address: pages · installed: yes · caught: before sign-in · update: mid-load');
         assert.ok(text.length <= 120, 'the rule caps it at 120: the longest context still fits whole');
         assert.equal(parseErrorContext(text).midLoad, true);
     });
     test('whatever it is handed, it never writes more than the 120 the rule allows', () => {
         // The rule REJECTS a longer context, and a rejected write is an error that never reaches the log.
-        const text = errorContext({ address: 'x'.repeat(200), satin: true, installed: true, early: true, midLoad: true });
+        const text = errorContext({ address: 'x'.repeat(200), installed: true, early: true, midLoad: true });
         assert.equal(text.length, 120);
     });
     test('a record with none (before v28.79) is all unknown, never guessed', () => {
-        assert.deepEqual(parseErrorContext(undefined), { address: null, design: null, installed: null, early: false, midLoad: false });
-        assert.deepEqual(parseErrorContext('nonsense'), { address: null, design: null, installed: null, early: false, midLoad: false });
+        assert.deepEqual(parseErrorContext(undefined), { address: null, installed: null, early: false, midLoad: false });
+        assert.deepEqual(parseErrorContext('nonsense'), { address: null, installed: null, early: false, midLoad: false });
     });
 });
 
 describe('isMidLoadUpdateError: the browsers\' words for a script that could not link to another', () => {
     for (const m of ["Importing binding name 'startWhenParsed' is not found.",
         "Importing binding name 'default' cannot be resolved by star export entries.",
-        "SyntaxError: The requested module './satin-flag.js' does not provide an export named 'startWhenParsed'",
+        "SyntaxError: The requested module './page-shell.js' does not provide an export named 'startWhenParsed'",
         'SyntaxError: import not found: startWhenParsed']) {
         test(`yes: ${m.slice(0, 50)}`, () => assert.equal(isMidLoadUpdateError(m), true));
     }

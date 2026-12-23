@@ -40,19 +40,19 @@ there is none to inherit. `.notice-actions` is omitted entirely on a notice with
 
 **Element order is mandatory:**
 1. `.lb-close` ✕ button — always first, absolutely positioned, does not affect flex flow
-2. `.notice-head` — the masthead block. Its 28px top padding clears the ✕'s 44px touch target; do not reduce it, or the title lands under the button.
-   - `.notice-badge notice-badge--[page]` — section pill coloured to match the page's nav pill (see table below). Do not use `.lightbox-badge` on notices.
-   - `.lightbox-app-name` — notice title (white, scoped smaller than the About lightbox title by `.notice-lb-content .lightbox-app-name` in `shared-overlays.css`; `text-wrap: balance` handles a wrap)
+2. `.notice-head` — the masthead block. Its padding and columns are `shared-cards.css`'s.
+   - `.notice-badge notice-badge--[page]` — names the section (see table below). On screen `page-shell.js` replaces it with the page's 40px tile and puts its word before the date, so keep the emoji and the modifier exact. Do not use `.lightbox-badge` on notices.
+   - `.lightbox-app-name` — notice title (18px, navy; `text-wrap: balance` handles a wrap)
    - `.notice-date` — `Posted D Month YYYY`, the month IN FULL — **hardcoded** to the date the notice was published. OPTIONAL. The JS `NOTICE_DATE` stays `D Mon YYYY` (below): it is the expiry key.
-3. `.notice-main` — one or more `.notice-body` paragraphs (soft white, left-aligned: centred text works against the reader over the 3–5 lines a notice body runs to). The whole card, header included, is left-aligned.
+3. `.notice-main` — one or more `.notice-body` paragraphs (14px, dark, left-aligned: centred text works against the reader over the 3–5 lines a notice body runs to). The whole card, header included, is left-aligned.
 4. `.notice-actions` — OPTIONAL, and only when there is something to press:
-   - `.notice-cta` — gold action `<a>` — only if the notice links to another page
+   - `.notice-cta` — the navy act, an `<a>` — only if the notice links to another page
    - **No "Not now"** (owner, 9 Dec 2026: "We still have not now and an x close on a lot of app notices. This feels
      like duplication"). Every notice is a one-off, so a "Not now" beside the ✕ did exactly what the ✕ does; all eight
      were removed, with `.notice-later`. The ✕, the backdrop, Escape and Back are the ways to close a notice.
    - two `.btn-action` buttons instead, where the notice asks a question rather than pointing somewhere (the pay-data ownership prompt)
 
-**No per-notice CSS.** All visual needs are met by the shared classes above (defined in `shared-overlays.css`).
+**No per-notice CSS.** All visual needs are met by the shared classes above (`shared-overlays.css`, and Satin's look at the end of `shared-cards.css`).
 
 **A photo** is a `<figure class="notice-photo">` first in `.notice-main`: the app's own file (CSP; `images/notices/`,
 licence in `CREDITS.md`), one whole picture the card never crops further (any crop is made in the file and noted in CREDITS), under 80 KB, with `width`/`height`/`alt` and a `--photo-focus` style
@@ -69,12 +69,12 @@ notice, and the Calendar stays put (block 13).
 |---------|-----------|-------------|
 | Pay calculator | `💷 Pay` | `notice-badge--pay` (green) |
 | Settings page | `⚙️ Settings` | `notice-badge--settings` (indigo) |
-| Operations page | `🔧 Ops` | `notice-badge--ops` (orange) — short, like the page badge: a notice lightbox is a narrow box on a phone, so the section pill wants the abbreviation. The nav-drawer pill spells it in full, because a drawer row has the width. |
+| Operations page | `🔧 Ops` | `notice-badge--ops` (orange) — short, like the page badge |
 | Calendar page | `📅 Calendar` | `notice-badge--calendar` (gold) |
-| New CEA Link page | `🔁 New CEA Link` | `notice-badge--newlink` (teal `--al`, white type — the New CEA Link pill's colour) |
-| Links Selector page | `🗓️ Links Selector` | `notice-badge--selector` (sky blue `--blue-sky`, white type — the Links Selector pill's colour) |
-| Local history (no page) | `📜 History` | `notice-badge--history` (sepia `--history`, white type) |
-| General / no specific page | `📣 General` | (no modifier — neutral white tint) |
+| New CEA Link page | `🔁 New CEA Link` | `notice-badge--newlink` (teal `--al`, the New CEA Link pill's colour) |
+| Links Selector page | `🗓️ Links Selector` | `notice-badge--selector` (sky blue `--blue-sky`, the Links Selector pill's colour) |
+| Local history (no page) | `📜 History` | `notice-badge--history` (sepia `--history`) |
+| General / no specific page | `📣 General` | (no modifier — a neutral tile) |
 
 ## On the Calendar, a plain notice is a ROW (16 Dec 2026)
 
@@ -207,7 +207,7 @@ Each of these exists in `calendar-notices.js`, and the next notice reuses it as 
   `calendar-notices.test.mjs` pins `FOLLOWS` equal to the other IIFE's `DONE_KEY` and gives
   followers matrix rows of their own.
 - **And record the followed notice's END in `FOLLOWED_ENDS`** (its done key → the `[day, days]` of its own
-  `isNoticeExpired`): `followedDone` passes on the flag OR that end, because the monthly cleanup deletes the only code
+  `isNoticeExpired`): `followedDone` passes on the flag OR that end, because the cleanup deletes the only code
   that sets the flag. **Keep the entry while anything follows it**; block 12 fails on a followed key with no end, or a
   different one.
 - **For a reader known only once access is decided** (e.g. "would the Pay Calculator price this
@@ -281,7 +281,7 @@ For an `index.html` notice there is nothing to declare: every notice is for memb
 ## Current notices
 
 Keep this table current. `CLAUDE.md` keeps the rules that apply to every notice (the audience,
-`openNoticeIfClear`, the monthly cleanup) and points here for the rest.
+`openNoticeIfClear`, the cleanup) and points here for the rest.
 
 > **The Status column is load-bearing — keep it accurate.** A notice goes INERT the moment
 > `isNoticeExpired` fires: it is marked seen *without being shown*, while the removal rule only fires
@@ -375,9 +375,9 @@ rhythm of the notices beside it. Three habits:
   `🏖️&nbsp;Holiday Pay Premium`; `\u00a0` in the App Notices entry), or a phone breaks "13" from
   "Mar 2026" and strands the emoji at a line's end.
 
-## Monthly cleanup — run on the 1st of each month
+## Monthly cleanup — when `npm test` says one is due
 
-**`npm test` reminds you** (21 Dec 2026): each notice's `@removeAfter` line fails `test/remove-after.test.mjs` from
+Each notice's `@removeAfter` line fails `test/remove-after.test.mjs` from
 the day after it; `npm run expiries` lists what is due. The checklist below removes it.
 
 **Remove a notice when `(today − Posted) > 180 days`:**

@@ -4,7 +4,7 @@
 // walked every page side by side since the Links Selector and New CEA Link joined.
 //
 // For each surface, at 375 and 320px, it records:
-//   · every control whose hit area is under 44px (the same walk as satin-checks.mjs);
+//   · every control whose hit area is under 44px;
 //   · every corner, circle size, type size and weight NOT in the guide's lists — "if a value is not in these tables,
 //     it is a bug" (§4.2);
 //   · axe at WCAG 2.2 AA;
@@ -34,7 +34,7 @@ const WEIGHTS = ['400', '600', '700'];
 
 /** @param {import('@playwright/test').Page} page */
 const switchOn = page => page.addInitScript(() => {
-    localStorage.setItem('myb_satin_calendar', '1');
+    localStorage.setItem('1');
     localStorage.setItem('myb_links_selector_welcome_seen', '1');
     localStorage.setItem('myb_notif_prompt_done', '1');
 });
@@ -46,7 +46,7 @@ const measure = page => page.evaluate(({ CORNERS, CIRCLES, TYPE, FIGURE, WEIGHTS
     const label = el => (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30);
     const shown = el => { const r = el.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) return null;
         const cs = getComputedStyle(el); return cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0 ? null : r; };
-    // Reach — satin-checks.mjs's walk.
+    // Reach — the walk.
     const small = [];
     for (const el of document.querySelectorAll('button, a[href], select:not(.fieldpick-native), input:not([type="hidden"]), [role="button"], [tabindex="0"]')) {
         const r = shown(el); if (!r) continue;

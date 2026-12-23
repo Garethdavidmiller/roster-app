@@ -4,7 +4,7 @@
  * Run: node scripts/run-tests.mjs test/satin-join-fresh.test.mjs   (part of `npm run test:hygiene`)
  *
  * It began by holding each served Satin sheet to what design/satin/join-satin.py joined from its sources. The join and
- * its last sources went with the Calendar's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11, 15 Dec 2026): every page's
+ * its last sources went with the Calendar's move to Satin only: every page's
  * Satin rules are now its own sheet's, written by hand. What it found on the way is kept, below, for every sheet.
  */
 import { test } from 'node:test';
@@ -46,7 +46,7 @@ function preludes(css) {
     return out;
 }
 
-// Every served sheet, not only the joined ones: since the pages' moves to Satin only (SATIN_ONLY_PLAN.md Part 2) Satin's
+// Every served sheet: Satin's
 // rules, and the comments that say where each came from, live in the pages' own sheets and the shared ones.
 test('every served stylesheet parses as rules: no prose escaped from a comment', () => {
     const sheets = readdirSync(ROOT).filter(f => f.endsWith('.css'));

@@ -220,7 +220,7 @@
 
         }
 
-        /* Team View's grade and week, never drawn: the printed masthead reads its words (satin-common.js). */
+        /* Team View's grade and week, never drawn: the printed masthead reads its words (print-masthead.js). */
         .tv-print-header { display: none; }
 
         /* ---- Team view print layout ---- */

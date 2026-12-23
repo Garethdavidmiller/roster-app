@@ -43,6 +43,8 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Days on your calendar', term: 'RDW', full: 'Rest Day Working', icon: '\ud83d\udcbc', line: 'A shift worked on one of your rest days or on a Sunday, paid as overtime.', match: [/\bRDW\b/, /Rest Day Working/] },
     // SUNDAY_FORBIDDEN_TYPES (override-utils.js): no leave and no absence on a Sunday; a worked Sunday is RDW.
     { group: 'Days on your calendar', term: 'Sunday', icon: '\ud83d\udcc5', line: 'Not a contracted day: leave and absences are not recorded on one, and a Sunday worked is paid as Rest Day Working.', match: [/\bSundays\b/i, /\bon a Sunday\b/i, /\ba Sunday (?:worked|shift)\b/i] },
+    // paycalc-help.js: Overtime is the extra on a day already worked; a whole day worked on a rest day is RDW, its own row.
+    { group: 'Days on your calendar', term: 'Overtime', icon: '\u23f1\ufe0f', line: 'Extra hours on a day you were already due in; a whole shift on a rest day or a Sunday is Rest Day Working instead.', match: [/\bovertime\b/i] },
     { group: 'Days on your calendar', term: 'AL', full: 'Annual Leave', icon: '\ud83c\udfd6\ufe0f', line: 'A day of holiday taken from your yearly allowance.', match: [/\bAL\b/, /\bannual leave\b/i] },
     // "Absent", never "sick" (CLAUDE.md): the reason is never stored, and the line says so.
     { group: 'Days on your calendar', term: 'Absent', icon: '\ud83e\ude91', line: 'A day recorded as away from work, for any reason; the app keeps the day, never the reason.', match: [/\bAbsent\b/] },
@@ -62,9 +64,12 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     // A Dispatcher's days for bank holidays worked are the roster clerks' figure, not counted (`lieuDays`, al-contract.js).
     { group: 'Days on your calendar', term: 'Lieu day', icon: '\ud83c\udf81', line: 'A day of leave added for working Boxing Day when due at work, or, for a Dispatcher, a bank holiday worked, as the roster clerks record it.', match: [/\blieu\b/i] },
     { group: 'Pay', term: 'Pay cut-off', icon: '\u2702\ufe0f', line: 'The last day of shifts paid on the coming payday; shifts after it are paid on the payday after that.', match: [/\bpay cut-off\b/i] },
+    { group: 'Pay', term: 'Basic pay', icon: '\ud83d\udcb7', line: 'Your contracted hours at your hourly rate, before overtime and the extra paid for weekends and bank holidays.', match: [/\bbasic (?:pay|rate)\b/i] },
+    // Pension first, so this is the figure tax is worked out on (paycalc-help.js); the payslip prints its running total.
+    { group: 'Pay', term: 'Taxable Pay', icon: '\ud83e\uddee', line: 'Your pay after your pension comes off, which your tax is worked out on; your payslip shows it for the year so far.', match: [/\bTaxable Pay\b/i] },
     { group: 'Pay', term: 'Year to Date', icon: '\ud83d\udcca', line: 'The running totals on your payslip since the tax year began on 6\u00a0April, such as Taxable Pay and Tax\u00a0Paid.', match: [/\byear to date\b/i] },
     // The Pay Calculator's header (owner decision); paycalc-calc.js: January 2027 carries 2025/26's premium.
-    { group: 'Pay', term: 'HPP', full: 'Holiday Pay Premium', icon: '\ud83d\udcb7', line: 'Extra pay for the overtime and rest-day pay your annual leave missed, paid each January for the tax year before.', match: [/\bHPP\b/, /Holiday Pay Premium/i] },
+    { group: 'Pay', term: 'HPP', full: 'Holiday Pay Premium', icon: '\ud83c\udfd6\ufe0f', line: 'A yearly top-up, because annual leave is paid at your basic rate; it is paid each January for the tax year before.', match: [/\bHPP\b/, /Holiday Pay Premium/i] },
     // The Pay Calculator's back-pay header, in the Glossary's plain form (no contractions).
     { group: 'Pay', term: 'Back pay', icon: '\ud83d\udcc8', line: 'When a pay rise is backdated, what you are owed for the months already worked, paid as one lump on one payslip.', match: [/\bback pay\b/i] },
     // paycalc-help.js: "a supplement paid alongside your hourly pay … paid every payslip anyway, including while you're on leave".
@@ -73,7 +78,7 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     { group: 'Pay', term: 'NI', full: 'National Insurance', icon: '\ud83e\uddfe', line: 'A deduction taken with tax from your pay, which counts towards your State Pension.', match: [/\bNI\b/, /\bNational Insurance\b/i] },
     // paycalc-help.js / paycalc-guide.html: "Smart RPS CR Scheme", taken off first, so tax, NI and student loan are on less.
     { group: 'Pay', term: 'Pension', icon: '\ud83c\udfe6', line: 'Your railway pension, shown on your payslip as Smart RPS CR Scheme; it comes off first, so less of your pay is taxed.', match: [/\bpension\b/i] },
-    { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments taken from your pay when a student loan deduction line is on your payslip; the plan number is printed there.', match: [/\bstudent loan\b/i] },
+    { group: 'Pay', term: 'Student loan', icon: '\ud83c\udf93', line: 'Repayments payroll takes from your pay for a student loan; the plan number is printed on that line of your payslip.', match: [/\bstudent loan\b/i] },
     { group: 'Grades and rosters', term: 'CEA', full: 'Customer Experience Ambassador', icon: '\ud83e\udeaa', line: 'A station grade, with its own roster and pay rate.', match: [/\bCEA\b/] },
     { group: 'Grades and rosters', term: 'CES', full: 'Customer Experience Supervisor', icon: '\ud83e\udeaa', line: 'The supervisors\u2019 grade, with its own roster and pay rate.', match: [/\bCES\b/] },
     // The owner's words: "A dispatcher dispatches trains."
@@ -81,10 +86,12 @@ export const GLOSSARY = Object.freeze(/** @type {GlossaryEntry[]} */ ([
     // The owner: a contract once given to staff needed for tourists, gradually merged into the main CEA grade.
     // Its allowance differs (al-contract.js), but no figure is said here (rule 2).
     { group: 'Grades and rosters', term: 'Bilingual contract', icon: '\ud83d\udde3\ufe0f', line: 'A CEA contract once given to staff who could help tourists in another language, now being merged into the main CEA grade.', match: [/\bbilingual\b/i] },
+    // week-info (calendar-renderer.js): "CEA Week 6". A fixed pattern has no number (roster-data.js).
+    { group: 'Grades and rosters', term: 'Week number', icon: '\ud83d\uddd3\ufe0f', line: 'Which week of your roster you are on, such as Week 6; each has its own shifts, and you move to the next one every Sunday.', match: [/\bweek number\b/i, /\bWeek \d+\b/] },
     // newlink-tips.js's own definition (rule 1).
     { group: 'Grades and rosters', term: 'Link', icon: '\ud83d\udd01', line: 'The set of weeks everyone on a roster works through in turn, one week each, then on to the next.', match: [/\b(?:the|today[’']s) (?:new )?link\b/i] },
     // newlink-tips.js's "The weeks" panel, word for word.
-    { group: 'Grades and rosters', term: 'Cover week', icon: '\ud83d\udccb', line: 'A Spare week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.', match: [/\bcover weeks?\b/i] },
+    { group: 'Grades and rosters', term: 'Cover week', icon: '\ud83e\udd1d', line: 'A Spare week: four shifts between Monday and Saturday, set nearer the time, to cover leave and absence.', match: [/\bcover weeks?\b/i] },
     // fip-guide.html's opening line.
     { group: 'Travel', term: 'FIP', icon: '\ud83c\udf0d', line: 'Your European rail travel benefit as railway staff: discounted or free travel on most European national rail networks.', match: [/\bFIP\b/] },
 ]).map(e => Object.freeze(e)));

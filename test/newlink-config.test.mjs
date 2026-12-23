@@ -234,7 +234,7 @@ test('once a design is chosen, the Calendar no longer tells anyone the choice is
     assert.ok(!says, `CHOSEN is ${CHOSEN}, but the Calendar's New link notice still says the choice is to come: reword or retire it (/new-notice)`);
 });
 
-// THE PAGE'S HEAD IS ITS OWN MARKUP (docs/SATIN_ONLY_PLAN.md 2.3), and its line follows the vote (owner, 10 Dec 2026).
+// THE PAGE'S HEAD IS ITS OWN MARKUP, and its line follows the vote (owner, 10 Dec 2026).
 // newlink-app.js writes pageLine() over it as the page starts; the markup's copy is what shows before then. Moving STARTS
 // (or CHOSEN) without the markup would draw the old line first.
 test('the page head\'s line in newlink.html is pageLine(), its last two words held together', () => {

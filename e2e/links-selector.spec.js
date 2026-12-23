@@ -430,7 +430,7 @@ test.describe('links selector', () => {
         await page.goto(`/links-selector.html?proposal=${CODE}&line=5`);
         await page.emulateMedia({ media: 'print' });
         // The words the page writes for paper (#selectorPrintChoice), which are never shown themselves: the printed
-        // masthead reads them (satin-common.js → printDocument) — the design its title, the reference and week beneath.
+        // masthead reads them (print-masthead.js → printDocument) — the design its title, the reference and week beneath.
         await expect(page.locator('#selectorPrintChoice')).toContainText(`${NAME} (${WON.ref}) · starting in week 5 · the new link, not on your roster yet`);
         await expect(page.locator('#selectorPrintHead')).toBeHidden();
         await expect(page.locator('.pr-mast')).toBeVisible();
@@ -1182,20 +1182,6 @@ test.describe('links selector — paper, High Contrast and the edges', () => {
             return Math.max(box.left - t.left, t.right - box.right);
         });
         expect(over, 'the totals run past the sheet and are clipped').toBeLessThanOrEqual(0.5);
-    });
-
-    test('if Satin cannot start, the arrows, Start and the views are still there — and the failure is not swallowed', async ({ page }) => {
-        await page.clock.setFixedTime(new Date('2026-11-27T09:00:00Z'));
-        /** @type {string[]} */ const failures = [];
-        page.on('pageerror', e => failures.push(e.message));
-        await page.route('**/satin-common.js', route => route.abort());
-        await seedSession(page, ADMIN);
-        await page.goto(`/links-selector.html?proposal=${CODE}&line=7`);
-        await expect(page.locator('.calendar-grid')).toBeVisible();
-        for (const id of ['#prevMonth', '#nextMonth', '#selectorStartBtn', '#selectorViewYear']) await expect(page.locator(id), id).toBeVisible();
-        await page.locator('#nextMonth').click();
-        await expect(page.locator('.month-year')).toHaveText('February 2027');
-        await expect.poll(() => failures.length, 'the failed start reaches the page\'s error handlers').toBeGreaterThan(0);
     });
 
     test('back in the app, the keyboard stays on the day before the start it was on', async ({ page }) => {

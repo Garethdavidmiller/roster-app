@@ -5,14 +5,19 @@
   <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so on a device wearing the new design <html>
-         carries `satin-early` before the first paint, and with `data-satin-wait` naming the page it waits behind Satin's
-         loading sheet (the loading sheet: Satin's shared block, the end of shared-cards.css) instead of showing today's design first. -->
-    <script src="./satin-early.js" data-satin-wait="pay"></script>
     <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js), but for
-         the Pay Calculator's way through (?keep=pay); straight after satin-early.js, so it leaves before any stylesheet
+         the Pay Calculator's way through (?keep=pay); first after the CSP, so it leaves before any stylesheet
          or module loads. -->
     <script src="./mirror-gate.js"></script>
+    <!-- GENERATED early start: npm run generate:copies writes every line down to the END marker, from page-shell.js and its imports. What every page shares starts here, before this page's own script and Firebase (page-shell.js says why). Never edit them by hand. -->
+    <script type="module" async src="./page-shell.js" fetchpriority="high"></script>
+    <link rel="modulepreload" href="./card-collapse.js" fetchpriority="high">
+    <link rel="modulepreload" href="./date-format.js" fetchpriority="high">
+    <link rel="modulepreload" href="./nav-rail.js" fetchpriority="high">
+    <link rel="modulepreload" href="./overlay-panel-scroll.js" fetchpriority="high">
+    <link rel="modulepreload" href="./print-masthead.js" fetchpriority="high">
+    <link rel="modulepreload" href="./windows-emoji.js" fetchpriority="high">
+    <!-- END GENERATED early start -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
@@ -80,11 +85,9 @@
   <link rel="modulepreload" href="./auth-state-core.js">
   <link rel="modulepreload" href="./auth-state.js">
   <link rel="modulepreload" href="./calendar-access-core.js">
-  <link rel="modulepreload" href="./card-collapse.js">
   <link rel="modulepreload" href="./claim-retry.js">
   <link rel="modulepreload" href="./client-errors.js">
   <link rel="modulepreload" href="./clock-input.js">
-  <link rel="modulepreload" href="./date-format.js">
   <link rel="modulepreload" href="./display-mode.js">
   <link rel="modulepreload" href="./doc-dates.js">
   <link rel="modulepreload" href="./doc-retention.js">
@@ -111,7 +114,6 @@
   <link rel="modulepreload" href="./nav-latest-doc.js">
   <link rel="modulepreload" href="./nav-panel-markup.js">
   <link rel="modulepreload" href="./nav-panel.js">
-  <link rel="modulepreload" href="./nav-rail.js">
   <link rel="modulepreload" href="./newsletter-recency.js">
   <link rel="modulepreload" href="./notice-archive.js">
   <link rel="modulepreload" href="./notif.js">
@@ -121,7 +123,6 @@
   <link rel="modulepreload" href="./overlay-fade.js">
   <link rel="modulepreload" href="./overlay-focus.js">
   <link rel="modulepreload" href="./overlay-history.js">
-  <link rel="modulepreload" href="./overlay-panel-scroll.js">
   <link rel="modulepreload" href="./overlay.js">
   <link rel="modulepreload" href="./override-utils.js">
   <link rel="modulepreload" href="./own-password.js">
@@ -153,6 +154,7 @@
   <link rel="modulepreload" href="./paycalc-hpp-confirm.js">
   <link rel="modulepreload" href="./paycalc-hpp-reads.js">
   <link rel="modulepreload" href="./paycalc-hpp-schedule.js">
+  <link rel="modulepreload" href="./paycalc-hpp-view.js">
   <link rel="modulepreload" href="./paycalc-hpp.js">
   <link rel="modulepreload" href="./paycalc-inputs.js">
   <link rel="modulepreload" href="./paycalc-inventory.js">
@@ -211,7 +213,7 @@
 
   <link rel="manifest" href="./manifest.json">
 </head>
-<body spellcheck="false" class="satinadmin satinpay satinmast satinnav">
+<body spellcheck="false" data-app-page="paycalc" class="page-waits satinadmin satinpay satinmast satinnav">
 
 <div class="app">
 
@@ -226,7 +228,7 @@
   </header>
 
   <main>
-  <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.8): its tile, its name and what it is for, one line on a phone. The
+  <!-- THE PAGE'S HEAD (Satin): its tile, its name and what it is for, one line on a phone. The
        sign-in says more (paycalc-role-card.js → PAYCALC_SIGN_IN_ABOUT). -->
   <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="pay">💷</span><h2 class="sp-door-title">Pay Calculator</h2><div class="sp-door-line">Take-home pay, worked out from your&nbsp;hours.</div></div>
 

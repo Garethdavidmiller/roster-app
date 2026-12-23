@@ -898,7 +898,7 @@ test.describe('new link', () => {
         await expect(card.getByRole('link', { name: '← Back to calendar' })).toHaveAttribute('href', './');
         await expect(page.locator('.nl-counts, #nlStatusCard, #nlWeeksCard'), 'nothing of the guide is drawn for them').toHaveCount(0);
         await expect(page.locator('#newlinkMain'), 'nothing names the admin, or managers, as deciding').not.toContainText(/admin|managers decide/i);
-        // The page is named on the card itself: Satin heads it with the page's tile (satin-common.js → dressDoorHeads).
+        // The page is named on the card itself: Satin heads it with the page's tile (page-shell.js → dressDoorHeads).
         await expect(card.locator('.sp-door-head .sp-ptile[data-page="newlink"]')).toBeVisible();
         // A computer wears the menu as a rail beside the page, with no ☰ (Satin; the page is Satin only since 2.3).
         if (await page.locator('#navMenuBtn').isVisible()) await page.locator('#navMenuBtn').click();

@@ -1,11 +1,10 @@
 // @lane hygiene
 // @ts-check
 /**
- * THE GUIDE'S DOOR SAYS WHAT THE MENU SAYS (Satin only, docs/SATIN_ONLY_PLAN.md 2.7, v29.24).
+ * THE GUIDE'S DOOR SAYS WHAT THE MENU SAYS .
  *
- * Until the guides moved, satin-dress-guides.js built each guide's door at run time from `NAV_GUIDES` (nav-destinations.js):
- * the tile the menu shows, the title it names, and the question it answers as the door's quiet line, so the two could
- * never say different things. The door is markup now, a copy in each guide's HTML, and a copy drifts. This holds each
+ * The door is the tile the menu shows, the title it names, and the question it answers (`NAV_GUIDES`,
+ * nav-destinations.js), copied into each guide's HTML, and a copy drifts. This holds each
  * guide's door to the menu's own row, and holds the masthead and, on the three card guides, the paper banner to the shape guide-shell.css styles.
  */
 import { test } from 'node:test';

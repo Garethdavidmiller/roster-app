@@ -1424,9 +1424,8 @@ describe('Christmas leave — due at work on 25/26 December shows as leave that 
     });
 });
 
-// ── THE CELL'S FACE (Satin; the Calendar's own since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11) ──────────────
-// What Satin's dress used to add to each day after it was drawn (satin-common.js → dressCells, deleted): the word, the
-// times beneath, and one mark in the corner. Now the render code's, worked out from the parts the badge and time are drawn
+// ── THE CELL'S FACE ──────────────
+// The word, the times beneath, and one mark in the corner, worked out from the parts the badge and time are drawn
 // from, so the face can never say other than the cell. Pure first; then through buildCalendarContainer, the entry point.
 describe('cellFace — the day\'s face says what its badge and time say', () => {
     const NONE = /** @type {{icon:string,label:string}[]} */ ([]);

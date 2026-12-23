@@ -4,6 +4,9 @@
 6 lines instead of today's 8, each beside today's, shared for comment. Nothing is decided. The bilingual contract is
 being phased out ("Facts the rules start from", below), which is why a shorter link is being looked at.
 
+**Further work on it is done in the `Linksdesigner` repository**, which holds this folder as `links/bilingual-6/`. The tooling
+here still runs, on `../links-26/maths`.
+
 **This folder is public.** `docs/` is served by the GitHub Pages mirror, and the repository is public. Nothing here may
 name a colleague: the rosters are patterns, which the app already publishes, and that is all this folder holds.
 

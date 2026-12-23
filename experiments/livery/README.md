@@ -12,45 +12,14 @@ A livery is a train's colour scheme. This one gives the roster its own.
 > these prototypes are never mistaken for each other. **Satin's rules are in
 > [`design/satin/SATIN_DESIGN_LANGUAGE.md`](../../design/satin/SATIN_DESIGN_LANGUAGE.md)**. What stays here is the
 > history — the prototypes, the finishes decided against, the decisions log below — and **the working surveys** that
-> photograph and measure the real pages: the guide's §10 lists them, and only those are kept working. The rest drew Satin
-> over the previous design from source files that went when each page moved, so they no longer run (21 Dec 2026):
-> `satinpage`, `calstates`, `teamsatin`, `daysatin`, `alsatin`, `onwith`, `navpanel`, `overlays`, `viewers`, `admin`,
-> `adminstates`, `settingssatin`, `selectorsatin`, `newlinksatin`, `paysatin` and `ldsatin` (its page has gone), with `satin-checks.mjs`' `SATIN_*` switches.
+> photograph and measure the real pages (the guide's §10 lists them). **The prototypes themselves went on 23 December 2026**
+> with the previous design they were drawn over: `git show 439eae724:experiments/livery/<file>` reads any named below.
 
 **Every window size** (23 Dec 2026): `sizes.spec.mjs` opens every state (`states-list.mjs`) and pop-up (`coverage-items.mjs`) once by touch and
 once with a mouse, resizes it through tablets, split views, laptops, zoom and monitors, and measures what each size does (`sizes-fit.mjs`);
 `sizes-sheet.py` makes one contact sheet per state and `faults.txt`. Its header has the commands.
 
-## Run it
-
-```bash
-npx playwright test --config=experiments/livery/playwright.config.mjs --trace off render.spec.mjs
-# LIVERY_CHROMIUM=/path/to/chromium if Playwright cannot find its own browser
-```
-
-It boots the real Calendar on the dev server, as the e2e suite does (stubbed Firebase, a fixed member,
-the clock at Wednesday 10 February 2027), lays the three stylesheets over it, and writes into `out/`:
-
-- `ab-month-{today,ab}-375.png`, `ab-team-{today,ab}-375.png`: the Calendar and Team Week View, as
-  they are and as Livery
-- `measurements.json`: the figures the analysis below quotes
-
-`out/` is gitignored: the pictures show colleagues' names beside their shifts. **Days 22–27 February
-are EXAMPLE days**, rewritten in the page so every colour shows. Everything else is the real roster.
-
-| File | What it is |
-|---|---|
-| `livery-month.css` | **A**, "Colour is the shift": the month grid (`body.shiftfill`); the **Gloss** finish |
-| `livery-team.css` | Team Week View (`body.team2`) |
-| `livery-craft.css` | **B**, the material: canvas, cards, enamel on every filled control (`body.craft`) |
-| `livery-pages.css` | Livery across the other pages: Admin, Pay, Settings, Operations (`body.livery`) |
-| `render.spec.mjs` | Boots the Calendar, rebuilds the cells' insides as Livery would, measures, screenshots |
-| `livery-month-satin.css`, `livery-month-matt.css` | The two quieter month finishes (below) |
-| `finishes.spec.mjs` | The month in all four looks, side by side |
-| `pages.spec.mjs` | Each other page, as it is and as Livery (`out/page-<name>-{today,livery}.png`); `LIVERY_PAGES` and `LIVERY_MODES` narrow it |
-
-The spec rebuilds each cell in the browser (`dress`, `teamTiles`). A real build would emit that markup
-from `calendar-renderer.js` and `calendar-team-view.js` instead.
+`out/`, where the surveys write, is gitignored: the pictures show colleagues' names beside their shifts.
 
 ## The design, in four rules
 
@@ -100,14 +69,6 @@ Every finish keeps the colour meanings and today's gold ring. They differ only i
 The same run writes `cvd-<deutan|protan|tritan>-<finish>.png` through the standard simulation
 matrices. Under red-green colour blindness Gloss's leave, Spare and Late fills become similar blues, and
 with no words only the corner emoji tells them apart. Satin's tints fade, but its WORDS carry the day.
-
-**The recommendation, not yet tested on staff:** **Satin Even** as the destination (calm, the words back
-and larger than today's 7px, both times clear, safe for colour-blind readers, matching Team Week View's
-tints), with **Matt** as a first, stylesheet-only step (today keeps its shift inside a gold ring; rest
-is quiet). Gloss is the most striking, but the wrong default: loudest in daily use, weakest for
-colour-blind readers, and already declined once. **Before building Satin:** darken Late's word ink for
-contrast, and test it on four or five colleagues of mixed ages, on their own phones, early in the
-morning. **Matt changes the gold-filled today cell, a long-standing convention: the owner's call.**
 
 **Team Week View with Matt** needs nothing more: it already keeps today's shift colours (gold BORDERS down
 the column) and draws rest as a quiet "–". The one optional detail (`livery-team-matt.css`,
@@ -183,7 +144,7 @@ behind card emoji. The stripe is a new use of it, to be decided on its own.
 | 7 Dec 2026 | **The guides' headers, done properly** (owner: "the headers to the guides — is that Satin highly polished design or legacy design?" — honestly, legacy: today's bar, recoloured). Now each guide opens as every Satin page does: the pinned bar is the app's MASTHEAD (back as a quiet circle, the app's tile and its name in two weights, the guide's own tile ringed in gold — where you are), and the sheet opens on THE GUIDE'S HEAD — its tile at 48px, the title at the 20px page-heading size, the question it answers as the quiet line (the menu's own line for that guide, NAV_GUIDES `sub`), PDF a quiet circle. The head scrolls away; the chips stay pinned under the masthead. A build moves the title into the sheet and reads the question from nav-destinations.js. |
 | 7 Dec 2026 | **The Links Selector** (owner: "a highly polished coherent satin design for the links selector and all of its states"). Fourteen states in both designs (`selectorsatin.spec.mjs`: before the link, a full month, December's cover week and Christmas, the Year, Compare all, With my roster, the day sheet, the month jump, both pickers, the first visit, the ? panel, a link to nothing, and the refusal). It is the Satin Calendar's sister: ONE SHEET between the masthead and a bar; the note a breath of navy with its title, the ? in its corner and the way to New CEA Link as a row; the proposal and the week as two labelled rows; the arrows beside the month; Start and the four views in the bar, the view you are on the raised rung. Measured: every control reaches 44px (the sheet handles and one off-screen row are the known exemptions), nothing breaks at 1.3× text, the month starts 32px higher than today's; the totals stand 171px against 117, the figures now read at a glance. **For the owner:** the bar's short labels "Compare" and "With mine" (the buttons keep their full names for a screen reader), the choice's label "You start on" (today hidden: "The week you start on"), and the ? panel's words "← Prev and Next →" would read "‹ and ›". |
 | 7 Dec 2026 | **The year's leave, four equal figures** (owner: "the annual leave total bar seems taller than the older one and not well designed"; then, of a redraw with Remaining as a large headline and a bar beneath, "the new box seems to lack clarity"). The headline repeated a mistake already decided against — the leave panel's four figures stay EQUAL (owner, 5 Dec) — so the box is the panel's card again, in its order, Taken · Booked · Remaining · Allowance. What made the first Satin box heavy and cramped is what changed: figures 22px not 30, every word on one line (columns sized to their words; "2027 allowance" had 76px of the 88 it needs), hairline dividers short of the edges, no bar. 63px, today's height; nothing breaks at 1.3× text. |
-| 7 Dec 2026 | **The admin's test switch: Satin on the real Calendar** (owner: "a toggle in settings that for now only I will see … starting with only the calendar page"; "build it on the device"). Settings → This device → 🎨 Satin design (test), shown to the admin alone (`satin-flag.js`); its box turns Satin on for the Calendar on that device only. With it on, `satin-dress-calendar.js` adds the body classes and moves the page's OWN controls into Satin's layout, re-placing them after every redraw and swipe; off, or for anybody else, it is never even downloaded. The design is these prototype files JOINED into `index-satin.css` and `index-satin-overlays.css` by `join-satin.py`, keeping only what the Calendar can show — **so a change to Satin is made here and joined again; the served files are never edited by hand.** Joining it put the prototype under the app's CSS checks, which changed it in three ways: every size a named token; the About badge keeps today's colours; and the picked row or date, Satin's breath of navy, stays a pale tint (owner: grey "would be very boring, and it isn't even a solid blue") while the repo's rule is narrowed to refuse SOLID navy only. Today inside a picked week is a gold ring. |
+| 7 Dec 2026 | **The admin's test switch: Satin on the real Calendar** (owner: "a toggle in settings that for now only I will see … starting with only the calendar page"; "build it on the device"). Settings → This device → 🎨 Satin design (test), shown to the admin alone (`satin-flag.js`); its box turns Satin on for the Calendar on that device only. With it on, `satin-dress-calendar.js` adds the body classes and moves the page's OWN controls into Satin's layout, re-placing them after every redraw and swipe; off, or for anybody else, it is never even downloaded. The design is these prototype files JOINED into `index-satin.css` and `index-satin-overlays.css` by `join-satin.py`, keeping only what the Calendar can show — **so (until the join went) a change to Satin is made here and joined again; the served files are never edited by hand.** Joining it put the prototype under the app's CSS checks, which changed it in three ways: every size a named token; the About badge keeps today's colours; and the picked row or date, Satin's breath of navy, stays a pale tint (owner: grey "would be very boring, and it isn't even a solid blue") while the repo's rule is narrowed to refuse SOLID navy only. Today inside a picked week is a gold ring. |
 | 7 Dec 2026 | **Every designed page behind the same switch** (owner: "make the rest of the currently designed work live"). The switch is the device's, on a phone (`satinWanted`), so a page's sign-in screen wears it too. `join-satin.py` now writes one part per stylesheet a Satin page loads: `shared-satin.css` (the pop-ups, menu, sign-in cards and the card pages' recipe, a part of `shared.css`), `index-satin.css` (Calendar and Links Selector), `settings-satin.css`, `links-selector-satin.css`, and `guide-satin.css` for the guides (`satin-dress-guides.js`). Admin, Settings and the Selector start through `satin-dress-cards.js`; the shared dressing is `satin-common.js`. Three repo checks changed the prototype: the edited row's Saved badge and today inside a chosen leave range no longer use solid navy (a breath of navy, and the gold ring the week picker already had); Settings' masthead tile moved beside Admin's in the shared recipe, reading the page's own colour; and an unclosed comment in `design/satin/links-selector/screen.css` that had swallowed the totals' last four rules was closed. |
 | 8 Dec 2026 | **The audit's fixes** (from the audit of every Satin surface: axe at WCAG 2.2 AA, the 44px reach, larger text, every corner, circle and type size). A day's drawn words are painted, not written, so its spoken name is the one read out; a guide's moved title is a named section; the menu's initials keep the member's colour with white letters; Team Week View's names never end in "…"; the sub-page masthead is one recipe (`body.satinmast`); the off-list sizes brought back to §4–§5. Pinned in `e2e/satin-pages.spec.js`, each mutation-checked. |
 | 8 Dec 2026 | **The Calendar's offers are the sheet's first row** (owner: "Do A"). The notification and install offers were a raised card on the navy, above the sheet; now paper under the sheet's corners, a hairline before the month, "Not now" the quiet tint and "Turn on" navy. Option B, a flat line in the masthead, not kept. |
@@ -221,91 +182,3 @@ behind card emoji. The stripe is a new use of it, to be decided on its own.
 | 10 Dec 2026 | **Trains: routes take colour, on Trains only** — reversing 8 Dec's "routes take no colour". Owner: "Trains needs a highly designed, polished and cohesive rework with more colour"; asked whether routes may take a colour, "Yes, route colours". A sixth family in the register (`SATIN_DESIGN_LANGUAGE.md` §3.4; retired with the page, 20 Dec 2026): Birmingham blue, Oxford teal, Aylesbury via High Wycombe violet, via Amersham plum, stopping trains slate, "Main line" navy — each always beside its words. Proposals still take none. Same day: the New CEA Link title stays **"New CEA Link"**; its chosen proposal's tile is **green**; Admin's "Apply to multiple days at once" starts **folded on a computer**. |
 | 10 Dec 2026 | **Pay's share bar: a colour for each part** (owner, "Do option C please", after three prototypes — navy steps, one grey, a colour each — and "Didn't we have different colours for each bit before?"). Tax navy, NI sky blue, pension teal (not today's gold: gold is now), student loan purple, the take-home green. Same day: the Calendar's front-door line approved ("Add it"); Team names at double-size text left as they are. |
 | 10 Dec 2026 | **Satin starts before the page's own script, and its early script is first in every head** (owner, "Can we fix this?", of the loading sheet holding a page for up to 3s). Measured on a throttled phone: Satin had waited 13–16s for each page's script and Firebase; it now arrives before the first paint (`satin-boot.js`). The same measurement found `satin-early.js`, at the end of the head, holding the Calendar's and Pay's first paint to 16s instead of 6 for everybody; it now comes straight after the CSP `<meta>`. |
-
-## The plan compared with what we have
-
-Measured at 375px unless stated (`out/measurements.json`; Team Week View on the real CEA week of
-7 February 2027, 25 people).
-
-### What changes, surface by surface
-
-| Surface | Today | Livery |
-|---|---|---|
-| **Month: a working day** | Pale tint, a pill badge with an emoji and a capital word, a two-line time | Solid shift colour; the time IS the cell; a corner emoji |
-| **Month: a rest day** | White cell with a black "REST" pill | Plain paper with only the date |
-| **Month: today** | Gold fill, which hides the shift underneath | Keeps its shift colour, with a gold ring and a navy date pill |
-| **Month: height** | Card 544px | Card 447px (**18% shorter**) |
-| **Month: the date** | 12px on a phone (20px on desktop) | 11px on every width (desktop not yet designed) |
-| **Team: days on screen** | 3 at 375px, 2 at 360px; swipe for the rest | **All 7**, at 375 and 360 |
-| **Team: row height** | 25px | 25px (unchanged; table 623px against 625px) |
-| **Team: your row** | Navy name, bolder | The one solid row, with a gold dot by your name |
-| **Team: today** | Gold header, gold side borders | A continuous gold band from heading to foot |
-| **Page** | Flat navy; cards with a plain shadow; flat buttons | A lit canvas; card stock; enamel on every filled control; the week note as a gold eyebrow above the month |
-
-### Contrast: every pair passes AA, measured off the tokens
-
-| Pair | Ratio |
-|---|---|
-| Month: white on Late, Night, Spare, RDW, Absent, Other | 5.75 / 17.06 / 8.20 / 5.87 / 6.19 / 6.80 |
-| Month: white on AL (the lowest) | **5.17** |
-| Month: navy on Early's amber | 7.79 |
-| Team: navy start time on any tint | 12.04 to 14.84 |
-| Team: grey finish time on any tint | 5.35 (Night) to 6.59 (Early) |
-| Navy today pill, gold digits | 10.51 |
-| The gold week eyebrow on the card | 6.80 |
-
-AA is 4.5:1 for small text. The enamel's darker foot only ever darkens the ground under white text, so
-these are floors.
-
-### What Livery does better
-
-- **Your pattern reads before you read a word.** A fortnight of earlies is a block of amber, and the
-  gaps are your rest days.
-- **Today shows what today is.** The current gold fill hides the shift on the one day you most want it.
-- **The whole team week without a swipe.** That is a functional gain, not a visual one: "who is on
-  with me on Friday?" becomes a glance.
-- **You stand out in Team Week View.** The current view gives you a navy name among 25.
-- **The page looks like one thing**, because every filled surface is the same material.
-
-### What today's version does better, and the risks
-
-- **The words.** "EARLY", "LATE" and "REST" read without the legend. A new starter in Livery leans on
-  the colours and the corner emoji until they are learned. If colleagues miss them, a small word under
-  the times can come back without losing the look.
-- **A month of solid earlies is a lot of amber.** It is tested on a mixed month only.
-- **Colour blindness in Team Week View.** The month keeps its corner emoji. Team tiles carry only a
-  tint and the times, so there is no cue that needs no colour. **This must be solved before Team is
-  built.**
-- **Not yet designed:** desktop and tablet widths, print, larger text (the Calendar's text-scale
-  tiers), Windows High Contrast (forced colours paints every fill as `Canvas`, so the month would lose
-  its colour; the emoji would remain), and the day panel's look beside the new cells.
-- **The Links Selector draws the same day cells** (`calendar-renderer.js`; CLAUDE.md → Change
-  impact), so it changes with the month.
-- **Familiarity.** This is the screen every colleague opens every day. A change there is felt, and
-  some will dislike it simply because it moved.
-
-### What a build would touch
-
-- **Month:** the cell markup in `calendar-renderer.js` (the badge pill becomes the corner mark and the
-  time block); `index.css`, `index-layouts.css` and `index-print.css`; the legend; the Links Selector;
-  every e2e that reads `.shift-badge` in a cell; the visual baselines.
-- **Team:** the cell markup in `calendar-team-view.js`; `index-team.css`; the "the table fills its card"
-  and swipe-hint tests (the week now fits, so the hint never shows on a phone); the visual baselines.
-- **Craft:** `shared*.css` (one enamel recipe as tokens, the canvas, the card edge). It reaches every
-  page, so it goes last and alone.
-
-### Recommended order
-
-1. **Team Week View first**, with a non-colour cue added. It is the smaller release, plainly better
-   in function, and it introduces the colours gently.
-2. **Show the month to three or four colleagues** before building it: "can you tell me your next rest
-   day in five seconds?" and "what is missing?".
-3. **The month**, with whatever that test says (perhaps the small word back).
-4. **The craft layer**, page by page, once both views have settled.
-
-## Open questions for the owner
-
-- The non-colour cue for Team tiles: a tiny corner emoji like the month's, or a shape difference
-  (night tiles darker-edged, for instance)?
-- Does the month keep its words?
-- Desktop: the same design scaled up, or the current desktop month kept for now? *Answered: phones only at first (7 Dec 2026); since v28.63 (owner, 9 Dec 2026) a computer has its own layout — SATIN_DESIGN_LANGUAGE.md §8.*

@@ -13,10 +13,9 @@
 import { printOrExplain, openInSafari, PRINT_UNAVAILABLE_TEXT, OPEN_IN_SAFARI_LABEL } from './print-guard.js';
 import { emojiOnWindows } from './windows-emoji.js';
 
-// SATIN'S EMOJI ON A WINDOWS PC (docs/SATIN_ONLY_PLAN.md 2.7): Windows
-// draws its own flat emoji, so there the guides, as every page, take the app's Noto set (`html.sp-win`, the emoji block at the
-// end of guide-shell.css). satin-dress-guides.js did this while it dressed each guide; a guide's own module does it now,
-// because it is a question only the browser can answer. guide-print.js because every guide loads it as a module.
+// THE APP'S EMOJI ON A WINDOWS PC: Windows draws its own flat emoji, so there the guides, as every page, take the app's Noto set (`html.sp-win`, the emoji block at the
+// end of guide-shell.css). Here because every guide loads this module, and only the
+// browser can answer the question.
 try { emojiOnWindows(); } catch (err) { console.error('[guide] emoji:', err); }
 
 const NOTICE_ID = 'printUnavailable';

@@ -4,7 +4,7 @@
  * calendar-month-head.test.mjs — the month's heading as calendar-renderer.js draws it and calendar-month-head.js fills
  * it, on index.html's own controls in a real DOM.
  *
- * Since the Calendar's move to Satin only (docs/SATIN_ONLY_PLAN.md 2.11) the render code draws the heading's shape — a
+ * Since the Calendar's move to Satin only the render code draws the heading's shape — a
  * place for each arrow either side of the title, the name and the weeks on the line beneath — and calendar-month-head.js
  * decides only what depends on the page as it stands. What this holds:
  *   1. every place in every heading is filled: an inert copy of its control (never focused, no id, hidden from a screen

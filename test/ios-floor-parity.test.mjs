@@ -5,7 +5,7 @@
  *
  * The oldest iOS the app supports is 16.4 (owner, 7 Nov 2026; CLAUDE.md → Key rules), and the app's tests run
  * Chromium everywhere and WebKit only as the CI's current iPhone — so a call that is new in Safari passes every
- * test and throws on an older iPhone. One did: `satin-common.js` asked `el.checkVisibility()` (Safari 17.4) while
+ * test and throws on an older iPhone. One did: the pages' shared module (now page-shell.js) asked `el.checkVisibility()` (Safari 17.4) while
  * dressing a card page, which threw on iOS 16.4–17.3 and stopped the page's dress half-way (the iPhone audit, 9 Dec
  * 2026). This reads every served root module for the calls Safari gained after 16.4. A use that is genuinely guarded
  * (feature-detected) is named in ALLOWED with its reason.
@@ -39,7 +39,7 @@ const served = servedModules();
 
 test('the premise: the served modules are found', () => {
     assert.ok(served.length > 100, `only ${served.length} root modules found`);
-    assert.ok(served.includes('satin-common.js'));
+    assert.ok(served.includes('page-shell.js'));
 });
 
 test('no served module calls a browser API newer than the oldest supported iPhone (iOS 16.4)', () => {

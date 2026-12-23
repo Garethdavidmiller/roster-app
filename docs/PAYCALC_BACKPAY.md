@@ -140,13 +140,8 @@ which also holds `calculate()` to handing the banners those same two sums.
   browser can catch an arithmetic gate that has stopped reading the same flag — the figure gaining the
   lump while the banner beneath it still reads "not added to this estimate".
 - **The lump is deliberately NOT added into the HPP estimate** (invariant 5; the double count is
-  argued in `calcHPP`'s header, `paycalc-hpp.js`): every period is priced at its SETTLED rate
-  (`settledRateFor`, each payslip at its own grade's — invariant 17), which already includes the award
-  uplift. Whether Chiltern pays one combined HPP or a separate HPP on the lump, the TOTAL is every
-  period's variable pay at the new rate × 7.69%. `calcHPP()` takes no back-pay argument, and `calcBackPay`
-  no longer returns the lump's premium share at all (16 Dec 2026), so nothing can thread it in. Do not re-thread back pay into HPP without switching the
-  whole-year pricing to period-aware rates — rejected, because it made the estimate shift with the
-  viewed period.
+  argued in `calcHPP`'s header, `paycalc-hpp.js`). Do not thread it in without switching the whole-year
+  pricing to period-aware rates — rejected, because the estimate then shifted with the viewed period.
 - **London Allowance does NOT accrue HPP** (invariant 6, owner-confirmed): the back-pay lump still
   pays London arrears (in `backPay`), but `_accrueBackPayPeriod`'s `varPay` (the HPP-accruing portion)
   excludes London too.
@@ -171,12 +166,8 @@ a period whose `payday < from`, mirroring `getLondonAllowanceForPeriod`. `update
 whose earlier rate is not on record, or a past year's rate after its rise), "· current rate" or "· no rate", with a plain-language `#rateStepNote`
 explaining the step; `calculate()` asks `periodRate` for the same figure, unrounded, so a
 pre-24-Oct-2025 CEA period computes at £20.06 and matches the real payslip.
-- **The hourly rate is FIXED BY GRADE and never user-editable or stored** (owner: "those should be
-  fixed to the role"; invariant 8). `settledRate(grade, ty)` derives it purely from
-  `AWARD_RATES`/`GRADES` (no localStorage), and `saveSettings` persists no rate. **Grade, Tax Code and
-  Pension remain the editable settings.**
-- **The pension steps are modelled the same way:** `PENSION_STEPS` in `paycalc-calc.js` (newest-first,
-  null-from floor; walked by `getPensionForPeriod`) — the figures are in "Current rates", at the top of `PAYCALC_REFERENCE.md`.
+- The hourly rate is fixed by grade and never stored: invariant 8 (`settledRate`).
+- The pension steps work the same way (`getPensionForPeriod`; PAYCALC_REFERENCE.md → Current rates).
   `readFormData` stores `null` for a pension equal to the period default, so touched periods keep
   self-healing (`paycalc-pension.js` header).
 

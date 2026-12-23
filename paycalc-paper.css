@@ -174,7 +174,7 @@
     }
 
 /* SATIN ON PAPER (owner, 11 Dec 2026: "Do all your recommendations", approving the print prototype and its approval pack;
- * experiments/print/ holds the capture spec that drew every sheet before and after; it was design/satin/paycalc/print.css).
+ * experiments/print/ holds the capture spec that drew every sheet before and after).
  * Every rule is `@media print`. It changes HOW a printout looks, never WHAT prints: the page's own print rules, above, still
  * decide what is hidden, the breaks and the paper. The conventions are SATIN_DESIGN_LANGUAGE.md §6.12.
  */

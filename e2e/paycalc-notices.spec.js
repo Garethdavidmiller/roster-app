@@ -296,16 +296,18 @@ test('paycalc: with no estimate yet, the premium notice\'s button lands on the b
     expect(errors).toHaveLength(0);
 });
 
-for (const { who, name, extra } of [
+for (const { who, name, extra, url = '/paycalc.html' } of [
     // Their first pay period came after 2025/26 ended, so no 2025/26 premium is due them.
     { who: 'a joiner who started after 2025/26', name: HPP_JOINER, extra: {} },
     // The premium typed off the January payslip is the real figure: nothing left to adjust.
     { who: 'a member whose 2025/26 premium is confirmed', name: HPP_MEMBER, extra: { ...HAS_ESTIMATE, myb_pc_gmiller_hpp_actual_2025_26: '401.10' } },
+    // The Calendar links any payday, and that payslip's card leads with 2026/27: the notice's button would open the wrong year.
+    { who: 'a load on a 2027/28 payslip', name: HPP_MEMBER, extra: HAS_ESTIMATE, url: '/paycalc.html?payday=2027-04-09' },
 ]) {
     test(`paycalc: the premium notice is not for ${who}, and is not answered for them (v26.22)`, async ({ page }) => {
         const errors = collectFatalErrors(page);
         await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, name, extra);
-        await page.goto('/paycalc.html');
+        await page.goto(url);
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         await noticeDecided(page);
         await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);

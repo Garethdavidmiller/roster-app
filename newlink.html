@@ -5,13 +5,18 @@
   <meta charset="UTF-8">
     <!-- CSP mirrors the firebase.json header so the GitHub Pages mirror (which cannot serve HTTP headers) gets the same policy, and the CSP travels with the HTML through the SW cache. GENERATED: edit the header in firebase.json and run npm run generate:copies, never this line. -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://cdn.jsdelivr.net/npm/mammoth@1.13.1/; worker-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self' https://www.gstatic.com https://*.googleapis.com https://firebasestorage.googleapis.com https://europe-west2-myb-roster.cloudfunctions.net https://myb-roster.firebaseapp.com; img-src 'self' data: https://firebasestorage.googleapis.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
-    <!-- Satin's early class (satin-early.js): a CLASSIC, synchronous script, so <html> carries `satin-early` before the
-         first paint, and with `data-satin-wait` naming the page it waits behind Satin's loading sheet
-         (Satin's shared block at the end of shared-cards.css → THE LOADING SHEET) until the page has drawn. -->
-    <script src="./satin-early.js" data-satin-wait="newlink"></script>
     <!-- Every device at the GitHub Pages mirror, closed since 18 Dec 2026, is sent to moved.html (mirror-gate.js);
-         straight after satin-early.js, so it leaves before any stylesheet or module loads. -->
+         first after the CSP, so it leaves before any stylesheet or module loads. -->
     <script src="./mirror-gate.js"></script>
+    <!-- GENERATED early start: npm run generate:copies writes every line down to the END marker, from page-shell.js and its imports. What every page shares starts here, before this page's own script and Firebase (page-shell.js says why). Never edit them by hand. -->
+    <script type="module" async src="./page-shell.js" fetchpriority="high"></script>
+    <link rel="modulepreload" href="./card-collapse.js" fetchpriority="high">
+    <link rel="modulepreload" href="./date-format.js" fetchpriority="high">
+    <link rel="modulepreload" href="./nav-rail.js" fetchpriority="high">
+    <link rel="modulepreload" href="./overlay-panel-scroll.js" fetchpriority="high">
+    <link rel="modulepreload" href="./print-masthead.js" fetchpriority="high">
+    <link rel="modulepreload" href="./windows-emoji.js" fetchpriority="high">
+    <!-- END GENERATED early start -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="color-scheme" content="only light">
     <!-- Staff-only app: nothing here has a public audience. Mirrors the X-Robots-Tag header in
@@ -52,7 +57,7 @@
   <link rel="stylesheet" href="./newlink.css">
   <!-- END GENERATED stylesheets -->
 </head>
-<body spellcheck="false" class="satinadmin satinnewlink satinmast satinnav">
+<body spellcheck="false" data-app-page="newlink" class="page-waits satinadmin satinnewlink satinmast satinnav">
 
 <!-- Login overlay is injected by login-overlay.js (shared in-place sign-in) when not signed in. -->
 
@@ -119,7 +124,7 @@
 </header>
 
 <main class="app" id="newlinkMain">
-    <!-- THE PAGE'S HEAD (Satin; docs/SATIN_ONLY_PLAN.md 2.3): its tile, its name and its line. The line follows the vote —
+    <!-- THE PAGE'S HEAD (Satin): its tile, its name and its line. The line follows the vote —
          newlink-config.js → pageLine, the first of the sign-in words too — and newlink-config.test.mjs holds this copy to
          it, so naming a design there fails until this line says so. -->
     <div class="sp-door-head sp-page-head"><span class="sp-ptile" aria-hidden="true" data-page="newlink">🔁</span><h2 class="sp-door-title">New CEA Link</h2><div class="sp-door-line">Balanced V6 is the new link from January&nbsp;2027.</div></div>

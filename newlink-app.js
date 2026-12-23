@@ -88,16 +88,10 @@ const ABOUT = Object.freeze({ lines: Object.freeze([pageLine(), ...FOR_WHOM]) })
 
 /** Coordinator body, invoked by newlink-boot.js. Exported so a test can import without running. */
 export function init() {
-    // THE NEW DESIGN IS THIS PAGE'S OWN (docs/SATIN_ONLY_PLAN.md 2.3): its markup carries the body classes and the head,
-    // newlink.css its rules, and the way to the Links Selector leads with that page's tile as drawn (newlink-render.js).
-    // What every page shares is still started by satin-dress-cards.js until the shared layer moves (step 10); where
-    // satin-boot.js (which satin-early.js adds) has already started it, this call does nothing.
     // The head's line follows the vote (newlink-config.js → pageLine): the markup holds today's, and this writes it from
     // the page's own words, so a page served another choice (a test's) says so too. Its last two words held together.
     const line = document.querySelector('main > .sp-page-head .sp-door-line');
     if (line) line.textContent = ABOUT.lines[0].replace(/ (\S+)$/, '\u00a0$1');
-    import('./satin-dress-cards.js').then(m => m.startSatinPage('newlink')).catch(err => console.error('[satin] could not start:', err));
-
     registerServiceWorker();   // BEFORE the sign-in gate, as Operations: a signed-out view must still take an update
     // Tear down a lingering privileged Firebase identity whose local session has expired.
     reconcileExpiredIdentity().catch(() => {});   // it handles and logs its own failures; this only keeps an unexpected one from going unhandled

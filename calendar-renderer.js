@@ -97,15 +97,14 @@ export const isAwayFromNow = (month, year, now = new Date()) => month !== now.ge
  * `named` — the Calendar's heading, which carries the name picker on the quiet line beside the weeks; the Links
  * Selector's carries the weeks alone.
  *
- * THE HEADING'S SHAPE (Satin; the Calendar's own since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11): a place
- * for each arrow either side of the title, and under the month the quiet line — the name, a dot, the weeks. Each place
+ * THE HEADING'S SHAPE: a place for each arrow either side of the title, and under the month the quiet line — the name, a dot, the weeks. Each place
  * (`.sp-slot`) is filled once the panel is in the page, with the real control in the month on screen and an inert copy
  * everywhere else (calendar-month-head.js says why that is decided then, not here).
  *
  * `away` — THE WAY BACK TO NOW (owner, 21 Dec 2026): on any month but this one the quiet line reads "📍 Back to this
  * month" where the weeks were, as Admin's week and Pay's payslip do. It takes a line the heading already has, so nothing
  * moves and nothing is covered; the gold pill over the bar it replaced hid part of the key. The weeks stay in the
- * markup, undrawn (`sp-away`, index-loading.css), because a printout's masthead names them (satin-common.js).
+ * markup, undrawn (`sp-away`, index-loading.css), because a printout's masthead names them (print-masthead.js).
  */
 export function createCalendarHeader(/** @type {any} */ firstWeekNum, /** @type {any} */ lastWeekNum, /** @type {string} */ weekPrefix, /** @type {number} */ month, /** @type {number} */ year, cycleWeeks = 0, named = false, away = false) {
     let weekDisplay = '';
@@ -216,8 +215,7 @@ export function createDayCell(/** @type {Date} */ date, /** @type {string} */ sh
 }
 
 /**
- * THE CELL'S FACE (Satin; the Calendar's own since its move to Satin only, docs/SATIN_ONLY_PLAN.md 2.11): the date and,
- * in the corner, what the day is or pays; the word on one line and the times even beneath. Worked out from the same
+ * THE CELL'S FACE: the date and, in the corner, what the day is or pays; the word on one line and the times even beneath. Worked out from the same
  * parts `createDayCell` draws the badge and time from (`dayCellParts`, `shiftBadgeParts`), so it can never say other than
  * the badge and time the cell carries (both stay, for the cell's name and for print, which draws them). Pure.
  * @param {{ shift: string, permanentShift?: string, isWorkedDay: boolean, rdwTime?: string,

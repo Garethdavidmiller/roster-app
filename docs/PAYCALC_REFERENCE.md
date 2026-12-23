@@ -147,7 +147,8 @@ beside it with the difference in words.
   by a joiner ytd-mode e2e in `e2e/paycalc-notices.spec.js`. Deliberately labelled **rough** (hours mode is
   more accurate). Editing the Year to Date card re-runs `calculate()` → `calcHPP`, so HPP follows it.
 - **The 2025/26 premium, paid in January 2027, has no hours here** — the calculator did not exist that year, and a
-  calendar fill holds little of its overtime. So an ended year with nothing entered starts on 'ytd' (`premiumSource`), a
+  calendar fill holds little of its overtime. So an ended year with a payslip not filled in starts on 'ytd' (`premiumSource`)
+  if none is, or if the year's whole Taxable Pay is held; a
   fill with no overtime or Rest Day Working in it says the figure will be low if there was any, and the Pay page's notice
   (`hpp_2526`, to 15 Jan 2027) sends everybody back to it, to make a figure or adjust one.
 - **Each amount-source radio shows its CURRENT £** ("≈" marks the two estimates, the member's own figure shows
@@ -521,7 +522,7 @@ Tab clear of it, and its own focus ring is the light token. It shows when the £
 an `IntersectionObserver` on `#netDisplay` decides, except with a phone's keyboard up, when the VISUAL
 viewport does: `stickyBarShows` in `paycalc-sticky-total.js`, which also scrolls the field being typed
 in clear of the bar once per focus (`scrollToClearBar`); its header lists the iOS guards. `body.sticky-active` adds bottom
-padding. The bar is the **sole** keep-the-£-visible mechanism on every width.
+padding.
 
 **Desktop card placement** — explicit grid-row placement (mobile DOM order is untouched — every rule
 lives inside `@media (min-width:1024px)`): row 1 `.pc-work` (cols 1–2, the notes at its head — the
@@ -570,8 +571,7 @@ activated). Pre-existing shared/legacy data is **not** silently claimed —
 `hasPendingLegacyMigration()` detects it and `paycalc-lightboxes.js` prompts the member (mine → move /
 fresh → discard / ✕ → decide later); `resolveLegacyMigration()` applies the choice and sets the
 `myb_pc_ns_migrated` guard. Device-level flags (migration guards, "seen this notice",
-`myb_pc_ns_migrated`) stay unnamespaced — see `DEVICE_KEYS`. Never build a paycalc key without
-`pcPrefix()`/`SK`.
+`myb_pc_ns_migrated`) stay unnamespaced — see `DEVICE_KEYS`.
 
 **A "mine" is CLAIMED before anything moves.** `resolveLegacyMigration` writes `myb_pc_ns_claim`
 (who answered, which keys) and reads it back before copying; if it will not hold, nothing changes and
@@ -610,7 +610,7 @@ grid — never the one whose shifts cover it, which is usually paid the month af
 is the first still to be paid, else the later. **Except the month we are in, once its payday has
 been paid** (from midday on payday): it opens the payslip being earned now, the next one (owner,
 27 Nov 2026). The drawer's Pay pill, with no
-month, opens the payslip being earned (the ● one), so the two now agree.
+month, opens the payslip being earned (the ● one).
 
 ## Year to Date, the year so far and the payslip check
 
@@ -630,11 +630,9 @@ cut-off the picker offers it too, because payslips are issued before payday).
   the marker; typing figures in again is a first entry (`refreshYtdSrc`'s `typed`). Pinned by
   `e2e/paycalc-ytd.spec.js` → "typed before the year's first payslip is in hand".
 - **The cumulative PAYE method engages ONLY on the payslip immediately after the source**
-  (`takeHomeInputs`, `paycalc-calc.js` — rule 5, `p.num === ytdSrc + 1`); any other payslip nulls the Year to Date inputs and falls back to the
-  standard non-cumulative method. **That guard is one line and its regression is quiet on screen**:
-  the chip and the note follow `computeTax`'s `usingCumulative`, so without it they call the figures
-  "in use" on every payslip, beside a £ priced on stale totals. `paycalc-calc.test.mjs` pins it at `takeHomeInputs`;
-  `e2e/paycalc-ytd.spec.js` stays green without it (its figures fail the fit check there too).
+  (`takeHomeInputs`, `paycalc-calc.js` — rule 5, `p.num === ytdSrc + 1`); any other payslip uses the standard,
+  non-cumulative method. Why losing that guard is quiet on screen, and the test that pins it:
+  `.claude/rules/paycalc.md` → Design decisions.
 - **`#ytdUptoNote` and `#ytdStatusChip`** (the header chip, readable while the card is collapsed:
   green "✓ in use" or "✓ for the premium", orange "not in use", plain "→ your 15 Jan payslip" on the source payslip, hidden with nothing to report) are written together by
   `updateYtdNote` (`paycalc-ytd-card.js`) from `ytdAnchorStatus`, whose doc comment says when each is empty and why — "in

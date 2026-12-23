@@ -10,23 +10,18 @@ paths:
 
 ## Adding a new team member
 
-Always invoke `/new-starter` — it has the full checklist, including:
-- `proRatedAL` is TRANSCRIBED from the roster clerk's workbook, never calculated (a formula was wrong for every mid-year starter — see the skill).
-- The mandatory `npm run generate:copies` step — **for every new member, Management included**. The generated file holds several unrelated things; the two a new starter depends on are the AI parsing names (CEA/CES/Dispatcher — skip it and their shifts are silently excluded from every roster PDF import) and the **server-owned auth lists** `activeMembers` + `roles.admin`/`manager`/`designer`, which `setupRosterAuth` trusts instead of the client `CONFIG`. Skip it for a manager and the account provisions with no claim, so every write on a member's behalf permission-denies.
+Always invoke `/new-starter` — the full checklist, with the two steps that fail silently: `proRatedAL` is transcribed, never
+calculated, and `npm run generate:copies` is run for every new member, Management included.
 
 `startDate` must be `new Date(year, month-1, day)` — **midnight local, no time component**. A time component breaks `calcProRateFactor`.
 
 ## rosterChanges
 
-`rosterChanges` entries must be **sorted ascending by `from`**. `resolveMemberRoster(member, date)` picks the latest entry whose `from` ≤ date whatever the order, but the sort is still the rule, and `roster-data.test.mjs` fails an unsorted array.
+`rosterChanges` entries must be **sorted ascending by `from`** (`roster-data.test.mjs` fails an unsorted array). What an entry means: "What a `rosterChanges` entry means", below.
 
 **A `rosterChanges` entry's `currentWeek` is REFERENCE-ANCHORED, not "the week on the `from` date".** For a rotating target (`main`/`bilingual`/`ces`/`dispatcher`), `getWeekNumberForDate` derives the week from the TARGET type's own reference Sunday — `CONFIG.MAIN_ROSTER_REFERENCE_DATE` (8 Feb 2026) for `main`, `BILINGUAL_`/`CES_ROSTER_REFERENCE_DATE` (15 Feb 2026), `DISPATCHER_ROSTER_REFERENCE_DATE` (1 Feb 2026) — plus the whole-week offset, so `currentWeek` has the **same meaning as a member's base `currentWeek`**: the rotation row *at the reference Sunday*, NOT the row on the transition date. The difference is invisible only when `from` is a whole number of cycles from the reference Sunday. Author an **off-cycle** `from` with `currentWeek` meaning "the week starting on `from`" and the roster silently shifts by `weeksDiff mod cycleLength`. Always give the reference-anchored value — compute it the way you would set a base `currentWeek`. For a **fixed** target, `currentWeek` instead selects the `fixedRoster` pattern (1/2/3/4 — 3 is training with no times, a bare `TRG` Mon–Fri; 4 is pattern 2's hours on a placeholder line that RESTS ON BANK HOLIDAYS, `FIXED_PATTERNS_RESTING_ON_BANK_HOLIDAYS`), with no anchoring.
 
 **A NEW base roster is a new table, never an edit.** A pattern has no start date — `getBaseShift` reads one table for every date — so editing a week, a cycle length or a reference Sunday in place redraws every day already worked. Bring a new link in as its own roster type and move each member onto it with a dated `rosterChanges` entry (`roster-cycle-data.js`'s header; the steps are OPERATIONS_REFERENCE.md → "When the new link starts"). End a temporary move by ADDING an entry, never by deleting one, which redraws every date since the move. `roster-data.test.mjs` pins every existing week.
-
-## APP_VERSION
-
-`APP_VERSION` here is the **primary source**. `npm run bump next` updates it and the service-worker.js cache const — the two runtime locations. Do not edit either by hand.
 
 ## Member fields, `rosterChanges` and the cycles
 

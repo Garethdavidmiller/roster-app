@@ -107,8 +107,8 @@ describe('each record says where and how the page ran (context, v28.79)', () => 
         const [early, later] = writes;
         // "Satin", never "Satin or previous" (test audit, 22 Dec 2026): every device is Satin now, so a record that
         // says "previous" sends whoever reads the log after a design that no longer exists.
-        assert.match(early.context, /^address: web · design: Satin · installed: (yes|no) · caught: before sign-in$/);
-        assert.match(later.context, /^address: web · design: Satin · installed: (yes|no)$/);
+        assert.match(early.context, /^address: web · installed: (yes|no) · caught: before sign-in$/);
+        assert.match(later.context, /^address: web · installed: (yes|no)$/);
         assert.ok(writes.every(w => w.context.length <= 120), 'the rule caps it at 120');
     });
 });

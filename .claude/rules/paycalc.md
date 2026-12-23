@@ -36,7 +36,7 @@ the module header.
 | 6 | **London Allowance does not accrue HPP.** It is a fixed allowance paid every period, including while on leave. | `paycalc-hpp-reads.js` (`_varPayForPeriod`) |
 | 7 | **HPP is never pro-rated for a joiner.** It accrues on actual extras done, so a part-year lump is naturally lower without any scaling term. | `paycalc-hpp-reads.js` (`_varPayForPeriod`, which carries no pro-rate term) · `PAYCALC_REFERENCE.md` → *Members with `startDate`* |
 | 8 | **The hourly rate is fixed by grade and never stored.** Deriving it removes the whole stale-saved-rate failure class. | `paycalc-settings.js` |
-| 9 | **Sunday-on-BH: Sunday wins (`dow===0` before `isBH`). BH + RDW is additive.** | `paycalc-roster-suggestions.js` (the suggestion engine; `paycalc-calc.js` only prices the hours) |
+| 9 | **Sunday-on-BH: Sunday wins (`dow===0` before `isBH`; Gareth, May 2026). BH + RDW is additive**, never a replacement. | `paycalc-roster-suggestions.js` (the suggestion engine; `paycalc-calc.js` only prices the hours) |
 | 10 | **`validateBackup` is the trust boundary, and restore is a REPLACE, never a merge.** A backup is a file from somewhere; these are pay figures, not approximations. | `paycalc-transfer.js` |
 | 11 | **The roster-assist never infers an ambiguous category** (swap shifts, rest-day weekday overrides) — and **viewing a period never persists it**. The settled exceptions are a plain `shift` on a rest-day SATURDAY or BANK HOLIDAY: the record's type decides, and it prices as a moved day, never RDW or Bank Holiday Overtime (owner, 19 and 20 Nov 2026 — *Chiltern Saturday payroll*, under Payroll rules below). | `paycalc-roster-suggestions.js` · `paycalc-app.js` |
 | 12 | **A pension opt-out is DATED, and the date is EDITABLE in both directions.** It applies from the payslip the member named onwards and never earlier — a period storing `null` takes the period default, so a timeless flag rewrites history (measured: £115.92 onto one 2025/26 take-home). An empty or unreadable timeline means CONTRIBUTING. Correcting the date must MOVE the spell's start (`withOptOutStartAt`), and un-ticking must END the spell at the payslip on screen (`withRejoinAt`) — recording a raw change at a payslip silently swallows a forward correction and turns every rejoin into an erasure. A start moved to or before an earlier rejoin is refused (`withOptOutStartAt` returns the timeline unchanged), so a spell that has already ENDED is left alone. | `paycalc-pension.js` |
@@ -45,7 +45,7 @@ the module header.
 | 15 | **What a pay key IS has ONE authority, and an unrecognised one is carried, never dropped.** `paycalc-inventory.js` classifies; the backup summary, the card's itemised list and the damage preflight all ask it. A hand-written list restating the key vocabulary silently under-reported tax years — and a backup states what it holds ITEMISED, because a payslip count describes neither side of a replace. | `paycalc-inventory.js` |
 | 16 | **The HPP and back-pay card HEADERS are the app's passive teaching of two entitlements, and the only route that reaches a member who does not already know to go looking.** Their collapsed title + hint say WHAT the money is as well as WHEN it comes ("Extra pay each January for the overtime and rest-day pay your annual leave missed — look for the green note on that payslip"; lengthened by the owner, 28 Nov 2026) — that is where a colleague who has never heard of HPP learns it exists. The result banners that promote both are gated on a STORED estimate (`_hppAvailableHere`, `_bpAvailableHere`), which needs prior-year hours — so the member who most needs the teaching gets no banner (the "Coming up" rows are their route). The Pay Calculator Guide has an `<h2>` for each, so the headers are not the only EXPLANATION — they are the only route that asks nothing of the reader first: a member who has never heard of HPP has no reason to open a guide looking for it. Never hide, group or shorten these headers without an owner decision; the case that nearly did is DECISIONS.md → "More pay tools" … DECLINED, and the principle is CLAUDE.md → "Plain English that TEACHES". | `paycalc.html` (card headers) · `paycalc-price-and-paint.js` (banner gates) · `paycalc-lumps-coming.js` |
 | 17 | **A payslip is priced at the grade held on its days** (owner, 13 Nov 2026). The roster dates a grade (`roleHistory`), so a promotion re-prices nothing before it; a payslip that SPANS one is each grade's rate weighted by its days, UNROUNDED — `calculate()` asks `periodRate`, never the field's two decimals, which would leave 140 contracted hours 45p short of 35 at one rate and 105 at the other. A grade chosen by hand covers WHOLE payslips from the one the member names, and only the roster's own dates split one. A member who never changed grade is priced to the last binary digit as before (`byDays` hands back the shared figure itself). The back-pay card prices ONE grade, so a promotion dated inside an award's backdated months fails a data test before it can be priced. By days is the owner's reading, not yet a payslip's: VAL-PAY-005 holds it open until the real one settles it. | `paycalc-grade.js` · `paycalc-settings.js` (`periodRate`, `settledRateFor`, `awardGrade`) · `paycalc-grade.test.mjs` · `paycalc-grade-wiring.test.mjs` |
-| 18 | **Year to Date figures are used only when they FIT the tax code** (owner, 15 Nov 2026; both directions from 21 Nov). Tax Paid more than £2 over OR under what the code takes, worked out over the year, by the payslip the figures came from did not come from that code worked out the normal way: the payslip is then taxed ON ITS OWN and the line under Income Tax shows both figures. Over the code read as £0 tax and "a refund may be due"; under it charged the whole year's "shortfall" on the next payslip — most often a Settings code with less tax-free pay than the payslip's, or figures filed one payslip early. K codes are checked only over: the 50% limit leaves their Tax Paid short by design. | `paycalc-calc.js` → `computeTax` (`ytdMisfit`) · `paycalc-calc.test.mjs` ("must fit the tax code") · `e2e/paycalc-ytd.spec.js` ("cannot come from the tax code") |
+| 18 | **Year to Date figures are used only when they FIT the tax code** (owner, 15 Nov 2026; both directions from 21 Nov). Tax Paid more than £2 over OR under what the code takes, worked out over the year, by the payslip the figures came from did not come from that code worked out the normal way: the payslip is then taxed ON ITS OWN and the line under Income Tax shows both figures. Over the code read as £0 tax and "a refund may be due"; under it charged the whole year's "shortfall" on the next payslip — most often a Settings code with less tax-free pay than the payslip's, or figures filed one payslip early. K codes are checked only over: the 50% limit leaves their Tax Paid short by design. | `paycalc-calc.js` → `computeTax` (`ytdMisfit`, `YTD_FIT_TOLERANCE`) · `paycalc-calc.test.mjs` ("must fit the tax code") · `e2e/paycalc-ytd.spec.js` ("cannot come from the tax code") |
 | 19 | **Every write of a member's pay data goes through the write gate, which refuses while anything is unread** (`paySet`, `payDel`, `paySetVerified`, `payDelVerified`, `paySetBothVerified`) — never ls.js's own writers, so a new writer cannot forget "nothing writes until a read has worked". The exemptions (a migration, a load's conversion, a restore) are argued in the test. | `paycalc-store.js` · `paycalc-store-parity.test.mjs` |
 
 Unverified assumptions behind these figures are in `VALIDATION_REGISTER.md`, not here; the back-pay
@@ -81,9 +81,6 @@ section.
   together, summed.
 - **`readTaxCode` is the ONE reader of a tax code** — W1, M1, X and a payslip's printed variants;
   "NC" is not HMRC's marker and stays unrecognised.
-- **Year to Date figures must FIT the code, or they are not used** — more than £2 over or under
-  (`YTD_FIT_TOLERANCE`) prices the payslip on its own (owner, 15 Nov 2026; under from 21 Nov;
-  invariant 18).
 - **An over-collected cumulative year that fits its code is REPORTED, never netted** — one mistyped
   Year to Date figure would otherwise invent money.
 - **The 50% overriding limit is for K codes ONLY**; every other code is bounded by what the period's
@@ -101,8 +98,6 @@ section.
   19 Nov 2026). On a rest-day Saturday an `rdw` record is RDW; a plain `shift` is a working day moved
   there and pays as a rostered Saturday inside the contracted hours. **A rest-day bank holiday follows
   the same rule** (owner, 20 Nov 2026).
-- **Sunday-on-BH: Sunday wins** (`dow === 0` before `isBH`; Gareth, May 2026). **BH + `rdw` is
-  additive**, never a replacement.
 - **Boxing Day (the literal 26 December) is always 3×, even on a weekend** — its check runs before the
   Sunday and Saturday branches; the substitute bank holiday is an ordinary BH (Gareth, Jul 2026).
 - **Absence is FULL PAY and pays as the day underneath** (owner, Jul 2026): a base rest day under
@@ -119,8 +114,6 @@ section.
 - **Always backdated to 1 April; the paid-in month is EXCLUDED** (Gareth, Jul 2026). The award year is
   `viewedAwardTaxYear`; the window is `awardWindow`, its first period scaled from `_awardBackdateDate`
   (1 April). **Do not re-add a "backdated from" field** — it always resolved to 1 April.
-- **The first period of an award window is a fraction** (invariant 14) — the measured case is
-  `docs/PAYCALC_BACKPAY.md` → "THE FIRST PERIOD IS A FRACTION".
 - **The estimate is automatic; joining the take-home is OPT-IN, off by default** (owner, Jul 2026).
   `takeHomeInputs` gates it on the tick and on the paid-in payslip being the one on screen; the
   rendered £ is pinned beside the banner sentence, because only a browser sees the two disagree.
@@ -155,7 +148,6 @@ expense refund does not belong in it, and the row and the guide say so.
 
 ## Design decisions — do not change without the owner
 
-- **The HPP and back-pay card headers stay as they are** (invariant 16).
 - **One premium figure per tax year** (call 11, 19 Dec 2026): only `hppFigureFor` works a year out, from storage;
   only `keepYearFigure` stores it. The card leads with the year the next January payslip carries; one year per
   block (`hppBlockYear`). PAYCALC_REFERENCE.md says how.
@@ -181,8 +173,7 @@ expense refund does not belong in it, and the row and the guide say so.
   a gap names this estimate's own settings first, the tax code before the Year to Date advice.
 - **A new starter sees only the tax years from their joining year** (`computeEarliestVisiblePNum`);
   members with no `startDate` and `noProRate` secondment returns are excluded.
-- **Every per-member key goes through `pcPrefix()`/`SK`** (invariant 3); shared legacy data is never
-  claimed silently — the member is asked.
+- **Shared legacy data is never claimed silently** — the member is asked (keys: invariant 3).
 
 ## Layout decisions
 

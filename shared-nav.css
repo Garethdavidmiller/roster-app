@@ -5,8 +5,7 @@
 /* ═══════════════════════════════════════════════════════════════
    NAV PANEL — slide-out drawer. Shared by every app page.
    Opened by .btn-burger (#navMenuBtn); driven by nav-panel.js.
-   ITS LOOK IS SATIN'S, the menu block that closes shared-cards.css: since the shared layer moved to Satin only
-   (docs/SATIN_ONLY_PLAN.md 2.10) the declarations it replaced on every page are gone from here, and what is left is
+   ITS LOOK IS SATIN'S, the menu block that closes shared-cards.css; here are
    the drawer's structure, its motion and the rest it stands on.
    ═══════════════════════════════════════════════════════════════ */
 

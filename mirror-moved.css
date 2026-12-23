@@ -1,5 +1,5 @@
 /* mirror-moved.css — the page the GitHub Pages mirror shows instead of the app (mirror-gate.js): to a computer, and from
-   18 December 2026 to every device there, phones and the installed app included; in the new design (Satin).
+   18 December 2026 to every device there, phones and the installed app included.
    Loaded after shared.css, whose tokens and self-hosted Inter it uses; nothing of the app's own CSS is loaded, because
    the gate stopped the page before any of it.
 
