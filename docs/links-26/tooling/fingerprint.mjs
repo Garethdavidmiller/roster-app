@@ -1,10 +1,10 @@
 // Fingerprint of today's 20-line main roster, as the pack froze it (frozen-inputs.json) — what "feel" means in numbers.
 import { today } from './report-data.mjs';
-import { runDesignChecks, weeklyHours, lineTotals, classifyShift, dutyMinutes, startMinutes, endMinutes } from '../../../link-designer-design.js';
-import { assessFatigue } from '../../../link-designer-fatigue.js';
-import { assessHardLimits } from '../../../link-designer-limits.js';
-import { scoreOrder } from '../../../link-designer-adjacency.js';
-import { buildRosterTargets } from '../../../link-designer-seed.js';
+import { runDesignChecks, weeklyHours, lineTotals, classifyShift, dutyMinutes, startMinutes, endMinutes } from '../maths/link-designer-design.js';
+import { assessFatigue } from '../maths/link-designer-fatigue.js';
+import { assessHardLimits } from '../maths/link-designer-limits.js';
+import { scoreOrder } from '../maths/link-designer-adjacency.js';
+import { buildRosterTargets } from '../maths/link-designer-seed.js';
 
 const DAYS = ['sun','mon','tue','wed','thu','fri','sat'];
 const L = 20;

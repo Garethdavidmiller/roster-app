@@ -27,8 +27,8 @@ keep any durable lesson in the module header or contract that owns it, and any d
   navy shadow tint — are a ratchet that may only go down (`RGB_BASELINE` in `css-hex-parity.test.mjs`).
 - **Overtime Availability was archived** (owner, 4 December 2026): `docs/archive/OVERTIME_AVAILABILITY.md`
   says how to bring it back. Its retention purge went at v29.75, and what it stored was deleted on 19 Dec 2026.
-- **The Link Designer is paused** (owner, 27 Nov 2026): `CONFIG.LINK_DESIGNER_ENABLED`, every
-  saved design kept, and since v29.68 its workspace is not downloaded while paused. `LINK_DESIGNER_REFERENCE.md` → Paused.
+- **The Link Designer page is gone; its saved designs are still in the database** (owner, 23 Dec 2026). Operations → Saved
+  link designs downloads them; what waits is `ROADMAP.md` → "Link Designer: close the back end".
 - **The Links Selector is open to the New CEA Link page's audience** (owner, 28 Nov 2026; `PAGE_POLICIES.selector`, `auth-policy.js`),
   and the day it draws the new link from, Sunday 17 January 2027, is PROVISIONAL: what to set when the day is
   agreed is `MAINTENANCE_CALENDAR.md`'s start-day row.
@@ -107,8 +107,6 @@ unless the merge ruleset requires it (OPERATIONS_REFERENCE.md → "Merging to ma
   runs ⇒ flake; the same test failing again ⇒ investigate. `e2e/flaky-reporter.mjs` names each pass on retry.
 - **A pass on retry can still be a real bug** (a lightbox closed before its first frame once ran that frame
   afterwards, `createLightbox`). Before calling a test a flake, give it one run that logs.
-- **A long flow on this engine is split, not given more time** (WebKit spends 300–450 ms a frame on the
-  Link Designer page at desktop width; `e2e/link-designer.spec.js`).
 
 ## Two editors on one day: warned whenever the server can be asked
 
@@ -168,8 +166,8 @@ signed-in account (`@firebase/firestore` 4.19–4.20; signed-in journey 19).
 **What the app does** (the reasoning is in the headers of `claim-retry.js` and `firebase-client.js`):
 **online, every phone asks the save's own records FIRST** (`ownWritesSentFor`, owner's choice, 27 Nov 2026) —
 clear, the save goes straight on; a record still queued, or one the cache cannot answer, waits as before.
-Offline the wait comes first, and when it runs out the records are asked. Admin's saves, the roster import
-and the Link Designer designs use it. **The price:** this account's own unsent write to a record the save
+Offline the wait comes first, and when it runs out the records are asked. Admin's saves and the roster import
+use it. **The price:** this account's own unsent write to a record the save
 does NOT touch is not waited for; a phone with full bars and no data spends about sixteen seconds before a
 save is held.
 
@@ -210,7 +208,7 @@ installed app, so neither applies there.
   IndexedDB, the service worker and its caches. The Home Screen app's count moves only on days it opens.
 
 **What it costs, worst first:** Pay Calculator figures (the one thing that cannot be recreated — they
-live only in localStorage, by design); the sign-in; the Link Designer staffing-table edits; notice flags (a
+live only in localStorage, by design); the sign-in; notice flags (a
 notice can come round again); and the Usage counts, which see a tab and an install as two devices.
 
 **Workaround (since 7 Nov 2026):** the install wording on the Calendar and in Settings tells an iPhone
@@ -248,9 +246,6 @@ Both WebKit lanes run at the iPhone Pro geometry staff carry (`IPHONE_PRO_VIEWPO
 
 - **The 17 Pro descriptor** — it would change only the user agent's iOS number, which the app never
   reads (`playwright.webkit.mjs`).
-- **3x density for the Link Designer specs**: they draw at 2x (`LINKS_IPHONE_DPR`, 12 Nov 2026). A desktop-size
-  Link Designer window drew at 6.5–11 frames a second at 3x and every click waits on frames; nothing in Link Designer
-  reads the density. Every other iPhone spec stays at 3x.
 - **Landscape (874×402, 956×440).** Playwright's Linux WebKit reports every safe-area inset as zero, so
   a baseline would prove nothing about the Dynamic Island. A real iPhone in landscape is a device check.
 
@@ -917,75 +912,6 @@ and only the admin catches a whole week out.
 and regenerating in the same commit (the `/new-starter` and `/leaver` skills include it).
 
 ---
-
-## Link Designer design workspace — accepted constraints
-
-The workspace's rules are `.claude/rules/link-designer.md`. What it deliberately does not do, or cannot
-know:
-
-- **Duplicate names are refused from the list you LOADED, not from the collection**
-  (`link-designer-design-naming.js`): two designers can each create "Option B". **Decision:** not closed for
-  a handful of designers; the shape if it changes is `link-designer-target-sets-store.js`'s transaction.
-- **The rotation's length and cover weeks rest on evidence class C** — the owner's verbal account
-  (`docs/links-26/RULES.md`, which advises getting staffing levels in writing before a design is put
-  forward). Fine to build against; not something to present to an assessing manager as a requirement.
-- **The run cap cannot always reach its target, and says so.** "Most shifts in a row" defaults to
-  `DEFAULT_MAX_RUN`; with the full objective set on, the status line states the achieved figure and the
-  shortfall. The trade is **weekends off**: on the 24-line default every weight that reached the target
-  cost 3–4 full weekends. **An owner decision still to be made** — a longer run inside the company limit
-  against weekends staff feel — so it is recorded, not tuned (`docs/archive/LINK_DESIGNER_REFERENCE.md` → Line order, the
-  run-cap switch has the measurements).
-- **Designs longer than the rotation are left exactly as they are** (`.claude/rules/link-designer.md` →
-  Line numbering). The admin's *Keep only the shortlist* bins every design saved before 2 Nov 2026 in
-  one press; until then a designer can work on a link nobody is building.
-- **The fatigue-factor panel is an AID, not a fatigue risk assessment** — it reports which ORR p3 factors
-  are *present*; the escalation is a human process. **FF19 is the owner's reading** ("a rest day resets
-  it", more lenient than ORR 7.71), rendered "(definition to confirm)"; a cover week's hours are a stated
-  assumption; nothing models workload, commute or circumstance; and the baseline is the MAIN cycle at its
-  own length (`link-designer-fatigue.js`).
-- **The generator's objectives genuinely conflict** — line ORDER is one scarce resource, and `gentle`
-  and `variety` are opposites (`docs/archive/LINK_DESIGNER_REFERENCE.md` → Line order). The switches are the
-  answer: the designer makes the trade.
-- **Interleaving the waves inside the generator is a WON'T-DO, measured** (`.claude/rules/link-designer.md`
-  → the generator): a 6h25 turnaround and two long weekends lost for no gain. A test fails if it returns.
-- **The hard-limit check is a WORST CASE on a design, and it enforces nothing.** The consecutive-days limit
-  (`MAX_CONSECUTIVE_WORKED_DAYS`, `link-designer-limits.js`) is **Chiltern's roster limit**; the Hidden report
-  is cited as its origin, never a current requirement, and it is not legislation. **It measures the LINK, not
-  a person**; **it is a ceiling, not a prediction** — never quote it as how many days in a row people work;
-  and it rests on a spare week being four duties Monday to Saturday with its Sunday worked in the worst case
-  (`SPARE_WORKED_DAYS`, `spareDrawsOnFour`, `link-designer-design.js`).
-- **The generator and the grid lose their column headers on a PHONE.** Below 768px each table sits in an
-  `overflow-x: auto` wrapper, which per spec makes it a vertical scroll container too, so the sticky header
-  sticks to a box that never scrolls. **Do not "fix" it with `overflow-y: visible`** — the spec overrides
-  exactly that. **Accepted:** the orientation panel says it is best on a desktop or tablet; the real fix (a
-  nested scrollbox) is a UX decision (`ROADMAP.md` → Link Designer generator). An e2e pins both widths.
-- **From 768px to 1023px, at 1.5x text, the grid cuts off about 20px of its last totals column** (measured
-  16 December 2026; the day cells' times bind). **Accepted: the owner kept the sticky day header** (10 November
-  2026; `link-designer.css`, the 768px block). At 1x and 1.3x the table fits (an e2e pins both). From 1024px it
-  fits to 2x: the totals' names wrap when the text is large for the box (a container query in em).
-- **The coverage heat map counts pattern positions, not a named headcount** — every position, designed
-  or not, on a scale relative to the week's own peak.
-- **EVERY line rotates and must be filled** — an all-rest line is unfinished, not a vacancy
-  (`.claude/rules/link-designer.md` → Line numbering): the link must survive staff changes. "Start with a
-  blank grid" (`#linksEmptyNew`) and the importer (`link-designer-import.js`) are flagged until every line is
-  designed.
-- **The rotation LENGTH is hardcoded by design** — `ROTATING_LINES`, the agreed concept, not derived
-  from roster data (invariant 1). **Do not write the number down here.**
-- **Save concurrency is warn-on-conflict, not merge.** A conflicting save names who saved last and offers
-  **"Save mine as new"**; the whole document is still replaced (`link-designer-concurrency.js`). Two devices
-  under the SAME display name with an unknown baseline do not conflict-prompt (`conflictOf`'s header).
-- **The consecutive-day hard limit has no document citation yet, and the panel SAYS so** (evidence class
-  C). `POLICY_SOURCE_CONFIRMED` (`link-designer-limits.js`) is its single home, tested in BOTH directions.
-  **To close:** put the policy's title, clause, staff group and dates in `CONFIRMED_BASIS`, flip the flag,
-  run `npm test`. Other limits need confirmed figures — never from recall.
-- **Delete is a SOFT delete and the bin is PERMANENT** (owner, 19 Sep 2026): nothing expires a binned
-  design and nothing will (`.claude/rules/link-designer.md` → Deletion; `link-designer-deletion.js`'s header).
-  `doc-parity.test.mjs` fails if a countdown constant comes back.
-- **The generator's provenance is DEVICE-LOCAL** (external review, Sep 2026): which target table built a
-  design lives in `localStorage` (`myb_links_gen_<designId>`, `link-designer-generator-targets.js`), so a
-  colleague sees the note absent and cannot answer "what staffing was this built from?". Moving it means
-  adding a field to `linkDesigns`' `hasOnly` list — a **backend-first** change (CLAUDE.md → Workflows)
-  and a decision about what a shared design asserts. Until then it is one designer's working memory.
 
 ## Test coverage gaps
 

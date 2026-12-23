@@ -259,8 +259,8 @@ body {
      · "Remove saved email"  118x17, reaching 53x18 — and it is the page's one DESTRUCTIVE control,
        removing the address account recovery is being saved for. It also only exists once an email
        IS saved, which is why the `@a11y` tap-target gate never saw it: that gate walked the page
-       in a state where this button is `display: none`. Same lesson as the Link Designer empty state at
-       v22.61 — a guard that walks every page has to reach each page's real working state.
+       in a state where this button is `display: none`. The
+       lesson: a guard that walks every page has to reach each page's real working state.
      · "Show passwords"      18x18 — the ONE reveal for all three password fields, which is the
        control you reach for at the moment you have mistyped one.
 

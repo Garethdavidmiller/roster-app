@@ -726,10 +726,10 @@ before it releases anything, but a merge can skip what only the pull request's C
    check for both phone engines. Leave out `guard` (it decides whether the others run) and `visual` /
    `visual-webkit` (report-only by design). Whether the iPhone's `webkit (mobile-safari…)` entries gate
    merging is your call: the deploy runs a few Safari tests, not that lane (DECISIONS.md → "A few Safari
-   tests gate the release"). **Never add the desktop `webkit (webkit, n/5)` or `webkit (webkit-links, n/2)`
-   checks**, nor, while the Link Designer is paused, `webkit (mobile-safari-links, n/2)`: they run only nightly
+   tests gate the release"). **Never add the desktop `webkit (webkit, n/5)`
+   checks**: they run only nightly
    on `main` (`webkit-nightly.yml`), never on a pull request, so a required one would never report and would
-   block every merge. The same goes for the `-paused` smoke checks (`paused-nightly.yml`).
+   block every merge.
 2. **Require approval for outside contributors — made 10 Nov 2026.** Settings → Actions → General →
    "Approval for running fork pull request workflows from contributors" → **Require approval for all
    external contributors**.
@@ -789,7 +789,7 @@ way through should have had its use first.
 For somebody who needs the roster but has none of their own and no manager rights (owner, 23 Nov 2026).
 They sign in under their own name and see everyone's roster read-only, the Travel links, and the Huddle, Circular
 and Newsletter, plus their own Settings (password, notifications). No Admin, Pay Calculator,
-Link Designer, New CEA Link or Links Selector: the drawer hides those pills, and Admin and the Pay Calculator each show a card saying
+New CEA Link or Links Selector: the drawer hides those pills, and Admin and the Pay Calculator each show a card saying
 why if reached another way (owner, 24 Nov 2026).
 
 1. **One row** in `teamMembers` (`roster-member-data.js`), in the shape at the foot of the array:
@@ -829,7 +829,7 @@ comes before `hidden: true`** (it drops them from the parser's name lists, so a 
   session, removes a disabled account's push records and enables it, and stamps the claims last. Tell
   the member their password is their surname. The card names who a run will reset before you press it
   (the audit's *no permissions* and *account disabled* reasons).
-- **"Access reduced and signed out of every device"** — anyone a run took admin, manager or Link Designer
+- **"Access reduced and signed out of every device"** — anyone a run took admin, manager or link
   designer from (`demoted`); their sessions are revoked at once, their password untouched.
 - **Failures:** `reclaim-failed` or `re-enable-failed` (the latter stays disabled), `lookup-failed` or
   `stamp-failed` — nothing was done or no claims stamped for that name. Run Set up accounts again.
@@ -1215,7 +1215,7 @@ instead.
 `rosterChanges` entry**, in one release:
 
 1. **The table.** Add the chosen design's weeks to `roster-cycle-data.js` as a NEW export, copied cell for
-   cell from `link-designer-proposals.js`. Add it to `validateRosterPatterns`' default list (`roster-data.js`), or
+   cell from `newlink-proposals.js`. Add it to `validateRosterPatterns`' default list (`roster-data.js`), or
    nothing checks it; every cell must pass (RD, OFF, SPARE, a real `HH:MM-HH:MM` whose ends differ, or a
    bare Other flavour Monday to Saturday). Classify it in `public-data-classification.test.mjs` (a shift
    pattern, public).
@@ -1232,9 +1232,8 @@ instead.
    With the reference Sunday set to the start Sunday, `currentWeek` is simply their starting line (it is
    REFERENCE-ANCHORED: `.claude/rules/roster-data.md`). Leave each member's base fields and `weeklyRoster`
    untouched: they draw every date before the start.
-5. **What reads the main link by name:** the Link Designer seeds from `weeklyRoster` (`link-designer-seed.js`,
-   `link-designer-app.js`). Decide whether it should seed from the new table; leave `weeklyRoster` in place either
-   way.
+5. **Leave `weeklyRoster` in place.** It draws every day before the start, and the comparison figures on New CEA Link
+   are measured against it (`docs/links-26/maths/link-designer-seed.js`).
 6. **Before releasing:** check every member's base shift on every date before the start Sunday is
    unchanged (snapshot and compare), that each mover's first week reads their line, and that the new type
    is in the `ROTATING` set of `roster-data.test.mjs`'s "no two rows hold one rotating line" test; then
@@ -1267,11 +1266,3 @@ in `auth-policy.js`. There is no switch (the one in `CONFIG` was retired on 19 D
 that role, with the "who it admits" tests in `nav-gates.test.mjs` and `e2e/links-selector.spec.js`. Whoever the page
 refuses is told why by who they are (`refusalWords`). Nothing server-side moves either way: the page reads no Firestore of its own. When the new link's start day is agreed: `MAINTENANCE_CALENDAR.md`'s start-day row. When the link is brought into the roster (above), the page stays a preview of
 the PROPOSALS, so retire it or point it at the chosen design then.
-
-### Keep only the shortlist (Link Designer)
-
-A one-off for the admin, in the Link Designer's ··· menu: **Keep only the shortlist** moves every design
-last saved before 2 Nov 2026 to Recently deleted, so the picker offers the three built-in, read-only
-proposals. The dialog lists each design and who last saved it before anything moves. To undo one, restore
-it from Recently deleted (a restored design carries a new save time, so it is never offered again). The
-row disappears once nothing older is left. Why it is a press and not automatic: `link-designer-shortlist.js`.

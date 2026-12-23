@@ -472,8 +472,8 @@ describe('service worker — a navigation with a FALLBACK cached', () => {
 // never served under it either.
 describe('service worker — an old address is redirected to where its page lives now', () => {
     const OLD = [...REDIRECT_PAGES, ...RETIRED_REDIRECTS];
-    test('premise: the Trains, Overtime and old Link Designer addresses are among them', () => {
-        for (const f of ['trains.html', 'overtime.html', 'links.html']) assert.ok(OLD.some(p => p.file === f), f);
+    test('premise: the Trains, Overtime and Link Designer addresses are among them', () => {
+        for (const f of ['trains.html', 'overtime.html', 'link-designer.html']) assert.ok(OLD.some(p => p.file === f), f);
     });
     for (const { file, to } of OLD) {
         test(`${file} → ${to}, offline, with an older release's own copy cached — and the query kept`, async () => {

@@ -121,7 +121,7 @@ function declared(/** @type {string} */ css, /** @type {string} */ selector, /**
 
 // EVERY "for each card page" BELOW IS ONLY AS GOOD AS THE LIST. An empty list passes all of them, so it is counted once.
 test('premise: the card pages are read, and the one worn differently is among them', () => {
-    assert.ok(CARD_PAGES.length >= 6, `expected the app's card pages, found ${CARD_PAGES.length}`);
+    assert.ok(CARD_PAGES.length >= 5, `expected the app's card pages, found ${CARD_PAGES.length}`);
     assert.ok(CARD_PAGES.includes(WORN_DIFFERENTLY), `${WORN_DIFFERENTLY} is excused from the pill check and is no longer a card page`);
     for (const page of CARD_PAGES) assert.ok(SHEETS[page], `${page} has no stylesheet of its own to declare a colour in`);
 });
@@ -224,7 +224,7 @@ test('…and of the TILE on that pill, which is where the drawer shows a page\'s
 
     const base = declaredTrio(shared);
     const pages = Object.keys(SHEETS).filter(p => p !== WORN_DIFFERENTLY);
-    assert.ok(pages.length >= 7, `expected every page with a stylesheet, found ${pages.length}`);
+    assert.ok(pages.length >= 6, `expected every page with a stylesheet, found ${pages.length}`);
     for (const page of pages) {
         const pill = pillFor[page];
         assert.ok(pill, `${page} has no drawer pill in nav-destinations.js's NAV_PAGES`);
@@ -319,13 +319,6 @@ const MEANING = {
         'Satin: a shift TYPE or an Other flavour: the colour is the kind of day, as on Admin': [
             'body.satinops .roster-entry-pill.is-on[data-entry-type]', 'body.satinops .roster-entry-pill.is-on[data-entry-type="correction"]',
             'body.satinops .roster-entry-flavour.is-on',
-        ],
-    },
-    'link-designer.css': {
-        // Satin's own since 2.6 (SATIN_ONLY_PLAN.md), at the end of link-designer.css.
-        'Satin: a BRUSH is the shift type it paints, filled in that type\'s colour (Rest grey), as the grid cells it paints': [
-            'body.satinlinks .brush-chip--active', 'body.satinlinks .brush-chip[aria-pressed="true"]',
-            'body.satinlinks .brush-chip--active.type-rd', 'body.satinlinks .brush-chip[aria-pressed="true"].type-rd',
         ],
     },
     'index.css': {
@@ -472,7 +465,7 @@ test('a chosen control fills with its page\'s colour — or is a choice with a m
     const stale = Object.entries(MEANING).flatMap(([sheet, groups]) =>
         Object.values(groups).flat().map(sel => `${sheet} ${sel}`)).filter(k => !seen.has(k));
     assert.deepEqual(stale, [], 'these exceptions no longer match a chosen fill in their stylesheet — remove them');
-    assert.ok(accented >= 15, `only ${accented} chosen fills read --page-accent — the walk has stopped finding them`);
+    assert.ok(accented >= 11, `only ${accented} chosen fills read --page-accent — the walk has stopped finding them`);
 });
 
 // ── 5. A shift type is ONE colour on both pages ──────────────────────────────────────────────────

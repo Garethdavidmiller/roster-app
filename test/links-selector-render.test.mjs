@@ -27,7 +27,7 @@ const { document, window } = domFrom('');
 installDom(document, window);
 const { buildSelectorMonth, buildSelectorTable, buildSelectorYear } = await import('../links-selector-render.js');
 const { dayOn, rosterDayOn, isCoverLine, totalsWords } = await import('../links-selector-core.js');
-const { PROPOSALS, proposalDisplayName } = await import('../link-designer-proposals.js');
+const { PROPOSALS, proposalDisplayName } = await import('../newlink-proposals.js');
 const { teamMembers } = await import('../roster-data.js');
 
 const v6 = /** @type {any} */ (PROPOSALS.find(p => p.code === 'MB-26-V6'));

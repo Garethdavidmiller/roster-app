@@ -159,8 +159,8 @@ one unbroken run inside the name's. So "Prev" is not in "Previous month", and a 
 Three ways to fix one. Reach for the first:
 
 - **Build the name from the strings the control shows.** The calendar's day cells (`dayCellParts`
-  feeds both the cell and `dayCellName`), Operations' Needs-attention items (`short: badge after`),
-  the Link Designer design picker and Admin's week label.
+  feeds both the cell and `dayCellName`), Operations' Needs-attention items (`short: badge after`), and Admin's
+  week label.
 - **Let the name come from the content**, and put what only an icon said in a visually hidden
   phrase at the end: the Pay Calculator's calendar rows.
 - **Lead with the visible word** where the name is a fixed string: "Prev month", "AL — view annual
@@ -197,7 +197,7 @@ and held by `e2e/accessibility.spec.js` unless said:
   answered or left, and are spoken (`two-tap.js`; 2.2.1; `two-tap.test.mjs`).
 - **A refused box said nothing** when a reader came back to it: `markFault` (status-text.js; 3.3.1).
 - **Headings** on Settings and Operations sit under their group (`aria-level="3"`); signed out, one top-level `main`.
-- **At 400% zoom** pinned bars filled the window and the Calendar's bar lost its last button (1.4.10); the Link Designer's
+- **At 400% zoom** pinned bars filled the window and the Calendar's bar lost its last button (1.4.10); a
   pinned row could cover the focused control (2.4.11).
 - **Team Week View** cut the longest names short; a long name now takes a second line (1.4.12).
 - **On an iPhone** "Add them" on Pay showed no press (`shared-cards.css`; `e2e/press.spec.js`).
@@ -210,8 +210,7 @@ Kept, by the owner's choice: a chosen state's pale fill on a card is under 3:1, 
 - **`aria-expanded` must follow a programmatically-opened card.** A coordinator that opens a
   collapsible card or disclosure by adding `.open` directly must update the control's ARIA state too,
   or an auto-opened card reports `aria-expanded="false"` until its first manual toggle. The paths:
-  `admin-app.js` via `openCollapsibleCard(body, chevron)`, `link-designer-app.js`'s generator auto-expand,
-  `paycalc-settings.js setSettingsCardOpen` (mirrors `initCardCollapse`), and the paycalc "more
+  `admin-app.js` via `openCollapsibleCard(body, chevron)`, `paycalc-settings.js setSettingsCardOpen` (mirrors `initCardCollapse`), and the paycalc "more
   options" auto-expand through `setDisclosure(btnId, bodyId, open, …)` in `paycalc-disclosures.js`.
   The axe gate can't catch this class (it scans a settled state).
 

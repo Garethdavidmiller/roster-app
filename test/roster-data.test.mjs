@@ -895,9 +895,6 @@ describe('getBaseShift is the only way a member\'s day is read off the roster pa
         'roster-cycle-data.js': 'it DEFINES the tables',
         'roster-data.js': 'getPatternShift (behind getBaseShift) reads them, getRosterForMember hands out the descriptor, '
             + 'validateRosterPatterns checks their shape, and it re-exports them',
-        'link-designer-seed.js': 'samples the WHOLE main cycle as the seed of a new link design — the roster\'s shape, '
-            + 'never any member\'s day',
-        'link-designer-today.js': 'lists the shift times the main cycle uses, for the designer\'s pickers — no member, no date',
         'calendar-member.js': 'reads only the fixed patterns\' NAMES (Object.keys), to check a fixed member\'s pattern exists',
     };
     /** The one module that may take `data` out of getRosterForMember. */

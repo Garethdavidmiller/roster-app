@@ -373,8 +373,7 @@ p { text-wrap: var(--wrap-prose); }
 /* Focus-visible safety net: a ring for any interactive element without a focus rule of its own.
    Its weight is (0,1,0), NOT zero — the `:focus-visible` sits outside the `:where()` — so a component's
    `.x:focus-visible` (0,2,0) beats it, but a later single-class rule setting `outline` on the component
-   itself ties it and wins on order, and that component needs a focus rule of its own (Link Designer's paint chips,
-   Nov 2026). Form fields are excluded (they use the brighten-to-white + glow focus system). */
+   itself ties it and wins on order, and that component needs a focus rule of its own. Form fields are excluded (they use the brighten-to-white + glow focus system). */
 :where(a, button, [role="button"], [tabindex="0"]):focus-visible {
     /* Navy, not gold: this fallback fires mostly on LIGHT surfaces (cards/prose), where gold
        (~1.5:1 on white) falls below the 3:1 focus-indicator floor. Navy-drawer elements have

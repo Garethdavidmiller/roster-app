@@ -5,7 +5,7 @@
 // is this edit and those (the accuracy check, 30 Oct 2026). The rules themselves are `../RULES.md` (owner, 1 Oct 2026).
 // The Link Designer's own `ROTATING_LINES` (link-designer-design.js) moved to 26 at v24.47 (3 Oct 2026); every app function here is
 // still passed LINES rather than left to default, so the sheets' line count is stated in this one place.
-import { startMinutes, endMinutes, DAYS } from '../../../link-designer-design.js';
+import { startMinutes, endMinutes, DAYS } from '../maths/link-designer-design.js';
 
 export const LINES = 26;
 export const COVER_WEEKS = 5;

@@ -11,7 +11,7 @@
  * This is CLIENT-side UX, NEVER the security boundary. The real boundary is Firestore Rules + Cloud Functions
  * claim checks (server-side). A decision here only chooses what the client *renders* and *attempts*; it can
  * never grant access the server would refuse. So the role check below (does the member's NAME appear in
- * CONFIG.ADMIN_NAMES / MANAGER_NAMES / LINKS_DESIGNERS) is a UX optimisation, not enforcement.
+ * CONFIG.ADMIN_NAMES / MANAGER_NAMES) is a UX optimisation, not enforcement.
  *
  * The policy is PAGE-level; a finer read-vs-write distinction could grow the keys `page → page.action`
  * without changing the reducer.
@@ -37,7 +37,6 @@ const NEWLINK_ROLES = /** @type {string[]} */ (Object.freeze(['admin', 'newlinkP
  * Per-page access policy — the single home for "what does this page require?", grounded in the coordinators'
  * actual gates:
  *  - operations: admin ONLY (non-admins, incl. managers, are redirected) → role ['admin'].
- *  - links: designer ONLY → role ['designer'].
  *  - admin / settings: ANY named user (staff get self-service; the admin/manager split gates ACTIONS, not
  *    page access) → role null.
  *  - paycalc: any identity, SOFT (a local-first calculator — never blocked).
@@ -63,7 +62,6 @@ export const PAGE_POLICIES = Object.freeze({
     settings:   { requireNamed: true,  role: null, otherStaff: true },
     admin:      { requireNamed: true,  role: null },
     operations: { requireNamed: true,  role: ['admin'] },
-    links:      { requireNamed: true,  role: ['designer'] },
     // The new link: OPEN (owner decision) — `newlinkAudience`, every colleague on a normal CEA contract, and the
     // managers, plus the preview list (CONFIG.NEWLINK_PREVIEW). This line IS the switch: 'newlinkAudience' out of
     // it closes the page, and newlink-config.test.mjs holds it to newlink-config.js → audienceNames(). Signed-in
@@ -85,7 +83,7 @@ function decide(/** @type {AuthDecision['decision']} */ decision, /** @type {str
  *
  * @param {{ status?: string, member?: string|null }} snapshot - from getAuthSnapshot()
  * @param {PagePolicy} policy
- * @param {{ admin?: boolean, manager?: boolean, designer?: boolean, newlinkPreview?: boolean, newlinkAudience?: boolean, otherStaff?: boolean }} [roles]
+ * @param {{ admin?: boolean, manager?: boolean, newlinkPreview?: boolean, newlinkAudience?: boolean, otherStaff?: boolean }} [roles]
  * @returns {AuthDecision}
  */
 export function requirePageAuth(snapshot, policy, roles = {}) {
@@ -143,7 +141,7 @@ export function requirePageAuth(snapshot, policy, roles = {}) {
  * Glue: derive a member's role flags from CONFIG (the role source of truth). Impure only in that
  * it reads CONFIG — deterministic and side-effect-free.
  * @param {string|null|undefined} member
- * @returns {{ admin: boolean, manager: boolean, designer: boolean, newlinkPreview: boolean, newlinkAudience: boolean, otherStaff: boolean }}
+ * @returns {{ admin: boolean, manager: boolean, newlinkPreview: boolean, newlinkAudience: boolean, otherStaff: boolean }}
  */
 export function rolesFor(member) {
     const m = member || null;
@@ -166,11 +164,6 @@ export function rolesFor(member) {
         // list were ever absent.
         admin:    !!m && (CONFIG.ADMIN_NAMES || []).includes(m),
         manager:  !!m && (CONFIG.MANAGER_NAMES || []).includes(m),
-        // NOTE: the CLIENT role label is `designer`, but the SERVER custom claim set by setupRosterAuth is
-        // `linksDesigner`. They differ ON PURPOSE — this UX layer derives the flag from
-        // CONFIG.LINKS_DESIGNERS (not the token), so it stays correct without the claim. Do NOT "fix" this by
-        // wiring the check to the `linksDesigner` claim name; server rules are the real boundary.
-        designer: !!m && (CONFIG.LINKS_DESIGNERS || []).includes(m),
     };
 }
 
@@ -209,42 +202,24 @@ export function canOpenSelector(member) {
 }
 
 /**
- * The drawer's pill gates for this member — the five `initNavPanel` options `PILL_GATES` (nav-destinations.js)
+ * The drawer's pill gates for this member — the four `initNavPanel` options `PILL_GATES` (nav-destinations.js)
  * reads. EVERY page spreads this rather than building its own (a hand-built gate can draw a paused page's
  * pill for every member). `nav-gates.test.mjs` holds the pills it draws to what
  * `requirePage` admits, for every member and both directions. `null` (signed out) gets every gate false but
  * `isNotOtherStaff`. UX only.
  * @param {string|null|undefined} member
- * @returns {{ isAdmin: boolean, isLinksDesigner: boolean, canOpenNewlink: boolean, canOpenSelector: boolean, isNotOtherStaff: boolean }}
+ * @returns {{ isAdmin: boolean, canOpenNewlink: boolean, canOpenSelector: boolean, isNotOtherStaff: boolean }}
  */
 export function navGatesFor(member) {
     const r = rolesFor(member);
     return {
         isAdmin:         r.admin,
-        isLinksDesigner: r.designer && linkDesignerEnabled(),   // paused, the pill leaves every menu (the switch, below)
         canOpenNewlink:  canOpenNewlink(member),
         canOpenSelector: canOpenSelector(member),
         // TRUE for nobody signed in, deliberately: their drawer keeps every ungated pill
         // (nav-gates.test.mjs says why). Only an Other Staff login loses Admin and Pay (`otherStaffHidden`).
         isNotOtherStaff: !r.otherStaff,
     };
-}
-
-/**
- * Is the Link Designer switched on at all? `CONFIG.LINK_DESIGNER_ENABLED` (paused, owner decision).
- *
- * The ONE reading of the switch on the client. `navGatesFor` consults it, so the
- * pill leaves every menu, and link-designer.html consults it before its own gate, so the page says it is
- * paused, to everyone. Paused, never deleted: every saved design and target set stays in Firestore, and the
- * rules still admit a designer, so switching it back on loses nothing.
- *
- * `__E2E.linkDesignerEnabled` is a TEST SEAM (as slow-save.js's): the browser suites keep driving the real page
- * while it is paused, which keeps the feature ready to return. Nothing in production sets __E2E.
- * @returns {boolean}
- */
-export function linkDesignerEnabled() {
-    const seam = /** @type {any} */ (globalThis).__E2E?.linkDesignerEnabled;
-    return typeof seam === 'boolean' ? seam : CONFIG.LINK_DESIGNER_ENABLED === true;
 }
 
 /**

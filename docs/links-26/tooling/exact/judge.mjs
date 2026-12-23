@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import { assess, today, sheetRules, flexibleRules, h55Worst } from '../report-data.mjs';
 import { monSatMinutes, daysAYear } from '../link.mjs';
-import { DAYS } from '../../../../link-designer-design.js';
+import { DAYS } from '../../maths/link-designer-design.js';
 
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const grids = (Array.isArray(raw) ? raw : [raw]).map(j => j.patterns ?? j);

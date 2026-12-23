@@ -8,8 +8,8 @@
  * iOS never shows the browser's "Leave page?" (`beforeunload`), so `warnOnUnload` protects nothing on an
  * iPhone; iOS also discards a background page whenever it wants the memory; and a swipe back, or away to
  * another app, asks nothing on any phone. The in-page questions (drawer, About panel, logo, sign-out) cover
- * the exits the app draws itself; these are the ones it does not, and in-memory work (the Link Designer grid,
- * Admin's staged week) was silently lost through them.
+ * the exits the app draws itself; these are the ones it does not, and in-memory work (Admin's staged
+ * week) was silently lost through them.
  *
  * So when the page becomes hidden WITH unsaved work, a copy goes into localStorage (`keepDraftWhenHidden`,
  * page-session.js), and the next load by the SAME signed-in member asks "Restore your unsaved changes from
@@ -37,8 +37,7 @@
  *      drafts away for EVERY member when it opens: one is otherwise read only by its own member on its own
  *      page, and a colleague's staged week on a shared PC would stay in storage for good.
  *   5. A DRAFT IS WORK, NOT A DECISION. What it puts back is unsaved again, and saving it asks the page's own
- *      questions. Link Designer restores the concurrency baseline the edits were made against
- *      (`draftBaseline`), so a colleague's save since still meets "Someone else saved"; Admin puts back only
+ *      questions. Admin puts back only
  *      the rows whose saved record is still the one the row was DRAWN from, compared whole by the rule a save
  *      uses (`keptRecord` / `sameKeptRecord`, override-compare.js — a shorter signature missed a moved leave
  *      year, a note and a fresh save), and names the days it left alone.
@@ -50,9 +49,7 @@
  *      that is all of it. Null deletes the draft without a question; anything else is what is asked about and
  *      put back. Admin judges it from what the save was SENDING when the page went (`sendingDays`,
  *      admin-week-editor.js) against what each day holds now (`unsavedWeekDraft`, admin-week-row-state.js) —
- *      the outcome, never a guess about which queue the save was in. Link Designer keeps the copy a QUEUED
- *      save wrote until the server confirms it (link-designer-design-store.js rule 6) and takes out a draft
- *      the design now holds exactly (`_draftStillUnsaved`, link-designer-app.js).
+ *      the outcome, never a guess about which queue the save was in.
  *
  * Storage goes through ls.js, so a browser whose storage throws (Safari's Block All Cookies) loses only this
  * safety net and never the page. Pure apart from that (and date-format.js, which imports nothing);
@@ -133,20 +130,6 @@ export function restoreQuestion(savedAt, now) {
 }
 
 /**
- * The concurrency baseline a Link Designer draft was edited against, as read back from storage (rule 5).
- * Anything unusable reads as UNKNOWN, never as "no baseline": `conflictOf` treats an unflagged null baseline
- * as safe to overwrite — the silent overwrite link-designer.md invariant 5 exists to stop.
- * @param {any} raw
- * @returns {{ loadedRevision: number|null, loadedUpdatedAt: number|null, baselineUnknown: boolean }}
- */
-export function draftBaseline(raw) {
-    const num = (/** @type {unknown} */ v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-    const loadedRevision = num(raw?.loadedRevision), loadedUpdatedAt = num(raw?.loadedUpdatedAt);
-    const known = raw?.baselineUnknown === false && (loadedRevision !== null || loadedUpdatedAt !== null);
-    return { loadedRevision, loadedUpdatedAt, baselineUnknown: !known };
-}
-
-/**
  * What Admin says once a week's draft is back: how to finish, and which days it left as saved
  * because their record has changed since (rule 5).
  * @param {number} put   rows put back
@@ -190,9 +173,7 @@ function sweepStaleDrafts(now) {
  * nothing is asked.
  *
  * `usable(data)` is the page's own test of a draft it could put back WHOLE: one that fails it is neither
- * offered nor kept. A Link Designer draft with unreadable patterns would come back as an empty grid, and a
- * Save would write that over the shared design — restored whole or not at all, as an import is
- * (link-designer.md, invariant 6).
+ * offered nor kept: restored whole or not at all.
  * @param {{ page: string, by: string, now?: () => number, usable?: (data: Record<string, any>) => boolean }} opts
  */
 export function createDraftSlot({ page, by, now = Date.now, usable = () => true }) {

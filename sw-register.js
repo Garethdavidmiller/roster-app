@@ -316,8 +316,7 @@ export function registerServiceWorker({ beforeReload, bfcache = false, deferWhil
                     // caused the complaint.
                     //
                     // OPT-IN, and the Calendar is the only caller. Admin, Operations, Settings and Pay
-                    // wait for an idle moment (`reloadWhenNotBusy`); Link Designer asks first while it holds
-                    // unsaved edits (held until backgrounded, that confirm would greet the member on return);
+                    // wait for an idle moment (`reloadWhenNotBusy`);
                     // the rest reload at once. Every one waits for a write no page started (the note beside
                     // `backgroundWriteOnItsWay`).
                     //

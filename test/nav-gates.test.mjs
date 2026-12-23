@@ -7,7 +7,7 @@
  *
  * The behaviour, through the REAL functions: `navGatesFor` (auth-policy.js, which every page spreads
  * into `initNavPanel`), `visiblePills` over the real `NAV_PAGES` (nav-destinations.js), against
- * `requirePage` (auth-policy.js) and the Link Designer's pause switch. The two ways they can disagree are not
+ * `requirePage` (auth-policy.js). The two ways they can disagree are not
  * equally visible:
  *
  *   pill shown, page refuses   → the member taps and is turned away. Annoying, and obvious.
@@ -18,17 +18,13 @@
  * ungated pill is drawn ON PURPOSE (owner, 11 Nov 2026: each opens with the person's own sign-in, and
  * hiding them from a station would hide that they exist) and every gated one is hidden.
  *
- * A role the real lists hold nobody in today (a link designer who is not the admin) is given to a real
- * member for the test and taken back, so the role is exercised by
- * the real code rather than by a role made up for the test.
  */
 import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { NAV_PAGES, PILL_GATES, visiblePills } from '../nav-destinations.js';
-import { navGatesFor, requirePage, linkDesignerEnabled, PAGE_POLICIES } from '../auth-policy.js';
+import { navGatesFor, requirePage, PAGE_POLICIES } from '../auth-policy.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 
-const g = /** @type {any} */ (globalThis);
 const restores = /** @type {Array<() => void>} */ ([]);
 const PILL_IDS = NAV_PAGES.map(p => p.id);
 /** The one gate that takes pills AWAY from a grade rather than giving them to a role: an Other Staff login loses
@@ -47,17 +43,9 @@ function withOtherStaff(/** @type {string} */ name) {
 
 /** The pills the drawer draws for this member, by id. */
 const drawn = (/** @type {string|null} */ member) => visiblePills(NAV_PAGES, navGatesFor(member), 'calendar').map(p => p.id);
-/** The pages with a pill this member may open, as the page itself decides: its policy, and the pause. */
+/** The pages with a pill this member may open, as the page itself decides: its policy. */
 const admitted = (/** @type {string} */ member) => PILL_IDS.filter(id =>
-    requirePage({ status: 'named', member }, id).decision === 'allow'
-    && (id !== 'links' || linkDesignerEnabled()));
-
-/** Give `member` a place on a CONFIG list for one test; `afterEach` takes it back. */
-function withRole(/** @type {'LINKS_DESIGNERS'|'NEWLINK_PREVIEW'} */ list, /** @type {string} */ member) {
-    const before = [.../** @type {any} */ (CONFIG)[list]];
-    /** @type {any} */ (CONFIG)[list] = [...before, member];
-    restores.push(() => { /** @type {any} */ (CONFIG)[list] = before; });
-}
+    requirePage({ status: 'named', member }, id).decision === 'allow');
 
 /** A current member found on the roster rather than named, so a leaver cannot break the test. */
 function someone(/** @type {string} */ what, /** @type {(m: any) => boolean} */ f) {
@@ -69,80 +57,66 @@ function someone(/** @type {string} */ what, /** @type {(m: any) => boolean} */ 
 /** Every person the test asks about: the whole roster (managers included), and the representatives by name. */
 const everyone = () => [...new Set([...teamMembers.map(m => m.name), ...CONFIG.ADMIN_NAMES, ...(CONFIG.MANAGER_NAMES || [])])];
 
-for (const paused of [true, false]) {
-    describe(`the pills drawn are the pages the policy admits — the Link Designer ${paused ? 'PAUSED' : 'switched on'}`, () => {
-        // The browser suites' own seam (auth-policy.js → `linkDesignerEnabled`): both states of the switch, so the gate
-        // is checked while it is paused AND as it will be when it returns.
-        const seam = () => { g.__E2E = { linkDesignerEnabled: !paused }; };
-        afterEach(() => { restores.splice(0).forEach(fn => fn()); delete g.__E2E; });
+describe('the pills drawn are the pages the policy admits', () => {
+    afterEach(() => { restores.splice(0).forEach(fn => fn()); });
 
-        test('the premises: the gate set, the switch, and a role the policy gates', () => {
-            seam();
-            assert.equal(linkDesignerEnabled(), !paused);
-            assert.ok(GATED.length >= 4, `expected the four gated pills, read ${GATED}`);
-            for (const id of GATED) assert.ok(PAGE_POLICIES[id]?.role?.length, `${id}'s pill is gated, so its page policy must name a role`);
-            assert.deepEqual(NOT_FOR_OTHER_STAFF, ['admin', 'paycalc'], 'an Other Staff login loses exactly Admin and Pay');
-            for (const id of NOT_FOR_OTHER_STAFF) assert.ok(!PAGE_POLICIES[id]?.otherStaff, `${id} is hidden from Other Staff, so its policy must not admit them`);
-            for (const id of PILL_IDS.filter(x => !NOT_FOR_OTHER_STAFF.includes(x) && !GATED.includes(x))) {
-                assert.ok(PAGE_POLICIES[id]?.otherStaff, `${id} is drawn for Other Staff, so its policy must admit them`);
-            }
-        });
-
-        test('an Other Staff login (invented): exactly the Calendar and Settings, drawn ⇔ admitted', () => {
-            const name = 'Q. Example';
-            withOtherStaff(name);
-            seam();
-            assert.deepEqual(drawn(name), admitted(name), 'the pills drawn and the pages admitted differ');
-            assert.deepEqual(drawn(name), ['calendar', 'settings'],
-                'what the staff PIN read until it was retired (23 Nov 2026), and Settings beside it; Trains went on 20 Dec 2026');
-        });
-
-        // @guards nav-admin-gate
-        test('every name on the roster: drawn ⇔ admitted, in both directions', () => {
-            seam();
-            /** @type {string[]} */ const wrong = [];
-            for (const member of everyone()) {
-                const d = drawn(member), a = admitted(member);
-                const shownRefused = d.filter(id => !a.includes(id));
-                const hiddenAdmitted = a.filter(id => !d.includes(id));
-                if (shownRefused.length) wrong.push(`${member}: drawn but the page refuses — ${shownRefused.join(', ')}`);
-                if (hiddenAdmitted.length) wrong.push(`${member}: the page admits but no pill is drawn — ${hiddenAdmitted.join(', ')}`);
-            }
-            assert.deepEqual(wrong, []);
-        });
-
-        test('the representatives: admin, manager, link designer, a plain member', () => {
-            const admin = CONFIG.ADMIN_NAMES[0];
-            const manager = /** @type {string} */ ((CONFIG.MANAGER_NAMES || [])[0]);
-            const designer = someone('a member to make a link designer', m => m.role === 'CEA');
-            const plain = someone('a plain member (a Dispatcher)', m => m.role === 'Dispatcher');
-            withRole('LINKS_DESIGNERS', designer);
-            seam();
-            for (const member of [admin, manager, designer, plain]) {
-                assert.deepEqual(drawn(member), admitted(member), `${member}: the pills drawn and the pages admitted differ`);
-            }
-            // …and the roles really do move the pills, so the equalities above are not all one answer.
-            assert.ok(drawn(admin).includes('operations') && !drawn(manager).includes('operations'), 'Operations is the admin\'s alone');
-            assert.equal(drawn(designer).includes('links'), !paused, 'a link designer sees the Link Designer exactly while it is on');
-            assert.ok(!drawn(plain).includes('links'), 'never a member who is not a designer');
-            assert.ok(!drawn(plain).includes('newlink'), 'a Dispatcher is not the new link\'s audience');
-            // The Links Selector's pill is drawn exactly where the New CEA Link page's is (owner, 28 Nov 2026) — the admin and
-            // a manager have both, a Dispatcher neither.
-            for (const member of [admin, manager, designer, plain]) {
-                assert.equal(drawn(member).includes('selector'), drawn(member).includes('newlink'), `${member}: the Links Selector's pill and New CEA Link's disagree`);
-            }
-            assert.ok(drawn(manager).includes('selector') && !drawn(plain).includes('selector'), 'a manager has it, a Dispatcher does not');
-        });
-
-        test('nobody signed in: every ungated pill drawn, every gated one hidden', () => {
-            seam();
-            assert.deepEqual(drawn(null), PILL_IDS.filter(id => !GATED.includes(id)),
-                'a signed-out drawer shows Admin, Pay and Settings on purpose (each asks for a sign-in), and no role-gated page');
-            assert.deepEqual(navGatesFor(null), { isAdmin: false, isLinksDesigner: false, canOpenNewlink: false, canOpenSelector: false, isNotOtherStaff: true });
-            assert.deepEqual(navGatesFor(undefined), navGatesFor(null));
-        });
+    test('the premises: the gate set, and a role the policy gates', () => {
+        assert.ok(GATED.length >= 3, `expected the three gated pills, read ${GATED}`);
+        for (const id of GATED) assert.ok(PAGE_POLICIES[id]?.role?.length, `${id}'s pill is gated, so its page policy must name a role`);
+        assert.deepEqual(NOT_FOR_OTHER_STAFF, ['admin', 'paycalc'], 'an Other Staff login loses exactly Admin and Pay');
+        for (const id of NOT_FOR_OTHER_STAFF) assert.ok(!PAGE_POLICIES[id]?.otherStaff, `${id} is hidden from Other Staff, so its policy must not admit them`);
+        for (const id of PILL_IDS.filter(x => !NOT_FOR_OTHER_STAFF.includes(x) && !GATED.includes(x))) {
+            assert.ok(PAGE_POLICIES[id]?.otherStaff, `${id} is drawn for Other Staff, so its policy must admit them`);
+        }
     });
-}
+
+    test('an Other Staff login (invented): exactly the Calendar and Settings, drawn ⇔ admitted', () => {
+        const name = 'Q. Example';
+        withOtherStaff(name);
+        assert.deepEqual(drawn(name), admitted(name), 'the pills drawn and the pages admitted differ');
+        assert.deepEqual(drawn(name), ['calendar', 'settings'],
+            'what the staff PIN read until it was retired (23 Nov 2026), and Settings beside it; Trains went on 20 Dec 2026');
+    });
+
+    // @guards nav-admin-gate
+    test('every name on the roster: drawn ⇔ admitted, in both directions', () => {
+        /** @type {string[]} */ const wrong = [];
+        for (const member of everyone()) {
+            const d = drawn(member), a = admitted(member);
+            const shownRefused = d.filter(id => !a.includes(id));
+            const hiddenAdmitted = a.filter(id => !d.includes(id));
+            if (shownRefused.length) wrong.push(`${member}: drawn but the page refuses — ${shownRefused.join(', ')}`);
+            if (hiddenAdmitted.length) wrong.push(`${member}: the page admits but no pill is drawn — ${hiddenAdmitted.join(', ')}`);
+        }
+        assert.deepEqual(wrong, []);
+    });
+
+    test('the representatives: admin, manager, a CEA, a plain member', () => {
+        const admin = CONFIG.ADMIN_NAMES[0];
+        const manager = /** @type {string} */ ((CONFIG.MANAGER_NAMES || [])[0]);
+        const cea = someone('a CEA', m => m.role === 'CEA');
+        const plain = someone('a plain member (a Dispatcher)', m => m.role === 'Dispatcher');
+        for (const member of [admin, manager, cea, plain]) {
+            assert.deepEqual(drawn(member), admitted(member), `${member}: the pills drawn and the pages admitted differ`);
+        }
+        // …and the roles really do move the pills, so the equalities above are not all one answer.
+        assert.ok(drawn(admin).includes('operations') && !drawn(manager).includes('operations'), 'Operations is the admin\'s alone');
+        assert.ok(!drawn(plain).includes('newlink'), 'a Dispatcher is not the new link\'s audience');
+        // The Links Selector's pill is drawn exactly where the New CEA Link page's is (owner, 28 Nov 2026) — the admin and
+        // a manager have both, a Dispatcher neither.
+        for (const member of [admin, manager, cea, plain]) {
+            assert.equal(drawn(member).includes('selector'), drawn(member).includes('newlink'), `${member}: the Links Selector's pill and New CEA Link's disagree`);
+        }
+        assert.ok(drawn(manager).includes('selector') && !drawn(plain).includes('selector'), 'a manager has it, a Dispatcher does not');
+    });
+
+    test('nobody signed in: every ungated pill drawn, every gated one hidden', () => {
+        assert.deepEqual(drawn(null), PILL_IDS.filter(id => !GATED.includes(id)),
+            'a signed-out drawer shows Admin, Pay and Settings on purpose (each asks for a sign-in), and no role-gated page');
+        assert.deepEqual(navGatesFor(null), { isAdmin: false, canOpenNewlink: false, canOpenSelector: false, isNotOtherStaff: true });
+        assert.deepEqual(navGatesFor(undefined), navGatesFor(null));
+    });
+});
 
 describe('visiblePills — the one filter', () => {
     test('the current page is drawn as current, never omitted', () => {

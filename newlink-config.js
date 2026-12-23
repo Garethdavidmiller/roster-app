@@ -38,7 +38,7 @@
  * belongs here.
  */
 import { teamMembers, MONTH_NAMES } from './roster-data.js';
-import { PROPOSALS, proposalDisplayName } from './link-designer-proposals.js';
+import { PROPOSALS, proposalDisplayName } from './newlink-proposals.js';
 
 /**
  * THE NEW LINK'S FIRST SUNDAY — THE ONE SETTING FOR WHEN IT STARTS. Every page that dates the link reads it from here:
@@ -130,7 +130,7 @@ export const CHOSEN = 'Balanced V6';
  * WHAT THE PAGE IS, IN ONE LINE — the first of its sign-in words (newlink-app.js → ABOUT) and the line under its name in
  * Satin's page head (owner decision): the chosen one as the new link, from the month it starts. `chosen` and `starts` are
  * for a test.
- * @param {import('./link-designer-proposals.js').Proposal} [chosen] @param {string} [starts] 'YYYY-MM' or 'YYYY-MM-DD'
+ * @param {import('./newlink-proposals.js').Proposal} [chosen] @param {string} [starts] 'YYYY-MM' or 'YYYY-MM-DD'
  * @returns {string}
  */
 export function pageLine(chosen = chosenProposal(), starts = STARTS) {
@@ -153,7 +153,7 @@ export const FOR_WHOM = Object.freeze([
  * is spelt. A name that is none of the shortlist THROWS rather than guess (newlink-config.test.mjs fails on it before it
  * ships). `chosen` is for a test; the pages pass nothing.
  * @param {string} [chosen]
- * @returns {import('./link-designer-proposals.js').Proposal}
+ * @returns {import('./newlink-proposals.js').Proposal}
  */
 export function chosenProposal(chosen = CHOSEN) {
     const picked = PROPOSALS.find(p => proposalDisplayName(p) === chosen);

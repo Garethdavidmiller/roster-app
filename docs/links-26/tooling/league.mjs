@@ -66,7 +66,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'fs';
 const R = fileURLToPath(new URL('../../', import.meta.url));   // docs/
 const M24 = await import(R + 'links-26/tooling/reference-24/report-data.mjs'), M26 = await import(R + 'links-26/tooling/report-data.mjs');
-const { scoreOrder } = await import(new URL('../../../link-designer-adjacency.js', import.meta.url).href);
+const { scoreOrder } = await import(new URL('../maths/link-designer-adjacency.js', import.meta.url).href);
 const { leave, leaveRuns } = await import(R + 'links-26/tooling/leave.mjs');
 const { daysAYear, DAYS_CEILING } = await import(R + 'links-26/tooling/link.mjs');
 const { closingMeasures } = await import(R + 'links-26/tooling/closing.mjs');

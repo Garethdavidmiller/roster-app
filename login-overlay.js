@@ -148,7 +148,7 @@ function fillAbout(overlay, about) {
  * @param {LoginAbout|null} [opts.about]  What the page IS, under the subtitle, with an optional link
  *   to its guide and a footnote at the foot (see `LoginAbout`). It also describes the dialog, so a
  *   screen reader announces it with the card. Absent, the page's entry in login-core.js's
- *   `signInAboutFor` is used (Settings, Operations, Link Designer); with neither, nothing renders.
+ *   `signInAboutFor` is used (Settings, Operations); with neither, nothing renders.
  * @returns {void}
  */
 export function initLoginOverlay({ pageLabel, onSuccess, host = null, alternative = null, showBackLink = true, notice = '', presetName = '', about: pageAbout = null }) {

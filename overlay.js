@@ -227,8 +227,8 @@ export function createLightbox({ overlay, content, closeBtn, initialFocus, onOpe
             overlay.classList.add('open');
             if (focusedEarly) return;
             const explicit = /** @type {any} */ (typeof initialFocus === 'function' ? initialFocus() : initialFocus);
-            // A NAMED TARGET THAT WILL NOT TAKE FOCUS COUNTS AS NONE. A disabled first row (the Link Designer
-            // ··· More sheet's, on an unsaved design) refuses `focus()`, which left focus on the control
+            // A NAMED TARGET THAT WILL NOT TAKE FOCUS COUNTS AS NONE. A disabled first row
+            // refuses `focus()`, which left focus on the control
             // behind the dialog — where Enter acts on the page and a screen reader is never moved in.
             explicit?.focus?.();
             if (explicit && document.activeElement === explicit) return;

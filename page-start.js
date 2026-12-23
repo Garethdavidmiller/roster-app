@@ -39,7 +39,7 @@
  * `run(member, { inPlace })` — the page's start as a function, called after an 'allow', at load and after an
  * in-place sign-in alike. Admin, Settings, New link and the Links Selector.
  * `again` — the page's whole `init`, for a coordinator whose start is the rest of `init` itself (Operations,
- * Link Designer, the Pay Calculator): `if (!startPage({ …, again: init })) return;`. After an in-place
+ * the Pay Calculator): `if (!startPage({ …, again: init })) return;`. After an in-place
  * sign-in the continuation runs `init` again and its `startPage` decides afresh, so the page's body is
  * reached only on 'allow'.
  * Exactly one of the two; anything else throws, at the first load, where every test sees it.

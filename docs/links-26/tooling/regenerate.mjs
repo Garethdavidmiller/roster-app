@@ -16,7 +16,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { DAYS } from '../../../link-designer-design.js';
+import { DAYS } from '../maths/link-designer-design.js';
 import { STRAPS, BASES } from './fresh.mjs';
 import { PACK_DIRS, today, weekdayFloorFit } from './report-data.mjs';
 

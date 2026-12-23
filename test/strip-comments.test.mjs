@@ -206,7 +206,7 @@ describe('what is tested is what is published', () => {
             const strip = steps.findIndex(s => s.includes(`run: ${STRIP}`));
             if (strip < 0 || strip > first) bare.push(`${f} → ${name}`);
         }
-        assert.ok(seen.length >= 13, `premise: the browser jobs were found (${seen.join(', ')})`);
+        assert.ok(seen.length >= 12, `premise: the browser jobs were found (${seen.join(', ')})`);
         assert.deepEqual(bare, [], `these test files nobody is served: add the step before the tests:\n        run: ${STRIP}`);
     });
 

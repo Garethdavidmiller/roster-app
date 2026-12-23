@@ -399,7 +399,7 @@ export function initAuthSetup({ onAttention, onWithdraw, onRun } = {}) {
                 // happened to the account, true of both, never "taken back". The admin is the only person who
                 // can tell the member, so the names are the point of the line.
                 if (reclaimed.length) lines.push(`🔁 Reset to the default password and signed out (${reclaimed.length}): ${reclaimed.join(', ')} — tell them their password is their surname`);
-                // A tier taken away (off the admin, manager or link designer list) is signed out of every
+                // A tier taken away (off the admin or manager list) is signed out of every
                 // device at once, so its old access stops now rather than when the sign-in renews. Their
                 // password is untouched, so they sign back in as usual — said, because a member signed out
                 // unasked will ask why.

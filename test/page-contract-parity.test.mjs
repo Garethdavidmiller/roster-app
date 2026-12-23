@@ -368,7 +368,7 @@ test('every app page boots through a shim rather than an inline module', () => {
     // CSP `script-src 'self'` blocks inline module scripts outright, so an inline `init()` does not
     // degrade — the page simply never starts. index.html is the exception: it loads its coordinator
     // directly plus the classic splash watchdog.
-    assert.ok(CARD_PAGES.length >= 6, `premise: the card pages are listed, found ${CARD_PAGES.length}`);
+    assert.ok(CARD_PAGES.length >= 5, `premise: the card pages are listed, found ${CARD_PAGES.length}`);
     for (const page of CARD_PAGES) {
         const html = pageMarkup(`./${page}`);
         assert.match(html, /<script type="module" src="\.\/[a-z-]+-boot\.js"><\/script>/,
@@ -622,7 +622,7 @@ test('a role-gated pill is gated from EVERY coordinator, not just its own page',
     // page policy admits, for every member); this checks that every call HANDS IT OVER, and that no
     // call then overrides a gate by hand after the spread.
     const gateOptions = Object.values(PILL_GATES);
-    assert.ok(gateOptions.length >= 4, `expected the four pill gates, read ${gateOptions}`);
+    assert.ok(gateOptions.length >= 3, `expected the pill gates, read ${gateOptions}`);
     const overrides = new RegExp(`(^|[\\s,{])(${gateOptions.join('|')})\\s*[:,}]`);
 
     /** @type {Array<{ file: string, opts: string }>} */
@@ -638,7 +638,7 @@ test('a role-gated pill is gated from EVERY coordinator, not just its own page',
         literal.forEach((opts, i) => drawers.push({ file: i ? `${file} (call ${i + 1})` : file, opts }));
         if (built) drawers.push({ file: `${file} (calendarDrawerOptions)`, opts: optionsObjectAfter(src, 'return {', src.indexOf('export function calendarDrawerOptions')) });
     }
-    assert.ok(new Set(drawers.map(d => d.file.split(' ')[0])).size >= 8, `expected every page's drawer, found ${drawers.map(d => d.file)}`);
+    assert.ok(new Set(drawers.map(d => d.file.split(' ')[0])).size >= 7, `expected every page's drawer, found ${drawers.map(d => d.file)}`);
 
     /** @type {string[]} */
     const holes = [];
@@ -1048,7 +1048,7 @@ test('every page reloads when Back restores it for a different member', () => {
 // is public, and its lock cards sign in through `finishSignIn`, which rebuilds the month.
 test('every page that opens the sign-in card starts through startPage — and decides nothing by hand', () => {
     const opening = APP_PAGE_ENTRIES.filter(p => PAGE_POLICIES[/** @type {keyof typeof PAGE_POLICIES} */ (p.id)]?.requireNamed);
-    assert.ok(opening.length >= 7, `expected the seven card-opening pages, found ${opening.map(p => p.coordinator).join(', ')}`);
+    assert.ok(opening.length >= 6, `expected the six card-opening pages, found ${opening.map(p => p.coordinator).join(', ')}`);
     for (const p of opening) {
         const f = p.coordinator;
         const code = codeOf(f);
@@ -1160,7 +1160,7 @@ test('every page iOS may run from the Home Screen links the app manifest, under 
     const label = titleOf(read('./index.html'));
     assert.ok(label, 'the Calendar has no home-screen label to compare against');
     const pages = servedFiles().filter(f => /<meta name="apple-mobile-web-app-capable" content="yes">/.test(read(`./${f}`)));
-    assert.ok(pages.length >= 13, `only ${pages.length} pages ask to run from the Home Screen — the app pages and the five guides do`);
+    assert.ok(pages.length >= 12, `only ${pages.length} pages ask to run from the Home Screen — the app pages and the five guides do`);
     for (const f of pages) {
         const html = read(`./${f}`).replace(/<!--[\s\S]*?-->/g, ' ');
         assert.match(html, /<link rel="manifest" href="(\.\/)?manifest\.json">/,

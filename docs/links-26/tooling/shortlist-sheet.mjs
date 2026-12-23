@@ -171,7 +171,7 @@ import { LINES, DAYS_CEILING, longDates } from './link.mjs';
 import { assess, today, folderStats, sheetRules, flexibleRules, h55Worst } from './report-data.mjs';
 import { personal } from './plain.mjs';
 import { leave } from './leave.mjs';
-import { scoreOrder } from '../../../link-designer-adjacency.js';
+import { scoreOrder } from '../maths/link-designer-adjacency.js';
 import { SHORTLIST, SHORTLIST_DATE } from './fresh.mjs';
 import { kindBlocks, blockText } from './blocks.mjs';
 import { sheetFiles } from '../../../scripts/app-pages.mjs';   // shared.css is seven files (STYLESHEET_PARTS)

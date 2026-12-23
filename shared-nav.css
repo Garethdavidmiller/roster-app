@@ -220,7 +220,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
 .nav-panel-pill--operations { background: var(--orange);      color: var(--primary-blue); }
 .nav-panel-pill--newlink    { background: var(--al);          color: white; }
 .nav-panel-pill--selector   { background: var(--blue-sky);    color: white; }
-.nav-panel-pill--links      { background: var(--purple);      color: white; }
 .nav-panel-pill--settings   { background: var(--indigo);      color: white; }
 @media (hover: hover) and (pointer: fine) {
     .nav-panel-pill--calendar:hover   { background: var(--accent-gold-dark); }
@@ -229,7 +228,6 @@ html.drawer-zoomed :is(.nav-panel, .nav-panel-body, .nav-panel-overlay) { touch-
     .nav-panel-pill--operations:hover { background: color-mix(in oklch, var(--orange) 91%, black); }
     .nav-panel-pill--newlink:hover    { background: var(--al-hover); }
     .nav-panel-pill--selector:hover   { background: color-mix(in oklch, var(--blue-sky) 91%, black); }
-    .nav-panel-pill--links:hover      { background: color-mix(in oklch, var(--purple) 91%, black); }
     .nav-panel-pill--settings:hover   { background: var(--indigo-hover); }
 }
 

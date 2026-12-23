@@ -181,9 +181,7 @@ test('7. every transition takes its times and curves from the motion tokens', ()
 
 // "An overlay never wears the card radius" — the document viewer did, on --radius-lg, the corner of the
 // cards beneath it. The panels are read from the markup, so a new one is held to this without being named.
-// And the other way round: --radius-xl is a dialog's corner, which the grade tabs and the leave panel's
-// links borrowed to look like pills (css-scale-parity.test.mjs reads names, and theirs say neither).
-test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never the card\'s — and only a panel wears a dialog\'s', () => {
+test('8. every overlay panel wears a glass sheet\'s corner, never the card\'s', () => {
     const html = readFileSync(new URL('./index.html', REPO_ROOT_URL), 'utf8');
     const panels = [...html.matchAll(/<[a-z]+\b[^>]*\bclass="[^"]*\blb-content\b[^"]*"[^>]*>/g)]
         .map(m => /\bid="([^"]+)"/.exec(m[0])?.[1]).filter(Boolean).map(id => `#${id}`);
@@ -194,11 +192,8 @@ test('8. every overlay panel wears a dialog\'s or a glass sheet\'s corner, never
     // Two of the page's own; the month jump's and the document viewer's corner is the shared block's, held by
     // css-scale-parity.test.mjs → "the shared pop-ups wear Satin's panel corner".
     assert.ok(worn.length >= 2, `the page's own panels and their corners are found (${worn.map(x => x.s).join(' ')})`);
-    const wrong = worn.filter(x => !/^var\(--radius-(?:xl|panel)\)$/.test(x.radius ?? '')).map(x => `${x.s} → ${x.radius}`);
-    assert.deepEqual(wrong, [], 'an overlay panel takes --radius-xl (a dialog) or --radius-panel (a glass sheet)');
-    const borrowed = NESTED.filter(r => /var\(--radius-xl\)/.test(r.body))
-        .filter(r => !r.selector.split(',').map(s => s.trim()).every(s => panels.includes(s))).map(r => r.selector);
-    assert.deepEqual(borrowed, [], 'a dialog\'s corner on something that is not a panel: a pill is --radius-pill');
+    const wrong = worn.filter(x => !/^var\(--radius-panel\)$/.test(x.radius ?? '')).map(x => `${x.s} → ${x.radius}`);
+    assert.deepEqual(wrong, [], 'an overlay panel takes --radius-panel');
 });
 
 // One pair of arrows, one shape: Team View's Prev/Next kept a corner the month view's arrows had given up (v25.12).

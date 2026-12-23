@@ -49,7 +49,7 @@ page's own sheet (the Calendar's is `index-loading.css`).
 |---|---|
 | `satinnav` | every app page: the menu |
 | `satinpage` | the Calendar, the Links Selector (with `satinsel`) |
-| `satinadmin` | every card page; with `satinpay`, `satinsettings`, `satinops`, `satinnewlink` or `satinlinks` for the page's own rules |
+| `satinadmin` | every card page; with `satinpay`, `satinsettings`, `satinops` or `satinnewlink` for the page's own rules |
 | `satinmast` | every page but the Calendar: the sub-pages' masthead |
 | `satinteam`, `satinday`, `satinal`, `satinonwith` | the pages that draw Team's tiles, the day sheet, the leave sheet, "Who's on with me" |
 | `satinguide` | the guides |
@@ -127,12 +127,12 @@ round a field. A surface you recolour takes its ring with it (§6).
 | **Any pop-up** | a panel over the page | `.lb-overlay` > `.lb-content`, opened with **`createLightbox()`** — focus save and return, Escape, Android Back, the Tab trap, scroll lock. Never a hand-written lifecycle | [`calendar-month-jump.js`](../../calendar-month-jump.js) with `#monthJumpOverlay` in [`index.html`](../../index.html) |
 | **A question** | yes / no, one sentence | **`confirmDialog({ title, message, confirmLabel, danger })`** ([`overlay.js`](../../overlay.js)) — builds `.dialog-lb-content`, resolves `true`/`false` | [`settings-app.js`](../../settings-app.js) → "Remove your work email?" |
 | A question with one option | yes / no and one tick box | **`confirmWithOption({ …, option: { label, hint } })`** | [`operations-accounts.js`](../../operations-accounts.js) → `doReset`, words in [`operations-reset.js`](../../operations-reset.js) |
-| A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | [`link-designer-app.js`](../../link-designer-app.js) (the page is paused; the helper is live) |
+| A one-line answer | a name, a label | **`promptDialog({ title, message, defaultValue, maxLength, confirmLabel })`** | no page asks one today; the helper is kept and tested (`overlay.test.mjs`) |
 | **A form of several fields** | edit a few related values | static markup from the shared dialog parts + `createLightbox()` — §0.3 A | `experiments/livery/form-dialog.spec.mjs` renders it |
 | A sheet on a phone | a picker or a form from the foot | add `lb-sheet` to the overlay and `<button class="lb-sheet-grab" tabindex="-1" aria-hidden="true">`, then **`wireSheetDrag({ handle, panel, close })`** ([`sheet-drag.js`](../../sheet-drag.js)) | `#monthJumpOverlay` |
 | The close ✕ | leave an information pop-up | `<button class="lb-close" type="button" aria-label="Close">✕</button>`, the panel's first child. **A dialog that asks has no ✕**: Cancel is its way out | any notice in `index.html` |
 | **A dropdown** | choose one of a list | a `<select>` as the value holder + **`enhanceSelect(select, { title, placeholder, createLightbox })`** or **`initSelectSheets([{ id, title }], { createLightbox })`** ([`select-sheet.js`](../../select-sheet.js)). The select is hidden behind a `button.fieldpick` that takes the select's own classes (so `.dialog-input` carries over) and its label. The OS's popup is never shown (CLAUDE.md) | [`calendar-app.js`](../../calendar-app.js) (the name picker); [`operations-app.js`](../../operations-app.js) (`rosterType`) |
-| A list without a `<select>` | the same sheet from code | **`openOptionSheet(opts)`** (`select-sheet.js`) | [`link-designer-grid.js`](../../link-designer-grid.js) |
+| A list without a `<select>` | the same sheet from code | **`openOptionSheet(opts)`** (`select-sheet.js`) | no page opens one today; the helper is kept and tested (`select-sheet.test.mjs`) |
 | **A date** | pick a day or a week | `<input type="date">` + **`initDatePickers([ids])`** — it hides the input behind a `button.date-trigger`, a compact pill with 📅 that keeps its own width, and titles the picker "Choose a date" — or **`openDatePicker(input, { title, week })`** from your own trigger for a title of your own ([`date-picker.js`](../../date-picker.js)) | [`operations-app.js`](../../operations-app.js) (the Huddle date); [`admin-app.js`](../../admin-app.js) ("Jump to a week") |
 | A file | upload a document | `<label class="huddle-file-label" for="…">Choose file</label>` (the quiet act) over `<input type="file" class="visually-hidden-file" aria-label="…">`, and a `.huddle-filename` line the page fills with the name and marks `.visible`, inside a `.huddle-file-chosen` row beside its `.huddle-filename-hint` ("Choose again to change it", `aria-hidden`): a 32px 📄 tile, the name 14/600, the hint under it. **What a tap opens is the phone's own file chooser**, drawn by Android or iOS, so it cannot be Satin | [`operations.html`](../../operations.html) → `#huddleUploadCard`; [`operations-doc-uploads.js`](../../operations-doc-uploads.js) |
 | A time | a shift's start or end | a text box shaped by [`clock-input.js`](../../clock-input.js) → `shapeClockBoxInPlace`, read by `readClockBox` | Admin's week editor |
@@ -158,8 +158,7 @@ round a field. A surface you recolour takes its ring with it (§6).
 | Don't copy | Why | Use instead |
 |---|---|---|
 | `.month-jump-actions button` (`index-viewers.css`) | the month jump's own buttons, older than the dialog parts | `.dialog-actions` + `.dialog-btn` |
-| `.panel-btn-cancel` / `.panel-btn-confirm` | older names for the dialog's buttons (the Link Designer's import) | `.dialog-btn-cancel` / `.dialog-btn-confirm` |
-| `.contact-label`, `.li-paste-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
+| `.contact-label`, `.pt-paste-label`, `.al-sheet-paste-label`, Pay's `.field > label` | each page's own label class; one rule draws them all alike | `label.field-eyebrow` |
 | `.time-error-msg` + `.input-error` (Admin), `.val-warn` (Pay) | each page's own field error | the pattern in §0.3 A until a shared one exists |
 | Pay's `.field` wrapper | Pay's own layout | a `<div>` per field in the dialog's gap |
 | A hand-written lightbox lifecycle | three deliberate exceptions only (`createLightbox`'s JSDoc) | `createLightbox()` |
@@ -639,7 +638,7 @@ reason; `e2e/satin-pages.spec.js` → "the type audit" reads what every card pag
 | **12px** / 400 | hints, notes under a field |
 | **11px** / 700 | a chip on a row (the 7px corner: a rate, "Scheduled", a guide's tag), column heads |
 
-- **Nothing under 11px**, on a phone too (the Link Designer lifts `--type-micro` to 11px for itself).
+- **Nothing under 11px**, on a phone too.
 - **Nothing inside a section is bigger than the section's title.** Held by `e2e/satin-pages.spec.js` → "every card page opens the
   same way".
 - **A card page has three title sizes, and no others: 18, 14, 13** (owner, 22 Dec 2026). What the page is about, a section, a heading
@@ -981,8 +980,7 @@ it" and the tests beside it.
 ### 6.10 A bar that stays put — one recipe, photographed stuck
 
 A bar that holds its place while the page moves under it is **paper, a hairline under it, and the soft navy shadow**: `--shadow-stuck`
-(`--shadow-stuck-up` for a paper bar at the foot, the Link Designer's save row; `--shadow-stuck-side` for a column stuck at the left, Team's names on a
-phone). A bar of the app's own at the foot is the **navy frame's**: white words on navy, its act white. A bar's look while it is stuck is a state like
+(`--shadow-stuck-side` for a column stuck at the left, Team's names on a phone). A bar of the app's own at the foot is the **navy frame's**: white words on navy, its act white. A bar's look while it is stuck is a state like
 any other, so each is photographed doing its job (`states.spec.mjs` with `-g "stuck .* satin"`).
 
 | Bar | Where it holds | Looks like |
@@ -993,26 +991,9 @@ any other, so each is photographed doing its job (`states.spec.mjs` with `-g "st
 | New CEA Link's tabs | the top | paper, hairline and the navy shadow while stuck |
 | Team's names and day heads | the table's left and top | the sheet's paper, the gold ring on today's column |
 
-### 6.11 The Link Designer is a card page
+### 6.11 Retired
 
-(The page is paused — `CONFIG.LINK_DESIGNER_ENABLED`.) Admin's recipe (§6.2); its own rules, and its printout's, are `link-designer-satin.css`.
-
-| The Link Designer's part | Is |
-|---|---|
-| the design's masthead (which design, whose, saved?) | a line in its section under a hairline: its name 14px navy, its status the one pill (saved green, not saved orange, a proposal navy), Save the navy act, ··· and ▾ the helper keys; the person's avatar keeps its colour |
-| the cells | Admin's kind tiles — an early peach, a late blue, a night grey, a spare purple, Rest paper and outlined — 3px apart, radius 7 |
-| the Paint bar | the same kind tiles; the armed brush solid, ringed |
-| the cell's picker | the sheet (§6.1), its times as kind chips by the group they sit in |
-| the stuck save row | §6.10's bar, two rows at most: who saved last BESIDE Save and Print in small type; the figures the one pill in their status; a build's report two lines, the whole of it in the generator's green tile |
-| Design checks | status tiles with no stripe; a fatigue factor present the warning's orange, never red; the factors with nothing to report a sunken tile |
-| Build a link | its options rows under hairlines in a white tile; the set buttons the row's small quiet acts; Build the navy act; its report the green tile |
-| Compare | the picker a white tile of choices, the chosen design the page's purple; the summary the navy breath with navy figures; the analysis open under a hairline; each grid's name a tile in its colour — A navy, B the late blue |
-| no design yet, a section with nothing to show | the quiet note: the breath of navy with its emoji in a tile; the one act navy, the two other ways in quiet acts side by side |
-| the bin, import, rename, More | the pop-up recipe (§6.1); import's form ends at its buttons |
-| the printout | open sections under a hairline, the design's name over a purple underline, the cells as kind tiles at radius 5, the checks as status tiles |
-
-Every state is photographed by `ldsatin.spec.mjs`. Held by `e2e/satin-pages.spec.js` → "the Link Designer wears it" and "the Link Designer's stuck bar
-keeps to two rows".
+The Link Designer's own parts. The page left the app on 23 December 2026 (`docs/DECISIONS.md`); the number is kept so 6.12's does not move.
 
 ### 6.12 Paper — every printout one family
 

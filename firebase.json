@@ -79,7 +79,12 @@
       },
       {
         "source": "/links.html",
-        "destination": "/link-designer.html",
+        "destination": "/",
+        "type": 301
+      },
+      {
+        "source": "/link-designer.html",
+        "destination": "/",
         "type": 301
       },
       {

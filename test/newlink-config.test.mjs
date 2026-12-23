@@ -19,7 +19,7 @@ import { canOpenOutside } from '../pdf-viewer-core.js';
 import * as config from '../newlink-config.js';
 import { CHOSEN, STARTS, START_DAY, START_DAY_CONFIRMED, startQualifier, TIMETABLE_STARTS, CONTACT, CONTACT_ROLE, AUDIENCE, audienceNames, PACK_BASE, chosenProposal } from '../newlink-config.js';
 import { startsWords, designName } from '../newlink-render.js';
-import { PROPOSALS } from '../link-designer-proposals.js';
+import { PROPOSALS } from '../newlink-proposals.js';
 import { PAGE_POLICIES, requirePage, canOpenNewlink, rolesFor } from '../auth-policy.js';
 import { teamMembers, CONFIG } from '../roster-data.js';
 import { NAV_PAGES } from '../nav-destinations.js';

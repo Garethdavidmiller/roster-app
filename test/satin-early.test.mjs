@@ -169,7 +169,7 @@ test('the starter imports its dress statically, never with import()', () => {
 // another page (and the app's own call, finding the guard set, never corrects it).
 const WAITING_PAGES = /** @type {const} */ ([['admin.html', 'admin-app.js'], ['settings.html', 'settings-app.js'],
     ['links-selector.html', 'links-selector-app.js'], ['newlink.html', 'newlink-app.js'],
-    ['paycalc.html', 'paycalc-app.js'], ['operations.html', 'operations-app.js'], ['link-designer.html', 'link-designer-app.js']]);
+    ['paycalc.html', 'paycalc-app.js'], ['operations.html', 'operations-app.js']]);
 
 // THE CALENDAR STARTS ITSELF (docs/SATIN_ONLY_PLAN.md 2.11): its markup and rules draw it in Satin from the first frame, the
 // splash included, so it loads no early script; its coordinator starts what every page shares, statically, before its

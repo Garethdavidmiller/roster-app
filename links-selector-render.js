@@ -38,7 +38,7 @@ import { MONTH_NAMES, isBankHoliday, isChristmasDay, isEasterSunday, isPayday, i
 import { escapeHtml } from './html-utils.js';
 import { createCalendarHeader, createDayCell, cellFace, drawCellFace, dayCellParts, dayCellName, dayMarkers } from './calendar-renderer.js';
 import { shiftWords, splitShiftLine, CHRISTMAS_LEAVE_WORDS, COVER_WEEK_WORDS, SUNDAY_OVERTIME_WORDS } from './shift-words.js';
-import { ROTATING_LINES } from './link-designer-design.js';
+import { ROTATING_LINES } from './newlink-proposals.js';
 import { dayOn, rosterDayOn, monthLines, isCoverLine, tableRows, countedDates, dayTotals, totalsWords, totalsRows, monthParam, dayKind } from './links-selector-core.js';
 import { DAY_NAMES as SHORT_DAY_NAMES, DAY_NAMES_FULL as FULL_DAY_NAMES, isSameDay } from './date-format.js';
 /** @typedef {import('./roster-data.js').TeamMember} TeamMember */

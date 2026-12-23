@@ -6,38 +6,25 @@
  * Owner, 28 Nov 2026: "Links Selector should appear on the usage page on operations please." The card listed only a page
  * somebody had opened, and the admin's own opens are never counted, so a page that had just opened was absent — read as
  * "not counted" rather than "nobody yet". What a wrong answer costs: a page left off hides that it has had no visits; a
- * paused page or Operations listed would be a 0 that means nothing.
+ * removed page or Operations listed would be a 0 that means nothing.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { staffPageIds, popularityRows } = await import('../operations-reports.js');
+const { STAFF_PAGE_IDS, PAGE_META, popularityRows } = await import('../operations-reports.js');
 const { NAV_PAGES } = await import('../nav-destinations.js');
 
 test('the Links Selector is listed — and every other page open to staff with it', () => {
-    const ids = staffPageIds();
+    const ids = STAFF_PAGE_IDS;
     assert.ok(ids.includes('selector'));
     for (const id of ['calendar', 'admin', 'paycalc', 'newlink', 'settings']) assert.ok(ids.includes(id), `${id} is open to staff`);
 });
 
-test('never the admin\'s own page, nor a paused one — read from its switch', () => {
-    const ids = staffPageIds();
-    assert.ok(!ids.includes('operations'), 'Operations: every open is an admin\'s, never counted');
-    assert.ok(!staffPageIds({ linkDesigner: false }).includes('links'), 'links is listed while it is switched off');
-    const open = staffPageIds({ linkDesigner: true });
-    assert.ok(open.includes('links'), 'links is left off when it is switched on');
+test('never the admin\'s own page, nor one that has gone — whose counted months still have a name', () => {
+    assert.ok(!STAFF_PAGE_IDS.includes('operations'), 'Operations: every open is an admin\'s, never counted');
+    for (const gone of ['links', 'trains']) { assert.ok(!STAFF_PAGE_IDS.includes(gone), gone); assert.match(/** @type {any} */ (PAGE_META)[gone]?.label ?? '', /\(archived\)$/, gone); }
     // Every id is a real drawer page, so every row has its name and emoji (PAGE_META is read from NAV_PAGES).
-    for (const id of open) assert.ok(NAV_PAGES.some(n => n.id === id));
-});
-
-test('a pause is read through auth-policy.js, the ONE client reading — so its e2e seam reaches this list too', () => {
-    const was = globalThis.__E2E;
-    try {
-        globalThis.__E2E = { linkDesignerEnabled: true };
-        assert.ok(staffPageIds().includes('links'), 'links: the seam switched it on');
-        globalThis.__E2E = { linkDesignerEnabled: false };
-        assert.ok(!staffPageIds().includes('links'), 'links: the seam switched it off');
-    } finally { globalThis.__E2E = was; }
+    for (const id of STAFF_PAGE_IDS) assert.ok(NAV_PAGES.some(n => n.id === id));
 });
 
 // What the card draws for each month (operations-usage.js → `renderPop` draws exactly these rows).

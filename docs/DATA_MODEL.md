@@ -477,54 +477,16 @@ Written by: `uploadNewsletter(date, file, uploadedBy)` in `firebase-client.js`, 
 Read by: `getLatestNewsletter()` in `firebase-client.js`, called from **`nav-panel.js`** (☰ → Marylebone Newsletter, opened as the Circular is) and from **`calendar-doc-viewer.js`** (the `#newsletter` in-app viewer, **notification taps only**).
 Also read once per Calendar load, for the latest issue's `date` only (`checkLatest`, `doc-dates.js`; the date and the six-week rule are `newsletter-recency.js`'s): the ☰ button shows while it is under six weeks old, and the date is kept on the device (localStorage `myb_newsletter_latest`, `''` once the server has said there is none) for every page's drawer to read.
 
-**linkDesigns**
+**linkDesigns** and **linkTargetSets** — *no page writes these since 23 Dec 2026*
 ```
-name        Design name
-patterns    Full-rotation pattern data, one entry per line (`ROTATING_LINES`)
-window      The design's own OPERATING WINDOW (when the station is staffed) — `normaliseWindow`,
-            link-designer-window.js. Stored PER DESIGN so a proposal can test a moved boundary. Every path
-            that rebuilds a design must carry it (`link-designer-design-doc.js`): a design restored without
-            it comes back wearing the app default, and the next save writes that default over the
-            boundary the design existed to test.
-updatedAt   Firestore server timestamp
-updatedBy   Member name string — the last to SAVE. A rename on a baseline it could not verify does
-            not write it (link-designer-design-store.js), because the content is still that person's.
-revision    Optional int >= 1 (absent on designs last written before it existed) — the co-editing
-            CONCURRENCY IDENTITY a save compares against, for equality only. A
-            transaction writes the value it read + 1; a QUEUED (offline) write stamps the clock in
-            ms instead, so it can never equal a colleague's online revision (link-designer-design-store.js).
-deletedAt   Optional — Firestore server timestamp. PRESENT = in the "Recently deleted" bin (hidden
-            from the picker, restorable until somebody removes it by hand — the bin is permanent and
-            nothing expires a design, link-designer-deletion.js); ABSENT = live. Restore clears it with
-            deleteField(), so absence is unambiguous.
-deletedBy   Optional — display name of whoever deleted it
+linkDesigns      name · patterns (one entry per line) · window (when the station is staffed) · updatedAt · updatedBy ·
+                 revision (optional; the co-editing identity) · deletedAt / deletedBy (optional; present = in the bin)
+linkTargetSets   name · slots [{time, weekday, sat, sun}] · spareLines · createdBy · updatedBy · updatedAt
 ```
-Read: a **named** session — a bound member identity (`isMember()`) or `admin`. Deliberately NOT narrowed to `linksDesigner`: a designer whose token predates that claim must still be able to LOAD the workspace so their first write can permission-deny and self-heal through `writeWithClaimRetry`.
-Write: requires the `linksDesigner` claim OR `admin` (H2), and create/update is **shape-validated** — the authoritative key list is the `hasOnly([…])` in `firestore.rules` and the payload builder `docPayload` in `link-designer-design-doc.js`; **do not restate it here** (a copy here once omitted `window` while the rules and the payload carried it). `name` is a 1–100 char string, `patterns` a map, `updatedAt` a timestamp, `updatedBy` a ≤100 char string; `window`, `revision`, `deletedAt` and `deletedBy` are optional and type-checked when present (a live design carries neither delete field). **Each stamp pair is the writer's own**: a write that changes `updatedBy`/`updatedAt`, or `deletedBy`/`deletedAt`, must carry the writer's bound name and the server's time (`request.time`, i.e. `serverTimestamp()`), or leave the pair exactly as it was, and then only when `patterns` and `window` are unchanged too — a soft delete carries the saver's pair through, and a rename on a stale baseline writes neither — because the store's fallback conflict check trusts `updatedBy` and the bin moves read `updatedAt`. An admin token may stamp without a bound name, never another time. **Only a restore takes a design out of the bin** (`linkUnbinOk`): a write that removes `deletedAt` may touch only the bin pair, `revision` (exactly one more) and the save stamp, stamped now — so a save queued offline while a colleague binned the design is refused rather than undoing the delete. **A hard delete is allowed only on a design already in the bin** (`deletedAt` present), so a client that deletes from a stale list can only fail, never destroy a live design. `linksDesigner` is set by `setupRosterAuth` from `CONFIG.LINKS_DESIGNERS`; every write goes through the design store with `writeWithClaimRetry`, so a stale token self-heals, and saves atomically via `runTransaction`. Designs are **not** member-owned (no per-member isolation — any designer edits, deletes or restores any design).
-Written by: `link-designer-design-store.js` — every design write, through `createDesignStore`. Read by: the same store's
-`loadAll`, for the load and the refresh alike, which says whether the cache answered (`link-designer-design-load.js` reads it).
-
-**linkTargetSets**
-```
-name         Set name, 1–60 chars (e.g. "Set A")
-slots        The generator target table: [{time: "HH:MM-HH:MM", weekday, sat, sun}], 1–60 rows
-spareLines   int, 0–29 — whole cover-week lines
-createdBy    The CREATOR's member name — the ownership key. Pinned by the rules to the writer's own
-             bound member identity (`memberName()`) on create, and IMMUTABLE on update (ownership is not transferable by editing)
-updatedBy    Whoever last wrote (the admin can overwrite anyone's set; createdBy still never moves) —
-             the writer's own bound name (an admin token may stamp without one), as on linkDesigns
-updatedAt    Firestore server timestamp — `request.time`, never a client's: `writeIfUnchanged` compares it
-```
-Named snapshots of the generator's target table, shared between the designers, so "others can mess
-about but not lose my set" (owner, Aug 2026) holds across devices. Read: named session or admin
-(matches linkDesigns, same self-heal reasoning). Create: `linksDesigner` or admin, shape-validated,
-`createdBy == memberName()`. Update/delete: only the creator or the admin. The client's
-Save button asks the same question (`canOverwriteTargetSet`) but that copy only decides what is
-OFFERED — the rules are the protection. Read, overwritten and deleted through `link-designer-target-sets-store.js`
-(`list`, `writeIfUnchanged`); a NEW set is created directly by `link-designer-generator-targets.js` (`addDoc`),
-which also wires the generator card's Saved sets row; rules covered case-for-case by
-`firestore.rules.test.mjs`. There is no bin behind a set: deleting one is final, which is why the
-confirm names it and is marked destructive.
+What was saved in the Link Designer before the page went (DECISIONS.md → "The Link Designer page removed"). Read by one thing:
+Operations → Saved link designs (`operations-link-designs.js`), which hands the admin every document as one file, the bin
+included. Access is unchanged and `firestore.rules` holds it, with its tests in `firestore.rules.test.mjs`. Both are deleted
+only when the owner says so: ROADMAP.md → "Link Designer: close the back end".
 
 ### Authentication — what the rules above depend on
 

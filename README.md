@@ -155,8 +155,7 @@ Shift", "Absent", "Year to Date").
   this is the one place the app, the SDK, the rules and the server meet before production: a first
   sign-in and the forced password change, a day of leave saved, reloaded and drawn on the Calendar, a
   colleague's day refused, a manager recording on behalf, a save with no signal, a delete made just
-  after the signal returns while that save is still queued, the same race in the Link Designer (a
-  rename made while a design's offline save is still queued, as the designer), Back after signing out, and the sign-in audit's journeys: a real admin reset
+  after the signal returns while that save is still queued, Back after signing out, and the sign-in audit's journeys: a real admin reset
   and the member's phone opened again, a token renewal refused mid-save, the silent surname re-sign-in,
   a disabled leaver, "Can't get in?", a new password from Settings, two tabs signing out, a browser
   restart (the member kept) and a new password whose record is still on its way

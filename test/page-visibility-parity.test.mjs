@@ -484,8 +484,8 @@ function pagesHidingTheirShell() {
 test('the shell-hiding page list is not empty — guard the guard', () => {
     // If the CSS pattern is ever reworded, this fails loudly rather than passing over zero pages,
     // which is the failure mode every derived-list guard in this repo has had to learn.
-    assert.ok(pagesHidingTheirShell().length >= 3,
-        `expected at least the three known shell-hiding pages, found ${JSON.stringify(pagesHidingTheirShell())}`);
+    assert.ok(pagesHidingTheirShell().length >= 2,
+        `expected at least the two known shell-hiding pages, found ${JSON.stringify(pagesHidingTheirShell())}`);
 });
 
 test('every page that hides its whole shell carries a boot placeholder', () => {
@@ -512,7 +512,7 @@ test('the placeholder is removed by CSS, not by a coordinator', () => {
     // EVERY module, not the three coordinators by name: page-start.js starts all three pages, and a line there that
     // cleared the placeholder passed a list that did not name it (test audit, 22 Dec 2026).
     const modules = readdirSync(new URL('.', REPO_ROOT_URL)).filter(f => f.endsWith('.js'));
-    for (const known of ['admin-app.js', 'operations-app.js', 'link-designer-app.js', 'page-start.js']) {
+    for (const known of ['admin-app.js', 'operations-app.js', 'page-start.js']) {
         assert.ok(modules.includes(known), `premise: ${known} is among the modules read`);
     }
     for (const f of modules) {

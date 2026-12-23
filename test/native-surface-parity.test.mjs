@@ -226,7 +226,7 @@ test('the checkbox scan finds the boxes it checks — guard the guard', () => {
     // 6 and 14 on 7 Nov 2026 (`.day-cb`, `.gen-obj`, `.bp-mode-opt` …); a floor well under both.
     assert.ok(own.size >= 3, `only ${own.size} checkbox/radio classes derived from the markup — the scan is wrong`);
     assert.ok(wrap.size >= 5, `only ${wrap.size} wrapping rows derived from the markup — the scan is wrong`);
-    assert.equal(boxRestatements('.gen-obj input { width: 18px; }', own, wrap).length, 1, 'a row\'s box resized');
+    assert.equal(boxRestatements('.pw-show-row input { width: 18px; }', own, wrap).length, 1, 'a row\'s box resized');
     assert.equal(boxRestatements('.day-cb { accent-color: red; }', own, wrap).length, 1, 'a box recoloured by its own class');
     assert.equal(boxRestatements('@media (max-width: 359px) { .day-cb { width: 30px; } .other { color: inherit; } }', own, wrap).length, 1,
         'the FIRST rule inside an @media block is a rule too');
@@ -385,7 +385,7 @@ test('every textarea the app ships has a `resize: none` rule that reaches it', (
         || h.classes.some(c => new RegExp(`\\.${c}(?![\\w-])`).test(sel)));
     assert.ok(handles.length >= 1, 'no textarea found — the markup scan is wrong');   // three on 7 Nov 2026
     assert.deepEqual(handles.filter(h => !reaches(h)).map(h => h.where), [],
-        'these textareas keep the OS resize grip: give each a `resize: none` rule (see .li-paste in link-designer.css)');
+        'these textareas keep the OS resize grip: give each a `resize: none` rule');
 });
 
 // ── 6. no time input ────────────────────────────────────────────────────────────────────────────

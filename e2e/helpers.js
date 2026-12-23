@@ -6,7 +6,6 @@
 // operations, settings, guides).
 
 import { expect } from '@playwright/test';
-import { ROTATING_LINES } from '../link-designer-design.js';
 import { shouldReport } from '../client-errors.js';
 import { TWO_TAP_MIN_MS } from '../two-tap.js';
 // The default password from the app's own rule, so a copy here cannot drift from it (short surnames are padded).
@@ -409,60 +408,9 @@ export function firstFrameText(page, selector) {
 }
 
 /**
- * Seed the generator's target table with one that pays the CONTRACTED WEEK exactly.
- *
- * Needed since v20.98, when the generator began refusing targets that cannot pay 35h a week
- * ex-Sunday. The roster seed cannot: today's duties pay 16 working lines, and the December 2026
- * rotation has 19 — which is the whole point of the rule, and it is asserted directly in
- * `link-designer-contract.test.mjs`. So every spec that presses Generate has to bring work with it.
- *
- * ⚠️ IT SEEDS ONE KEY PER DESIGN ID, not just the unsaved one. The coordinator reads
- * `myb_links_gen_<activeDesignId>` and falls back to `myb_links_gen_unsaved` only while no design
- * is active — so a spec whose fixture seeds designs (`d1`, `d2`, which most links specs do) was
- * reading a key this helper had never written, and pressed Generate against the roster seed exactly
- * as before. It failed in the FULL suite and passed in every targeted run I checked it with, which
- * is the shape of a fixture that is silently doing nothing.
- *
- * The arithmetic, so a future edit can keep it true: 19 working lines x 35h = 39,900 minutes.
- *   06:20-14:20 (480m) x (5x6 + 4) = 16,320
- *   11:00-19:30 (510m) x (5x3 + 3) =  9,180
- *   15:25-23:25 (480m) x (5x6 + 0) = 14,400
- *                                   -------
- *                                    39,900
- * Three shift times rather than one, because the specs that use this are about line ORDER and the
- * analysis panels — both of which are uninteresting on a design where every line works the same
- * duty. `myb_links_gen_unsaved` is the key the coordinator reads before a design is active.
- *
- * FEWER SPARE WEEKS MEANS MORE WORK, and the table has to grow with it: the gate is per WORKING
- * line, so the three slots above stop paying the moment a caller asks for `spareLines` below the
- * default. A fourth slot tops it up at exactly one contracted week per extra working line — one
- * weekday count of a 7-hour turn is 5 x 420 = 2,100 minutes = 35h — so the caller gets a table that
- * still pays the contract exactly, whatever shape they asked for. More spare weeks than the default
- * needs no adjustment: over the contract is allowed (see `link-designer-contract.test.mjs`).
- * @param {import('@playwright/test').Page} page
- * @param {{ spareLines?: number, designIds?: string[] }} [opts]
- */
-export function seedContractTargets(page, { spareLines = 5, designIds = ['unsaved', 'd1', 'd2'] } = {}) {
-    return page.addInitScript(([spare, ids, lines]) => {
-        const slots = [
-            { time: '06:20-14:20', weekday: 6, sat: 4, sun: 0 },
-            { time: '11:00-19:30', weekday: 3, sat: 3, sun: 0 },
-            { time: '15:25-23:25', weekday: 6, sat: 0, sun: 0 },
-        ];
-        // The three rows pay 19 working lines exactly; each 07:00-14:00 weekday adds one more.
-        // `lines` is ROTATING_LINES, passed in (an init script cannot import), so the table keeps
-        // paying the contract whatever the link's length — it was a literal 24 until v24.47.
-        const extraLines = (lines - spare) - 19;
-        if (extraLines > 0) slots.push({ time: '07:00-14:00', weekday: extraLines, sat: 0, sun: 0 });
-        const targets = JSON.stringify({ slots, spareLines: spare });
-        for (const id of ids) localStorage.setItem('myb_links_gen_' + id, targets);
-    }, /** @type {[number, string[], number]} */ ([spareLines, designIds, ROTATING_LINES]));
-}
-
-/**
  * Click something WebKit reports as "outside of the viewport".
  *
- * Playwright auto-scrolls before every click, but inside the Link Designer grid's sticky bars and
+ * Playwright auto-scrolls before every click, but inside sticky bars and
  * horizontally-scrolling containers WebKit can report an element as off-screen AFTER that scroll and
  * then keep reporting it — the click retries until the test times out. Both failures the WebKit
  * projection found on its first branch run (v21.29) were this, and both passed locally at full
@@ -776,60 +724,6 @@ export { TOUCH_PROJECTS };
 export const isTouchProject = (info) => TOUCH_PROJECTS.includes(info.project.name);
 
 /**
- * THE DESIGN MASTHEAD (v23.30; the picker became a sheet at v23.32 — link-designer-design-header.js). Two
- * sheets hang off it: the PICKER, opened by the heading face, and the ··· More sheet holding every
- * verb but Save. So "how many designs" is the picker's row count, "which is open" is the face, and
- * Delete/Duplicate/Import/Compare/Recently deleted are reached by opening More first. Both sheets
- * close themselves and run their action once the close has LANDED — one action per opening, so a
- * second tap during the fade runs nothing; every caller's next `expect` auto-waits, so no sleep is
- * needed here.
- *
- * The rows exist in the DOM whether or not the picker is open (the list is built on render, not on
- * open), so a COUNT needs no click — same as the <select>'s options before it. A CLICK does.
- * @param {import('@playwright/test').Page} page
- */
-// SAVED designs only — the built-in proposals (v24.47) sit in their own group and are counted by
-// `proposalOptions`, so every existing count of a seeded collection still means what it says.
-export function designOptions(page) { return page.locator('#designPickList .picker-group:not(.picker-group--proposals) .picker-opt[data-id]'); }
-/** The built-in shortlist's rows in the picker. @param {import('@playwright/test').Page} page */
-export function proposalOptions(page) { return page.locator('#designPickList .picker-group--proposals .picker-opt[data-id]'); }
-/** @param {import('@playwright/test').Page} page */
-export function activeDesignName(page) { return page.locator('#designFaceName'); }
-/** @param {import('@playwright/test').Page} page */
-export async function openDesignSheet(page) {
-    await page.locator('#designMoreBtn').click();
-    await expect(page.locator('#designMoreLb.visible')).toBeVisible();
-}
-/** Open the sheet and press one of its rows (by id). @param {import('@playwright/test').Page} page @param {string} id */
-export async function sheetAction(page, id) {
-    await openDesignSheet(page);
-    await page.locator(`#${id}`).click();
-    // The row closes the sheet and runs its action once that close has landed (one action per
-    // opening). `clickDialogConfirm` treats "no dialog yet" as "no dialog", so wait here for the sheet
-    // to go and for whatever the action opens to arrive; an action that opens nothing (Compare)
-    // simply lets the short wait lapse.
-    await expect(page.locator('#designMoreLb.visible')).toHaveCount(0);
-    await page.locator('.dialog-overlay, .lb-overlay.visible').first()
-        .waitFor({ state: 'attached', timeout: 1500 }).catch(() => {});
-}
-/** @param {import('@playwright/test').Page} page */
-export async function openDesignPicker(page) {
-    await page.locator('#designPickerBtn').click();
-    await expect(page.locator('#designPickerLb.visible')).toBeVisible();
-}
-/** Switch to the design whose name contains `name`, by pressing its row. Drives the REAL control —
- *  open the sheet, tap the row — rather than dispatching an event at it, so a picker that renders
- *  its rows unreachably still fails here. @param {import('@playwright/test').Page} page @param {string} name */
-export async function switchToDesign(page, name) {
-    await openDesignPicker(page);
-    await designOptions(page).filter({ hasText: name }).first().click();
-    await expect(page.locator('#designPickerLb.visible')).toHaveCount(0);
-    // It does NOT assert the switch happened. Picking a row asks the coordinator to switch, and the
-    // coordinator may refuse — the unsaved-changes confirm is a test in its own right, and asserting
-    // the outcome here made that test fail on the helper's line instead of its own.
-}
-
-/**
  * WAIT UNTIL THE PAGE SAYS IT HAS SETTLED, rather than sleeping a fixed time after `goto` (test
  * audit, 7 Nov 2026).
  *
@@ -845,10 +739,8 @@ export async function switchToDesign(page, name) {
  *    asks to be signed in again, and that card (`#calLockWhy`, written by calendar-lock-cards.js) is
  *    its settled state.
  *
- * Two pages mark themselves usable a beat BEFORE content a sweep measures, and are waited for too:
- * Link Designer stamps the mark at auth-ready and loads its designs after (the masthead's name is written
- * only once they have arrived — empty until then), and Admin draws its week grid when the member's
- * saved changes land (until then it holds the "Loading…" status, which is not a settled state).
+ * Admin marks itself usable a beat BEFORE content a sweep measures, and is waited for too: it draws its week grid when the
+ * member's saved changes land (until then it holds the "Loading…" status, which is not a settled state).
  *
  * A page that never settles FAILS here, naming what it was waiting for — the opposite of the sleep,
  * which let it pass. Do not pin `page.clock` in a test that relies on this: Playwright's clock stub
@@ -862,8 +754,6 @@ export async function waitForPageSettled(page) {
         const ready = performance.getEntriesByName('myb-page-ready').length > 0
             || !!d.querySelector('#calLockWhy:not(:empty)');
         if (!ready) return 'no myb-page-ready mark, no Calendar sign-in card';
-        const face = d.getElementById('designFaceName');
-        if (face && !(face.textContent || '').trim()) return 'Link Designer: the designs have not loaded';
         const grid = d.getElementById('weekGrid');
         if (grid && !grid.querySelector('.day-row, .week-empty:not([role="status"])')) return 'Admin: the week grid has not drawn';
         return 'settled';

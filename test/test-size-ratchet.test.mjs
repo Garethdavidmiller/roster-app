@@ -35,12 +35,12 @@ import { TEST_SUITES, suiteFiles, suiteLines, suiteCapFor } from '../scripts/rat
 
 /** Each suite's cap, in lines (`countLines`, summed over `suiteFiles`). Lowered by `npm run ratchets:update`. */
 const CAPS = {
-    'test/': 184_000,   // ← 22 Dec 2026, raised from 176,000 (the suite + 1,000, rounded up): the TEST AUDIT. Every Node suite was read
+    'test/': 168_000,   // ← 22 Dec 2026, raised from 176,000 (the suite + 1,000, rounded up): the TEST AUDIT. Every Node suite was read
                         //   beside its code and each line that could be broken with its test green was given one that fails: what a
                         //   password, an access tier, a push and a document link are handed; the leave file's validator and its
                         //   builder's refusals; the public member table's vocabulary; scans a comment, a string or an @media block
                         //   had switched off. Nothing here duplicates a test that already held its line (each was proved not to).
-    'e2e/':   75_000,   // ← 22 Dec 2026, raised from 72,000, the same audit: the Pay Calculator's money read off the page, the
+    'e2e/':   68_000,   // ← 22 Dec 2026, raised from 72,000, the same audit: the Pay Calculator's money read off the page, the
                         //   Calendar's and Admin's gaps, the guides' landings with scripts refused, tap reach, and helpers that
                         //   now say what they surveyed
 };
