@@ -805,9 +805,7 @@ initCalendarAccess({
     _answeredNo();
 });
 
-// The page's one-time notices live in calendar-notices.js (the /new-notice skill keeps the table of
-// current ones; that header says which left early, and why they left this file). They queue behind
-// the forced set-password step (above), the way the paycalc YTD notice does.
+// The page's one-time notices (calendar-notices.js; `npm run notices` lists them) queue behind the forced set-password step.
 initCalendarNotices({ after: firstGrant.passwordForceSettled });
 // A notice's photo shows whole on a tap, over its notice (notice-photo-viewer.js).
 initNoticePhotoViewer();

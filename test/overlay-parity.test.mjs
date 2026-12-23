@@ -90,18 +90,6 @@ function handsToCreateLightbox(src, id) {
     // The injected factory: the overlay and createLightbox written together, on one line.
     if (src.split('\n').some(line => /\bcreateLightbox\b/.test(line)
         && literal.test(line.match(/[{,\s]overlay\s*:\s*([^,}\n]+)/)?.[1] ?? ''))) return true;
-    // A TABLE AND ITS ENGINE (calendar-notices.js, 16 Dec 2026): a row `{ overlay: '<id>', … }` in an array the module
-    // runs through one function, `for (const n of ROWS) engine(n)`, whose body takes `<param>.overlay`'s element and
-    // hands THAT to createLightbox. All three are asked: the row, the loop over ITS array, and the engine's hand-off.
-    for (const f of src.matchAll(/\bfunction (\w+)\((\w+)\)\s*\{([\s\S]*?)\n\}/g)) {
-        const [, engine, param, body] = f;
-        if (!new RegExp(`\\boverlay = document\\.getElementById\\(${param}\\.overlay\\)`).test(body)) continue;
-        if (!/\bcreateLightbox\(\s*\{\s*overlay\s*[,}]/.test(body)) continue;
-        const row = src.search(new RegExp(`\\{\\s*overlay:\\s*['"]${id}['"]`));
-        if (row < 0) continue;
-        const table = [...src.slice(0, row).matchAll(/\bconst (\w+) = Object\.freeze\(\[/g)].pop();
-        if (table && new RegExp(`for \\(const (\\w+) of ${table[1]}\\) ${engine}\\(\\1\\);`).test(src)) return true;
-    }
     return false;
 }
 

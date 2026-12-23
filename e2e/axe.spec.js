@@ -1108,7 +1108,7 @@ test.describe('accessibility (axe-core)', { tag: '@a11y' }, () => {
             localStorage.removeItem('myb_pc_hpp_notice_2526_3_shown');
         });
         await page.goto('/paycalc.html');
-        await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator('#hppNoticeLb.visible')).toBeVisible({ timeout: 15_000 });
         const v = await scan(page);
         expect(v.length, report(v)).toBe(0);
     });

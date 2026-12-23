@@ -1,6 +1,6 @@
 # Photos in the app's notices — sources and licences
 
-Each photo here is shown inside a one-time notice (`calendar-notices.js`, `index.html`). The CSP allows images
+Each photo here is shown inside a one-time notice (`calendar-notice-list.js`). The CSP allows images
 from the app's own origin only, so a notice's photo is kept here rather than linked.
 
 Each file is one whole picture, which the app never crops further: the notice's card shows the band its screen's

@@ -131,7 +131,7 @@ export async function openInvented(page, { name, clock, payday, size, setup = tr
 /**
  * THE MOMENT THE PAGE DECIDES ITS ONE-TIME NOTICE — observed, never hooked (test audit, 21 Dec 2026). "The notice did
  * NOT open" was a 1.5–2 s sleep, a guess at when the page would have opened it. The page asks once, from
- * `showPayNotice` (paycalc-lightboxes.js), whose first act is `lsAvailable()`'s probe write (ls.js); the notice is
+ * `showPayNotice` (paycalc-lightboxes.js), whose first act is `lsAvailable()`'s probe write (`noticeIsDue`); the notice is
  * then opened, or refused, in the same task. So once an evaluate has seen that write made with `showPayNotice` on the
  * stack, the decision is behind it. The stack tells it from calculate()'s own `lsAvailable()`, as
  * paycalc-unread.spec.js tells its reads. Rename either and `noticeDecided` fails by name, never passes by luck.

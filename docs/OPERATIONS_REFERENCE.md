@@ -1,6 +1,6 @@
 # Operations Reference — Marylebone Roster
 
-*Last updated: December 2026 — v30.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.80 · Updated every 0.10 version*
 
 How the app is run day to day: the steps and facts an operator or an editor needs. Referenced from
 `CLAUDE.md`. What changed at which version is in git, not here.
@@ -759,7 +759,7 @@ workflow, from `main`; it publishes the newest commit Hosting released, never ma
    `ADMIN_FUNCTION_ORIGINS` (`functions/index.js`). The CSP does not name it. **Leave `myb-roster.firebaseapp.com` in the
    CSP**: the New CEA Link PDFs are read from there.
 3. **Delete who came in that way**: `old-address.js` and its callers, `OLD_PAY_SAVED`, and the install notice's
-   `installNoticeOld*` lines.
+   words for somebody who did (`old`, `install-notice.js`).
 
 **Silent if forgotten:** Pay Calculator figures still at the mirror go with it, so the Move Your Pay Data
 way through should have had its use first.
@@ -1097,7 +1097,7 @@ in `CONFIG.NEWLINK_PREVIEW` (`roster-data.js`).
 **Every setting is one line in `newlink-config.js`** — `CHOSEN`, `START_DAY` and `START_DAY_CONFIRMED` (`STARTS` follows them), `TIMETABLE_STARTS`, `CONTACT`,
 `CONTACT_ROLE`, `PREFERENCE_TO`, `PREFERENCE_LAST_DAY`, `AUDIENCE` and `PACK_BASE` — each an owner decision recorded beside its line. The two
 preference settings are who a preferred start week goes to and the last day for one: the Links Selector asks until then, and moving the day moves
-the Calendar's notice too (`LAST_DAY` in `calendar-notices.js`, and its words in `index.html`; `newlink-config.test.mjs` holds them equal).
+the Calendar's notice too (its row in `calendar-notice-list.js`; `notice-words.test.mjs` holds them equal).
 
 **`CHOSEN` names the design chosen** — 'Balanced V6', spelt as the page shows
 it. Both pages read it through `chosenProposal`: the page is about that design and says when the link starts,

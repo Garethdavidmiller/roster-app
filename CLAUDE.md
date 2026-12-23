@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-*Last updated: December 2026 — v30.70 · Updated every 0.10 version*
+*Last updated: December 2026 — v30.80 · Updated every 0.10 version*
 
 # Claude Code Instructions — MYB Roster App
 
@@ -11,7 +11,7 @@
 | GitHub repository | `Garethdavidmiller/roster-app` |
 | Firebase project ID | `myb-roster` |
 | Firebase project region | `europe-west2` (London) |
-| Documentation milestone | `30.70` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
+| Documentation milestone | `30.80` — the 0.10 checkpoint these docs are written against, and **deliberately NOT the current version**, which only `APP_VERSION` in `roster-data.js` states. The stamp in every stamped doc (this file, OPERATIONS_REFERENCE, KNOWN_LIMITATIONS, ROADMAP) is held to the latest milestone by `sw-asset-check.test.mjs` and `githooks/pre-commit`, so a bump crossing a 0.10 line fails until each is reviewed and re-stamped. |
 | Hosted URL | Deployed to Firebase Hosting via GitHub Actions on push to `main` |
 | Staff-facing URL | `https://myb-roster.web.app` — canonical, the **install target and the only address that takes notifications** (the mirror unsubscribes itself: `.claude/rules/notifications.md`). The GitHub Pages mirror `https://garethdavidmiller.github.io/roster-app/` (**note the `/roster-app/` path**) **closed after 17 December 2026**: every device there is sent to `moved.html` (`mirror-gate.js`), but Pages still publishes every committed file (the Pay Calculator's `?keep=pay` way through) with **no redirects and no HTTP headers** — which is why every page carries a `<meta>` CSP. ARCHITECTURE.md EXC-006. |
 | Cloud Function URLs | Base `https://europe-west2-myb-roster.cloudfunctions.net/` + the endpoint name. Each endpoint's header holds its rules; the two that are easy to get wrong are marked: |
@@ -276,10 +276,9 @@ These bind more than one area. A decision that binds only one area is in that ar
 
 ## One-time notice pattern
 
-**Invoke `/new-notice` to add, re-post or retire a notice** — the skill holds the template, the rules,
-the lessons and **the current-notices table**. A notice is for signed-in members only, opens through
-`openNoticeIfClear`, and goes INERT the moment `isNoticeExpired` fires. **Cleanup:** its code carries `@removeAfter`
-(Posted + 180 days), `npm test` fails after it, and the skill's checklist removes it.
+**A notice is one row in a list; invoke `/new-notice` to add, re-post or retire one**, and `npm run notices` says which are
+live. A notice is for signed-in members only, opens through `openNoticeIfClear`, and shows to nobody after its `lastDay`.
+**Cleanup:** its row carries `@removeAfter` (Posted + 180 days), `npm test` fails after it, and the skill's checklist removes it.
 
 ## Shift types
 

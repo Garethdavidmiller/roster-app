@@ -22,7 +22,7 @@ import { hoverFaults, still } from './hover-faults.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 import { unfoldBulkBar } from './admin-helpers.js';
-import { seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, waitForOverlayAtRest, paintedColour, paintedContrast, atRest } from './helpers.js';
+import { mountNotices, seedSession, seedMemberSession, seedCalendarMember, suppressCalendarNotices, isTouchProject, collectFatalErrors, scaleText, openRosterReview, ROSTER_REVIEW_PARSE, stubUsageReads, stubPerfReads, waitForOverlayAtRest, paintedColour, paintedContrast, atRest } from './helpers.js';
 
 const ADMIN = CONFIG.ADMIN_NAMES[0];
 // Past the Links Selector's first visit, whose ? panel opens by itself (storage-keys.js, the page's own spelling).
@@ -2662,6 +2662,7 @@ test('satin pages: every pop-up on the Calendar and Pay — the notices too — 
         // The page's pop-ups are built as it starts: drawn, and their number no longer growing, where 1.2s guessed.
         await drawn(page);
         await steady(page, () => page.locator('.lb-overlay[id]').count());
+        await mountNotices(page, `${url.slice(1) || 'index.html'}`);   // built as each opens: here, all at once
         const before = new Set((await legacyResidue(page)).map(f => `${f.kind} ${f.box}`));
         // The season's two cards are today's by decision, and the next test holds them to it.
         const ids = await page.locator('.lb-overlay[id]').evaluateAll(os => os.filter(o => !o.classList.contains('visible')
@@ -2740,10 +2741,8 @@ test('satin pages: the season\'s two cards are today\'s, part for part', async (
     // design's own, which never ask for them — and Satin's with them put back.
     await page.goto('/');
     await expect(page.locator('body')).toHaveClass(/satin/);
-    // The two cards are built as the Calendar starts: there, and the page drawn, where 1.5s guessed.
-    await expect(page.locator('#christmasNoticeContent')).toBeAttached();
-    await expect(page.locator('#newYearNoticeContent')).toBeAttached();
     await drawn(page);
+    await mountNotices(page, 'index.html');
     const classes = await page.evaluate(() => {
         const was = document.body.className;
         document.body.className = was.split(/\s+/).filter(c => !/^(satin|sp)/.test(c)).join(' ');
@@ -3816,6 +3815,7 @@ test('satin pages: a named pop-up opens on its tile, a pill is never stretched, 
     await suppressCalendarNotices(page);
     await page.goto('/');
     await expect(page.locator('.calendar-day').first()).toBeVisible();
+    await mountNotices(page, 'index.html');
     await show('trainSitesNoticeLb');
     const foot = await page.locator('#trainSitesNoticeContent').evaluate(c => c.getBoundingClientRect().bottom - /** @type {Element} */ ([...c.querySelectorAll('.notice-body')].at(-1)).getBoundingClientRect().bottom);
     expect(foot, 'the last words\' room below').toBeGreaterThanOrEqual(16);

@@ -104,10 +104,10 @@ test('paycalc: the Year to Date card\'s deep link lands on that card OPEN, and t
     // review, 24 Nov 2026): a link that opened a card is any link, and the notice waits for a load
     // without one.
     await noticeDecided(page);
-    await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
+    await expect(page.locator('#hppNoticeLb.visible')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('myb_pc_hpp_notice_2526_3_shown'))).toBeNull();
     await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible'), 'a load with no link gets it').toBeVisible();
+    await expect(page.locator('#hppNoticeLb.visible'), 'a load with no link gets it').toBeVisible();
 });
 
 test('paycalc: a long confirm dialog keeps its own buttons on screen', async ({ page }) => {

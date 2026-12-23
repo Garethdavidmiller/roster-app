@@ -20,8 +20,8 @@ const ARCHIVE_MAX = 50;
 
 /**
  * "D Mon YYYY" → epoch ms, the month read from the app's one table (date-format.js). Anything that is not a string
- * is NaN, never a throw: `isNoticeExpired(undefined)` threw on `.trim()`, and a notice's IIFE that asks it with a
- * missing date would end the wiring of every notice after it. @param {any} str
+ * is NaN, never a throw: `dayHasPassed(undefined)` threw on `.trim()`, and one row with a missing date would end
+ * the wiring of every notice after it. @param {any} str
  */
 function _parseNoticeDate(str) {
     if (typeof str !== 'string') return NaN;
@@ -33,7 +33,7 @@ function _parseNoticeDate(str) {
 /**
  * A notice's posting date as the app writes a date with its year: the month in full ("22 October 2026").
  * DISPLAY ONLY: the stored date stays "D Mon YYYY", because it is also the notice's expiry key and
- * `_parseNoticeDate` reads only that form — respelt, `isNoticeExpired('16 November 2026', 1)` is false for
+ * `_parseNoticeDate` reads only that form — respelt, `dayHasPassed('16 November 2026')` is false for
  * ever and the notice never ends. Anything it cannot read comes back as given.
  * @param {string} dateStr  "D Mon YYYY"
  * @returns {string}
@@ -45,30 +45,20 @@ export function noticeDateInFull(dateStr) {
 }
 
 /**
- * Returns true once `days` whole CALENDAR days have begun since a notice's posting date — from the local
- * midnight that starts day `days` after it. Use to silently dismiss stale notices on a new device:
- *   if (isNoticeExpired(NOTICE_DATE))     { lsSet(DONE_KEY, '1'); return; }  // 28-day (default)
- *   if (isNoticeExpired(NOTICE_DATE, 90)) { lsSet(DONE_KEY, '1'); return; }  // 90-day (long)
- * `isNoticeExpired(day, 1)` is "its last day is `day`": offered all that day, gone at the next midnight.
- * COUNTED IN DAYS, NOT MILLISECONDS: the day the clocks change is 23 or 25 hours long, so a millisecond
- * count ends a notice an hour early or late. Day numbers come from each date's own figures, in UTC, so
- * no clock change moves them (as newsletter-recency.js `_dayNumber`).
- * @param {string} dateStr - "D Mon YYYY", e.g. "22 Jun 2026"
- * @param {number} [days=28] - expiry window: 28 for short-range, 90 for long-range
+ * Is this day ("D Mon YYYY") over? A last day is offered to its last minute, and gone from the next LOCAL midnight. Asked of
+ * the calendar, never as 24 hours: the day the clocks change is 23 or 25 hours long. A day it cannot read is not over.
+ * @param {string} day
  */
-export function isNoticeExpired(dateStr, days = 28) {
-    const posted = _parseNoticeDate(dateStr);
-    if (isNaN(posted)) return false;
-    const dayNumber = (/** @type {Date} */ d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86_400_000;
-    return dayNumber(new Date()) - dayNumber(new Date(posted)) >= days;
+export function dayHasPassed(day) {
+    const d = new Date(_parseNoticeDate(day));
+    return Date.now() >= new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
 }
 
 /**
- * Has a record's own last day ("D Mon YYYY", `until`) passed? The whole of that day is still offered, as
- * `isNoticeExpired(day, 1)` counts it. A record without one keeps only the 180-day limit.
+ * Has a record's own last day (`until`) passed? A record without one keeps only the 180-day limit.
  * @param {{ until?: unknown }} n
  */
-const _pastItsLastDay = n => typeof n.until === 'string' && isNoticeExpired(n.until, 1);
+const _pastItsLastDay = n => typeof n.until === 'string' && dayHasPassed(n.until);
 
 /**
  * Archive a notice so it appears in the App Notices panel. Call this when the user dismisses a notice
@@ -174,9 +164,8 @@ export function readArchivedNotices() {
  * notice itself, photo, links and all. Only these: a notice whose words stay true and which asks nothing of the
  * reader. The history notices, and the two that explain a part of the app (Team View, the Links Selector). The
  * install, move, timetable and New link notices are LEFT OUT: their words go out of date, or their buttons act.
- * Every one is a Calendar notice (calendar-notices.js holds the opener for each, and its test holds the two lists
- * equal); from any other page the record leads to the Calendar, which opens it (`readAgainHref`).
- * A notice's 180-day clean-up takes its id off this list with its markup, so a record that outlives it goes back to
+ * Every one is a row of the Calendar's list (calendar-notice-list.js; notice-words.test.mjs holds the two equal); from any other page the record leads to the Calendar, which opens it (`readAgainHref`).
+ * A notice's 180-day clean-up takes its id off this list with its row, so a record that outlives it goes back to
  * its summary alone.
  */
 export const READ_AGAIN_IDS = Object.freeze(['christmas-carol-2026', 'project-evergreen-2026', 'adrian-shooter-2026', 'baker-street-bank-2026', 'west-hampstead-2026', 'marylebone-platforms-2026', 'marylebone-revamp-2026', 'marylebone-closure-2026', 'watkins-tower-2026', 'beatles-2026', 'great-central-2026', 'balcombe-street-2026', 'links-selector-2026', 'team-view-2026']);

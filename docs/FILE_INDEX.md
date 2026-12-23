@@ -48,7 +48,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | What the Calendar knows about each month, and so what it may show | `calendar-data-state.js` |
 | The Calendar's access gate, the cards that stand in for it, and its pure rules | `calendar-access.js` · `calendar-lock-cards.js` · `calendar-lock-slot.js` · `calendar-access-core.js` |
 | The member's own roster kept on the device, shown labelled before the sign-in check finishes | `calendar-snapshot.js` · `calendar-own-copy.js` (when it is shown and kept) |
-| The Calendar page's one-time notices (which are live: the new-notice skill → "Current notices") | `calendar-notices.js` |
+| A one-time notice, to add, change or retire (which are live: `npm run notices`; how: the new-notice skill) | `calendar-notice-list.js` |
 | Calendar member selection | `calendar-member.js` |
 | Calendar rendering — the grid, the header and the day cells, and what a month shows (`monthOnScreen`) | `calendar-renderer.js` |
 | The month legend — which keys apply, and whether it shows at all | `calendar-legend.js` |
@@ -96,7 +96,7 @@ stale export line. A task that needs a file nobody would guess gets a line in th
 | Roster PDF upload, review pipeline, cell state logic | `operations-roster-upload.js` |
 | Roster PDF parsing (Cloud Function) | `functions/index.js` (`parseRosterPDF`) + `functions/roster-parse-helpers.js` + `functions/roster-prompt.js` |
 | Pay calculator coordinator — autosave, HPP, back-pay; the price-and-paint pass, calculate() | `paycalc-app.js` + `paycalc.html`; `paycalc-price-and-paint.js`; the inputs' wiring `paycalc-card-inputs.js` (the money cards), `paycalc-hours-inputs.js`, `paycalc-settings-inputs.js` |
-| Pay calculator lightboxes — About, the `?` panels' wiring, the Holiday Pay Premium notice, decimal converter | `paycalc-lightboxes.js` |
+| Pay calculator lightboxes — About, the `?` panels' wiring, decimal converter | `paycalc-lightboxes.js` |
 | Pay calculator period arithmetic, select UI, nav | `paycalc-periods.js` |
 | Pay calculator grade helpers, settings save/load | `paycalc-settings.js` |
 | Roster-assist hint bar UI, fill logic, snap persistence | `paycalc-roster-hint.js` |
@@ -197,7 +197,11 @@ roster-app/
 ├── calendar-data-state.js  ← what the Calendar KNOWS about a month's overrides, and so what it may SHOW. Pure; the four states: its header. Tested by calendar-data-state.test.mjs. See also CALENDAR_DATA.md.
 ├── calendar-legend.js ← the month legend: which keys apply and whether a legend applies at all. Reasoning: its header. Tested by calendar-legend.test.mjs
 ├── calendar-overrides.js   ← the Calendar's Firestore override cache: range fetches, the phase-1 cache read, the access gate, the read ticket and the write ordering — each rule argued beside its code. See also calendar-overrides.test.mjs.
-├── calendar-notices.js     ← the Calendar page's one-time notices (`initCalendarNotices`); new index.html notices land here. Live ones: the new-notice skill
+├── calendar-notice-list.js ← the Calendar's one-time notices, one row each, in the order they queue: a new one goes here. DATA ONLY
+├── calendar-notices.js     ← that queue: when each may ask for the screen, whose it is (`THEIRS`), and "Read in full" from App Notices
+├── notice-card.js          ← what a notice's row may say (`Notice`), and the one card every notice becomes
+├── notice-engine.js        ← when any notice is due, what answers it and what it files. Tested by notice-engine.test.mjs
+├── install-notice.js       ← the words of "Put the roster on your home screen", by browser, by Pay page and by old address
 ├── calendar-member.js      ← team member selection for index.html (dropdown, current member, stale-name handling). See also calendar-member.test.mjs.
 ├── calendar-member-messages.js ← the stale-member banner's words (`staleMemberLine`) and the first-run "Choose your name" prompt; WHEN each shows is calendar-app.js's. Tested by calendar-member-messages.test.mjs.
 ├── calendar-renderer.js    ← the Calendar's cells and grid in Satin's shape (each day's face, `cellFace`; the heading's places for its controls), and what a month shows (`monthOnScreen`, which the legend asks too). See also calendar-renderer.test.mjs, calendar-day-detail.spec.js.
@@ -368,7 +372,7 @@ roster-app/
 ├── admin-shift-rules.js    ← shift-length, rest and day rules for Change a Shift; it decides, the caller paints. Its header. Tested by admin-shift-rules.test.mjs
 ├── admin-overrides.js      ← Change a Shift COORDINATION: the write paths, rule validation and the section wiring. See also admin-overrides.test.mjs.
 ├── admin-week-head.js ← what the week's heading decides as the page lives: the hairline while it is stuck, the name and "This week" on one line, Many days at once folded on a computer. Covered by e2e/satin-pages.spec.js
-├── admin-notice.js ← Admin's one-time notice (record your 2027 leave): who it is for, when it may open, its button. Its header. Driven by e2e/admin-leave-notice.spec.js
+├── admin-notice.js         ← Admin's one notice (record your 2027 leave): who it is for, when it may open, its button. See also e2e/admin-leave-notice.spec.js
 ├── admin-week-swipe.js ← the week-grid SWIPE on admin.html (Pointer Events; not shared with calendar-swipe.js). Covered by e2e/admin-week-grid.spec.js
 ├── admin-rangepicker.js    ← the inline date-range calendar. See also admin-rangepicker.test.mjs.
 ├── admin-deep-link.js ← where a hash on admin.html LANDS, including nested targets. Tested by admin-deep-link.test.mjs. See also admin-leave-booking.spec.js.
@@ -397,6 +401,7 @@ roster-app/
 ├── paycalc-unread.js       ← a payslip, its January premium, the back-pay card or the settings that could not be read: says so, no estimate, no writes until Try again. Tested by paycalc-unread.test.mjs
 ├── paycalc-store.js        ← the write gate: every pay-data write, refused while anything is unread. Tested by paycalc-store.test.mjs
 ├── paycalc-money-banner.js ← the two opt-in money banners and their ticks and links; "Includes" only when the sum is in the figure. Tested by paycalc-money-banner.test.mjs. See also paycalc-backpay.spec.js.
+├── paycalc-notice.js       ← the Pay page's one notice (check your Holiday Pay Premium estimate): who it is for, and its button
 ├── paycalc-lightboxes.js   ← lightbox and About initialisation for paycalc.html. See also paycalc-layout.spec.js.
 ├── paycalc-lumps-coming.js ← the result card's "Coming up" rows, and the lump the Year to Date line names. Tested by paycalc-lumps-coming.test.mjs
 ├── paycalc-welcome.js      ← the first-visit welcome's list of the settings the estimate starts from, and its "Mine match — save them". Tested by paycalc-welcome.test.mjs. See also paycalc-welcome.spec.js.
@@ -867,7 +872,9 @@ roster-app/
 │   ├── calendar-access.test.mjs ← the gate's decision, cards, grant and loss, asserting ORDER; an identity with no session is never granted (--experimental-test-module-mocks)
 │   ├── calendar-access-gate.test.mjs ← **no access, no override data** — the cache never consults the rules (--experimental-test-module-mocks)
 │   ├── calendar-viewer-parity.test.mjs ← the retired PIN stays retired: no grant in the rules, no exchange, secret or account guard on the server, one boot persistence path, nothing in the client that mints or recognises a PIN session, and the PIN never in the repository
-│   ├── calendar-notices.test.mjs ← who a Calendar notice is addressed to, and whether it asks (--experimental-test-module-mocks)
+│   ├── calendar-notices.test.mjs ← the Calendar's queue: every notice asked when it opens, whose it is, what it waits for
+│   ├── notice-engine.test.mjs ← when a notice is due, what answers it, its card's markup, and Admin's and Pay's own notices
+│   ├── notice-words.test.mjs ← what every notice says: house rules, facts against their sources, names borrowed from the page
 │   ├── install-route.test.mjs ← the install notice's route through the real `installRoute()`
 │   ├── calendar-doc-viewer.test.mjs ← the Circular/Newsletter in-app viewer (--experimental-test-module-mocks)
 │   ├── calendar-huddle-viewer.test.mjs ← the Daily Huddle viewer and the document gate
@@ -999,7 +1006,7 @@ roster-app/
 │   ├── satin-residue.js    ← what on a Satin screen is still drawn today's way: a grey-bordered box, a stripe down one side, today's cream, gold-wash and flat greys, today's amber ink. Used by satin-pages.spec.js and experiments/livery/states.spec.mjs
 │   ├── satin-type.js       ← the type census run inside a page (size, weight, case and face of every visible word; each section's heading gap). Used by satin-pages.spec.js → "the type audit"
 │   ├── pdf-sheets.js       ← what the print suites read off a `page.pdf()`: sheet count, page box, the text drawn. Shared by print.spec.js and print-visual.spec.js
-│   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (calendar-notices.test.mjs checks it against the notices)
+│   ├── notice-flags.js     ← every one-time notice the seeders mark done, in ONE list (notice-words.test.mjs checks it against the notices)
 │   └── fixtures.js         ← hermetic Firebase: serves test-fixtures/e2e-firebase-stub.js for the SDK, plus the suite's routes and CONFIG overrides
 ├── playwright.config.mjs   ← Playwright config: the chromium and mobile-chrome smoke projects; its `testIgnore` is written by `npm run generate:copies` from the opt-in configs
 ├── playwright.csp.mjs      ← config for the deployed-CSP proof against the Hosting emulator
@@ -1120,7 +1127,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `admin-feedback.js` — `createFeedback`
 - `admin-leave-year-save.js` — `setLeaveYear`
 - `admin-leave-year.js` — `leftWords` · `leaveYearPanelHtml` · `initLeaveYearPanel`
-- `admin-notice.js` — `showLeaveNotice`
+- `admin-notice.js` — `LEAVE_NOTICE` · `showLeaveNotice`
 - `admin-override-coverage.js` — `emptyCoverage` · `withMember` · `withAll` · `hasAuthorityFor` · `coversEveryone` · `replaceMemberSlice` · `mergeCappedRead`
 - `admin-override-store.js` — `allowanceFiguresState` · `allowanceFiguresHeld` · `whenAllowanceFigures` · `onAllowanceFiguresSettled` · `initOverrideStore` · `whenOverridesReady` · `isOverrideCacheLoaded` · `hasOverrideAuthorityFor` · `OVERRIDES_QUERY_CAP` · `getAllOverrides` · `mutateCache` · `coversAllStaff` · `loadFailedFor` · `isTruncated` · `setAllOverrides` · `idsReplacedBy` · `withManualDuplicates` · `deleteChunks` · `removeFromCache` · `whenLoadSettled` · `loadOverrides` · `CHANGED_ELSEWHERE_LINE` · `UNCHECKED_DELETE_LINE` · `staleDeleteVerdict` · `DELETE_REFUSED` · `deleteFailureLine` · `asShown` · `commitIfUnchanged` · `deleteIfUnchanged` · `commitChecked` · `LEAVE_YEAR_CHANGED_LINE` · `ensureMemberLoaded`
 - `admin-overrides.js` — `TYPES` · `PILL_TYPES` · `renderTable` · `resetTableMemberFilter` · `renderWeekGrid` · `buildWeekGridInto` · `updateWeekNavLabel` · `updateSaveBtn` · `resetBulkPills` · `_hasStagedEdits` · `setSaveInFlight` · `isSaveInFlight` · `sendingDays` · `NOT_ON_ROSTER_LINE` · `initOverrideStore` · `getAllOverrides` · `setAllOverrides` · `removeFromCache` · `whenOverridesReady` · `whenLoadSettled` · `hasOverrideAuthorityFor` · `loadOverrides` · `ensureMemberLoaded` · `buildMemberDateMap` · `isWorkingDate` · `initOverrides` · `refusedLine` · `executeSave` · `getEffectiveShift` · `validateShiftRules` · `recordRangeOverrides` · `formatDisplay`
@@ -1186,7 +1193,8 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `calendar-month-head.js` — `ghost` · `fillHeading` · `placeMonthControls` · `nameTheCopy` · `stackNameLines` · `initMonthHeads`
 - `calendar-month-jump.js` — `initMonthJump`
 - `calendar-month-nav.js` — `monthAtBoundary` · `adminDateFor` · `updateNavButtonState` · `paintEndButton` · `pulseToday` · `announceMonthChange`
-- `calendar-notices.js` — `readNoticeAgain` · `SEASON_NOTICES` · `HISTORY_NOTICES` · `initCalendarNotices`
+- `calendar-notice-list.js` — `CALENDAR_NOTICES` · `REVISED_RECORDS`
+- `calendar-notices.js` — `readNoticeAgain` · `initCalendarNotices`
 - `calendar-notif-prompt.js` — `initNotifPrompt`
 - `calendar-overrides.js` — `SERVED_FROM_CACHE` · `READ_SUPERSEDED` · `rosterOverridesCache` · `hasOverrideAccess` · `setOverrideAccessLostHandler` · `_initialFetchInProgress` · `setInitialFetchInProgress` · `addFetchedMonths` · `clearFetchedMonth` · `releaseFirstLoadMonths` · `monthAnsweredAt` · `releaseStaleMonths` · `oweRecheck` · `monthKey` · `issueReadTicket` · `answerStillWanted` · `_monthSlices` · `fetchOverridesForRange` · `fetchOverridesForRangeFromCache` · `ensureOverridesCached` · `getShiftTypesInMonth`
 - `calendar-own-copy.js` — `ownCopyWindow` · `ownMonthsToStore` · `createOwnCopy`
@@ -1233,6 +1241,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `html-utils.js` — `escapeHtml`
 - `huddle-table-grid.js` — `firstColumnMask`
 - `huddle.js` — `initHuddleUpload`
+- `install-notice.js` — `installNoticeFor`
 - `install-prompt.js` — `installRoute` · `promptInstall` · `yieldToInstallNotice` · `releaseInstallNoticeYield` · `retireInstallStrip` · `installNoticeHasTheVisit` · `initInstallPrompt`
 - `last-error.js` — `noteLastError` · `lastErrorLine` · `_resetLastErrorForTest`
 - `leave-year.js` — `LEAVE_YEAR_CHOICE` · `LEAVE_YEAR_FROM` · `leaveYearChoiceEnabled` · `isValidLeaveYear` · `carriedFrom` · `leaveYearOf` · `nextLeaveYear` · `canChooseLeaveYear` · `offeredJanuaries` · `carryLine`
@@ -1266,7 +1275,9 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `newlink-render.js` — `SELECTOR_URL` · `selectorHref` · `designName` · `aToZ` · `FOR_ALL_THREE` · `startsWords` · `renderStatus` · `renderChanges` · `renderList` · `renderDiffers` · `ifYou` · `renderFigures` · `figuresKey` · `renderPersonas` · `renderPersonaChips` · `dutyKind` · `renderWeeks` · `renderAllWeeks` · `renderWeeksKey` · `renderSheetNote` · `renderWeeksTabs` · `renderDays` · `fileRow` · `renderPack` · `glanceFile` · `personaStatus` · `weeksStatus` · `weeksTitle`
 - `newlink-tips.js` — `CARD_TIPS`
 - `newsletter-recency.js` — `NEWSLETTER_RECENT_DAYS` · `NEWSLETTER_LATEST_KEY` · `isRecentIssue` · `latestNewsletterDate` · `newsletterInMenu` · `recordLatestNewsletter` · `DOC_DATES_CHANGED` · `announceDocDates`
-- `notice-archive.js` — `noticeDateInFull` · `isNoticeExpired` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`
+- `notice-archive.js` — `noticeDateInFull` · `dayHasPassed` · `archiveNotice` · `reviseArchivedNotice` · `readArchivedNotices` · `READ_AGAIN_IDS` · `noticeReadsAgain` · `READ_AGAIN_PARAM` · `readAgainHref`
+- `notice-card.js` — `noticeCardHtml` · `mountNoticeCard`
+- `notice-engine.js` — `noticeIsDue` · `noticeCard` · `afterTheClose`
 - `notice-photo-viewer.js` — `initNoticePhotoViewer`
 - `notif-card-core.js` — `homeScreenLabel` · `punctuateKinds` · `STILL_ASKING_LINE` · `ENABLE_FAILED_LINE` · `DISABLE_FAILED_LINE` · `MIRROR_OFF_LINE` · `notifCardWords`
 - `notif-card.js` — `initNotificationsCard`
@@ -1342,6 +1353,7 @@ stale line. What a module IS is its row in the tree above; its reasoning is its 
 - `paycalc-lumps-coming.js` — `COMING_BEFORE` · `COMING_LABEL` · `lumpsComing` · `comingRowsHtml` · `ytdNudgeLump`
 - `paycalc-migrations.js` — `PAY_DATA_GENERATION` · `memberSlug` · `keyOwnerSlug` · `pcPrefix` · `SK` · `setPaycalcNamespace` · `markNotLegacy` · `periodKey` · `parseSavedPeriod` · `readSavedPeriod` · `taxYearSlug` · `hppEstKey` · `hppActualKey` · `hppIncKey` · `hppModeKey` · `bpKey` · `ytdPayKey` · `ytdSrcKey` · `ytdTaxKey` · `NOTICE_HPP_KEY` · `isActualsDev` · `readPayslipActuals` · `writePayslipActuals` · `clearPayslipActuals` · `DEVICE_KEYS` · `RETIRED_DEVICE_KEYS` · `hasPendingLegacyMigration` · `resolveLegacyMigration` · `runMigrations`
 - `paycalc-money-banner.js` — `backPayBannerCopy` · `hppBannerCopy` · `paintBanner` · `paintComing` · `showPremiumCard` · `wireBannerTicks`
+- `paycalc-notice.js` — `PREMIUM_NOTICE` · `showPremiumNotice`
 - `paycalc-payslip-header.js` — `paintPayslipHeader` · `buildTyTabs` · `stampPaycalcPrintLine` · `periodFace` · `drawNowDot`
 - `paycalc-pension.js` — `parsePensionTimeline` · `pensionTimelineReadable` · `serialisePensionTimeline` · `isOptedOutAt` · `withPensionChange` · `withOptOutStartAt` · `optOutStartRefusedBy` · `withRejoinAt` · `optOutStartsAt` · `migrateLegacyOptOut`
 - `paycalc-period-merge.js` — `PERIOD_UNITS` · `planPeriodSave` · `formChangedSince` · `fieldsOfUnits` · `unitValueText` · `periodSaveQuestion`

@@ -60,7 +60,7 @@ function el(tag, cls, text) {
 function hide(e) { e.setAttribute('aria-hidden', 'true'); return e; }
 
 /**
- * Run `dress` now and after every change the page makes: notices, pickers and the drawer are drawn long after the start.
+ * Run `dress` now and after every change the page makes: pickers and the drawer are drawn long after the start.
  * Every step must be idempotent: it looks for its own mark and leaves a finished thing alone.
  *
  * ── ONCE A FRAME WHILE THE PAGE LOADS, BEFORE THE PAINT ONCE IT IS SHOWN ─────────
@@ -151,7 +151,7 @@ function chipsBesideTitlesOnResize() {
 /** One pass over the shared parts. */
 function dressShared() {
     dressMenu();
-    dressNotices();
+    dressAboutName();
     dressPickers();
     dressViewers();
     dressDoorHeads();
@@ -170,27 +170,8 @@ function dressMenu() {
     }
 }
 
-/** A notice's section as a page tile beside its title, its word leading the date; About's name in two weights. */
-function dressNotices() {
-    for (const head of document.querySelectorAll('.notice-head')) {
-        // Christmas and the New Year keep today's card, masthead and all (owner decision): no tile, no date rewrite.
-        if (head.closest('.notice-lb-content--christmas, .notice-lb-content--newyear')) continue;
-        const badge = head.querySelector('.notice-badge');
-        if (!badge || head.querySelector('.sp-ptile')) continue;
-        const [emoji, ...words] = (badge.textContent ?? '').trim().split(/\s+/);
-        const page = (badge.className.match(/notice-badge--(\w+)/) || [])[1] || 'general';
-        const tile = hide(el('span', 'sp-ptile', emoji));
-        tile.dataset.page = page;
-        head.prepend(tile);
-        // The section's word leads the date, drawn from an attribute (the end of shared-cards.css), never written into
-        // the date's text: a notice that rewrites its own date as it opens (the timetable countdown's "Posted …")
-        // would otherwise lose its section.
-        const date = /** @type {HTMLElement|null} */ (head.querySelector('.notice-date'));
-        if (date && words.length) date.dataset.section = words.join(' ');
-        // …and the day is read whole: beside the section it wrapped as "Posted 20 / December 2026" on a phone.
-        const said = date?.firstChild;
-        if (said?.nodeType === 3) said.textContent = (said.textContent ?? '').replace(/(\d{1,2}) ([A-Z][a-z]+) (\d{4})/, '$1\u00a0$2\u00a0$3');
-    }
+/** About's name in two weights. */
+function dressAboutName() {
     const name = document.querySelector('#iconLightboxContent > .lightbox-app-name');
     if (name && !name.querySelector('.sp-w1')) name.replaceChildren(el('span', 'sp-w1', 'Marylebone'), ' ', el('span', 'sp-w2', 'Roster'));
 }

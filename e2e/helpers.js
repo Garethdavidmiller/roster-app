@@ -1011,3 +1011,21 @@ export const atRest = async page => {
     await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
 };
+
+/**
+ * Put every notice card of a page into it, closed, for a test that looks at the cards themselves: each is built only when it
+ * opens (notice-card.js), and its dates and its reader are other tests'. The install notice is an iPhone's, its longest.
+ * @param {import('@playwright/test').Page} page @param {string} file  the page's file: only three have notices
+ */
+export function mountNotices(page, file) {
+    return page.evaluate(async name => {
+        /** @type {Record<string, string[]>} */
+        const LISTS = { 'index.html': ['calendar-notice-list.js', 'CALENDAR_NOTICES'], 'admin.html': ['admin-notice.js', 'LEAVE_NOTICE'], 'paycalc.html': ['paycalc-notice.js', 'PREMIUM_NOTICE'] };
+        if (!LISTS[name]) return;
+        const [module, list] = LISTS[name];
+        // The browser's own address for each, which the type checker cannot follow.
+        const load = (/** @type {string} */ file) => import(`/${file}`);
+        const { mountNoticeCard } = await load('notice-card.js'), { installNoticeFor } = await load('install-notice.js');
+        for (const n of [(await load(module))[list]].flat()) mountNoticeCard(n.words.length ? n : { ...n, ...installNoticeFor(n, { how: 'ios', pay: true, old: null }) });
+    }, file);
+}

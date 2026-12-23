@@ -339,9 +339,9 @@ const ENTRIES = [
     {
         id: 'notice-pay-audience',
         file: 'calendar-notices.js',
-        find: 'return payCalculatorPrices(teamMembers.find(m => m.name === name) ?? null);',
-        replace: 'return true;',
-        breaks: 'a Dispatcher or a manager is sent to a Pay Calculator that refuses them',
+        find: 'pay: payCalculatorPrices(myRow()), old',
+        replace: 'pay: true, old',
+        breaks: 'the install notice tells a colleague with no Pay page to move pay figures they do not have',
     },
     {
         id: 'day-panel-own-panel',

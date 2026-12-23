@@ -82,7 +82,6 @@ const UNNAMED_BY_DESIGN = {
     // it cites; the three that were NOT covered by anything (calendar-keyboard's arrow keys,
     // error-reporter's wiring, paycalc-sticky-total, calendar-notif-prompt) got suites instead.
     'admin-time-inputs.js':  'driven by e2e/admin-week-grid.spec.js ("admin: a week-grid time box formats as typed, moves on, and flags an impossible time"); its typing rule is clock-input.js, unit-tested by clock-input.test.mjs',
-    'admin-notice.js':       'driven by e2e/admin-leave-notice.spec.js (who is asked, who is told to check again, what holds it back, where its button lands)',
     'admin-week-swipe.js':   'driven by e2e/admin-week-grid.spec.js ("the week label follows the swipe", "the week arrows and the swipe move the same state")',
     // paycalc-card-inputs.js (the two money cards' listeners, 1 Dec 2026) left this list on 19 Dec 2026: paycalc-money-boxes.test.mjs names it.
 

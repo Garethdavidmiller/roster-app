@@ -9,6 +9,7 @@
  */
 import { test, expect } from './fixtures.js';
 import { CONFIG, teamMembers } from '../roster-data.js';
+import { CALENDAR_NOTICES } from '../calendar-notice-list.js';
 import { collectFatalErrors, seedSession, seedMember, seedCalendarMember, seedMemberSession, isTouchProject, clearNoticeFlags, waitForOverlayAtRest } from './helpers.js';
 import { openMenu } from './admin-helpers.js';
 
@@ -185,14 +186,11 @@ test.describe('install notice — in an Android browser', () => {
         await offerInstall(page);                             // inside the 1,500ms the notice waits
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#installNoticeInstall')).toBeVisible();
-        for (const id of ['#installNoticeMenu', '#installNoticeIos', '#installNoticeHave',
-                          '#installNoticeSafari', '#installNoticeIosStore']) {
-            await expect(page.locator(id), `${id} is another browser's answer`).toBeHidden();
-        }
+        await expect(page.locator('#installNoticeGo')).toBeVisible();
+        await expect(notice, 'another browser\'s answer').not.toContainText(/browser’s menu|Add to Home Screen|Safari|Already/);
         // The browser's offer would have put the strip up too. One ask at a time: it has stood down.
         await expect(page.locator('#installPrompt')).toBeHidden();
-        await page.locator('#installNoticeInstall').click();
+        await page.locator('#installNoticeGo').click();
         expect(await page.evaluate(() => /** @type {any} */ (window).__promptFired), 'the real offer, spent').toBe(true);
         await expect(notice).not.toHaveClass(/\bopen\b/);
         expect(await page.evaluate(() => [localStorage.getItem('myb_notice_install_app_2026_done'),
@@ -209,13 +207,12 @@ test.describe('install notice — in an Android browser', () => {
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
         await expect(notice).toContainText('Put the roster on your home screen');
-        await expect(page.locator('#installNoticeMenu')).toBeVisible();
-        await expect(page.locator('#installNoticeHave'), 'it may already be installed: Chrome offers only where it is not').toBeVisible();
-        await expect(page.locator('#installNoticeActions'), 'nothing to press — the browser\'s menu does it').toBeHidden();
+        await expect(notice).toContainText('Open your browser’s menu');
+        await expect(notice, 'it may already be installed: Chrome offers only where it is not').toContainText('Already on your home screen?');
+        await expect(page.locator('#installNoticeGo'), 'nothing to press — the browser\'s menu does it').toHaveCount(0);
         // Android keeps ONE storage for the browser and the installed app, so the iPhone's storage
         // lines (sign in again, the figures stay behind) would tell an Android member something false.
-        await expect(page.locator('#installNoticeSafari')).toBeHidden();
-        await expect(page.locator('#installNoticeIosStore')).toBeHidden();
+        await expect(notice).not.toContainText(/Safari|sign in there once/);
         await page.locator('#installNoticeClose').click();
         await expect(notice).not.toHaveClass(/\bopen\b/);
         expect(await page.evaluate(() => [localStorage.getItem('myb_notice_install_app_2026_done'),
@@ -244,10 +241,10 @@ test.describe('install notice — on an iPhone', () => {
         await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#installNoticeOld')).toContainText('You came in through the old address');
-        await expect(page.locator('#installNoticeOldPay')).toContainText('Your Pay Calculator figures haven’t moved. Before you delete the old app');
-        await expect(page.locator('#installNoticeIos')).toBeVisible();
-        for (const general of ['#installNoticeLead', '#installNoticeSafari', '#installNoticePayIos']) await expect(page.locator(general)).toBeHidden();
+        await expect(notice).toContainText('You came in through the old address');
+        await expect(notice).toContainText('Your Pay Calculator figures haven’t moved. Before you delete the old app');
+        await expect(notice).toContainText('Add to Home Screen');
+        await expect(notice, 'the general lines stand down').not.toContainText(/works better from your home screen|in Safari first|stay behind/);
         expect(new URL(page.url()).search, 'no bookmark or home-screen copy carries it').toBe('');
         await waitForOverlayAtRest(page.locator('#installNoticeContent'));
         const fit = await page.locator('#installNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
@@ -265,10 +262,9 @@ test.describe('install notice — on an iPhone', () => {
         await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#installNoticeIos')).toBeVisible();
-        await expect(page.locator('#installNoticeIos')).toContainText('Add to Home Screen');
-        await expect(page.locator('#installNoticeMenu')).toBeHidden();
-        await expect(page.locator('#installNoticeActions')).toBeHidden();
+        await expect(notice).toContainText('Add to Home Screen');
+        await expect(notice).not.toContainText('browser’s menu');
+        await expect(page.locator('#installNoticeGo')).toHaveCount(0);
         // On an iPhone the strip shows its own steps the moment access is decided — the same moment
         // the notice is decided — so this is the strip coming up and going straight back down.
         await expect(page.locator('#installPrompt')).toBeHidden();
@@ -289,17 +285,13 @@ test.describe('install notice — on an iPhone', () => {
         await page.goto('/');
         const notice = page.locator('#installNoticeLb');
         await expect(notice).toHaveClass(/\bopen\b/, { timeout: 15_000 });
-        await expect(page.locator('#installNoticeIos')).toContainText('on iOS 26 or later, Share is under •••');
-        await expect(page.locator('#installNoticeSafari')).toBeVisible();
-        await expect(page.locator('#installNoticeSafari')).toContainText('Open it in Safari first');
-        await expect(page.locator('#installNoticeIosStore')).toContainText('sign in there once');
-        const pay = page.locator('#installNoticePayIos');
-        await expect(pay).toBeVisible();
-        await expect(pay).toContainText('Move Your Pay Data');
+        await expect(notice).toContainText('on iOS 26 or later, Share is under •••');
+        await expect(notice).toContainText('Open it in Safari first');
+        await expect(notice).toContainText('sign in there once');
+        await expect(notice).toContainText('Move Your Pay Data');
         await expect(notice).not.toContainText('your saved pay figures are far less likely');
         // THE WHOLE CARD FITS — no line under the fade, and the ✕ is not the only way out that can be seen.
         // scrollHeight against clientHeight, never a screenshot: a card caught mid-animation is scaled.
-        await expect(page.locator('#installNoticeHave'), 'folded into the iPhone line').toBeHidden();
         await waitForOverlayAtRest(page.locator('#installNoticeContent'));   // past the open's scale-in
         const fit = await page.locator('#installNoticeContent').evaluate(el => ({ scroll: el.scrollHeight, client: el.clientHeight }));
         expect(fit.scroll, `the card scrolls: ${fit.scroll}px of content in ${fit.client}px`).toBeLessThanOrEqual(fit.client);
@@ -345,7 +337,7 @@ test('install notice: never on a desktop — and not flagged there, so the membe
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
     await pageTimePasses(page, 2500);                          // past the 1,500ms defer
-    await expect(page.locator('#installNoticeLb')).not.toHaveClass(/\bopen\b/);
+    await expect(page.locator('#installNoticeLb')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_install_app_2026_done'))).toBeNull();
     expect(errors).toHaveLength(0);
 });
@@ -456,7 +448,7 @@ test('premium notice: opens on the Calendar, fits, and its link opens the premiu
     await expect(page.locator('#hppCardToggle [aria-expanded], #hppCardToggle').first()).toBeVisible();
     await expect(page.locator('#hppModeRow'), 'the premium card is open').toBeVisible();
     await expect(page.locator('#hppCard')).toBeInViewport();
-    await expect(page.locator('#noticeHppLightbox.visible'), 'nothing asked twice').toHaveCount(0);
+    await expect(page.locator('#hppNoticeLb.visible'), 'nothing asked twice').toHaveCount(0);
     expect(errors).toHaveLength(0);
 });
 
@@ -469,7 +461,7 @@ test('New link notice: never for a colleague the page turns away — and not fla
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
     await pageTimePasses(page, 2500);                          // past the 1,500ms defer
-    await expect(page.locator('#newlinkNoticeLb')).not.toHaveClass(/\bopen\b/);
+    await expect(page.locator('#newlinkNoticeLb')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_newlink_week_2026_done')), 'refused, so left unflagged').toBeNull();
     expect(errors).toHaveLength(0);
 });
@@ -516,9 +508,8 @@ test('on a phone, the New link notice comes the load after the install notice �
 //
 // What calendar-notices.test.mjs cannot see: the order holding on a real page across real reloads, each flag surviving a
 // reload exactly as a dismissal leaves it. Who waits for what, and every date, are pinned there. The session is seeded
-// WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject. (This ran on the
-// timetable notice's queue, 16 Nov – 12 Dec 2026, until that notice was retired on 20 Dec 2026.)
-const TEAM_QUEUE_DAY = new Date('2026-12-14T09:00:00Z');   // past the retired timetable notice's end; before the New link notice (20 Dec)
+// WITHOUT the seeders' notice flags, as in the order tests above: here the flags are the subject.
+const TEAM_QUEUE_DAY = new Date('2026-12-14T09:00:00Z');   // before the New link notice (20 Dec)
 const TEAM_NOTICE_DAY = new Date('2026-12-05T09:00:00Z');  // inside Team View's run, with every notice before it answered
 
 /** Sign the New link colleague in on this device and open the Calendar, with no notice of the queue answered yet. */
@@ -534,9 +525,7 @@ async function colleagueWithNoNoticesAnswered(page, day) {
         // below must survive the reload that follows it (helpers.js → seedCalendarMember).
         if (!sessionStorage.getItem('__e2e_flags_cleared')) {
             sessionStorage.setItem('__e2e_flags_cleared', '1');
-            // The retired timetable notice's flag too: past its end, Team View passes it without one (FOLLOWED_ENDS).
-            for (const k of ['myb_notice_install_app_2026_done', 'myb_notice_newlink_week_2026_done', 'myb_notice_timetable_soon_2026_done',
-                             'myb_notice_team_view_2026_done']) localStorage.removeItem(k);
+            for (const k of ['myb_notice_install_app_2026_done', 'myb_notice_newlink_week_2026_done', 'myb_notice_team_view_2026_done']) localStorage.removeItem(k);
         }
     }, NEWLINK_COLLEAGUE);
     await page.goto('/');
@@ -557,7 +546,7 @@ async function answerInOrder(page, order) {
     await expect(page.locator('.notice-lb-content:visible'), 'every one answered: nothing more').toHaveCount(0);
 }
 
-test('the install notice, then the Team View notice — one a load, past the retired timetable notice without its flag', async ({ page }, info) => {
+test('the install notice, then the Team View notice — one a load', async ({ page }, info) => {
     // The install notice is offered on a touch screen only, so a desk starts at Team View. The Links Selector notice
     // ended on 11 December; the history notices behind Team View stay answered by the seeders.
     test.setTimeout(90_000);
@@ -588,7 +577,7 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
     await waitForOverlayAtRest(page.locator('#teamNoticeContent'));   // so the card is measured at rest
     const fit = await page.locator('#teamNoticeContent').evaluate(el => el.scrollHeight - el.clientHeight);
     expect(fit, 'the card scrolls inside itself on an iPhone SE').toBeLessThanOrEqual(0);
-    await page.locator('#teamNoticeShow').click();
+    await page.locator('#teamNoticeGo').click();
     await expect(notice).not.toHaveClass(/\bopen\b/);
     await expect(page.locator('body')).toHaveClass(/team-view-active/);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_team_view_2026_done'))).toBe('1');
@@ -605,8 +594,7 @@ test('Team View notice: its button opens Team Week View, and it fits the smalles
 
 // ── The Links Selector notice: what the page is, with a link to it, 28 November – 11 December (owner, 28 Nov 2026) ──
 //
-// Who gets it, the order and every date are pinned in calendar-notices.test.mjs (its order on a real page was the timetable
-// notice's final-week test, retired with that notice on 20 Dec 2026). What only a browser shows: the card fits the two smallest phones the app is measured at, and its link opens
+// Who gets it, the order and every date are pinned in calendar-notices.test.mjs. What only a browser shows: the card fits the two smallest phones the app is measured at, and its link opens
 // the page for somebody the page admits.
 const SELECTOR_NOTICE_DAY = new Date('2026-11-30T09:00:00Z');
 for (const [width, height] of [[360, 740], [375, 667]]) {
@@ -654,21 +642,21 @@ test('Links Selector notice: never for a colleague the page turns away — and n
     await page.goto('/');
     await page.waitForSelector('#calendarDisplay table, #calendarDisplay .calendar-container', { timeout: 15_000 });
     await pageTimePasses(page, 2500);                          // past the 1,500ms defer
-    await expect(page.locator('#selectorNoticeLb')).not.toHaveClass(/\bopen\b/);
+    await expect(page.locator('#selectorNoticeLb')).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('myb_notice_links_selector_2026_done')), 'refused, so left unflagged').toBeNull();
     expect(errors).toHaveLength(0);
 });
 
 // ── The history notice: the Balcombe Street siege, beside the station, 2 Dec – 31 Jan (owner, 2 Dec 2026) ──
 //
-// Who gets it, the order and the dates are calendar-notices.test.mjs block 18. What only a browser shows: it opens once
+// Who gets it, the order and the dates are calendar-notices.test.mjs's. What only a browser shows: it opens once
 // the Links Selector notice is answered (the seeders answer every notice before it); the photo REALLY loads, from the
 // app's own origin (the CSP's img-src allows nothing else); the card fits the phones the app is measured at, photo and
 // all; and its link opens the article in a NEW page while the Calendar stays exactly where it was — no navigation, no
-// step left in Back — the external-link half of `_wireNoticeLink`.
+// step left in Back — notice-engine.js's own rule for a link out of the app.
 const HISTORY_NOTICE_DAY = new Date('2026-12-03T09:00:00Z');
-const HISTORY_OUT = { historyNoticeGo: 'https://en.wikipedia.org/wiki/Balcombe_Street_siege',
-                      historyNoticeListen: 'https://www.bbc.co.uk/programmes/w3ct7474' };
+const HISTORY_OUT = { 'Read the full story': 'https://en.wikipedia.org/wiki/Balcombe_Street_siege',
+                      'Listen: BBC Witness History': 'https://www.bbc.co.uk/programmes/w3ct7474' };
 /** Sign a colleague in at this size with every notice before the history one answered, and open the Calendar. The two
  *  pages its links open are outside the app and the hermetic suite: answered here, for the new page only. */
 async function openHistoryNotice(page, width, height) {
@@ -687,18 +675,18 @@ async function openHistoryNotice(page, width, height) {
 }
 /** Press one of its links: a NEW page opens at that address, and this one stays — same address, no navigation or
  *  reload, the notice closed and answered, and no step of its own left for Back to land on. */
-async function followOutOfTheApp(page, notice, id) {
+async function followOutOfTheApp(page, notice, link) {
     const here = page.url();
     const entries = await page.evaluate(() => history.length);
     await page.evaluate(() => { /** @type {any} */ (window).__stillThisPage = true; });
-    const [opened] = await Promise.all([page.context().waitForEvent('page'), page.locator(`#${id}`).click()]);
+    const [opened] = await Promise.all([page.context().waitForEvent('page'), notice.getByRole('link', { name: link }).click()]);
     await opened.waitForLoadState('domcontentloaded');
-    expect(opened.url(), `#${id} opens its page in a new one`).toBe(HISTORY_OUT[id]);
+    expect(opened.url(), `${link}: opens its page in a new one`).toBe(HISTORY_OUT[link]);
     await expect(notice).not.toHaveClass(/\bopen\b/);
     expect(page.url(), 'the Calendar did not navigate').toBe(here);
     expect(await page.evaluate(() => /** @type {any} */ (window).__stillThisPage), 'nor reload').toBe(true);
     await expect(page.locator('.calendar-day').first()).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('myb_notice_balcombe_street_2026_done')), `#${id} answers it`).toBe('1');
+    expect(await page.evaluate(() => localStorage.getItem('myb_notice_balcombe_street_2026_done')), `${link}: answers it`).toBe('1');
     await expect.poll(() => page.evaluate(() => history.state?.mybOverlay ?? null), { message: 'the notice\'s step is taken back' }).toBeNull();
     expect(await page.evaluate(() => history.length)).toBe(entries);
 }
@@ -707,7 +695,7 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844], [412, 915]]) 
         const errors = collectFatalErrors(page);
         const notice = await openHistoryNotice(page, width, height);
         await expect(page.locator('#historyNoticeContent .lightbox-app-name')).toHaveText('The siege beside the station');
-        await expect(page.locator('#historyNoticeContent .notice-badge')).toHaveText('📜 History');
+        await expect(page.locator('#historyNoticeContent .sp-ptile')).toHaveText('📜');
 
         const photo = page.locator('#historyNoticeContent .notice-photo img');
         await expect.poll(() => photo.evaluate(img => /** @type {HTMLImageElement} */ (img).complete && /** @type {HTMLImageElement} */ (img).naturalWidth),
@@ -728,7 +716,7 @@ for (const [width, height] of [[360, 740], [375, 667], [390, 844], [412, 915]]) 
             return new Set([...r.getClientRects()].map(b => Math.round(b.top))).size; });
         expect(lines, 'the button keeps to one line').toBe(1);
 
-        await followOutOfTheApp(page, notice, 'historyNoticeGo');
+        await followOutOfTheApp(page, notice, 'Read the full story');
         const filed = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]')
             .filter((/** @type {any} */ n) => n.id === 'balcombe-street-2026').map((/** @type {any} */ n) => n.section));
         expect(filed, 'archived on open, under its own section').toEqual(['History']);
@@ -740,8 +728,8 @@ test('History notice: its quiet second link, the BBC programme, opens a new page
     const errors = collectFatalErrors(page);
     const notice = await openHistoryNotice(page, 375, 667);
     await waitForOverlayAtRest(page.locator('#historyNoticeContent'));
-    await expect(page.locator('#historyNoticeListen')).toHaveText('Listen: BBC Witness History, 9 minutes');
-    await followOutOfTheApp(page, notice, 'historyNoticeListen');
+    await expect(notice.getByRole('link', { name: 'Listen' })).toHaveText('Listen: BBC Witness History, 9 minutes');
+    await followOutOfTheApp(page, notice, 'Listen: BBC Witness History');
     expect(errors).toHaveLength(0);
 });
 
@@ -749,7 +737,7 @@ test('History notice: its quiet second link, the BBC programme, opens a new page
 const GREAT_CENTRAL_DAY = new Date('2026-12-05T09:00:00Z');
 
 // ── History notices two to twelve: the Great Central (5 Dec) to A Christmas Carol (24 Dec), one every other day ──
-// Who, the order and the words are calendar-notices.test.mjs blocks 19 and 22–25. Here: each opens once the one before is
+// Who and the order are calendar-notices.test.mjs's, the words notice-words.test.mjs's. Here: each opens once the one before is
 // answered, its photo really loads from the app's own origin, the card fits, and its article opens in a new page with
 // the Calendar left where it was. (The second to fourth had a hand-written test each until the test audit, 21 Dec 2026.)
 for (const [prefix, day, title, href] of /** @type {const} */ ([
@@ -773,12 +761,7 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
             await page.clock.setFixedTime(new Date(`${day}T09:00:00Z`));
             await seedSession(page, NEWLINK_COLLEAGUE);
             await seedMemberSession(page, NEWLINK_COLLEAGUE);
-            const key = { greatCentralNotice: 'myb_notice_great_central_2026_done', beatlesNotice: 'myb_notice_beatles_2026_done',
-                          watkinNotice: 'myb_notice_watkins_tower_2026_done',
-                          closureNotice: 'myb_notice_marylebone_closure_2026_done', revampNotice: 'myb_notice_marylebone_revamp_2026_done',
-                          platformsNotice: 'myb_notice_marylebone_platforms_2026_done', westHampsteadNotice: 'myb_notice_west_hampstead_2026_done',
-                          bankJobNotice: 'myb_notice_baker_street_bank_2026_done', shooterNotice: 'myb_notice_adrian_shooter_2026_done',
-                          evergreenNotice: 'myb_notice_project_evergreen_2026_done', carolNotice: 'myb_notice_christmas_carol_2026_done' }[prefix];
+            const key = CALENDAR_NOTICES.find(n => n.id === prefix)?.doneKey ?? '';
             await clearNoticeFlags(page, [key]);   // every notice before it stays answered
             await page.goto('/');
             const notice = page.locator(`#${prefix}Lb`);
@@ -796,8 +779,7 @@ for (const [prefix, day, title, href] of /** @type {const} */ ([
                 // Its own: the photo's shape follows the screen's height (as Balcombe Street's above), and its second link.
                 const box = await photo.evaluate(img => { const r = img.getBoundingClientRect(); return { w: r.width, h: r.height }; });
                 expect(Math.abs(box.w / box.h - (height >= 700 ? 2 : 5 / 2))).toBeLessThan(0.05);
-                await expect(page.locator(`#${prefix}Content .notice-later`)).toHaveCount(0);
-                await expect(page.locator('#greatCentralNoticeWatch')).toHaveText('Watch: BFI newsreel from 1962, 5 minutes');
+                await expect(notice.getByRole('link', { name: 'Watch' })).toHaveText('Watch: BFI newsreel from 1962, 5 minutes');
             }
 
             const here = page.url();
@@ -853,7 +835,7 @@ test('History notice: a tap on its photo shows it whole over the notice — Esca
 });
 
 // ── "Read in full": App Notices shows a notice again (owner, 4 Dec 2026) ──
-// Which records offer it and the gate it opens through are calendar-notices.test.mjs block 21 and notice-archive.test.mjs.
+// Which records offer it and the gate it opens through are calendar-notices.test.mjs's and notice-archive.test.mjs.
 // What only a browser shows: the card says so, the drawer goes before the notice opens (no step of the drawer's left
 // for Back), and from another page the record leads to the Calendar, which opens the notice and drops the request
 // from its address.

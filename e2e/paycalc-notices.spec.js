@@ -148,7 +148,7 @@ test('paycalc: the data-ownership prompt opens for legacy data, and alone', asyn
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
     // And specifically not the lower-stakes one: a prompt about copying a figure off a payslip
     // must never sit in front of a decision about whose pay data this device is holding.
-    await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
+    await expect(page.locator('#hppNoticeLb.visible')).toHaveCount(0);
 
     // Both answers must read as BUTTONS on the navy sheet (desktop audit, Nov 2026): the primary was
     // navy on navy, 1:1, so "Yes, it's mine" was words with no button round them. 3:1 is WCAG's floor
@@ -238,17 +238,17 @@ test('paycalc: the Holiday Pay Premium notice opens on a clean device, alone, an
     const errors = collectFatalErrors(page);
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY);
     await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
+    await expect(page.locator('#hppNoticeLb.visible')).toBeVisible();
     await expect(page.locator('.lb-overlay.visible'), 'exactly one overlay open').toHaveCount(1);
     // What it teaches: the premium, its year and payday, and the two payslips its figures come from.
-    const notice = page.locator('#noticeHppContent');
+    const notice = page.locator('#hppNoticeContent');
     for (const words of ['Holiday Pay Premium', '2025/26', '15 January 2027', '16 January 2026', '13 March 2026', 'Taxable Pay']) {
         await expect(notice).toContainText(words);
     }
     // Its ✕ answers it for good — its only close button (the "Not now" beside it did the same thing, owner,
     // 9 Dec 2026) — and App Notices keeps it, archived as it opened.
-    await page.locator('#noticeHppClose').click();
-    await expect(page.locator('#noticeHppLightbox.visible')).toHaveCount(0);
+    await page.locator('#hppNoticeClose').click();
+    await expect(page.locator('#hppNoticeLb.visible')).toHaveCount(0);
     expect(await hppFlag(page)).toBe('1');
     const archived = await page.evaluate(() => JSON.parse(localStorage.getItem('myb_app_notices') || '[]').map((/** @type {any} */ n) => n.id));
     expect(archived).toContain('hpp_2526_2');
@@ -270,8 +270,8 @@ test('paycalc: the premium notice\'s button opens the premium card here, and typ
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER, HAS_ESTIMATE);
     await page.goto('/railcard-guide.html');                   // where the member came from
     await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible'), 'an estimate already made is who it is for').toBeVisible();
-    await page.locator('#noticeHppGo').click();
+    await expect(page.locator('#hppNoticeLb.visible'), 'an estimate already made is who it is for').toBeVisible();
+    await page.locator('#hppNoticeGo').click();
     await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
     await expect(page.locator('#hppCardBody')).toHaveClass(/open/);
     await expect(page.locator('#hppWhen'), 'focus goes where the reader is sent').toBeFocused();
@@ -290,7 +290,7 @@ test('paycalc: with no estimate yet, the premium notice\'s button lands on the b
     const errors = collectFatalErrors(page);
     await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY);
     await page.goto('/paycalc.html');
-    await page.locator('#noticeHppGo').click();
+    await page.locator('#hppNoticeGo').click();
     await expect(page.locator('#hppYtdPayIn')).toBeVisible();
     await expect(page.locator('#hppYtdPayLabel')).toContainText('13 March 2026');
     expect(errors).toHaveLength(0);
@@ -332,7 +332,7 @@ test('paycalc: on a shared phone, the premium notice a joiner cannot use still r
         localStorage.setItem('myb_admin_session', JSON.stringify({ name: n, ver: 2, expiry: Date.now() + 90 * 24 * 60 * 60 * 1000 }));
     }, HPP_MEMBER);
     await page.reload();
-    await expect(page.locator('#noticeHppLightbox.visible'), 'still owed to the member it is for').toBeVisible();
+    await expect(page.locator('#hppNoticeLb.visible'), 'still owed to the member it is for').toBeVisible();
     await expect(page.locator('.lb-overlay.visible'), 'and alone').toHaveCount(1);
     expect(errors).toHaveLength(0);
 });
@@ -348,7 +348,7 @@ for (const { when, day, opens, flag } of [
         await page.goto('/paycalc.html');
         await expect(page.locator('#netDisplay')).toHaveText(/£\d/);
         if (opens) {
-            await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
+            await expect(page.locator('#hppNoticeLb.visible')).toBeVisible();
             await expect(page.locator('.lb-overlay.visible'), 'and alone').toHaveCount(1);
         } else {
             await noticeDecided(page);
@@ -368,7 +368,7 @@ test('paycalc: the premium notice never opens over a card a link opened, and is 
     await expect(page.locator('.lb-overlay.visible')).toHaveCount(0);
     expect(await hppFlag(page), 'held back, not answered').toBeNull();
     await page.goto('/paycalc.html');
-    await expect(page.locator('#noticeHppLightbox.visible'), 'it comes on the next plain visit').toBeVisible();
+    await expect(page.locator('#hppNoticeLb.visible'), 'it comes on the next plain visit').toBeVisible();
     expect(errors).toHaveLength(0);
 });
 
@@ -384,10 +384,10 @@ for (const [w, h] of [[360, 740], [375, 667]]) {
         await page.setViewportSize({ width: w, height: h });
         await payMemberWithNoNoticeAnswered(page, HPP_NOTICE_DAY, HPP_MEMBER);
         await page.goto('/paycalc.html');
-        await expect(page.locator('#noticeHppLightbox.visible')).toBeVisible();
+        await expect(page.locator('#hppNoticeLb.visible')).toBeVisible();
         const fit = await page.evaluate(() => {
-            const card = /** @type {HTMLElement} */ (document.getElementById('noticeHppContent'));
-            const go = /** @type {HTMLElement} */ (document.getElementById('noticeHppGo'));
+            const card = /** @type {HTMLElement} */ (document.getElementById('hppNoticeContent'));
+            const go = /** @type {HTMLElement} */ (document.getElementById('hppNoticeGo'));
             const range = document.createRange();
             range.selectNodeContents(go);
             const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top))).size;

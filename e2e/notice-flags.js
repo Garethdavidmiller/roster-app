@@ -9,17 +9,14 @@
  * open over its journeys. A spec ABOUT a notice re-enables it with `clearNoticeFlags` (helpers.js), which runs
  * later and so wins.
  *
- * calendar-notices.test.mjs reads the Calendar's DONE keys from calendar-notices.js and fails when one is missing
- * here, when one here belongs to no notice (a retired notice's key — five were left behind, docs-notifs-9) unless a
- * live notice still follows it, or when a seeder spells a key instead of reading the list.
+ * notice-words.test.mjs holds it to the notices themselves: a missing one fails, and so does one whose notice has gone, or a
+ * seeder that does not read this list.
  */
 import { SELECTOR_WELCOME_SEEN } from '../storage-keys.js';
 
-/** The Calendar's notices — each is a notice's own DONE key in calendar-notices.js. */
+/** The Calendar's notices — each is a `doneKey` in calendar-notice-list.js. */
 export const CALENDAR_NOTICE_FLAGS = Object.freeze([
     'myb_notice_install_app_2026_done',
-    'myb_notice_timetable_soon_2026_done',    // RETIRED 20 Dec 2026 (16 Nov – 12 Dec), kept while Team View, the Links Selector
-                                              // and Balcombe Street follow it: a suite pinned before 13 Dec would hold them back
     'myb_notice_newlink_week_2026_done',      // the New link preferred-week notice, 20–28 Dec 2026 (re-posts the 8 Dec result)
     'myb_notice_team_view_2026_done',         // the Team View notice, from 27 Nov 2026 for 90 days
     'myb_notice_links_selector_2026_done',    // the Links Selector notice, 28 Nov – 11 Dec 2026
