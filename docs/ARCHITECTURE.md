@@ -77,17 +77,16 @@ leaves a stub under each cited heading when it moves:
 |---|---|---|
 | `SECURITY_RELEASE_PLAN.md` | **Live** (C5 an open owner decision; C6 proposed; C2 and D deferred; F declined; Track E undecided) | The canonical track-status table, and ONLY the open work: what ships moves to `AUTH_AND_SESSIONS.md`. The admin reset is INTERIM — superseded in design by C6. **C5's second route is an OPEN owner decision** and must not be actioned as though it were settled. Absorbed `AUTH_PLAN.md`, `PASSWORD_DESIGN.md` and `CREDENTIAL_LIFECYCLE.md` (26 Nov 2026; the shipped design went to `AUTH_AND_SESSIONS.md`) |
 | `OTHER_DAYS.md` | Shipped | Code comments cite "OTHER_DAYS.md decision N" |
-| `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left (the December App Speed card); the readings are in the archive.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are `archive/LATENCY.md` |
+| `LATENCY.md` | **CLOSED 19 Sep 2026 — one confirming read left (the December App Speed card); the readings are in git.** The wall is the `accounts:lookup` round trip. The fast path built against it rarely fired, and was retired on 26 Sep 2026 and replaced by the own-roster copy (`CALENDAR_DATA.md` 17); Phase 2 closed on its own rule; Phase 3 measured and declined; Phase 4's trigger unfired. The App Speed card that carried its instruments was trimmed on 25 Oct 2026 | A stub: the verdict and the headings code cites; the readings, the decision rules and THE CLOSING READ are in git, at the commit it names |
 | `SATIN_ONLY_PLAN.md` | **Live — Part 3 waits** (Part 2 done 15 Dec 2026, v29.47; a three-week settling window) | From Satin by default to Satin only: legacy preserved first (tag `legacy-design-final`, archive branch, restore guide), then removed page by page; every owner decision taken |
 | `BRASS_PLAN.md` | **Gated on owner answers** | The Part 2 payslip questions decide the design; nothing ships before them |
 | `LINK_DESIGNER_MOVE_PLAN.md` | **Live — the page is gone; the back end and `docs/links-26` wait** | Moving link design to a repository of its own: what was measured, the stages, and what is still to come |
 | `DECISIONS.md` | Historical | **The closed decisions.** Features declined, and choices recorded so they are not re-argued — each in a few lines; the full arguments as of 1 Dec 2026 are in git (`git show 7823f9953:docs/archive/DECISIONS.md`) |
 | `A11Y_BASELINE.md` | Live baseline | The axe triage the gate is measured against |
-| `ANDROID_RELEASE_CHECKLIST.md` | Release pass | The Android checks no test here can run — run by hand: a Chrome tab, the installed app, Samsung Internet, the largest text |
-| `IPHONE_RELEASE_CHECKLIST.md` | Release pass | The iOS checks no test here can run — run by hand, on four real devices |
+| `PHONE_RELEASE_CHECKLIST.md` | Release pass | The iPhone and Android checks no test here can run — run by hand, on real phones: a tab, the installed app, Samsung Internet, the largest text |
 
 **`docs/archive/` holds only what a live reader still needs, and is never the authority** (its `README.md`
-names each file and its reader): a paused or archived feature's reference, and a closed plan's readings. A
+names each file and its reader): a paused or archived feature's reference. A
 finished story is DELETED, not archived: git keeps it, and a live document names the commit when it cites
 one (`git show <sha>:path`). A cited heading that goes leaves a one-line stub, so every pointer still lands. If a
 plan genuinely dies, move each decision in it that still binds to `DECISIONS.md` or the area rule file it

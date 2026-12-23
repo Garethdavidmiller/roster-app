@@ -1,4 +1,4 @@
-// Searches for 6-line bilingual options inside RULES.md and prints the best it finds.
+// Searches for 6-line bilingual options inside README.md and prints the best it finds.
 //   node docs/links-bilingual/tooling/search.mjs <A|B|B-daytime> [seconds=120]
 //
 // How: a local search with restarts. A state is one candidate week for each role in the rotation; a
@@ -23,7 +23,7 @@ if (!['A', 'B', 'B-daytime'].includes(VARIANT)) { console.error('variant: A, B o
 const R = 'RD';
 const COVER = Object.fromEntries(DAYS.map(d => [d, 'SPARE']));
 
-// The duty times a week may use (RULES.md R3, R4): every one on the quarter hour, none closing on a weekday.
+// The duty times a week may use (README.md R3, R4): every one on the quarter hour, none closing on a weekday.
 const WEEKDAY = ['07:00-16:00', '07:00-15:00', '07:00-15:30', '08:00-17:00', '08:00-16:00', '08:00-16:30', '08:30-17:00',
     '12:00-21:00', '12:00-20:00', '14:00-23:30', '14:00-23:00', '14:30-23:30', '15:00-23:30', '15:00-23:00'];
 const SATURDAY = [...WEEKDAY, '08:00-14:30', '14:25-23:55'];

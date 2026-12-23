@@ -1,8 +1,8 @@
 # LATENCY.md — sign-in and Calendar start
 
 *Not version-stamped; not a runtime asset.* **CLOSED 19 Sep 2026.** The readings, the decision rules and
-every phase are in **`archive/LATENCY.md`** (moved 1 Dec 2026, headings unchanged). This page keeps what
-still binds and the headings code cites.
+every phase are in git (`git show e2a33b139:docs/archive/LATENCY.md`, "the archive" below, same headings). This page
+keeps what still binds and the headings code cites.
 
 **The verdict.** The Calendar's start wall is the one `accounts:lookup` round trip every boot makes, and
 what is left to `Recognised` is the **price of the security model** — a cost that was chosen, not a
@@ -19,7 +19,7 @@ stayed on screen from the moment it loaded (`_watched`, `perf-reporter.js`).
 Design detail lives beside the code — `perf-reporter.js` and `perf-stats.js` for what is measured,
 `CALENDAR_DATA.md` for the invariants any change here must not break.
 
-**Lazy-loading behind the sign-in card: measured and declined, 5 Dec 2026** — `archive/LATENCY.md`.
+**Lazy-loading behind the sign-in card: measured and declined, 5 Dec 2026** — the archive.
 
 ## Taps — the check of 21 December 2026
 
@@ -50,7 +50,9 @@ In the archive; the decision is `DECISIONS.md` → "The App Speed card answers l
 
 ## THE NOVEMBER READ — 14 November 2026
 
-In the archive, with the reading still to take (above).
+Signing in: 8% under 1 s · 64% 1–3 s · 28% over 3 s, on 25 sign-ins (half a month). Two of its waits were the app's own and
+are gone: a first password attempt that could not succeed (v26.12) and the reload after a sign-in (v26.40). **December's card is
+compared with these figures.** The rest is in the archive.
 
 ## Phase 3 — split Firebase Auth from Firestore
 

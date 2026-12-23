@@ -1,4 +1,4 @@
-// Checks options.json against every rule in RULES.md and prints each option's measures beside today's.
+// Checks options.json against every rule in README.md and prints each option's measures beside today's.
 // Exits 1 if any option breaks a rule, or if the wildcard is no longer Option B made into a wildcard.
 //   node docs/links-bilingual/tooling/check.mjs
 

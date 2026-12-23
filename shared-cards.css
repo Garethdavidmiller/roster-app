@@ -378,7 +378,6 @@ label.field-eyebrow { display: block; }
 }
 #slowSaveNotice[hidden] { display: none; }
 @media print { #slowSaveNotice { display: none; } }
-
 /* ══ THE NEW DESIGN (Satin): the layer every app page shares, since its move to Satin only (docs/SATIN_ONLY_PLAN.md 2.10) ══
  * What was shared-satin.css, written by design/satin/join-satin.py from design/satin/shared/, now this sheet's own rules.
  * They CLOSE shared.css's last part, as Operations' and Pay's rules close theirs: shared-satin.css was linked straight
@@ -912,6 +911,8 @@ label.field-eyebrow { display: block; }
     /* ── A COMPUTER: the rail, and the page beside it ── */
     @media (min-width: 600px) {
         body.satinnav.satinmast .app-header, body.satinnav.satinadmin main.container, body.satinnav.satinadmin main.app, body.satinnav.satinpay .app { margin-inline: auto; }
+        body.satinpage #loginCard, body.satinpage #pwForceContent, body.satinpage .cal-lock-card, body.satinpage .role-card, body.satinadmin #loginCard, body.satinadmin #pwForceContent, body.satinadmin .cal-lock-card, body.satinadmin .role-card { max-width: var(--sign-in-w, 440px); margin-inline: auto; }   /* at any height: a laptop at 150% zoom is 853 × 480 */
+        @media (max-height: 499px) { body { --sign-in-w: 600px; } }   /* room for Grade and Your name on one line (shared-login.css) */
     }
     @media (min-width: 600px) and (min-height: 500px) {
         body.satinadmin { padding: 16px 24px 32px; }
@@ -922,7 +923,6 @@ label.field-eyebrow { display: block; }
         body.satinnav.satinpage.spbar { padding-bottom: 104px; }
         body.satinnav.spbar .sp-bar { left: 50%; right: auto; bottom: 16px; transform: translateX(-50%); width: min(560px, calc(100vw - 48px)); padding: 6px 8px 8px; border: 0; border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3); }
         body.satinnav.satinnewlink #nlWeeksKey .nl-key { margin-top: 0; }
-        body.satinpage #loginCard, body.satinpage #pwForceContent, body.satinpage .cal-lock-card, body.satinpage .role-card, body.satinadmin #loginCard, body.satinadmin #pwForceContent, body.satinadmin .cal-lock-card, body.satinadmin .role-card { max-width: 440px; margin-inline: auto; }
         body.satinpage #loginOverlay:not(.login-overlay--inline), body.satinpage #pwForceOverlay:not(.login-overlay--inline), body.satinadmin #loginOverlay:not(.login-overlay--inline), body.satinadmin #pwForceOverlay:not(.login-overlay--inline) { justify-content: center; padding-top: 13px; }   /* 16px of page above the masthead here, not a phone's 3: the card starts at its foot */
     }
     /* A SHORT SCREEN SLIMS THE BAR (device audit, owner 20 Dec 2026: "slim the Links Selector bar"). Wider than tall and
@@ -1026,7 +1026,7 @@ label.field-eyebrow { display: block; }
         body.satinnav.satinpage #calendarDisplay .sf-glyph, body.satinnav.satinpage #calendarDisplay .sf-corner, body.satinnav.satinpage #calendarSnapshot .sf-glyph, body.satinnav.satinpage #calendarSnapshot .sf-corner { top: 7px; right: 8px; font-size: var(--type-small); }
         body.satinnav.satinpage #calendarDisplay .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after, body.satinnav.satinpage #calendarSnapshot .calendar-day.christmas-day:not(.calendar-fetching *):has(.sf-end, .sf-raw)::after { top: 7px !important; right: 8px; font-size: var(--type-small) !important; }
         body.satinnav.satinpage.spbar { padding-bottom: 24px; }
-        body.satinnav.spbar .sp-bar { position: sticky; bottom: 24px; left: auto; transform: none; align-self: center; margin-top: 16px; }
+        body.satinnav.spbar .sp-bar { position: sticky; bottom: 24px; left: auto; transform: none; align-self: center; margin-top: 16px; border: 0; border-radius: var(--radius-panel); box-shadow: inset 0 0 0 1px var(--on-navy-hairline), var(--shadow-3); }
         /* THE DOCK KEEPS ITS PLACE (owner, 16 Dec 2026). It stood straight under the card, and Team Week View's card is a
            different height from the month's, so the five moved as the view changed: at 1366×860, 101px. The pointer that
            pressed 👥 Team was no longer over 📅 Month. The page's spare height now goes ABOVE the dock, so on a screen the
@@ -1063,6 +1063,10 @@ label.field-eyebrow { display: block; }
     @media (min-width: 1024px) and (max-height: 799px) {
         body.satinnav.satinpage #calendarDisplay .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-d { aspect-ratio: 2 / 1; min-height: 64px; }
         body.satinnav.satinpage #calendarDisplay .sf-body, body.satinnav.satinpage #calendarSnapshot .sf-body { margin-top: 4px; }
+    }
+    /* A six-week month under the masthead (an iPad Air on its side, 1180 × 820): at 16:10 the dock covered its last days and key. */
+    @media (min-width: 1024px) and (max-width: 1199px) and (min-height: 800px) and (max-height: 899px) {
+        body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-ghost:has(> :nth-child(49)) .cp-d { aspect-ratio: 2 / 1; min-height: 64px; }
     }
     @media (min-width: 1024px) and (max-height: 719px) {
         body.satinnav.satinpage #calendarDisplay .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarDisplay .cp-ghost:has(> :nth-child(49)) .cp-d, body.satinnav.satinpage #calendarSnapshot .calendar-grid:has(> :nth-child(43)) .calendar-day, body.satinnav.satinpage #calendarSnapshot .cp-ghost:has(> :nth-child(49)) .cp-d { aspect-ratio: 9 / 4; min-height: 56px; }

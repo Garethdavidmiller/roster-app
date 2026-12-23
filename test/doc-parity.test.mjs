@@ -1560,6 +1560,14 @@ test('every .claude/rules file names a paths: list, and every glob in it matches
 /** Files whose own pointers are not checked: records of the past, and this file's examples. */
 const POINTERS_AS_WRITTEN = /^docs\/archive\/|(?:^|\/)HISTORY\.md$|^test\/doc-parity\.test\.mjs$/;
 
+/**
+ * A record DELETED from a folder whose own files still cite it by name, with the README that says where git keeps
+ * it. Only that folder's files may, and only while the README names the commit.
+ */
+const IN_GIT = [{ folder: 'docs/links-26/', name: 'HISTORY.md', saidIn: 'docs/links-26/README.md' }];
+const keptInGit = (/** @type {string} */ from, /** @type {string} */ name) => IN_GIT.some(g =>
+    g.name === name && from.startsWith(g.folder) && new RegExp(`git show [0-9a-f]{7,40}:${g.folder}${name}`).test(read(g.saidIn)));
+
 /** Text compared the way a reader would: no markdown emphasis, one kind of quote, one space. */
 const pointerText = (/** @type {string} */ s) => s
     .replace(/^[ \t]*(?:>|\/\/|\*(?!\*)|#)[ \t]?/gm, ' ')
@@ -1592,8 +1600,8 @@ test('every X.md → "Heading" pointer names words that file still holds — liv
         const name = f.slice(f.lastIndexOf('/') + 1);
         byName.set(name, [...(byName.get(name) ?? []), f]);
     }
-    assert.ok([...byName.keys()].includes('LATENCY.md') && (byName.get('LATENCY.md') ?? []).length === 2,
-        'the live LATENCY.md and its archive are not both found — the scan is wrong');
+    assert.ok(byName.has('LATENCY.md') && (byName.get('README.md') ?? []).length > 2,
+        'LATENCY.md, or the folders\' READMEs, are not found — the scan is wrong');
     /** @type {Map<string, string>} */ const contents = new Map();
     const holds = (/** @type {string} */ f) => {
         if (!contents.has(f)) contents.set(f, pointerText(read(f)));
@@ -1606,6 +1614,7 @@ test('every X.md → "Heading" pointer names words that file still holds — liv
             seen++;
             const name = file.slice(file.lastIndexOf('/') + 1);
             const homes = byName.get(name) ?? [];
+            if (!homes.length && keptInGit(f, name)) continue;
             if (!homes.length) { dangling.push(`${f}: ${file} → "${quote}" — no such document`); continue; }
             // A SERVED file must land on a LIVE document: it cannot be re-pointed without a version bump, and the
             // archive is not the authority, so a section it cites keeps a stub under its heading when it moves.
