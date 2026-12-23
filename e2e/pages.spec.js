@@ -443,9 +443,8 @@ for (const [width, height] of [[1366, 650], [1280, 593]]) {
         await openSharedLayer(page);
         // Satin's rail at these widths (from RAIL_MIN_WIDTH): the menu stands beside the page, always open.
         await expect(page.locator('body')).toHaveClass(/\bsp-rail\b/);
-        // Nine since the Links Selector's pill (27 Nov 2026), which the admin alone has during its beta; eight since the
-        // Trains pill went with its page (20 Dec 2026).
-        expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s eight pages').toBe(8);
+        // Seven since the Link Designer's went with its page (23 Dec 2026); Trains' went on 20 Dec 2026.
+        expect(await page.locator('.nav-panel-pill').count(), 'premise: the owner\'s seven pages').toBe(7);
         const at = await page.evaluate(() => ({
             travel: Math.round(/** @type {Element} */ (document.querySelector('#navTravelSites .nav-panel-section-heading')).getBoundingClientRect().bottom),
             fold: Math.round(/** @type {Element} */ (document.querySelector('.nav-panel-body')).getBoundingClientRect().bottom) }));
@@ -1857,108 +1856,24 @@ for (const [pageFile, ready] of [['paycalc.html', '#periodSelect'], ['settings.h
     });
 }
 
-test('no select option is cut off at 360px', async ({ page }) => {
-    /*
-     * A NATIVE SELECT TRUNCATES SILENTLY, AND THE USUAL PROBE CANNOT SEE IT.
-     *
-     * Reported from a staff screenshot (v22.10): the student-loan cutover control read
-     * "No — still deducted from my pays" on a 360px phone. The source says "…from my payslip" —
-     * the option was being cut mid-word into something that still reads as words, so it looked
-     * like deliberate (if ungrammatical) copy rather than a rendering fault.
-     *
-     * The two truncation guards above ask `scrollWidth > clientWidth`, which IS the ellipsis on an
-     * ordinary element. Measured on this select while the bug was live: scrollWidth 304,
-     * clientWidth 304, naive check says "not clipped" — because the option text is painted by the
-     * control, not laid out as overflowing content. So the shape that catches a clipped table cell
-     * is structurally blind here, and this needs its own probe: render the option's text in a span
-     * at the control's own font and compare against its usable width.
-     *
-     * 360, not the suite's usual 390 — that is the reported device (1080px at DPR 3), and it is
-     * the 30px that decided this one: the offending label needed 276px, which fits the 294px a
-     * 390px phone gives and not the 264px a 360px phone does. The same 30px decided the links
-     * objective-clause bug above.
-     *
-     * Deliberately NOT gated to one project, and font metrics differ per engine — which is the
-     * whole point. It found a second offender on mobile-chrome that desktop Chromium could not see
-     * (the links generator's `Custom time…`, clipped only because the coarse-pointer rule correctly
-     * raises that select to 16px to stop iOS zooming), and a third on WebKit alone.
-     *
-     * IT CHECKS COPY, NOT DATA. That third one is `#fieldMember` on admin showing
-     * "R. Forexample-Blexample" — the longest name on the roster — over by TWO pixels in WebKit and
-     * fitting in Chromium. A person's name cannot be shortened, and the member picker
-     * shrinks on purpose (it ellipsises a long name), so the only fixes would be to
-     * redesign the picker or to shave a gap to satisfy a test — and the next long surname breaks it
-     * again either way. So option text that IS a member name is skipped, and the skip is derived
-     * from `teamMembers` rather than an id allowlist: a hand-kept list of "selects full of names"
-     * is the thing that goes stale, whereas this follows the roster. What remains covered is every
-     * label the app AUTHORS, which is where both real defects were.
-     */
+// A native select cuts its own option text off mid-word and no overflow probe can see it: "No — still deducted from my pays"
+// shipped that way (v22.10). Every dropdown wears the app's own trigger now, which wraps or ellipsises like any text, and the
+// last page with a native one went with the Link Designer (23 Dec 2026). So this holds that none comes back unmeasured: if one
+// must, measure its options at its own font, as this test did before (`git log -S'selectsMeasured' -- e2e/pages.spec.js`).
+test('no page draws a native select, whose option text would be cut off unseen, at 360px', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 900 });
     await seedSession(page, 'G. Miller');
-    await page.addInitScript(() => {
-        localStorage.setItem('myb_links_welcome_seen', '1');
-    });
-    const offenders = [];
-    let selectsMeasured = 0;
+    let enhanced = 0;
     for (const url of APP_URLS) {
         await page.goto(url);
-        // SETTLED, not slept (test audit, 7 Nov 2026) — see waitForPageSettled.
         await waitForPageSettled(page);
-        await page.evaluate(() => {
-            document.querySelectorAll('.card-collapsible-body').forEach(el => el.classList.add('open'));
-            // Pick a loan plan — the real user action that reveals the cutover select.
-            const sl = /** @type {HTMLSelectElement|null} */ (document.getElementById('studentLoan'));
-            if (sl) { sl.value = 'plan2'; sl.dispatchEvent(new Event('change', { bubbles: true })); }
-        });
-        // The reveal, ASSERTED rather than slept past (it was a 400ms wait): the change handler
-        // recalculates synchronously, and `calculate()` is what un-hides the cutover field.
-        if (url === '/paycalc.html') await expect(page.locator('#slPaidOffField')).not.toHaveClass(/\bhidden\b/);
-        // Only a NATIVE select can cut its own option text — an enhanced one is skipped below.
-        const own = await ownElements(page, 'select:not(.fieldpick-native)');
-        expect(own.held === 0 || own.withBox > 0,
-            `${url} holds ${own.held} native selects and none had a box — the page was not laid out, so this proves nothing`).toBe(true);
-        selectsMeasured += own.withBox;
-        const bad = await page.evaluate(async () => {
-            // A member's name is DATA, not copy — see the header. Derived from the roster so it
-            // follows a new starter instead of going stale.
-            let names = new Set();
-            try {
-                const rd = await import('./roster-data.js');
-                names = new Set((rd.teamMembers || []).map(/** @param {any} m */ m => m.name));
-            } catch { /* page without the module graph — check every option */ }
-            const out = [];
-            document.querySelectorAll('select').forEach(el => {
-                const box = el.getBoundingClientRect();
-                if (!box.width || /** @type {HTMLElement} */ (el).offsetParent === null) return;
-                // An ENHANCED select has no native popup to cut anything off (v23.35): it is the
-                // 1px value holder behind a `select-sheet.js` trigger, and its options are rendered
-                // as `.picker-opt` rows that WRAP. Measuring option text against a 1px box reports
-                // every option as clipped, which is the opposite of what this guard is about.
-                if (el.classList.contains('fieldpick-native')) return;
-                const cs = getComputedStyle(el);
-                const usable = box.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-                const probe = document.createElement('span');
-                probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${cs.font};letter-spacing:${cs.letterSpacing}`;
-                document.body.appendChild(probe);
-                for (const o of el.options) {
-                    const label = (o.textContent || '').trim();
-                    if (names.has(label)) continue;   // a person's name, not authored copy
-                    probe.textContent = o.textContent;
-                    // 1px of tolerance for sub-pixel text measurement, nothing more.
-                    if (probe.getBoundingClientRect().width > usable + 1) {
-                        out.push(`${el.id || '(no id)'}: "${label}"`);
-                    }
-                }
-                probe.remove();
-            });
-            return out;
-        });
-        offenders.push(...bad.map(b => `${url} → ${b}`));
+        await page.evaluate(() => document.querySelectorAll('.card-collapsible-body').forEach(el => el.classList.add('open')));
+        enhanced += await page.locator('select.fieldpick-native').count();
+        const drawn = await page.locator('select:not(.fieldpick-native)').evaluateAll(all => all
+            .filter(el => { const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; }).map(el => el.id || el.className));
+        expect(drawn, `${url} draws a native select`).toEqual([]);
     }
-    // Most pages hold no native select at all since v23.33 (select-sheet.js), so the floor here is
-    // the walk's: something must have been measured somewhere, or the guard is watching nothing.
-    expect(selectsMeasured, 'no native select was measured on any page — this guard is watching nothing').toBeGreaterThan(0);
-    expect(offenders, 'select options cut off at 360px — a native select cuts mid-word, silently').toEqual([]);
+    expect(enhanced, 'premise: the sweep reached the pages whose dropdowns the app draws').toBeGreaterThan(3);
 });
 
 // ── A ROWSPAN MAKES `td:first-child` THE WRONG COLUMN (v22.31; pinned properly v22.33) ─────────

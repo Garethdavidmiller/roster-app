@@ -389,8 +389,8 @@ comes**, has three parts, each bound by a rule found while planning it:
 The page went on 23 December 2026 (DECISIONS.md → "The Link Designer page removed"). What is left behind it, in order,
 each its own release:
 
-1. **Download.** The owner presses Operations → Saved link designs → Download the designs, and keeps the file. It names
-   whoever saved each one, so it never goes into a public repository as it is.
+1. **Download.** The owner presses Operations → Saved link designs → Download the designs, and keeps the file. It
+   leaves out who saved each one, but may hold ideas nobody has been shown, so it does not go into a public repository.
 2. **Delete the data**, on the owner's word only: `linkDesigns` and `linkTargetSets`, the bin included.
 3. **Remove the card** (`operations-link-designs.js`), then the two collections' rules, their rules tests and their
    DATA_MODEL.md entries.
