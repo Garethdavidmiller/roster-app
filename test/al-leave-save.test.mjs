@@ -1211,7 +1211,7 @@ describe('booked leave on a new line: one person, one transaction', () => {
     const at = (/** @type {string} */ d) => server.get(`overrides/${manualOverrideId(NAME, d)}`);
     const rowsOf = async () => (await readMemberRecords([NAME])).get(NAME) ?? [];
     const only = async () => (await readMoveRecords('2027-01-01'))[0];
-    /** @type {any} */ const MOVE = { name: NAME, from: '2027-01-17', holidays: [], held: [], beside: [], marked: [BACK], years: [],
+    /** @type {any} */ const MOVE = { name: NAME, from: '2027-01-17', holidays: [], held: [], beside: [], marked: [BACK], left: [], leaving: [], years: [],
         add: [{ date: ADD, leaveYear: null }], back: [JAN, BACK] };
     /** The leave as booked: a January day last year pays for, and one recorded over a swapped shift, at an id of its own. */
     function booked() {
@@ -1246,7 +1246,7 @@ describe('booked leave on a new line: one person, one transaction', () => {
         const block = rules.slice(rules.indexOf('match /leaveMoves/'));
         const allowed = [...(/keys\(\)\.hasOnly\(\[([^\]]+)\]/.exec(block)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
         const { id, ...fields } = await only();
-        assert.deepEqual(Object.keys(fields).sort(), allowed.filter(f => f !== 'left').sort());   // `left`: accepted ahead of the card that writes it
+        assert.deepEqual(Object.keys(fields).sort(), allowed.sort());
         await undoMove({ record: { id, ...fields }, records: await rowsOf(), undoneBy: ADMIN });
         const undo = [...(/affectedKeys\(\)\.hasOnly\(\[([^\]]+)\]/.exec(block)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]);
         assert.deepEqual(Object.keys(txUpdates.at(-1)?.data ?? {}).sort(), undo.sort());
@@ -1293,6 +1293,19 @@ describe('booked leave on a new line: one person, one transaction', () => {
         const out = await undoMove({ record: await only(), records: await rowsOf(), undoneBy: ADMIN });
         assert.deepEqual([out.undone, out.kept, out.restored.length], [[], [dayKey(NAME, ADD)], 2]);
         assert.equal(at(ADD).type, 'annual_leave');
+    });
+
+    test('a day left as it is changes no leave, is recorded, and its Undo asks about it again', async () => {
+        const left = { ...MOVE, add: [], back: [], leaving: [ADD, BACK] };
+        booked();
+        const before = JSON.stringify(await rowsOf());
+        assert.equal((await saveMove({ move: left, records: await rowsOf(), changedBy: ADMIN })).ok, true);
+        const record = await only();
+        assert.deepEqual([record.added, record.removed, record.left], [[], [], [ADD, BACK].map(d => dayKey(NAME, d))]);
+        assert.equal(JSON.stringify(await rowsOf()), before, 'the leave is as it was');
+        const out = await undoMove({ record, records: await rowsOf(), undoneBy: ADMIN });
+        assert.deepEqual([out.ok, out.undone, out.restored, server.get(`leaveMoves/${record.id}`).undoneBy], [true, [], [], ADMIN]);
+        assert.equal(JSON.stringify(await rowsOf()), before);
     });
 
     test('with every day changed since, the Undo claims nothing and writes nothing', async () => {

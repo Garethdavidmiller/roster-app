@@ -6,7 +6,7 @@ import { movingWords, headline, holidayWords, allowanceWords, movePills, saveWor
     changedWords, clerksList, dayWords, KIND_WORDS, tileDates } from '../al-line-move-words.js';
 
 const NAME = 'Z. Invented';
-const move = (more = {}) => ({ name: NAME, from: '2027-01-17', holidays: [], add: [], back: [], marked: [], held: [], beside: [], years: [], ...more });
+const move = (more = {}) => ({ name: NAME, from: '2027-01-17', holidays: [], add: [], back: [], marked: [], held: [], beside: [], left: [], leaving: [], years: [], ...more });
 const record = (added, removed, more = {}) => ({ id: 'r', memberName: NAME, moveFrom: '2027-01-17', savedBy: 'A. Clerkson', appVersion: '1',
     added: added.map(d => `${NAME}|${d}`), removed: removed.map(d => `${NAME}|${d}`), removedReplaced: [], removedYears: [], ...more });
 
@@ -33,13 +33,19 @@ test('a person: the holiday, the allowance either side, and the pills', () => {
     // A marked day is asked about, ticked or not; it is never also counted as coming back.
     assert.deepEqual(movePills(move({ add: [{}], back: ['a', 'b'], marked: ['b'], held: ['c'], beside: ['d'] })).map(p => p.text),
         ['1 day to add', '1 day to give back', '1 day to ask about', '2 days to mention']);
+    assert.deepEqual(movePills(move({ add: [{}], leaving: ['x', 'b'], marked: ['b'] })).map(p => p.text), ['2 days to add', '1 day to ask about'], 'unticked, a day is still one the move upset');
     assert.deepEqual(movePills(move()), []);
 });
 
 test('the button says what it will do, and the receipts what was done', () => {
     assert.equal(saveWords(move({ add: [{}, {}], back: ['a'] })), 'Add 2 days and give back 1 day for Z. Invented');
     assert.equal(saveWords(move({ back: ['a', 'b'] })), 'Give back 2 days for Z. Invented');
-    assert.equal(saveWords(move()), 'Nothing ticked to save');
+    assert.equal(saveWords(move()), 'Nothing to save');
+    assert.equal(saveWords(move({ add: [{}, {}], back: ['a'], leaving: ['b'] })), 'Add 2 days, give back 1 day and leave 1 day as it is for Z. Invented');
+    assert.equal(saveWords(move({ leaving: ['a', 'b'] })), 'Leave 2 days as they are for Z. Invented');
+    assert.equal(savedWords(NAME, record(['2027-02-10'], [], { left: ['x'] })), 'Saved for Z. Invented: 1 day added and 1 day left as it is.');
+    assert.match(undoAsk(record([], [], { left: ['x'] })), /^No leave changes\. The card asks again about the day you left for Z\. Invented\.$/);
+    assert.deepEqual(undoneWords({ undone: [], restored: [], kept: [] }, NAME, 2), ['Undone for Z. Invented: 2 days to look at again.']);
     assert.equal(savedWords(NAME, record(['2027-02-10'], [])), 'Saved for Z. Invented: 1 day added.');
     assert.equal(keptWords(record(['2027-02-10'], ['2027-02-12']), new Date(2026, 11, 22)), 'Tue 22 December 2026, by A. Clerkson: 1 day added and 1 day given back.');
     assert.match(undoAsk(record(['2027-02-10'], ['2027-02-12'])), /1 day of leave taken off and 1 day put back\. A day changed since is left alone\./);

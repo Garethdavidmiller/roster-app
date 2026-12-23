@@ -13,7 +13,8 @@
  * landed. Never held offline, for the sheet's reason: it would land unchecked, hours later.
  *
  * ── THE UNDO ── The leave sheet's own planner (`planUndo`, al-leave-log.js): a day still carrying this record's id is
- * taken back, a day given back is put back as it was, and a day anybody has changed since is left alone and named.
+ * taken back, a day given back is put back as it was, and a day anybody has changed since is left alone and named. A day
+ * that was left as it is has nothing to take back: with its record undone, the card asks about it again.
  *
  * ── KEPT FOR A YEAR ── A record names a colleague against their leave, so each confirmation clears those of moves over a
  * year old. Nothing here quotes a name into the console.
@@ -33,7 +34,8 @@ import { formatISO, parseISODate } from './date-format.js';
 /** @typedef {import('./al-leave-plan.js').PlannedWrite} PlannedWrite */
 /**
  * @typedef {{ id: string, memberName: string, moveFrom: string, savedAt?: any, savedBy: string, appVersion: string, added: string[],
- *             removed: string[], removedReplaced: string[], removedYears: string[], undoneAt?: any }} MoveRecord
+ *             removed: string[], removedReplaced: string[], removedYears: string[], left?: string[], undoneAt?: any }} MoveRecord
+ *   `left`: the days left as they are; absent on a record written before 23 Dec 2026
  * @typedef {{ ok: boolean, why: null|'changed'|'offline'|'failed', dates: string[], err: unknown }} Sent
  *   `why` 'changed': a day was not what the check read, so nothing was written, and `dates` names it;
  *   `err`: the failure, for the words that tell an unknown outcome from a failure (claim-retry.js)
@@ -60,7 +62,8 @@ export function planMove({ move, records, changedBy }) {
     return { writes: [...back, ...add], record: { memberName: name, moveFrom: move.from, savedBy: changedBy, appVersion: APP_VERSION,
         added: add.map(w => dayKey(name, w.date)), removed: back.map(w => dayKey(name, w.date)),
         removedReplaced: back.filter(w => w.replacedFrom).map(w => `${dayKey(name, w.date)}|${w.replacedFrom}`),
-        removedYears: back.filter(w => typeof w.shown?.leaveYear === 'number').map(w => `${dayKey(name, w.date)}|${w.shown.leaveYear}`) } };
+        removedYears: back.filter(w => typeof w.shown?.leaveYear === 'number').map(w => `${dayKey(name, w.date)}|${w.shown.leaveYear}`),
+        left: move.leaving.map(date => dayKey(name, date)) } };
 }
 
 /**
@@ -130,8 +133,9 @@ export async function undoMove({ record, records, undoneBy }) {
     const undone = [...plan.remove.map(r => dayKey(r.memberName, r.date)), ...plan.gone].sort();
     const restored = [...plan.restore.map(w => dayKey(record.memberName, w.date)), ...plan.already].sort();
     const said = { undone, restored, kept: plan.kept };
-    // Every day changed since: there is nothing to take back, and no Undo is claimed.
-    if (!undone.length && !restored.length) return { ok: true, why: null, dates: [], err: null, ...said };
+    // Every day changed since: there is nothing to take back, and no Undo is claimed — unless it also holds days left as
+    // they are, which the Undo puts back to be asked about.
+    if (!undone.length && !restored.length && !record.left?.length) return { ok: true, why: null, dates: [], err: null, ...said };
     const ref = doc(db, COLLECTIONS.leaveMoves, record.id);
     const sent = await send(store => store.commitIfUnchanged(plan.remove, tx => {
         for (const r of plan.remove) tx.delete(doc(db, COLLECTIONS.overrides, r.id));

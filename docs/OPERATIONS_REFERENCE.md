@@ -1250,8 +1250,9 @@ or one of the last four weeks: the app can compare the two lines only once the m
 released first and the leave put right straight after, well before the start day.
 
 1. Press **Check booked leave**. Nothing is read before that, and nothing is saved by it.
-2. Open each person. **To add**: a rest day inside a holiday that is now a shift. **To give back**: a booked day that is
-   now rest. **To ask about**: leave over a swapped or changed shift; unticked, it stays leave. **To mention**: a day the
+2. Open each person. **To add**: a rest day inside a holiday that is now a shift; untick one they mean to work. **To give
+   back**: a booked day that is now rest. **To ask about**: leave over a swapped or changed shift; unticked, it stays leave.
+   A day unticked is saved as **left as it is**, and not asked about again. **To mention**: a day the
    card never changes. Tell the person.
 3. Press their button. It saves everything for that one person or nothing: a day changed since the check refuses it, by date.
    **Undo** puts their leave back, and leaves alone a day somebody has changed since.

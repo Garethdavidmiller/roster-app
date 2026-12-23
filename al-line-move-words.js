@@ -44,13 +44,15 @@ export const MOVE_WORDS = Object.freeze({
     copy: 'Copy the list',
     copied: 'Copied',
     copyFailed: 'Couldn’t copy. Select the list and copy it.',
-    marked: 'Rest day on the new line, but this leave was recorded over a swapped or changed shift. If that swap still stands, leave it unticked.',
+    marked: 'Rest day on the new line, but this leave was recorded over a swapped or changed shift. If that swap still stands, leave it unticked and it stays leave.',
     giveBack: 'Give this day back',
+    addDay: 'Add',
 });
 
-/** What the move does to days of one kind, on the tile that lists them. @type {Record<'add'|'back'|'held'|'beside', (n: number) => string>} */
+/** What the move does to days of one kind, on the tile that lists them. @type {Record<'add'|'back'|'held'|'beside'|'left', (n: number) => string>} */
 export const KIND_WORDS = Object.freeze({
-    add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole. If they booked this leave knowing the new line, ask them first.`,
+    add: n => `Works on the new line. ${n === 1 ? 'Uses' : 'Each uses'} a leave day, so the holiday stays whole. If they booked this leave knowing the new line, ask them: untick a day they mean to work.`,
+    left: n => (n === 1 ? 'You left this day as it is.' : 'You left these days as they are.'),
     back: n => (n === 1 ? 'Rest day on the new line. The leave day comes back.' : 'Rest days on the new line. The leave days come back.'),
     held: n => `Works on the new line, but something else is recorded, so ${n === 1 ? 'it’s' : 'they’re'} left alone. Look at ${n === 1 ? 'it' : 'them'} in Admin.`,
     beside: n => `Works on the new line, next to the holiday. Not booked off: ask them whether they want ${n === 1 ? 'it' : 'them'}.`,
@@ -85,8 +87,9 @@ export function allowanceWords(move) {
 /** A person's pills. @param {LineMove} move @returns {Array<{ key: string, text: string }>} */
 export function movePills(move) {
     const back = move.back.filter(d => !move.marked.includes(d)).length;
+    const add = move.add.length + move.leaving.filter(d => !move.marked.includes(d)).length;   // unticking one changes the button, not what the move did
     return [
-        { key: 'to-leave', n: move.add.length, text: `${days(move.add.length)} to add` },
+        { key: 'to-leave', n: add, text: `${days(add)} to add` },
         { key: 'to-rest', n: back, text: `${days(back)} to give back` },
         { key: 'rest-day', n: move.marked.length, text: `${days(move.marked.length)} to ask about` },
         { key: move.held.length ? 'rest-day' : 'mention', n: move.held.length + move.beside.length, text: `${days(move.held.length + move.beside.length)} to mention` },
@@ -95,24 +98,26 @@ export function movePills(move) {
 
 /** What pressing the person's button does. @param {LineMove} move @returns {string} */
 export function saveWords(move) {
-    const parts = [move.add.length ? `add ${days(move.add.length)}` : '', move.back.length ? `give back ${days(move.back.length)}` : ''].filter(Boolean);
-    const said = parts.join(' and ');
-    return said ? `${said[0].toUpperCase()}${said.slice(1)} for ${move.name}` : 'Nothing ticked to save';
+    const said = andList([move.add.length ? `add ${days(move.add.length)}` : '', move.back.length ? `give back ${days(move.back.length)}` : '',
+        move.leaving.length ? `leave ${days(move.leaving.length)} as ${move.leaving.length === 1 ? 'it is' : 'they are'}` : ''].filter(Boolean));
+    return said ? `${said[0].toUpperCase()}${said.slice(1)} for ${move.name}` : 'Nothing to save';
 }
 
-/** What a confirmation did. @param {Pick<MoveRecord, 'added'|'removed'>} r @returns {string} */
-const didWords = r => andList([r.added.length ? `${days(r.added.length)} added` : '', r.removed.length ? `${days(r.removed.length)} given back` : ''].filter(Boolean));
-/** The receipt. @param {string} name @param {Pick<MoveRecord, 'added'|'removed'>} r */
+/** What a confirmation did. @param {Pick<MoveRecord, 'added'|'removed'|'left'>} r @returns {string} */
+const didWords = r => andList([r.added.length ? `${days(r.added.length)} added` : '', r.removed.length ? `${days(r.removed.length)} given back` : '',
+    r.left?.length ? `${days(r.left.length)} left as ${r.left.length === 1 ? 'it is' : 'they are'}` : ''].filter(Boolean));
+/** The receipt. @param {string} name @param {Pick<MoveRecord, 'added'|'removed'|'left'>} r */
 export const savedWords = (name, r) => `Saved for ${name}: ${didWords(r)}.`;
 /** A confirmation kept, by date and who. @param {MoveRecord} r @param {Date|null} at */
 export const keptWords = (r, at) => `${at ? `${formatWeekdayDate(at, true)}, by` : 'By'} ${r.savedBy}: ${didWords(r)}.`;
 /** What the Undo asks. @param {MoveRecord} r */
-export const undoAsk = r => `${r.memberName}’s leave goes back to how it was before: ${andList([
-    r.added.length ? `${days(r.added.length)} of leave taken off` : '', r.removed.length ? `${days(r.removed.length)} put back` : ''].filter(Boolean))}. A day changed since is left alone.`;
+export const undoAsk = r => (r.added.length || r.removed.length ? `${r.memberName}’s leave goes back to how it was before: ${andList([
+    r.added.length ? `${days(r.added.length)} of leave taken off` : '', r.removed.length ? `${days(r.removed.length)} put back` : ''].filter(Boolean))}. A day changed since is left alone.`
+    : `No leave changes. The card asks again about the ${r.left?.length === 1 ? 'day' : 'days'} you left for ${r.memberName}.`);
 
-/** What the Undo did. @param {{ undone: string[], restored: string[], kept: string[] }} u @param {string} name @returns {string[]} */
-export function undoneWords({ undone, restored, kept }, name) {
-    const did = andList([undone.length ? `${days(undone.length)} of leave taken off` : '', restored.length ? `${days(restored.length)} put back` : ''].filter(Boolean));
+/** What the Undo did. @param {{ undone: string[], restored: string[], kept: string[] }} u @param {string} name @param {number} [left] days the undone confirmation had left as they were @returns {string[]} */
+export function undoneWords({ undone, restored, kept }, name, left = 0) {
+    const did = andList([undone.length ? `${days(undone.length)} of leave taken off` : '', restored.length ? `${days(restored.length)} put back` : '', left ? `${days(left)} to look at again` : ''].filter(Boolean));
     return [did ? `Undone for ${name}: ${did}.` : MOVE_WORDS.undoNothing,
         ...(did && kept.length ? [`Left alone, because it has changed since: ${andList(kept.map(k => dayWords(dateOf(k))))}.`] : [])];
 }
